@@ -499,6 +499,8 @@ export {
   bulkRefusalOf,
   type BulkDeleteRefusal,
   listFiles,
+  listFilesPage,
+  FOLDER_FILES_PAGE_MAX,
   listRecentFiles,
   listFilesByExtraction,
   fileById,

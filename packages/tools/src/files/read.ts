@@ -14,6 +14,7 @@ import {
   listAllFolders,
   listFiles,
   listFilesByExtraction,
+  listFilesPage,
   DATA_FILES_UNDER,
   filesRootMounted,
   listDataFiles,
@@ -31,7 +32,7 @@ import {
   withAppBytesSlot,
 } from '../app-bytes';
 import { type BuiltinToolDef, type ToolHandlerResult } from '../types';
-import { str, strOpt, boolOpt as bool } from '../coerce';
+import { str, strOpt, numOpt, boolOpt as bool } from '../coerce';
 import { FILE_ID_PRE } from '../builtins-common';
 import { fileDbNote } from '../file-db-note';
 
@@ -81,6 +82,7 @@ export const file_list: BuiltinToolDef = {
     'With `data: true` instead, list the files that have a read-only database (spreadsheets, CSVs, plans, drawings) in every folder, or under `parent_path`, each with its state; query one with `file_sql`. ' +
     "A row with `status.db: 'ready'` has one: read its rows with `file_sql`, no model. " +
     "Each file says if its content was read (`extraction`); `extraction: 'failed'` lists the unread files, `'partial'` the files read only in part (`extraction.cuts` says what was left out: rows, sheets, characters, pictures, pages). " +
+    'A large folder pages with `limit`. ' +
     "For sub-folders use `folder_list`; for a file's text `file_read`; to find files by topic `search_nodes` with `type='file'` (passages: `search_chunks`).",
   inputSchema: {
     type: 'object',
@@ -89,6 +91,17 @@ export const file_list: BuiltinToolDef = {
         type: 'string',
         description:
           "ltree path of the folder whose files to list, e.g. 'files.work.lister-printer' — from `folder_list`",
+      },
+      limit: {
+        type: 'integer',
+        minimum: 1,
+        maximum: 1000,
+        description:
+          'Files in one page, in name order. The answer is then { files, nextCursor }: pass nextCursor back as cursor for the next page (null on the last). Leave it out for every file of the folder in one list.',
+      },
+      cursor: {
+        type: 'string',
+        description: 'With limit: the nextCursor of the page before, for the next page.',
       },
       data: {
         type: 'boolean',
@@ -175,6 +188,31 @@ export const file_list: BuiltinToolDef = {
         ok: false,
         error:
           "parent_path required: pass a folder path from folder_list (e.g. 'files.work'), or data: true to list the files with a database.",
+      };
+    }
+    const limit = numOpt(input.limit);
+    const cursor = strOpt(input.cursor);
+    if (limit !== undefined || cursor !== undefined) {
+      if (limit === undefined || !Number.isInteger(limit) || limit < 1) {
+        return {
+          ok: false,
+          error:
+            'limit must be a whole number of 1 or more (at most 1000 a page), and cursor needs limit.',
+        };
+      }
+      // One page. A cursor this list did not give is an InputError.
+      const page = await listFilesPage({ ownerId: ctx.ownerId, parentPath, limit, cursor });
+      const files = await withStatus(ctx.ownerId, page.files);
+      ctx.step?.setOutput({ count: files.length, more: page.nextCursor !== null });
+      return {
+        ok: true,
+        output: page.nextCursor
+          ? {
+              files,
+              nextCursor: page.nextCursor,
+              hint: 'More files: call file_list again with the same parent_path and limit, and cursor: nextCursor.',
+            }
+          : { files, nextCursor: null },
       };
     }
     const rows = await withStatus(

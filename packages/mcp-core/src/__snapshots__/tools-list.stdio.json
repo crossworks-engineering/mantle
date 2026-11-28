@@ -12279,13 +12279,23 @@
  },
  {
   "name": "file_list",
-  "description": "List files (only) inside a specific folder. `parent_path` is the ltree path of the folder (e.g. 'files.work.lister-printer'). With `data: true` instead, list the files that have a read-only database (spreadsheets, CSVs, plans, drawings) in every folder, or under `parent_path`, each with its state; query one with `file_sql`. A row with `status.db: 'ready'` has one: read its rows with `file_sql`, no model. Each file says if its content was read (`extraction`); `extraction: 'failed'` lists the unread files, `'partial'` the files read only in part (`extraction.cuts` says what was left out: rows, sheets, characters, pictures, pages). For sub-folders use `folder_list`; for a file's text `file_read`; to find files by topic `search_nodes` with `type='file'` (passages: `search_chunks`).",
+  "description": "List files (only) inside a specific folder. `parent_path` is the ltree path of the folder (e.g. 'files.work.lister-printer'). With `data: true` instead, list the files that have a read-only database (spreadsheets, CSVs, plans, drawings) in every folder, or under `parent_path`, each with its state; query one with `file_sql`. A row with `status.db: 'ready'` has one: read its rows with `file_sql`, no model. Each file says if its content was read (`extraction`); `extraction: 'failed'` lists the unread files, `'partial'` the files read only in part (`extraction.cuts` says what was left out: rows, sheets, characters, pictures, pages). A large folder pages with `limit`. For sub-folders use `folder_list`; for a file's text `file_read`; to find files by topic `search_nodes` with `type='file'` (passages: `search_chunks`).",
   "inputSchema": {
    "type": "object",
    "properties": {
     "parent_path": {
      "type": "string",
      "description": "ltree path of the folder whose files to list, e.g. 'files.work.lister-printer' — from `folder_list`"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000,
+     "description": "Files in one page, in name order. The answer is then { files, nextCursor }: pass nextCursor back as cursor for the next page (null on the last). Leave it out for every file of the folder in one list."
+    },
+    "cursor": {
+     "type": "string",
+     "description": "With limit: the nextCursor of the page before, for the next page."
     },
     "data": {
      "type": "boolean",

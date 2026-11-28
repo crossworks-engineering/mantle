@@ -4,7 +4,14 @@ import { capped } from '@/lib/list-workspaces';
 import { callerMayReadEmail } from '@/lib/api-v1';
 import { ownerCaller } from '@/lib/auth';
 import { allPrivateRows, listStateOf } from '@/lib/admin-private-rows';
-import { ensureFilesRootBranch, listFiles, listRecentFiles, upsertFile } from '@/lib/files';
+import {
+  ensureFilesRootBranch,
+  FOLDER_FILES_PAGE_MAX,
+  listFiles,
+  listFilesPage,
+  listRecentFiles,
+  upsertFile,
+} from '@/lib/files';
 import {
   DATA_FILES_UNDER,
   listDataFiles,
@@ -52,7 +59,18 @@ export const policy = routePolicy({
 });
 
 const ListQuery = z.union([
-  z.object({ parent: z.string().min(1).max(500) }),
+  // One folder's files. With `limit`, one page of them in name order, and
+  // `nextCursor` to pass back as `cursor` (null on the last page). With no
+  // limit, every file, as before.
+  z
+    .object({
+      parent: z.string().min(1).max(500),
+      limit: z.coerce.number().int().min(1).max(FOLDER_FILES_PAGE_MAX).optional(),
+      cursor: z.string().min(1).max(4000).optional(),
+    })
+    .refine((q) => q.cursor === undefined || q.limit !== undefined, {
+      message: 'cursor needs limit',
+    }),
   // Cross-tree recency view — the left pane's "Recent" entry. Rows carry
   // parentPath, so the client can show where each file lives.
   z.object({ recent: z.literal('1'), limit: z.coerce.number().int().min(1).max(200).optional() }),
@@ -134,6 +152,23 @@ export async function GET(req: Request) {
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
       .slice(0, Math.min(200, Math.max(1, limit ?? 50)));
     return NextResponse.json({ files: await capped(files) });
+  }
+  if (parsed.data.limit !== undefined) {
+    // A page: the brain's rows only. The caller's private rows join
+    // no list since migration 0267 (privateRowsSource lists none), and
+    // `?state=private` lists nothing, as below.
+    if (state === 'private') return NextResponse.json({ files: [], nextCursor: null });
+    const page = await listFilesPage({
+      ownerId: user.id,
+      parentPath: parsed.data.parent,
+      limit: parsed.data.limit,
+      cursor: parsed.data.cursor,
+      // In the query, not after it: the cursor names the page's last row,
+      // so that row must be one this key may see.
+      hideEmailAttachments: !callerMayReadEmail(),
+    });
+    const files = await withFileStatus(page.files, dbExts, installed);
+    return NextResponse.json({ files: await capped(files), nextCursor: page.nextCursor });
   }
   const atRoot = parsed.data.parent === FILES_ROOT_LABEL;
   const [brain, own] = await Promise.all([

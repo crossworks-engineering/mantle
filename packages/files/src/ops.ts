@@ -45,6 +45,8 @@ export {
   listRecentFiles,
   listFilesByExtraction,
   listFiles,
+  listFilesPage,
+  FOLDER_FILES_PAGE_MAX,
   folderById,
   folderByPath,
   fileById,

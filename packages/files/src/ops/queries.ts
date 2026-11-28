@@ -10,7 +10,8 @@ import { type ExtractionState } from '../extraction-status';
 import { emailAttachmentIds } from '../email-attachments';
 import { keyWithoutSearch } from '../file-data';
 import { withVersions } from '../file-history';
-import { db, nodes, READ_FAILURE_SKIPS, type Node } from '@mantle/db';
+import { db, emailAttachmentSql, nodes, READ_FAILURE_SKIPS, type Node } from '@mantle/db';
+import { InputError, UUID_RE } from '@mantle/std';
 import {
   fileRowFromNode,
   folderCounts,
@@ -154,6 +155,91 @@ export function folderFilesQuery(args: { ownerId: string; parentPath: string }) 
     .select(listSelect())
     .from(nodes)
     .where(and(eq(nodes.ownerId, args.ownerId), eq(nodes.type, 'file'), pathIs(args.parentPath)));
+}
+
+/** The most files one page of a folder's list holds (listFilesPage). */
+export const FOLDER_FILES_PAGE_MAX = 1000;
+
+/** The name a page of a folder's files is ordered by, as SQL: the file's
+ *  name as stored ('' for a row with none, so no row is left out). */
+const pageNameSql = () => sql<string>`coalesce(${nodes.data}->>'filename', '')`;
+
+/** A page cursor: the last row's name and id, opaque to the caller. */
+function filesCursorOf(name: string, id: string): string {
+  return Buffer.from(JSON.stringify([name, id])).toString('base64url');
+}
+
+/** The name and id a cursor holds, or an InputError (a 400) for a string
+ *  this list did not give. */
+function filesCursorFrom(cursor: string): { name: string; id: string } {
+  let v: unknown;
+  try {
+    v = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+  } catch {
+    v = null;
+  }
+  if (
+    !Array.isArray(v) ||
+    v.length !== 2 ||
+    typeof v[0] !== 'string' ||
+    typeof v[1] !== 'string' ||
+    !UUID_RE.test(v[1])
+  ) {
+    throw new InputError('cursor is not one this list gave: pass the nextCursor of the last page');
+  }
+  return { name: v[0], id: v[1] };
+}
+
+/**
+ * One page of the files of one folder: at most `limit`
+ * rows (1 to FOLDER_FILES_PAGE_MAX), in name order (the name as stored,
+ * then the id), after `cursor`. `nextCursor` is null on the last page, so a
+ * caller that reads every page has every file: the limit pages, it never
+ * cuts. Each page reads the folder's rows in the database (path index, list
+ * columns) and does the per-row work (versions, status, caps) for its own
+ * rows only. A `parentPath` that is no folder path lists nothing.
+ *
+ * The answer is an object, which the key email guard does not filter, so an
+ * API key without the Search area loses the email attachment rows here, in
+ * the query itself: the cursor is made from the last row of the page, so it
+ * must be a row the caller sees (a cursor holds that row's name and id).
+ */
+export async function listFilesPage(args: {
+  ownerId: string;
+  parentPath: string;
+  limit: number;
+  cursor?: string;
+  /** Leave out the email attachment rows (and items made from one). The
+   *  default is the caller's: an API key without the Search area (the MCP
+   *  door). The HTTP route passes its own rule (callerMayReadEmail). */
+  hideEmailAttachments?: boolean;
+}): Promise<{ files: FileRow[]; nextCursor: string | null }> {
+  const hideMail = args.hideEmailAttachments ?? keyWithoutSearch();
+  const limit = Math.min(FOLDER_FILES_PAGE_MAX, Math.max(1, Math.floor(args.limit)));
+  const after = args.cursor ? filesCursorFrom(args.cursor) : null;
+  if (!FOLDER_PATH.test(args.parentPath)) return { files: [], nextCursor: null };
+  const name = pageNameSql();
+  const rows = await db
+    .select({ ...listSelect(), pageName: name })
+    .from(nodes)
+    .where(
+      and(
+        eq(nodes.ownerId, args.ownerId),
+        eq(nodes.type, 'file'),
+        pathIs(args.parentPath),
+        after ? sql`(${name}, ${nodes.id}) > (${after.name}, ${after.id}::uuid)` : undefined,
+        // The rule can be null for a row whose mail branch this scope cannot
+        // read: coalesce to false shows that row, as emailAttachmentIds does.
+        hideMail ? sql`not coalesce(${emailAttachmentSql()}, false)` : undefined,
+      ),
+    )
+    .orderBy(name, nodes.id)
+    .limit(limit + 1);
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  const nextCursor = rows.length > limit && last ? filesCursorOf(last.pageName, last.id) : null;
+  const files = page.map(({ pageName: _n, ...r }) => fileRowFromNode(r as unknown as Node));
+  return { files: await withVersions(files), nextCursor };
 }
 
 export async function folderById(args: {

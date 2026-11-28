@@ -1,6 +1,6 @@
 {
  "admin/oauth/rw/null/[]/false:": {
-  "sha256": "ee6e5c8fa8d19d14e4af447666125f6dc37f936610e4ab53e070c0c152a1124b",
+  "sha256": "cd61bcebb051decb11291b8369fd54138c4c31083418e50bfd5af58ae388a3fb",
   "names": [
    "access_grant_add",
    "app_build",
@@ -250,7 +250,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "eff0887149f829fb56faa784785fa9a6502994695eb9cb70a20247a6e1dd5674",
+  "sha256": "f707871cf5a812046fcedbf0503df43fa986ff18edd66c988f2212b5cd2fbfed",
   "names": [
    "access_grant_add",
    "access_set",
@@ -636,7 +636,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "21f16f0d349d5692188db187ca8b1147f5f24be8009fca742a1f7bdd40385260",
+  "sha256": "cef83123f2f92c472d20637d8988bb7df90d5bb46cb31f6b26e77a356e506f5b",
   "names": [
    "access_grant_add",
    "access_set",
@@ -963,7 +963,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:": {
-  "sha256": "1ec6b4547a37b717625503c5e3be23612475eae1779973e381ff05422f86289f",
+  "sha256": "9eb06aac8ae15c493fecf34f18622d86ebc3cbff7bb836ea20289f61b153089a",
   "names": [
    "access_grant_add",
    "access_set",
@@ -1255,7 +1255,7 @@
   ]
  },
  "admin/key/rw/null/[]/false:": {
-  "sha256": "965bbf94a6cf9f49f420029a468fe6326ca4c82b41c8e94325701631a891f29e",
+  "sha256": "91f7f395d3aa9800fbcc990dbb9046e0d8aa4670487ac5c3816814e8da039eea",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -1456,7 +1456,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "51bd2df80cd09061493eb872773b99c5d98d681d2b8979406c7b338759318ba8",
+  "sha256": "9df764171e28bd869ba081b2b08a0f0c21fb0e4fc7adc035eb1729d736498538",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1703,7 +1703,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings": {
-  "sha256": "a09c42972c7e319d0c7c295dcea8091a517a3e4e9bb814730869c08261eaddae",
+  "sha256": "d1ba9826245aba82bcedb1a2fb2fc56150b31afde6d923aae3b7357cc248e0cd",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1934,7 +1934,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:": {
-  "sha256": "d634c51ed0fcf4ac17fbddc0f9c072113a5635adf10210b5d1a9492432df430b",
+  "sha256": "3e7a57a3aab5b2d55db44be3c4bcb41c777b08b83892ade6fbd735627776de7b",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2332,7 +2332,7 @@
   "names": []
  },
  "admin/peer/rw/null/[]/false:": {
-  "sha256": "965bbf94a6cf9f49f420029a468fe6326ca4c82b41c8e94325701631a891f29e",
+  "sha256": "91f7f395d3aa9800fbcc990dbb9046e0d8aa4670487ac5c3816814e8da039eea",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -2533,7 +2533,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "51bd2df80cd09061493eb872773b99c5d98d681d2b8979406c7b338759318ba8",
+  "sha256": "9df764171e28bd869ba081b2b08a0f0c21fb0e4fc7adc035eb1729d736498538",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2780,7 +2780,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings": {
-  "sha256": "a09c42972c7e319d0c7c295dcea8091a517a3e4e9bb814730869c08261eaddae",
+  "sha256": "d1ba9826245aba82bcedb1a2fb2fc56150b31afde6d923aae3b7357cc248e0cd",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3011,7 +3011,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:": {
-  "sha256": "d634c51ed0fcf4ac17fbddc0f9c072113a5635adf10210b5d1a9492432df430b",
+  "sha256": "3e7a57a3aab5b2d55db44be3c4bcb41c777b08b83892ade6fbd735627776de7b",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3233,7 +3233,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "965bbf94a6cf9f49f420029a468fe6326ca4c82b41c8e94325701631a891f29e",
+  "sha256": "91f7f395d3aa9800fbcc990dbb9046e0d8aa4670487ac5c3816814e8da039eea",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -3434,7 +3434,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "b9ff0ad57c28b0ae00247aa0cee9af9ef845519190e5735e78e5833a5c90cbe5",
+  "sha256": "d0007f99df0fdd6718fb4e7f412cb7bcc05636458297283ca8bb365ba5f22f65",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3684,7 +3684,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "91c112b284d26878a37ede85effc7e605a9d486e4d79ab8d4dabb25320a7ccfa",
+  "sha256": "b3a4bf296b31fc2add23f3f407f9209cf516b116fe43fdcf47dbb807ffae1945",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3916,7 +3916,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "1eff8a568158767f99444f8aff79a3c02ff6094c762be52fe1dba26f20dacc8c",
+  "sha256": "fb368cc1db465da286afe370569dd0fb7924b215dedfc149123bd06775788037",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -4139,7 +4139,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/false:": {
-  "sha256": "e88b291feda9e25a5159f47763d58ce49c7d8b9f21105bda9e5c4852fcd2ba4d",
+  "sha256": "7fcc7edd627acc8203d8d9e30f2be0d919fd4d611c46cdfbd408dc39c8149b00",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4239,7 +4239,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "836e5b560c103ebf143859cae2c58ab1ea4e12694204a5db9bf6939a4b49a30e",
+  "sha256": "3f63de1073e1e5774376784857a0d350ee9936f6d6b4091ee00dada8b9a03f54",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4381,7 +4381,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings": {
-  "sha256": "71fc915ea4d3d76fbddf0bdbc394fb784db394a57fe8be77e52ee9a5a65f4a6f",
+  "sha256": "52b8534304cb05a98aaea08de17a6bc70f455e4d8c1e0e9ab0eaf1174b9d26fb",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4503,7 +4503,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:": {
-  "sha256": "82bceb51353d219839ba12bee2c019faa787a81c40f0bf053d1adebe1fd52156",
+  "sha256": "eea6bfd22754b3a0e679c9c8fc2360c02336f49f8ec646860004391c2e48c245",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4613,7 +4613,7 @@
   ]
  },
  "admin/key/ro/null/[]/false:": {
-  "sha256": "17e4bb84c967b0c0054336ea89872baa2563e6e036572b0905808bb14ed296e8",
+  "sha256": "f90832a0c0d5ef8664ed5df70b57d0ae40d42b3a0a58f844918d3c05d310ded5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4711,7 +4711,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "96a55025b7f8cc08ee6d54d90c3b60f6a3c99833d452e29ae2c969c18f207622",
+  "sha256": "9b9584d742edc3bd5d097cf2360ed5e54ce80ed109c3adb180545d1baccf6fe0",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4836,7 +4836,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings": {
-  "sha256": "efb4337cd6a78651121b130b354906b26f3a06b43b53ba6cce9dacd5eeda9b51",
+  "sha256": "712aeaca79c99f4bd5c6a9020c7e65475418006fb3e8b48293aa8c5ed875431c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4948,7 +4948,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:": {
-  "sha256": "30b7617174d9465527a8bfd7b2ef0bcdfd6da485e0194976baef326f040cefda",
+  "sha256": "d8fb9a5f696429c187cebe885273b75c2ca5342002525f3fda202f8ee509d5b3",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5161,7 +5161,7 @@
   "names": []
  },
  "admin/peer/ro/null/[]/false:": {
-  "sha256": "17e4bb84c967b0c0054336ea89872baa2563e6e036572b0905808bb14ed296e8",
+  "sha256": "f90832a0c0d5ef8664ed5df70b57d0ae40d42b3a0a58f844918d3c05d310ded5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5259,7 +5259,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "96a55025b7f8cc08ee6d54d90c3b60f6a3c99833d452e29ae2c969c18f207622",
+  "sha256": "9b9584d742edc3bd5d097cf2360ed5e54ce80ed109c3adb180545d1baccf6fe0",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5384,7 +5384,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings": {
-  "sha256": "efb4337cd6a78651121b130b354906b26f3a06b43b53ba6cce9dacd5eeda9b51",
+  "sha256": "712aeaca79c99f4bd5c6a9020c7e65475418006fb3e8b48293aa8c5ed875431c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5496,7 +5496,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:": {
-  "sha256": "30b7617174d9465527a8bfd7b2ef0bcdfd6da485e0194976baef326f040cefda",
+  "sha256": "d8fb9a5f696429c187cebe885273b75c2ca5342002525f3fda202f8ee509d5b3",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5601,7 +5601,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "17e4bb84c967b0c0054336ea89872baa2563e6e036572b0905808bb14ed296e8",
+  "sha256": "f90832a0c0d5ef8664ed5df70b57d0ae40d42b3a0a58f844918d3c05d310ded5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5699,7 +5699,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "96a55025b7f8cc08ee6d54d90c3b60f6a3c99833d452e29ae2c969c18f207622",
+  "sha256": "9b9584d742edc3bd5d097cf2360ed5e54ce80ed109c3adb180545d1baccf6fe0",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5824,7 +5824,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "efb4337cd6a78651121b130b354906b26f3a06b43b53ba6cce9dacd5eeda9b51",
+  "sha256": "712aeaca79c99f4bd5c6a9020c7e65475418006fb3e8b48293aa8c5ed875431c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5936,7 +5936,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "30b7617174d9465527a8bfd7b2ef0bcdfd6da485e0194976baef326f040cefda",
+  "sha256": "d8fb9a5f696429c187cebe885273b75c2ca5342002525f3fda202f8ee509d5b3",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -6041,7 +6041,7 @@
   ]
  },
  "member/oauth/rw/null/[]/false:": {
-  "sha256": "ee6e5c8fa8d19d14e4af447666125f6dc37f936610e4ab53e070c0c152a1124b",
+  "sha256": "cd61bcebb051decb11291b8369fd54138c4c31083418e50bfd5af58ae388a3fb",
   "names": [
    "access_grant_add",
    "app_build",
@@ -6291,7 +6291,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "eff0887149f829fb56faa784785fa9a6502994695eb9cb70a20247a6e1dd5674",
+  "sha256": "f707871cf5a812046fcedbf0503df43fa986ff18edd66c988f2212b5cd2fbfed",
   "names": [
    "access_grant_add",
    "access_set",
@@ -6677,7 +6677,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "21f16f0d349d5692188db187ca8b1147f5f24be8009fca742a1f7bdd40385260",
+  "sha256": "cef83123f2f92c472d20637d8988bb7df90d5bb46cb31f6b26e77a356e506f5b",
   "names": [
    "access_grant_add",
    "access_set",
@@ -7004,7 +7004,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:": {
-  "sha256": "1ec6b4547a37b717625503c5e3be23612475eae1779973e381ff05422f86289f",
+  "sha256": "9eb06aac8ae15c493fecf34f18622d86ebc3cbff7bb836ea20289f61b153089a",
   "names": [
    "access_grant_add",
    "access_set",
@@ -7296,7 +7296,7 @@
   ]
  },
  "member/key/rw/null/[]/false:": {
-  "sha256": "965bbf94a6cf9f49f420029a468fe6326ca4c82b41c8e94325701631a891f29e",
+  "sha256": "91f7f395d3aa9800fbcc990dbb9046e0d8aa4670487ac5c3816814e8da039eea",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -7497,7 +7497,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "51bd2df80cd09061493eb872773b99c5d98d681d2b8979406c7b338759318ba8",
+  "sha256": "9df764171e28bd869ba081b2b08a0f0c21fb0e4fc7adc035eb1729d736498538",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -7744,7 +7744,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings": {
-  "sha256": "a09c42972c7e319d0c7c295dcea8091a517a3e4e9bb814730869c08261eaddae",
+  "sha256": "d1ba9826245aba82bcedb1a2fb2fc56150b31afde6d923aae3b7357cc248e0cd",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -7975,7 +7975,7 @@
   ]
  },
  "member/key/rw/null/[]/true:": {
-  "sha256": "d634c51ed0fcf4ac17fbddc0f9c072113a5635adf10210b5d1a9492432df430b",
+  "sha256": "3e7a57a3aab5b2d55db44be3c4bcb41c777b08b83892ade6fbd735627776de7b",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8373,7 +8373,7 @@
   "names": []
  },
  "member/peer/rw/null/[]/false:": {
-  "sha256": "965bbf94a6cf9f49f420029a468fe6326ca4c82b41c8e94325701631a891f29e",
+  "sha256": "91f7f395d3aa9800fbcc990dbb9046e0d8aa4670487ac5c3816814e8da039eea",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -8574,7 +8574,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "51bd2df80cd09061493eb872773b99c5d98d681d2b8979406c7b338759318ba8",
+  "sha256": "9df764171e28bd869ba081b2b08a0f0c21fb0e4fc7adc035eb1729d736498538",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8821,7 +8821,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings": {
-  "sha256": "a09c42972c7e319d0c7c295dcea8091a517a3e4e9bb814730869c08261eaddae",
+  "sha256": "d1ba9826245aba82bcedb1a2fb2fc56150b31afde6d923aae3b7357cc248e0cd",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9052,7 +9052,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:": {
-  "sha256": "d634c51ed0fcf4ac17fbddc0f9c072113a5635adf10210b5d1a9492432df430b",
+  "sha256": "3e7a57a3aab5b2d55db44be3c4bcb41c777b08b83892ade6fbd735627776de7b",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9274,7 +9274,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "965bbf94a6cf9f49f420029a468fe6326ca4c82b41c8e94325701631a891f29e",
+  "sha256": "91f7f395d3aa9800fbcc990dbb9046e0d8aa4670487ac5c3816814e8da039eea",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -9475,7 +9475,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "b9ff0ad57c28b0ae00247aa0cee9af9ef845519190e5735e78e5833a5c90cbe5",
+  "sha256": "d0007f99df0fdd6718fb4e7f412cb7bcc05636458297283ca8bb365ba5f22f65",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9725,7 +9725,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "91c112b284d26878a37ede85effc7e605a9d486e4d79ab8d4dabb25320a7ccfa",
+  "sha256": "b3a4bf296b31fc2add23f3f407f9209cf516b116fe43fdcf47dbb807ffae1945",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9957,7 +9957,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "1eff8a568158767f99444f8aff79a3c02ff6094c762be52fe1dba26f20dacc8c",
+  "sha256": "fb368cc1db465da286afe370569dd0fb7924b215dedfc149123bd06775788037",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10180,7 +10180,7 @@
   ]
  },
  "member/oauth/ro/null/[]/false:": {
-  "sha256": "e88b291feda9e25a5159f47763d58ce49c7d8b9f21105bda9e5c4852fcd2ba4d",
+  "sha256": "7fcc7edd627acc8203d8d9e30f2be0d919fd4d611c46cdfbd408dc39c8149b00",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10280,7 +10280,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "836e5b560c103ebf143859cae2c58ab1ea4e12694204a5db9bf6939a4b49a30e",
+  "sha256": "3f63de1073e1e5774376784857a0d350ee9936f6d6b4091ee00dada8b9a03f54",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10422,7 +10422,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings": {
-  "sha256": "71fc915ea4d3d76fbddf0bdbc394fb784db394a57fe8be77e52ee9a5a65f4a6f",
+  "sha256": "52b8534304cb05a98aaea08de17a6bc70f455e4d8c1e0e9ab0eaf1174b9d26fb",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10544,7 +10544,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:": {
-  "sha256": "82bceb51353d219839ba12bee2c019faa787a81c40f0bf053d1adebe1fd52156",
+  "sha256": "eea6bfd22754b3a0e679c9c8fc2360c02336f49f8ec646860004391c2e48c245",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10654,7 +10654,7 @@
   ]
  },
  "member/key/ro/null/[]/false:": {
-  "sha256": "17e4bb84c967b0c0054336ea89872baa2563e6e036572b0905808bb14ed296e8",
+  "sha256": "f90832a0c0d5ef8664ed5df70b57d0ae40d42b3a0a58f844918d3c05d310ded5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10752,7 +10752,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "96a55025b7f8cc08ee6d54d90c3b60f6a3c99833d452e29ae2c969c18f207622",
+  "sha256": "9b9584d742edc3bd5d097cf2360ed5e54ce80ed109c3adb180545d1baccf6fe0",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10877,7 +10877,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings": {
-  "sha256": "efb4337cd6a78651121b130b354906b26f3a06b43b53ba6cce9dacd5eeda9b51",
+  "sha256": "712aeaca79c99f4bd5c6a9020c7e65475418006fb3e8b48293aa8c5ed875431c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10989,7 +10989,7 @@
   ]
  },
  "member/key/ro/null/[]/true:": {
-  "sha256": "30b7617174d9465527a8bfd7b2ef0bcdfd6da485e0194976baef326f040cefda",
+  "sha256": "d8fb9a5f696429c187cebe885273b75c2ca5342002525f3fda202f8ee509d5b3",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11202,7 +11202,7 @@
   "names": []
  },
  "member/peer/ro/null/[]/false:": {
-  "sha256": "17e4bb84c967b0c0054336ea89872baa2563e6e036572b0905808bb14ed296e8",
+  "sha256": "f90832a0c0d5ef8664ed5df70b57d0ae40d42b3a0a58f844918d3c05d310ded5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11300,7 +11300,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "96a55025b7f8cc08ee6d54d90c3b60f6a3c99833d452e29ae2c969c18f207622",
+  "sha256": "9b9584d742edc3bd5d097cf2360ed5e54ce80ed109c3adb180545d1baccf6fe0",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11425,7 +11425,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings": {
-  "sha256": "efb4337cd6a78651121b130b354906b26f3a06b43b53ba6cce9dacd5eeda9b51",
+  "sha256": "712aeaca79c99f4bd5c6a9020c7e65475418006fb3e8b48293aa8c5ed875431c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11537,7 +11537,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:": {
-  "sha256": "30b7617174d9465527a8bfd7b2ef0bcdfd6da485e0194976baef326f040cefda",
+  "sha256": "d8fb9a5f696429c187cebe885273b75c2ca5342002525f3fda202f8ee509d5b3",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11642,7 +11642,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "17e4bb84c967b0c0054336ea89872baa2563e6e036572b0905808bb14ed296e8",
+  "sha256": "f90832a0c0d5ef8664ed5df70b57d0ae40d42b3a0a58f844918d3c05d310ded5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11740,7 +11740,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "96a55025b7f8cc08ee6d54d90c3b60f6a3c99833d452e29ae2c969c18f207622",
+  "sha256": "9b9584d742edc3bd5d097cf2360ed5e54ce80ed109c3adb180545d1baccf6fe0",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11865,7 +11865,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "efb4337cd6a78651121b130b354906b26f3a06b43b53ba6cce9dacd5eeda9b51",
+  "sha256": "712aeaca79c99f4bd5c6a9020c7e65475418006fb3e8b48293aa8c5ed875431c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11977,7 +11977,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "30b7617174d9465527a8bfd7b2ef0bcdfd6da485e0194976baef326f040cefda",
+  "sha256": "d8fb9a5f696429c187cebe885273b75c2ca5342002525f3fda202f8ee509d5b3",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",

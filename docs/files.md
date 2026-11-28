@@ -160,6 +160,17 @@ Files tree, in the same vocabulary as an app's (an emoji or `lucide:<name>`,
 and a tint key from `APP_TINTS`). Stored on `data.icon` / `data.color`; null
 clears either back to the default folder tile.
 
+**A large folder's files come in pages** (product audit T4). `GET
+/api/files/files?parent=<path>&limit=<n>` (n from 1 to 1000,
+`FOLDER_FILES_PAGE_MAX`) answers `{ files, nextCursor }`: one page in
+name order (the name as stored, then the id). Pass `nextCursor` back as
+`cursor` for the next page; it is null on the last page, so a caller that
+reads each page has each file once. A file added before the cursor moves
+no other file off the pages. A cursor the list did not give is a 400.
+With no `limit` the answer is `{ files }` with every file of the folder, as
+before. MCP `file_list` takes the same `limit` and `cursor` with
+`parent_path` (`listFilesPage` in `packages/files/src/ops/queries.ts`).
+
 ---
 
 ## 8. Ingestion handoff
