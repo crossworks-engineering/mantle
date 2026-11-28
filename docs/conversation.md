@@ -380,7 +380,7 @@ thread's `started_at`):
 |---|---|
 | History window (`history_limit`, default 20) | out |
 | Digests (3 newest) | out (`period_start >= started_at`) |
-| `history_recall` (Jev over older rows) | out |
+| `history_recall` (Jev over older rows and the recent part) | out |
 | Follow-up query enrich | out |
 | Content hits | the archive summary note comes back **by relevance**, like any note |
 | Journal, pages, tasks, notes the agent wrote | in, as before |

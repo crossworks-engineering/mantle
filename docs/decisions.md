@@ -457,21 +457,32 @@ responder turn, the exchanges OLDER than `history_limit` (up to 50 messages
 back; a whole exchange = user message + reply, as the history renders it) are
 scored 0-3 for "does a reply to this message need it"
 (`packages/decisions/src/history-recall.ts`, wired in
-`loadConversationContext`). The recent part is never touched. Groups of 10
-exchanges (5,000 chars each, plus the most recent exchange as context) go out
-as separate requests in parallel; the rows are fetched and scored from the TOP
-of `loadConversationContext`, so the ~0.5 s overlaps the embedding and
-retrieval instead of adding to the turn. Threshold default **1.0**.
+`loadConversationContext`). The same fan-out scores the exchanges INSIDE the
+recent part too, all but the last 3 (`HISTORY_KEEP_LAST`: a reply such as
+"yes, do it" needs them, so they are never sent). A recent exchange drops
+only at level 0, "a different topic" (score below 0.5,
+`HISTORY_RECENT_DROP_BELOW`); level 1 and up stay. An exchange with no score
+(a failed group, a timeout, the decider off) stays: a decider fault never
+loses history, and a dropped exchange stays in the database and in the
+trace. Groups of 10 exchanges (5,000 chars each, plus the most recent
+exchange as context) go out as separate requests in parallel; the rows are
+fetched and scored from the TOP of `loadConversationContext`, so the ~0.5 s
+overlaps the embedding and retrieval instead of adding to the turn.
+Threshold default **1.0** (older exchanges).
 
 - `shadow`: the `/debug/context` snapshot gains `historyRecall: { mode,
-threshold, exchanges: [{back, score, chars}], wouldAdd, chars, calls, failed,
-skipped, ms, cached }` (`ms` is the fan-out's wall time, timeouts included;
-  `skipped` counts groups the open breaker held back). History unchanged.
-- `live`: exchanges at the threshold rejoin the history before the recent
-  part, in time order; the first turn of each carries `[Recalled from earlier
+threshold, exchanges: [{back, score, chars}], wouldAdd, chars, recent:
+{scored, wouldDrop, chars}, calls, failed, skipped, ms, cached }` (`ms` is
+  the fan-out's wall time, timeouts included; `skipped` counts groups the open
+  breaker held back). The decision trace gets one `history` row per exchange
+  (`back:<n>`, its score, and in `would` what live would do). History
+  unchanged.
+- `live`: recent exchanges at level 0 leave the history (trace: dropped,
+  `judge:<0.5`; the last 3 are kept as `last`). Older exchanges at the
+  threshold rejoin the history before the recent part, in time order; the first turn of each carries `[Recalled from earlier
 in this conversation, N messages back, …]` so the model knows the messages
-  between are not shown. A failed group leaves its exchanges out (today's
-  behaviour). The recent part is cut by row count, so it can open on a reply
+  between are not shown. A failed group leaves its older exchanges out and
+  its recent ones in. The recent part is cut by row count, so it can open on a reply
   whose question is older: that question then comes along, unmarked, right
   before it, and same-role neighbours where the recalled part meets the
   recent part are joined, so the model never sees two replies (or two user

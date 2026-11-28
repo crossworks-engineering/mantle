@@ -58,7 +58,9 @@ import {
 import { chunkWindowsEnabled, embed } from '@mantle/embeddings';
 import {
   CONTEXT_FLOORS,
+  HISTORY_KEEP_LAST,
   HISTORY_RECALL_WINDOW,
+  HISTORY_RECENT_DROP_BELOW,
   VERSION_THRESHOLD_DEFAULT,
   applyPassageScores,
   applyVersionGroups,
@@ -73,6 +75,7 @@ import {
   scoreHistoryExchanges,
   scoreJournalRules,
   scorePassages,
+  trimRecentExchanges,
   type ContextItem,
   type HistoryExchange,
   type HistoryRecallScoring,
@@ -525,9 +528,13 @@ async function loadThreadSeed(
   };
 }
 
-/** An older exchange scored by `history_recall`: its turns, and how many
+/** An exchange scored by `history_recall`: its turns, and how many
  *  messages back from the newest its first message sits. */
 type RecallExchange = HistoryExchange & { turns: HistoryTurn[]; back: number };
+
+/** An exchange of the recent part, with its rows (oldest first), so the
+ *  history can be built again from the rows that stay. */
+type RecentExchange = RecallExchange & { rows: HistoryRow[] };
 
 /**
  * The raw history rows, newest first, plus the `history_recall` scoring of
@@ -598,15 +605,23 @@ function previousExchangeOf(recentRows: HistoryRow[]): string | null {
   return lastUser >= 0 ? exchangeText(turns.slice(lastUser)) : null;
 }
 
-/** `history_recall`: score the rows past `historyLimit` as exchanges. */
-async function recallOlderExchanges(o: {
+/**
+ * `history_recall`, one fan-out for both parts: the rows past `historyLimit`
+ * as exchanges to bring back, and the recent part's exchanges before its
+ * last HISTORY_KEEP_LAST as exchanges that may drop (level 0). The last
+ * ones are never sent: they always stay. Null: nothing to score.
+ */
+async function scoreHistory(o: {
   ownerId: string;
   historyLimit: number;
   inboundText: string;
   recentRows: HistoryRow[];
   olderRows: HistoryRow[];
-}): Promise<{ exchanges: RecallExchange[]; scoring: HistoryRecallScoring | null } | null> {
-  if (o.olderRows.length === 0) return null;
+}): Promise<{
+  exchanges: RecallExchange[];
+  recent: RecentExchange[];
+  scoring: HistoryRecallScoring | null;
+} | null> {
   const olderTurns = buildHistory([...o.olderRows]).history;
   const exchanges: RecallExchange[] = groupExchanges(olderTurns).map((g, i) => ({
     id: `x${i}`,
@@ -614,13 +629,26 @@ async function recallOlderExchanges(o: {
     text: exchangeText(g.turns),
     back: o.historyLimit + (olderTurns.length - g.start),
   }));
+  // buildHistory makes one turn of each row, oldest first: an exchange's
+  // turns and its rows have the same positions.
+  const recentOldestFirst = [...o.recentRows].reverse();
+  const recentTurns = buildHistory([...o.recentRows]).history;
+  const recent: RecentExchange[] = groupExchanges(recentTurns).map((g, i) => ({
+    id: `r${i}`,
+    turns: g.turns,
+    rows: recentOldestFirst.slice(g.start, g.start + g.turns.length),
+    text: exchangeText(g.turns),
+    back: recentTurns.length - g.start,
+  }));
+  const scored = [...exchanges, ...recent.slice(0, Math.max(0, recent.length - HISTORY_KEEP_LAST))];
+  if (scored.length === 0) return null;
   let scoring: HistoryRecallScoring | null = null;
   try {
     scoring = await scoreHistoryExchanges(
       o.ownerId,
       o.inboundText,
       previousExchangeOf(o.recentRows),
-      exchanges,
+      scored,
     );
   } catch (err) {
     console.error(
@@ -628,7 +656,7 @@ async function recallOlderExchanges(o: {
       err instanceof Error ? err.message : err,
     );
   }
-  return { exchanges, scoring };
+  return { exchanges, recent, scoring };
 }
 
 /**
@@ -729,8 +757,9 @@ async function loadConversationContextAtLevel(args: {
       : ((agent.personaNotes ?? []) as PersonaNote[]);
 
   // History rows, started now: with the decider's `history_recall` use on, the
-  // older rows are scored while the embedding and retrieval below run, so the
-  // ~0.5 s never adds to the turn. Awaited where the history is built.
+  // older rows and the recent part are scored while the embedding and
+  // retrieval below run, so the ~0.5 s never adds to the turn. Awaited where
+  // the history is built.
   // The open chat thread ("New chat", docs/conversation.md §6c): its start is
   // the lower bound of the history window, history recall, the follow-up
   // enrich and the digests, so a fresh chat starts clean. Null = never
@@ -760,7 +789,7 @@ async function loadConversationContextAtLevel(args: {
   const historyLoad = rowsLoad.then(async ({ recentRows, olderRows }) => ({
     recentRows,
     recall: recallUse
-      ? await recallOlderExchanges({ ownerId, historyLimit, inboundText, recentRows, olderRows })
+      ? await scoreHistory({ ownerId, historyLimit, inboundText, recentRows, olderRows })
       : null,
   }));
 
@@ -1834,20 +1863,31 @@ async function loadConversationContextAtLevel(args: {
   // ─── Raw recent turns (all channels, per agent) ─────────────────────────
   // Filters and the early start: loadHistoryRows above.
   const { recentRows, recall } = await historyLoad;
-  const built = buildHistory([...recentRows]);
+  // Decider, use `history_recall`: a recent exchange at level 0 ("a different
+  // topic") drops, except the last HISTORY_KEEP_LAST, which always stay.
+  // `shadow`, no score or no drop: the recent part as it was read. The rows
+  // stay in the database; the trace below names each one.
+  const trim = recall?.scoring
+    ? trimRecentExchanges(recall.recent, (e) => e.id, recall.scoring.scores)
+    : null;
+  const shownRows =
+    trim && recall?.scoring?.mode === 'live' && trim.dropped.length > 0
+      ? trim.kept.flatMap((e) => e.rows).reverse()
+      : recentRows;
+  const built = buildHistory([...shownRows]);
   let history = built.history;
   const historyToolRecords = built.toolRecords;
   const historyMediaRecords = built.mediaRecords;
 
-  // Decider, use `history_recall` (experimental, owner-switched): older
-  // exchanges that score at the threshold come back before the recent part,
-  // in time order, each marked so the model knows the messages between are
-  // not shown. `shadow`: the scores land in the snapshot only. Null scoring
-  // (failed / slow) = the plain recent history.
+  // Older exchanges that score at the threshold come back before the recent
+  // part, in time order, each marked so the model knows the messages between
+  // are not shown. `shadow`: the scores land in the snapshot only. Null
+  // scoring (failed / slow) = the plain recent history.
   let recallSnap: ContextSnapshot['historyRecall'] = undefined;
   if (recall?.scoring) {
     const { scoring } = recall;
     const picked = recallExchanges(recall.exchanges, (e) => e.id, scoring);
+    traceHistory(trace, recall, picked.kept, trim!, scoring);
     recallSnap = {
       mode: scoring.mode,
       threshold: scoring.threshold,
@@ -1858,6 +1898,11 @@ async function loadConversationContextAtLevel(args: {
       })),
       wouldAdd: picked.kept.length,
       chars: picked.kept.reduce((n, e) => n + e.text.length, 0),
+      recent: {
+        scored: recall.recent.filter((e) => scoring.scores.has(e.id)).length,
+        wouldDrop: trim!.dropped.length,
+        chars: trim!.dropped.reduce((n, e) => n + e.text.length, 0),
+      },
       calls: scoring.calls,
       failed: scoring.failed,
       skipped: scoring.skipped,
@@ -1884,7 +1929,11 @@ async function loadConversationContextAtLevel(args: {
     recentRows.length + (recall?.exchanges.length ?? 0),
     history.length,
     undefined,
-    recallSnap ? `recall ${recallSnap.mode}, ${recallSnap.wouldAdd} back` : undefined,
+    recallSnap
+      ? `recall ${recallSnap.mode}, ${recallSnap.wouldAdd} back, ${recallSnap.recent?.wouldDrop ?? 0} recent dropped`
+      : recall
+        ? 'recall: no score, recent part kept'
+        : undefined,
   );
 
   const snapshot: ContextSnapshot = {
@@ -1926,11 +1975,49 @@ async function loadConversationContextAtLevel(args: {
     relations,
     digests,
     history,
-    historySawWindow: recentRows.some((r) => rowSawWindow(r.data)),
+    historySawWindow: shownRows.some((r) => rowSawWindow(r.data)),
     journalRelevant,
     ...(retrievalFailed ? { retrievalFailed: true as const } : {}),
     snapshot,
   };
+}
+
+/**
+ * The history stage's rows in the decision trace: every exchange the
+ * decider was given or that stayed by rule, keyed `back:<n>` (messages back
+ * from the newest). Recent ones: kept as `last` (the last
+ * HISTORY_KEEP_LAST), `sent` or `unscored`; dropped at
+ * `judge:<0.5`. Older ones: dropped as `window` (outside history_limit),
+ * `judge:<t>` or `unscored`; kept as `recalled`. Shadow records the verdict
+ * in `would` and changes no outcome.
+ */
+function traceHistory(
+  trace: ContextTraceBuilder,
+  recall: { exchanges: RecallExchange[]; recent: RecallExchange[] },
+  recalled: readonly RecallExchange[],
+  trim: { dropped: readonly RecallExchange[] },
+  scoring: HistoryRecallScoring,
+): void {
+  const key = (e: RecallExchange) => `back:${e.back}`;
+  const lastFrom = recall.recent.length - HISTORY_KEEP_LAST;
+  recall.recent.forEach((e, i) => {
+    const s = scoring.scores.get(e.id);
+    const why = i >= lastFrom ? 'last' : s === undefined ? 'unscored' : 'sent';
+    trace.add({ b: 'history', k: key(e), out: 'kept', at: 'history', why });
+    if (s !== undefined) trace.score('history', key(e), s);
+  });
+  for (const e of trim.dropped)
+    trace.drop('history', key(e), 'history', judgeWhy(HISTORY_RECENT_DROP_BELOW), scoring.mode);
+  for (const e of recall.exchanges) {
+    const s = scoring.scores.get(e.id);
+    const back = recalled.includes(e);
+    const why = back ? 'window' : s === undefined ? 'unscored' : judgeWhy(scoring.threshold);
+    trace.add({ b: 'history', k: key(e), out: 'dropped', at: 'history', why });
+    if (s !== undefined) trace.score('history', key(e), s);
+    if (back && scoring.mode === 'live')
+      trace.set('history', key(e), { out: 'kept', why: 'recalled' });
+    else if (back) trace.set('history', key(e), { would: 'recalled' });
+  }
 }
 
 /** Whether a history row's turn saw the person's window (its `data`:

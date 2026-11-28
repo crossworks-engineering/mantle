@@ -870,9 +870,11 @@ export type ContextTraceArm = 'vector' | 'keyword' | 'both' | 'fact-source' | 'a
  * snapshot's sent/dropped lists, and on the node).
  */
 export type ContextTraceRow = {
-  /** Block: fact, pref (preference), hit (content hit), chunk (passage), journal. */
-  b: 'fact' | 'pref' | 'hit' | 'chunk' | 'journal';
-  /** Item key: fact id, node id, or `nodeId:ordinal` for a passage. */
+  /** Block: fact, pref (preference), hit (content hit), chunk (passage),
+   *  journal, history (a chat exchange, `history_recall`). */
+  b: 'fact' | 'pref' | 'hit' | 'chunk' | 'journal' | 'history';
+  /** Item key: fact id, node id, `nodeId:ordinal` for a passage, or
+   *  `back:<n>` for a chat exchange (messages back from the newest). */
   k: string;
   /** The outcome for this turn's prompt. */
   out: 'kept' | 'dropped';
@@ -883,7 +885,8 @@ export type ContextTraceRow = {
    *  budget cap), `room:promote` (gave its slot to a promoted passage),
    *  `judge:<t>` (a Jev score under the threshold), `dedupe:journal`,
    *  `dedupe:fact`, `superseded`, `version`, `type:<t>`, `shadow` (a Journal
-   *  pick in shadow mode). */
+   *  pick in shadow mode). History: kept `last` (always kept), `sent`,
+   *  `unscored`, `recalled`; dropped `window` (older than history_limit). */
   why: string;
   arm?: ContextTraceArm;
   /** 1-based rank in the order the stage received it (search order). */
@@ -899,7 +902,8 @@ export type ContextTraceRow = {
   d?: number | null;
   /** The distance it was RANKED by (salience, recency), when it differs from `d`. */
   rd?: number;
-  /** Jev score 0-3 (passage_scoring, context_pruning, journal_recall). */
+  /** Jev score 0-3 (passage_scoring, context_pruning, journal_recall,
+   *  history_recall). */
   s?: number;
   /** A shadow use's verdict: what WOULD have happened. `out` is unchanged. */
   would?: string;
@@ -999,6 +1003,10 @@ export type ContextSnapshot = {
     exchanges: Array<{ back: number; score: number | null; chars: number }>;
     wouldAdd: number;
     chars: number;
+    /** The recent part: exchanges scored (the last few never are), those
+     *  at level 0 that drop (in shadow: would drop), and their text size.
+     *  Absent from an older brain. */
+    recent?: { scored: number; wouldDrop: number; chars: number };
     calls: number;
     failed: number;
     /** Of `failed`: groups the open breaker kept from going out. */
