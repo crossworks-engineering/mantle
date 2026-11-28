@@ -139,9 +139,11 @@ const HINTS: Readonly<Record<string, (c: ReadCutValue) => string>> = {
   text_store: (c) =>
     `${ofTotal(c)} characters of its text are kept for file_read (a ${limitText(c, 'character', '1,000,000-character')} limit). Search covers all of it.`,
   // The extractor's model read (server/api extract/text.ts modelTextCut):
-  // the summary, the facts and the entities of a long text.
+  // the summary, the facts and the entities of a very long text. A record
+  // made before the windows (limit 24,000) reads true too: it also says
+  // how many characters the model read, of how many.
   model_text: (c) =>
-    `Its summary, facts and entities come from ${ofTotal(c)} characters of its text: the first and the last part (the model reads at most ${limitText(c, 'characters', '24,000 characters')} of one item). The middle is not in them, and a read again does not change that. All of its text is in search: find a part with search_chunks and read it with read_section.`,
+    `Its summary, facts and entities come from ${ofTotal(c)} characters of its text (the model reads at most ${limitText(c, 'characters', '1,000,000 characters')} of one item). The rest is not in them. All of its text is in search: find a part with search_chunks and read it with read_section.`,
   sheet_rows: (c) =>
     `${ofTotal(c)} rows are in its text (at most ${limitText(c, 'rows', '5,000 rows')} a sheet). The other rows are not in search; file_sql reads them from the file's database when it has one.`,
   sheet_columns: (c) =>

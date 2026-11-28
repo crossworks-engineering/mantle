@@ -115,7 +115,17 @@ describe("the model's read of a long body", () => {
     expect(hasReadCut({ model_text: cut })).toBe(true);
     const hint = readCutHint('model_text', cut);
     expect(hint).toContain('1,000,000 of 1,200,000 characters');
+    expect(hint).toContain('The rest is not in them');
     expect(hint).toContain('read_section');
+    // A record made before the windows says its own numbers.
+    const old = readCutHint('model_text', {
+      what: 'characters',
+      read: 22_800,
+      total: 90_000,
+      limit: 24_000,
+    });
+    expect(old).toContain('22,800 of 90,000 characters');
+    expect(old).toContain('24,000 characters');
   });
 
   it('a body at the bound is no cut', () => {
