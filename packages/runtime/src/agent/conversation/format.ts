@@ -69,8 +69,8 @@ export function formatToolRecordSuffix(data: unknown): string | null {
       .slice(0, TOOL_RECORD_MAX_WRITES)
       .map((w) =>
         typeof w.title === 'string' && w.title
-          ? `"${w.title}" (${(w.id as string).slice(0, 8)})`
-          : (w.id as string).slice(0, 8),
+          ? `"${w.title}" (${w.id as string})`
+          : (w.id as string),
       );
     const more = writes.length > TOOL_RECORD_MAX_WRITES ? ` +${writes.length - 3} more` : '';
     parts.push(`wrote: ${shown.join(', ')}${more}`);
@@ -84,7 +84,7 @@ export function formatToolRecordSuffix(data: unknown): string | null {
 // replayed — so an image generated on turn 1 was, by turn 2, an object the model
 // could see in the transcript UI and not name. It went hunting: two searches
 // that couldn't match a fresh file node (no embedding yet, filename is one FTS
-// token), then a UUID rebuilt from the 8-char prefix the corpus map prints, and
+// token), then a UUID rebuilt from the 8-char prefix the corpus map printed then, and
 // a page stored with a dangling reference. Replaying the id costs one short line
 // on the turns that have media and nothing at all on the turns that don't.
 

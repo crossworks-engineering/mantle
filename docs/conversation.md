@@ -190,7 +190,10 @@ user's uploads) as well as outbound (what a tool produced). Same reasoning, same
 silence when there's nothing to say. Without it the `attachments` column was
 write-only as far as the model was concerned: an image generated on one turn
 could not be named on the next, and the field failure was a page stored with a
-`media:` id the model had rebuilt from the 8-char prefix the corpus map prints.
+`media:` id the model had rebuilt from the 8-char prefix the corpus map printed
+then (the prompt prints whole ids now: the map, the content hits and the
+passages, which also name their `from_ordinal` for `read_section`, and
+the tool record of a past turn).
 Only attachments with a `nodeId` are quoted, a transport handle (a Telegram
 `fileId`) is not resolvable by the `media:` dialect, so quoting it would spend
 tokens on something unusable. Three per turn, then `+N more`.

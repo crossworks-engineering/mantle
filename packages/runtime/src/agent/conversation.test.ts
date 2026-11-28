@@ -94,7 +94,10 @@ describe('formatToolRecordSuffix', () => {
         ],
       },
     });
-    expect(s).toBe('[tool record: 2 tool calls ran; wrote: "Domain Records" (1964e026), ca4ede98]');
+    // Whole ids: the next turn reads or edits what the last one wrote.
+    expect(s).toBe(
+      '[tool record: 2 tool calls ran; wrote: "Domain Records" (1964e026-9c95-4cae-9670-9908f6ad8f8e), ca4ede98-f0c4-4286-85b3-33c978099468]',
+    );
   });
 
   it('caps failure and write lists', () => {

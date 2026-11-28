@@ -895,8 +895,8 @@ const generate_image: BuiltinToolDef = {
         nodeId,
         storagePath,
         // The exact string to paste to place this picture in a page or reply.
-        // Handing it over beats making the model reconstruct an id it can only
-        // see truncated elsewhere (the corpus map shows `file#<8 chars>`).
+        // Handing it over beats making the model rebuild an id (the corpus map
+        // once showed ids cut to 8 characters).
         ...(nodeId
           ? {
               inlineRef: `![${prompt.slice(0, 80)}](media:${nodeId})`,

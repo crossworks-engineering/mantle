@@ -24,8 +24,8 @@
  * failed silently until now — a page stored with a dangling `media:` id renders
  * a blank where the picture should be, and nothing tells the model. A real
  * instance: an image was generated, its id never reached the next turn, and the
- * model rebuilt a UUID from the 8-char display prefix the corpus map shows
- * (`file#2153d1f2`). `page_create` accepted it. The error below therefore names
+ * model rebuilt a UUID from the 8-char display prefix the corpus map showed
+ * then (`file#2153d1f2`; the prompt prints whole ids now). `page_create` accepted it. The error below therefore names
  * that exact mistake, because it is the one a model is most likely to make.
  */
 

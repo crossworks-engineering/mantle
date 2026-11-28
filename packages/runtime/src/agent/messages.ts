@@ -75,14 +75,11 @@ export type ContentHit = {
   summary: string | null;
   nodeId: string;
   /** A ready-to-paste `![alt](media:<full-uuid>)` marker, set only when the hit
-   *  IS an image. Retrieval prints ids truncated to 8 chars for readability, and
-   *  a model told to show a relevant picture will reach for the only identifier
-   *  in front of it — producing `media:a4364443`, which is not merely a missing
-   *  row but not a valid uuid at all, so the reader gets a broken image where
-   *  the evidence should be. Handing over the finished marker removes the
-   *  temptation instead of relying on the skill's don't-rebuild-ids warning,
-   *  and mirrors `generate_image`, which returns an `inlineRef` for the same
-   *  reason. */
+   *  IS an image. The prompt once printed ids cut to 8 characters, and a model
+   *  told to show a picture built `media:a4364443` from one: not a uuid at
+   *  all, so the reader got a broken image. The prompt prints whole ids now;
+   *  the finished marker stays, so the model copies it and builds nothing
+   *  (as `generate_image` returns an `inlineRef`). */
   inlineRef?: string;
   /** Set when this node is SUPERSEDED: the living end of its supersession
    *  chain (content-currency layer). Rendering flags the hit so the model
@@ -108,8 +105,8 @@ export type ChunkContextHit = {
  *  the responder KNOWS the brain's contents instead of discovering them one
  *  search at a time (retrieval alone shows a handful of nodes per turn out
  *  of hundreds, and the user ends up attaching context by hand). Titles +
- *  short ids only
- *  (summaries for pages/tables); passages stay the job of chunk hits. */
+ *  whole ids only (an id the model sees is one the read tools take);
+ *  passages stay the job of chunk hits. */
 export type CorpusMapEntry = {
   nodeId: string;
   type: string;
@@ -410,7 +407,8 @@ export function renderCorpusMapBlock(
       const more = fold ? ` +${members.length - 1} more like it` : '';
       lines.push({
         title,
-        text: `• "${title}" (${e.type}#${e.nodeId.slice(0, 8)})${schema}${more}`,
+        // The whole id: the one the read tools take (never a prefix).
+        text: `• "${title}" (${e.type}#${e.nodeId})${schema}${more}`,
         folded: fold,
       });
     }
@@ -459,7 +457,7 @@ export function renderCorpusMapBlock(
 
 const MAP_INTRO =
   "Map of the user's content corpus: what exists, by branch. Read an item with " +
-  'read_section/node_read (the #id), find passages with search_chunks.';
+  'read_section/node_read (the id after #), find passages with search_chunks.';
 const MAP_TAIL_PARTIAL =
   'Each branch lists its most recently updated items under its total count. ' +
   'Anything not listed may still exist: find it with search or search_chunks.';
@@ -630,14 +628,14 @@ export function buildChatMessages(args: {
   if (contentHits.length > 0) {
     const lines = contentHits
       .map((h) => {
-        const tag = `${h.type}#${h.nodeId.slice(0, 8)}`;
+        // Every id in the prompt is the whole id: the read tools take no
+        // prefix, and a model that sees one builds an id that does not exist.
+        const tag = `${h.type}#${h.nodeId}`;
         const summary = h.summary ? ` — ${h.summary}` : '';
         const stale = h.supersededBy
-          ? ` [SUPERSEDED by "${h.supersededBy.title}" (#${h.supersededBy.id.slice(0, 8)})]`
+          ? ` [SUPERSEDED by "${h.supersededBy.title}" (#${h.supersededBy.id})]`
           : '';
-        // The tag above is a DISPLAY prefix. For an image that is not enough —
-        // showing it means emitting a marker, so the full one is handed over
-        // rather than left to be reconstructed from eight characters.
+        // An image is shown with a marker, handed over whole.
         const show = h.inlineRef ? ` — show it with ${h.inlineRef}` : '';
         return `• "${h.title}" (${tag})${summary}${stale}${show}`;
       })
@@ -671,15 +669,21 @@ export function buildChatMessages(args: {
       .map((c) => {
         const head = c.heading ? `${c.title} › ${c.heading}` : c.title;
         const stale = c.supersededBy
-          ? ` [SUPERSEDED by "${c.supersededBy.title}" (#${c.supersededBy.id.slice(0, 8)})]`
+          ? ` [SUPERSEDED by "${c.supersededBy.title}" (#${c.supersededBy.id})]`
           : '';
-        return `— from "${head}"${stale}:\n${c.text.trim()}`;
+        // Where the passage is: the item's id and the passage's ordinal, in
+        // the names read_section takes them (node_id, from_ordinal).
+        const at =
+          c.ordinal === undefined
+            ? ` (node_id ${c.nodeId})`
+            : ` (node_id ${c.nodeId}, from_ordinal ${c.ordinal})`;
+        return `— from "${head}"${at}${stale}:\n${c.text.trim()}`;
       })
       .join('\n\n');
     const staleNote = chunkHits.some((c) => c.supersededBy)
       ? ' Passages marked SUPERSEDED are from an outdated copy — read the successor before relying on them.'
       : '';
-    const text = `Relevant passages from the user's own content (quote or cite by title; don't go beyond what they say).${staleNote}\n\n${fenceRetrieved(blocks)}`;
+    const text = `Relevant passages from the user's own content (quote or cite by title; don't go beyond what they say). To read the text around one, pass its node_id and a range around its from_ordinal (from_ordinal, to_ordinal) to read_section.${staleNote}\n\n${fenceRetrieved(blocks)}`;
     messages.push({ role: 'system', content: text });
   }
 

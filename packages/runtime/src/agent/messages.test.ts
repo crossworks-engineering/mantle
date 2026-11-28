@@ -289,9 +289,8 @@ describe('buildChatMessages — an image hit carries a usable marker', () => {
       },
     ]);
     expect(out).toContain(`media:${IMG_ID}`);
-    // The short tag still rides along for reference — it just is no longer the
-    // ONLY identifier on the line.
-    expect(out).toContain('file#a4364443');
+    // The tag holds the whole id too: the one the read tools take.
+    expect(out).toContain(`(file#${IMG_ID})`);
   });
 
   it('adds nothing for a hit that is not an image', () => {
@@ -427,5 +426,68 @@ describe('flattenChatMessagesForAdapter', () => {
       },
     ];
     expect(() => flattenChatMessagesForAdapter(msgs)).toThrow(/image part/);
+  });
+});
+
+describe('buildChatMessages: every id in the prompt is one the read tools take', () => {
+  const NODE = '3f0c2a1e-7b1d-4c55-9a40-1c2d3e4f5a6b';
+  const NEWER = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
+
+  function prompt(over: Partial<Parameters<typeof buildChatMessages>[0]>): string {
+    const msgs = buildChatMessages({
+      model: 'anthropic/claude-sonnet-5',
+      systemPrompt: 'You are Saskia.',
+      personaNotes: [],
+      facts: [],
+      digests: [],
+      contentHits: [],
+      history: [],
+      newUserText: 'what is the design pressure?',
+      ...over,
+    });
+    return msgs
+      .filter((m) => m.role === 'system')
+      .map((m) => (typeof m.content === 'string' ? m.content : ''))
+      .join('\n');
+  }
+
+  it('a passage names its item id and its ordinal, in the names read_section takes', () => {
+    const out = prompt({
+      chunkHits: [
+        { nodeId: NODE, title: 'Pump datasheet', heading: 'Design', text: 'Text.', ordinal: 12 },
+      ],
+    });
+    expect(out).toContain(`— from "Pump datasheet › Design" (node_id ${NODE}, from_ordinal 12):`);
+    expect(out).toContain(
+      'pass its node_id and a range around its from_ordinal (from_ordinal, to_ordinal) to read_section',
+    );
+  });
+
+  it('a content hit and a replaced item print whole ids, never a prefix', () => {
+    const out = prompt({
+      contentHits: [
+        {
+          nodeId: NODE,
+          title: 'Pump datasheet rev B',
+          type: 'file',
+          summary: null,
+          supersededBy: { id: NEWER, title: 'Pump datasheet rev C' },
+        },
+      ],
+      chunkHits: [
+        {
+          nodeId: NODE,
+          title: 'Pump datasheet rev B',
+          heading: null,
+          text: 'Text.',
+          supersededBy: { id: NEWER, title: 'Pump datasheet rev C' },
+        },
+      ],
+    });
+    expect(out).toContain(`(file#${NODE})`);
+    expect(out).toContain(`(#${NEWER})`);
+    // No id cut to 8 characters is left in the prompt.
+    expect(out).not.toMatch(/#[0-9a-f]{8}(?![0-9a-f-])/);
+    expect(out).toContain(`(node_id ${NODE})`);
   });
 });

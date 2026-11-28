@@ -25,7 +25,7 @@ describe('renderCorpusMapBlock', () => {
     expect(renderCorpusMapBlock([])).toBeNull();
   });
 
-  it('groups by branch, sorts branches and titles, and tags each entry with type#shortid', () => {
+  it('groups by branch, sorts branches and titles, and tags each entry with type#id, the whole id', () => {
     const out = renderCorpusMapBlock([
       entry({ title: 'Zeta', branch: 'pages', nodeId: 'aaaaaaaa-0000-4000-8000-000000000000' }),
       entry({ title: 'Alpha', branch: 'pages', nodeId: 'bbbbbbbb-0000-4000-8000-000000000000' }),
@@ -34,8 +34,8 @@ describe('renderCorpusMapBlock', () => {
     expect(out.indexOf('files (1):')).toBeGreaterThan(-1);
     expect(out.indexOf('files (1):')).toBeLessThan(out.indexOf('pages (2):'));
     expect(out.indexOf('"Alpha"')).toBeLessThan(out.indexOf('"Zeta"'));
-    expect(out).toContain('(page#aaaaaaaa)');
-    expect(out).toContain('(file#00000000)');
+    expect(out).toContain('(page#aaaaaaaa-0000-4000-8000-000000000000)');
+    expect(out).toContain('(file#00000000-0000-4000-8000-000000000000)');
   });
 
   it('says a complete map is complete, so the model may rely on absence', () => {
@@ -59,8 +59,10 @@ describe('renderCorpusMapBlock', () => {
       }),
       entry({ title: 'Plain', schema: null }),
     ])!;
-    expect(out).toContain('"Cars" (table#00000000) [Fleet(2r): Model, Make, Year, EV]');
-    expect(out).not.toContain('Plain" (page#00000000) ['); // no empty brackets
+    expect(out).toContain(
+      '"Cars" (table#00000000-0000-4000-8000-000000000000) [Fleet(2r): Model, Make, Year, EV]',
+    );
+    expect(out).not.toContain('Plain" (page#00000000-0000-4000-8000-000000000000) ['); // no empty brackets
   });
 
   it('is byte-stable regardless of input order when everything fits (prompt-cache friendliness)', () => {
@@ -79,9 +81,9 @@ describe('renderCorpusMapBlock', () => {
       f('site-photo.jpg', 4),
     ])!;
     expect(out).toContain(
-      '"screenshot-2026-08-25-at-10-56-37.png" (file#00000001) +2 more like it',
+      '"screenshot-2026-08-25-at-10-56-37.png" (file#00000001-0000-4000-8000-000000000000) +2 more like it',
     );
-    expect(out).not.toContain('file#00000002');
+    expect(out).not.toContain('file#00000002-0000-4000-8000-000000000000');
     expect(out).toContain('"site-photo.jpg"');
     // A fold hides ids, so the map no longer claims to be complete.
     expect(out).toContain('may still exist');
@@ -109,7 +111,9 @@ describe('renderCorpusMapBlock', () => {
     const out = renderCorpusMapBlock(
       [1, 2, 3].map((n) => entry({ title: 'Untitled draft', nodeId: id(n) })),
     )!;
-    expect(out).toContain('"Untitled draft" (page#00000001) +2 more like it');
+    expect(out).toContain(
+      '"Untitled draft" (page#00000001-0000-4000-8000-000000000000) +2 more like it',
+    );
   });
 
   it('does not fold a pair', () => {
@@ -117,8 +121,8 @@ describe('renderCorpusMapBlock', () => {
       entry({ title: 'AUDIT: client logins, part 1', nodeId: id(1) }),
       entry({ title: 'AUDIT: client logins, part 2', nodeId: id(2) }),
     ])!;
-    expect(out).toContain('page#00000001');
-    expect(out).toContain('page#00000002');
+    expect(out).toContain('page#00000001-0000-4000-8000-000000000000');
+    expect(out).toContain('page#00000002-0000-4000-8000-000000000000');
   });
 
   it('shares the budget across branches, so a late branch is never starved', () => {
@@ -132,8 +136,8 @@ describe('renderCorpusMapBlock', () => {
       entry({ title: 'Fleet', type: 'table', branch: 'tables', nodeId: id(900) }),
       entry({ title: 'Fix gate', type: 'task', branch: 'tasks', nodeId: id(901) }),
     ])!;
-    expect(out).toContain('"Fleet" (table#00000900)');
-    expect(out).toContain('"Fix gate" (task#00000901)');
+    expect(out).toContain('"Fleet" (table#00000900-0000-4000-8000-000000000000)');
+    expect(out).toContain('"Fix gate" (task#00000901-0000-4000-8000-000000000000)');
     expect(out.length).toBeLessThan(CORPUS_MAP_MAX_CHARS + 400);
     expect(out).toContain('pages (200 items, newest shown):');
   });
@@ -143,8 +147,8 @@ describe('renderCorpusMapBlock', () => {
       entry({ title: `Subject ${word(i)} with a separate tail`, nodeId: id(i) }),
     );
     const out = renderCorpusMapBlock(pages, { maxChars: 1_000 })!;
-    expect(out).toContain('page#00000000'); // newest (input order) kept
-    expect(out).not.toContain('page#00000099'); // oldest dropped
+    expect(out).toContain('page#00000000-0000-4000-8000-000000000000'); // newest (input order) kept
+    expect(out).not.toContain('page#00000099-0000-4000-8000-000000000000'); // oldest dropped
   });
 
   it('prints the corpus-wide total when it exceeds the listed items', () => {
