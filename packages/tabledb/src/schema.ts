@@ -10,10 +10,18 @@ import type { WorkbookTabRef } from './engine';
  */
 export function schemaToText(
   tabs: WorkbookTabRef[],
-  opts: { title: string; nodeId?: string; description?: string },
+  opts: {
+    title: string;
+    nodeId?: string;
+    description?: string;
+    /** The database of an uploaded file (a sheet, a drawing, a project, a
+     *  mail or an Access file), read with file_sql, not a Table. */
+    fileDatabase?: boolean;
+  },
 ): string {
-  const lines: string[] = [`# ${opts.title} — table schema`];
-  if (opts.nodeId) lines.push(`Table id: ${opts.nodeId}`);
+  const file = opts.fileDatabase === true;
+  const lines: string[] = [`# ${opts.title} — ${file ? 'file database' : 'table schema'}`];
+  if (opts.nodeId) lines.push(`${file ? 'File' : 'Table'} id: ${opts.nodeId}`);
   // Ahead of the query instructions on purpose. Column names describe shape,
   // not semantics: an importer that knows a grid is wrong when read the obvious
   // way (roll-up rows that already contain their children, say) has nowhere
@@ -21,7 +29,7 @@ export function schemaToText(
   if (opts.description?.trim()) lines.push(`> ${opts.description.trim()}`);
   lines.push(
     `Tabs: ${tabs.map((t) => `${t.name} (${t.rowCount} rows × ${t.columns.length} cols)`).join(', ') || 'none'}. ` +
-      'Query with table_sql — read-only SELECT over the views below; FTS MATCH terms need double quotes.',
+      `Query with ${file ? 'file_sql' : 'table_sql'} — read-only SELECT over the views below; FTS MATCH terms need double quotes.`,
   );
   for (const t of tabs) {
     lines.push(`## ${t.name}`);

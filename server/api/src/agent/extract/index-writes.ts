@@ -42,6 +42,7 @@ import {
 import { filePagesOf, pageHeading } from '@mantle/content/page-passages';
 import { fileDbSqlitePath } from '@mantle/files';
 import { AGENT_TEXT_HEADING, agentTextNow } from './agent-text';
+import { fileDatabasePiece } from './file-database-piece';
 import { EntityMention } from './entities';
 import { errorMessage } from '@mantle/std';
 
@@ -341,15 +342,24 @@ export async function writeRetrievalChunks(
         pages && pages.pages.length > 0
           ? pages.pages.flatMap((p) => chunkDocText(`${pageHeading(p.page)}\n${p.text}`))
           : chunkDocText(rawBody);
-      const pieces = clampPieces(
-        tableProfilePieces ??
+      // A file with a database: what the database holds (its tabs, its
+      // columns and its own description) is one more passage, so a search
+      // by meaning finds which file database holds a column. Read from the
+      // database now, with no model call and no copy on the node.
+      const database = tableProfilePieces ? null : await fileDatabasePiece(node);
+      const pieces = clampPieces([
+        ...(tableProfilePieces ??
           (gridProfile
             ? chunkSpreadsheetProfile(rawBody, {
                 fileTitle: node.title,
                 ...(await databaseRowsOf(node)),
               })
-            : [...body, ...(agentText ? chunkDocText(`${AGENT_TEXT_HEADING}\n${agentText}`) : [])]),
-      );
+            : [
+                ...body,
+                ...(agentText ? chunkDocText(`${AGENT_TEXT_HEADING}\n${agentText}`) : []),
+              ])),
+        ...(database ? [database] : []),
+      ]);
       if (pieces.length === 0) {
         // Heads first (workspaces plan U1): a grant change on this node
         // waits for the swap, or the swap for it, never both.

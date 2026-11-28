@@ -48,7 +48,7 @@ export function clampPieces(
       const last = i === kept.length - 1;
       const note =
         last && dropped > 0
-          ? `\n[schema truncated — ${kept.length} of ${parts.length} parts indexed; call table_schema for the full dictionary]`
+          ? `\n[schema truncated — ${kept.length} of ${parts.length} parts indexed; call table_schema (a Table) or file_sql with no sql (a file) for the full dictionary]`
           : '';
       // The note has to fit INSIDE the budget, not on top of it — chunkDocText
       // already packed this part to the ceiling, so appending blind pushed the

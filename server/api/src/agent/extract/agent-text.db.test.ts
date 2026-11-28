@@ -14,7 +14,10 @@
  *    the file (`read_cut`, docs/files.md "Read in part"), and goes again
  *    when a shorter text comes;
  *  - the file's passages (`content_chunks`) hold the text of its Agents,
- *    read at the write (a made-up embedder: no provider).
+ *    read at the write (a made-up embedder: no provider);
+ *  - a file with a database gets the passage that describes the database,
+ *    after its other passages (a made-up passage: ./file-database-piece.ts
+ *    has its own test on a real database file).
  *
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/agent-text.db.test.ts
  */
@@ -28,6 +31,18 @@ vi.mock('@mantle/embeddings', async (orig) => ({
   embedBatch: async (_owner: string, texts: string[]) => texts.map(() => new Array(768).fill(0)),
   chunkWindowsEnabled: async () => false,
 }));
+
+// The passage of a file's database: the real one (null here, no file has a
+// database) unless a test gives one.
+const made = vi.hoisted(() => ({ piece: null as { text: string; headingPath: string } | null }));
+vi.mock('./file-database-piece', async (orig) => {
+  const real = await orig<typeof import('./file-database-piece')>();
+  return {
+    ...real,
+    fileDatabasePiece: async (node: Parameters<typeof real.fileDatabasePiece>[0]) =>
+      made.piece ?? real.fileDatabasePiece(node),
+  };
+});
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
@@ -156,6 +171,31 @@ describe.skipIf(!URL)('the Agents’ text on a file node, both checks on', () =>
       sql`select heading_path as h from content_chunks where node_id = ${id} and text like '%FV-1001%'`,
     );
     expect(heads.map((r) => r.h)).toEqual(['Read by the Agents']);
+    expect(m.takeActorMisses()).toEqual([]);
+  });
+
+  it('the passages of a file with a database end with the description of the database', async () => {
+    const id = await fileNode({ text: 'The made-up body of the drawing.' });
+    const node = (await x<Record<string, unknown>>(sql`select * from nodes where id = ${id}`))[0]!;
+    const row = {
+      ...node,
+      ownerId: node.owner_id,
+      type: node.type,
+      title: node.title,
+    } as unknown as Parameters<typeof writeRetrievalChunks>[0];
+    made.piece = { text: 'Tabs: Tags (3 rows, 2 columns).', headingPath: 'file database' };
+    try {
+      await extract(() =>
+        writeRetrievalChunks(row, owner, 'The made-up body of the drawing.', null),
+      );
+    } finally {
+      made.piece = null;
+    }
+    const rows = await x<{ h: string | null; t: string }>(
+      sql`select heading_path as h, text as t from content_chunks where node_id = ${id} order by ordinal`,
+    );
+    expect(rows[0]!.t).toContain('made-up body');
+    expect(rows.at(-1)).toEqual({ h: 'file database', t: 'Tabs: Tags (3 rows, 2 columns).' });
     expect(m.takeActorMisses()).toEqual([]);
   });
 

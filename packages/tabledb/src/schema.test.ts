@@ -41,6 +41,19 @@ function writtenTabs(name: string) {
 }
 
 describe('schemaToText', () => {
+  it("names file_sql and the file's id for the database of an uploaded file", () => {
+    const text = schemaToText(writtenTabs('filedb'), {
+      title: 'pump-list.xlsx',
+      nodeId: 'node-f1',
+      fileDatabase: true,
+    });
+    expect(text).toContain('# pump-list.xlsx — file database');
+    expect(text).toContain('File id: node-f1');
+    expect(text).toContain('Query with file_sql');
+    expect(text).not.toContain('table_sql');
+    expect(text).toContain('Columns: Model (text)');
+  });
+
   it('renders the data dictionary with tab shape, columns, and SQL surface', () => {
     const tabs = writtenTabs('dict');
     const text = schemaToText(tabs, { title: 'Car models', nodeId: 'node-s1' });
