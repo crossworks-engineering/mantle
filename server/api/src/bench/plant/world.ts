@@ -13,16 +13,8 @@
  * object store: a file arrives with its text already read.
  */
 import { createHash, randomUUID } from 'node:crypto';
-import { eq, sql } from 'drizzle-orm';
-import {
-  aiWorkers,
-  db,
-  itemGrants,
-  nodes,
-  withHeads,
-  withNodeInsertHeads,
-  type Agent,
-} from '@mantle/db';
+import { sql } from 'drizzle-orm';
+import { db, nodes, withCreateHome, withNodeInsertHeads, type Agent } from '@mantle/db';
 import { createNote, createPage, createTable } from '@mantle/content';
 import { buildFileDatabase } from '@mantle/content/file-database';
 import { markdownToDoc } from '@mantle/content-core/markdown';
@@ -35,6 +27,7 @@ import {
   seedAssistant,
   seedMember,
   seedOwner,
+  seedWorker,
   type BenchModels,
 } from '../haystack';
 import { plantCases, type PlantCase } from './cases';
@@ -86,14 +79,6 @@ function plantLogins(): Array<{ name: string; workspace: PlantWorkspace }> {
 }
 
 const rowsOf = <T>(r: unknown): T[] => r as T[];
-
-/** Put an item in a workspace: that workspace becomes its one home. */
-async function homeIn(nodeId: string, wsId: string): Promise<void> {
-  await withHeads([nodeId], 'update', async (tx) => {
-    await tx.delete(itemGrants).where(eq(itemGrants.nodeId, nodeId));
-    await tx.insert(itemGrants).values({ nodeId, workspaceId: wsId, isHome: true });
-  });
-}
 
 /** A file as a brain holds it after a read: a `file` row with its text. */
 async function createReadFile(
@@ -221,9 +206,10 @@ export async function checkWorld(
   ownerId: string,
 ): Promise<{ docs: number; chunks: number; copies: number }> {
   const docs = plantDocs();
-  const rows = rowsOf<{ title: string; ws: string | null; chunks: number }>(
+  const rows = rowsOf<{ title: string; ws: string | null; grants: number; chunks: number }>(
     await db.execute(sql`
       select n.title, w.name as ws,
+             (select count(*)::int from item_grants a where a.node_id = n.id) as grants,
              (select count(*)::int from content_chunks c where c.node_id = n.id) as chunks
         from nodes n
         left join item_grants g on g.node_id = n.id and g.is_home
@@ -235,6 +221,7 @@ export async function checkWorld(
     const row = rows.find((r) => r.title === d.title);
     if (!row) problems.push(`${d.key}: no item`);
     else if (row.ws !== WORKSPACE_NAMES[d.workspace]) problems.push(`${d.key}: home is ${row.ws}`);
+    else if (row.grants !== 1) problems.push(`${d.key}: ${row.grants} grants, not its home alone`);
     else if (row.chunks === 0) problems.push(`${d.key}: no passages`);
   }
   if (problems.length) throw new Error(`plant set: the world is wrong: ${problems.join('; ')}`);
@@ -261,15 +248,12 @@ export async function buildWorld(o: {
 }): Promise<{ world: PlantWorld; extracted: number; failed: number; stopped: boolean }> {
   const { ownerId } = await seedOwner(o.models, o.apiKey);
   // The summarizer of chat digests. It makes none when digest_limit is 0.
-  await db.insert(aiWorkers).values({
-    ownerId,
+  await seedWorker(ownerId, {
     slug: 'summarizer',
     name: 'Summarizer',
     kind: 'summarizer',
-    provider: 'openrouter',
     model: o.models.extractor,
     params: {},
-    isDefault: true,
   });
   const wsIds = {} as Record<PlantWorkspace, string>;
   const agents = {} as Record<PlantWorkspace, Agent>;
@@ -289,9 +273,11 @@ export async function buildWorld(o: {
 
   const ids: string[] = [];
   for (const doc of plantDocs()) {
-    const id = await createDoc(ownerId, doc);
-    await homeIn(id, wsIds[doc.workspace]);
-    ids.push(id);
+    // The item lands in its workspace as a create in that workspace does:
+    // the create home names the place, and the database gives the item its
+    // home there. checkWorld proves it.
+    const home = { createWs: wsIds[doc.workspace], privateWs: null };
+    ids.push(await withCreateHome(home, () => createDoc(ownerId, doc)));
   }
   const ingested = await extractAll(ownerId, ids, o.extractConcurrency, o.maxUsd);
   await seedThreads(world);

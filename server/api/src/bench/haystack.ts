@@ -168,15 +168,12 @@ export async function seedOwner(
     return { ownerId: owner, adminWs: await ensureAdminUsers(su, []) };
   });
   await setApiKey(ownerId, 'openrouter', 'default', apiKey);
-  await db.insert(aiWorkers).values({
-    ownerId,
+  await seedWorker(ownerId, {
     slug: 'extractor',
     name: 'Extractor',
     kind: 'extractor',
-    provider: 'openrouter',
     model: models.extractor,
     params: { extract_facts: true },
-    isDefault: true,
   });
   await db.insert(embeddingConfig).values({
     ownerId,
@@ -186,6 +183,14 @@ export async function seedOwner(
   });
   clearEmbeddingModelCache(ownerId);
   return { ownerId, adminWs };
+}
+
+/** A default AI worker of the scratch brain, on OpenRouter. */
+export async function seedWorker(
+  ownerId: string,
+  o: Pick<typeof aiWorkers.$inferInsert, 'slug' | 'name' | 'kind' | 'model' | 'params'>,
+): Promise<void> {
+  await db.insert(aiWorkers).values({ ownerId, provider: 'openrouter', isDefault: true, ...o });
 }
 
 /** The name of the brain's Admin workspace, as ensureAdminUsers makes it. */
