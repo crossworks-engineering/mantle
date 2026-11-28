@@ -501,6 +501,7 @@ export {
   isBusy,
   isPoolBusy,
   isHeadsCheckError,
+  isUuidCastError,
   isCheckViolation,
   isUniqueViolation,
   conflictOnUnique,

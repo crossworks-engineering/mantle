@@ -62,6 +62,28 @@ describe.skipIf(!URL)('a duplicate insert', () => {
     expect(m.isUniqueViolation(err)).toBe(true);
   });
 
+  it('an id that is no uuid: the cast error is told apart from another type', async () => {
+    const { eq, sql } = await import('drizzle-orm');
+    // As a route does it: the query builder, a path id as the value.
+    const viaBuilder = await caught(
+      m.systemDb
+        .select({ id: m.authUsers.id })
+        .from(m.authUsers)
+        .where(eq(m.authUsers.id, 'not-an-id')),
+    );
+    expect(m.pgErrorCode(viaBuilder)).toBe('22P02');
+    expect(m.isUuidCastError(viaBuilder)).toBe(true);
+    const viaCast = await caught(m.systemDb.execute(sql`select ${'nope'}::uuid`));
+    expect(m.isUuidCastError(viaCast)).toBe(true);
+    const viaRaw = await caught(admin`select ${'nope'}::uuid`);
+    expect(m.isUuidCastError(viaRaw)).toBe(true);
+    // Another type's cast error is a fault of the query's own.
+    const intCast = await caught(m.systemDb.execute(sql`select ${'abc'}::int`));
+    expect(m.pgErrorCode(intCast)).toBe('22P02');
+    expect(m.isUuidCastError(intCast)).toBe(false);
+    expect(m.isUuidCastError(new Error('for type uuid'))).toBe(false);
+  });
+
   it('inside a drizzle transaction: the same wrapping', async () => {
     const err = await caught(
       m.systemDb.transaction(async (tx) => {

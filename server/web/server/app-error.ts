@@ -9,9 +9,10 @@
  * c.req.raw directly if request data is ever needed.
  */
 import type { Context } from 'hono';
-import { BUSY_MESSAGE, BusyError, busyMessage, isBusy } from '@mantle/db';
+import { BUSY_MESSAGE, BusyError, busyMessage, isBusy, isUuidCastError } from '@mantle/db';
 import { BodyTooLargeError, bodyTooLargeResponse } from '../lib/body-limit';
 import { domainErrorAnswer } from '@mantle/std';
+import { log } from '@mantle/tracing';
 // Registers BadBodyError's row in the domain error table.
 import '../lib/read-body';
 import { NextResponse } from './http-compat';
@@ -47,6 +48,14 @@ export function answerAppError(err: Error, c: Context): Response {
       { error: busyMessage(err, err instanceof BusyError ? err.message : BUSY_MESSAGE) },
       { status: 409 },
     );
+  }
+  // An id that is not a uuid reached a uuid column: it names nothing, so
+  // the one 404 of a refused path param (lib/route-params.ts), never the
+  // opaque 500. One line, with no value: a route that sends its own bad id
+  // shows here.
+  if (isUuidCastError(err)) {
+    log('server').warn(`an id that is no uuid on ${c.req.method} ${path}: 404`);
+    return NextResponse.json({ error: 'not found' }, { status: 404 });
   }
   console.error(`[server] unhandled error on ${c.req.method} ${path}:`, err);
   if (path === '/api' || path.startsWith('/api/')) {

@@ -54,3 +54,43 @@ describe('the busy answer', () => {
     });
   });
 });
+
+/**
+ * An id that is not a uuid, handed to a query by a route with no check: the
+ * database's uuid cast error is the one 404, never the opaque 500.
+ */
+describe('an id that is no uuid', () => {
+  const uuidCast = () =>
+    Object.assign(new Error('invalid input syntax for type uuid: "not-an-id"'), {
+      code: '22P02',
+      severity: 'ERROR',
+    });
+
+  it("under drizzle's wrap and raw: 404 not found, with no SQL and no value", async () => {
+    for (const err of [drizzleWrap(uuidCast()), uuidCast()]) {
+      expect(await answer(err)).toEqual({ status: 404, body: { error: 'not found' } });
+    }
+    expect(await answer(drizzleWrap(uuidCast()), 'DELETE')).toEqual({
+      status: 404,
+      body: { error: 'not found' },
+    });
+  });
+
+  it('a cast error of another type is still the opaque 500', async () => {
+    const intCast = Object.assign(new Error('invalid input syntax for type integer: "abc"'), {
+      code: '22P02',
+      severity: 'ERROR',
+    });
+    expect(await answer(drizzleWrap(intCast))).toEqual({
+      status: 500,
+      body: { error: 'internal error' },
+    });
+  });
+
+  it('an error that only talks about a uuid, with no SQLSTATE, is still the opaque 500', async () => {
+    expect(await answer(new Error('invalid input syntax for type uuid: "x"'))).toEqual({
+      status: 500,
+      body: { error: 'internal error' },
+    });
+  });
+});

@@ -168,6 +168,20 @@ export function isCheckViolation(err: unknown): boolean {
   return pgErrorCode(err) === '23514';
 }
 
+/**
+ * A value that is no uuid met a uuid column or cast (22P02, "invalid input
+ * syntax for type uuid"): an id that names nothing. A route that hands a
+ * path id to a query without a check gets this from the database; the
+ * app's error answer says it as the one 404 (server/web/server/app-error.ts),
+ * where it was the opaque 500. Only the uuid form: a 22P02 of another type
+ * (a number, a date, a json) is a fault of the query's own.
+ */
+export function isUuidCastError(err: unknown): boolean {
+  const pg = findPgError(err) as (PgLike & { message?: unknown }) | null;
+  if (!pg || pg.code !== '22P02') return false;
+  return typeof pg.message === 'string' && pg.message.includes('for type uuid');
+}
+
 /** 40P01 deadlock_detected or 55P03 lock_not_available (a lock_timeout):
  *  another write held what this one needed. Safe to retry once; never to
  *  show a person as SQL. */

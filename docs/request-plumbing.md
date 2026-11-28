@@ -1043,7 +1043,12 @@ changes files.
   prose history takes its entity id in the query or the body, not the
   path: `lib/studio/prompt-versions.ts` answers one that is not a uuid as
   no history (`GET`, 200 with no versions) and no entity (save and revert,
-  400), where each was the opaque 500.
+  400), where each was the opaque 500. A route with no `routeParams` that
+  hands its id to a query has the same answer from the other side: the
+  database's uuid cast error (22P02 "invalid input syntax for type uuid",
+  `isUuidCastError` in `@mantle/db`) is the one 404 in `answerAppError`,
+  not the opaque 500. A declared `routeParams` is still the better form:
+  the id never reaches the database.
 
 - **A heartbeat's earliestAt (part 2 #2)** is an ISO date-time with Z or
   an offset (`z.string().datetime({ offset: true })`, what the settings
