@@ -330,6 +330,52 @@ The 9 cases that do not pass, and what each shows:
 The `long` cases pass at the search step (the passages cover the whole
 document), but the facts hold the answer for 0 of 4.
 
+### After F2 and F7 (2026-11-28)
+
+Three changes of the passage search, measured on the plant set: a tag of the
+query (`P-101`, `DWG-0042-R3`) matches as one term (audit F2, `queryTags` and
+`tagMatchSql` in `packages/search/src/keyword-query.ts`); a passage vector is
+made from the item title and the heading with the text, on a new read, a
+refold that rewrites the passages and an embedding rebuild (audit F7,
+`passageEmbedText` in `packages/embeddings`); old passages keep their vector
+until then; and exact copies take one place in the result (audit
+F7, `oneIdPerText` in `packages/search/src/rrf.ts`).
+Retrieval only, on two ingests of the same corpus (the title change needs
+its own ingest):
+
+| Group        | R@1 before | R@1 after | R@3 before | R@3 after | R@8 before | R@8 after | Repeats, search |
+| ------------ | ---------- | --------- | ---------- | --------- | ---------- | --------- | --------------- |
+| `exact`      | 6/6        | 6/6       | 6/6        | 6/6       | 6/6        | 6/6       | 1 to 0          |
+| `title`      | 0/4        | 1/4       | 0/4        | 3/4       | 3/4        | 4/4       | 2 to 0          |
+| `duplicate`  | 2/2        | 2/2       | 2/2        | 2/2       | 2/2        | 2/2       | 3 to 0          |
+| `rows`       | 2/4        | 3/4       | 3/4        | 3/4       | 4/4        | 4/4       | 0 to 0          |
+| `multi`      | 3/5        | 3/5       | 4/5        | 3/5       | 5/5        | 5/5       | 2 to 0          |
+| `followup`   | 0/2        | 0/2       | 0/2        | 0/2       | 1/2        | 1/2       | 0 to 0          |
+| **all**      | 18/30      | 20/30     | 22/30      | 24/30     | 28/30      | 29/30     | 11 to 0         |
+
+The groups not listed (`long`, `access`, `none`, `paraphrase`) kept their
+recall; their repeats in the search went to 0 too (`none` had 1,
+`paraphrase` 2). Won: `t1` (from out of the top 10 to rank 7), `t2` to
+`t4`, `r3` and `f2` (rank 7, was out of the top 10). Lost: `f1` (rank 5 to
+9, out of the top 8) and `m1` (rank 3 to 4). "Context right" went from
+27/32 to 29/32. The "before" is a new ingest of the base code; the baseline
+above has 26/32 from its own ingest, because the summaries and facts are
+written by a model. The repeats in the context went from 9 to 4 (the rest
+come from the best passage of a fact's source, which the context loader
+adds after the search). The tag change alone moved no case: on 70 items no
+tag names more rows than the keyword pool, so the old arm already found
+them. Its own test is `packages/search/src/passage-tags.db.test.ts`. The
+search step stayed at 20 ms a case. A query `P101` does not find the text
+`P-101` by the keyword arm (the other way it does).
+
+**A rerank step on top (measured only, not in the product).**
+`cohere/rerank-5-fast` on OpenRouter, a pool of 30 passages, the title and
+the heading with each passage. Recall at 1, 3 and 8: 26/30, 28/30, 29/30
+(without it 20/30, 24/30, 29/30). All 4 `title` and all 4 `long` cases move
+to rank 1; `f1` moves from rank 9 to 10. The step took 675 ms a query
+(median; 792 ms at the 90th percentile, 1,511 ms at most). One call of 30
+plant passages (about 900 characters each) was 8,166 tokens and USD 0.00016.
+
 ### What it does not measure
 
 - The tools of a turn (`search_chunks`, `read_section`, `file_sql`,
