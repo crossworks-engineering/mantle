@@ -245,10 +245,6 @@ x-app-env: &app-env
   MANTLE_CALLS_AGENT: ${MANTLE_CALLS_AGENT:-}
   MANTLE_CALLS_MAX_MINUTES: ${MANTLE_CALLS_MAX_MINUTES:-}
   MANTLE_CALLS_MAX_PARTICIPANTS: ${MANTLE_CALLS_MAX_PARTICIPANTS:-}
-  MANTLE_CALLS_AGENT_MAX_MINUTES: ${MANTLE_CALLS_AGENT_MAX_MINUTES:-}
-  MANTLE_CALLS_AGENT_IDLE_MINUTES: ${MANTLE_CALLS_AGENT_IDLE_MINUTES:-}
-  MANTLE_CALLS_AGENT_MINUTES_PER_DAY: ${MANTLE_CALLS_AGENT_MINUTES_PER_DAY:-}
-  MANTLE_VOICE_NOTE_MAX_SECONDS: ${MANTLE_VOICE_NOTE_MAX_SECONDS:-}
   # MCP surface dials (packages/mcp-core/src/build-server.ts). Both are read by
   # `web`, which serves the HTTP/OAuth connector, so they belong on this shared
   # anchor and nowhere narrower — setting a flag on one service and not the
@@ -431,7 +427,6 @@ x-app-env: &app-env
   # Cap on the member chat's own DBOS queue in server/api (MEMBER_TURN_QUEUE),
   # off the owner's queue so members never queue ahead of the owner. Default 2.
   MANTLE_MEMBER_TURN_CONCURRENCY: ${MANTLE_MEMBER_TURN_CONCURRENCY:-}
-  TEAM_UPLOAD_DAILY_BYTES: ${TEAM_UPLOAD_DAILY_BYTES:-}
   # How many proxy hops sit in front of the app, for client-IP extraction in
   # the rate limiter (X-Forwarded-For, counted from the right). Default 1 =
   # one Caddy. Wrong on a box behind Caddy + Cloudflare, where the limiter
