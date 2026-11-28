@@ -343,3 +343,46 @@ document), but the facts hold the answer for 0 of 4.
 - Other languages, old and replaced content, mail and chat channels.
 - The corpus map of a workspace web turn: the bench renders the map the
   loader gives.
+
+### The chat history cases
+
+`pnpm -C server/api bench:history` runs 10 made-up chats through the history
+part of the automatic context: the last `history_limit` messages and
+`history_recall` (Jev). Nothing in them is real. The plant set's documents
+are not needed and not loaded: each case is a chat and a new message.
+
+Code: [`history-cases.ts`](../server/api/src/bench/plant/history-cases.ts)
+(the chats and the answer key), [`history-score.ts`](../server/api/src/bench/plant/history-score.ts)
+(the measures), [`run-history.ts`](../server/api/src/bench/plant/run-history.ts)
+(the run).
+
+| Group      | Cases | What it shows                                                   |
+| ---------- | ----- | --------------------------------------------------------------- |
+| `switch`   | 2     | the chat moved to another subject and the message stays there   |
+| `return`   | 3     | the message goes back to a subject left earlier                 |
+| `followup` | 2     | "yes, do it" or "the other one", needing an older exchange      |
+| `same`     | 1     | one subject from start to end: nothing is off topic             |
+| `meta`     | 1     | a summary of the chat: every exchange is needed                 |
+| `short`    | 1     | three exchanges: nothing to score                               |
+
+Each case runs as a login of the Admin workspace, with its chat recorded as
+turns of the Admin assistant, and the decider seeded as a fresh brain ships
+it, with `history_recall` live and every other use off. The other memory
+blocks are off (no facts, items, passages, digests or corpus map), so the
+turn embeds nothing and the context is the history alone.
+
+Measured per case: the exchanges a reply needs that the history kept and
+lost, the other exchanges it kept, the history's size in tokens (3
+characters a token, the decider's rate), the decider's calls and wall time.
+A run takes about 30 seconds on a throwaway Postgres and costs well under
+one cent.
+
+```bash
+cd server/api
+BENCH_PG_ADMIN_URL=postgres://postgres:pw@localhost:55441/postgres \
+BENCH_OPENROUTER_API_KEY="$(cat ~/.config/mantle-bench/openrouter.key)" \
+pnpm bench:history --out=/tmp/hist1
+```
+
+The chats are short next to a real one (replies of 1 to 3 sentences), so
+read the token numbers as a share, not as a size.

@@ -9,6 +9,7 @@
     "provision": "bun --env-file=../web/.env.local src/provision.ts",
     "smoke": "bun --env-file=../web/.env.local src/smoke.ts",
     "bench:memory": "bun src/bench/run.ts",
+    "bench:history": "bun src/bench/plant/run-history.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
