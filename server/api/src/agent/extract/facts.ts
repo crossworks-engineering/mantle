@@ -25,6 +25,7 @@ import { type ExtractedFact, type ExtractorOutput } from '../extractor-parse';
 import { CLASSIFIER_PROMPT_TEMPLATE } from './prompts';
 import { chatComplete, resolveExtractor } from './model';
 import { errorMessage, providerWaitOf, type ProviderWait } from '@mantle/std';
+import { resolveExtractionTimeBudget } from '@mantle/embeddings/extraction-concurrency';
 
 /** Top-K near-neighbours considered when classifying a candidate fact. */
 const CLASSIFIER_NEIGHBOURS = 3;
@@ -236,7 +237,11 @@ export async function retireUnassertedFacts(ownerId: string, nodeId: string): Pr
  *    of its own with a fresh budget, until every candidate is done;
  *  - the provider's "not now" on a classify call (a rate limit, no credit,
  *    busy: @mantle/std provider-wait.ts): the rest waits with the provider's
- *    growing gap.
+ *    growing gap;
+ *  - the pass's time (FACTS_TIME_SHARE of the box's extract time budget): a
+ *    pace like the cost cap. A long text read in windows can give hundreds
+ *    of facts at about 2 seconds of classify each; the rest goes to a job of
+ *    its own, so no job runs past its budget and none is paid twice.
  * A deferred pass retires nothing yet (the candidates after the stop were
  * not looked at yet): the facts not re-asserted keep their suspect flag,
  * and the node is marked `data.extract_incomplete` with `reason:
@@ -309,7 +314,15 @@ export async function processFacts(
         .where(
           and(eq(facts.ownerId, ownerId), eq(facts.sourceNodeId, node.id), isNull(facts.validTo)),
         );
-      const run = await applyCandidates(ownerId, node, worker, items, vectors, costCap);
+      const run = await applyCandidates(
+        ownerId,
+        node,
+        worker,
+        items,
+        vectors,
+        costCap,
+        await factsDeadline(ownerId),
+      );
       const t = run.tally;
       // H4: retire facts this extraction didn't re-assert (still dirty) —
       // but only on a complete pass. A deferred pass leaves later
@@ -335,12 +348,14 @@ export async function processFacts(
         items.slice(run.stoppedAt),
         run.stoppedAt,
         run.wait,
+        run.timeUp,
         deps,
       );
       reportDeferred(h, {
         processed: run.stoppedAt,
         deferred: deferred.facts.candidates.length,
         wait: run.wait,
+        timeUp: run.timeUp,
         model: worker.model,
         costCap,
       });
@@ -365,6 +380,25 @@ export type FactsTally = {
  *  goes back in the queue this long after, so other files get their turn.
  *  A gap, not a limit: every candidate is done in the end. */
 export const FACTS_PACE_MS = 2 * 60_000;
+
+/** The share of the box's extract time budget (the saved setting,
+ *  MANTLE_EXTRACT_EXPIRE_MIN, then 60 minutes) one fact pass may take before
+ *  the rest is deferred, as the cost cap's pace does. A pass always applies
+ *  one candidate first, so it always moves on. */
+export const FACTS_TIME_SHARE = 0.25;
+
+/** When this fact pass stops and defers the rest (FACTS_TIME_SHARE). The
+ *  box's saved budget when it can be read, else the default. */
+async function factsDeadline(ownerId: string): Promise<number> {
+  let saved: number | null | undefined;
+  try {
+    const { resolveEmbeddingConfig } = await import('@mantle/embeddings');
+    saved = (await resolveEmbeddingConfig(ownerId))?.extractionTimeBudgetMinutes;
+  } catch {
+    saved = undefined;
+  }
+  return Date.now() + resolveExtractionTimeBudget(saved) * 60_000 * FACTS_TIME_SHARE;
+}
 
 /** One candidate fact left for later, with the entity it is about. */
 export type DeferredFactCandidate = {
@@ -419,8 +453,9 @@ async function embedFacts(
 
 /**
  * Classify and apply the candidates in order, until the last one or a stop:
- * the cost cap (spent in this trace) or the provider's "not now". Any other
- * failure of one candidate is logged and the next goes on, as before.
+ * the cost cap (spent in this trace), the pass's time (`deadline`, checked
+ * after the first candidate) or the provider's "not now". Any other failure
+ * of one candidate is logged and the next goes on, as before.
  */
 async function applyCandidates(
   ownerId: string,
@@ -429,11 +464,13 @@ async function applyCandidates(
   items: readonly DeferredFactCandidate[],
   vectors: readonly number[][],
   costCap: number | null,
+  deadline: number,
   atLeastOne = false,
 ): Promise<{
   tally: { ADD: number; UPDATE: number; DELETE: number; NOOP: number };
   stoppedAt: number | null;
   wait?: ProviderWait;
+  timeUp?: true;
 }> {
   const tally = { ADD: 0, UPDATE: 0, DELETE: 0, NOOP: 0 };
   for (let i = 0; i < items.length; i++) {
@@ -444,6 +481,7 @@ async function applyCandidates(
       const spent = currentTrace()?.costMicroUsd ?? 0;
       if (spent >= costCap) return { tally, stoppedAt: i };
     }
+    if (i > 0 && Date.now() >= deadline) return { tally, stoppedAt: i, timeUp: true };
     const item = items[i]!;
     try {
       const decision = await classifyAndApplyFact(
@@ -503,12 +541,13 @@ async function deferRest(
   rest: DeferredFactCandidate[],
   processed: number,
   wait: ProviderWait | undefined,
+  timeUp: true | undefined,
   deps: Partial<FactsDeps>,
 ): Promise<DeferredFactsOut> {
   const at = new Date().toISOString();
   const incomplete = {
     reason: 'facts_deferred',
-    why: wait ? `provider_${wait.reason}` : 'cost_cap',
+    why: wait ? `provider_${wait.reason}` : timeUp ? 'time' : 'cost_cap',
     deferred: rest.length,
     processed,
     at,
@@ -533,6 +572,7 @@ function reportDeferred(
     processed: number;
     deferred: number;
     wait: ProviderWait | undefined;
+    timeUp?: true | undefined;
     model: string;
     costCap: number | null;
   },
@@ -542,7 +582,9 @@ function reportDeferred(
     facts_deferred: true,
     ...(r.wait
       ? { provider_wait: r.wait.reason }
-      : { fact_cost_cap: true, costCapMicroUsd: r.costCap }),
+      : r.timeUp
+        ? { fact_time_share: FACTS_TIME_SHARE }
+        : { fact_cost_cap: true, costCapMicroUsd: r.costCap }),
     processed: r.processed,
     deferred: r.deferred,
     dropped: 0,
@@ -550,7 +592,7 @@ function reportDeferred(
     spentMicroUsd: currentTrace()?.costMicroUsd ?? 0,
   });
   console.warn(
-    `[extractor]   facts deferred after ${r.processed} (${r.wait ? `provider: ${r.wait.reason}` : 'cost cap'}): ${r.deferred} left for a later job`,
+    `[extractor]   facts deferred after ${r.processed} (${r.wait ? `provider: ${r.wait.reason}` : r.timeUp ? 'time' : 'cost cap'}): ${r.deferred} left for a later job`,
   );
 }
 
@@ -610,6 +652,7 @@ export async function processDeferredFacts(
             job.candidates,
             vectors,
             costCap,
+            await factsDeadline(ownerId),
             true,
           );
           const applied = run.stoppedAt ?? job.candidates.length;
@@ -644,6 +687,7 @@ export async function processDeferredFacts(
             processed: applied,
             deferred: rest.length,
             wait: run.wait,
+            timeUp: run.timeUp,
             model: worker.model,
             costCap,
           });

@@ -238,7 +238,9 @@ reason. The current catalog (extend as new pipelines land):
 - `facts_deferred`, **step-level, not trace-level.** The fact pass stopped
   before its last candidate and DEFERRED the rest (owner decision
   2026-11-19: cost controls pace, they never drop): the per-run budget
-  (`extract_cost_cap_micro_usd`, opt-in) was spent, or the provider said
+  (`extract_cost_cap_micro_usd`, opt-in) was spent, the pass used its share
+  of the extract time budget (`FACTS_TIME_SHARE`, a quarter; a long text read
+  in windows can give hundreds of facts), or the provider said
   "not now" on a classify call. The rest goes to a facts job of its own
   (`processDeferredFacts`, `extractor_run` with `data.source:
 'facts_deferred'`), and the node carries `data.extract_incomplete = {
@@ -246,7 +248,8 @@ reason: 'facts_deferred', why, deferred, processed, at }` until the last
   job clears it. The step is `status=skipped`; meta carries
   `facts_deferred=true`, `deferred` (count), `processed`, `model`, and for a
   cap `fact_cost_cap=true` (the `/debug` roll-up still finds it; its
-  `dropped` is 0 now), for a wait `provider_wait`. A cap of `0` / negative
+  `dropped` is 0 now), for the time `fact_time_share`, for a wait
+  `provider_wait`. A cap of `0` / negative
   reads as **unlimited**.
 - `no_extractor_worker`, no default extractor configured at /settings/ai-workers.
 - `node_not_found`, race: notify fired but the row was already deleted.
