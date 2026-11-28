@@ -49,14 +49,26 @@ function extractionCut(state: ExtractionState): ReturnType<typeof sql> {
   }
 }
 
-/** A file row with no vector, and its data without the long text the
- *  listing never shows (up to 1 M characters each). */
+/** A file row with no vector and no search vector, and its data without
+ *  the long text the listing never shows (up to 1 M characters each). Every
+ *  list of file rows reads this, never the whole row: a row's vector is 768
+ *  numbers, and its text is the whole file. */
 function listSelect() {
-  const { embedding: _embedding, ...columns } = getTableColumns(nodes);
+  const { embedding: _embedding, searchTsv: _searchTsv, ...columns } = getTableColumns(nodes);
   return {
     ...columns,
     data: sql<unknown>`${nodes.data} - 'text' - 'agent_text' - 'entities'`.as('data'),
   };
+}
+
+/** What a folder's path is: ltree labels joined by dots. A string that is
+ *  not one names no folder, and the ltree cast would throw on it. */
+const FOLDER_PATH = /^[A-Za-z0-9_-]{1,1000}(\.[A-Za-z0-9_-]{1,1000})*$/;
+
+/** `path` is this folder: compared as an ltree, so the indexes on `path`
+ *  serve it. A compare of `path::text` reads every row of the owner. */
+function pathIs(folderPath: string) {
+  return sql`${nodes.path} = ${folderPath}::ltree`;
 }
 
 /**
@@ -109,30 +121,39 @@ export async function listRecentFiles(args: {
   ownerId: string;
   limit?: number;
 }): Promise<FileRow[]> {
+  const rows = await recentFilesQuery(args);
+  return withVersions(rows.map((r) => fileRowFromNode(r as unknown as Node)));
+}
+
+/** listRecentFiles's read (its own function so a test can read its SQL). */
+export function recentFilesQuery(args: { ownerId: string; limit?: number }) {
   const limit = Math.min(200, Math.max(1, args.limit ?? 50));
-  const rows = await db
-    .select()
+  return db
+    .select(listSelect())
     .from(nodes)
     .where(and(eq(nodes.ownerId, args.ownerId), eq(nodes.type, 'file'), isNull(nodes.supersededBy)))
     .orderBy(sql`${nodes.updatedAt} desc`)
     .limit(limit);
-  return withVersions(rows.map(fileRowFromNode));
 }
 
+/** The files of one folder, by name. A `parentPath` that is no folder path
+ *  lists nothing. */
 export async function listFiles(args: { ownerId: string; parentPath: string }): Promise<FileRow[]> {
-  const rows = await db
-    .select()
-    .from(nodes)
-    .where(
-      and(
-        eq(nodes.ownerId, args.ownerId),
-        eq(nodes.type, 'file'),
-        sql`${nodes.path}::text = ${args.parentPath}`,
-      ),
-    );
+  if (!FOLDER_PATH.test(args.parentPath)) return [];
+  const rows = await folderFilesQuery(args);
   return withVersions(
-    rows.map(fileRowFromNode).sort((a, b) => a.filename.localeCompare(b.filename)),
+    rows
+      .map((r) => fileRowFromNode(r as unknown as Node))
+      .sort((a, b) => a.filename.localeCompare(b.filename)),
   );
+}
+
+/** listFiles's read (its own function so a test can read its SQL). */
+export function folderFilesQuery(args: { ownerId: string; parentPath: string }) {
+  return db
+    .select(listSelect())
+    .from(nodes)
+    .where(and(eq(nodes.ownerId, args.ownerId), eq(nodes.type, 'file'), pathIs(args.parentPath)));
 }
 
 export async function folderById(args: {
@@ -153,16 +174,11 @@ export async function folderByPath(args: {
   ownerId: string;
   path: string;
 }): Promise<FolderRow | null> {
+  if (!FOLDER_PATH.test(args.path)) return null;
   const [row] = await db
     .select()
     .from(nodes)
-    .where(
-      and(
-        eq(nodes.ownerId, args.ownerId),
-        eq(nodes.type, 'branch'),
-        sql`${nodes.path}::text = ${args.path}`,
-      ),
-    )
+    .where(and(eq(nodes.ownerId, args.ownerId), eq(nodes.type, 'branch'), pathIs(args.path)))
     .limit(1);
   if (!row) return null;
   const counts = await folderCounts(args.ownerId, row.path);
