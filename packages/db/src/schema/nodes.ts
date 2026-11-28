@@ -123,6 +123,8 @@ export const nodes = pgTable(
     index('nodes_owner_idx').on(t.ownerId),
     index('nodes_parent_idx').on(t.parentId),
     index('nodes_type_idx').on(t.type),
+    // The newest of a type (Recent files, the newest notes): migration 0402.
+    index('nodes_type_updated_idx').on(t.type, t.updatedAt.desc()),
     // Successor-chain walks + reverse "what supersedes X" lookups; partial so
     // the (vast) non-superseded majority pays nothing.
     index('nodes_superseded_by_idx')

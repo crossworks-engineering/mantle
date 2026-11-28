@@ -2808,6 +2808,13 @@
       "when": 1792340420000,
       "tag": "0401_structure_item_no_secret",
       "breakpoints": true
+    },
+    {
+      "idx": 402,
+      "version": "7",
+      "when": 1792340480000,
+      "tag": "0402_nodes_type_updated_idx",
+      "breakpoints": true
     }
   ]
 }
