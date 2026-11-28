@@ -528,8 +528,13 @@ const CALLS: { name: string; args: Record<string, unknown>; refuse?: string }[] 
   { name: 'page_extract_section', args: { page_id: ids.REFUSED, heading_block_id: 'b1' } },
   { name: 'app_duplicate', args: { id: ids.REFUSED, workspace: 'nope' } },
   { name: 'app_duplicate', args: { id: ids.REFUSED } },
+  // `confirm` is no argument of page_update: an unknown argument is an error
+  // that names the declared ones, never dropped in silence.
   { name: 'page_update', args: { id: ids.SHARED, markdown: 'x', confirm: true } },
   { name: 'page_update', args: { id: ids.PAGE, markdown: 'x', confirm: true } },
+  // The same two with its own arguments only: the shared item rule and a run.
+  { name: 'page_update', args: { id: ids.SHARED, markdown: 'x' } },
+  { name: 'page_update', args: { id: ids.PAGE, markdown: 'x' } },
   { name: 'page_update', args: { id: ids.PRE_FAIL, markdown: 'x' } },
   { name: 'page_update', args: { id: ids.REFUSED, markdown: 'x' } },
   { name: 'draw_get', args: { id: ids.DRAW, image: true } },

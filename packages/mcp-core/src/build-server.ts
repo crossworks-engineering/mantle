@@ -631,7 +631,7 @@ export const MANTLE_MCP_INSTRUCTIONS = [
   'This brain carries Recall: owner-authored memory maps and prompts for agents.',
   'Before starting a distinct task, call recall_match with one line describing it and apply a strong match.',
   'When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind.',
-  "Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it.",
+  "Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it.",
   'Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules.',
   // Files read at upload have a file database: named here so folder_list
   // and file_get are listed in full on the tool map too (map-surface.ts).

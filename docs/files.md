@@ -740,7 +740,7 @@ Wired in [`server/mcp/src/server.ts`](../server/mcp/src/server.ts):
 | `file_reindex`         | Read files again through the whole pipeline (§8d)                   |
 | `file_stale_list`      | The files that need attention: stale, failed, partial (§8d)         |
 | `file_extract_archive` | An archive's contents into a new folder beside it, on request (§8e) |
-| `file_read`            | File metadata + bytes (utf-8 for text, base64 for binary)           |
+| `file_read`            | The file's text; `full` for all of a large one; `bytes` for base64  |
 | `file_delete`          | Delete a file (both DB row and disk)                                |
 | `screenshots`          | The area screenshots it reads: a list, or one with its image        |
 

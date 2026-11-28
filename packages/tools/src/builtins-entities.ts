@@ -15,6 +15,15 @@ import { str, strOpt, numOpt as num, boolOpt as bool } from './coerce';
 import { strArr } from './builtins-common';
 import { surfaceHiddenNodeTypes } from './team-visibility';
 
+/** A row as a tool answers it: with no vector. An entity's and a fact's
+ *  embedding is 768 numbers (about 9 KB a row) that no model can use; ten
+ *  hits filled the reply with numbers and pushed it past the inline limit
+ *  (the memory audit of 2026-11-28). No tool returns a vector. */
+export function withoutVector<T extends { embedding?: unknown }>(row: T): Omit<T, 'embedding'> {
+  const { embedding: _vector, ...rest } = row;
+  return rest;
+}
+
 export const entity_search: BuiltinToolDef = {
   slug: 'entity_search',
   usageTier: 5,
@@ -51,7 +60,7 @@ export const entity_search: BuiltinToolDef = {
       limit: num(input.limit, 10),
     });
     ctx.step?.setOutput({ count: rows.length });
-    return { ok: true, output: rows };
+    return { ok: true, output: rows.map(withoutVector) };
   },
 };
 
@@ -115,7 +124,7 @@ export const entity_neighbors: BuiltinToolDef = {
       limit: num(input.limit, 25),
     });
     ctx.step?.setOutput({ count: rows.length });
-    return { ok: true, output: rows };
+    return { ok: true, output: rows.map((r) => ({ ...r, entity: withoutVector(r.entity) })) };
   },
 };
 
@@ -240,7 +249,7 @@ export const entity_facts: BuiltinToolDef = {
       excludeSourceTypes: surfaceHiddenNodeTypes(ctx.surface) ?? undefined,
     });
     ctx.step?.setOutput({ count: rows.length });
-    return { ok: true, output: rows };
+    return { ok: true, output: rows.map(withoutVector) };
   },
 };
 

@@ -12308,7 +12308,7 @@
  },
  {
   "name": "file_read",
-  "description": "Read a file by id. For text files returns the content as a utf-8 string; for binaries returns base64-encoded bytes (only call this on small files). A file with a database gives file_database (its tabs): read its rows with `file_sql`, not the bytes.",
+  "description": "Read a file's text by id: a text file's body, or the text the brain read from a PDF, Word or Excel file (`content: null` when no text could be read). A large indexed document gives its opening and a section outline, not the whole text: read a part with `search_chunks` then `read_section`, or pass `full: true` when you need every word. A file with a database gives file_database (its tabs): read its rows with `file_sql`. `bytes: true` gives the raw bytes as base64 in place of the text, to copy or save the file itself (small files only).",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -12316,6 +12316,14 @@
      "type": "string",
      "format": "uuid",
      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "full": {
+     "description": "The whole text of a large document, not its outline.",
+     "type": "boolean"
+    },
+    "bytes": {
+     "description": "The raw bytes as base64, in place of the text.",
+     "type": "boolean"
     }
    },
    "required": [
@@ -14205,11 +14213,12 @@
  },
  {
   "name": "search",
-  "description": "Hybrid semantic + full-text search over the user's Mantle — ranks by meaning (vector) with keyword as a booster, so vague/natural queries work, not just exact words. Use `branch` (ltree path) to scope, `type` to filter. Returns the spine (title, tags, summary) — use node_read / file_read / email_get for a full body. A file hit's rows (a sheet's, a drawing's words and tags): `file_sql`.",
+  "description": "Find whole items (files, pages, notes, mail, tasks) by meaning, with keyword as a booster, so a vague or natural query works. Returns each hit's id, title, tags and summary, not its text. `q` is the search text; with no `q` it lists the newest items. Use `branch` (ltree path) to scope, `type` to filter. To answer from inside a document use `search_chunks`, then `read_section`; for a whole body `node_read` or `file_read`; for rows (a sheet's, a drawing's words and tags) `file_sql` or `table_sql`.",
   "inputSchema": {
    "type": "object",
    "properties": {
     "q": {
+     "description": "The search text, e.g. \"pump seal failures\".",
      "type": "string"
     },
     "branch": {

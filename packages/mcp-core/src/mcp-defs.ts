@@ -26,6 +26,7 @@ import { and, eq } from 'drizzle-orm';
 import { db, nodes } from '@mantle/db';
 import { SEARCH_TOOL_KINDS } from '@mantle/client-types/kind-lists';
 import {
+  FILE_TOOLS,
   MCP_SURFACE_POLICIES,
   SEARCH_TOOLS,
   fileDbNote,
@@ -170,9 +171,9 @@ const SEARCH = mcpTool({
   slug: 'search',
   group: 'search',
   description:
-    "Hybrid semantic + full-text search over the user's Mantle — ranks by meaning (vector) with keyword as a booster, so vague/natural queries work, not just exact words. Use `branch` (ltree path) to scope, `type` to filter. Returns the spine (title, tags, summary) — use node_read / file_read / email_get for a full body. A file hit's rows (a sheet's, a drawing's words and tags): `file_sql`.",
+    "Find whole items (files, pages, notes, mail, tasks) by meaning, with keyword as a booster, so a vague or natural query works. Returns each hit's id, title, tags and summary, not its text. `q` is the search text; with no `q` it lists the newest items. Use `branch` (ltree path) to scope, `type` to filter. To answer from inside a document use `search_chunks`, then `read_section`; for a whole body `node_read` or `file_read`; for rows (a sheet's, a drawing's words and tags) `file_sql` or `table_sql`.",
   shape: {
-    q: z.string().optional(),
+    q: z.string().optional().describe('The search text, e.g. "pump seal failures".'),
     branch: z.string().optional(),
     // The kind registry's `searchTool` field.
     type: z.enum(SEARCH_TOOL_KINDS).optional(),
@@ -280,19 +281,70 @@ const FOLDER_RENAME = mcpTool({
   },
 });
 
+/** The builtin `file_read` runs for a text read: resolved from its group, so
+ *  a slug that leaves FILE_TOOLS fails here at registration, not at a call. */
+function fileReadBuiltin(): BuiltinToolDef {
+  const def = FILE_TOOLS.find((t) => t.slug === 'file_read');
+  if (!def) {
+    throw new Error('file_read is no longer in FILE_TOOLS: MCP `file_read` has no text read');
+  }
+  return def;
+}
+
+/** The most bytes `file_read` hands over raw (`bytes: true`). A larger file
+ *  is refused whole, never cut. */
+export const MCP_FILE_BYTES_MAX = 16 * 1024 * 1024;
+
+/**
+ * `file_read` gave the raw bytes: base64 for every PDF, Word or Excel file,
+ * with no size cap, where the other tools send a model for a file's TEXT
+ * (the memory audit of 2026-11-28). It now runs the builtin, through `callBuiltin`: the
+ * text the brain read from the file, a large indexed document as its opening
+ * and a section outline, the same reply the in-brain agent gets. The raw
+ * bytes stay behind `bytes: true`, for a client that copies or saves the
+ * file itself. The name and `file_id` are kept: connectors depend on them.
+ */
 const FILE_READ = mcpTool({
   slug: 'file_read',
   group: 'files',
   description:
-    'Read a file by id. For text files returns the content as a utf-8 string; for binaries returns base64-encoded bytes (only call this on small files). A file with a database gives file_database (its tabs): read its rows with `file_sql`, not the bytes.',
-  shape: { file_id: z.string().uuid() },
+    "Read a file's text by id: a text file's body, or the text the brain read from a PDF, Word or Excel file (`content: null` when no text could be read). A large indexed document gives its opening and a section outline, not the whole text: read a part with `search_chunks` then `read_section`, or pass `full: true` when you need every word. A file with a database gives file_database (its tabs): read its rows with `file_sql`. `bytes: true` gives the raw bytes as base64 in place of the text, to copy or save the file itself (small files only).",
+  shape: {
+    file_id: z.string().uuid(),
+    full: z.boolean().optional().describe('The whole text of a large document, not its outline.'),
+    bytes: z.boolean().optional().describe('The raw bytes as base64, in place of the text.'),
+  },
   handler: (ctx) => {
-    const { ownerId, jsonReply } = ctx;
-    return async ({ file_id }) => {
-      const res = await readFileById({ ownerId: ownerId, fileId: file_id });
+    const { ownerId, jsonReply, callBuiltin } = ctx;
+    const file_read = fileReadBuiltin();
+    const tooLarge = (size: number) => ({
+      content: [
+        {
+          type: 'text' as const,
+          text: `the file is ${size} bytes, past the ${MCP_FILE_BYTES_MAX} bytes file_read hands over raw. Read its text with file_read (no \`bytes\`), its rows with file_sql, or a part with search_chunks and read_section.`,
+        },
+      ],
+      isError: true,
+    });
+    return async ({ file_id, full, bytes }) => {
+      if (bytes !== true) return callBuiltin(file_read, { file_id, full });
+      // The size on the row first: a file past the limit is never loaded.
+      const meta = await fileById({ ownerId: ownerId, fileId: file_id });
+      if (meta && meta.sizeBytes > MCP_FILE_BYTES_MAX) return tooLarge(meta.sizeBytes);
+      const res = meta ? await readFileById({ ownerId: ownerId, fileId: file_id }) : null;
       if (!res) {
-        return { content: [{ type: 'text', text: 'file not found' }], isError: true };
+        return {
+          content: [
+            {
+              type: 'text',
+              text: 'file not found: find the right id with file_list or search, then call again.',
+            },
+          ],
+          isError: true,
+        };
       }
+      // Read, not trusted from the row: the size on the row can be stale.
+      if (res.bytes.length > MCP_FILE_BYTES_MAX) return tooLarge(res.bytes.length);
       const isText = res.row.isText;
       const database = await fileDbNote(ownerId, file_id);
       const out = {

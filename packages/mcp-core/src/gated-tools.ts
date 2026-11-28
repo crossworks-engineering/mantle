@@ -287,7 +287,22 @@ export function registerGatedTool(
           ((entry.kind === 'builtin' ? entry.def.inputSchema : entry.row.inputSchema) ??
             {}) as Record<string, unknown>,
         );
-  const schema = toolInputSchema(shape);
+  // An unknown argument is an error for our own tools. A connector's tool
+  // keeps its server's own rule, and so does a builtin whose schema is open.
+  const open =
+    entry.kind === 'connector' ||
+    (entry.kind === 'builtin' &&
+      (entry.def.inputSchema as { additionalProperties?: unknown } | undefined)
+        ?.additionalProperties === true);
+  // A create on a connection with no home for an item does not advertise
+  // `workspace`; a call that names one still reaches the refusal that says
+  // why (gate step 6), not an unknown argument error.
+  const createRefused = entry.kind !== 'connector' && Boolean(policy.creates) && !creates;
+  const schema = toolInputSchema(shape, {
+    open,
+    ...(createRefused ? { alsoTakes: [WORKSPACE_ARG] } : {}),
+    ...(creates ? { alsoDeclares: [WORKSPACE_ARG] } : {}),
+  });
   const inputSchema = (creates ? withWorkspaceArg(schema) : schema) as typeof schema;
   const preRun = preRunOf(gate, entry, name);
   const after = entry.kind === 'connector' ? undefined : gate.guard?.after;

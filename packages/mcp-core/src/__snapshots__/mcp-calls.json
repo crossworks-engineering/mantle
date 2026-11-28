@@ -1,9 +1,9 @@
 {
  "stdio owner": {
-  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged.",
+  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged.",
   "tools": {
    "count": 380,
-   "sha256": "7eebad6e48497db97af8ea682e54cbf70779ba9dbc54cebf24bcf4294ed335b0"
+   "sha256": "ef49597dd84c92810cc224eec4d3f512e035cc941c767698c6e4ec9e2a2aae10"
   },
   "calls": [
    {
@@ -428,6 +428,36 @@
      "content": [
       {
        "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
        "text": "{\n  \"slug\": \"page_update\",\n  \"ran\": true\n}"
       }
      ]
@@ -450,7 +480,7 @@
     "inserts": []
    },
    {
-    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
     "reply": {
      "content": [
       {
@@ -657,10 +687,10 @@
   ]
  },
  "admin oauth rw": {
-  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
+  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
    "count": 381,
-   "sha256": "a37bc2c83211decc4f6400e42af9e7a609525427570ff9f15ef9edc648ea0c6c"
+   "sha256": "eff0887149f829fb56faa784785fa9a6502994695eb9cb70a20247a6e1dd5674"
   },
   "calls": [
    {
@@ -1151,6 +1181,36 @@
      "content": [
       {
        "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
        "text": "{\n  \"slug\": \"page_update\",\n  \"ran\": true\n}"
       }
      ]
@@ -1179,7 +1239,7 @@
     "inserts": []
    },
    {
-    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
     "reply": {
      "content": [
       {
@@ -1485,10 +1545,10 @@
   ]
  },
  "member oauth rw (private workspace)": {
-  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
+  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
    "count": 245,
-   "sha256": "a64bd431b213b5dd292190634c2ad85c4cf8e1bd9dde35b69a0f28596cde52e8"
+   "sha256": "1878f5806626906fadb71313a260f4d5044a4c0fb17abd098779758721d851a1"
   },
   "calls": [
    {
@@ -2020,6 +2080,36 @@
      "content": [
       {
        "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
        "text": "{\n  \"slug\": \"page_update\",\n  \"ran\": true\n}"
       }
      ]
@@ -2052,7 +2142,7 @@
     "inserts": []
    },
    {
-    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
     "reply": {
      "content": [
       {
@@ -2356,10 +2446,10 @@
   ]
  },
  "member oauth ro": {
-  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
+  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
    "count": 95,
-   "sha256": "0b4d2f4580bc7143249a1ba2a324c47bd4a2d5e8b067eae3ea2e8e9bc41bf5f2"
+   "sha256": "e88b291feda9e25a5159f47763d58ce49c7d8b9f21105bda9e5c4852fcd2ba4d"
   },
   "calls": [
    {
@@ -2735,6 +2825,24 @@
    },
    {
     "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "reply": {
+     "protocolError": "Tool page_update not found"
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "protocolError": "Tool page_update not found"
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
     "reply": {
      "protocolError": "Tool page_update not found"
     },
@@ -2929,10 +3037,10 @@
   ]
  },
  "member oauth rw (no private workspace)": {
-  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
+  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
    "count": 245,
-   "sha256": "7746da96ac5d4eb704bc4ca7b2b12f31546135e3403bfc0931985d925ed86ea9"
+   "sha256": "ee6e5c8fa8d19d14e4af447666125f6dc37f936610e4ab53e070c0c152a1124b"
   },
   "calls": [
    {
@@ -3354,6 +3462,36 @@
      "content": [
       {
        "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
        "text": "{\n  \"slug\": \"page_update\",\n  \"ran\": true\n}"
       }
      ]
@@ -3383,7 +3521,7 @@
     "inserts": []
    },
    {
-    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
     "reply": {
      "content": [
       {
@@ -3661,10 +3799,10 @@
   ]
  },
  "member key rw, notes pages files (no search)": {
-  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
+  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
    "count": 51,
-   "sha256": "ef975359e3f37a10764def25654d9deaf4c59b7ef627a51e62ac1663afb2c479"
+   "sha256": "e1fd580f6ccc177957cf8647b3a0c445e07b5b8e0561c8ca267fdbb81fe09ac2"
   },
   "calls": [
    {
@@ -4173,7 +4311,7 @@
      "content": [
       {
        "type": "text",
-       "text": "Error: this item is shared, so an API key cannot change its content (what it embeds would become readable to others). Change it in the app."
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
       }
      ],
      "isError": true
@@ -4184,6 +4322,36 @@
    },
    {
     "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Error: this item is shared, so an API key cannot change its content (what it embeds would become readable to others). Change it in the app."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
     "reply": {
      "content": [
       {
@@ -4354,10 +4522,10 @@
   ]
  },
  "member key ro, every area": {
-  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
+  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
    "count": 93,
-   "sha256": "ba3f01168af219183b568783df79cde548a686a46f2929009899b3944063eb01"
+   "sha256": "17e4bb84c967b0c0054336ea89872baa2563e6e036572b0905808bb14ed296e8"
   },
   "calls": [
    {
@@ -4748,6 +4916,24 @@
     "inserts": []
    },
    {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "protocolError": "Tool page_update not found"
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
+    "reply": {
+     "protocolError": "Tool page_update not found"
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
     "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000007\",\"markdown\":\"x\"}",
     "reply": {
      "protocolError": "Tool page_update not found"
@@ -4937,10 +5123,10 @@
   ]
  },
  "admin peer rw (not the owner’s), nothing risky named": {
-  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
+  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
    "count": 242,
-   "sha256": "c41e03b4583afebec5c33abdf9ec6a72c7233c2b2abc59672872ada4930ebd01"
+   "sha256": "51bd2df80cd09061493eb872773b99c5d98d681d2b8979406c7b338759318ba8"
   },
   "calls": [
    {
@@ -5419,7 +5605,7 @@
      "content": [
       {
        "type": "text",
-       "text": "Error: this item is shared, so a peer cannot change its content (what it embeds would become readable to others). Change it in the app."
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
       }
      ],
      "isError": true
@@ -5430,6 +5616,36 @@
    },
    {
     "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Error: this item is shared, so a peer cannot change its content (what it embeds would become readable to others). Change it in the app."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
     "reply": {
      "content": [
       {
@@ -5737,10 +5953,10 @@
   ]
  },
  "member peer rw": {
-  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_* calls (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
+  "instructions": "This brain carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
    "count": 196,
-   "sha256": "c8fa5a9203da1ea9b520d3dafcb8adffa61784cc23b2cfb9eed26c0cf813266d"
+   "sha256": "af413a5f5ba9b23e5056870d55234e9e2360f391ac24dcc56728c022523c63a1"
   },
   "calls": [
    {
@@ -6271,7 +6487,7 @@
      "content": [
       {
        "type": "text",
-       "text": "Error: this item is shared, so a peer cannot change its content (what it embeds would become readable to others). Change it in the app."
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
       }
      ],
      "isError": true
@@ -6282,6 +6498,36 @@
    },
    {
     "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Input validation error: Invalid arguments for tool page_update: 'confirm' is not a parameter of this tool. Declared parameters: id, title, markdown, tags, icon."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Error: this item is shared, so a peer cannot change its content (what it embeds would become readable to others). Change it in the app."
+      }
+     ],
+     "isError": true
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
     "reply": {
      "content": [
       {
@@ -6779,6 +7025,24 @@
    },
    {
     "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\",\"confirm\":true}",
+    "reply": {
+     "protocolError": "Tool page_update not found"
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000005\",\"markdown\":\"x\"}",
+    "reply": {
+     "protocolError": "Tool page_update not found"
+    },
+    "handler": [],
+    "remote": [],
+    "inserts": []
+   },
+   {
+    "call": "page_update {\"id\":\"20000000-0000-4000-8000-000000000004\",\"markdown\":\"x\"}",
     "reply": {
      "protocolError": "Tool page_update not found"
     },

@@ -1726,7 +1726,7 @@ symptom. See `duplicateSuppressionStats` in
 | `folder_delete`           | Delete an empty folder                                                |
 | `file_list`               | Files in a folder                                                     |
 | `file_upload`             | Create/overwrite a file (`content_text` or `content_base64`)          |
-| `file_read`               | File metadata + bytes                                                 |
+| `file_read`               | The file's text; `full` for all of a large one; `bytes` for base64    |
 | `file_get`                | File metadata only                                                    |
 | `file_delete`             | Delete a file                                                         |
 | `entity_search`           | Resolve a name/alias to entities (exact + trigram fuzzy)              |
