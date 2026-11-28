@@ -1,6 +1,8 @@
 /**
  * Memory benchmark: LoCoMo and LongMemEval, run end to end through the real
  * brain (ingest → extract → retrieve → answer → judge). See docs/benchmarks.md.
+ * --dataset=plant is the plant set (plant/): 36 fixed cases on a made-up
+ * plant, with retrieval measures of its own and an optional rerank step.
  *
  *   BENCH_PG_ADMIN_URL=postgres://postgres:pw@localhost:55440/postgres \
  *   BENCH_OPENROUTER_API_KEY=... \
@@ -49,6 +51,14 @@ import {
   type Haystack,
 } from './datasets';
 import type { BenchModels, HaystackResult } from './haystack';
+import { plantHaystack } from './plant/cases';
+import {
+  comparePlant,
+  renderPlantReport,
+  summarizePlant,
+  type PlantRow,
+  type PlantSummary,
+} from './plant/score';
 import type { AnswerStyle } from './prompts';
 import { summarize, renderReport, estimateRun } from './report';
 
@@ -85,6 +95,12 @@ type Args = {
   answerStyle: AnswerStyle;
   snapshot?: string;
   retrieveOnly: boolean;
+  /** Plant set: only these cases; a module with a rerank step and the pool
+   *  it gets; an earlier run's summary.json to compare with. */
+  cases?: string;
+  rerank?: string;
+  rerankPool?: number;
+  baseline?: string;
 };
 
 function parseArgs(argv: string[]): Args {
@@ -96,14 +112,16 @@ function parseArgs(argv: string[]): Args {
     else if (a.startsWith('--')) flags.add(a.slice(2));
   }
   const dataset = kv.get('dataset');
-  if (dataset !== 'locomo' && dataset !== 'longmemeval')
-    throw new Error('--dataset=locomo|longmemeval is required');
+  if (dataset !== 'locomo' && dataset !== 'longmemeval' && dataset !== 'plant')
+    throw new Error('--dataset=locomo|longmemeval|plant is required');
   const num = (k: string) => (kv.has(k) ? Number(kv.get(k)) : undefined);
   const resumeDir = kv.get('resume');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   return {
     dataset,
-    data: kv.get('data') ?? join(CACHE, 'data', DATA_SOURCES[dataset].file),
+    data:
+      kv.get('data') ??
+      (dataset === 'plant' ? '' : join(CACHE, 'data', DATA_SOURCES[dataset].file)),
     download: flags.has('download'),
     haystacks: num('haystacks'),
     questions: num('questions'),
@@ -127,6 +145,11 @@ function parseArgs(argv: string[]): Args {
     answerStyle: parseAnswerStyle(kv.get('answer-prompt')),
     snapshot: parseSnapshotName(kv.get('snapshot')),
     retrieveOnly: flags.has('retrieve-only'),
+    cases: kv.get('cases'),
+    // Resolved here: the child runs in another working directory's terms.
+    rerank: kv.has('rerank') ? resolve(kv.get('rerank')!) : undefined,
+    rerankPool: num('rerank-pool'),
+    baseline: kv.has('baseline') ? resolve(kv.get('baseline')!) : undefined,
   };
 }
 
@@ -169,6 +192,8 @@ function parseAnswerStyle(raw: string | undefined): AnswerStyle {
 }
 
 async function loadData(args: Args): Promise<Haystack[]> {
+  // The plant set is code in this repo: nothing to download or parse.
+  if (args.dataset === 'plant') return [plantHaystack()];
   if (!existsSync(args.data)) {
     if (!args.download)
       throw new Error(
@@ -250,6 +275,8 @@ async function parent(args: Args): Promise<void> {
     );
 
   mkdirSync(join(args.out, 'haystacks'), { recursive: true });
+  mkdirSync(join(args.out, 'store', 'tables'), { recursive: true });
+  mkdirSync(join(args.out, 'store', 'files'), { recursive: true });
   const done = new Set(
     args.resume
       ? readdirSync(join(args.out, 'haystacks'))
@@ -321,6 +348,13 @@ async function parent(args: Args): Promise<void> {
         BENCH_RETRIEVE_ONLY: args.retrieveOnly ? '1' : '',
         BENCH_MEMORY_CONFIG: JSON.stringify(args.memoryConfig),
         BENCH_ANSWER_STYLE: args.answerStyle,
+        BENCH_CASES: args.cases ?? '',
+        BENCH_RERANK: args.rerank ?? '',
+        BENCH_RERANK_POOL: String(args.rerankPool ?? ''),
+        // Tables and file databases are SQLite files on disk: keep them
+        // with the run, never in the repo or in a brain's folders.
+        TABLE_DB_DIR: join(args.out, 'store', 'tables'),
+        MANTLE_FILES_ROOT: join(args.out, 'store', 'files'),
       });
       try {
         writeFileSync(file, JSON.stringify({ dataset: args.dataset, haystack: h }));
@@ -405,10 +439,60 @@ async function parent(args: Args): Promise<void> {
     answerStyle: args.answerStyle,
     retrieveOnly: args.retrieveOnly,
   });
-  writeFileSync(join(args.out, 'summary.json'), JSON.stringify(summary, null, 2));
-  writeFileSync(join(args.out, 'report.md'), renderReport(summary));
-  console.log(renderReport(summary));
+  // The plant set is one haystack: with no result there is no number to report.
+  if (args.dataset === 'plant' && results.length === 0)
+    throw new Error('the plant set did not run: see the log above');
+  const plant = args.dataset === 'plant' ? plantReport(args, summary, results) : null;
+  const report = plant ? plant.report : renderReport(summary);
+  writeFileSync(
+    join(args.out, 'summary.json'),
+    JSON.stringify(plant ? { ...summary, plant: plant.summary } : summary, null, 2),
+  );
+  writeFileSync(join(args.out, 'report.md'), report);
+  console.log(report);
   console.log(`[bench] written to ${args.out}`);
+}
+
+/** The plant set's summary and report: its own measures, then cost and time. */
+function plantReport(
+  args: Args,
+  summary: ReturnType<typeof summarize>,
+  results: readonly HaystackResult[],
+): { summary: PlantSummary; report: string } {
+  const rows: PlantRow[] = results
+    .flatMap((r) => r.questions)
+    .flatMap((q) =>
+      q.plant ? [{ query_id: q.query_id, correct: q.correct, plant: q.plant }] : [],
+    );
+  const plant = summarizePlant(rows);
+  const answers = !args.retrieveOnly && !args.ingestOnly;
+  const reused = results.some((r) => r.reused_ingest);
+  const world = results[0]?.plant_world;
+  const lines = [
+    renderPlantReport(plant, { answers }),
+    ...(world
+      ? [
+          `Corpus: ${world.docs} items, ${world.chunks} passages, ${world.copies} of them an exact copy of another.`,
+        ]
+      : []),
+    `Ingest: ${summary.ingest.extracted}/${summary.ingest.sessions} items read (${summary.ingest.failed} failed), ` +
+      `${Math.round(summary.ingest.avg_haystack_ms / 1000)} s${reused ? ', reused from a snapshot' : ''}.`,
+    `Spend: $${summary.spend_usd.total.toFixed(3)} (ingest $${summary.spend_usd.extract.toFixed(3)}, ` +
+      `answer $${summary.spend_usd.answer.toFixed(3)}, judge $${summary.spend_usd.judge.toFixed(3)}). ` +
+      'Query embeddings are not in this number (well under one cent for a run).',
+    `Models: answer ${summary.models.answer}, judge ${summary.models.judge}, extractor ${summary.models.extractor}, ` +
+      `embedding ${summary.models.embedding}.`,
+    `Settings: memory_config ${JSON.stringify(args.memoryConfig)} over the plant defaults` +
+      `${args.rerank ? `; rerank ${args.rerank}, pool ${args.rerankPool ?? 30}` : '; no rerank step'}.`,
+    '',
+  ];
+  if (args.baseline) {
+    const base = (JSON.parse(readFileSync(args.baseline, 'utf8')) as { plant?: PlantSummary })
+      .plant;
+    if (!base) throw new Error(`--baseline: ${args.baseline} holds no plant summary`);
+    lines.push(comparePlant(base, plant));
+  }
+  return { summary: plant, report: lines.join('\n') };
 }
 
 async function child(file: string): Promise<void> {
@@ -419,6 +503,31 @@ async function child(file: string): Promise<void> {
     dataset: DatasetName;
     haystack: Haystack;
   };
+  if (input.dataset === 'plant') {
+    const { runPlant } = await import('./plant/run-plant');
+    try {
+      const result = await runPlant({
+        models: JSON.parse(envDynamic('BENCH_MODELS') ?? '{}') as BenchModels,
+        apiKey: envDynamic('BENCH_OPENROUTER_API_KEY') ?? '',
+        maxUsd: parseNumber(envDynamic('BENCH_MAX_USD'), 0),
+        extractConcurrency: parseNumber(envDynamic('BENCH_EXTRACT_CONCURRENCY'), 4),
+        ingestOnly: parseFlag(envDynamic('BENCH_INGEST_ONLY'), false),
+        memoryConfig: JSON.parse(envDynamic('BENCH_MEMORY_CONFIG') ?? '{}') as Record<
+          string,
+          unknown
+        >,
+        reuseIngest: parseFlag(envDynamic('BENCH_REUSE_INGEST'), false),
+        retrieveOnly: parseFlag(envDynamic('BENCH_RETRIEVE_ONLY'), false),
+        only: (envDynamic('BENCH_CASES') ?? '').split(',').filter(Boolean),
+        rerank: envDynamic('BENCH_RERANK') || undefined,
+        rerankPool: parseNumber(envDynamic('BENCH_RERANK_POOL'), 30),
+      });
+      writeFileSync(resultFileFor(file), JSON.stringify(result));
+    } finally {
+      await closeDb();
+    }
+    return;
+  }
   // JSON turned the dates into strings.
   const revive = (d: unknown) => (d ? new Date(d as string) : null);
   const haystack: Haystack = {

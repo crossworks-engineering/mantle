@@ -1183,6 +1183,9 @@ importers:
       '@mantle/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
+      '@mantle/search':
+        specifier: workspace:*
+        version: link:../../packages/search
       '@mantle/std':
         specifier: workspace:*
         version: link:../../packages/std

@@ -43,8 +43,8 @@ export function estimateRun(
   let answer = 0;
   let judge = 0;
   for (const h of haystacks) {
-    for (const [i, s] of h.sessions.entries()) {
-      const body = sessionToNote(s, i).content.length;
+    const bodies = h.bodyChars ?? h.sessions.map((s, i) => sessionToNote(s, i).content.length);
+    for (const body of bodies) {
       extract += usd(
         models.extractor,
         (EXTRACT_PROMPT_TOK + Math.min(body, 8000) / 4) * CLASSIFIER_OVERHEAD,
@@ -216,6 +216,7 @@ const REFERENCES: Record<DatasetName, Array<[string, number, number]>> = {
     ['Hindsight', 0.946, 43625],
     ['hybrid-search baseline', 0.74, 23222],
   ],
+  plant: [],
 };
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;

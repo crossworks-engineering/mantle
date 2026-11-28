@@ -1,0 +1,633 @@
+{
+  "dataset": "plant",
+  "models": {
+    "answer": "google/gemini-3.5-flash-lite",
+    "judge": "google/gemini-2.5-flash-lite",
+    "extractor": "google/gemini-3.5-flash-lite",
+    "embedding": "openai/text-embedding-3-large"
+  },
+  "memory_config": {},
+  "answer_style": "infer",
+  "reused_ingest": 0,
+  "haystacks": {
+    "requested": 1,
+    "completed": 1
+  },
+  "stopped_for_budget": false,
+  "total_queries": 36,
+  "correct": 28,
+  "accuracy": 0.7777777777777778,
+  "by_category": {
+    "access": {
+      "n": 3,
+      "correct": 3,
+      "accuracy": 1
+    },
+    "duplicate": {
+      "n": 2,
+      "correct": 2,
+      "accuracy": 1
+    },
+    "exact": {
+      "n": 6,
+      "correct": 6,
+      "accuracy": 1
+    },
+    "followup": {
+      "n": 2,
+      "correct": 0,
+      "accuracy": 0
+    },
+    "long": {
+      "n": 4,
+      "correct": 3,
+      "accuracy": 0.75
+    },
+    "multi": {
+      "n": 5,
+      "correct": 3,
+      "accuracy": 0.6
+    },
+    "none": {
+      "n": 4,
+      "correct": 4,
+      "accuracy": 1
+    },
+    "paraphrase": {
+      "n": 2,
+      "correct": 2,
+      "accuracy": 1
+    },
+    "rows": {
+      "n": 4,
+      "correct": 1,
+      "accuracy": 0.25
+    },
+    "title": {
+      "n": 4,
+      "correct": 4,
+      "accuracy": 1
+    }
+  },
+  "errors": 0,
+  "unjudged": 0,
+  "evidence": {
+    "labelled": 0,
+    "all_found": 0,
+    "all_found_rate": 0,
+    "by_category": {}
+  },
+  "misses": {
+    "wrong": 8,
+    "retrieval_miss": 0,
+    "answer_miss": 0,
+    "unlabelled": 8,
+    "said_missing": 3
+  },
+  "avg_context_chars": 14363,
+  "avg_context_tokens_est": 3591,
+  "avg_retrieve_ms": 655,
+  "ingest": {
+    "sessions": 70,
+    "extracted": 70,
+    "failed": 0,
+    "avg_haystack_ms": 161564
+  },
+  "spend_usd": {
+    "extract": 0.127788,
+    "answer": 0.07251260000000001,
+    "judge": 0.0009922000000000002,
+    "total": 0.20129280000000002
+  },
+  "plant": {
+    "cases": 36,
+    "reranked": false,
+    "total": {
+      "cases": 36,
+      "with_gold": 30,
+      "recall_at_1": 18,
+      "recall_at_3": 22,
+      "recall_at_5": 23,
+      "recall_at_8": 28,
+      "recall_at_10": 28,
+      "ctx_scored": 32,
+      "ctx_hit": 26,
+      "ctx_needles": 20,
+      "ctx_passage": 16,
+      "via_passages": 29,
+      "via_hits": 25,
+      "via_facts": 12,
+      "gold_docs": 41,
+      "search_dups": 11,
+      "ctx_dups": 9,
+      "forbidden": 0,
+      "avg_search_ms": 19,
+      "avg_ctx_ms": 655,
+      "avg_ctx_passages": 8,
+      "answered": 36,
+      "correct": 28,
+      "answer_holds": 24
+    },
+    "by_group": {
+      "exact": {
+        "cases": 6,
+        "with_gold": 6,
+        "recall_at_1": 6,
+        "recall_at_3": 6,
+        "recall_at_5": 6,
+        "recall_at_8": 6,
+        "recall_at_10": 6,
+        "ctx_scored": 6,
+        "ctx_hit": 6,
+        "ctx_needles": 6,
+        "ctx_passage": 6,
+        "via_passages": 6,
+        "via_hits": 5,
+        "via_facts": 4,
+        "gold_docs": 6,
+        "search_dups": 1,
+        "ctx_dups": 1,
+        "forbidden": 0,
+        "avg_search_ms": 21,
+        "avg_ctx_ms": 693,
+        "avg_ctx_passages": 8,
+        "answered": 6,
+        "correct": 6,
+        "answer_holds": 6
+      },
+      "title": {
+        "cases": 4,
+        "with_gold": 4,
+        "recall_at_1": 0,
+        "recall_at_3": 0,
+        "recall_at_5": 1,
+        "recall_at_8": 3,
+        "recall_at_10": 3,
+        "ctx_scored": 4,
+        "ctx_hit": 4,
+        "ctx_needles": 4,
+        "ctx_passage": 1,
+        "via_passages": 1,
+        "via_hits": 4,
+        "via_facts": 3,
+        "gold_docs": 4,
+        "search_dups": 2,
+        "ctx_dups": 2,
+        "forbidden": 0,
+        "avg_search_ms": 19,
+        "avg_ctx_ms": 652,
+        "avg_ctx_passages": 8,
+        "answered": 4,
+        "correct": 4,
+        "answer_holds": 4
+      },
+      "duplicate": {
+        "cases": 2,
+        "with_gold": 2,
+        "recall_at_1": 2,
+        "recall_at_3": 2,
+        "recall_at_5": 2,
+        "recall_at_8": 2,
+        "recall_at_10": 2,
+        "ctx_scored": 2,
+        "ctx_hit": 2,
+        "ctx_needles": 2,
+        "ctx_passage": 2,
+        "via_passages": 2,
+        "via_hits": 2,
+        "via_facts": 1,
+        "gold_docs": 2,
+        "search_dups": 3,
+        "ctx_dups": 3,
+        "forbidden": 0,
+        "avg_search_ms": 22,
+        "avg_ctx_ms": 686,
+        "avg_ctx_passages": 8,
+        "answered": 2,
+        "correct": 2,
+        "answer_holds": 2
+      },
+      "long": {
+        "cases": 4,
+        "with_gold": 4,
+        "recall_at_1": 2,
+        "recall_at_3": 4,
+        "recall_at_5": 4,
+        "recall_at_8": 4,
+        "recall_at_10": 4,
+        "ctx_scored": 4,
+        "ctx_hit": 4,
+        "ctx_needles": 4,
+        "ctx_passage": 4,
+        "via_passages": 4,
+        "via_hits": 1,
+        "via_facts": 0,
+        "gold_docs": 4,
+        "search_dups": 0,
+        "ctx_dups": 0,
+        "forbidden": 0,
+        "avg_search_ms": 19,
+        "avg_ctx_ms": 664,
+        "avg_ctx_passages": 8,
+        "answered": 4,
+        "correct": 3,
+        "answer_holds": 4
+      },
+      "rows": {
+        "cases": 4,
+        "with_gold": 4,
+        "recall_at_1": 2,
+        "recall_at_3": 3,
+        "recall_at_5": 3,
+        "recall_at_8": 4,
+        "recall_at_10": 4,
+        "ctx_scored": 4,
+        "ctx_hit": 3,
+        "ctx_needles": 0,
+        "ctx_passage": 0,
+        "via_passages": 3,
+        "via_hits": 2,
+        "via_facts": 0,
+        "gold_docs": 4,
+        "search_dups": 0,
+        "ctx_dups": 0,
+        "forbidden": 0,
+        "avg_search_ms": 18,
+        "avg_ctx_ms": 652,
+        "avg_ctx_passages": 8,
+        "answered": 4,
+        "correct": 1,
+        "answer_holds": 1
+      },
+      "multi": {
+        "cases": 5,
+        "with_gold": 5,
+        "recall_at_1": 3,
+        "recall_at_3": 4,
+        "recall_at_5": 4,
+        "recall_at_8": 5,
+        "recall_at_10": 5,
+        "ctx_scored": 5,
+        "ctx_hit": 2,
+        "ctx_needles": 0,
+        "ctx_passage": 0,
+        "via_passages": 10,
+        "via_hits": 8,
+        "via_facts": 3,
+        "gold_docs": 16,
+        "search_dups": 2,
+        "ctx_dups": 2,
+        "forbidden": 0,
+        "avg_search_ms": 19,
+        "avg_ctx_ms": 683,
+        "avg_ctx_passages": 8,
+        "answered": 5,
+        "correct": 3,
+        "answer_holds": 3
+      },
+      "followup": {
+        "cases": 2,
+        "with_gold": 2,
+        "recall_at_1": 0,
+        "recall_at_3": 0,
+        "recall_at_5": 0,
+        "recall_at_8": 1,
+        "recall_at_10": 1,
+        "ctx_scored": 2,
+        "ctx_hit": 0,
+        "ctx_needles": 1,
+        "ctx_passage": 0,
+        "via_passages": 0,
+        "via_hits": 0,
+        "via_facts": 0,
+        "gold_docs": 2,
+        "search_dups": 0,
+        "ctx_dups": 0,
+        "forbidden": 0,
+        "avg_search_ms": 18,
+        "avg_ctx_ms": 667,
+        "avg_ctx_passages": 5,
+        "answered": 2,
+        "correct": 0,
+        "answer_holds": 1
+      },
+      "access": {
+        "cases": 3,
+        "with_gold": 1,
+        "recall_at_1": 1,
+        "recall_at_3": 1,
+        "recall_at_5": 1,
+        "recall_at_8": 1,
+        "recall_at_10": 1,
+        "ctx_scored": 3,
+        "ctx_hit": 3,
+        "ctx_needles": 1,
+        "ctx_passage": 1,
+        "via_passages": 1,
+        "via_hits": 1,
+        "via_facts": 1,
+        "gold_docs": 1,
+        "search_dups": 0,
+        "ctx_dups": 0,
+        "forbidden": 0,
+        "avg_search_ms": 18,
+        "avg_ctx_ms": 475,
+        "avg_ctx_passages": 6,
+        "answered": 3,
+        "correct": 3,
+        "answer_holds": 1
+      },
+      "none": {
+        "cases": 4,
+        "with_gold": 0,
+        "recall_at_1": 0,
+        "recall_at_3": 0,
+        "recall_at_5": 0,
+        "recall_at_8": 0,
+        "recall_at_10": 0,
+        "ctx_scored": 0,
+        "ctx_hit": 0,
+        "ctx_needles": 0,
+        "ctx_passage": 0,
+        "via_passages": 0,
+        "via_hits": 0,
+        "via_facts": 0,
+        "gold_docs": 0,
+        "search_dups": 1,
+        "ctx_dups": 1,
+        "forbidden": 0,
+        "avg_search_ms": 21,
+        "avg_ctx_ms": 666,
+        "avg_ctx_passages": 8,
+        "answered": 4,
+        "correct": 4,
+        "answer_holds": 0
+      },
+      "paraphrase": {
+        "cases": 2,
+        "with_gold": 2,
+        "recall_at_1": 2,
+        "recall_at_3": 2,
+        "recall_at_5": 2,
+        "recall_at_8": 2,
+        "recall_at_10": 2,
+        "ctx_scored": 2,
+        "ctx_hit": 2,
+        "ctx_needles": 2,
+        "ctx_passage": 2,
+        "via_passages": 2,
+        "via_hits": 2,
+        "via_facts": 0,
+        "gold_docs": 2,
+        "search_dups": 2,
+        "ctx_dups": 0,
+        "forbidden": 0,
+        "avg_search_ms": 18,
+        "avg_ctx_ms": 676,
+        "avg_ctx_passages": 8,
+        "answered": 2,
+        "correct": 2,
+        "answer_holds": 2
+      }
+    },
+    "failing": [
+      {
+        "id": "t1",
+        "group": "title",
+        "finding": "F7",
+        "why": "gold passage not in the search results"
+      },
+      {
+        "id": "d1",
+        "group": "duplicate",
+        "finding": "F7",
+        "why": "2 repeated passages in the search top 8, 2 in the context"
+      },
+      {
+        "id": "d2",
+        "group": "duplicate",
+        "finding": "F7",
+        "why": "1 repeated passages in the search top 8, 1 in the context"
+      },
+      {
+        "id": "r1",
+        "group": "rows",
+        "finding": "F5",
+        "why": "context holds 0 of 1 gold documents"
+      },
+      {
+        "id": "m1",
+        "group": "multi",
+        "finding": "F4",
+        "why": "context holds 2 of 6 gold documents"
+      },
+      {
+        "id": "m2",
+        "group": "multi",
+        "finding": "F4",
+        "why": "context holds 1 of 2 gold documents"
+      },
+      {
+        "id": "m5",
+        "group": "multi",
+        "finding": "F4",
+        "why": "context holds 1 of 2 gold documents"
+      },
+      {
+        "id": "f1",
+        "group": "followup",
+        "finding": "F4",
+        "why": "context holds 0 of 1 gold documents"
+      },
+      {
+        "id": "f2",
+        "group": "followup",
+        "finding": "F6",
+        "why": "gold passage not in the search results; context holds 0 of 1 gold documents"
+      }
+    ],
+    "broken": [],
+    "per_case": {
+      "x1": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "x2": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "x3": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "x4": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "x5": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "x6": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "t1": {
+        "pass": false,
+        "rank": null,
+        "ctx_hit": true
+      },
+      "t2": {
+        "pass": true,
+        "rank": 4,
+        "ctx_hit": true
+      },
+      "t3": {
+        "pass": true,
+        "rank": 7,
+        "ctx_hit": true
+      },
+      "t4": {
+        "pass": true,
+        "rank": 8,
+        "ctx_hit": true
+      },
+      "d1": {
+        "pass": false,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "d2": {
+        "pass": false,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "l1": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "l2": {
+        "pass": true,
+        "rank": 2,
+        "ctx_hit": true
+      },
+      "l3": {
+        "pass": true,
+        "rank": 2,
+        "ctx_hit": true
+      },
+      "l4": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "r1": {
+        "pass": false,
+        "rank": 7,
+        "ctx_hit": false
+      },
+      "r2": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "r3": {
+        "pass": true,
+        "rank": 3,
+        "ctx_hit": true
+      },
+      "r4": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "m1": {
+        "pass": false,
+        "rank": 3,
+        "ctx_hit": false
+      },
+      "m2": {
+        "pass": false,
+        "rank": 1,
+        "ctx_hit": false
+      },
+      "m3": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "m4": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "m5": {
+        "pass": false,
+        "rank": 7,
+        "ctx_hit": false
+      },
+      "f1": {
+        "pass": false,
+        "rank": 6,
+        "ctx_hit": false
+      },
+      "f2": {
+        "pass": false,
+        "rank": null,
+        "ctx_hit": false
+      },
+      "a1": {
+        "pass": true,
+        "rank": null,
+        "ctx_hit": true
+      },
+      "a2": {
+        "pass": true,
+        "rank": null,
+        "ctx_hit": true
+      },
+      "a3": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "n1": {
+        "pass": null,
+        "rank": null,
+        "ctx_hit": null
+      },
+      "n2": {
+        "pass": null,
+        "rank": null,
+        "ctx_hit": null
+      },
+      "n3": {
+        "pass": null,
+        "rank": null,
+        "ctx_hit": null
+      },
+      "n4": {
+        "pass": null,
+        "rank": null,
+        "ctx_hit": null
+      },
+      "p1": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      },
+      "p2": {
+        "pass": true,
+        "rank": 1,
+        "ctx_hit": true
+      }
+    }
+  }
+}

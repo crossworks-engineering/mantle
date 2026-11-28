@@ -138,6 +138,40 @@ export async function ensureAdminUsers(sql: Sql, logins: readonly string[]): Pro
 }
 
 /**
+ * A workspace of the brain beside Admin, with `logins` as its users (no
+ * Moderator among them), and `assistantId` as its assistant when given (the
+ * 0241 trigger copies the workspace to the agent). For a test or the bench
+ * that needs a member who reads one workspace and not another. A fixture:
+ * the app makes a workspace, its users and its assistant by the definers of
+ * 0307, as a login. Answers the workspace's id.
+ */
+export async function ensureWorkspace(
+  sql: Sql,
+  name: string,
+  o: { logins?: readonly string[]; assistantId?: string } = {},
+): Promise<string> {
+  const anchor = await ensureTestAnchor(sql);
+  const find = () =>
+    sql<{ id: string }[]>`select id::text as id from workspaces
+                           where owner_id = ${anchor} and name = ${name}`;
+  let [ws] = await find();
+  if (!ws) {
+    await sql`insert into workspaces (owner_id, name) values (${anchor}, ${name})`;
+    [ws] = await find();
+  }
+  if (!ws) throw new Error(`ensureWorkspace: no workspace ${name} after the insert`);
+  for (const login of o.logins ?? []) {
+    await sql`insert into workspace_users (workspace_id, login_id, moderator)
+              values (${ws.id}, ${login}, false) on conflict do nothing`;
+  }
+  if (o.assistantId) {
+    await sql`insert into workspace_resources (workspace_id, type, ref_id)
+              values (${ws.id}, 'assistant', ${o.assistantId}) on conflict do nothing`;
+  }
+  return ws.id;
+}
+
+/**
  * The SQL of a Team workspace as a brain switched before migration 0286 has
  * it, for a test that needs a shared workspace beyond Admin: the live
  * non-Admin workspace named "Team" of `owner` (one the switch kept), else a

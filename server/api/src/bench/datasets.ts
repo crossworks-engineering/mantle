@@ -36,11 +36,20 @@ export type BenchQuestion = {
   evidence: number[];
 };
 
-export type Haystack = { id: string; sessions: BenchSession[]; questions: BenchQuestion[] };
+export type Haystack = {
+  id: string;
+  sessions: BenchSession[];
+  questions: BenchQuestion[];
+  /** The length of each item the haystack ingests, when its items are
+   *  documents and not sessions (the plant set): the cost estimate reads it. */
+  bodyChars?: number[];
+};
 
-export type DatasetName = 'locomo' | 'longmemeval';
+/** `plant` is the made-up plant set (plant/): its data is in this repo. */
+export type DatasetName = 'locomo' | 'longmemeval' | 'plant';
+export type PublicDataset = Exclude<DatasetName, 'plant'>;
 
-export const DATA_SOURCES: Record<DatasetName, { file: string; url: string; license: string }> = {
+export const DATA_SOURCES: Record<PublicDataset, { file: string; url: string; license: string }> = {
   locomo: {
     file: 'locomo10.json',
     url: 'https://raw.githubusercontent.com/snap-research/locomo/main/data/locomo10.json',
@@ -208,7 +217,7 @@ export function parseLongMemEval(raw: unknown): Haystack[] {
   }));
 }
 
-export function parseDataset(name: DatasetName, raw: unknown): Haystack[] {
+export function parseDataset(name: PublicDataset, raw: unknown): Haystack[] {
   return name === 'locomo' ? parseLocomo(raw) : parseLongMemEval(raw);
 }
 

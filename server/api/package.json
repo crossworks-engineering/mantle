@@ -24,6 +24,7 @@
     "@mantle/files": "workspace:*",
     "@mantle/runs": "workspace:*",
     "@mantle/runtime": "workspace:*",
+    "@mantle/search": "workspace:*",
     "@mantle/std": "workspace:*",
     "@mantle/storage": "workspace:*",
     "@mantle/tabledb": "workspace:*",

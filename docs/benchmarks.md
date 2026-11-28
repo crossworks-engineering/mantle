@@ -1,10 +1,14 @@
-# Memory benchmarks (LoCoMo, LongMemEval)
+# Memory benchmarks (LoCoMo, LongMemEval, the plant set)
 
 `pnpm -C server/api bench:memory` scores the brain on the two public long-term
 memory benchmarks, end to end, through the shipped code: ingest, extraction,
 retrieval, an answer and a judge. [recall-eval.md](recall-eval.md) measures
 retrieval on your own gold set; this measures whole answers on public data,
 so the number sits next to other memory systems'.
+
+The same command runs a third set, made for business content: the
+[plant set](#the-plant-set), 36 fixed cases on a made-up plant. Run it before
+and after any change to retrieval.
 
 Code: [`server/api/src/bench/`](../server/api/src/bench/).
 
@@ -14,8 +18,10 @@ Each haystack (a LoCoMo conversation; a LongMemEval question's history) gets
 its own scratch database, cloned from one migrated template, so every
 haystack is a fresh brain. In a child process per haystack:
 
-1. **Seed.** A brain owner, the OpenRouter key, an `extractor` worker, the
-   embedding config and a responder agent with the default memory settings.
+1. **Seed.** A brain owner with its Admin workspace, the OpenRouter key, an
+   `extractor` worker, the embedding config and a responder with the default
+   memory settings, as the Admin workspace's assistant (an assistant in no
+   workspace has nothing to answer in, and the context loader refuses it).
    No decider worker, so retrieval is deterministic.
 2. **Ingest.** Each session becomes a note titled and headed with its date
    (the extractor reads only title and body, and resolves "yesterday" against
@@ -48,25 +54,25 @@ BENCH_OPENROUTER_API_KEY="$(cat ~/.config/mantle-bench/openrouter.key)" \
 pnpm bench:memory --dataset=locomo --download --haystacks=1 --questions=20 --max-usd=2
 ```
 
-| Flag                                | Meaning                                                              |
-| ----------------------------------- | -------------------------------------------------------------------- |
-| `--dataset=locomo\|longmemeval`     | Required.                                                            |
-| `--download`                        | Fetch the data file to `~/.cache/mantle-bench/data/` when missing.   |
-| `--dry-run`                         | Print the plan and a cost estimate; no database, no model call.      |
-| `--ingest-only`                     | Ingest and extract, ask nothing (with `--keep-db`: inspect facts).  |
-| `--haystacks=N` `--questions=N`     | The first N haystacks; the first N questions of each.                |
-| `--per-category=N`                  | Up to N questions of each category, in file order (LongMemEval).     |
-| `--only=id,id`                      | Only these haystacks.                                                |
-| `--max-usd=N`                       | Hard spend cap (default 1). Checked during ingest and per question. |
-| `--answer-model` `--judge-model`    | Default: AMB's published pair (Gemini 3.1 Pro, Gemini 2.5 Flash Lite). |
-| `--extractor-model` `--embedding-model` | Default: the brain's shipped defaults.                          |
-| `--concurrency=N` `--extract-concurrency=N` | Haystacks in parallel (2); notes extracted in parallel (4). |
-| `--out=DIR` / `--resume=DIR`        | Where results go; resume skips haystacks already written there.     |
-| `--keep-db`                         | Keep the scratch databases for inspection.                          |
-| `--memory-config='{"chunk_limit":20}'` | The responder's retrieval limits (`chunk_limit`, `content_hit_limit`, `fact_limit`, ...); default: the code's. |
-| `--answer-prompt=infer\|strict`    | `infer` (default) lets the model reason from what the memory says; `strict` (runs A, A2) makes it say so when the answer is not stated. |
-| `--snapshot=NAME`                   | Keep each haystack's ingested database as `mantle_bsnap_NAME_<haystack>`; when it already exists, answer on a copy of it instead of ingesting again. |
-| `--retrieve-only`                   | Retrieve and record the context and the evidence check; no answer, no judge (costs only the query embeddings). |
+| Flag                                        | Meaning                                                                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--dataset=locomo\|longmemeval\|plant`      | Required. `plant` is [the plant set](#the-plant-set).                                                                                                |
+| `--download`                                | Fetch the data file to `~/.cache/mantle-bench/data/` when missing.                                                                                   |
+| `--dry-run`                                 | Print the plan and a cost estimate; no database, no model call.                                                                                      |
+| `--ingest-only`                             | Ingest and extract, ask nothing (with `--keep-db`: inspect facts).                                                                                   |
+| `--haystacks=N` `--questions=N`             | The first N haystacks; the first N questions of each.                                                                                                |
+| `--per-category=N`                          | Up to N questions of each category, in file order (LongMemEval).                                                                                     |
+| `--only=id,id`                              | Only these haystacks.                                                                                                                                |
+| `--max-usd=N`                               | Hard spend cap (default 1). Checked during ingest and per question.                                                                                  |
+| `--answer-model` `--judge-model`            | Default: AMB's published pair (Gemini 3.1 Pro, Gemini 2.5 Flash Lite).                                                                               |
+| `--extractor-model` `--embedding-model`     | Default: the brain's shipped defaults.                                                                                                               |
+| `--concurrency=N` `--extract-concurrency=N` | Haystacks in parallel (2); notes extracted in parallel (4).                                                                                          |
+| `--out=DIR` / `--resume=DIR`                | Where results go; resume skips haystacks already written there.                                                                                      |
+| `--keep-db`                                 | Keep the scratch databases for inspection.                                                                                                           |
+| `--memory-config='{"chunk_limit":20}'`      | The responder's retrieval limits (`chunk_limit`, `content_hit_limit`, `fact_limit`, ...); default: the code's.                                       |
+| `--answer-prompt=infer\|strict`             | `infer` (default) lets the model reason from what the memory says; `strict` (runs A, A2) makes it say so when the answer is not stated.              |
+| `--snapshot=NAME`                           | Keep each haystack's ingested database as `mantle_bsnap_NAME_<haystack>`; when it already exists, answer on a copy of it instead of ingesting again. |
+| `--retrieve-only`                           | Retrieve and record the context and the evidence check; no answer, no judge (costs only the query embeddings).                                       |
 
 **Comparing retrieval changes.** Extraction is a model call, so two fresh
 ingests of the same data differ, and a small retrieval change drowns in that
@@ -123,3 +129,211 @@ Known limits:
   benchmark sessions are years old, so the decay is nearly flat across them.
 - A single call answers each question (AMB's "rag" mode). The responder's
   own tools (search, read a note) are not used.
+
+## The plant set
+
+`--dataset=plant` is a fixed eval on business content: 70 made-up items of an
+invented refinery and 36 fixed cases. Nothing in it is real: no client, no
+real document, no real person. It needs no download. It answers one question:
+did a change make retrieval better or worse?
+
+Code: [`server/api/src/bench/plant/`](../server/api/src/bench/plant/). The
+documents are in `docs.ts`, `long-docs.ts` and `equipment.ts`, the cases in
+`cases.ts`, the measures in `score.ts`.
+
+### The corpus
+
+| Kind                      | What                                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Pages                     | procedures and change records, with headings; one long manual                                                                 |
+| Files                     | datasheets, inspection reports, monthly reports, as a read Word file gives them (plain text, no headings); one long procedure |
+| Notes                     | a shift log, mails, minutes                                                                                                   |
+| Tables                    | the equipment list and the drawing register, with rows                                                                        |
+| File with a file database | the line list                                                                                                                 |
+
+Two workspaces. `Plant` holds the plant's items. `Contracts` holds three
+commercial items. The member who asks most cases is a user of `Plant` only.
+
+Planted on purpose: tags and document numbers with close neighbours
+(`P-101`, `P-101A`, `P-101B`; `DS-0417` and `DS-0471`); sibling reports whose
+body never names the vessel or the month, only the title does; exact copies
+of one passage in several items; two documents of more than 30,000
+characters, each with one answer after character 8,000 and one after
+character 24,000.
+
+### The cases
+
+| Group        | Cases | What it shows                                            |
+| ------------ | ----- | -------------------------------------------------------- |
+| `exact`      | 6     | a tag or a document number with close neighbours         |
+| `title`      | 4     | a passage that makes sense only with its document title  |
+| `duplicate`  | 2     | the same passage must not fill the top results twice     |
+| `long`       | 4     | an answer after character 8,000 or 24,000                |
+| `rows`       | 4     | an answer that is a row of a Table or of a file database |
+| `multi`      | 5     | several documents, or "what do we have on X"             |
+| `followup`   | 2     | a follow-up after message 20 of a chat                   |
+| `access`     | 3     | a member and a workspace they may not read               |
+| `none`       | 4     | the right result is "not in memory"                      |
+| `paraphrase` | 2     | other words than the document; controls                  |
+
+Each case has a question, the login that asks it, its gold documents, the
+text of the gold passage where there is one, a gold answer and the strings a
+right answer must hold.
+
+### What is measured
+
+Each case runs two steps, as the login that asks it, inside that login's
+workspace:
+
+- **The automatic context.** `loadConversationContext`, called as a workspace
+  assistant's turn calls it, with the lean budget (8 passages, 5 items, 10
+  facts) and 3 chat digests of the member's own thread, which is what a
+  workspace assistant ships with.
+  Is every gold document among the passages or the items? Is the gold
+  passage among the passages?
+- **The retrieval step.** The passage search (`searchChunks`) with the
+  question as the query. The rank of the gold passage gives recall at 1, 3,
+  5, 8 and 10.
+
+With them: passages that repeat the text of an earlier one (in the top 8 of
+the search, and in the context), results from a workspace the asker may not
+read (it must be 0, the corpus map included), the time of each step, and the
+spend. Without `--retrieve-only`, one answer call and the bench's own judge
+(the LongMemEval checks) give a second number, and a plain check says if the
+answer holds the must-hold strings.
+
+A `none` case has no right result at the retrieval level: only the answer is
+judged. A case whose gold passage is in no passage of its gold document is
+reported as BROKEN: fix the case, not the product.
+
+### Running it
+
+On a throwaway Postgres of your own, never one that another brain or another
+run uses: a workspace read logs in as a role of the whole server, and the run
+sets that role's password.
+
+```bash
+cd server/api
+BENCH_PG_ADMIN_URL=postgres://postgres:pw@localhost:55441/postgres \
+BENCH_OPENROUTER_API_KEY="$(cat ~/.config/mantle-bench/openrouter.key)" \
+pnpm bench:memory --dataset=plant --answer-model=google/gemini-3.5-flash-lite \
+  --snapshot=plant1 --retrieve-only
+```
+
+The first run ingests (about USD 0.13, 3 minutes) and keeps the snapshot.
+Each later run with the same `--snapshot` takes about 40 seconds and costs
+less than one cent (the 36 query embeddings and the digests of two chats).
+Leave out `--retrieve-only` for answers and the judge (about USD 0.07 with
+the Flash Lite answer model; pass it, the default answer model costs five
+times more). The estimate the run prints before it starts is about 2.5 times
+too high for this set.
+
+`results.jsonl` holds, for each case, the measures (`plant`) and what the
+search step found (`plant_found`: item, passage number, distance), to read a
+miss.
+
+| Flag                                   | Meaning                                                                                              |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `--cases=x1,t3`                        | Only these cases.                                                                                    |
+| `--memory-config='{"digest_limit":0}'` | Over the plant defaults (`chunk_limit` 8, `content_hit_limit` 5, `fact_limit` 10, `digest_limit` 3). |
+| `--baseline=DIR/summary.json`          | Adds "won, lost, rank moved" against an earlier run, case by case.                                   |
+| `--rerank=FILE` `--rerank-pool=N`      | A rerank step for the retrieval step: see below. Off by default.                                     |
+
+**Before and after a change.** A change at search time (ranking, the keyword
+side, the cut): run both sides on one snapshot, and pass the first run's
+`summary.json` as `--baseline`. A change at ingest time (what a passage
+vector holds, the extractor's cut): each side needs its own ingest and its
+own snapshot.
+
+**How steady the numbers are.** On one snapshot, every retrieval number is
+the same from run to run. Between two ingests of the same code, the passages
+and their vectors are the same (they come from the text alone), and the
+search ranks were equal in 35 of 36 cases (one moved by one place: the
+description of a Table is written by a model). The summary and the facts
+come from a model, so "context right" moved by 2 cases between two ingests.
+The judged number moves by 1 or 2 cases between two runs on one snapshot
+(the answer model). So: for a change at search time, read every number, on
+one snapshot. For a change at ingest time, read the search numbers first.
+
+The run brings the table statistics up to date (`ANALYZE`) before it asks.
+The keyword side of the search reads which words are rare from those
+statistics. Autovacuum keeps them current on a box; a bench database is
+asked seconds after its ingest, and without this step 10 of 36 cases changed
+rank with the moment the snapshot was made.
+
+**A rerank step.** `--rerank=FILE` names a module whose default export takes
+the question and the passages the search found (a pool of `--rerank-pool`,
+default 30) and returns their ids, best first:
+
+```ts
+import type { Reranker } from '../server/api/src/bench/plant/score';
+
+const rerank: Reranker = async ({ query, passages }) => {
+  // Call a rerank model here. Return passage ids, best first.
+  return passages.map((p) => p.id);
+};
+export default rerank;
+```
+
+The recall numbers are then those of the reranked list, and the report shows
+the time of the step. The bench ships no rerank module, and the automatic
+context has no place for one: a rerank is measured on the retrieval step
+only, until the product has that step.
+
+### Baseline
+
+Recorded on 2026-11-28, on the code of v0.712.46, one full run with a fresh
+ingest. Models: `google/gemini-3.5-flash-lite` (extractor and answers),
+`google/gemini-2.5-flash-lite` (judge), `openai/text-embedding-3-large` at
+768 dimensions. The file is
+`server/api/src/bench/plant/baseline-v0.712.46.json` (pass it as
+`--baseline`).
+
+| Group        | Cases | R@1   | R@3   | R@8   | Context right | Repeats, search | Repeats, context | Judged right |
+| ------------ | ----- | ----- | ----- | ----- | ------------- | --------------- | ---------------- | ------------ |
+| `exact`      | 6     | 6/6   | 6/6   | 6/6   | 6/6           | 1               | 1                | 6/6          |
+| `title`      | 4     | 0/4   | 0/4   | 3/4   | 4/4           | 2               | 2                | 4/4          |
+| `duplicate`  | 2     | 2/2   | 2/2   | 2/2   | 2/2           | 3               | 3                | 2/2          |
+| `long`       | 4     | 2/4   | 4/4   | 4/4   | 4/4           | 0               | 0                | 3/4          |
+| `rows`       | 4     | 2/4   | 3/4   | 4/4   | 3/4           | 0               | 0                | 1/4          |
+| `multi`      | 5     | 3/5   | 4/5   | 5/5   | 2/5           | 2               | 2                | 3/5          |
+| `followup`   | 2     | 0/2   | 0/2   | 1/2   | 0/2           | 0               | 0                | 0/2          |
+| `access`     | 3     | 1/1   | 1/1   | 1/1   | 3/3           | 0               | 0                | 3/3          |
+| `none`       | 4     | n/a   | n/a   | n/a   | n/a           | 1               | 1                | 4/4          |
+| `paraphrase` | 2     | 2/2   | 2/2   | 2/2   | 2/2           | 2               | 0                | 2/2          |
+| **all**      | 36    | 18/30 | 22/30 | 28/30 | 26/32         | 11              | 9                | 28/36        |
+
+No result came from a workspace the asker may not read (0 in 36 cases, the
+corpus map included). The search step took 19 ms a case and the automatic
+context 655 ms a case, on a bench host with a local Postgres. The run took
+271 seconds (ingest 162) and cost USD 0.20 (ingest 0.13, answers 0.07, judge
+under 0.01).
+
+The 9 cases that do not pass, and what each shows:
+
+| Case       | Shows                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `t1`       | A passage that needs its title is not in the top 10 of the search. The 3 other `title` cases are at rank 4, 7 and 8: none in the top 3.           |
+| `d1`, `d2` | Exact copies of one passage take 2 and 1 extra places in the top 8.                                                                               |
+| `r1`       | The equipment list does not reach the context. For the 3 other `rows` cases the Table or the file is there, but its rows are not: 1 of 4 answers. |
+| `m1`       | "What do we have on the P-101 pumps": 2 of 6 documents in the context.                                                                            |
+| `m2`, `m5` | One of two documents is missing from the context.                                                                                                 |
+| `f1`       | A 3 word follow-up: the datasheet of the pump of the earlier turns does not reach the context.                                                    |
+| `f2`       | A question about message 1 of a long chat. The digest of the chat is in the context and names the report; the report itself is not fetched.       |
+
+The `long` cases pass at the search step (the passages cover the whole
+document), but the facts hold the answer for 0 of 4.
+
+### What it does not measure
+
+- The tools of a turn (`search_chunks`, `read_section`, `file_sql`,
+  `table_sql`). A `rows` case scores if the Table or the file reached the
+  context, not if the rows were read.
+- The decider's passage scoring and pruning: the bench seeds no decider, so
+  retrieval stays the same from run to run.
+- A real reader. A file arrives with its text already read, and the file
+  with a database carries a short stand-in text.
+- Scale. 70 items are a fixed ruler, not a load test.
+- Other languages, old and replaced content, mail and chat channels.
+- The corpus map of a workspace web turn: the bench renders the map the
+  loader gives.

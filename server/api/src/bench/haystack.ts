@@ -2,9 +2,10 @@
  * One haystack, end to end, inside its own scratch database (run.ts starts
  * this as a child process with DATABASE_URL pointing at that database):
  *
- *   seed    a brain owner, the OpenRouter key, an extractor worker, the
- *           embedding config and a responder agent (no decider: retrieval
- *           stays deterministic)
+ *   seed    a brain owner with its Admin workspace, the OpenRouter key, an
+ *           extractor worker, the embedding config and a responder that is
+ *           the Admin workspace's assistant (no decider: retrieval stays
+ *           deterministic)
  *   ingest  each session as a dated note, then extractNode on each, the
  *           same code the extract queue runs (summary, facts, entities,
  *           relations, passages, embeddings)
@@ -18,7 +19,24 @@
 import { randomUUID } from 'node:crypto';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { and, eq, sql } from 'drizzle-orm';
-import { agents, aiWorkers, db, embeddingConfig, nodes, type Agent } from '@mantle/db';
+import postgres from 'postgres';
+import { envDynamic } from '@mantle/config';
+import {
+  agents,
+  aiWorkers,
+  db,
+  embeddingConfig,
+  ensureViewerRoles,
+  nodes,
+  type Agent,
+} from '@mantle/db';
+import { ensureRuntimeRoles } from '@mantle/db/runtime-role';
+import {
+  asSuperuser,
+  ensureAdminUsers,
+  ensureTestAnchor,
+  ensureWorkspace,
+} from '@mantle/db/test-support';
 import { setApiKey } from '@mantle/api-keys';
 import { createNote } from '@mantle/content';
 import { clearEmbeddingModelCache } from '@mantle/embeddings';
@@ -27,6 +45,7 @@ import { credentialOf } from '@mantle/voice';
 import { extractNode } from '../agent/extractor';
 import { renderContext } from './context';
 import type { BenchQuestion, DatasetName, Haystack } from './datasets';
+import type { PlantMeasure } from './plant/score';
 import type { AnswerStyle } from './prompts';
 import {
   answerPrompt,
@@ -67,6 +86,11 @@ export type QuestionResult = {
   answer_usd: number;
   judge_usd: number;
   error?: string;
+  /** The plant set's measures for this case (--dataset=plant). */
+  plant?: PlantMeasure;
+  /** The plant set: what the search step found (its top results, with the
+   *  passage's number in its item and its distance), to read a miss. */
+  plant_found?: string[];
 };
 
 export type HaystackResult = {
@@ -84,18 +108,65 @@ export type HaystackResult = {
   total_usd: number;
   /** The ingest came from a snapshot (--snapshot): no extraction this run. */
   reused_ingest?: boolean;
+  /** The plant set: its items, their passages, and how many passages are an
+   *  exact copy of another one. */
+  plant_world?: { docs: number; chunks: number; copies: number };
 };
 
-async function seedBrain(
+/**
+ * The roles a workspace read runs on. A retrieval inside a workspace scope
+ * logs in as `mantle_view_user`, and the read of the assistant's workspace
+ * row logs in as the narrow system role. Their passwords come from this
+ * run's master key: set them before the first scoped read, on a fresh brain
+ * and on a snapshot's copy alike. The roles belong to the whole Postgres
+ * server, so two runs at once on one server must not differ in their master
+ * key (one run's children share one key).
+ */
+type Superuser = ReturnType<typeof postgres>;
+
+export async function withSuperuser<T>(fn: (su: Superuser) => Promise<T>): Promise<T> {
+  const url = envDynamic('DATABASE_URL');
+  if (!url) throw new Error('bench: DATABASE_URL is not set');
+  const su = postgres(url, { max: 1, prepare: false, onnotice: () => {} });
+  try {
+    return await fn(su);
+  } finally {
+    await su.end();
+  }
+}
+
+/**
+ * Bring the table statistics up to date. The keyword side of the search
+ * reads which words are rare from the statistics that ANALYZE keeps. On a
+ * box, autovacuum keeps them current. A bench database is asked seconds
+ * after its ingest, and a copy of a snapshot is never analyzed again: without
+ * this, the search results depend on the moment the snapshot was made.
+ */
+export async function analyzeDatabase(): Promise<void> {
+  await withSuperuser(async (su) => {
+    await su`analyze`;
+  });
+}
+
+async function ensureRoles(su: Superuser): Promise<void> {
+  const masterKey = envDynamic('MANTLE_MASTER_KEY') ?? null;
+  await ensureViewerRoles(su, masterKey);
+  await ensureRuntimeRoles(su, masterKey, { login: true });
+}
+
+/**
+ * The brain's owner, its Admin workspace, the OpenRouter key, the extractor
+ * worker and the embedding config. No assistant yet: seedAssistant adds one.
+ */
+export async function seedOwner(
   models: BenchModels,
   apiKey: string,
-  memoryConfig: Record<string, unknown>,
-): Promise<{ ownerId: string; agent: Agent }> {
-  const ownerId = randomUUID();
-  await db.execute(sql`
-    insert into auth.users (id, email, password_hash, is_owner, role)
-    values (${ownerId}, ${`bench-${ownerId}@bench.invalid`}, 'x', true, 'admin')
-  `);
+): Promise<{ ownerId: string; adminWs: string }> {
+  const { ownerId, adminWs } = await withSuperuser(async (su) => {
+    const owner = await ensureTestAnchor(su);
+    await ensureRoles(su);
+    return { ownerId: owner, adminWs: await ensureAdminUsers(su, []) };
+  });
   await setApiKey(ownerId, 'openrouter', 'default', apiKey);
   await db.insert(aiWorkers).values({
     ownerId,
@@ -114,23 +185,68 @@ async function seedBrain(
     primaryProvider: 'openrouter',
   });
   clearEmbeddingModelCache(ownerId);
-  const [agent] = await db
+  return { ownerId, adminWs };
+}
+
+/** The name of the brain's Admin workspace, as ensureAdminUsers makes it. */
+const ADMIN_WORKSPACE = 'Admin';
+
+/**
+ * A responder that is the assistant of the workspace named `workspace`
+ * (made when missing). An assistant answers in its workspace and reads what
+ * that workspace reads: one in no workspace has nothing to answer in, and
+ * the context loader refuses it.
+ */
+export async function seedAssistant(
+  ownerId: string,
+  workspace: string,
+  o: { slug: string; name: string; model: string; memoryConfig: Record<string, unknown> },
+): Promise<{ agent: Agent; wsId: string }> {
+  const [made] = await db
     .insert(agents)
     .values({
       ownerId,
-      slug: 'assistant',
-      name: 'Assistant',
+      slug: o.slug,
+      name: o.name,
       role: 'responder',
       provider: 'openrouter',
-      model: models.answer,
+      model: o.model,
       systemPrompt: '',
       // Empty = the code defaults, which match what onboarding seeds. A run can
       // set the retrieval limits a real brain's agent carries (chunk_limit,
       // content_hit_limit, fact_limit, ...).
-      memoryConfig,
+      memoryConfig: o.memoryConfig,
     })
     .returning();
-  if (!agent) throw new Error('bench: agent insert returned no row');
+  if (!made) throw new Error('bench: agent insert returned no row');
+  const wsId = await withSuperuser((su) =>
+    ensureWorkspace(su, workspace, { assistantId: made.id }),
+  );
+  const [agent] = await db.select().from(agents).where(eq(agents.id, made.id));
+  if (agent?.workspaceId !== wsId) throw new Error(`bench: assistant ${o.slug} got no workspace`);
+  return { agent, wsId };
+}
+
+/** A member login that is a user of one workspace, and of no other. */
+export async function seedMember(email: string, workspace: string): Promise<string> {
+  const id = randomUUID();
+  await asSuperuser()`insert into auth.users (id, email, password_hash, role) values (${id}, ${email}, 'x', 'member')`;
+  await withSuperuser((su) => ensureWorkspace(su, workspace, { logins: [id] }));
+  return id;
+}
+
+async function seedBrain(
+  models: BenchModels,
+  apiKey: string,
+  memoryConfig: Record<string, unknown>,
+): Promise<{ ownerId: string; agent: Agent }> {
+  const { ownerId } = await seedOwner(models, apiKey);
+  const { agent } = await seedAssistant(ownerId, ADMIN_WORKSPACE, {
+    slug: 'assistant',
+    name: 'Assistant',
+    model: models.answer,
+    memoryConfig,
+  });
   return { ownerId, agent };
 }
 
@@ -140,24 +256,43 @@ async function seedBrain(
  * master key is new each run) and the agent takes this run's answer model and
  * memory_config.
  */
-async function reuseBrain(
-  models: BenchModels,
-  apiKey: string,
-  memoryConfig: Record<string, unknown>,
-): Promise<{ ownerId: string; agent: Agent; extracted: number }> {
+/** A snapshot's owner, with the key sealed again and the read roles set
+ *  for this run's master key. */
+export async function reuseOwner(apiKey: string): Promise<string> {
   const owners = (await db.execute(
     sql`select id from auth.users where is_owner limit 1`,
   )) as unknown as Array<{ id: string }>;
   const ownerId = owners[0]?.id;
   if (!ownerId) throw new Error('bench: the snapshot has no owner');
+  await withSuperuser(ensureRoles);
   await setApiKey(ownerId, 'openrouter', 'default', apiKey);
   clearEmbeddingModelCache(ownerId);
+  return ownerId;
+}
+
+/** A snapshot's assistant, with this run's answer model and memory_config. */
+export async function reuseAssistant(
+  ownerId: string,
+  slug: string,
+  model: string,
+  memoryConfig: Record<string, unknown>,
+): Promise<Agent> {
   const [agent] = await db
     .update(agents)
-    .set({ model: models.answer, memoryConfig })
-    .where(and(eq(agents.ownerId, ownerId), eq(agents.slug, 'assistant')))
+    .set({ model, memoryConfig })
+    .where(and(eq(agents.ownerId, ownerId), eq(agents.slug, slug)))
     .returning();
-  if (!agent) throw new Error('bench: the snapshot has no responder');
+  if (!agent) throw new Error(`bench: the snapshot has no assistant ${slug}`);
+  return agent;
+}
+
+async function reuseBrain(
+  models: BenchModels,
+  apiKey: string,
+  memoryConfig: Record<string, unknown>,
+): Promise<{ ownerId: string; agent: Agent; extracted: number }> {
+  const ownerId = await reuseOwner(apiKey);
+  const agent = await reuseAssistant(ownerId, 'assistant', models.answer, memoryConfig);
   const counted = (await db.execute(
     sql`select count(*)::int as n from ${nodes}
         where ${nodes.ownerId} = ${ownerId} and ${nodes.tags} @> ARRAY['bench-session']::text[]
@@ -187,13 +322,23 @@ async function ingest(
     }
     ids.push(note.id);
   }
+  return extractAll(ownerId, ids, concurrency, maxUsd);
+}
+
+/** extractNode on each item, a few at a time, as the extract queue does. */
+export async function extractAll(
+  ownerId: string,
+  ids: readonly string[],
+  concurrency: number,
+  maxUsd: number,
+): Promise<{ extracted: number; failed: number; stopped: boolean }> {
   let extracted = 0;
   let failed = 0;
   let next = 0;
   let stopped = false;
   const worker = async () => {
     while (next < ids.length && !stopped) {
-      // The spend cap holds during ingest too: check it every few notes.
+      // The spend cap holds during ingest too: check it every few items.
       if (next > 0 && next % 5 === 0 && (await tracedSpendUsd(ownerId)) >= maxUsd) {
         stopped = true;
         break;
@@ -212,7 +357,7 @@ async function ingest(
   return { extracted, failed, stopped };
 }
 
-async function tracedSpendUsd(ownerId: string): Promise<number> {
+export async function tracedSpendUsd(ownerId: string): Promise<number> {
   const rows = (await db.execute(
     sql`select coalesce(sum(cost_micro_usd), 0)::bigint as micro from traces where owner_id = ${ownerId}`,
   )) as unknown as Array<{ micro: string | number }>;
@@ -221,7 +366,7 @@ async function tracedSpendUsd(ownerId: string): Promise<number> {
 
 type Call = { text: string; usd: number };
 
-async function callModel(
+export async function callModel(
   ownerId: string,
   model: string,
   system: string,
