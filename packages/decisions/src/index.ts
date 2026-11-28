@@ -100,12 +100,15 @@ export {
   type FactRelation,
 } from './fact-add-prefilter';
 export {
+  HISTORY_KEEP_LAST,
   HISTORY_RECALL_GROUP,
   HISTORY_RECALL_THRESHOLD_DEFAULT,
   HISTORY_RECALL_WINDOW,
+  HISTORY_RECENT_DROP_BELOW,
   MAX_HISTORY_EXCHANGE_CHARS,
   recallExchanges,
   scoreHistoryExchanges,
+  trimRecentExchanges,
   type HistoryExchange,
   type HistoryRecallScoring,
 } from './history-recall';

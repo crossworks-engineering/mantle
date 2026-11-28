@@ -13,10 +13,18 @@
  * needed exchanges outside the last 20 came back. A walk back to the topic
  * start and chat-model selectors both lost (12 to 18 misses).
  *
+ * The same fan-out also scores the exchanges INSIDE the recent part, except
+ * the last HISTORY_KEEP_LAST (a reply such as "yes, do it" needs them, so
+ * they are never scored). A recent exchange drops only at level 0, "a
+ * different topic" (a score below HISTORY_RECENT_DROP_BELOW): a chat that
+ * moved on stops carrying the old subject in every turn. An exchange with no
+ * score (a failed group, the decider off) stays, so a Jev fault never loses
+ * history. A dropped exchange stays in the database and in the trace.
+ *
  * Groups of HISTORY_RECALL_GROUP exchanges go out as separate requests in
  * parallel (Jev reads ~32k tokens a call); the caller starts this early so the
- * ~0.5 s overlaps the rest of the context load. Nothing is ever dropped from
- * the recent part; a failed group only means its exchanges stay out, as today.
+ * ~0.5 s overlaps the rest of the context load. A failed group only means its
+ * older exchanges stay out and its recent ones stay in, as before.
  */
 import { scoreInGroups, type GroupScoring, type ScoredItem } from './group-scoring';
 
@@ -28,13 +36,21 @@ export const HISTORY_RECALL_WINDOW = 50;
  *  exchanges; 0.5 kept 12 at twice the recalled text. */
 export const HISTORY_RECALL_THRESHOLD_DEFAULT = 1.0;
 
+/** The newest exchanges of the recent part, always kept and never scored. */
+export const HISTORY_KEEP_LAST = 3;
+
+/** A recent exchange drops below this score: level 0, "a different topic"
+ *  (the score is the expected level, so 0.5 is where it rounds to 0). Level
+ *  1 ("same topic, not needed") and up stay. */
+export const HISTORY_RECENT_DROP_BELOW = 0.5;
+
 /** Exchanges per request. */
 export const HISTORY_RECALL_GROUP = 10;
 
 /** Per-exchange text cap inside a request (a long reply keeps its head). */
 export const MAX_HISTORY_EXCHANGE_CHARS = 5_000;
 
-/** One older exchange: a stable id plus its text as the history renders it. */
+/** One exchange: a stable id plus its text as the history renders it. */
 export type HistoryExchange = ScoredItem;
 
 export type HistoryRecallScoring = GroupScoring;
@@ -46,7 +62,7 @@ const LEVELS = (k: string): string[] => [
   `\`exchanges.${k}\` is needed to reply to \`message\`: \`message\` continues it, refers to it, or relies on something in it.`,
 ];
 
-/** Score older exchanges against `message`. Null = decider off, nothing to
+/** Score exchanges (older ones and recent ones alike) against `message`. Null = decider off, nothing to
  *  score, or every group failed; the caller then keeps today's history. */
 export async function scoreHistoryExchanges(
   ownerId: string,
@@ -87,5 +103,26 @@ export function recallExchanges<T>(
     if (s !== undefined && s >= scoring.threshold) kept.push(item);
     else dropped.push(item);
   }
+  return { kept, dropped };
+}
+
+/**
+ * Pure: which exchanges of the recent part stay. The last HISTORY_KEEP_LAST
+ * always; the others unless scored below HISTORY_RECENT_DROP_BELOW. An
+ * unscored one stays. Time order is kept.
+ */
+export function trimRecentExchanges<T>(
+  recent: readonly T[],
+  idOf: (item: T) => string,
+  scores: ReadonlyMap<string, number>,
+): { kept: T[]; dropped: T[] } {
+  const kept: T[] = [];
+  const dropped: T[] = [];
+  const lastFrom = recent.length - HISTORY_KEEP_LAST;
+  recent.forEach((item, i) => {
+    const s = scores.get(idOf(item));
+    if (i < lastFrom && s !== undefined && s < HISTORY_RECENT_DROP_BELOW) dropped.push(item);
+    else kept.push(item);
+  });
   return { kept, dropped };
 }

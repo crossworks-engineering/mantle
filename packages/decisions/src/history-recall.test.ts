@@ -41,10 +41,13 @@ vi.mock('./decide', () => ({
 }));
 
 import {
+  HISTORY_KEEP_LAST,
   HISTORY_RECALL_THRESHOLD_DEFAULT,
+  HISTORY_RECENT_DROP_BELOW,
   MAX_HISTORY_EXCHANGE_CHARS,
   recallExchanges,
   scoreHistoryExchanges,
+  trimRecentExchanges,
 } from './history-recall';
 
 const ex = (n: number, text = `exchange ${n}`) => ({ id: `e${n}`, text });
@@ -112,5 +115,44 @@ describe('recallExchanges', () => {
     const r = recallExchanges(older, (e) => e.id, { scores, threshold: 1.0 });
     expect(r.kept.map((e) => e.id)).toEqual(['e1', 'e4']);
     expect(r.dropped.map((e) => e.id)).toEqual(['e2', 'e3']);
+  });
+});
+
+describe('trimRecentExchanges', () => {
+  const recent = Array.from({ length: 8 }, (_, i) => ex(i));
+  const ids = (xs: Array<{ id: string }>) => xs.map((e) => e.id);
+
+  it('drops only level 0 (below 0.5); level 1 and up stay, in time order', () => {
+    expect(HISTORY_RECENT_DROP_BELOW).toBe(0.5);
+    const scores = new Map([
+      ['e0', 0.1],
+      ['e1', 0.49],
+      ['e2', 0.5],
+      ['e3', 1.2],
+      ['e4', 0],
+    ]);
+    const r = trimRecentExchanges(recent, (e) => e.id, scores);
+    expect(ids(r.dropped)).toEqual(['e0', 'e1', 'e4']);
+    expect(ids(r.kept)).toEqual(['e2', 'e3', 'e5', 'e6', 'e7']);
+  });
+
+  it('the last three always stay, whatever their score', () => {
+    expect(HISTORY_KEEP_LAST).toBe(3);
+    const scores = new Map(recent.map((e) => [e.id, 0]));
+    const r = trimRecentExchanges(recent, (e) => e.id, scores);
+    expect(ids(r.kept)).toEqual(['e5', 'e6', 'e7']);
+    expect(r.dropped).toHaveLength(5);
+  });
+
+  it('an unscored exchange stays (a failed group, the decider off): nothing is lost', () => {
+    const r = trimRecentExchanges(recent, (e) => e.id, new Map([['e2', 0]]));
+    expect(ids(r.dropped)).toEqual(['e2']);
+    expect(trimRecentExchanges(recent, (e) => e.id, new Map()).kept).toHaveLength(8);
+  });
+
+  it('three exchanges or fewer: nothing can drop', () => {
+    const short = recent.slice(0, 3);
+    const r = trimRecentExchanges(short, (e) => e.id, new Map(short.map((e) => [e.id, 0])));
+    expect(r.kept).toHaveLength(3);
   });
 });
