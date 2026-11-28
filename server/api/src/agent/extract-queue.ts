@@ -217,6 +217,23 @@ const DEAD_LETTER_QUEUE = 'mantle.extract.dead';
  *  hardware (a GPU/upgraded box can leave it at the default). */
 const EXTRACT_EXPIRE_MIN = envNum('MANTLE_EXTRACT_EXPIRE_MIN');
 
+/** How often a running job must show it is alive. pg-boss's worker stamps
+ *  the job by itself (each EXTRACT_HEARTBEAT_REFRESH_SECONDS); a job with no
+ *  stamp for this long is failed by the supervisor and takes its retries.
+ *  Without it a job whose
+ *  process was killed (an OOM, a hard stop) stays `active` until its expiry:
+ *  60 minutes, and up to 480 on the book lane, while its file shows
+ *  "running" and nothing runs. Two minutes is far above any pause of a live
+ *  process; the expiry still bounds a job that is alive and stuck. */
+export const EXTRACT_HEARTBEAT_SECONDS = 120;
+
+/** How often a worker stamps its running job: a quarter of the heartbeat,
+ *  not pg-boss's half. A stamp that fails (a database blip) is not tried
+ *  again before the next one, and at half, one failed stamp left no room: a
+ *  live job could be failed and read twice. At a quarter, three stamps in a
+ *  row must fail. */
+const EXTRACT_HEARTBEAT_REFRESH_SECONDS = EXTRACT_HEARTBEAT_SECONDS / 4;
+
 /** Retry policy lives on the queue so every job inherits it. With backoff the
  *  delays grow ~30s → 60s → 120s → 240s → 480s, spreading rate-limit retries
  *  out over minutes instead of hammering the provider. After 5 failed tries
@@ -227,6 +244,7 @@ const EXTRACT_QUEUE_OPTIONS = {
   retryDelay: 30,
   retryBackoff: true,
   expireInSeconds: EXTRACT_EXPIRE_MIN * 60,
+  heartbeatSeconds: EXTRACT_HEARTBEAT_SECONDS,
   deadLetter: DEAD_LETTER_QUEUE,
 };
 
@@ -819,8 +837,14 @@ function addWorker(
   queue: string,
   handle: (jobs: { data: ExtractJob }[]) => Promise<unknown>,
 ): Promise<string> {
-  return b.work<ExtractJob>(queue, { batchSize: 1, pollingIntervalSeconds: 2 }, (jobs) =>
-    runAsSystem('queue:extract', () => handle(jobs)),
+  return b.work<ExtractJob>(
+    queue,
+    {
+      batchSize: 1,
+      pollingIntervalSeconds: 2,
+      heartbeatRefreshSeconds: EXTRACT_HEARTBEAT_REFRESH_SECONDS,
+    },
+    (jobs) => runAsSystem('queue:extract', () => handle(jobs)),
   );
 }
 

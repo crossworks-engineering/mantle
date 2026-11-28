@@ -20,6 +20,9 @@
  *    pg-boss's bounded retries, so a broken cache never loops paid tries.
  *  - books at once is the saved setting (embedding_config, 0393), read live
  *    by the reconcile: at 2, two books run together.
+ *  - the three lanes carry a heartbeat: a job whose process died (active,
+ *    its stamp gone stale) is failed and run again, long before its expiry;
+ *    a running job is stamped each quarter of the heartbeat.
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract-queue.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
@@ -356,6 +359,82 @@ describe.skipIf(!URL)('the extract queue: a heavy lane for drawings', () => {
       runs.unaccepted.delete(pdf);
     }
   }, 90_000);
+
+  it('the three lanes carry the heartbeat, and the dead letters none', async () => {
+    const rows = await su<{ name: string; beat: number | null }[]>`
+      select name, heartbeat_seconds as beat from pgboss.queue
+      where name like 'mantle.extract%' order by name`;
+    const beats = Object.fromEntries(rows.map((r) => [r.name, r.beat]));
+    expect(beats['mantle.extract']).toBe(q.EXTRACT_HEARTBEAT_SECONDS);
+    expect(beats['mantle.extract.heavy']).toBe(q.EXTRACT_HEARTBEAT_SECONDS);
+    expect(beats['mantle.extract.book']).toBe(q.EXTRACT_HEARTBEAT_SECONDS);
+    expect(beats['mantle.extract.dead']).toBeNull();
+  });
+
+  it('a running job is stamped each quarter of the heartbeat, so one failed stamp fails no live job', async () => {
+    const doc = await file('long-read.docx');
+    runs.held.add(doc);
+    await q.enqueueExtract(doc);
+    await until('it runs', () => runs.release.has(doc));
+    const stamp = async () => {
+      const rows = await su<{ at: Date | null }[]>`select heartbeat_on as at from pgboss.job
+        where data->>'nodeId' = ${doc} and name = 'mantle.extract' and state = 'active'`;
+      return rows[0]?.at?.getTime() ?? 0;
+    };
+    const first = await stamp();
+    // The next stamp comes after a quarter (30 s), well before pg-boss's
+    // own half (60 s).
+    await until('the next stamp', async () => (await stamp()) > first, 45_000);
+    runs.release.get(doc)!();
+    await until('the read ended', () => runs.ended.includes(doc));
+  }, 90_000);
+
+  it('a job whose process died is found by its heartbeat and run again, long before its expiry', async () => {
+    const doc = await file('killed-mid-read.docx');
+    // A job no worker of this process takes yet (it starts in an hour),
+    // sent as the queue sends one, so it carries the lane's own settings.
+    const { PgBoss } = await import('pg-boss');
+    const client = new PgBoss({
+      connectionString: scratch!.url,
+      schema: 'pgboss',
+      supervise: false,
+      schedule: false,
+      migrate: false,
+    });
+    await client.start();
+    try {
+      await client.send('mantle.extract', { nodeId: doc }, { singletonKey: doc, startAfter: 3600 });
+    } finally {
+      await client.stop({ graceful: false });
+    }
+    // What a killed process leaves: the job `active`, its last stamp long
+    // ago, far inside its expiry (60 minutes).
+    const left = await su`update pgboss.job
+      set state = 'active', started_on = now(), start_after = now(),
+          heartbeat_on = now() - interval '10 minutes'
+      where data->>'nodeId' = ${doc} and name = 'mantle.extract' and state = 'created'
+        and heartbeat_seconds = ${q.EXTRACT_HEARTBEAT_SECONDS}
+      returning id`;
+    expect(left).toHaveLength(1);
+    expect(runs.started).not.toContain(doc);
+    // The supervisor (each 60 s) fails it by its heartbeat: it leaves
+    // `active` for its retry.
+    await until(
+      'the dead job left active',
+      async () => (await jobs(doc)).every((j) => j.state !== 'active'),
+      200_000,
+    );
+    // Due now, not after the retry's delay.
+    await su`update pgboss.job set start_after = now()
+      where data->>'nodeId' = ${doc} and state in ('retry', 'created')`;
+    await until('it was read again', () => runs.ended.includes(doc));
+    await until('its job is done', async () =>
+      (await jobs(doc)).some((j) => j.name === 'mantle.extract' && j.state === 'completed'),
+    );
+    const dead = await su<{ n: number }[]>`select count(*)::int as n from pgboss.job
+      where data->>'nodeId' = ${doc} and name = 'mantle.extract.dead'`;
+    expect(dead[0]!.n).toBe(0);
+  }, 300_000);
 
   it('books at once is a saved setting, read live: two books run together once it is 2', async () => {
     // The env value is unset (1 at a time); the saved setting wins (0393).

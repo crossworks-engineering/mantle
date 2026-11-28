@@ -320,6 +320,15 @@ on from the first page window it had not finished: each window the Reader
 read is kept as it ends (docs/pipelines.md, "A book read again"). A PDF under
 10 MB of 200 pages or fewer is light and keeps the base budget.
 
+The time budget bounds a job that is alive. A job whose process was killed
+(an OOM, a hard stop) is found sooner: the three lanes carry a heartbeat
+(`EXTRACT_HEARTBEAT_SECONDS`, 120, server/api/src/agent/extract-queue.ts).
+pg-boss's worker stamps each running job by itself, each 30 seconds, and a
+job with no stamp for 120 seconds is failed by the supervisor and takes its
+retries, so its file does not show "running" for the rest of the budget with
+nothing running. A job that was in the queue before the lanes got the
+heartbeat keeps the time budget alone.
+
 A book's read is one trace: the book lane opens a `pipeline_run` trace with
 `data.source` and `data.lane` 'book' around the extract, so the owner UI's
 Activity (the running traces, server/web/lib/journey.ts `getLiveActivity`)
