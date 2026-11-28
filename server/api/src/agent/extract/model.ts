@@ -147,9 +147,15 @@ function kindHintOf(node: { type: string }, pdfKind: string | null): string {
     ? 'This is a structured data table (its column profile and leading rows follow). Describe what the table contains, what each column means, and what questions it can answer.\n\n'
     : node.type === 'present'
       ? 'This is a Present canvas (a deck, a diagram or a dashboard; its visible text follows). In the summary say what it is, who it is for and what it shows.\n\n'
-      : pdfKind
-        ? `This is a PDF file. Its read with no model names its kind: ${pdfKind} In the summary name it by this kind, and do not call it another kind of drawing.\n\n`
-        : '';
+      : pdfKindHintOf(pdfKind);
+}
+
+/** A PDF's kind as its read names it, as a line before its text (or its
+ *  part summaries); '' when its read names none. */
+function pdfKindHintOf(pdfKind: string | null): string {
+  return pdfKind
+    ? `This is a PDF file. Its read with no model names its kind: ${pdfKind} In the summary name it by this kind, and do not call it another kind of drawing.\n\n`
+    : '';
 }
 
 /**
@@ -276,7 +282,7 @@ export async function runExtractorModel(
   const windows = textWindows(body);
   if (windows.length === 1) {
     const one = await extractWindow(call, windows[0]!, null);
-    return { ...one.output, readChars: windows[0]!.length };
+    return { ...one.output, readChars: one.parsed ? windows[0]!.length : 0 };
   }
   const parts: Array<{ output: ExtractorOutput; parsed: boolean }> = [];
   for (let i = 0; i < windows.length; i++) {
@@ -289,8 +295,11 @@ export async function runExtractorModel(
   const good = parts.filter((p) => p.parsed).map((p) => p.output);
   const readChars = windows.reduce((n, w, i) => n + (parts[i]!.parsed ? w.length : 0), 0);
   const merged = mergeExtractorParts(good);
+  // One summary of the parts when two or more parts gave one; one part's
+  // own summary is the summary, with no call.
   const summaries = good.map((p) => p.summary).filter(Boolean);
-  const summary = summaries.length > 0 ? await summarizeParts(call, summaries) : '';
+  const summary =
+    summaries.length > 1 ? await summarizeParts(call, summaries) : (summaries[0] ?? '');
   const failed = parts.length - good.length;
   return {
     ...merged,
@@ -440,7 +449,7 @@ export function mergeExtractorParts(parts: readonly ExtractorOutput[]): Extracto
 /**
  * The model input of the summary of a long text: the part summaries,
  * numbered in order, fenced as untrusted (a model wrote them from text that
- * came from outside), with the same kind line as each part (kindHintOf).
+ * came from outside), with a PDF's kind line (pdfKindHintOf).
  * Pure, so the prompt can be pinned.
  */
 export function buildSummaryOfPartsInput(
@@ -452,7 +461,7 @@ export function buildSummaryOfPartsInput(
   const list = summaries.map((s, i) => `${i + 1}. ${s}`).join('\n');
   return {
     system: withFenceNote(SUMMARY_OF_PARTS_PROMPT, fence),
-    user: `Type: ${node.type}\n\n${kindHintOf(node, pdfKind)}${fence.wrap(`Title: ${node.title}\n\nPart summaries:\n${list}`)}`,
+    user: `Type: ${node.type}\n\n${pdfKindHintOf(pdfKind)}${fence.wrap(`Title: ${node.title}\n\nPart summaries:\n${list}`)}`,
   };
 }
 

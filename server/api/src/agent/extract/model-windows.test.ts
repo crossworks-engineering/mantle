@@ -209,6 +209,30 @@ describe('a window whose answer does not parse', () => {
     expect(out.partsFailed).toBeUndefined();
     expect(out.readChars).toBe('TAG-7 A short note.'.length);
   });
+
+  it('a body of one window whose answer does not parse reads none of its characters', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      withBadPart(0);
+      const out = await run('TAG-7 A short note.');
+      expect(out).toMatchObject({ summary: '', readChars: 0 });
+      expect(out.partsFailed).toBeUndefined();
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('one part summary left is the summary: no summary call', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      withBadPart(2);
+      const out = await run(longBody(2));
+      expect(h.chatWithFailover).toHaveBeenCalledTimes(2);
+      expect(out).toMatchObject({ summary: 'Part 1 summary.', partsFailed: 1 });
+    } finally {
+      error.mockRestore();
+    }
+  });
 });
 
 describe('the join and the summary input', () => {

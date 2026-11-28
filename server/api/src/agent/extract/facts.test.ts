@@ -279,8 +279,8 @@ describe('processFacts: the job time paces, it never drops', () => {
 });
 
 describe('processFacts: a window of a long text that gave no answer', () => {
-  it('retires nothing: the facts of that part are not known', async () => {
-    const tally = await processFacts(
+  it('marks no fact suspect (and clears an old mark), so nothing can retire them', async () => {
+    await processFacts(
       NODE,
       'o1',
       WORKER,
@@ -290,8 +290,28 @@ describe('processFacts: a window of a long text that gave no answer', () => {
       DEFER,
     );
     expect(h.inserts).toHaveLength(1);
-    expect(tally.retired).toBe(0);
-    expect(patches().some((p) => 'validTo' in p)).toBe(false);
+    expect(patches()[0]).toEqual({ dirty: false });
+    expect(patches().some((p) => p.dirty === true)).toBe(false);
+  });
+
+  it('the same when the pass defers: the last deferred job finds nothing marked', async () => {
+    await processFacts(
+      NODE,
+      'o1',
+      WORKER,
+      {},
+      { ...factsOf('a', 'b', 'c'), partsFailed: 1 } as never,
+      new Map(),
+      { ...DEFER, startedAt: 0 },
+    );
+    expect(h.deferred).toHaveLength(1);
+    expect(patches()[0]).toEqual({ dirty: false });
+    expect(patches().some((p) => p.dirty === true)).toBe(false);
+  });
+
+  it('a read whose windows all answered marks the facts suspect, as before', async () => {
+    await processFacts(NODE, 'o1', WORKER, {}, factsOf('a') as never, new Map(), DEFER);
+    expect(patches()[0]).toEqual({ dirty: true });
   });
 });
 

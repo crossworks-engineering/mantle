@@ -241,7 +241,9 @@ export async function retireUnassertedFacts(ownerId: string, nodeId: string): Pr
  *  - the job's time (FACTS_TIME_SHARE of the box's extract time budget, from
  *    the job's start): a pace like the cost cap. A long text read in windows can give hundreds
  *    of facts at about 2 seconds of classify each; the rest goes to a job of
- *    its own, so no job runs past its budget and none is paid twice.
+ *    its own, so the fact pass does not hold a job past its budget. The
+ *    windows before it have no time bound: their answers are kept, so a
+ *    try again pays for none of them twice.
  * A deferred pass retires nothing yet (the candidates after the stop were
  * not looked at yet): the facts not re-asserted keep their suspect flag,
  * and the node is marked `data.extract_incomplete` with `reason:
@@ -307,10 +309,13 @@ export async function processFacts(
       // Each re-asserted by the new extraction gets cleared (NOOP/UPDATE);
       // the rest are retired after the loop. Without this, a fact dropped
       // from an edited document stays valid_to=NULL forever. No-op for a
-      // fresh node (0 prior facts).
+      // fresh node (0 prior facts). A long text with a window that gave no
+      // answer (partsFailed) marks nothing, and clears an old mark: the
+      // facts of that part are not known, so neither this pass nor the last
+      // deferred job may retire any of them.
       await db
         .update(facts)
-        .set({ dirty: true })
+        .set({ dirty: !parsed.partsFailed })
         .where(
           and(eq(facts.ownerId, ownerId), eq(facts.sourceNodeId, node.id), isNull(facts.validTo)),
         );
@@ -328,11 +333,9 @@ export async function processFacts(
       // but only on a complete pass. A deferred pass leaves later
       // candidates for later, so their facts must NOT be retired yet: the
       // last deferred job retires them (processDeferredFacts).
-      // A window of a long text whose answer did not parse (partsFailed):
-      // its facts are not known, so nothing is retired on this read.
       let retired = 0;
       if (run.stoppedAt == null) {
-        if (!parsed.partsFailed) retired = await retireSuspect(ownerId, node.id);
+        retired = await retireSuspect(ownerId, node.id);
         // A complete pass clears any stale incomplete-marker from a prior
         // deferred run (guarded by `?` so it's a no-op when absent — no
         // write amplification on the normal path).

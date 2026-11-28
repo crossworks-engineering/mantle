@@ -28,10 +28,12 @@ import type { ModelPrice } from './ocr-rescan';
 /** What the extractor sends the model per doc at most: its system prompt
  *  (about 1,500 tokens) plus the body, at most its first window of 24,000
  *  characters (about 6,000 tokens; server/api extract/text.ts modelBodyOf:
- *  a documentation item is read at retrieval depth, for its summary only,
- *  in one call). A shorter doc costs less, so the estimate is a ceiling.
- *  Used only when the box has no run history to price from. */
-export const ASSUMED_DOC_TOKENS = { in: 7200, out: 500 };
+ *  a documentation item is read at retrieval depth, the default, for its
+ *  summary only, in one call). A shorter doc costs less, so the estimate is
+ *  a ceiling at retrieval depth. A collection set to full depth is read in
+ *  all its windows, one call each, and costs more. Used only when the box
+ *  has no run history to price from. */
+export const ASSUMED_DOC_TOKENS = { in: 7500, out: 500 };
 
 /**
  * Brain-owned documentation nodes with no node embedding, less the exempt

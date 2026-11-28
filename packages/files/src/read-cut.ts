@@ -142,8 +142,10 @@ const HINTS: Readonly<Record<string, (c: ReadCutValue) => string>> = {
   // the summary, the facts and the entities of a very long text. A record
   // made before the windows (limit 24,000) reads true too: it also says
   // how many characters the model read, of how many.
+  // Within the bound, a part the model gave no answer for: a read again
+  // asks it again.
   model_text: (c) =>
-    `Its summary, facts and entities come from ${ofTotal(c)} characters of its text (the model reads at most ${limitText(c, 'characters', '1,000,000 characters')} of one item). The rest is not in them. All of its text is in search: find a part with search_chunks and read it with read_section.`,
+    `Its summary, facts and entities come from ${ofTotal(c)} characters of its text (the model reads at most ${limitText(c, 'characters', '1,000,000 characters')} of one item). The rest is not in them.${c.total !== undefined && c.limit !== undefined && c.total <= c.limit ? ' The model gave no answer for a part of it: a read again asks that part again.' : ''} All of its text is in search: find a part with search_chunks and read it with read_section.`,
   sheet_rows: (c) =>
     `${ofTotal(c)} rows are in its text (at most ${limitText(c, 'rows', '5,000 rows')} a sheet). The other rows are not in search; file_sql reads them from the file's database when it has one.`,
   sheet_columns: (c) =>

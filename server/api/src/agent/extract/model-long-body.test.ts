@@ -130,6 +130,12 @@ describe("the model's read of a long body", () => {
     });
     expect(old).toContain('22,800 of 90,000 characters');
     expect(old).toContain('24,000 characters');
+    expect(old).not.toContain('a read again asks');
+    // Within the bound, a window the model gave no answer for.
+    const gap = readCutHint('model_text', cutAt(76_000, 100_000)!);
+    expect(gap).toContain('76,000 of 100,000 characters');
+    expect(gap).toContain('a read again asks that part again');
+    expect(hint).not.toContain('a read again asks');
   });
 
   it('an item read for its summary only reads its first window, and the rest is recorded', () => {
