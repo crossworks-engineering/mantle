@@ -25,7 +25,8 @@ import {
   parseExtractorOutput,
   type ExtractorOutput,
 } from '../extractor-parse';
-import { DEFAULT_EXTRACTOR_PROMPT } from './prompts';
+import { DEFAULT_EXTRACTOR_PROMPT, SUMMARY_OF_PARTS_PROMPT } from './prompts';
+import { textWindows } from './text';
 import { extractWithPicture, presentPictureForPass } from './present-picture';
 
 export async function resolveExtractor(ownerId: string): Promise<AiWorker | null> {
@@ -136,13 +137,14 @@ const ANSWER_KEY_NONCE = '0000000000000000';
 /**
  * The extractor's model input: its system prompt, the node's type, and its
  * title and body fenced as untrusted. The body is all of what the caller
- * gives: the one bound is truncateForPrompt (./text.ts, BODY_MAX_CHARS, with
- * the head and the tail), whose cut the extractor records. A second cut
- * here, at 8,000 characters, once threw away the tail that bound kept and
- * most of a long document, with no record. Pure, so the prompt can be pinned
+ * gives: one window of the text (./text.ts textWindows, at most
+ * BODY_MAX_CHARS). A cut here, at 8,000 characters, once threw away most of
+ * a long document with no record. Pure, so the prompt can be pinned
  * (background-prompts.test.ts). `pdfKind`: a PDF drawing's kind as its read
  * names it (pdfKindFactOf), a fact the summary keeps; it is ours, so it
- * stays outside the fence.
+ * stays outside the fence. `part`: which window of a long text this is
+ * (1 based); ours too. Null for a text of one window: its input is the same
+ * as before windows, so its kept answer and its pin stay.
  */
 export function buildExtractorInput(
   workerSystemPrompt: string | null | undefined,
@@ -150,6 +152,7 @@ export function buildExtractorInput(
   body: string,
   fence = backgroundFence(),
   pdfKind: string | null = null,
+  part: { index: number; count: number } | null = null,
 ): { system: string; user: string } {
   // Tables get a targeted L2 brief: the body is already profile + leading
   // rows (built at commit), so steer the summary toward what the table
@@ -162,6 +165,9 @@ export function buildExtractorInput(
         : pdfKind
           ? `This is a PDF file. Its read with no model names its kind: ${pdfKind} In the summary name it by this kind, and do not call it another kind of drawing.\n\n`
           : '';
+  const partHint = part
+    ? `This text is long, so it is read in ${part.count} parts, in order. This is part ${part.index} of ${part.count}. Give the facts, the entities and the relations of this part, and a summary of this part.\n\n`
+    : '';
   // The node's title and text came from outside (an email subject and body,
   // a fetched page, an upload's filename, other people's words): both are
   // fenced (markers carrying a per-call nonce), their forged markers
@@ -169,7 +175,7 @@ export function buildExtractorInput(
   // The type and the table hint are ours and stay outside.
   return {
     system: withFenceNote(workerSystemPrompt || DEFAULT_EXTRACTOR_PROMPT, fence),
-    user: `Type: ${node.type}\n\n${tableHint}${fence.wrap(`Title: ${node.title}\n\nBody:\n${body}`)}`,
+    user: `Type: ${node.type}\n\n${tableHint}${partHint}${fence.wrap(`Title: ${node.title}\n\nBody:\n${body}`)}`,
   };
 }
 
@@ -186,11 +192,30 @@ export function reusesTableSummary(
   return node.type === 'table' && hasSummary(existingData);
 }
 
+/** What one model call of the extract needs. */
+type ExtractCall = {
+  node: typeof nodes.$inferSelect;
+  ownerId: string;
+  worker: AiWorker;
+  routes: ChatRoutes;
+  params: ExtractorParams;
+  pdfKind: string | null;
+};
+
 /**
  * Run the extractor LLM over the node body and return the parsed output
  * (summary + facts + entities + relations). Two paths: a shape-unchanged table
  * REUSES its committed summary (no LLM spend), everything else calls the model.
- * Wraps the same `reuse_summary` / `llm_extract` trace steps as before.
+ *
+ * The model reads all of the body (memory audit F1 step 2, 2026-11-28), up to
+ * MODEL_TEXT_MAX_CHARS, whose cut the caller records. A body of one window
+ * (BODY_MAX_CHARS or less) is one call, as it always was. A longer body is one
+ * call for each window, in order, each its own `llm_extract` step with its
+ * kept answer; their facts, entities and relations are joined
+ * (mergeExtractorParts), and one more call (`llm_summary`) makes one summary
+ * from the part summaries. Every call is a paid call of the same admitted
+ * extract: the gates, the provider's waits and the kept answers hold for each,
+ * and the facts go to the same fact pass and its cost cap.
  */
 export async function runExtractorModel(
   node: typeof nodes.$inferSelect,
@@ -201,122 +226,247 @@ export async function runExtractorModel(
   body: string,
   existingData: Record<string, unknown>,
 ): Promise<ExtractorOutput & { model?: string }> {
-  const pdfKind = await pdfKindFactOf(node);
+  // Shape-hash gate (Tables v2 §6): commitTable KEEPS data.summary when
+  // only cell values changed (schema fingerprint unchanged) and clears it
+  // when the shape changed. A table arriving here WITH a summary is
+  // therefore a cell-edit re-index: reuse the summary, skip the LLM, and
+  // refresh only the deterministic layers (profile chunks + embedding).
+  if (reusesTableSummary(node, existingData)) {
+    const reusedTableSummary = String(existingData.summary);
+    return await step(
+      {
+        name: 'reuse_summary',
+        kind: 'compute',
+        input: {
+          reason: 'table shape unchanged — commit kept the summary; LLM pass skipped',
+        },
+      },
+      async (h) => {
+        const entities = (Array.isArray(existingData.entities) ? existingData.entities : [])
+          .filter((n): n is string => typeof n === 'string')
+          .map((name) => ({ name, kind: 'unknown' }));
+        h.setOutput({ summary_chars: reusedTableSummary.length, entities: entities.length });
+        return {
+          summary: reusedTableSummary,
+          facts: [],
+          entities,
+          relations: [],
+          reused: true,
+        } as ReturnType<typeof parseExtractorOutput>;
+      },
+    );
+  }
+
+  const call: ExtractCall = {
+    node,
+    ownerId,
+    worker,
+    routes,
+    params,
+    pdfKind: await pdfKindFactOf(node),
+  };
+  const windows = textWindows(body);
+  if (windows.length === 1) return await extractWindow(call, windows[0]!, null);
+  const parts: Array<ExtractorOutput & { model: string }> = [];
+  for (let i = 0; i < windows.length; i++) {
+    parts.push(await extractWindow(call, windows[i]!, { index: i + 1, count: windows.length }));
+  }
+  const merged = mergeExtractorParts(parts);
+  const summary = await summarizeParts(
+    call,
+    parts.map((p) => p.summary),
+  );
+  return { ...merged, summary: summary || merged.summary, model: parts[0]!.model };
+}
+
+/**
+ * One extractor call over one window of the body, in its own `llm_extract`
+ * step. A canvas sends its picture with its first window only.
+ */
+async function extractWindow(
+  call: ExtractCall,
+  body: string,
+  part: { index: number; count: number } | null,
+): Promise<ExtractorOutput & { model: string }> {
+  const { node, ownerId, worker, routes, params, pdfKind } = call;
   const { system: systemPrompt, user: userPayload } = buildExtractorInput(
     worker.systemPrompt,
     node,
     body,
     undefined,
     pdfKind,
+    part,
   );
-
-  // Shape-hash gate (Tables v2 §6): commitTable KEEPS data.summary when
-  // only cell values changed (schema fingerprint unchanged) and clears it
-  // when the shape changed. A table arriving here WITH a summary is
-  // therefore a cell-edit re-index: reuse the summary, skip the LLM, and
-  // refresh only the deterministic layers (profile chunks + embedding).
-  const reusedTableSummary = reusesTableSummary(node, existingData)
-    ? String(existingData.summary)
-    : null;
-
-  const parsed = reusedTableSummary
-    ? await step(
-        {
-          name: 'reuse_summary',
-          kind: 'compute',
-          input: {
-            reason: 'table shape unchanged — commit kept the summary; LLM pass skipped',
-          },
-        },
-        async (h) => {
-          const entities = (Array.isArray(existingData.entities) ? existingData.entities : [])
-            .filter((n): n is string => typeof n === 'string')
-            .map((name) => ({ name, kind: 'unknown' }));
-          h.setOutput({ summary_chars: reusedTableSummary.length, entities: entities.length });
-          return {
-            summary: reusedTableSummary,
-            facts: [],
-            entities,
-            relations: [],
-            reused: true,
-          } as ReturnType<typeof parseExtractorOutput>;
-        },
-      )
-    : await step(
-        {
-          name: 'llm_extract',
-          kind: 'llm_call',
-          input: {
-            model: worker.model,
-            provider: worker.provider,
-            // Surface everything the LLM saw. No per-field char caps —
-            // the global truncateJson budget (64KB) catches truly
-            // runaway bodies and the node itself lives in /files for
-            // larger reads. Operators want the full preview when
-            // debugging "what did the extractor actually read?".
-            title: node.title,
-            node_type: node.type,
-            body_chars: body.length,
-            body_preview: body,
-          },
-        },
-        async (h) => {
-          // A canvas: the one call goes to the vision worker with its
-          // picture when one is wired, else the text call (Journal v3 J9,
-          // present-picture.ts). Never both, never a picture to a text model.
-          const picture = await presentPictureForPass(node, ownerId);
-          // The answer of this same ask, kept before (a try again after a
-          // wait, an embed's "not now"): taken, no call. The key is what the
-          // model is asked, built again with a fixed fence (the call's own
-          // nonce is new each call), so a change to the prompt is a new ask.
-          const asked = buildExtractorInput(
-            worker.systemPrompt,
-            node,
-            body,
-            backgroundFence(ANSWER_KEY_NONCE),
-            pdfKind,
-          );
-          const key = answerKey('extractor', [
-            routes.primary.provider,
-            routes.primary.model,
-            asked.system,
-            asked.user,
-            params.temperature ?? null,
-            params.max_tokens ?? null,
-            params.top_p ?? null,
-            picture ? bytesKey(picture.png) : null,
-          ]);
-          let r = await keptAnswer<{ text: string; model: string | null }>(key);
-          if (!r) {
-            const got = picture
-              ? await extractWithPicture(ownerId, systemPrompt, userPayload, picture, params)
-              : await chatComplete(ownerId, routes, systemPrompt, userPayload, params);
-            r = { text: got.text, model: got.model ?? null };
-            // Kept before anything after it (the embeds) can wait. A reply
-            // that does not parse to JSON is taken only by a wait's try
-            // again (answer-cache.ts): a fresh job asks again.
-            await keepAnswer('extractor', key, r, extractorReplyIsJson(r.text));
-          }
-          const model = (picture && r.model) || worker.model;
-          const result = parseExtractorOutput(r.text, { nodeId: node.id, model });
-          // Capture the full model output — summary, all entities,
-          // all facts. truncateJson at the tracing layer will only
-          // bite if the combined JSON exceeds 64KB, which is
-          // generous for normal extractor outputs.
-          h.setOutput({
-            model,
-            picture: Boolean(picture),
-            summary: result.summary,
-            entity_count: result.entities.length,
-            entities: result.entities.map((e) => ({
-              name: e.name,
-              kind: e.kind ?? 'unknown',
-            })),
-            fact_count: result.facts.length,
-            facts: result.facts.map((f) => f.content),
-          });
-          return { ...result, model };
-        },
+  return await step(
+    {
+      name: 'llm_extract',
+      kind: 'llm_call',
+      input: {
+        model: worker.model,
+        provider: worker.provider,
+        // Surface everything the LLM saw. No per-field char caps —
+        // the global truncateJson budget (64KB) catches truly
+        // runaway bodies and the node itself lives in /files for
+        // larger reads. Operators want the full preview when
+        // debugging "what did the extractor actually read?".
+        title: node.title,
+        node_type: node.type,
+        ...(part ? { part: part.index, parts: part.count } : {}),
+        body_chars: body.length,
+        body_preview: body,
+      },
+    },
+    async (h) => {
+      // A canvas: the one call goes to the vision worker with its
+      // picture when one is wired, else the text call (Journal v3 J9,
+      // present-picture.ts). Never both, never a picture to a text model.
+      const picture = part && part.index > 1 ? null : await presentPictureForPass(node, ownerId);
+      // The answer of this same ask, kept before (a try again after a
+      // wait, an embed's "not now"): taken, no call. The key is what the
+      // model is asked, built again with a fixed fence (the call's own
+      // nonce is new each call), so a change to the prompt is a new ask.
+      const asked = buildExtractorInput(
+        worker.systemPrompt,
+        node,
+        body,
+        backgroundFence(ANSWER_KEY_NONCE),
+        pdfKind,
+        part,
       );
-  return parsed;
+      const key = answerKey('extractor', [
+        routes.primary.provider,
+        routes.primary.model,
+        asked.system,
+        asked.user,
+        params.temperature ?? null,
+        params.max_tokens ?? null,
+        params.top_p ?? null,
+        picture ? bytesKey(picture.png) : null,
+      ]);
+      let r = await keptAnswer<{ text: string; model: string | null }>(key);
+      if (!r) {
+        const got = picture
+          ? await extractWithPicture(ownerId, systemPrompt, userPayload, picture, params)
+          : await chatComplete(ownerId, routes, systemPrompt, userPayload, params);
+        r = { text: got.text, model: got.model ?? null };
+        // Kept before anything after it (the embeds) can wait. A reply
+        // that does not parse to JSON is taken only by a wait's try
+        // again (answer-cache.ts): a fresh job asks again.
+        await keepAnswer('extractor', key, r, extractorReplyIsJson(r.text));
+      }
+      const model = (picture && r.model) || worker.model;
+      const result = parseExtractorOutput(r.text, { nodeId: node.id, model });
+      // Capture the full model output — summary, all entities,
+      // all facts. truncateJson at the tracing layer will only
+      // bite if the combined JSON exceeds 64KB, which is
+      // generous for normal extractor outputs.
+      h.setOutput({
+        model,
+        picture: Boolean(picture),
+        summary: result.summary,
+        entity_count: result.entities.length,
+        entities: result.entities.map((e) => ({
+          name: e.name,
+          kind: e.kind ?? 'unknown',
+        })),
+        fact_count: result.facts.length,
+        facts: result.facts.map((f) => f.content),
+      });
+      return { ...result, model };
+    },
+  );
+}
+
+/**
+ * The parts of a long text as one output: every fact, entity and relation of
+ * every part, in order, each once (a fact by its text, an entity by its name,
+ * a relation by its three names; case and outer spaces do not count, and the
+ * first one wins). The summary is the first part's that is not empty: the
+ * summary call (summarizeParts) replaces it, and it stays only when that
+ * call gives none. Pure, so the join can be pinned.
+ */
+export function mergeExtractorParts(parts: readonly ExtractorOutput[]): ExtractorOutput {
+  const key = (s: string) => s.trim().toLowerCase();
+  const once = <T>(items: T[], keyOf: (t: T) => string): T[] => {
+    const seen = new Set<string>();
+    return items.filter((t) => {
+      const k = keyOf(t);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  };
+  return {
+    summary: parts.find((p) => p.summary)?.summary ?? '',
+    facts: once(
+      parts.flatMap((p) => p.facts),
+      (f) => key(f.content),
+    ),
+    entities: once(
+      parts.flatMap((p) => p.entities),
+      (e) => key(e.name),
+    ),
+    relations: once(
+      parts.flatMap((p) => p.relations),
+      (r) => `${key(r.subject)}\u0000${r.relation}\u0000${key(r.object)}`,
+    ),
+  };
+}
+
+/**
+ * The model input of the summary of a long text: the part summaries,
+ * numbered in order, fenced as untrusted (a model wrote them from text that
+ * came from outside). Pure, so the prompt can be pinned.
+ */
+export function buildSummaryOfPartsInput(
+  node: { title: string; type: string },
+  summaries: readonly string[],
+  fence = backgroundFence(),
+): { system: string; user: string } {
+  const list = summaries.map((s, i) => `${i + 1}. ${s || '(no summary)'}`).join('\n');
+  return {
+    system: withFenceNote(SUMMARY_OF_PARTS_PROMPT, fence),
+    user: `Type: ${node.type}\n\n${fence.wrap(`Title: ${node.title}\n\nPart summaries:\n${list}`)}`,
+  };
+}
+
+/**
+ * One summary of a long text from its part summaries: one more call through
+ * the extractor's text routes, in its own `llm_summary` step, with its kept
+ * answer. '' when the model gives none (the caller keeps a part's summary).
+ */
+async function summarizeParts(call: ExtractCall, summaries: readonly string[]): Promise<string> {
+  const { node, ownerId, worker, routes, params } = call;
+  const { system, user } = buildSummaryOfPartsInput(node, summaries);
+  return await step(
+    {
+      name: 'llm_summary',
+      kind: 'llm_call',
+      input: { model: worker.model, provider: worker.provider, parts: summaries.length, user },
+    },
+    async (h) => {
+      const asked = buildSummaryOfPartsInput(node, summaries, backgroundFence(ANSWER_KEY_NONCE));
+      const key = answerKey('extractor', [
+        routes.primary.provider,
+        routes.primary.model,
+        asked.system,
+        asked.user,
+        params.temperature ?? null,
+        params.max_tokens ?? null,
+        params.top_p ?? null,
+      ]);
+      let r = await keptAnswer<{ text: string; model: string | null }>(key);
+      if (!r) {
+        const got = await chatComplete(ownerId, routes, system, user, params);
+        r = { text: got.text, model: got.model ?? null };
+        await keepAnswer('extractor', key, r, extractorReplyIsJson(r.text));
+      }
+      const summary = parseExtractorOutput(r.text, {
+        nodeId: node.id,
+        model: worker.model,
+      }).summary;
+      h.setOutput({ summary });
+      return summary;
+    },
+  );
 }

@@ -67,6 +67,16 @@ Be conservative — quality over quantity:
 - Confidence: 1.0 only for explicitly stated facts; 0.6-0.8 for well-grounded inferences. If you would assign below 0.6, OMIT the fact rather than guessing.
 - DO NOT extract secrets, passwords, API keys, or other credentials. Skip those entirely.`;
 
+/** The summary of a long text read in parts (model.ts summarizeParts): one
+ *  summary from the part summaries, in the extractor's JSON shape. */
+export const SUMMARY_OF_PARTS_PROMPT = `You are a memory extractor for a personal AI assistant. A long piece of content (a document, an email, a note) was read in parts, in order, and each part has a short summary. You will be given the title and the part summaries.
+
+Write ONE 1-2 sentence summary of the whole content. Be specific: names, dates, projects, numbers. Avoid filler ("this document discusses..."). Write it as a *spine* you could read to remember what is in the content without reading it. Say what the content is as a whole, not part by part.
+
+Output STRICT JSON, no markdown, no commentary outside the JSON:
+
+{ "summary": "<1-2 sentences>" }`;
+
 export const CLASSIFIER_PROMPT_TEMPLATE = (
   candidate: string,
   neighbours: string[],

@@ -46,7 +46,7 @@ import { isDocumentTitleMention } from '@mantle/content';
 import { readByStampOf, withParserScope } from '@mantle/files';
 import { currentReadCuts, noteReadCut, withReadCutSink } from '@mantle/files/read-cut-sink';
 import { notifyReadPartial, readCutStampSql } from './extract/read-cut-stamp';
-import { TEXT_STORE_MAX_CHARS, modelTextCut, truncateForPrompt } from './extract/text';
+import { TEXT_STORE_MAX_CHARS, modelTextCut } from './extract/text';
 import { reusesTableSummary, runExtractorModel } from './extract/model';
 import { admitForExtraction, type ExtractAdmission } from './extract/gates';
 import { loadExtractableBody } from './extract/load-body';
@@ -102,12 +102,12 @@ async function extractAdmitted(
   // Load the FULL extracted text — image vision, typed body dispatch, and the
   // PDF OCR / native / encrypted / bytes-missing / no-text-layer ladder all
   // live in loadExtractableBody, which records its own terminal skip traces and
-  // returns { ok: false } when the node can't be indexed. `body` (truncated) is
-  // what the LLM sees; `rawBody` is what we persist so the doc stays retrievable.
+  // returns { ok: false } when the node can't be indexed. The model reads
+  // all of `rawBody` (in windows past one call's size, ./extract/model.ts),
+  // and it is what we persist so the doc stays retrievable.
   const bodyResult = await loadExtractableBody(node, ownerId, worker, existingData);
   if (!bodyResult.ok) return;
   const rawBody = bodyResult.rawBody;
-  const body = truncateForPrompt(rawBody);
 
   // Persist the full text for binary file nodes (pdf/docx/xlsx) — their
   // body lives nowhere else (text files cache it in data.content; emails
@@ -141,11 +141,11 @@ async function extractAdmitted(
   // needs no adapter (nor a key).
   const adapter = getChatAdapter(worker.provider);
   const reuse = reusesTableSummary(node, existingData);
-  // A body past what the model reads in one call: its summary, facts and
-  // entities come from the first and the last part only. Recorded on the
-  // item with its sentence (never a silent cut); a detail, so alone it does
-  // not make a file `partial` (read-cut.ts). Not when no model reads it (a
-  // table that keeps its summary).
+  // A body past what the model reads in all its windows (the stored text's
+  // bound): its summary, facts and entities come from its first part only.
+  // Recorded on the item with its sentence (never a silent cut); a detail,
+  // so alone it does not make a file `partial` (read-cut.ts). Not when no
+  // model reads it (a table that keeps its summary).
   const modelCut = reuse ? null : modelTextCut(rawBody.length);
   if (modelCut) noteReadCut('model_text', modelCut);
   const modelReadWhole = !reuse && !modelCut;
@@ -226,7 +226,7 @@ async function extractAdmitted(
         worker,
         routes,
         params,
-        body,
+        rawBody,
         existingData,
       );
 

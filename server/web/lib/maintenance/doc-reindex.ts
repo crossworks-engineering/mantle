@@ -25,11 +25,11 @@ import { sql } from 'drizzle-orm';
 import { db, extractExemptSql, extractSkippedSql, nodes } from '@mantle/db';
 import type { ModelPrice } from './ocr-rescan';
 
-/** What the extractor sends the model per doc at most: its system prompt
- *  (about 1,500 tokens) plus the body, bounded at 24,000 characters (the
- *  head and the tail, 22,800 characters, about 5,700 tokens; server/api
- *  extract/text.ts). A shorter doc costs less, so the estimate is a
- *  ceiling. Used only when the box has no run history to price from. */
+/** What the extractor sends the model for a doc of one window: its system
+ *  prompt (about 1,500 tokens) plus the body, at most 24,000 characters
+ *  (about 6,000 tokens; server/api extract/text.ts). A shorter doc costs
+ *  less. A longer one is read in windows, one call each, so for it this is
+ *  a floor. Used only when the box has no run history to price from. */
 export const ASSUMED_DOC_TOKENS = { in: 7200, out: 500 };
 
 /**

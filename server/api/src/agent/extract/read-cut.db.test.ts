@@ -182,9 +182,14 @@ describe.skipIf(!URL)('a file read in part says so', () => {
     const data = await dataOf(file.id);
     expect(data.extract_completed_at).toBeTruthy();
     expect(data.read_cut).toEqual({
-      // The model read the first and the last part of the text for the
-      // summary and the facts: recorded, never silent.
-      model_text: { what: 'characters', read: 22_800, total: h.text.length, limit: 24_000 },
+      // The model read the text in windows up to the stored text's bound
+      // for the summary and the facts; the rest is recorded, never silent.
+      model_text: {
+        what: 'characters',
+        read: 1_000_000,
+        total: h.text.length,
+        limit: 1_000_000,
+      },
       sheet_rows: { what: 'rows', read: 5000, total: 12_000, limit: 5000 },
       text_store: {
         what: 'characters',
