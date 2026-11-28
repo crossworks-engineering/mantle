@@ -180,7 +180,7 @@ export function buildExtractorInput(
 ): { system: string; user: string } {
   const tableHint = kindHintOf(node, pdfKind);
   const partHint = part
-    ? `This text is long, so it is read in ${part.count} parts, in order. This is part ${part.index} of ${part.count}. Give the facts, the entities and the relations of this part, and a summary of this part. A long document holds many specifics a person may ask about later: keep each specific value of this part as its own fact, with what it is for (a number with its unit, a limit, a time or a date, and who must do or approve what), at most 40 facts, the ones a person is most likely to ask about.\n\n`
+    ? `This text is long, so it is read in ${part.count} parts, in order. This is part ${part.index} of ${part.count}. Give the facts, the entities and the relations of this part, and a summary of this part. A long document holds many specifics a person may ask about later: keep each specific value of this part as its own fact, with what it is for (a number with its unit, a limit, a time or a date, and who must do or approve what), at most 25 facts, the ones a person is most likely to ask about.\n\n`
     : '';
   // The node's title and text came from outside (an email subject and body,
   // a fetched page, an upload's filename, other people's words): both are

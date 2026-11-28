@@ -77,8 +77,8 @@ function boundedText(body: string): string {
  * (docs/files.md, "Read in part"): the summary, the facts and the entities
  * come from `read` of the body's `total` characters. Less than all of it:
  * past MODEL_TEXT_MAX_CHARS, a summary-only item's first window
- * (BODY_MAX_CHARS), or none (0) when a text of one window gave an answer
- * that does not parse. Null when the
+ * (BODY_MAX_CHARS), or none (0) when an answer of the model (in any
+ * window) does not parse. Null when the
  * model read all of it. The passages (search) cover the whole text either
  * way.
  */
