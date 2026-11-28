@@ -492,6 +492,20 @@ in this conversation, N messages back, …]` so the model knows the messages
 The intended pairing is a SMALLER `history_limit` plus this use: the spike's
 winner was the last 20 messages + Jev over the last 50.
 
+The recent part's trim (2026-11-28, owner's word: "continue on the 20 chat
+messages, but also loop it through JEV to get only the relevant ones"),
+measured on the plant set's 10 made-up chat cases (`bench:history`,
+docs/benchmarks.md; spike 12's export was deleted with its spike, and its
+source is a client box). Before: 27 of 27 needed exchanges kept, 69 others
+kept, 6,239 history tokens over the 10 turns, 6 Jev calls. After: 27 of 27
+needed kept, 43 others kept, 4,523 tokens (27% fewer), 13 Jev calls (one
+more group a turn; a chat of 20 messages or fewer is now scored too, when it
+has more than 3 exchanges). Jev's wall time stayed 0.46 to 0.6 s a turn,
+started at the top of the context load as before. Two runs of each gave the
+same marks. Not measured: real chats (longer replies, so a larger share of
+tokens), and the meta case of spike 12 ("what are your rules", which Jev
+scored low there): the made-up summary case kept every exchange.
+
 Spike 12 (a work brain, 2026-09-23, 50 real turns, Sonnet 5 answer key with full
 text, dev-brain page c8c2256f): today's last 30 missed a needed exchange on 4
 turns, 3 of them a return to a topic after 8 h to 10 days (Jev scored those
