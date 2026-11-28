@@ -123,7 +123,10 @@ describe.skipIf(!URL)('the history part with history_recall', () => {
       ownerId: owner,
       agent: {
         ...(agent as object),
-        memoryConfig: { ...(agent as { memoryConfig: object }).memoryConfig, history_limit: historyLimit },
+        memoryConfig: {
+          ...(agent as { memoryConfig: object }).memoryConfig,
+          history_limit: historyLimit,
+        },
       } as never,
       inboundText: 'Back to the garden beds: what did we plant?',
       includeJournal: false,

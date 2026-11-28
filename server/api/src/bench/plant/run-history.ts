@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { envDynamic } from '@mantle/config';
 import { createMigratedScratchDatabase } from '@mantle/db/test-support';
 import { tsCommand } from '@mantle/std/self-spawn';
+import { log } from '@mantle/tracing';
 import type { BenchModels } from '../haystack';
 import { chatOf, historyCases } from './history-cases';
 import {
@@ -39,6 +40,7 @@ import {
 } from './history-score';
 
 const SELF = fileURLToPath(import.meta.url);
+const logger = log('history');
 
 /** The seed's workers (no extract runs here; the decider is seeded below).
  *  run.ts's defaults, not imported: run.ts starts a run when loaded. */
@@ -139,7 +141,7 @@ async function parent(argv: string[]): Promise<void> {
     throw new Error('BENCH_PG_ADMIN_URL is required (a throwaway Postgres superuser URL)');
   if (!apiKey) throw new Error('BENCH_OPENROUTER_API_KEY is required');
   mkdirSync(out, { recursive: true });
-  console.log('[history] migrating a scratch database…');
+  logger.info('migrating a scratch database…');
   const scratch = await createMigratedScratchDatabase(adminUrl);
   try {
     const code = await new Promise<number | null>((done) => {
@@ -163,13 +165,13 @@ async function parent(argv: string[]): Promise<void> {
   const result = JSON.parse(readFileSync(join(out, 'history.json'), 'utf8')) as HistoryRunResult;
   const report = renderHistoryReport(result);
   writeFileSync(join(out, 'history.md'), `${report}\n`);
-  console.log(report);
+  logger.info(`\n${report}`);
 }
 
 const childArg = process.argv.find((a) => a.startsWith('--child='));
 (childArg ? child(childArg.slice('--child='.length)) : parent(process.argv.slice(2)))
   .then(() => process.exit(0))
   .catch((err: Error) => {
-    console.error(`[history] ${err.message}`);
+    logger.error(err.message);
     process.exit(1);
   });
