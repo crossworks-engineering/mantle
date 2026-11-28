@@ -285,10 +285,12 @@ never read on upload, by design. The extractor model's own read of a long
 text (`model_text`, 2026-11-28) is a detail too: the model reads a long text
 in windows of 24,000 characters, up to 1,000,000 characters (the stored
 text's bound), and one summary is made from the part summaries. The cut
-says how many characters the model read: past that bound, past the one
-window of an item read for its summary only (a documentation item), or
-without a window whose answer did not parse (a read again asks that window
-again). All of the text is in search either way. A record from before the
+says how many characters the model read: past that bound, or past the one
+window of an item read for its summary only (a documentation item). When
+an answer does not parse, the model read none of it (`read` 0): the
+summary, the facts and the entities stay as the read before left them, as
+for a Table that keeps its summary, and a read again asks again. All of the
+text is in search either way. A record from before the
 windows (limit 24,000, the first and last part) says its own numbers; a
 read again now reads all of that text.
 They stay in a file's `cuts` with their sentence (file_get, node_read), but

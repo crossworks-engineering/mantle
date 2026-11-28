@@ -240,18 +240,20 @@ async function extractAdmitted(
       );
 
       // What of the text the model did not read: past its bound, past a
-      // summary-only item's one window, or all of a text of one window whose
-      // answer did not parse (a long text's failed window fails the read). Recorded on the item with its sentence (never a silent cut),
-      // once; a detail, so alone it does not make a file `partial`
-      // (read-cut.ts). Not when no model read it (a table that keeps its
-      // summary).
-      const modelCut = parsed.reused
-        ? null
-        : modelTextCut(
-            parsed.readChars ?? modelBody.length,
-            rawBody.length,
-            retrievalOnly ? BODY_MAX_CHARS : MODEL_TEXT_MAX_CHARS,
-          );
+      // summary-only item's one window, or all of it when an answer did not
+      // parse (readChars 0: the model layer stays as it was). Recorded on
+      // the item with its sentence (never a silent cut), once; a detail, so
+      // alone it does not make a file `partial` (read-cut.ts). Not when no
+      // model was asked (a table that keeps its summary).
+      const read = parsed.readChars ?? (parsed.reused ? null : modelBody.length);
+      const modelCut =
+        read === null
+          ? null
+          : modelTextCut(
+              read,
+              rawBody.length,
+              retrievalOnly ? BODY_MAX_CHARS : MODEL_TEXT_MAX_CHARS,
+            );
       if (modelCut) noteReadCut('model_text', modelCut);
       const modelReadWhole = !parsed.reused && !modelCut;
 

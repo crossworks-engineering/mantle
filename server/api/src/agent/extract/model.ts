@@ -12,7 +12,7 @@ import {
   type AiWorker,
   type ExtractorParams,
 } from '@mantle/db';
-import { step } from '@mantle/tracing';
+import { log, step } from '@mantle/tracing';
 import { answerKey, bytesKey, keepAnswer, keptAnswer } from '@mantle/db/answer-cache';
 import { fileDbSqlitePath, isFileSha256, pdfKindNote } from '@mantle/files';
 import { storedPdfOf } from '@mantle/content/pdf-read';
@@ -246,7 +246,6 @@ export async function runExtractorModel(
   // therefore a cell-edit re-index: reuse the summary, skip the LLM, and
   // refresh only the deterministic layers (profile chunks + embedding).
   if (reusesTableSummary(node, existingData)) {
-    const reusedTableSummary = String(existingData.summary);
     return await step(
       {
         name: 'reuse_summary',
@@ -256,17 +255,9 @@ export async function runExtractorModel(
         },
       },
       async (h) => {
-        const entities = (Array.isArray(existingData.entities) ? existingData.entities : [])
-          .filter((n): n is string => typeof n === 'string')
-          .map((name) => ({ name, kind: 'unknown' }));
-        h.setOutput({ summary_chars: reusedTableSummary.length, entities: entities.length });
-        return {
-          summary: reusedTableSummary,
-          facts: [],
-          entities,
-          relations: [],
-          reused: true,
-        } as ReturnType<typeof parseExtractorOutput>;
+        const kept = keptModelLayer(existingData);
+        h.setOutput({ summary_chars: kept.summary.length, entities: kept.entities.length });
+        return kept;
       },
     );
   }
@@ -279,27 +270,27 @@ export async function runExtractorModel(
     params,
     pdfKind: await pdfKindFactOf(node),
   };
+  // An answer that does not parse (a window of a long text, or a text of
+  // one window): the model layer stays as the read before left it, as for
+  // a Table that keeps its summary (`reused`: its summary, entities, facts
+  // and edges are not changed and nothing is retired), and no window after
+  // it is asked. The text and the passages are still written, and the
+  // caller records that the model read none of the text (readChars 0). A
+  // person's read again asks again.
   const windows = textWindows(body);
-  if (windows.length === 1) {
-    const one = await extractWindow(call, windows[0]!, null);
-    return { ...one.output, readChars: one.parsed ? windows[0]!.length : 0 };
-  }
-  const parts: ExtractorOutput[] = [];
+  const parts: Array<ExtractorOutput & { model: string }> = [];
   for (let i = 0; i < windows.length; i++) {
-    const part = { index: i + 1, count: windows.length };
+    const part = windows.length > 1 ? { index: i + 1, count: windows.length } : null;
     const got = await extractWindow(call, windows[i]!, part);
-    // A window whose answer does not parse fails the read, as any failed
-    // paid call does: the queue tries it again, and the try again takes
-    // the kept answers of the windows before it, so only this window is
-    // asked again. Joining the other parts would lose this part's facts,
-    // entities and edges, and the read would retire them.
     if (!got.parsed) {
-      throw new Error(
-        `extractor: part ${part.index} of ${part.count} of node ${node.id} gave no answer that parses; the read is tried again`,
+      log('extractor').warn(
+        `node ${node.id}: ${part ? `part ${part.index} of ${part.count}` : 'the answer'} did not parse; the summary, facts and entities stay as they were`,
       );
+      return { ...keptModelLayer(existingData), readChars: 0 };
     }
     parts.push(got.output);
   }
+  if (parts.length === 1) return { ...parts[0]!, readChars: windows[0]!.length };
   const merged = mergeExtractorParts(parts);
   // One summary of the parts when two or more parts gave one; one part's
   // own summary is the summary, with no call.
@@ -316,11 +307,24 @@ export async function runExtractorModel(
   };
 }
 
-/** Output tokens a window's call may take when the worker sets none: room
- *  for many facts of one part (a provider's own default, often 4,096, cuts
- *  such an answer, which then does not parse). About USD 0.008 at most a
- *  window on the extractor's model. */
-export const WINDOW_MAX_TOKENS = 16_000;
+/**
+ * The model layer as the read before left it, for a read that calls no
+ * model (a Table that keeps its summary) or whose model gave no answer that
+ * parses: its summary, its entities by name, and no facts or edges, marked
+ * `reused` so the read changes and retires none of them.
+ */
+function keptModelLayer(existingData: Record<string, unknown>): ExtractorOutput {
+  const entities = (Array.isArray(existingData.entities) ? existingData.entities : [])
+    .filter((n): n is string => typeof n === 'string')
+    .map((name) => ({ name, kind: 'unknown' }));
+  return {
+    summary: hasSummary(existingData) ? String(existingData.summary) : '',
+    facts: [],
+    entities,
+    relations: [],
+    reused: true,
+  };
+}
 
 /**
  * One extractor call over one window of the body, in its own `llm_extract`
@@ -331,13 +335,7 @@ async function extractWindow(
   body: string,
   part: { index: number; count: number } | null,
 ): Promise<{ output: ExtractorOutput & { model: string }; parsed: boolean }> {
-  const { node, ownerId, worker, routes, pdfKind } = call;
-  // A part of a long text gets room for its answer (WINDOW_MAX_TOKENS); a
-  // text of one window is asked as before, so its kept answer stays.
-  const params =
-    part && call.params.max_tokens == null
-      ? { ...call.params, max_tokens: WINDOW_MAX_TOKENS }
-      : call.params;
+  const { node, ownerId, worker, routes, params, pdfKind } = call;
   const { system: systemPrompt, user: userPayload } = buildExtractorInput(
     worker.systemPrompt,
     node,

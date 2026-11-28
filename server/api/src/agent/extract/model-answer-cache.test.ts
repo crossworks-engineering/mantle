@@ -51,6 +51,7 @@ vi.mock('@mantle/tracing', () => ({
   step: vi.fn(async (_init: unknown, fn: (x: unknown) => unknown) =>
     fn({ setOutput: () => {}, setMeta: () => {} }),
   ),
+  log: () => ({ debug() {}, info() {}, warn() {}, error() {} }),
 }));
 
 import { runExtractorModel } from './model';

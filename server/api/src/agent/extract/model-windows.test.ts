@@ -7,10 +7,9 @@
  *    call over the part summaries; the facts, entities and relations of
  *    every part are joined, each once;
  *  - a try again takes every kept answer: no call is paid twice;
- *  - a window whose answer does not parse fails the read: no window after
- *    it is asked, and the try again asks only that window again;
- *  - a part's call gets room for its answer (WINDOW_MAX_TOKENS) when the
- *    worker sets none;
+ *  - an answer that does not parse (a window, or a text of one window)
+ *    keeps the model layer as the read before left it (`reused`), asks no
+ *    window after it, and reads 0 characters (the caller records the cut);
  *  - the summary call's input is fenced: a forged marker in a part summary
  *    is defanged.
  */
@@ -21,14 +20,19 @@ const h = vi.hoisted(() => ({
   kept: new Map<string, unknown>(),
   chatWithFailover: vi.fn(),
   bad: false,
+  takeAll: false,
 }));
 
 vi.mock('@mantle/db/answer-cache', async (orig) => ({
   ...(await orig<typeof import('@mantle/db/answer-cache')>()),
-  // As a fresh job takes them: the accepted answers only.
-  keptAnswer: vi.fn(async (key: string) => h.kept.get(key) ?? null),
+  // As a fresh job takes them (the accepted answers only), or as a wait's
+  // try again does (`takeAll`: any kept answer).
+  keptAnswer: vi.fn(async (key: string) => {
+    const k = h.kept.get(key) as { answer: unknown; accepted: boolean } | undefined;
+    return k && (k.accepted || h.takeAll) ? k.answer : null;
+  }),
   keepAnswer: vi.fn(async (_kind: string, key: string, answer: unknown, accepted: boolean) => {
-    if (accepted) h.kept.set(key, answer);
+    h.kept.set(key, { answer, accepted });
   }),
 }));
 vi.mock('@mantle/runtime/agent', () => ({
@@ -45,14 +49,10 @@ vi.mock('@mantle/tracing', () => ({
   step: vi.fn(async (_init: unknown, fn: (x: unknown) => unknown) =>
     fn({ setOutput: () => {}, setMeta: () => {} }),
   ),
+  log: () => ({ debug() {}, info() {}, warn() {}, error() {} }),
 }));
 
-import {
-  WINDOW_MAX_TOKENS,
-  buildSummaryOfPartsInput,
-  mergeExtractorParts,
-  runExtractorModel,
-} from './model';
+import { buildSummaryOfPartsInput, mergeExtractorParts, runExtractorModel } from './model';
 import { textWindows } from './text';
 
 const WORKER = { id: 'w1', slug: 'extractor', provider: 'local', model: 'text-model' } as never;
@@ -109,6 +109,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.kept.clear();
   h.bad = false;
+  h.takeAll = false;
   stubModel();
 });
 
@@ -171,7 +172,7 @@ describe("the extractor's calls over a long body", () => {
   });
 });
 
-describe('a window whose answer does not parse', () => {
+describe('an answer that does not parse', () => {
   /** The stub model, with part `bad` (0: every call) answering no JSON
    *  while `h.bad` is on. */
   function withBadPart(bad: number): void {
@@ -185,51 +186,73 @@ describe('a window whose answer does not parse', () => {
     });
   }
 
-  it('fails the read; the try again asks that window again, and no window before it', async () => {
+  const EARLIER = { summary: 'The summary of the read before.', entities: ['TAG-1', 'Unit 2300'] };
+  const runOn = (body: string, existing: Record<string, unknown>) =>
+    runExtractorModel(note, 'o1', WORKER, ROUTES, {}, body, existing);
+
+  it('in a window: the model layer stays as it was, and no window after it is asked', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       h.bad = true;
       withBadPart(2);
-      const body = longBody(3);
-      await expect(run(body)).rejects.toThrow(/part 2 of 3 .* gave no answer that parses/);
-      // Part 3 was not asked.
+      const out = await runOn(longBody(3), EARLIER);
       expect(h.chatWithFailover).toHaveBeenCalledTimes(2);
-      // The model answers now: part 1 is taken from the kept answers.
-      h.bad = false;
-      const out = await run(body);
-      expect(h.chatWithFailover).toHaveBeenCalledTimes(5); // part 2, part 3, the summary
-      expect(out.facts.map((f) => f.content)).toContain('TAG-2 is tested at 35 barg.');
-      expect(out.readChars).toBe(body.length);
+      expect(out).toEqual({
+        summary: 'The summary of the read before.',
+        facts: [],
+        entities: [
+          { name: 'TAG-1', kind: 'unknown' },
+          { name: 'Unit 2300', kind: 'unknown' },
+        ],
+        relations: [],
+        reused: true,
+        readChars: 0,
+      });
+      // A new item: no summary, nothing kept, still no retire (`reused`).
+      h.kept.clear();
+      expect(await runOn(longBody(3), {})).toMatchObject({
+        summary: '',
+        reused: true,
+        readChars: 0,
+      });
     } finally {
       error.mockRestore();
     }
   });
 
-  it('a body of one window reads as before; an answer that does not parse reads 0 characters', async () => {
+  it('in a text of one window: the same rule', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       expect((await run('TAG-7 A short note.')).readChars).toBe('TAG-7 A short note.'.length);
       h.kept.clear();
       h.bad = true;
       withBadPart(0);
-      const out = await run('TAG-7 A short note.');
-      expect(out).toMatchObject({ summary: '', readChars: 0 });
+      const out = await runOn('TAG-7 A short note.', EARLIER);
+      expect(out).toMatchObject({
+        summary: 'The summary of the read before.',
+        reused: true,
+        readChars: 0,
+      });
     } finally {
       error.mockRestore();
     }
   });
 
-  it("a part's call gets room for its answer; a text of one window is asked as before", async () => {
-    await run(longBody(2));
-    const opts = h.chatWithFailover.mock.calls.map(
-      (c) => (c[2] as { maxTokens?: number }).maxTokens,
-    );
-    expect(opts.slice(0, 2)).toEqual([WINDOW_MAX_TOKENS, WINDOW_MAX_TOKENS]);
-    h.chatWithFailover.mockClear();
-    await run('TAG-7 A short note.');
-    expect(
-      (h.chatWithFailover.mock.calls[0]![2] as { maxTokens?: number }).maxTokens,
-    ).toBeUndefined();
+  it('a wait chain that takes the unparsed answer again ends the same way, with no call', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      h.bad = true;
+      withBadPart(2);
+      await runOn(longBody(3), EARLIER);
+      // A wait's try again takes answers that were not accepted too.
+      h.takeAll = true;
+      h.bad = false;
+      const calls = h.chatWithFailover.mock.calls.length;
+      expect(await runOn(longBody(3), EARLIER)).toMatchObject({ reused: true, readChars: 0 });
+      expect(h.chatWithFailover.mock.calls.length).toBe(calls);
+    } finally {
+      error.mockRestore();
+    }
   });
 });
 
