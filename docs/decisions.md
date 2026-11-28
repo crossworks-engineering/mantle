@@ -461,14 +461,20 @@ scored 0-3 for "does a reply to this message need it"
 recent part too, all but the last 3 (`HISTORY_KEEP_LAST`: a reply such as
 "yes, do it" needs them, so they are never sent). A recent exchange drops
 only at level 0, "a different topic" (score below 0.5,
-`HISTORY_RECENT_DROP_BELOW`); level 1 and up stay. An exchange with no score
+`HISTORY_RECENT_DROP_BELOW`); level 1 and up stay. Only recent exchanges
+inside the 50 message scan window are sent (a larger `history_limit` keeps
+the rest), and a reply that opens the recent part without its question is
+not sent (its question is the newest older exchange). An exchange with no score
 (a failed group, a timeout, the decider off) stays: a decider fault never
 loses history, and a dropped exchange stays in the database and in the
 trace. Groups of 10 exchanges (5,000 chars each, plus the most recent
 exchange as context) go out as separate requests in parallel; the rows are
 fetched and scored from the TOP of `loadConversationContext`, so the ~0.5 s
-overlaps the embedding and retrieval instead of adding to the turn.
-Threshold default **1.0** (older exchanges).
+overlaps the embedding and retrieval instead of adding to the turn. A chat
+with no older rows made no call before; it now makes one when it has more
+than 3 exchanges, and the turn waits for it only when the rest of the load is
+done first (at most the decider timeout, 1.5 s by default). Threshold default
+**1.0** (older exchanges).
 
 - `shadow`: the `/debug/context` snapshot gains `historyRecall: { mode,
 threshold, exchanges: [{back, score, chars}], wouldAdd, chars, recent:

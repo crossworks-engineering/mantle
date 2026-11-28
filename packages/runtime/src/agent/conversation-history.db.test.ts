@@ -85,7 +85,7 @@ describe.skipIf(!URL)('the history part with history_recall', () => {
   /** The chat, oldest first: 2 older exchanges on the garden (past the 20
    *  message limit), then the recent 10: 4 on an invoice, 3 on the garden,
    *  and the last 3 on the invoice again. */
-  const SUBJECTS = [
+  const BASE = [
     'garden',
     'garden',
     'invoice',
@@ -99,12 +99,14 @@ describe.skipIf(!URL)('the history part with history_recall', () => {
     'invoice',
     'invoice',
   ];
+  let SUBJECTS: string[] = BASE;
   const userText = (i: number) => `Question ${i} on the ${SUBJECTS[i]}`;
 
-  const seedChat = async () => {
+  const seedChat = async (subjects: string[] = BASE) => {
+    SUBJECTS = subjects;
     await exec(sqlTag`delete from assistant_messages where owner_id = ${owner}`);
     for (const [i, subject] of SUBJECTS.entries()) {
-      const at = 200 - i * 10;
+      const at = 1000 - i * 10;
       for (const [direction, text, min] of [
         ['inbound', userText(i), at],
         ['outbound', `Reply ${i} on the ${subject}`, at - 1],
@@ -116,10 +118,13 @@ describe.skipIf(!URL)('the history part with history_recall', () => {
     }
   };
 
-  const context = () =>
+  const context = (historyLimit = 20) =>
     conv.loadConversationContext({
       ownerId: owner,
-      agent,
+      agent: {
+        ...(agent as object),
+        memoryConfig: { ...(agent as { memoryConfig: object }).memoryConfig, history_limit: historyLimit },
+      } as never,
       inboundText: 'Back to the garden beds: what did we plant?',
       includeJournal: false,
     });
@@ -231,5 +236,36 @@ describe.skipIf(!URL)('the history part with history_recall', () => {
     expect(rows.filter((r) => r.would === 'judge:<0.5')).toHaveLength(4);
     expect(rows.filter((r) => r.would === 'recalled')).toHaveLength(2);
     expect(rows.filter((r) => r.out === 'kept')).toHaveLength(10);
+  });
+  it('a history_limit past the 50 message window: only the newest 50 messages are scored', async () => {
+    // 30 exchanges, all in the recent part of a 60 message limit. The 5
+    // oldest (52 to 60 messages back) are outside the scan window: never
+    // sent, so they stay although they are on the invoice.
+    const subjects = Array.from({ length: 30 }, (_, i) => (i % 2 === 0 ? 'invoice' : 'garden'));
+    try {
+      await seedChat(subjects);
+      const ctx = await context(60);
+      expect(h.calls).toHaveLength(1);
+      // 30 - 3 last - 5 outside the window.
+      expect(h.calls[0]).toHaveLength(22);
+      const kept = shown(ctx.history);
+      for (const i of [0, 1, 2, 3, 4, 27, 28, 29]) expect(kept).toContain(i);
+      // Inside the window, the invoice exchanges before the last 3 drop.
+      for (let i = 5; i < 27; i++) expect(kept.includes(i)).toBe(subjects[i] === 'garden');
+    } finally {
+      await seedChat();
+    }
+  });
+
+  it('a recent part that opens on a reply: the reply is not judged alone and stays', async () => {
+    // A 19 message limit opens the recent part on the reply of exchange 2
+    // (an invoice). It is never sent, so it stays; its question comes along
+    // as the bridge, since the older garden exchanges are recalled.
+    const ctx = await context(19);
+    expect(h.calls[0]!.some((t) => t.startsWith('ASSISTANT: Reply 2'))).toBe(false);
+    expect(ctx.history.some((t) => t.text.includes('Reply 2 on the invoice'))).toBe(true);
+    expect(shown(ctx.history)).toEqual([0, 1, 2, 6, 7, 8, 9, 10, 11]);
+    for (let i = 1; i < ctx.history.length; i++)
+      expect(ctx.history[i]!.role).not.toBe(ctx.history[i - 1]!.role);
   });
 });

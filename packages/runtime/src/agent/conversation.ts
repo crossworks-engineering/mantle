@@ -640,7 +640,16 @@ async function scoreHistory(o: {
     text: exchangeText(g.turns),
     back: recentTurns.length - g.start,
   }));
-  const scored = [...exchanges, ...recent.slice(0, Math.max(0, recent.length - HISTORY_KEEP_LAST))];
+  // Sent from the recent part: the exchanges before the last ones, inside
+  // the scan window (a large history_limit must not fan out further), that
+  // open on a question (a leading reply is judged with its question, which
+  // is the newest older exchange). The rest is never scored, so it stays.
+  const scored = [
+    ...exchanges,
+    ...recent
+      .slice(0, Math.max(0, recent.length - HISTORY_KEEP_LAST))
+      .filter((e) => e.back <= HISTORY_RECALL_WINDOW && e.turns[0]?.role === 'user'),
+  ];
   if (scored.length === 0) return null;
   let scoring: HistoryRecallScoring | null = null;
   try {
@@ -1975,7 +1984,8 @@ async function loadConversationContextAtLevel(args: {
     relations,
     digests,
     history,
-    historySawWindow: shownRows.some((r) => rowSawWindow(r.data)),
+    // Every row read, the dropped ones too: the taint never hangs on a score.
+    historySawWindow: recentRows.some((r) => rowSawWindow(r.data)),
     journalRelevant,
     ...(retrievalFailed ? { retrievalFailed: true as const } : {}),
     snapshot,

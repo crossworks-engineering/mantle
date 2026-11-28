@@ -886,7 +886,9 @@ export type ContextTraceRow = {
    *  `judge:<t>` (a Jev score under the threshold), `dedupe:journal`,
    *  `dedupe:fact`, `superseded`, `version`, `type:<t>`, `shadow` (a Journal
    *  pick in shadow mode). History: kept `last` (always kept), `sent`,
-   *  `unscored`, `recalled`; dropped `window` (older than history_limit). */
+   *  `unscored` (a recent one with no score), `recalled`; dropped `window`
+   *  (older than history_limit, recalled in shadow), `unscored` (an older
+   *  one with no score). */
   why: string;
   arm?: ContextTraceArm;
   /** 1-based rank in the order the stage received it (search order). */

@@ -28,8 +28,10 @@
  */
 import { scoreInGroups, type GroupScoring, type ScoredItem } from './group-scoring';
 
-/** How far back the scan reaches, in messages, counted from the newest (the
- *  recent part included). Spike 12: no topic began further back. */
+/** How far back the scan reaches, in messages, counted from the newest:
+ *  older exchanges past it are not read, recent ones past it (a
+ *  history_limit above 50) are not scored and stay. Spike 12: no topic
+ *  began further back. */
 export const HISTORY_RECALL_WINDOW = 50;
 
 /** Default cut on the 0-3 score. Spike 12: 1.0 kept 11 of 18 needed older
