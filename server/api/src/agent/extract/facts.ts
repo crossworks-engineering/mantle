@@ -230,8 +230,8 @@ export async function retireUnassertedFacts(ownerId: string, nodeId: string): Pr
  * re-asserted ones, retire the rest on a COMPLETE pass.
  *
  * Nothing is dropped (owner decision 2026-11-19: cost controls pace paid
- * calls, they never decide what is kept; the provider is the cap). Two
- * things stop the pass before its last candidate, and both DEFER the rest:
+ * calls, they never decide what is kept; the provider is the cap). Three
+ * things stop the pass before its last candidate, and all DEFER the rest:
  *  - the optional per-run cost cap (`extract_cost_cap_micro_usd`, opt-in): a
  *    pace. The rest goes back in the queue (FACTS_PACE_MS later), in a job
  *    of its own with a fresh budget, until every candidate is done;
@@ -309,13 +309,10 @@ export async function processFacts(
       // Each re-asserted by the new extraction gets cleared (NOOP/UPDATE);
       // the rest are retired after the loop. Without this, a fact dropped
       // from an edited document stays valid_to=NULL forever. No-op for a
-      // fresh node (0 prior facts). A long text with a window that gave no
-      // answer (partsFailed) marks nothing, and clears an old mark: the
-      // facts of that part are not known, so neither this pass nor the last
-      // deferred job may retire any of them.
+      // fresh node (0 prior facts).
       await db
         .update(facts)
-        .set({ dirty: !parsed.partsFailed })
+        .set({ dirty: true })
         .where(
           and(eq(facts.ownerId, ownerId), eq(facts.sourceNodeId, node.id), isNull(facts.validTo)),
         );
@@ -611,7 +608,7 @@ function reportDeferred(
  * was read again since (its `extract_incomplete.at` is not this job's) or
  * is gone does nothing: the newer read has its own facts. The guards of a
  * read hold again (model work allowed, facts on). Stops and defers again on
- * the cap or the provider's "not now"; the last job retires the facts the
+ * the cap, the job's time share or the provider's "not now"; the last job retires the facts the
  * read never re-asserted (still suspect, H4) and clears the marker.
  */
 export async function processDeferredFacts(

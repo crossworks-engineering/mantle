@@ -57,9 +57,6 @@ export type ExtractorOutput = {
   /** True when no model ran (a table's unchanged summary was reused): an
    *  empty `facts` then says nothing about the document's facts. */
   reused?: boolean;
-  /** Windows of a long text whose answer did not parse (extract/model.ts):
-   *  their facts are not known, so the read retires none of the old ones. */
-  partsFailed?: number;
 };
 
 const FACT_KINDS = new Set(['factual', 'episodic', 'semantic', 'preference']);

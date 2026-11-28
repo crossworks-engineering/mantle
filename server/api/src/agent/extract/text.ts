@@ -33,7 +33,7 @@ export const MODEL_TEXT_MAX_CHARS = TEXT_STORE_MAX_CHARS;
  * read twice. A body of BODY_MAX_CHARS or less is one window, itself.
  */
 export function textWindows(body: string): string[] {
-  const text = body.slice(0, MODEL_TEXT_MAX_CHARS);
+  const text = boundedText(body);
   if (text.length <= BODY_MAX_CHARS) return [text];
   const windows: string[] = [];
   let at = 0;
@@ -62,7 +62,14 @@ export function textWindows(body: string): string[] {
  * since it keeps no facts and no entities).
  */
 export function modelBodyOf(body: string, summaryOnly: boolean): string {
-  return summaryOnly ? textWindows(body)[0]! : body.slice(0, MODEL_TEXT_MAX_CHARS);
+  return summaryOnly ? textWindows(body)[0]! : boundedText(body);
+}
+
+/** The body up to MODEL_TEXT_MAX_CHARS, never ending in half of a
+ *  character of two code units. */
+function boundedText(body: string): string {
+  const text = body.slice(0, MODEL_TEXT_MAX_CHARS);
+  return text.length < body.length && /[\uD800-\uDBFF]$/.test(text) ? text.slice(0, -1) : text;
 }
 
 /**
@@ -70,7 +77,8 @@ export function modelBodyOf(body: string, summaryOnly: boolean): string {
  * (docs/files.md, "Read in part"): the summary, the facts and the entities
  * come from `read` of the body's `total` characters. Less than all of it:
  * past MODEL_TEXT_MAX_CHARS, a summary-only item's first window
- * (BODY_MAX_CHARS), or a window whose answer did not parse. Null when the
+ * (BODY_MAX_CHARS), or none (0) when a text of one window gave an answer
+ * that does not parse. Null when the
  * model read all of it. The passages (search) cover the whole text either
  * way.
  */

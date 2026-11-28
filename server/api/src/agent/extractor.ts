@@ -240,8 +240,8 @@ async function extractAdmitted(
       );
 
       // What of the text the model did not read: past its bound, past a
-      // summary-only item's one window, or a window whose answer did not
-      // parse. Recorded on the item with its sentence (never a silent cut),
+      // summary-only item's one window, or all of a text of one window whose
+      // answer did not parse (a long text's failed window fails the read). Recorded on the item with its sentence (never a silent cut),
       // once; a detail, so alone it does not make a file `partial`
       // (read-cut.ts). Not when no model read it (a table that keeps its
       // summary).
@@ -331,7 +331,6 @@ async function extractAdmitted(
         // the ones it did, so they retire like any fact a re-extract does not
         // re-assert (see retiresOnNoFacts for when it is NOT a real answer).
         if (
-          !parsed.partsFailed &&
           retiresOnNoFacts({
             extractFacts: params.extract_facts,
             retrievalOnly,
@@ -365,7 +364,7 @@ async function extractAdmitted(
  *  skip guard requires this marker IN ADDITION to summary+embedding, so a
  *  pg-boss retry after a partial failure (chunks/entities/relations/facts)
  *  re-runs instead of skipping. A fact pass that deferred the rest of its
- *  candidates (the cost cap's pace, or the provider's "not now") still
+ *  candidates (the cost cap's pace, the time share, or the provider's "not now") still
  *  stamps: the read is done, and `data.extract_incomplete`
  *  (`facts_deferred`) says facts are still to come from their own job. Deliberately a plain jsonb merge with
  *  no version condition: a user edit clears summary/embedding, and the guard

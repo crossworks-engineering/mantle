@@ -284,33 +284,43 @@ export async function runExtractorModel(
     const one = await extractWindow(call, windows[0]!, null);
     return { ...one.output, readChars: one.parsed ? windows[0]!.length : 0 };
   }
-  const parts: Array<{ output: ExtractorOutput; parsed: boolean }> = [];
+  const parts: ExtractorOutput[] = [];
   for (let i = 0; i < windows.length; i++) {
-    parts.push(await extractWindow(call, windows[i]!, { index: i + 1, count: windows.length }));
+    const part = { index: i + 1, count: windows.length };
+    const got = await extractWindow(call, windows[i]!, part);
+    // A window whose answer does not parse fails the read, as any failed
+    // paid call does: the queue tries it again, and the try again takes
+    // the kept answers of the windows before it, so only this window is
+    // asked again. Joining the other parts would lose this part's facts,
+    // entities and edges, and the read would retire them.
+    if (!got.parsed) {
+      throw new Error(
+        `extractor: part ${part.index} of ${part.count} of node ${node.id} gave no answer that parses; the read is tried again`,
+      );
+    }
+    parts.push(got.output);
   }
-  // A window whose answer did not parse gave nothing (its facts are not
-  // known, so the read retires none: partsFailed), and its characters are
-  // not read (readChars, which the caller records as the model's cut). A
-  // try again asks it again: such an answer is not kept as accepted.
-  const good = parts.filter((p) => p.parsed).map((p) => p.output);
-  const readChars = windows.reduce((n, w, i) => n + (parts[i]!.parsed ? w.length : 0), 0);
-  const merged = mergeExtractorParts(good);
+  const merged = mergeExtractorParts(parts);
   // One summary of the parts when two or more parts gave one; one part's
   // own summary is the summary, with no call.
-  const summaries = good.map((p) => p.summary).filter(Boolean);
+  const summaries = parts.map((p) => p.summary).filter(Boolean);
   const summary =
     summaries.length > 1 ? await summarizeParts(call, summaries) : (summaries[0] ?? '');
-  const failed = parts.length - good.length;
   return {
     ...merged,
     summary: summary || merged.summary,
     // The summary is the text worker's, also when a canvas's first window
     // went to the vision worker with its picture.
     model: worker.model,
-    readChars,
-    ...(failed > 0 ? { partsFailed: failed } : {}),
+    readChars: body.length,
   };
 }
+
+/** Output tokens a window's call may take when the worker sets none: room
+ *  for many facts of one part (a provider's own default, often 4,096, cuts
+ *  such an answer, which then does not parse). About USD 0.008 at most a
+ *  window on the extractor's model. */
+export const WINDOW_MAX_TOKENS = 16_000;
 
 /**
  * One extractor call over one window of the body, in its own `llm_extract`
@@ -321,7 +331,13 @@ async function extractWindow(
   body: string,
   part: { index: number; count: number } | null,
 ): Promise<{ output: ExtractorOutput & { model: string }; parsed: boolean }> {
-  const { node, ownerId, worker, routes, params, pdfKind } = call;
+  const { node, ownerId, worker, routes, pdfKind } = call;
+  // A part of a long text gets room for its answer (WINDOW_MAX_TOKENS); a
+  // text of one window is asked as before, so its kept answer stays.
+  const params =
+    part && call.params.max_tokens == null
+      ? { ...call.params, max_tokens: WINDOW_MAX_TOKENS }
+      : call.params;
   const { system: systemPrompt, user: userPayload } = buildExtractorInput(
     worker.systemPrompt,
     node,
