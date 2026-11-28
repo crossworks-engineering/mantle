@@ -182,6 +182,9 @@ describe.skipIf(!URL)('a file read in part says so', () => {
     const data = await dataOf(file.id);
     expect(data.extract_completed_at).toBeTruthy();
     expect(data.read_cut).toEqual({
+      // The model read the first and the last part of the text for the
+      // summary and the facts: recorded, never silent.
+      model_text: { what: 'characters', read: 22_800, total: h.text.length, limit: 24_000 },
       sheet_rows: { what: 'rows', read: 5000, total: 12_000, limit: 5000 },
       text_store: {
         what: 'characters',
@@ -194,7 +197,11 @@ describe.skipIf(!URL)('a file read in part says so', () => {
       f.filesByIds({ ownerId: anchor, ids: [file.id] }),
     );
     expect(row?.extraction.state).toBe('partial');
-    expect(row?.extraction.cuts?.map((c) => c.key)).toEqual(['sheet_rows', 'text_store']);
+    expect(row?.extraction.cuts?.map((c) => c.key)).toEqual([
+      'model_text',
+      'sheet_rows',
+      'text_store',
+    ]);
     expect(row?.extraction.hint).toMatch(/5,000 of 12,000 rows/);
     const partial = await m.runAsSystem('queue:extract', () =>
       f.listFilesByExtraction({ ownerId: anchor, state: 'partial' }),
@@ -209,6 +216,17 @@ describe.skipIf(!URL)('a file read in part says so', () => {
     const file = await upload(name, randomUUID());
     await extractNode(file.id, anchor);
     expect((await dataOf(file.id)).read_cut).toBeUndefined();
+    // A `model_text` cut of an earlier, longer text goes when the model
+    // reads all of the text (an item that is short now); another cut stays.
+    await x(sql`update nodes set data = (data - 'extract_completed_at' - 'summary') || '{"read_cut": {
+        "model_text": {"what": "characters", "read": 22800, "total": 90000, "limit": 24000},
+        "pictures_small": {"what": "pictures", "read": 0, "total": 2}}}'::jsonb
+      where id = ${file.id}`);
+    await extractNode(file.id, anchor);
+    expect((await dataOf(file.id)).read_cut).toEqual({
+      pictures_small: { what: 'pictures', read: 0, total: 2 },
+    });
+    await x(sql`update nodes set data = data - 'read_cut' where id = ${file.id}`);
     // A cut on the node, then new bytes: dropped with the byte keys.
     await x(sql`update nodes set data = data || '{"read_cut": {"sheet_rows": {"what": "rows", "read": 1, "total": 2}}}'::jsonb
       where id = ${file.id}`);

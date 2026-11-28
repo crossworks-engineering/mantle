@@ -424,6 +424,28 @@ describe('translate: what it reads', () => {
     expect(out(await translate.handler({ node_id: 'doc-3', to: 'de' }, ownerCtx)).translation).toBe(
       'DE:Words',
     );
+    // The extractor model read part of a long text for its summary
+    // (`model_text`): the stored text is whole, so it is translated.
+    rows.set('long-4', {
+      id: 'long-4',
+      type: 'file',
+      title: 'l',
+      path: 'files',
+      data: {
+        text: 'Long words',
+        read_cut: {
+          model_text: { what: 'characters', read: 22_800, total: 90_000, limit: 24_000 },
+        },
+      },
+    });
+    vi.mocked(files.fileById).mockResolvedValueOnce({
+      id: 'long-4',
+      isText: false,
+      filename: 'long.pdf',
+    } as never);
+    expect(
+      out(await translate.handler({ node_id: 'long-4', to: 'de' }, ownerCtx)).translation,
+    ).toBe('DE:Long words');
   });
 
   it('a stored copy cut at the ceiling is read from its pages first', async () => {

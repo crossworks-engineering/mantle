@@ -135,7 +135,11 @@ const ANSWER_KEY_NONCE = '0000000000000000';
 
 /**
  * The extractor's model input: its system prompt, the node's type, and its
- * title and body (the first 8000 characters) fenced as untrusted. Pure, so the prompt can be pinned
+ * title and body fenced as untrusted. The body is all of what the caller
+ * gives: the one bound is truncateForPrompt (./text.ts, BODY_MAX_CHARS, with
+ * the head and the tail), whose cut the extractor records. A second cut
+ * here, at 8,000 characters, once threw away the tail that bound kept and
+ * most of a long document, with no record. Pure, so the prompt can be pinned
  * (background-prompts.test.ts). `pdfKind`: a PDF drawing's kind as its read
  * names it (pdfKindFactOf), a fact the summary keeps; it is ours, so it
  * stays outside the fence.
@@ -165,7 +169,7 @@ export function buildExtractorInput(
   // The type and the table hint are ours and stay outside.
   return {
     system: withFenceNote(workerSystemPrompt || DEFAULT_EXTRACTOR_PROMPT, fence),
-    user: `Type: ${node.type}\n\n${tableHint}${fence.wrap(`Title: ${node.title}\n\nBody:\n${body.slice(0, 8000)}`)}`,
+    user: `Type: ${node.type}\n\n${tableHint}${fence.wrap(`Title: ${node.title}\n\nBody:\n${body}`)}`,
   };
 }
 

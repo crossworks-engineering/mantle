@@ -136,7 +136,10 @@ describe('siteTagsSheet', () => {
     const { sheet, warnings } = siteTagsSheet([{ Text: long }], NONE);
     const ms = performance.now() - started;
     expect(sheet.rows.map((r) => r[0])).toEqual(['FIC-101']);
-    expect(warnings).toEqual([]);
+    // The cut is said, never silent (FIC-102 is past it and is not read).
+    expect(warnings).toEqual([
+      '1 text was longer than 4,096 characters; the tags past that length in it were not read.',
+    ]);
     expect(ms).toBeLessThan(2_000);
     console.log(`[site-tags timing] one text of 1 MB: ${ms.toFixed(1)} ms`);
     expect(AFTER_CELL_MAX_CHARS).toBe(4_096);

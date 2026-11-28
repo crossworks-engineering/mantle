@@ -138,6 +138,10 @@ const HINTS: Readonly<Record<string, (c: ReadCutValue) => string>> = {
     `${n(c.read)} of ${n(c.total ?? c.read)} pages left to vision are read. The others keep their OCR text only: run the Agent pdf-page-read on the book to read them.`,
   text_store: (c) =>
     `${ofTotal(c)} characters of its text are kept for file_read (a ${limitText(c, 'character', '1,000,000-character')} limit). Search covers all of it.`,
+  // The extractor's model read (server/api extract/text.ts modelTextCut):
+  // the summary, the facts and the entities of a long text.
+  model_text: (c) =>
+    `Its summary, facts and entities come from ${ofTotal(c)} characters of its text: the first and the last part (the model reads at most ${limitText(c, 'characters', '24,000 characters')} of one item). The middle is not in them, and a read again does not change that. All of its text is in search: find a part with search_chunks and read it with read_section.`,
   sheet_rows: (c) =>
     `${ofTotal(c)} rows are in its text (at most ${limitText(c, 'rows', '5,000 rows')} a sheet). The other rows are not in search; file_sql reads them from the file's database when it has one.`,
   sheet_columns: (c) =>
@@ -288,7 +292,12 @@ export function readCutsOf(raw: unknown): ReadCuts {
  *  (`pictures_small`, `pictures_tiny`), and an archive's contents, which
  *  are never read on upload ("archives are archives", the same day:
  *  `archive`, `archive_sealed`), and a mail's attachments, named only by
- *  the same rule (`mail_attachments`). They stay in a file's `cuts` with their
+ *  the same rule (`mail_attachments`). So is the extractor model's own read
+ *  of a long text (`model_text`, 2026-11-28): all of the text is stored and
+ *  in search, only the summary and the facts come from part of it, and a
+ *  read again changes nothing, so `partial` (a push that says content is
+ *  not in search, a place on the list of files to read again) would be
+ *  false. They stay in a file's `cuts` with their
  *  sentence, but alone they never make it `partial` nor push the admins.
  *  Every other cut does. The SQL form (ops/queries.ts
  *  readCutMakesPartialSql) names the same reasons. */
@@ -298,6 +307,7 @@ export const DETAIL_ONLY_CUT_REASONS: readonly string[] = [
   'archive',
   'archive_sealed',
   'mail_attachments',
+  'model_text',
 ];
 
 /** Whether a cut of this key makes the file `partial` (not a detail only). */

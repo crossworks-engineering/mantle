@@ -58,6 +58,9 @@ export const DERIVED_KEY_WRITERS: Readonly<Record<string, readonly string[]>> = 
     // read under the old 10-page cap.
     'server/api/src/agent/extract/load-body.ts',
     'server/web/lib/maintenance/scan-pages-stamp.ts',
+    // The model's own cut goes when a later read gave the model the whole
+    // text (the completed stamp).
+    'server/api/src/agent/extractor.ts',
   ],
   // The refold.
   refolded: [

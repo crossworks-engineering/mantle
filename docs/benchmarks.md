@@ -114,7 +114,9 @@ budget than theirs.
 
 Known limits:
 
-- The extractor reads at most 8,000 characters of a note's body. No LoCoMo
+- The extractor read at most 8,000 characters of a note's body in the runs
+  recorded here (24,000 since 2026-11-28, the first and the last part of a
+  longer one). No LoCoMo
   session is that long (the longest is about 7,500); many LongMemEval
   sessions are, so their tails reach retrieval only as passages.
 - Recency ranking decays against the real clock, not the question date. All

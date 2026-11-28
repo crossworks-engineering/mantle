@@ -8,7 +8,9 @@
 /** Max characters of body text we feed the summarizer in one shot.
  *  Long emails / PDFs get truncated to keep the prompt bounded and the
  *  cost predictable. A summary is a spine, not a full recap. */
-const BODY_MAX_CHARS = 24_000;
+export const BODY_MAX_CHARS = 24_000;
+const HEAD_CHARS = Math.floor(BODY_MAX_CHARS * 0.7);
+const TAIL_CHARS = Math.floor(BODY_MAX_CHARS * 0.25);
 
 /** Max characters of extracted text we PERSIST as `data.text` for binary
  *  file nodes (pdf/docx/xlsx) whose body isn't otherwise stored. This is
@@ -23,9 +25,28 @@ export const TEXT_STORE_MAX_CHARS = 1_000_000;
  *  `data.text` in the index pass) — this truncation is prompt-only. */
 export function truncateForPrompt(body: string): string {
   if (body.length <= BODY_MAX_CHARS) return body;
-  const head = body.slice(0, Math.floor(BODY_MAX_CHARS * 0.7));
-  const tail = body.slice(-Math.floor(BODY_MAX_CHARS * 0.25));
-  return `${head}\n\n[…truncated ${body.length - BODY_MAX_CHARS} chars…]\n\n${tail}`;
+  const head = body.slice(0, HEAD_CHARS);
+  const tail = body.slice(-TAIL_CHARS);
+  return `${head}\n\n[…truncated ${body.length - HEAD_CHARS - TAIL_CHARS} chars…]\n\n${tail}`;
+}
+
+/**
+ * The cut of the model's read of a body of `length` characters, as the
+ * item's `read_cut.model_text` (docs/files.md, "Read in part"): the summary,
+ * the facts and the entities of a body past BODY_MAX_CHARS come from its
+ * first and last part only. Null when the model reads all of it. The
+ * passages (search) cover the whole text either way.
+ */
+export function modelTextCut(
+  length: number,
+): { what: 'characters'; read: number; total: number; limit: number } | null {
+  if (length <= BODY_MAX_CHARS) return null;
+  return {
+    what: 'characters',
+    read: HEAD_CHARS + TAIL_CHARS,
+    total: length,
+    limit: BODY_MAX_CHARS,
+  };
 }
 
 /**

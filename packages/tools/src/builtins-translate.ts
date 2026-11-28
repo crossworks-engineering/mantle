@@ -191,8 +191,11 @@ async function wholeFileText(
   const cuts = data.read_cut as Record<string, unknown> | undefined;
   const storeCut = !!cuts && Object.keys(cuts).some((k) => readCutReason(k) === 'text_store');
   // An older file carries no record: its length says the stored copy may
-  // be cut.
-  const mayBeCut = storeCut || (!hasReadCut(cuts) && stored.length >= STORED_TEXT_MAX_CHARS);
+  // be cut. The extractor model's own read (`model_text`) is no record of
+  // the stored text: a file that holds only it is still such a file.
+  const recorded =
+    hasReadCut(cuts) && Object.keys(cuts!).some((k) => readCutReason(k) !== 'model_text');
+  const mayBeCut = storeCut || (!recorded && stored.length >= STORED_TEXT_MAX_CHARS);
   if (!mayBeCut) return { text: stored };
   const pages = await filePagesOf({ id, ownerId, sha256: data.sha256 });
   if (pages && pages.pages.length > 0) {

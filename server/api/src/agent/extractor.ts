@@ -46,7 +46,7 @@ import { isDocumentTitleMention } from '@mantle/content';
 import { readByStampOf, withParserScope } from '@mantle/files';
 import { currentReadCuts, noteReadCut, withReadCutSink } from '@mantle/files/read-cut-sink';
 import { notifyReadPartial, readCutStampSql } from './extract/read-cut-stamp';
-import { TEXT_STORE_MAX_CHARS, truncateForPrompt } from './extract/text';
+import { TEXT_STORE_MAX_CHARS, modelTextCut, truncateForPrompt } from './extract/text';
 import { reusesTableSummary, runExtractorModel } from './extract/model';
 import { admitForExtraction, type ExtractAdmission } from './extract/gates';
 import { loadExtractableBody } from './extract/load-body';
@@ -141,6 +141,14 @@ async function extractAdmitted(
   // needs no adapter (nor a key).
   const adapter = getChatAdapter(worker.provider);
   const reuse = reusesTableSummary(node, existingData);
+  // A body past what the model reads in one call: its summary, facts and
+  // entities come from the first and the last part only. Recorded on the
+  // item with its sentence (never a silent cut); a detail, so alone it does
+  // not make a file `partial` (read-cut.ts). Not when no model reads it (a
+  // table that keeps its summary).
+  const modelCut = reuse ? null : modelTextCut(rawBody.length);
+  if (modelCut) noteReadCut('model_text', modelCut);
+  const modelReadWhole = !reuse && !modelCut;
   if (!adapter && !reuse) {
     console.error(
       `[extractor] no chat adapter registered for provider '${worker.provider}' — skipping`,
@@ -308,7 +316,7 @@ async function extractAdmitted(
         ) {
           await retireUnassertedFacts(ownerId, node.id);
         }
-        await stampExtractCompleted(node);
+        await stampExtractCompleted(node, modelReadWhole);
         void bumpWorkerUsage(worker.id);
         return;
       }
@@ -319,7 +327,7 @@ async function extractAdmitted(
         `[extractor]   → facts: ADD=${tally.ADD} UPDATE=${tally.UPDATE} DELETE=${tally.DELETE} NOOP=${tally.NOOP} retired=${tally.retired}`,
       );
 
-      await stampExtractCompleted(node);
+      await stampExtractCompleted(node, modelReadWhole);
       void bumpWorkerUsage(worker.id);
     },
   );
@@ -340,7 +348,12 @@ async function extractAdmitted(
  *  (@mantle/files read-stamp.ts), so a newer reader shows it as stale.
  *  The cuts the readers said in this read go on in the same write
  *  (`read_cut`, readCutStampSql). */
-async function stampExtractCompleted(node: typeof nodes.$inferSelect): Promise<void> {
+async function stampExtractCompleted(
+  node: typeof nodes.$inferSelect,
+  /** The model read all of the text this time: a `model_text` cut of an
+   *  earlier, longer text goes (an edited page that is short now). */
+  modelReadWhole: boolean,
+): Promise<void> {
   const stamp = {
     extract_completed_at: new Date().toISOString(),
     ...(node.type === 'file'
@@ -350,7 +363,7 @@ async function stampExtractCompleted(node: typeof nodes.$inferSelect): Promise<v
   await db
     .update(nodes)
     .set({
-      data: sql`(${nodes.data} - 'extract_skipped' - 'extract_parked') || ${JSON.stringify(stamp)}::jsonb${readCutStampSql()}`,
+      data: sql`((${nodes.data} - 'extract_skipped' - 'extract_parked') || ${JSON.stringify(stamp)}::jsonb${readCutStampSql()})${modelReadWhole ? sql` #- '{read_cut,model_text}'` : sql``}`,
     })
     .where(eq(nodes.id, node.id));
   await notifyReadPartial(node);

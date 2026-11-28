@@ -7,7 +7,8 @@
  * (docs/pipelines.md, "Site tags").
  *
  * A file is outside input, so every loop here is bounded:
- *  - a text is cut at AFTER_CELL_MAX_CHARS before it is read;
+ *  - a text is cut at AFTER_CELL_MAX_CHARS before it is read, and a
+ *    warning says how many texts were cut;
  *  - the texts of one run hold at most SITE_TAGS_CHARS_MAX characters in
  *    all; past it the rest is not read, and a warning says so;
  *  - the tab holds at most SITE_TAGS_ROWS_MAX rows; past it the rows are
@@ -108,11 +109,14 @@ export function siteTagsBuilder(profile: SiteProfile): {
   const warnings: string[] = [];
   let chars = 0;
   let cut = false;
+  // Texts longer than a cell's bound: read to the bound only, and said.
+  let longTexts = 0;
   return {
     add(row) {
       if (cut) return false;
       const raw = text(row.Text);
       if (raw === null || raw === '') return true;
+      if (raw.length > AFTER_CELL_MAX_CHARS) longTexts += 1;
       const value = raw.length > AFTER_CELL_MAX_CHARS ? raw.slice(0, AFTER_CELL_MAX_CHARS) : raw;
       chars += value.length;
       if (chars > SITE_TAGS_CHARS_MAX) {
@@ -153,7 +157,16 @@ export function siteTagsBuilder(profile: SiteProfile): {
       }
       return true;
     },
-    done: () => ({ sheet: { name: SITE_TAGS_TAB, columns: COLUMNS, rows }, warnings }),
+    done: () => ({
+      sheet: { name: SITE_TAGS_TAB, columns: COLUMNS, rows },
+      warnings:
+        longTexts > 0
+          ? [
+              ...warnings,
+              `${longTexts.toLocaleString('en')} ${longTexts === 1 ? 'text was' : 'texts were'} longer than ${AFTER_CELL_MAX_CHARS.toLocaleString('en')} characters; the tags past that length in ${longTexts === 1 ? 'it' : 'them'} were not read.`,
+            ]
+          : warnings,
+    }),
   };
 }
 
