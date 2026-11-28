@@ -101,3 +101,32 @@ export function mergeIds(
   }
   return out;
 }
+
+/**
+ * Exact copies take one place (pure). `rows` are the
+ * candidates of every arm, each with a key of its text (its md5), in the
+ * order their arms should win: the first id of a key stands for all its
+ * copies. Returns a function that maps one arm's ranked ids onto those ids,
+ * keeping the first of each. An id not in `rows` stays itself.
+ */
+export function oneIdPerText(
+  rows: ReadonlyArray<{ id: string; h: string }>,
+): (list: readonly string[]) => string[] {
+  const firstOf = new Map<string, string>();
+  const keyOf = new Map<string, string>();
+  for (const r of rows) {
+    if (!firstOf.has(r.h)) firstOf.set(r.h, r.id);
+    if (!keyOf.has(r.id)) keyOf.set(r.id, firstOf.get(r.h)!);
+  }
+  return (list) => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const id of list) {
+      const k = keyOf.get(id) ?? id;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(k);
+    }
+    return out;
+  };
+}

@@ -22,7 +22,7 @@
  * writes are idempotent per-row but the API spend would double).
  */
 
-import { and, eq, isNotNull, isNull, not, sql, type SQL } from 'drizzle-orm';
+import { and, eq, getTableColumns, isNotNull, isNull, not, sql, type SQL } from 'drizzle-orm';
 import {
   contentChunks,
   contentChunkWindows,
@@ -41,6 +41,7 @@ import {
   onFullSystemRoute,
 } from '@mantle/db';
 import { embedBatch } from './index';
+import { passageEmbedText } from './passage-embed-text';
 
 /** Tables a rebuild walks. tool_result_chunks is intentionally excluded: it's a
  *  transient spill-store (read_result) continuously regenerated and queried
@@ -358,10 +359,12 @@ async function _runReembedInner(ownerId: string, opts: ReembedOpts): Promise<Ree
   if (tables.has('content_chunks')) {
     // search_chunks is the primary long-document retrieval primitive; leaving
     // chunk vectors in the old model's space after a rebuild is the split-brain
-    // the rest of this walk exists to prevent. Chunks carry their own `text`.
-    // The writer takes each chunk's node head (plan U1), so it needs the node.
+    // the rest of this walk exists to prevent. A chunk is embedded as a fresh
+    // read embeds it: its item's title and its heading with its text
+    // (passageEmbedText). The writer takes each chunk's node head
+    // (plan U1), so it needs the node.
     const chunkNode = new Map<string, string>();
-    byTable.content_chunks = await reEmbedTable<ContentChunk>({
+    byTable.content_chunks = await reEmbedTable<ContentChunk & { title: string | null }>({
       ownerId,
       label: 'content_chunks',
       model: opts.model,
@@ -370,8 +373,9 @@ async function _runReembedInner(ownerId: string, opts: ReembedOpts): Promise<Ree
       onProgress: opts.onProgress,
       fetcher: async () => {
         const q = db
-          .select()
+          .select({ ...getTableColumns(contentChunks), title: nodes.title })
           .from(contentChunks)
+          .leftJoin(nodes, eq(nodes.id, contentChunks.nodeId))
           .where(
             and(
               eq(contentChunks.ownerId, ownerId),
@@ -380,9 +384,10 @@ async function _runReembedInner(ownerId: string, opts: ReembedOpts): Promise<Ree
           );
         const rows = limit ? await q.limit(limit) : await q;
         for (const r of rows) chunkNode.set(r.id, r.nodeId);
-        return rows as ContentChunk[];
+        return rows as Array<ContentChunk & { title: string | null }>;
       },
-      textFor: (row) => row.text,
+      textFor: (row) =>
+        passageEmbedText({ title: row.title, headingPath: row.headingPath, text: row.text }),
       writer: async (id, vec) => {
         // The vector is already computed, so a retry repeats only the write.
         await withDeadlockRetry(() =>

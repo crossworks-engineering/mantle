@@ -26,13 +26,16 @@ import {
   tagTsquery,
   withTags,
 } from './keyword-query';
-import { applyRescueFloor, fuseRrf, mergeIds, type MergeOrder } from './rrf';
+import { applyRescueFloor, fuseRrf, mergeIds, oneIdPerText, type MergeOrder } from './rrf';
 import type { ChunkArms } from './trace';
 import type { ContextTrace } from '@mantle/client-types';
 import { envNum } from '@mantle/config';
 
 /** Salience down-weight strength (see @mantle/search index). Tunable via env. */
 const SALIENCE_LAMBDA = envNum('MANTLE_SALIENCE_LAMBDA');
+
+/** Column names of the keyword arm's sort keys (runChunkSearch). */
+const KEY_NAMES = [sql`k0`, sql`k1`, sql`k2`, sql`k3`];
 
 export type ChunkHit = {
   nodeId: string;
@@ -188,18 +191,24 @@ async function runChunkSearch(
       (tx) =>
         tx.execute(sql`
         select node_id, node_title, node_type, ordinal, heading_path, text, superseded_by, dist from (
-          select ${contentChunks.nodeId} as node_id, ${nodes.title} as node_title,
-                 ${nodes.type} as node_type, ${contentChunks.ordinal} as ordinal,
-                 ${contentChunks.headingPath} as heading_path, ${contentChunks.text} as text,
-                 ${nodes.supersededBy} as superseded_by,
-                 ${nodes.salience} as salience,
-                 ${contentChunks.embedding} <=> ${vec}::vector as dist
-          from ${contentChunks}
-          inner join ${nodes} on ${nodes.id} = ${contentChunks.nodeId}
-          where ${and(...conds)}
-          order by ${chunkOrder}
-          limit ${pool}
-        ) c
+          select c.*, row_number() over (
+                   partition by md5(c.text) order by c.dist + ${SALIENCE_LAMBDA} * (1 - c.salience)
+                 ) as copy_rank
+          from (
+            select ${contentChunks.nodeId} as node_id, ${nodes.title} as node_title,
+                   ${nodes.type} as node_type, ${contentChunks.ordinal} as ordinal,
+                   ${contentChunks.headingPath} as heading_path, ${contentChunks.text} as text,
+                   ${nodes.supersededBy} as superseded_by,
+                   ${nodes.salience} as salience,
+                   ${contentChunks.embedding} <=> ${vec}::vector as dist
+            from ${contentChunks}
+            inner join ${nodes} on ${nodes.id} = ${contentChunks.nodeId}
+            where ${and(...conds)}
+            order by ${chunkOrder}
+            limit ${pool}
+          ) c
+        ) d
+        where copy_rank = 1
         order by dist + ${SALIENCE_LAMBDA} * (1 - salience)
         limit ${limit}
       `),
@@ -226,8 +235,9 @@ async function runChunkSearch(
           pool,
           (tx) =>
             tx.execute(sql`
-      select id from (
+      select id, md5(text) as h from (
         select ${contentChunks.id} as id, ${nodes.salience} as salience,
+               ${contentChunks.text} as text,
                ${contentChunks.embedding} <=> ${vec}::vector as dist
         from ${contentChunks}
         inner join ${nodes} on ${nodes.id} = ${contentChunks.nodeId}
@@ -239,7 +249,7 @@ async function runChunkSearch(
       limit ${pool}
     `),
           pinHnsw,
-        )) as unknown as Array<{ id: string }>);
+        )) as unknown as TextKeyed[]);
 
   // Rarest terms ORed, not every stem ANDed: a whole chat message ANDed
   // matched nothing, so this arm (and the rescue floor) never fired. Gated to
@@ -266,29 +276,49 @@ async function runChunkSearch(
   // the plain join stays for both. The alias keeps the table's name, so
   // `scope` and `kw` read the same columns.
   const fenced = kw !== null && currentWorkspaceScope() !== null && !(await smallScope('nodes'));
+  // The keyword arm sorts by its keys inside, cuts at the pool, and sorts the
+  // cut again by the same keys outside, where the md5 of the cut rows' text
+  // is read (k0, k1, ... are the keys' columns).
+  // keywordSql gives at most 3 keys (the tags, the rarity, ts_rank).
+  const keys = (kw && kw.keys.length > 0 ? kw.keys : [sql`0`]).slice(0, KEY_NAMES.length);
+  const keyCols = sql.join(
+    keys.map((k, i) => sql`${k} as ${KEY_NAMES[i]!}`),
+    sql`, `,
+  );
+  const keyOrder = sql.join(
+    keys.map((_, i) => sql`${KEY_NAMES[i]!} desc`),
+    sql`, `,
+  );
   const ftsRows = !kw
     ? []
     : fenced
       ? ((await db.execute(sql`
-        select ${contentChunks.id} as id from (
-          select ${contentChunks.id}, ${contentChunks.nodeId}, ${contentChunks.ownerId},
-                 ${contentChunks.searchTsv}
+        select k.id, md5(k.text) as h from (
+          select ${contentChunks.id} as id, ${contentChunks.text} as text, ${keyCols} from (
+            select ${contentChunks.id}, ${contentChunks.nodeId}, ${contentChunks.ownerId},
+                   ${contentChunks.searchTsv}, ${contentChunks.text}
+              from ${contentChunks}
+             where ${eq(contentChunks.ownerId, opts.ownerId)} and ${kw.match}
+            offset 0
+          ) as content_chunks
+          inner join ${nodes} on ${nodes.id} = ${contentChunks.nodeId}
+          where ${and(...scope)}
+          order by ${keyOrder}
+          limit ${pool}
+        ) k
+        order by ${keyOrder}
+      `)) as unknown as TextKeyed[])
+      : ((await db.execute(sql`
+        select k.id, md5(k.text) as h from (
+          select ${contentChunks.id} as id, ${contentChunks.text} as text, ${keyCols}
             from ${contentChunks}
-           where ${eq(contentChunks.ownerId, opts.ownerId)} and ${kw.match}
-          offset 0
-        ) as content_chunks
-        inner join ${nodes} on ${nodes.id} = ${contentChunks.nodeId}
-        where ${and(...scope)}
-        order by ${sql.join(kw.order, sql`, `)}
-        limit ${pool}
-      `)) as unknown as Array<{ id: string }>)
-      : await db
-          .select({ id: contentChunks.id })
-          .from(contentChunks)
-          .innerJoin(nodes, eq(nodes.id, contentChunks.nodeId))
-          .where(and(...scope, kw.match))
-          .orderBy(...kw.order)
-          .limit(pool);
+            inner join ${nodes} on ${nodes.id} = ${contentChunks.nodeId}
+           where ${and(...scope, kw.match)}
+           order by ${keyOrder}
+           limit ${pool}
+        ) k
+        order by ${keyOrder}
+      `)) as unknown as TextKeyed[]);
 
   // Window arm (passage windows): the vectors inside each chunk, best window
   // per chunk, in the same scope. The salience re-rank matches the vector
@@ -299,8 +329,9 @@ async function runChunkSearch(
           Math.min(pool * 2, 1000),
           (tx) =>
             tx.execute(sql`
-      select chunk_id as id, min(dist) as dist from (
+      select chunk_id as id, md5(min(text)) as h, min(dist) as dist from (
         select ${contentChunkWindows.chunkId} as chunk_id, ${nodes.salience} as salience,
+               ${contentChunks.text} as text,
                ${contentChunkWindows.embedding} <=> ${vec}::halfvec as dist
         from ${contentChunkWindows}
         inner join ${contentChunks} on ${contentChunks.id} = ${contentChunkWindows.chunkId}
@@ -320,18 +351,30 @@ async function runChunkSearch(
       limit ${pool}
     `),
           { hnswFirst: hnswFirst(exactWindows) },
-        )) as unknown as Array<{ id: string; dist: number | string }>)
+        )) as unknown as Array<TextKeyed & { dist: number | string }>)
       : [];
-  const windowIds = windowRows.map((r) => r.id);
-  const windowDist = new Map(windowRows.map((r) => [r.id, Number(r.dist)]));
-
-  const ftsIds = ftsRows.map((r) => r.id);
+  // Exact copies (the same text in two items, or twice in one) take one
+  // place: each arm keeps the first of a group, under one id for all arms,
+  // so the fusion counts a copy that two arms found as one passage (on the plant
+  // set, copies took 2 of the 8 places). Each arm reads the md5
+  // of its rows' text with the rows.
+  const one = oneIdPerText([...vectorRows, ...ftsRows, ...windowRows]);
+  const windowIds = one(windowRows.map((r) => r.id));
+  const windowDist = new Map<string, number>();
+  for (const r of windowRows) {
+    const id = one([r.id])[0]!;
+    const d = Number(r.dist);
+    const before = windowDist.get(id);
+    if (before === undefined || d < before) windowDist.set(id, d);
+  }
+  const vectorIds = one(vectorRows.map((r) => r.id));
+  const ftsIds = one(ftsRows.map((r) => r.id));
   const fused =
     opts.arms === 'keyword'
       ? ftsIds.slice(0, limit)
       : fuseRrf(
           [
-            { ids: vectorRows.map((r) => r.id), weight: wVec },
+            { ids: vectorIds, weight: wVec },
             { ids: ftsIds, weight: wFts },
           ],
           limit,
@@ -347,7 +390,7 @@ async function runChunkSearch(
   const topIds = opts.arms === 'keyword' ? merged : applyRescueFloor(merged, ftsIds, limit);
   const search: NonNullable<ContextTrace['search']> = {
     mode: opts.arms === 'keyword' ? 'keyword' : 'hybrid',
-    vectorPool: vectorRows.length,
+    vectorPool: vectorIds.length,
     keywordPool: ftsIds.length,
     ...(opts.windows && opts.arms !== 'keyword' ? { windowPool: windowIds.length } : {}),
     keyword: !kq ? 'silent' : kq.mode === 'and' ? 'and' : 'rare',
@@ -386,7 +429,7 @@ async function runChunkSearch(
     });
   if (!explain) return { hits: rows.map(toChunkHit), search };
   const rankIn = (ids: readonly string[]) => new Map(ids.map((id, i) => [id, i + 1]));
-  const vRank = rankIn(vectorRows.map((r) => r.id));
+  const vRank = rankIn(vectorIds);
   const kRank = rankIn(ftsIds);
   const wRank = rankIn(windowIds);
   const fusedSet = new Set(merged);
@@ -480,6 +523,9 @@ export async function bestChunkPerNode(opts: {
   `)) as unknown as RawChunkRow[];
   return rows.map(toChunkHit);
 }
+
+/** A candidate id with the md5 of its text (exact copies share it). */
+type TextKeyed = { id: string; h: string };
 
 type RawChunkRow = {
   node_id: string;

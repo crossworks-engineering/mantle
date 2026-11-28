@@ -38,6 +38,7 @@ import {
   withHeads,
 } from '@mantle/db';
 import { chunkDocText, clampPieces, drawSceneText, foldNoteEmbeds } from '@mantle/content';
+import { passageEmbedText } from '@mantle/embeddings/passage-embed-text';
 import { pageDocText, pageHolders } from '@mantle/content/pages';
 import { EMBEDDING_KINDS } from '@mantle/client-types/kind-lists';
 import type { EmbeddingKind } from '@mantle/client-types/kinds';
@@ -261,7 +262,12 @@ export async function refoldEmbeds(
 
     // The model-free work first (embeds), then one short transaction.
     const texts = [
-      ...(chunksChanged ? pieces.map((p) => p.text) : []),
+      // As a fresh read embeds them (index-writes.ts): title, heading, text.
+      ...(chunksChanged
+        ? pieces.map((p) =>
+            passageEmbedText({ title: n.title, headingPath: p.headingPath, text: p.text }),
+          )
+        : []),
       ...(nodeVectorText ? [nodeVectorText] : []),
     ];
     const vecs = texts.length ? await opts.deps.embedBatch(ownerId, texts) : [];

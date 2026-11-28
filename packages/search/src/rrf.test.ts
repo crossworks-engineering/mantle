@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRescueFloor, fuseRrf, mergeIds, RRF_K } from './rrf';
+import { applyRescueFloor, fuseRrf, mergeIds, oneIdPerText, RRF_K } from './rrf';
 
 describe('fuseRrf', () => {
   it('returns vector order when the FTS arm is empty (pure-vector degenerate case)', () => {
@@ -115,5 +115,26 @@ describe('mergeIds', () => {
       'x',
     ]);
     expect(mergeIds(['a', 'b'], ['x', 'y'], 4, 'union')).toEqual(['a', 'b', 'x', 'y']);
+  });
+});
+
+describe('oneIdPerText', () => {
+  const one = oneIdPerText([
+    { id: 'a', h: 'x' },
+    { id: 'b', h: 'y' },
+    { id: 'c', h: 'x' },
+    { id: 'c', h: 'x' },
+  ]);
+
+  it('keeps the first of each text, in the list order', () => {
+    expect(one(['a', 'c', 'b'])).toEqual(['a', 'b']);
+  });
+
+  it('maps a copy onto the first id of its text, so two arms agree', () => {
+    expect(one(['c', 'b'])).toEqual(['a', 'b']);
+  });
+
+  it('leaves an unknown id as it is', () => {
+    expect(one(['z', 'a'])).toEqual(['z', 'a']);
   });
 });

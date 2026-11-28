@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./extraction-concurrency": "./src/extraction-concurrency.ts",
+    "./passage-embed-text": "./src/passage-embed-text.ts",
     "./provider-error": "./src/provider-error.ts",
     "./provider-outage": "./src/provider-outage.ts"
   },

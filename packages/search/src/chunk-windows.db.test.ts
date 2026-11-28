@@ -43,10 +43,11 @@ describe.skipIf(!URL)('passage windows: the window arm', () => {
       [near, sixty],
       [deep, axis(2)],
     ] as const) {
+      // Two texts: exact copies would take one place (chunks.ts).
       await admin`insert into nodes (id, owner_id, type, title, path)
         values (${id}, ${anchor}, 'note', ${`${tag} ${id === near ? 'near' : 'deep'}`}, 'notes')`;
       await admin`insert into content_chunks (owner_id, node_id, ordinal, text, embedding)
-        values (${anchor}, ${id}, 0, ${`${tag} passage`}, ${lit(v)}::vector)`;
+        values (${anchor}, ${id}, 0, ${`${tag} passage ${id === near ? 'near' : 'deep'}`}, ${lit(v)}::vector)`;
     }
     const [row] = await admin<
       { id: string }[]

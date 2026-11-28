@@ -39,6 +39,7 @@ import {
   hasSheetMarkers,
   isSpreadsheetTitle,
 } from '@mantle/content';
+import { passageEmbedText } from '@mantle/embeddings/passage-embed-text';
 import { filePagesOf, pageHeading } from '@mantle/content/page-passages';
 import { fileDbSqlitePath } from '@mantle/files';
 import { AGENT_TEXT_HEADING, agentTextNow } from './agent-text';
@@ -373,9 +374,14 @@ export async function writeRetrievalChunks(
       }
       const { embedBatch, chunkWindowsEnabled, planChunkWindows } =
         await import('@mantle/embeddings');
+      // The vector is made from the title and the heading with the text
+      // a passage whose body never names its vessel or month is
+      // found by the question that does. The stored text is the text alone.
       const vectors = await embedBatch(
         ownerId,
-        pieces.map((p) => p.text),
+        pieces.map((p) =>
+          passageEmbedText({ title: node.title, headingPath: p.headingPath, text: p.text }),
+        ),
       );
       // Passage windows (embedding_config.chunk_windows, default off): the
       // windows inside each chunk get their own vectors, embedded here with
