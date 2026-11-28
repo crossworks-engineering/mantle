@@ -17,7 +17,15 @@ import { contentChunks, contentChunkWindows, currentWorkspaceScope, db, nodes } 
 import { withHnswPool } from './hnsw';
 import { distanceOrder, hnswFirst, scopeNodeIds, smallScope } from './scope';
 import { grantUnionFilter, pgArrayLiteral } from './pg';
-import { gateRareTerms, keywordSql, resolveKeywordQuery } from './keyword-query';
+import {
+  gateRareTerms,
+  keywordSql,
+  queryTags,
+  resolveKeywordQuery,
+  tagPattern,
+  tagTsquery,
+  withTags,
+} from './keyword-query';
 import { applyRescueFloor, fuseRrf, mergeIds, type MergeOrder } from './rrf';
 import type { ChunkArms } from './trace';
 import type { ContextTrace } from '@mantle/client-types';
@@ -238,13 +246,16 @@ async function runChunkSearch(
   // rows holding a term no more rows than the pool hold: a question with no
   // rare literal leaves the arm silent instead of fusing in rows that merely
   // share ordinary words (they cost vector-only quality, docs/recall-eval.md).
-  const resolved = await resolveKeywordQuery(
-    q,
-    'content_chunks',
-    opts.translate ? opts.ownerId : undefined,
-  );
-  const kq = resolved ? gateRareTerms(resolved, pool) : null;
-  const kw = kq ? keywordSql(contentChunks.searchTsv, kq) : null;
+  // A tag of the query (P-101, DWG-0042-R3) is one term, gated by its own
+  // rows: one the scope holds in at most `pool` passages is kept even when
+  // the gate dropped its parts, and the rows that hold it rank first
+  // (keyword-query.ts, queryTags).
+  const [resolved, tags] = await Promise.all([
+    resolveKeywordQuery(q, 'content_chunks', opts.translate ? opts.ownerId : undefined),
+    rareTags(queryTags(q), scope, pool),
+  ]);
+  const kq = withTags(resolved ? gateRareTerms(resolved, pool) : null, resolved, tags);
+  const kw = kq ? keywordSql(contentChunks.searchTsv, kq, contentChunks.text) : null;
   // Under a big workspace scope the text match runs first, fenced (offset
   // 0), and the node join after it. The planner cannot see how many
   // items the scope holds (a run-time setting) and guesses a handful: for a
@@ -340,7 +351,11 @@ async function runChunkSearch(
     keywordPool: ftsIds.length,
     ...(opts.windows && opts.arms !== 'keyword' ? { windowPool: windowIds.length } : {}),
     keyword: !kq ? 'silent' : kq.mode === 'and' ? 'and' : 'rare',
-    ...(kq?.mode === 'or' && kq.match ? { terms: kq.match.slice(0, 8) } : {}),
+    ...(kq && (kq.tags || (kq.mode === 'or' && kq.match))
+      ? {
+          terms: [...(kq.tags ?? []), ...(kq.mode === 'or' ? (kq.match ?? []) : [])].slice(0, 8),
+        }
+      : {}),
   };
   if (topIds.length === 0) return { hits: [], search };
 
@@ -389,6 +404,47 @@ async function runChunkSearch(
     }),
     search,
   };
+}
+
+/** Most rows the text index may give a tag for its check. A tag whose
+ *  index forms are in more rows (a bare number: `T-101` is `-101` and
+ *  `101` in the index, the `T` is a stop word) is left out: checking it
+ *  would read every such row. */
+const TAG_CANDIDATE_CAP = 2000;
+
+/**
+ * The tags that name at least one and at most `pool` passages in the scope,
+ * as the gate keeps a term: a tag in more rows carries no signal (`H2S` in
+ * a refinery's every report). One capped read a tag, in the caller's scope:
+ * the text index gives at most TAG_CANDIDATE_CAP candidate rows (a leakproof
+ * condition, so the index serves it under the row rule), and the pattern
+ * check counts those that hold the tag. A failed read leaves the tag out
+ * on the system pool; in a workspace scope's transaction it fails the
+ * search, as a failed keyword lookup does.
+ */
+async function rareTags(tags: readonly string[], scope: SQL[], pool: number): Promise<string[]> {
+  if (tags.length === 0) return [];
+  const kept = await Promise.all(
+    tags.map(async (t) => {
+      try {
+        const [r] = (await db.execute(sql`
+          select count(*) filter (where x.text ~* ${tagPattern(t)})::int as n,
+                 count(*)::int as c
+          from (
+            select ${contentChunks.text} as text from ${contentChunks}
+            inner join ${nodes} on ${nodes.id} = ${contentChunks.nodeId}
+            where ${and(...scope, sql`${contentChunks.searchTsv} @@ ${tagTsquery(t)}`)}
+            limit ${TAG_CANDIDATE_CAP}
+          ) x
+        `)) as unknown as Array<{ n: number; c: number }>;
+        const n = Number(r?.n ?? 0);
+        return n > 0 && n <= pool && Number(r?.c ?? 0) < TAG_CANDIDATE_CAP;
+      } catch {
+        return false;
+      }
+    }),
+  );
+  return tags.filter((_, i) => kept[i]);
 }
 
 /**

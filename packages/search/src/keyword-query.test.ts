@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { gateRareTerms, idfWeight, lexemesToTsqueryText, pickKeywordTerms } from './keyword-query';
+import {
+  gateRareTerms,
+  idfWeight,
+  lexemesToTsqueryText,
+  pickKeywordTerms,
+  queryTags,
+  tagForms,
+  tagPattern,
+  withTags,
+  type KeywordQuery,
+} from './keyword-query';
 
 const lexemes = (kq: ReturnType<typeof pickKeywordTerms>) =>
   kq?.mode === 'or' ? kq.terms.map((t) => t.lexeme) : kq;
@@ -149,5 +159,70 @@ describe('lexemesToTsqueryText', () => {
 
   it('escapes quotes and backslashes so the lexeme is taken verbatim', () => {
     expect(lexemesToTsqueryText(["o'neil", 'a\\b'])).toBe("'o''neil' | 'a\\\\b'");
+  });
+});
+
+describe('queryTags', () => {
+  it('finds equipment tags and document numbers, as written', () => {
+    expect(queryTags('What is the casing design pressure of pump P-101?')).toEqual(['P-101']);
+    expect(queryTags('rev of DWG-0042-R3 and hx-2104, also P101')).toEqual([
+      'DWG-0042-R3',
+      'hx-2104',
+      'P101',
+    ]);
+    expect(queryTags('shell course 2 of V-1101/B')).toEqual(['V-1101/B']);
+    expect(queryTags("P-101's seal")).toEqual(['P-101']);
+  });
+
+  it('counts two spellings that differ in case once', () => {
+    expect(queryTags('P-101 or p-101')).toEqual(['P-101']);
+  });
+
+  it('leaves out words, plain numbers and a number with a unit', () => {
+    expect(queryTags('the 3rd pump ran 24h at 100mm and 2025, 1.2 barg')).toEqual([]);
+    expect(queryTags('a 24-hour test of a 2-inch line, 3-phase')).toEqual([]);
+    expect(queryTags('what did we decide about the valve')).toEqual([]);
+  });
+
+  it('keeps at most four tags, of three characters or more', () => {
+    expect(queryTags('A1 B2 C3')).toEqual([]);
+    expect(queryTags('P-1 P-2 P-3 P-4 P-5 P-6')).toEqual(['P-1', 'P-2', 'P-3', 'P-4']);
+  });
+});
+
+describe('tagForms and tagPattern', () => {
+  it('gives the forms as written, with no separators and with spaces', () => {
+    expect(tagForms('P-101')).toEqual(['P-101', 'P101', 'P 101']);
+    expect(tagForms('P101')).toEqual(['P101']);
+  });
+
+  it('matches the tag with one separator or none, not inside a longer tag', () => {
+    const re = new RegExp(tagPattern('P-101').replace(/\[\^\[:alnum:\]\]/g, '[^A-Za-z0-9]'), 'i');
+    for (const t of ['pump P-101 trips', 'P101', 'p 101.', 'P\u2013101', 'P-101-A'])
+      expect(re.test(t), t).toBe(true);
+    for (const t of ['P-101A', 'XP-101', 'P-1010', 'P--101']) expect(re.test(t), t).toBe(false);
+  });
+});
+
+describe('withTags', () => {
+  const rare: KeywordQuery = {
+    mode: 'or',
+    terms: [{ lexeme: '-101', weight: 2, rows: 900 }],
+  };
+
+  it('is the gated query when the query holds no tag', () => {
+    expect(withTags(null, rare, [])).toBeNull();
+    const gated = gateRareTerms(rare, 1000);
+    expect(withTags(gated, rare, [])).toBe(gated);
+  });
+
+  it('keeps a tag the gate would drop: the tag alone decides the match', () => {
+    expect(gateRareTerms(rare, 50)).toBeNull();
+    expect(withTags(null, rare, ['P-101'])).toEqual({ ...rare, match: [], tags: ['P-101'] });
+  });
+
+  it('adds the tags to a query the gate kept', () => {
+    const gated = gateRareTerms(rare, 1000)!;
+    expect(withTags(gated, rare, ['P-101'])).toEqual({ ...gated, tags: ['P-101'] });
   });
 });

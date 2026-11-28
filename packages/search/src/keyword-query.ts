@@ -106,7 +106,7 @@ export type KeywordTerm = {
   rows: number | null;
 };
 
-export type KeywordQuery =
+type KeywordQueryMode =
   /** The original behaviour: every stem ANDed. */
   | { mode: 'and'; text: string }
   /** The rarest lexemes (already stemmed by the `english` config), ORed,
@@ -114,6 +114,63 @@ export type KeywordQuery =
    *  which lexemes a row must hold to be returned (see `gateRareTerms`);
    *  ranking still weighs every term. */
   | { mode: 'or'; terms: KeywordTerm[]; match?: string[] };
+
+export type KeywordQuery = KeywordQueryMode & {
+  /** Tags of the query (`queryTags`): a row that holds one as written is
+   *  returned too, and ranks first. Set by `withTags`. */
+  tags?: string[];
+};
+
+/** Most tags of one query. A question names a few tags, not a list. */
+export const KEYWORD_MAX_TAGS = 4;
+
+/**
+ * The tags of a query (pure): equipment tags and document numbers such as
+ * `P-101`, `HX-2104`, `DWG-0042-R3`, `P101`. A word is a tag when it holds a
+ * letter and a digit, and it is not a number with a unit (`3rd`, `100mm`,
+ * `24-hour`). Kept as written; two spellings that differ only in case are
+ * one tag.
+ *
+ * Why: the `english` parser cuts `P-101` into `p`
+ * and `-101`. Neither is a good term: `p` is in many rows, and `-101` is in
+ * every `E-101`, `V-101` and `FV-101`. On a big brain `-101` names more rows
+ * than the rarity gate lets in, so the keyword arm went silent for the one
+ * question where it matters most. A tag is matched as one term instead
+ * (`tagMatchSql`).
+ */
+export function queryTags(text: string): string[] {
+  const out = new Map<string, string>();
+  for (const word of text.split(/\s+/)) {
+    const t = word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').replace(/['\u2019]s$/i, '');
+    if (t.length < 3 || t.length > 40) continue;
+    if (!/\p{L}/u.test(t) || !/\p{N}/u.test(t)) continue;
+    if (/^\p{N}+[^\p{L}\p{N}]?\p{L}+$/u.test(t)) continue;
+    const key = t.toLowerCase();
+    if (!out.has(key)) out.set(key, t);
+    if (out.size >= KEYWORD_MAX_TAGS) break;
+  }
+  return [...out.values()];
+}
+
+/**
+ * The keyword query with the query's tags added (pure). `tags` are the tags
+ * that name few rows (the caller counts them, as the gate counts a term):
+ * such a tag decides which rows the arm returns even when the gate dropped
+ * every term, and the rows that hold it rank first. With no tag the query is
+ * the same as before. `gated` is the query after `gateRareTerms` (null: the
+ * gate kept no term), `resolved` the query before it, whose terms still
+ * order the rows a tag returns.
+ */
+export function withTags(
+  gated: KeywordQuery | null,
+  resolved: KeywordQuery | null,
+  tags: readonly string[],
+): KeywordQuery | null {
+  if (tags.length === 0) return gated;
+  if (gated) return { ...gated, tags: [...tags] };
+  if (resolved?.mode === 'or') return { ...resolved, match: [], tags: [...tags] };
+  return { mode: 'or', terms: [], match: [], tags: [...tags] };
+}
 
 export type LexemeDf = { lexeme: string; df: number; rows?: number | null };
 
@@ -344,23 +401,112 @@ export async function resolveKeywordQuery(
   return pickTranslatedKeywordTerms(text, rows, translated);
 }
 
-/** The WHERE predicate and ORDER BY terms for a `search_tsv` column. */
-export function keywordSql(column: AnyColumn, kq: KeywordQuery): { match: SQL; order: SQL[] } {
+/** The letter and digit runs of a tag (pure): `P-101` is `P`, `101`. */
+function tagParts(tag: string): string[] {
+  return tag.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+/** A tag's forms for the text index (pure): as written, with no separators
+ *  and with spaces for separators (`P-101`, `P101`, `P 101`). One of them
+ *  is parsed as the text spellings `P-101`, `P101`, `P 101` and `P` en dash
+ *  `101` are parsed. A text the parser reads as one token of another kind
+ *  (`P/101`, a file path to it) is found only by a query that writes it so. */
+export function tagForms(tag: string): string[] {
+  const parts = tagParts(tag);
+  return [...new Set([tag, parts.join(''), parts.join(' ')])].filter(Boolean);
+}
+
+/** The pattern a text must hold for a tag (pure, for `~*`): its runs, in
+ *  order, with at most one separator between them, not inside a longer
+ *  word. So `P-101` matches `P101`, `P 101` and `P` en dash `101`, and not `P-101A`
+ *  or `XP-101`. The runs hold letters and digits only: nothing to escape. */
+export function tagPattern(tag: string): string {
+  return `(^|[^[:alnum:]])${tagParts(tag).join('[^[:alnum:]]?')}($|[^[:alnum:]])`;
+}
+
+/** A tag's forms as one tsquery: the phrase of each form, ORed. The tag is
+ *  a bound value; the parser of the `english` config reads it. */
+export function tagTsquery(tag: string): SQL {
+  return sql`(${sql.join(
+    tagForms(tag).map((f) => sql`phraseto_tsquery('english', ${f})`),
+    sql` || `,
+  )})`;
+}
+
+/**
+ * A row holds the tag: its text index holds one of the tag's forms, and its
+ * text holds the tag itself. The index finds the rows that can hold it
+ * (GIN); the pattern keeps those that do. The index alone is not enough: the
+ * parser drops a stop word, so `T-101` and `AT-101` are only `-101` in the
+ * index, which every `P-101` holds. `P-101` matches `P-101-A` and `P-101/B`
+ * (a separator follows), not `P-101A`. The tag is a bound value.
+ */
+export function tagMatchSql(tsv: AnyColumn, text: AnyColumn, tag: string): SQL {
+  return sql`(${tsv} @@ ${tagTsquery(tag)} and ${text} ~* ${tagPattern(tag)})`;
+}
+
+/**
+ * The WHERE predicate and ORDER BY terms for a `search_tsv` column, and the
+ * ORDER BY keys alone (each one sorts descending), for a caller that sorts
+ * again outside a subquery. The query's tags count only with the row's
+ * `text` column (the passage arm); without it they are left out.
+ *
+ * With tags, the predicate is `search_tsv @@ (every query ORed)` and then
+ * the exact checks. The first part alone is the index condition: `@@` is
+ * leakproof (migration 0249), the pattern check `~*` is not, and under the
+ * row rule Postgres may use the text index only for a leakproof condition.
+ * In an OR with the pattern check the index could not be used.
+ */
+export function keywordSql(
+  column: AnyColumn,
+  kq: KeywordQuery,
+  text?: AnyColumn,
+): { match: SQL; order: SQL[]; keys: SQL[] } {
+  const tags = text ? (kq.tags ?? []) : [];
+  const queries: SQL[] = [];
+  let keys: SQL[] = [];
   if (kq.mode === 'and') {
     const tsq = sql`plainto_tsquery('english', ${kq.text})`;
-    return { match: sql`${column} @@ ${tsq}`, order: [sql`ts_rank(${column}, ${tsq}) desc`] };
+    queries.push(tsq);
+    keys = [sql`ts_rank(${column}, ${tsq})`];
+  } else {
+    const matchLexemes = kq.match ?? kq.terms.map((t) => t.lexeme);
+    if (matchLexemes.length > 0) queries.push(sql`${lexemesToTsqueryText(matchLexemes)}::tsquery`);
+    if (kq.terms.length > 0) {
+      const anyTerm = sql`${lexemesToTsqueryText(kq.terms.map((t) => t.lexeme))}::tsquery`;
+      const rarity = sql.join(
+        kq.terms.map(
+          (t) =>
+            sql`(case when ${column} @@ ${lexemesToTsqueryText([t.lexeme])}::tsquery then ${t.weight}::float8 else 0 end)`,
+        ),
+        sql` + `,
+      );
+      keys = [sql`(${rarity})`, sql`ts_rank(${column}, ${anyTerm})`];
+    }
   }
-  const anyTerm = sql`${lexemesToTsqueryText(kq.terms.map((t) => t.lexeme))}::tsquery`;
-  const matchTerm = kq.match ? sql`${lexemesToTsqueryText(kq.match)}::tsquery` : anyTerm;
-  const rarity = sql.join(
-    kq.terms.map(
-      (t) =>
-        sql`(case when ${column} @@ ${lexemesToTsqueryText([t.lexeme])}::tsquery then ${t.weight}::float8 else 0 end)`,
-    ),
-    sql` + `,
-  );
-  return {
-    match: sql`${column} @@ ${matchTerm}`,
-    order: [sql`(${rarity}) desc`, sql`ts_rank(${column}, ${anyTerm}) desc`],
-  };
+  const exact = [
+    ...queries.map((q) => sql`${column} @@ ${q}`),
+    ...tags.map((t) => tagMatchSql(column, text!, t)),
+  ];
+  // A row that holds more of the query's tags ranks first.
+  if (tags.length > 0) {
+    keys = [
+      sql`(${sql.join(
+        tags.map((t) => sql`(case when ${tagMatchSql(column, text!, t)} then 1 else 0 end)`),
+        sql` + `,
+      )})`,
+      ...keys,
+    ];
+  }
+  const anyOf = (parts: SQL[]) =>
+    parts.length === 0
+      ? sql`false`
+      : parts.length === 1
+        ? parts[0]!
+        : sql`(${sql.join(parts, sql` or `)})`;
+  const match =
+    tags.length === 0
+      ? anyOf(exact)
+      : sql`(${column} @@ (${sql.join([...queries, ...tags.map(tagTsquery)], sql` || `)}) and ${anyOf(exact)})`;
+  return { match, order: keys.map((k) => sql`${k} desc`), keys };
 }
