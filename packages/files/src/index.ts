@@ -384,6 +384,8 @@ export {
   type SpooledUpload,
 } from './disk';
 
+export { scanDiskForMissingFiles, type DiskScan } from './disk-scan';
+
 export {
   SpacesRootUnavailableError,
   spacesRoot,

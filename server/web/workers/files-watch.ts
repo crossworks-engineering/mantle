@@ -35,6 +35,7 @@ import {
   isDiskChaff,
   ltreeForDiskPath,
   reconcileAutoFiled,
+  scanDiskForMissingFiles,
   syncFileFromDisk,
 } from '@mantle/files';
 import { waitForOwner } from '@mantle/db';
@@ -42,6 +43,7 @@ import { runWorker } from './_runner';
 import { describeError } from './describe-error';
 import { env } from '@mantle/config';
 import { sleep } from '@mantle/std';
+import { log } from '@mantle/tracing';
 
 // Resolved at startup via waitForOwner — ALLOWED_USER_ID when set, else the sole
 // auth.users row. Left undefined until then so a fresh install boots and idles
@@ -77,11 +79,13 @@ async function digestOf(absPath: string): Promise<{ sha256: string; size: number
   return { sha256: hash.digest('hex'), size };
 }
 
-async function handleUpsert(absPath: string): Promise<void> {
+/** Sync one file from disk. True when it ran to the end (a row made, changed
+ *  or already there), false when it failed (logged here). */
+async function handleUpsert(absPath: string): Promise<boolean> {
   try {
-    if (!shouldSync(absPath)) return;
+    if (!shouldSync(absPath)) return true;
     const loc = ltreeForDiskPath(absPath);
-    if (!loc) return;
+    if (!loc) return true;
     const st = await fs.stat(absPath);
     const bytes =
       st.size > WATCH_BUFFER_BYTES ? await digestOf(absPath) : await fs.readFile(absPath);
@@ -103,11 +107,69 @@ async function handleUpsert(absPath: string): Promise<void> {
     if (res.status === 'inserted' || res.status === 'updated') {
       console.log(`[files-watch] ${res.status} ${loc.parentPath}/${loc.filename}`);
     }
+    return true;
   } catch (err) {
     // One line, not the error object: a wrapped query error carries the whole
     // INSERT and the file's text. The file stays on disk with no node (folder
-    // delete refuses while it is there: untrackedFilesOnDisk).
+    // delete refuses while it is there: untrackedFilesOnDisk). The boot scan
+    // of the next start finds it again.
     console.error(`[files-watch] upsert failed ${absPath}: ${describeError(err)}`);
+    return false;
+  }
+}
+
+/**
+ * The boot scan: the files that landed on disk while this
+ * worker was down, which `ignoreInitial` never reports. It compares names
+ * with the rows (scanDiskForMissingFiles: no file is opened) and syncs only
+ * the missing ones, one at a time, so a large drop never reads many files
+ * into memory at once. A file the brain holds is not read again, and nothing
+ * else is started: a missing file gets the read of any new file. A change
+ * event during the scan for a file it also syncs is a no-op the second time
+ * (the same bytes, or the row the first one made). Stops when the worker
+ * stops.
+ */
+async function bootScan(stopped: () => boolean): Promise<void> {
+  const t0 = Date.now();
+  const scan = await scanDiskForMissingFiles();
+  const scanMs = Date.now() - t0;
+  let synced = 0;
+  let failed = 0;
+  for (const abs of scan.missing) {
+    if (stopped()) break;
+    await quietOnDisk(abs, stopped);
+    if (stopped()) break;
+    if (await handleUpsert(abs)) synced++;
+    else failed++;
+  }
+  log('files-watch').info(
+    `boot scan: ${scan.onDisk} file(s) on disk, ${scan.missing.length} with no row ` +
+      `(compared in ${scanMs} ms); synced ${synced}, failed ${failed}` +
+      (scan.unfit > 0
+        ? `; ${scan.unfit} left as they are (a folder too deep, or a folder or file name the tree cannot hold)`
+        : '') +
+      (stopped() && synced + failed < scan.missing.length ? ', stopped before the end' : ''),
+  );
+}
+
+/** How long a file must be unchanged before the boot scan reads it. */
+const BOOT_QUIET_MS = 2_000;
+/** The most the boot scan waits for one file to be quiet. */
+const BOOT_QUIET_MAX_MS = 60_000;
+
+/** Wait until the file has not changed for BOOT_QUIET_MS (a copy still
+ *  running at the start), as chokidar's awaitWriteFinish does for an event:
+ *  a half-written file read now would be read again when the copy ends.
+ *  Gone, or still busy after BOOT_QUIET_MAX_MS: go on (the sync sees it is
+ *  gone; a busy file's later change event syncs it again). */
+async function quietOnDisk(absPath: string, stopped: () => boolean): Promise<void> {
+  const until = Date.now() + BOOT_QUIET_MAX_MS;
+  while (!stopped() && Date.now() < until) {
+    const st = await fs.stat(absPath).catch(() => null);
+    // abs: an mtime ahead of the clock (a skewed share, an archive from a
+    // host whose clock ran ahead) counts as quiet, not as written now.
+    if (!st || Math.abs(Date.now() - st.mtimeMs) >= BOOT_QUIET_MS) return;
+    await sleep(BOOT_QUIET_MS);
   }
 }
 
@@ -164,7 +226,9 @@ runWorker('files-watch', async () => {
   console.log(`[files-watch] watching ${root}`);
 
   const watcher = chokidar.watch(root, {
-    ignoreInitial: true, // skip the "found 200 files on boot" storm
+    // No event per file already there (the "found 200 files on boot" storm,
+    // each one hashed): the boot scan below compares names instead.
+    ignoreInitial: true,
     persistent: true,
     awaitWriteFinish: {
       // Wait until the file is quiet for 400ms before firing. Editors
@@ -180,7 +244,17 @@ runWorker('files-watch', async () => {
   watcher.on('change', handleUpsert);
   watcher.on('unlink', handleUnlink);
   watcher.on('error', (err) => console.error('[files-watch] chokidar error', err));
-  watcher.on('ready', () => console.log('[files-watch] ready'));
+  let stopped = false;
+  watcher.on('ready', () => {
+    console.log('[files-watch] ready');
+    // After ready: a file that lands during the scan is seen live as well.
+    bootScan(() => stopped).catch((err) =>
+      log('files-watch').error(`boot scan failed: ${describeError(err)}`),
+    );
+  });
 
-  return () => watcher.close();
+  return () => {
+    stopped = true;
+    return watcher.close();
+  };
 });

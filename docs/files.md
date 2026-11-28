@@ -831,6 +831,28 @@ drops a new PDF into the folder, the row updates without any UI action.
 | `change`       | `syncFileFromDisk`, update node, clear embedding, re-fire `node_ingested`. |
 | `unlink`       | `deleteFileByPath`, drop the DB row.                                       |
 
+**The boot scan.** chokidar starts with `ignoreInitial`: it sends no
+event for a file that is already on disk. So at each start, once chokidar
+is ready, the watcher compares the names on disk with the file rows
+(`scanDiskForMissingFiles`, `packages/files/src/disk-scan.ts`: the
+directories and one query of folder path and name, no file opened) and
+syncs only the files with no row of their folder and name, one at a
+time. A file copied in while the worker was down becomes a node, and gets
+the normal read of a new file. A file the brain holds is not read or
+hashed again, and the scan starts no other work. It deletes nothing: a
+row whose file is gone stays. A missing file still being copied at the
+start is read once it has been unchanged for 2 seconds (at most 60 seconds
+of waiting). A file the sync would refuse (a folder deeper than the tree
+allows, or a folder or file name the tree cannot hold, such as a directory
+`Project Docs` or a folder name with letters outside ASCII, which the file
+list cannot list either) is not read at each start: it is counted in the log line.
+The scan follows no symbolic link (the live watcher does). Not covered: a
+held file whose bytes changed while the worker was down (same name, so not
+missing; its next change event syncs it). One log line says the counts:
+`boot scan: N file(s) on disk, M with no row (compared in T ms)`. Measured
+on workstation 1 (100,000 files in 400 folders, a warm disk cache): about
+0.4 s a scan.
+
 **Loop prevention** is built in: `syncFileFromDisk` only ever reads the
 disk, never writes back. So when the UI uploads a file, it updates the
 DB row first (with the new sha256), then chokidar reports the change,
