@@ -10,7 +10,9 @@ UI conventions, the style guide and the shadcn/Tailwind rules live there —
 
 What is here:
 
-- **`app/api/**`** — 345 route handlers (Next-style `route.ts` files) served by
+- **`app/api/**`**: the route handlers (Next-style `route.ts` files; more than
+  500 files and 700 method handlers, one line a handler in
+  `lib/auth/route-mcp-ledger.json`) served by
   the Hono app in `server/web/server/app.ts` through the generated route manifest.
   Auth: the gate (`server/web/server/middleware/gate.ts`) answers 401 to any `/api/**`
   request without a credential unless the path is in `PUBLIC_PATHS`
@@ -54,9 +56,12 @@ What is here:
 - **`lib/system-manifest/`** — what a brain ships with (agents, skills, tool
   groups, workers, persona). ONE source of truth; read its `CLAUDE.md` before
   touching defaults. Never hardcode a model, prompt or grant elsewhere.
-- **`workers/`** — the background processes (extract, telegram, files, docs,
-  events, maintenance, runs, calendar, microsoft, push). All run through
-  `workers/_runner.ts` (heartbeat, pg-boss lifecycle, bounded shutdown).
+- **`workers/`**: the background processes (telegram, files, docs, events,
+  maintenance, runs, push, and control on a Control Center). All run through
+  `workers/_runner.ts` (heartbeat, pg-boss lifecycle, bounded shutdown). The
+  extractor is not here: it runs in `server/api`. Mail and feed sync run
+  in the Sync sidecar (`server/sync`). The checked list of everything that
+  starts work on its own is `docs/process-inventory.md`.
 - **`server/`** — the Hono server itself: `main.ts` (boot: env files,
   `assertEnvShape()`, manifest reconcile), `app.ts`, the gate, the route
   loader, and the two render surfaces that still live on the brain because
