@@ -27,6 +27,11 @@ export default defineConfig({
     // (vitest.serial.config.ts, `pnpm test:serial`).
     exclude: [...configDefaults.exclude, '**/*.matrix.test.ts', '**/*.serial.db.test.ts'],
     environment: 'node',
+    // vitest's own reporters as they are (its choice for a terminal, an
+    // agent session and GitHub Actions), then one line that says how many
+    // test files ran no test (vitest.skipped-reporter.ts): with no database
+    // about 500 files skip, and a green run must say so.
+    reporters: [...configDefaults.reporters, './vitest.skipped-reporter.ts'],
     // Writes the route manifest the security sweeps need (vitest.global-setup.ts).
     globalSetup: ['./vitest.global-setup.ts'],
     // Fails a test on any actor miss: the suite runs
