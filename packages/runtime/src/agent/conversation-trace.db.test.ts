@@ -184,7 +184,15 @@ describe.skipIf(!URL)('the decision trace on a real turn', () => {
     const fact = row('fact', factId)!;
     expect(fact).toMatchObject({ out: 'kept', at: 'facts', why: 'sent', arm: 'vector', rank: 1 });
     expect(fact.d).toBeCloseTo(0.08, 2);
-    expect(row('hit', node.near)).toMatchObject({ out: 'kept', why: 'sent', arm: 'vector' });
+    // The near page also has passages here, so its content hit gives its
+    // place to the next item (distinctFromPassages).
+    expect(row('hit', node.near)).toMatchObject({
+      out: 'dropped',
+      at: 'hits',
+      why: 'dup:passage',
+      arm: 'vector',
+    });
+    expect(ctx.contentHits.some((h) => h.nodeId === node.near)).toBe(false);
     expect(row('hit', node.far)).toMatchObject({ out: 'dropped', why: 'cut:0.6' });
 
     const names = trace.stages.map((s) => s.name);

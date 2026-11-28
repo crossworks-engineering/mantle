@@ -4,6 +4,7 @@ import {
   buildCorpusMap,
   buildDigests,
   buildHistory,
+  distinctFromPassages,
   explainChunkSelection,
   keywordPassages,
   mergePreferences,
@@ -122,6 +123,38 @@ describe('mergePreferences', () => {
     const facts = [{ content: 'v', kind: 'factual', entityName: null }];
     const sent = [{ text: 'v', dist: 0.1, kind: 'factual', entity: null }];
     expect(mergePreferences(facts, sent, [])).toEqual({ facts, sent });
+  });
+});
+
+describe('distinctFromPassages', () => {
+  const hit = (nodeId: string) => ({ nodeId });
+
+  it('gives the place of an item a passage holds to the next item', () => {
+    const hits = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(hit);
+    const out = distinctFromPassages(hits, new Set(['a', 'c']), 4);
+    expect(out.kept.map((h) => h.nodeId)).toEqual(['b', 'd', 'e', 'f']);
+    expect(out.dropped.map((d) => [d.hit.nodeId, d.why])).toEqual([
+      ['a', 'dup:passage'],
+      ['c', 'dup:passage'],
+      ['g', 'limit:4'],
+    ]);
+  });
+
+  it('keeps the limit with no passage at all, best first', () => {
+    const out = distinctFromPassages(['a', 'b', 'c'].map(hit), new Set(), 2);
+    expect(out.kept.map((h) => h.nodeId)).toEqual(['a', 'b']);
+    expect(out.dropped.map((d) => d.why)).toEqual(['limit:2']);
+  });
+
+  it('keeps the hit of an image a passage holds: only the hit shows it', () => {
+    const img = { nodeId: 'a', inlineRef: '![a](media:a)' };
+    const out = distinctFromPassages([img, hit('b')], new Set(['a', 'b']), 5);
+    expect(out.kept).toEqual([img]);
+  });
+
+  it('keeps fewer when the passages hold most items: no padding', () => {
+    const out = distinctFromPassages(['a', 'b'].map(hit), new Set(['a', 'b']), 5);
+    expect(out.kept).toEqual([]);
   });
 });
 

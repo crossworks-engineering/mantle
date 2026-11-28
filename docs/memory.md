@@ -1087,14 +1087,15 @@ Visual map of who writes what, who reads what:
 [profile facts — top-K for this query]        ← UNCACHED (query-ranked, changes every turn)
    facts = top-K by (cosine + KIND-AWARE RECENCY) … PLUS preferences always-injected
 [content_index hits — top 5]                  ← ranked by SALIENCE- + RECENCY-adjusted
-   distance; system-docs (origin='system') excluded; bulk/marketing demoted
+   distance; system-docs (origin='system') excluded; bulk/marketing demoted;
+   no item that a passage below already holds (its place goes to the next item)
 [knowledge-graph relationships]               ← entity-anchored: relations of the
    entities whose facts matched ("Cross-Works banks_with Nedbank")
 [relevant passages — auto-chunks]             ← the actual section text, not just
    the node summary
 [recent_turns — last N raw]                   ← drifts each turn
 [new user message]                            ← retrieval embedding ENRICHED with
-   recent turns when it's a short anaphoric follow-up ("tell me more about that")
+   recent turns when it has 8 words or less ("tell me more", "Seal flush plan?")
 ```
 
 > **Cache hygiene (2026-06-10).** The cached blocks must be **byte-stable

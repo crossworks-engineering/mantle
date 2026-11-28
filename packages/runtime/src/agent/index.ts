@@ -84,7 +84,7 @@ export {
   updateAssistantMessageOutcome,
   markTurnSuperseded,
   loadConversationContext,
-  looksAnaphoricFollowup,
+  isShortFollowup,
   type ConversationContext,
   type ContextSnapshot,
   type SnapshotItem,

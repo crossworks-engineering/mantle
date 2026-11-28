@@ -326,6 +326,33 @@ function cutChunks(
   return { cut, why };
 }
 
+/**
+ * The content hits that reach the prompt: best first, at most `limit`, and
+ * none of an item that a passage already brings. Such a hit adds only the
+ * item's summary beside its own text, and it took a place that another item
+ * could hold. On the plant set every content hit of "what do we have on the
+ * P-101 pumps" was a datasheet that a passage also held, so the 13 places
+ * named 9 items. An image keeps its hit: only the hit carries the marker
+ * that shows it. The caller asks the search for `limit` more hits
+ * than it keeps, so the places left go to the next items. Pure.
+ */
+export function distinctFromPassages<T extends { nodeId: string; inlineRef?: string }>(
+  hits: readonly T[],
+  passageNodeIds: ReadonlySet<string>,
+  limit: number,
+): { kept: T[]; dropped: { hit: T; why: string }[] } {
+  const kept: T[] = [];
+  const dropped: { hit: T; why: string }[] = [];
+  for (const hit of hits) {
+    // An image's hit carries the marker that shows it, which no passage has.
+    if (passageNodeIds.has(hit.nodeId) && !hit.inlineRef) {
+      dropped.push({ hit, why: 'dup:passage' });
+    } else if (kept.length >= limit) dropped.push({ hit, why: `limit:${limit}` });
+    else kept.push(hit);
+  }
+  return { kept, dropped };
+}
+
 /** Section-level passages worth their tokens, plus the snapshot split.
  *  `promote` (see promotePassages) gives trusted notes their text inside the
  *  same chunk_limit; `keyword` applies the T2 rule (KeywordPassageRule). */

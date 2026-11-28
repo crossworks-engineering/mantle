@@ -3,45 +3,35 @@ import {
   embedQueryWithRetry,
   formatMediaRecordSuffix,
   formatToolRecordSuffix,
-  looksAnaphoricFollowup,
+  isShortFollowup,
 } from './conversation';
 import { exchangeText, groupExchanges, withRecalledExchanges } from './conversation/select';
 
-describe('looksAnaphoricFollowup', () => {
-  it('flags short referential follow-ups (enrich the retrieval embedding)', () => {
+describe('isShortFollowup', () => {
+  it('flags every message of 8 words or less (enrich the retrieval embedding)', () => {
     for (const q of [
       'tell me more about that',
       'what about it?',
       'continue',
-      'the lister one',
-      'how about those',
-      'go on',
-    ]) {
-      expect(looksAnaphoricFollowup(q)).toBe(true);
-    }
-  });
-
-  it('leaves clear standalone queries alone (no dilution)', () => {
-    for (const q of [
+      // No referent word: the old word list missed these.
+      'Seal flush plan?',
+      'sermon notes',
       'my bank balance',
-      'when does my car licence expire',
-      'who does Cross Works bank with',
-      'what is the capital of France', // long enough + no referent
-      '',
+      'one two three four five six seven eight',
     ]) {
-      expect(looksAnaphoricFollowup(q)).toBe(false);
+      expect(isShortFollowup(q)).toBe(true);
     }
   });
 
-  it('requires BOTH short AND referential', () => {
-    // referential but long → not treated as a bare follow-up
-    expect(
-      looksAnaphoricFollowup(
-        'I was reading about that printer gantry rebuild plan in detail today',
-      ),
-    ).toBe(false);
-    // short but no referent
-    expect(looksAnaphoricFollowup('sermon notes')).toBe(false);
+  it('leaves a longer message and an empty one alone', () => {
+    for (const q of [
+      'I was reading about that printer gantry rebuild plan in detail today',
+      'one two three four five six seven eight nine',
+      '',
+      '   ',
+    ]) {
+      expect(isShortFollowup(q)).toBe(false);
+    }
   });
 });
 

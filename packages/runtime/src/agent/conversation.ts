@@ -196,23 +196,27 @@ export type ConversationContext = {
 const RELATION_LIMIT = 12;
 
 // ─── Conversational query enrichment (zero-LLM query understanding) ─────────
-// A short anaphoric follow-up ("tell me more about that") embeds to nothing
-// useful — the referent lives in the previous turns. The prompt already carries
-// history so the MODEL can reason, but the RETRIEVAL embedding saw only "tell me
-// more about that" and fetched junk. Grounding that embedding in recent turn
-// text fixes recall at zero cost (no extra LLM call). Guarded to short +
-// referential queries so a clear standalone query ("my bank balance") is never
-// diluted. Env kill-switch; full LLM HyDE is deliberately NOT the default — a
-// per-turn model call isn't justified when retrieval is already strong.
+// A short follow-up ("tell me more about that", "Seal flush plan?") embeds
+// to nothing useful: the referent lives in the previous turns. The prompt
+// already carries history so the MODEL can reason, but the RETRIEVAL
+// embedding saw only the short message and fetched junk. Grounding that
+// embedding in recent turn text fixes recall at zero cost (no extra LLM
+// call). One check: the message has 8 words or less. A word list of
+// referents ("that", "it") once guarded it too, and missed every short
+// follow-up with no such word: on the plant set a 3 word follow-up found
+// nothing.
+// A longer message stands on its own and is never enriched. Full LLM HyDE
+// is deliberately NOT the default: a per-turn model call isn't justified.
 // MANTLE_QUERY_ENRICH=0 (or false, off, no) turns it off.
 const QUERY_ENRICH = feature('queryEnrich');
-const ANAPHORA =
-  /\b(that|those|this|these|it|its|they|them|one|ones|there|then|the same|more|again|continue|go on|elaborate|what about|how about)\b/i;
 
-/** A short message that leans on the previous turn for its referent. */
-export function looksAnaphoricFollowup(text: string): boolean {
+/** The most words a message may have to get the recent turns in its query. */
+export const SHORT_FOLLOWUP_WORDS = 8;
+
+/** A short message, which leans on the previous turns for its referent. */
+export function isShortFollowup(text: string): boolean {
   const words = text.trim().split(/\s+/).filter(Boolean);
-  return words.length > 0 && words.length <= 8 && ANAPHORA.test(text);
+  return words.length > 0 && words.length <= SHORT_FOLLOWUP_WORDS;
 }
 
 // Tool-outcome and media read-back suffixes live in conversation/format.ts.
@@ -224,6 +228,7 @@ import {
   buildDigests,
   buildHistory,
   CHUNK_CUTOFF,
+  distinctFromPassages,
   exchangeText,
   FACT_PASSAGES,
   groupExchanges,
@@ -236,6 +241,7 @@ import {
   selectContentHits,
   selectFacts,
   snip,
+  SNAP_DROPPED_CAP,
   staleNodeIds,
   withRecalledExchanges,
   type HistoryRow,
@@ -819,10 +825,10 @@ async function loadConversationContextAtLevel(args: {
   // facts, the content hits and the passages below are all skipped.
   let retrievalFailed = false;
   if ((factLimit > 0 || contentHitLimit > 0 || journalWanted) && inboundText.trim().length > 0) {
-    // For a short anaphoric follow-up, prepend recent turn text so the retrieval
+    // For a short follow-up, prepend recent turn text so the retrieval
     // embedding resolves the referent instead of embedding "tell me more" alone.
     let embedInput = inboundText;
-    if (QUERY_ENRICH && looksAnaphoricFollowup(inboundText) && historyLimit > 0) {
+    if (QUERY_ENRICH && isShortFollowup(inboundText) && historyLimit > 0) {
       // Oldest first. Below admin the owner's chat is not readable (the
       // team role has no grant on assistant_messages): reading it anyway
       // failed every short follow-up on the member chat.
@@ -846,7 +852,13 @@ async function loadConversationContextAtLevel(args: {
           .limit(2);
         recentTexts = recent.map((r) => r.text).reverse();
       }
-      const ctx = recentTexts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 400);
+      // The opening of each turn, where its subject is named ("P-101B is the
+      // standby pump..."), not the closing lines of a long reply. 200
+      // characters each keep the old turns from drowning the new words.
+      const ctx = recentTexts
+        .map((t) => t.replace(/\s+/g, ' ').trim().slice(0, 200))
+        .filter(Boolean)
+        .join(' ');
       if (ctx) {
         embedInput = `${ctx}\n${inboundText}`;
         enrichedQuery = embedInput;
@@ -1100,7 +1112,9 @@ async function loadConversationContextAtLevel(args: {
             // created_at. Recency only reorders here; the 0.6 cutoff below stays on the
             // salience distance, so a relevant-but-old doc is never dropped for age.
             .orderBy(hitRankDist)
-            .limit(contentHitLimit)
+            // More than the limit: the hits of an item that a passage brings
+            // give their place to the next items (distinctFromPassages).
+            .limit(contentHitLimit + chunkLimit)
         );
       },
       { hnswFirst: hnswFirst(contentExact) },
@@ -1120,7 +1134,13 @@ async function loadConversationContextAtLevel(args: {
         rd: r.rankDist,
       });
     });
-    trace.stage('hits', hitPooled, selection.hits.length, undefined, `top ${contentHitLimit}`);
+    trace.stage(
+      'hits',
+      hitPooled,
+      selection.hits.length,
+      undefined,
+      `top ${contentHitLimit + chunkLimit}, then ${contentHitLimit} not in a passage`,
+    );
     contentHits = selection.hits;
     contentSentSnap = selection.sent;
     contentDroppedSnap = selection.dropped;
@@ -1305,6 +1325,24 @@ async function loadConversationContextAtLevel(args: {
     chunkHits = selection.hits;
     chunkSentSnap = selection.sent;
     chunkDroppedSnap = selection.dropped;
+  }
+
+  // ─── One place per item: content hits the passages do not hold ───────────
+  // A hit of an item a passage brings gives its place to the next item, and
+  // the hits keep content_hit_limit. The prompt does not grow.
+  {
+    const inPassages = new Set(chunkHits.map((c) => c.nodeId));
+    const distinct = distinctFromPassages(contentHits, inPassages, contentHitLimit);
+    if (distinct.dropped.length > 0) {
+      for (const d of distinct.dropped) trace.drop('hit', d.hit.nodeId, 'hits', d.why);
+      const gone = new Set(distinct.dropped.map((d) => d.hit.nodeId));
+      contentHits = distinct.kept;
+      contentDroppedSnap = [
+        ...contentSentSnap.filter((x) => gone.has(x.nodeId ?? '')),
+        ...contentDroppedSnap,
+      ].slice(0, SNAP_DROPPED_CAP);
+      contentSentSnap = contentSentSnap.filter((x) => !gone.has(x.nodeId ?? ''));
+    }
   }
 
   // ─── Content-currency: resolve supersession pointers ─────────────────────
