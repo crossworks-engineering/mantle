@@ -34,6 +34,7 @@ import { and, count, eq, gt, isNull, or } from 'drizzle-orm';
 import { accessKeys, advisoryXactLock, db, isUniqueViolation, isWriteRefused } from '@mantle/db';
 import { KEY_AREAS, type KeyArea } from '@mantle/mcp-core/key-scope';
 import { isLoginRole, type LoginRole } from '@mantle/client-types/role-names';
+import { stampDue } from './auth/last-used-stamp';
 import { loadLoginRow, type LoginRow } from './auth/login-row';
 import { auditFireAndForget } from './audit';
 import { rateLimit, rateLimitFlood, rateLimitFloodPeek, type RateLimitResult } from './rate-limit';
@@ -249,16 +250,12 @@ export function countFailedKey(ipKey: string, token: string): void {
   rateLimitFlood(failKey(ipKey, token), FAILED_KEY_RATE);
 }
 
-const TOUCH_EVERY_MS = 60_000;
-const lastTouch = new Map<string, number>();
-
-/** Stamp a key's last use, at most once a minute per key. Best effort: a
- *  brain that refuses writes still answers the request. */
+/** Stamp a key's last use, at most once a minute per key (stampDue, the
+ *  one throttle of every credential's stamp). Best effort: a brain that
+ *  refuses writes still answers the request. */
 export function touchAccessKey(keyId: string, ip: string | null): void {
   const now = Date.now();
-  if (now - (lastTouch.get(keyId) ?? 0) < TOUCH_EVERY_MS) return;
-  if (lastTouch.size >= 10_000) lastTouch.clear();
-  lastTouch.set(keyId, now);
+  if (!stampDue(`key:${keyId}`, now)) return;
   void db
     .update(accessKeys)
     .set({ lastUsedAt: new Date(now), lastUsedIp: ip && ip !== 'unknown' ? ip : null })

@@ -15,6 +15,7 @@ import {
   type LoginRole,
 } from '@mantle/db';
 import { loginIsAdmin } from './admin-seat';
+import { stampDue, stampNotWritten } from './last-used-stamp';
 import { passwordRuleColumns } from './password-rule';
 
 export type LoginRow = {
@@ -115,13 +116,20 @@ export async function loadBearerToken(jti: string): Promise<BearerTokenRow | nul
   return row ?? null;
 }
 
-/** Stamp a device token as used now (the Devices card's "last used"). Best
- *  effort on a brain that refuses writes (a read-only database): the stamp
- *  is a convenience, and a bearer request must not fail on it. */
+/** Stamp a device token as used now (the Devices card's "last used"), at
+ *  most once a minute per token (stampDue): the client sends its bearer on
+ *  each call, and a request must not wait for an UPDATE each time. A stamp
+ *  that is due is awaited, so a token's first use is on its row before the
+ *  request goes on. Best effort on a brain that refuses writes (a read-only
+ *  database): the stamp is a convenience, and a bearer request must not
+ *  fail on it. */
 export async function touchBearerToken(jti: string): Promise<void> {
+  const key = `bearer:${jti}`;
+  if (!stampDue(key)) return;
   try {
     await db.update(mobileTokens).set({ lastUsedAt: new Date() }).where(eq(mobileTokens.id, jti));
   } catch (err) {
+    stampNotWritten(key);
     if (!isWriteRefused(err)) throw err;
   }
 }

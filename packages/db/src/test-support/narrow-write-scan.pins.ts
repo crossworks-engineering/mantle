@@ -370,7 +370,7 @@ export const NARROW_SCAN_OPEN: Readonly<
       why: 'the public /api/oauth token and register routes, and the /api/mcp bearer check before any exit (ownerFromBearer: tests only): full route',
     },
   'server/web/lib/mcp-oauth.ts update public.oauth_access_tokens [last_used_at]': {
-    n: 2,
+    n: 1,
     tag: 'covered-across-files',
     why: 'the public /api/oauth token and register routes, and the /api/mcp bearer check before any exit (ownerFromBearer: tests only): full route',
   },

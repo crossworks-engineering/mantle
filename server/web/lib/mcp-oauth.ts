@@ -31,6 +31,7 @@ import { loadProfilePreferences, publicBaseUrl } from '@mantle/content';
 import { feature } from '@mantle/config';
 import { UUID_RE } from '@mantle/std';
 import { loginIsAdmin } from '@/lib/auth/admin-seat';
+import { stampDue } from '@/lib/auth/last-used-stamp';
 import { MCP_RESOURCE_PATH } from '@/lib/mcp-resource';
 
 export const ACCESS_TTL_SEC = 60 * 60; // 1 hour
@@ -493,6 +494,18 @@ async function refreshLocked(
 
 // ── Bearer validation (resource server) ──────────────────────────────────────
 
+/** Stamp a grant as used now, at most once a minute per grant (stampDue,
+ *  the one throttle of every credential's stamp), with no wait. Best
+ *  effort: a stamp that fails changes no answer. */
+function stampGrantUsed(grantId: string): void {
+  if (!stampDue(`grant:${grantId}`)) return;
+  void db
+    .update(oauthAccessTokens)
+    .set({ lastUsedAt: new Date() })
+    .where(eq(oauthAccessTokens.id, grantId))
+    .catch(() => {});
+}
+
 /** Resolve the owner for a valid, unexpired, unrevoked access token, or null.
  *  The login that holds the grant must still be a usable admin (read from its
  *  row now, joined in the same query): a demoted, disabled or deleted login's
@@ -517,11 +530,7 @@ export async function ownerFromBearer(req: Request): Promise<string | null> {
     )
     .limit(1);
   if (!row) return null;
-  void db
-    .update(oauthAccessTokens)
-    .set({ lastUsedAt: new Date() })
-    .where(eq(oauthAccessTokens.id, row.id))
-    .catch(() => {});
+  stampGrantUsed(row.id);
   return row.ownerId;
 }
 
@@ -559,11 +568,7 @@ export async function grantFromAccessToken(token: string): Promise<{
     )
     .limit(1);
   if (!row) return null;
-  void db
-    .update(oauthAccessTokens)
-    .set({ lastUsedAt: new Date() })
-    .where(eq(oauthAccessTokens.id, row.id))
-    .catch(() => {});
+  stampGrantUsed(row.id);
   const { scope, ...grant } = row;
   return {
     ...grant,
