@@ -761,6 +761,9 @@ importers:
       '@mantle/std':
         specifier: workspace:*
         version: link:../std
+      '@mantle/tabledb':
+        specifier: workspace:*
+        version: link:../tabledb
       '@mantle/telegram':
         specifier: workspace:*
         version: link:../telegram

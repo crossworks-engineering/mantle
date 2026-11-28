@@ -246,6 +246,7 @@ import {
   withRecalledExchanges,
   type HistoryRow,
 } from './conversation/select';
+import { itemRowsFor } from './conversation/item-rows';
 import { turnInAnchorThread, withAgentViewer } from './agent-viewer';
 import { withoutClientSourced } from '@mantle/tools/client-sourced';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
@@ -1686,6 +1687,29 @@ async function loadConversationContextAtLevel(args: {
         '[conversation] journal relevance skipped:',
         err instanceof Error ? err.message : err,
       );
+    }
+  }
+
+  // ─── Rows of a Table or a file database the context holds ───────────────
+  // Rows are never embedded, so such an item reached the prompt by its
+  // schema or summary alone. The first one gets the rows that hold the words
+  // of the message (not of its enriched query), read from its file now
+  // (item-rows.ts): no model call, nothing stored, at most ITEM_ROWS_CHARS.
+  if (retrievalVec && chunkHits.length + contentHits.length > 0) {
+    // A superseded item's rows are not read: its successor is the current copy.
+    const rows = await itemRowsFor(
+      ownerId,
+      [...chunkHits, ...contentHits].filter((h) => !h.supersededBy).map((h) => h.nodeId),
+      inboundText,
+    );
+    if (rows) {
+      const at = chunkHits.findIndex((c) => c.nodeId === rows.nodeId);
+      if (at >= 0) chunkHits = chunkHits.map((c, i) => (i === at ? { ...c, rows: rows.text } : c));
+      else {
+        contentHits = contentHits.map((h) =>
+          h.nodeId === rows.nodeId ? { ...h, rows: rows.text } : h,
+        );
+      }
     }
   }
 

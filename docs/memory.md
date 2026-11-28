@@ -1093,6 +1093,8 @@ Visual map of who writes what, who reads what:
    entities whose facts matched ("Cross-Works banks_with Nedbank")
 [relevant passages — auto-chunks]             ← the actual section text, not just
    the node summary
+   + the rows of the first Table or file database here: the rows that hold a
+   word of the question, read from its file per turn, at most 3,000 chars
 [recent_turns — last N raw]                   ← drifts each turn
 [new user message]                            ← retrieval embedding ENRICHED with
    recent turns when it has 8 words or less ("tell me more", "Seal flush plan?")

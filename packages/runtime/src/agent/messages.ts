@@ -85,6 +85,9 @@ export type ContentHit = {
    *  chain (content-currency layer). Rendering flags the hit so the model
    *  prefers the successor instead of presenting stale content as current. */
   supersededBy?: { id: string; title: string };
+  /** Some rows of the item, when it is a Table or a file with a database:
+   *  read when the turn is built (conversation/item-rows.ts). */
+  rows?: string;
 };
 
 /** A section-level passage pulled into context — the fine-grained complement to
@@ -99,6 +102,8 @@ export type ChunkContextHit = {
   ordinal?: number;
   /** Set when the parent node is SUPERSEDED — see ContentHit.supersededBy. */
   supersededBy?: { id: string; title: string };
+  /** Some rows of the item: see ContentHit.rows. */
+  rows?: string;
 };
 
 /** One entry of the corpus map — the cached "what exists" index injected so
@@ -656,7 +661,8 @@ export function buildChatMessages(args: {
           : '';
         // An image is shown with a marker, handed over whole.
         const show = h.inlineRef ? ` — show it with ${h.inlineRef}` : '';
-        return `• "${h.title}" (${tag})${summary}${stale}${show}`;
+        const rows = h.rows ? `\n${h.rows}` : '';
+        return `• "${h.title}" (${tag})${summary}${stale}${show}${rows}`;
       })
       .join('\n');
     // The currency rule rides the block header (engine-owned, applies to every
@@ -696,7 +702,8 @@ export function buildChatMessages(args: {
           c.ordinal === undefined
             ? ` (node_id ${c.nodeId})`
             : ` (node_id ${c.nodeId}, from_ordinal ${c.ordinal})`;
-        return `— from "${head}"${at}${stale}:\n${c.text.trim()}`;
+        const rows = c.rows ? `\n\n${c.rows}` : '';
+        return `— from "${head}"${at}${stale}:\n${c.text.trim()}${rows}`;
       })
       .join('\n\n');
     const staleNote = chunkHits.some((c) => c.supersededBy)

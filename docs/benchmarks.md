@@ -228,6 +228,12 @@ the Flash Lite answer model; pass it, the default answer model costs five
 times more). The estimate the run prints before it starts is about 2.5 times
 too high for this set.
 
+The snapshot holds the database, not the files of the Tables and the file
+databases: they are in `<out>/store` of the run that made it. Copy that
+folder into the `--out` folder of each later run before it starts
+(`cp -a <first-out>/store <out>/`). Without it the rows of the Tables and of
+the line list do not reach the context, and the `rows` cases score lower.
+
 `results.jsonl` holds, for each case, the measures (`plant`) and what the
 search step found (`plant_found`: item, passage number, distance), to read a
 miss.
