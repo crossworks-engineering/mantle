@@ -5,7 +5,9 @@
  *  - extractJobsFor says `waiting` for a job held until later, `queued` for
  *    one that is due or not held, `running` above both;
  *  - extractJobWaitOf says why and until when, and nothing for a file with
- *    no held job.
+ *    no held job;
+ *  - fileJobsFor says `dead` for a file whose read lies in the dead letters
+ *    with no job left in a lane, and never for a dead run on demand.
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/extract-job-wait.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
@@ -23,6 +25,10 @@ describe.skipIf(!URL)('extract jobs that wait for the provider or the day cap', 
   const both = randomUUID();
   const run = randomUUID();
   const none = randomUUID();
+  const deadOnly = randomUUID();
+  const deadAndQueued = randomUUID();
+  const deadAndHeld = randomUUID();
+  const deadRun = randomUUID();
   const later = new Date(Date.now() + 3_600_000);
 
   beforeAll(async () => {
@@ -51,6 +57,18 @@ describe.skipIf(!URL)('extract jobs that wait for the provider or the day cap', 
       ('mantle.extract', 'created',
         ${wait({ nodeId: run, run: 'pdf-page-read', wait: { for: 'day_cap', waits: 0, until: later.toISOString() } })}::jsonb,
         ${later.toISOString()}::timestamptz)`);
+    // The dead letters: a read that spent its retries (alone, beside a new
+    // job, beside a held job), and a run on demand, which is no read.
+    await su(sql`insert into pgboss.job (name, state, data, start_after) values
+      ('mantle.extract.dead', 'created', ${wait({ nodeId: deadOnly })}::jsonb, now()),
+      ('mantle.extract.dead', 'created', ${wait({ nodeId: deadAndQueued })}::jsonb, now()),
+      ('mantle.extract', 'created', ${wait({ nodeId: deadAndQueued })}::jsonb, now()),
+      ('mantle.extract.dead', 'created', ${wait({ nodeId: deadAndHeld })}::jsonb, now()),
+      ('mantle.extract', 'created',
+        ${wait({ nodeId: deadAndHeld, wait: { for: 'provider', reason: 'quota', waits: 1, until: later.toISOString() } })}::jsonb,
+        ${later.toISOString()}::timestamptz),
+      ('mantle.extract.dead', 'created', ${wait({ nodeId: deadRun, run: 'pdf-page-read' })}::jsonb, now()),
+      ('mantle.extract.dead', 'completed', ${wait({ nodeId: none })}::jsonb, now())`);
   }, 240_000);
 
   afterAll(async () => {
@@ -65,6 +83,28 @@ describe.skipIf(!URL)('extract jobs that wait for the provider or the day cap', 
     expect(jobs.get(both)).toBe('running');
     expect(jobs.get(run)).toBe('waiting');
     expect(jobs.has(none)).toBe(false);
+  });
+
+  it('a read in the dead letters with no job left is dead, in the same read', async () => {
+    const ids = [held, due, both, run, none, deadOnly, deadAndQueued, deadAndHeld, deadRun];
+    const { jobs, dead } = await m.fileJobsFor(ids);
+    expect([...dead]).toEqual([deadOnly]);
+    expect(jobs.has(deadOnly)).toBe(false);
+    // A job of the file in a lane wins over its dead letter.
+    expect(jobs.get(deadAndQueued)).toBe('queued');
+    expect(jobs.get(deadAndHeld)).toBe('waiting');
+    // A dead run on demand is no read; a dead letter driven again is gone.
+    expect(jobs.has(deadRun)).toBe(false);
+    expect(jobs.has(none)).toBe(false);
+    // The live jobs read as extractJobsFor reads them.
+    expect(jobs.get(held)).toBe('waiting');
+    expect(jobs.get(due)).toBe('queued');
+    expect(jobs.get(both)).toBe('running');
+  });
+
+  it('extractJobsFor never counts a dead letter as a job (a reindex queues the file)', async () => {
+    const jobs = await m.extractJobsFor([deadOnly, deadAndQueued, deadRun]);
+    expect([...jobs.keys()]).toEqual([deadAndQueued]);
   });
 
   it('why it waits and until when', async () => {

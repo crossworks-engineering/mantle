@@ -7,8 +7,11 @@
  *  - `ingest` comes from the one rule of a file's read (extractionOf):
  *    indexed is `done`, partial `partial`, failed `failed`, not read yet
  *    `waiting`; a file kept to its name or with nothing to read is `none`.
+ *    A file not read yet whose read spent its retries (it lies in the dead
+ *    letters, with no job left) is `failed`: withFileStatus gives the rule
+ *    its word from the same read of the queue (extractionWithQueue).
  *  - `job` is an extract job in the queue for the file now (ONE read for a
- *    whole list: extractJobsFor in @mantle/db). A file read before can
+ *    whole list: fileJobsFor in @mantle/db). A file read before can
  *    have one too: it is being read again. `waiting`: the job waits for
  *    the model provider (or an Agent's run for the day cap of paid asks).
  *  - `db` is the state of the file's own database, for a file that has a

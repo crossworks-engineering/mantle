@@ -108,7 +108,26 @@ const HINTS: Readonly<Record<string, string>> = {
     'Read on this box with no model (its workspace has no assistant): its text is in search, with no summary.',
   not_read_no_model:
     'Not read: only its name is in search. A full read needs an assistant in its workspace.',
+  retries_spent:
+    'The read of this file failed after its retries, and no read is queued. Read it again.',
 };
+
+/** The extraction of a file not read yet whose read spent its retries and
+ *  lies in the dead letters (fileJobsFor in @mantle/db): failed, with what
+ *  to do. Not a key of the file's `data`: the queue says it, so the one
+ *  list read of the queue gives it (withFileStatus). */
+const RETRIES_SPENT_EXTRACTION: FileExtraction = {
+  state: 'failed',
+  reason: 'retries_spent',
+  hint: HINTS.retries_spent,
+};
+
+/** A row's extraction with the queue's word: a file not read yet whose
+ *  read lies in the dead letters, with no job left, is failed (nothing
+ *  reads it again by itself), never "waiting". */
+export function extractionWithQueue(extraction: FileExtraction, dead: boolean): FileExtraction {
+  return dead && extraction.state === 'pending' ? RETRIES_SPENT_EXTRACTION : extraction;
+}
 
 /** One part of a file's pictures left out: the kept and the found. */
 export type PicturesPart = { kept: number; found: number; more?: true };

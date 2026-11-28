@@ -8,7 +8,7 @@
  * not read is not found, as on GET /api/files/files/:id. Every count and
  * the list of items made from it are read in the same scope, so a caller
  * sees only what it may read anyway. Only the queue is read on the system
- * pool, for this one id (extractJobsFor). Read only; it writes nothing.
+ * pool, for this one id (fileJobsFor). Read only; it writes nothing.
  *
  * The items made from the file are also held to the caller's reach
  * (derivedReachSql): a key limited to some areas sees only the kinds of
@@ -183,7 +183,8 @@ export async function fileProcessing(
     methods && methods.unread > 0 && !(await getDefaultWorker(ownerId, 'scan_reader'))
       ? { ...methods, noScanReader: true as const }
       : methods;
-  const ex = row.extraction;
+  // The row's extraction with the queue's word (a read in the dead letters).
+  const ex = file!.extraction;
   const failed = ex.state === 'failed' || ex.state === 'skipped';
   // A job held by the provider or the day cap: why, and until when. A
   // queue that cannot be read leaves it out (the rest stands).

@@ -373,7 +373,18 @@ What the brain did with a file, derived live (nothing new is stored):
   `TreeItem`. `ingest` (`done`, `partial`, `waiting`, `failed`, `none`)
   comes from the one read rule (`extractionOf`); `job` (`queued`,
   `running`, `waiting`) is an extract job in the queue now, ONE read of
-  pg-boss for the whole list (`extractJobsFor`). `waiting`: the job is held
+  pg-boss for the whole list (`fileJobsFor`). A file not read yet whose
+  read spent its retries (it lies in the dead letters, `mantle.extract.dead`,
+  with no job of the file left) is `failed`, not `waiting`: nothing reads it
+  again by itself until the dead letters are driven again, and its
+  `extraction` carries the reason `retries_spent` and the hint to read it
+  again (`extractionWithQueue`). The lists by read state
+  (`?extraction=failed`, `/api/files/stale`) read the file's own keys only,
+  so the `failed` list does not hold it and the `pending` list does, with
+  its row saying `failed`. While an Agent's run of the file is in a lane,
+  the row shows that job. pg-boss removes a dead letter at the end of its
+  keep time; the file then shows `waiting` again, as it does once the dead
+  letters are driven again and its read is back in the queue. `waiting`: the job is held
   by the model provider's "not now" (a rate limit, no credit, busy) or, for
   an Agent's run, by the day cap of paid asks, and is sent again by itself
   (docs/provider-http.md, "When the provider refuses for now"); the

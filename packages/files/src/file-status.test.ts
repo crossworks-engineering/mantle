@@ -4,7 +4,7 @@
  * the job and database parts as given.
  */
 import { describe, expect, it } from 'vitest';
-import { extractionOf, EXTRACTION_STATES } from './extraction-status';
+import { extractionOf, extractionWithQueue, EXTRACTION_STATES } from './extraction-status';
 import { fileStatusOf, ingestOf } from './file-status';
 
 type More = Omit<Parameters<typeof fileStatusOf>[0], 'extraction'>;
@@ -73,5 +73,30 @@ describe('file status', () => {
       db: 'unreadable',
     });
     expect('stale' in fileStatusOf({ extraction: 'indexed' })).toBe(false);
+  });
+});
+
+describe("the queue's word on a file not read yet (extractionWithQueue)", () => {
+  it('a read in the dead letters with no job left is failed, with what to do', () => {
+    const dead = extractionWithQueue(extractionOf({}), true);
+    expect(dead).toMatchObject({ state: 'failed', reason: 'retries_spent' });
+    expect(dead.hint).toMatch(/Read it again/);
+    expect(fileStatusOf({ extraction: dead.state })).toEqual({ ingest: 'failed' });
+  });
+
+  it('with no dead letter, a file not read yet waits', () => {
+    expect(extractionWithQueue(extractionOf({}), false)).toEqual({ state: 'pending' });
+  });
+
+  it('a dead letter changes nothing for a file that was read, skipped or kept to its name', () => {
+    for (const data of [
+      { extract_completed_at: '2026-11-18T00:00:00Z' },
+      { extract_skipped: { reason: 'document_unreadable' } },
+      { extract_skipped: { reason: 'unsupported_media' } },
+      { indexing_applied: 'metadata' },
+    ]) {
+      const own = extractionOf(data);
+      expect(extractionWithQueue(own, true)).toBe(own);
+    }
   });
 });

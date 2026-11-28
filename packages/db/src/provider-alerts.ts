@@ -354,21 +354,61 @@ export async function extractJobsFor(
   ids: readonly string[],
   opts: { reads?: boolean } = {},
 ): Promise<Map<string, ExtractJobState>> {
-  const out = new Map<string, ExtractJobState>();
+  return (await readFileJobs(ids, opts)).jobs;
+}
+
+/** The jobs of a list of files (extractJobsFor), and `dead`: the files
+ *  whose read spent its retries and lies in the dead letters with no job
+ *  of the file left in a lane. Nothing reads such a file again by itself
+ *  until the dead letters are driven again (an api start, a provider that
+ *  recovers), so its status must not say "waiting". */
+export type FileJobs = { jobs: Map<string, ExtractJobState>; dead: Set<string> };
+
+/**
+ * extractJobsFor with the dead letters, in the same ONE read (a file's
+ * status: withFileStatus in @mantle/files). A dead-lettered run on demand,
+ * archive extraction or deferred facts is no read of the file: only a read
+ * counts. The same empty answer and the same thrown errors as
+ * extractJobsFor.
+ */
+export async function fileJobsFor(ids: readonly string[]): Promise<FileJobs> {
+  return readFileJobs(ids, { dead: true });
+}
+
+async function readFileJobs(
+  ids: readonly string[],
+  opts: { reads?: boolean; dead?: boolean },
+): Promise<FileJobs> {
+  const out: FileJobs = { jobs: new Map(), dead: new Set() };
   if (ids.length === 0) return out;
+  const lane = sql`name IN ('mantle.extract', 'mantle.extract.heavy', 'mantle.extract.book')`;
   try {
     const rows = (await readExtractJobs(sql`
-      SELECT data->>'nodeId' AS id, bool_or(state = 'active') AS running,
-             bool_and(state = 'created' AND data ? 'wait' AND start_after > now()) AS waiting
+      SELECT data->>'nodeId' AS id,
+             coalesce(bool_or(state = 'active') FILTER (WHERE ${lane}), false) AS running,
+             coalesce(bool_and(state = 'created' AND data ? 'wait' AND start_after > now())
+               FILTER (WHERE ${lane}), false) AS waiting,
+             bool_and(name = 'mantle.extract.dead') AS dead
       FROM pgboss.job
-      WHERE name IN ('mantle.extract', 'mantle.extract.heavy', 'mantle.extract.book')
-        AND state IN ('created', 'retry', 'active')
+      WHERE ((${lane} AND state IN ('created', 'retry', 'active')
+              ${opts.reads ? sql`AND NOT data ? 'run' AND NOT data ? 'facts'` : sql``})
+             ${
+               opts.dead
+                 ? sql`OR (name = 'mantle.extract.dead' AND state = 'created'
+                           AND NOT data ? 'run' AND NOT data ? 'facts')`
+                 : sql``
+             })
         AND data->>'nodeId' = any(string_to_array(${ids.join(',')}, ','))
         AND NOT coalesce(data ? 'archive', false)
-        ${opts.reads ? sql`AND NOT data ? 'run' AND NOT data ? 'facts'` : sql``}
-      GROUP BY 1`)) as unknown as Array<{ id: string; running: boolean; waiting: boolean }>;
+      GROUP BY 1`)) as unknown as Array<{
+      id: string;
+      running: boolean;
+      waiting: boolean;
+      dead: boolean;
+    }>;
     for (const r of rows) {
-      out.set(r.id, r.running ? 'running' : r.waiting ? 'waiting' : 'queued');
+      if (r.dead) out.dead.add(r.id);
+      else out.jobs.set(r.id, r.running ? 'running' : r.waiting ? 'waiting' : 'queued');
     }
   } catch (err) {
     // No pg-boss schema or job table yet (a fresh brain), or no database

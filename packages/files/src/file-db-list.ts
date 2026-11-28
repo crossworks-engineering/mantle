@@ -20,7 +20,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { db, extractJobsFor, itemHomeSql, nodes, type ExtractJobState } from '@mantle/db';
+import { db, fileJobsFor, itemHomeSql, nodes, type FileJobs } from '@mantle/db';
 import { errorMessage } from '@mantle/std';
 import { log } from '@mantle/tracing';
 import {
@@ -30,7 +30,7 @@ import {
   tableFileFilter,
   withDataView,
 } from './file-data';
-import type { FileExtraction } from './extraction-status';
+import { extractionWithQueue, type FileExtraction } from './extraction-status';
 import { fileStatusOf, type FileStatus } from './file-status';
 import {
   anyPipelineOff,
@@ -189,15 +189,15 @@ async function rowDbState(id: string, sha: unknown, names: Set<string>): Promise
   return (await readFileDbNone(id, sha)) ?? 'not-built';
 }
 
-/** The queue's jobs of these rows, or none when the queue cannot be read:
- *  the job is a side note of a row, and never breaks a list of files. The
- *  fault is logged. */
-async function jobsOrNone(ids: readonly string[]): Promise<Map<string, ExtractJobState>> {
+/** The queue's jobs and dead letters of these rows, or none when the queue
+ *  cannot be read: the job is a side note of a row, and never breaks a list
+ *  of files. The fault is logged. */
+async function jobsOrNone(ids: readonly string[]): Promise<FileJobs> {
   try {
-    return await extractJobsFor(ids);
+    return await fileJobsFor(ids);
   } catch (err) {
     log('files').warn(`file status: the read queue was not read: ${errorMessage(err)}`);
-    return new Map();
+    return { jobs: new Map(), dead: new Set() };
   }
 }
 
@@ -220,7 +220,9 @@ async function homesOf(
 /**
  * File rows with their Data view (withDataView) and their compact `status`
  * (file-status.ts): ONE read of the queue for the whole list
- * (extractJobsFor; a queue that cannot be read gives rows with no `job`),
+ * (fileJobsFor; a queue that cannot be read gives rows with no `job`; a
+ * file not read yet whose read lies in the dead letters is `failed`, with
+ * its `extraction` saying so: extractionWithQueue),
  * and ONE read of the folder of databases when a row has a Data view
  * (finishedFileDbNames); a `.none` is opened for its word, a few at a time.
  * A folder of many built spreadsheets costs no look per file. The rows are
@@ -246,7 +248,7 @@ export async function withFileStatus<
 ): Promise<(T & { dataView: boolean; status: FileStatus })[]> {
   if (rows.length === 0) return [];
   const versions = installed ? pipelineVersionsOf(installed) : undefined;
-  const [viewed, jobs, homes] = await Promise.all([
+  const [viewed, queue, homes] = await Promise.all([
     withDataView(rows, dbExts),
     jobsOrNone(rows.map((r) => r.id)),
     homesOf(rows, installed),
@@ -261,11 +263,13 @@ export async function withFileStatus<
       batch.map((row) => (row.dataView ? rowDbState(row.id, row.sha256, names) : undefined)),
     );
     batch.forEach((row, j) => {
+      const extraction = extractionWithQueue(row.extraction, queue.dead.has(row.id));
       out.push({
         ...row,
+        extraction,
         status: fileStatusOf({
-          extraction: row.extraction.state,
-          job: jobs.get(row.id),
+          extraction: extraction.state,
+          job: queue.jobs.get(row.id),
           db: dbs[j],
           stale: staleOf({ ...row, home: homes.get(row.id) ?? null }, versions),
           pipeline: row.pipelineRead?.name,
