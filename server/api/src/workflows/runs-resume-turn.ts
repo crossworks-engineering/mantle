@@ -322,6 +322,7 @@ export async function runsResumeTurnImpl(
                 contentHits: c.contentHits,
                 chunkHits: c.chunkHits,
                 relations: c.relations,
+                retrievalFailed: c.retrievalFailed,
                 history: c.history,
                 newUserText: promptText,
               }),

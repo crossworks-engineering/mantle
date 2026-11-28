@@ -25,12 +25,16 @@
  * `withHnswPool` wraps step 2: one read-only transaction with the GUCs
  * applied locally. `hnsw.iterative_scan` (pgvector ≥ 0.8) is enabled in
  * relaxed mode so a filtered scan keeps walking the graph until the LIMIT is
- * satisfied instead of returning short after ef_search candidates; the probe
- * uses `current_setting(..., missing_ok => true)`, which yields NULL rather
- * than erroring on older pgvector.
+ * satisfied instead of returning short after ef_search candidates. Whether
+ * the box has it is read from the extension's version in the catalog
+ * (relaxedScanOfVersion), never from the setting itself: the setting is
+ * unknown (NULL) on a connection that has not used pgvector yet, and one
+ * such answer used to switch the relaxed scan off for the life of the
+ * process, with nothing said.
  */
 import { db, readTransaction } from '@mantle/db';
 import { sql } from 'drizzle-orm';
+import { log } from '@mantle/tracing';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -38,6 +42,39 @@ const EF_SEARCH_MIN = 40; // pgvector's default — never tune below it
 const EF_SEARCH_MAX = 1000; // pgvector's hard GUC ceiling
 
 let hasIterativeScan: boolean | undefined;
+
+/** Whether a pgvector of this version has `hnsw.iterative_scan` (0.8.0 and
+ *  later). No version (the extension is not installed, or the text is not a
+ *  version) is no relaxed scan. */
+export function relaxedScanOfVersion(version: string | null | undefined): boolean {
+  const m = /^(\d+)\.(\d+)/.exec(version ?? '');
+  if (!m) return false;
+  const major = Number(m[1]);
+  return major > 0 || Number(m[2]) >= 8;
+}
+
+/** The answer for this process, read once from the catalog. A read that
+ *  fails is not kept (the next search asks again), and a box with no
+ *  relaxed scan says so once in the log: never off in silence. */
+async function relaxedScan(): Promise<boolean> {
+  if (hasIterativeScan !== undefined) return hasIterativeScan;
+  let version: string | null;
+  try {
+    const rows = (await db.execute(
+      sql`select extversion as v from pg_extension where extname = 'vector'`,
+    )) as unknown as Array<{ v: string | null }>;
+    version = rows[0]?.v ?? null;
+  } catch {
+    return false;
+  }
+  hasIterativeScan = relaxedScanOfVersion(version);
+  if (!hasIterativeScan) {
+    log('search').warn(
+      `pgvector ${version ?? '(not installed)'} has no hnsw.iterative_scan: a filtered vector search can return a short list. Upgrade pgvector to 0.8 or later.`,
+    );
+  }
+  return hasIterativeScan;
+}
 
 export async function withHnswPool<T>(
   pool: number,
@@ -56,18 +93,13 @@ export async function withHnswPool<T>(
   } = {},
 ): Promise<T> {
   const ef = Math.min(Math.max(Math.ceil(pool), EF_SEARCH_MIN), EF_SEARCH_MAX);
-  if (hasIterativeScan === undefined) {
-    const probe = (await db.execute(
-      sql`select current_setting('hnsw.iterative_scan', true) as v`,
-    )) as unknown as Array<{ v: string | null }>;
-    hasIterativeScan = probe[0]?.v != null;
-  }
+  const relaxed = await relaxedScan();
   // A read: in an Admin turn `db.transaction` is a write and goes to
   // the system pool; this one stays in the scope.
   return readTransaction(async (tx) => {
     // GUC values can't be bind parameters; `ef` is a clamped integer.
     await tx.execute(sql.raw(`set local hnsw.ef_search = ${ef}`));
-    if (hasIterativeScan) {
+    if (relaxed) {
       await tx.execute(sql.raw(`set local hnsw.iterative_scan = 'relaxed_order'`));
     }
     if (!opts.hnswFirst) return fn(tx);

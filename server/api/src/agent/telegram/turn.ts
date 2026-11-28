@@ -286,6 +286,7 @@ export async function runTelegramTurn(args: {
             contentHits: ctx.contentHits,
             chunkHits: ctx.chunkHits,
             relations: ctx.relations,
+            retrievalFailed: ctx.retrievalFailed,
             history: ctx.history,
             newUserText: userText,
             userImage: image,

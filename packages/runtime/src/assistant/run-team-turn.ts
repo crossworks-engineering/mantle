@@ -552,6 +552,7 @@ async function runTeamTurnSteps(
         contentHits: ctx.contentHits,
         chunkHits: ctx.chunkHits,
         relations: ctx.relations,
+        retrievalFailed: ctx.retrievalFailed,
         history,
         newUserText: trimmed,
       });

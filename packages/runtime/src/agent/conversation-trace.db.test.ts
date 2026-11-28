@@ -193,4 +193,39 @@ describe.skipIf(!URL)('the decision trace on a real turn', () => {
     // Ids and codes only: no passage text rides in the trace.
     expect(JSON.stringify(trace)).not.toContain('about the plan');
   });
+
+  it('a query embedding that fails twice is said: the flag on the context and the note of the embed stage', async () => {
+    const { embed } = await import('@mantle/embeddings');
+    const { loadConversationContext, RETRIEVAL_FAILED_NOTE } = await import('./conversation');
+    const calls = vi.mocked(embed).mock.calls.length;
+    vi.mocked(embed).mockRejectedValue(new Error('the provider is down'));
+    try {
+      const ctx = await loadConversationContext({
+        ownerId,
+        agent: {
+          id: randomUUID(),
+          ownerId,
+          slug: `assistant-${tag}-down`,
+          memoryConfig: {
+            digest_limit: 0,
+            history_limit: 0,
+            corpus_map_limit: 0,
+            fact_limit: 3,
+            content_hit_limit: 5,
+            chunk_limit: 3,
+          },
+          personaNotes: [],
+        } as never,
+        inboundText: `what does the ${rare} clause say about the plan?`,
+        includeJournal: false,
+      });
+      // The first try and one more, never a third.
+      expect(vi.mocked(embed).mock.calls.length - calls).toBe(2);
+      expect(ctx.retrievalFailed).toBe(true);
+      const stage = ctx.snapshot.trace!.stages.find((s) => s.name === 'embed');
+      expect(stage).toMatchObject({ out: 0, note: RETRIEVAL_FAILED_NOTE });
+    } finally {
+      vi.mocked(embed).mockImplementation(async () => at(0));
+    }
+  });
 });

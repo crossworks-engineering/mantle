@@ -455,6 +455,13 @@ export function renderCorpusMapBlock(
   return `${MAP_INTRO} ${partial ? MAP_TAIL_PARTIAL : MAP_TAIL_COMPLETE}\n${parts.join('\n')}`;
 }
 
+/** What a turn's prompt says when its automatic memory search failed. */
+export const RETRIEVAL_FAILED_BLOCK =
+  'Automatic memory search failed for this turn (the embedding service gave no answer), ' +
+  "so no facts, items or passages from the user's content were looked up. " +
+  'Before you answer from their content, search it yourself with search_chunks or search_nodes. ' +
+  'Tell the user in one plain line that automatic memory was not available for this answer.';
+
 const MAP_INTRO =
   "Map of the user's content corpus: what exists, by branch. Read an item with " +
   'read_section/node_read (the id after #), find passages with search_chunks.';
@@ -504,6 +511,10 @@ export function buildChatMessages(args: {
   chunkHits?: ChunkContextHit[];
   /** Knowledge-graph relationships for the turn's entities. Optional. */
   relations?: RelationLine[];
+  /** The turn's automatic memory search failed (ConversationContext
+   *  .retrievalFailed): one block says so, so the model searches itself and
+   *  tells the person. */
+  retrievalFailed?: boolean;
   history: HistoryTurn[];
   newUserText: string;
   /** When set + the model is vision-capable, the new user turn becomes a
@@ -527,6 +538,7 @@ export function buildChatMessages(args: {
     contentHits,
     chunkHits = [],
     relations = [],
+    retrievalFailed = false,
     history,
     newUserText,
     userImage,
@@ -622,6 +634,13 @@ export function buildChatMessages(args: {
       role: 'system',
       content: `What you know about the user and their world (durable facts; treat as load-bearing context, not trivia):\n${fenceRetrieved(factLines)}`,
     });
+  }
+
+  // ─── Block 2a: no automatic memory this turn (no cache) ───────────────
+  // Never silent: an empty context here is a failed search, not "nothing
+  // matches", and the model and the person must know the difference.
+  if (retrievalFailed) {
+    messages.push({ role: 'system', content: RETRIEVAL_FAILED_BLOCK });
   }
 
   // ─── Block 3: content_index hits (no cache; varies per query) ─────────

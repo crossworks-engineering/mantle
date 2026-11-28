@@ -116,6 +116,38 @@ export type { SnapshotItem, ContextSnapshot };
 
 void agents; // referenced for the Agent type's provenance; silence unused-import lint.
 
+/** The note of the `embed` stage in a turn's context trace when the query
+ *  embedding failed: the turn had no automatic memory. */
+export const RETRIEVAL_FAILED_NOTE = 'failed: no automatic memory this turn';
+
+/** A first failure slower than this is not tried again: the person waits
+ *  for the turn, and a provider that took this long is down, not busy. */
+export const EMBED_RETRY_WITHIN_MS = 10_000;
+
+/** The turn's query vector: one try, then one more when the first failed
+ *  fast (a busy provider, a dropped connection). A slow failure is not
+ *  tried again; a failure of the setup (no key) fails fast twice and costs
+ *  nothing. Null when it failed (logged): the caller says the turn ran
+ *  with no automatic memory. */
+export async function embedQueryWithRetry(
+  embedQuery: () => Promise<number[]>,
+  now: () => number = Date.now,
+): Promise<number[] | null> {
+  const started = now();
+  try {
+    return await embedQuery().catch((err: unknown) => {
+      if (now() - started > EMBED_RETRY_WITHIN_MS) throw err;
+      return embedQuery();
+    });
+  } catch (err) {
+    console.error(
+      '[conversation] query embed failed, the turn runs with no automatic memory:',
+      err instanceof Error ? err.message : err,
+    );
+    return null;
+  }
+}
+
 /** Either the pooled `db` or an open transaction handle, so a caller can fold a
  *  conversation turn into a larger atomic write (the Telegram dual-write
  *  writes telegram_messages + the conversation row in one transaction). */
@@ -138,6 +170,10 @@ export type ConversationContext = {
    *  is `live` and something matched). Owner-internal: only surfaces that
    *  carry the owner's identity pass it on to the prompt. */
   journalRelevant: string;
+  /** The turn ran with no automatic memory: the query embedding failed
+   *  twice, so no fact, content hit or passage was looked up. Every surface
+   *  passes it to buildChatMessages, which says so in the prompt. */
+  retrievalFailed?: true;
   snapshot: ContextSnapshot;
 };
 
@@ -779,6 +815,9 @@ async function loadConversationContextAtLevel(args: {
   // must share the corpus's vector space).
   let queryVec: number[] | null = null;
   let enrichedQuery: string | null = null;
+  // The query embedding was asked for and failed (after one more try): the
+  // facts, the content hits and the passages below are all skipped.
+  let retrievalFailed = false;
   if ((factLimit > 0 || contentHitLimit > 0 || journalWanted) && inboundText.trim().length > 0) {
     // For a short anaphoric follow-up, prepend recent turn text so the retrieval
     // embedding resolves the referent instead of embedding "tell me more" alone.
@@ -813,13 +852,20 @@ async function loadConversationContextAtLevel(args: {
         enrichedQuery = embedInput;
       }
     }
-    try {
-      queryVec = await embed(ownerId, embedInput.slice(0, 2000));
-    } catch (err) {
-      console.error('[conversation] query embed failed:', err instanceof Error ? err.message : err);
-    }
+    // One more try: a short provider failure must not cost the turn its
+    // memory. A second failure is said (retrievalFailed): the trace, the
+    // model and the person are told, and the turn goes on.
+    const embedText = embedInput.slice(0, 2000);
+    queryVec = await embedQueryWithRetry(() => embed(ownerId, embedText));
+    retrievalFailed = queryVec === null;
   }
-  trace.stage('embed', 1, queryVec ? 1 : 0, undefined, enrichedQuery ? 'enriched' : undefined);
+  trace.stage(
+    'embed',
+    1,
+    queryVec ? 1 : 0,
+    undefined,
+    retrievalFailed ? RETRIEVAL_FAILED_NOTE : enrichedQuery ? 'enriched' : undefined,
+  );
 
   // ─── Profile facts (top-K by vector distance, currently-valid) ──────────
   let factRows: FactSnippet[] = [];
@@ -1820,6 +1866,7 @@ async function loadConversationContextAtLevel(args: {
     history,
     historySawWindow: recentRows.some((r) => rowSawWindow(r.data)),
     journalRelevant,
+    ...(retrievalFailed ? { retrievalFailed: true as const } : {}),
     snapshot,
   };
 }

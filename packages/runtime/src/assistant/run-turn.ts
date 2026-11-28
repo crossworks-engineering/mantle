@@ -592,6 +592,7 @@ async function runAssistantTurnSteps(
               contentHits: c.contentHits,
               chunkHits: c.chunkHits,
               relations: c.relations,
+              retrievalFailed: c.retrievalFailed,
               history: filteredHistory,
               newUserText: userText,
               userImage: image,

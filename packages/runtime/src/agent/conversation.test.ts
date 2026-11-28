@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  embedQueryWithRetry,
   formatMediaRecordSuffix,
   formatToolRecordSuffix,
   looksAnaphoricFollowup,
@@ -237,5 +238,58 @@ describe('history_recall helpers', () => {
   it('nothing recalled: the history is returned unchanged', () => {
     const h = [a('orphan reply'), u('recent q')];
     expect(withRecalledExchanges(h, [])).toEqual(h);
+  });
+});
+
+describe('embedQueryWithRetry (a turn is not left with no memory by one failure)', () => {
+  it('returns the vector of the first try and asks once', async () => {
+    const calls = { n: 0 };
+    const vec = await embedQueryWithRetry(async () => {
+      calls.n += 1;
+      return [1, 2, 3];
+    });
+    expect(vec).toEqual([1, 2, 3]);
+    expect(calls.n).toBe(1);
+  });
+
+  it('tries one more time after a failure', async () => {
+    const calls = { n: 0 };
+    const vec = await embedQueryWithRetry(async () => {
+      calls.n += 1;
+      if (calls.n === 1) throw new Error('provider 503');
+      return [4, 5];
+    });
+    expect(vec).toEqual([4, 5]);
+    expect(calls.n).toBe(2);
+  });
+
+  it('does not try again after a slow failure: the person is waiting', async () => {
+    const calls = { n: 0 };
+    const clock = { t: 0 };
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const vec = await embedQueryWithRetry(
+      async () => {
+        calls.n += 1;
+        clock.t += 30_000; // the provider timed out
+        throw new Error('timed out');
+      },
+      () => clock.t,
+    );
+    expect(vec).toBeNull();
+    expect(calls.n).toBe(1);
+    logged.mockRestore();
+  });
+
+  it('gives null after two failures, and never a third try', async () => {
+    const calls = { n: 0 };
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const vec = await embedQueryWithRetry(async () => {
+      calls.n += 1;
+      throw new Error('provider down');
+    });
+    expect(vec).toBeNull();
+    expect(calls.n).toBe(2);
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
   });
 });

@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   buildChatMessages,
+  RETRIEVAL_FAILED_BLOCK,
   buildAttachmentContextText,
   flattenChatMessagesForAdapter,
   STABLE_PREFIX,
@@ -489,5 +490,35 @@ describe('buildChatMessages: every id in the prompt is one the read tools take',
     // No id cut to 8 characters is left in the prompt.
     expect(out).not.toMatch(/#[0-9a-f]{8}(?![0-9a-f-])/);
     expect(out).toContain(`(node_id ${NODE})`);
+  });
+});
+
+describe('buildChatMessages: a turn with no automatic memory says so', () => {
+  const base = {
+    model: 'anthropic/claude-sonnet-5',
+    systemPrompt: 'You are Saskia.',
+    personaNotes: [],
+    facts: [],
+    digests: [],
+    contentHits: [],
+    history: [],
+    newUserText: 'what is the design pressure?',
+  };
+  const systemText = (msgs: ReturnType<typeof buildChatMessages>) =>
+    msgs
+      .filter((m) => m.role === 'system')
+      .map((m) => (typeof m.content === 'string' ? m.content : ''))
+      .join('\n');
+
+  it('adds one plain block when the search failed', () => {
+    const out = systemText(buildChatMessages({ ...base, retrievalFailed: true }));
+    expect(out).toContain(RETRIEVAL_FAILED_BLOCK);
+    expect(RETRIEVAL_FAILED_BLOCK).toContain('search_chunks');
+    expect(RETRIEVAL_FAILED_BLOCK).toContain('Tell the user in one plain line');
+  });
+
+  it('adds nothing on a normal turn', () => {
+    const out = systemText(buildChatMessages(base));
+    expect(out).not.toContain('Automatic memory search failed');
   });
 });
