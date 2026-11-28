@@ -69,9 +69,6 @@ export const SKETCH_SCALE = 300 / 72;
 /** Pieces of one page the answer is taken with, at most (the cutter packs
  *  no more: `MAX_PIECES` in pdf_pieces.py). */
 export const SKETCH_MAX_PIECES = 400;
-/** Characters of one piece's text that are kept. A piece is a line or a
- *  small block; a longer answer is not a reading of it. */
-export const SKETCH_PIECE_MAX_CHARS = 400;
 
 /**
  * What the vision model is asked for one packed picture. The answer is
@@ -243,7 +240,9 @@ export function sketchPagesOf(
  * when it starts with a number that is one of `numbers` (the pieces of THIS
  * picture: a number the picture does not hold is the model's own, and is
  * dropped), then `:`. The first line of a number wins. A piece with no line,
- * or nothing after its number, has no entry.
+ * or nothing after its number, has no entry. A piece's text is kept whole:
+ * the call's answer is bounded by its tokens (a few a piece), so no text is
+ * cut here in silence (product audit T2, 2026-11-28).
  */
 export function parsePieceAnswer(
   answer: string,
@@ -262,8 +261,7 @@ export function parsePieceAnswer(
       .replace(/\s+/g, ' ')
       .trim()
       .replace(/^`+|`+$/g, '')
-      .trim()
-      .slice(0, SKETCH_PIECE_MAX_CHARS);
+      .trim();
     if (text) out.set(n, text);
   }
   return out;

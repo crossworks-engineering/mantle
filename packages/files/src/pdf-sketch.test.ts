@@ -14,7 +14,6 @@ import {
 import { SHAPES, shapesOf } from './pipelines/shapes';
 import {
   SKETCH_MAX_PAGES,
-  SKETCH_PIECE_MAX_CHARS,
   parsePieceAnswer,
   sketchMarkdown,
   sketchPageNone,
@@ -148,12 +147,10 @@ describe('parsePieceAnswer', () => {
     ]);
   });
 
-  it('cuts a text past the piece limit and takes control characters out', () => {
-    const got = parsePieceAnswer(
-      `1: ${'A'.repeat(SKETCH_PIECE_MAX_CHARS + 50)}\n2: A\u0000B\tC`,
-      all,
-    );
-    expect(got.get(1)).toHaveLength(SKETCH_PIECE_MAX_CHARS);
+  it('keeps a long text whole and takes control characters out', () => {
+    // Once cut at 400 characters with no record (product audit T2).
+    const got = parsePieceAnswer(`1: ${'A'.repeat(450)}\n2: A\u0000B\tC`, all);
+    expect(got.get(1)).toHaveLength(450);
     expect(got.get(2)).toBe('A B C');
   });
 });
