@@ -279,6 +279,16 @@ describe('system manifest integrity', () => {
     expect(read('packages/diagram-templates/README.md')).not.toContain('drawing tables');
   });
 
+  it("the team responder remembers a member's own thread, and gets no owner-personal context", () => {
+    // The memory audit of 2026-11-28: with digest_limit 0 a member's chat had no memory past its
+    // 20 message history window. A digest is of one login's own thread
+    // (0269), so on is safe; the owner's Journal and notes stay off.
+    const mc = MANIFEST_AGENTS.find((a) => a.slug === 'team-responder')!.memoryConfig!;
+    expect(mc.digest_limit).toBeGreaterThan(0);
+    expect(mc.inject_journal).toBe(false);
+    expect(mc.inject_working_notes).toBe(false);
+  });
+
   it('the team responder is read-only + one hand-off, with the documented exclusions', () => {
     // The team-responder serves EXTERNAL members — its security boundary is that
     // team-read grants brain reads and nothing that writes, deletes, sends, or

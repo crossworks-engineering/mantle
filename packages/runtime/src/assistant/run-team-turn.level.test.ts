@@ -18,6 +18,10 @@ import { currentScope } from '@mantle/db/viewer';
 
 const h = vi.hoisted(() => ({
   levels: [] as string[],
+  /** The corpus map the faked context load returns. */
+  map: { entries: [] as unknown[] },
+  /** What the turn handed the prompt builder, last. */
+  built: null as Record<string, unknown> | null,
   /** The login's default assistant (defaultWorkspaceAssistant), or none. */
   team: {
     id: 'agent-1',
@@ -143,7 +147,7 @@ vi.mock('../agent', async (importOriginal) => {
         personaNotes: [],
         facts: [],
         digests: [],
-        corpusMap: { entries: [] },
+        corpusMap: h.map,
         contentHits: [],
         chunkHits: [],
         relations: [],
@@ -151,7 +155,10 @@ vi.mock('../agent', async (importOriginal) => {
         snapshot: { items: [] },
       };
     }),
-    buildChatMessages: vi.fn(() => []),
+    buildChatMessages: vi.fn((args: Record<string, unknown>) => {
+      h.built = args;
+      return [];
+    }),
   };
 });
 
@@ -214,6 +221,8 @@ beforeEach(() => {
   h.appended = 0;
   h.groupTools = [];
   h.loopTools = [];
+  h.map = { entries: [] };
+  h.built = null;
 });
 
 describe('runTeamTurn runs in the agent scope', () => {
@@ -233,6 +242,17 @@ describe('runTeamTurn runs in the agent scope', () => {
       'assemble:assistant(ws-team)',
       'loop:assistant(ws-team)',
     ]);
+  });
+
+  it('the prompt of a member turn gets the corpus map its context load read', async () => {
+    h.map = {
+      entries: [{ nodeId: 'n1', type: 'page', title: 'Handbook', branch: 'pages', summary: null }],
+    };
+    await runTeamTurn('owner-1', 'what does the handbook say?', { loginId: 'login-1' });
+    expect(h.built?.corpusMap).toBe(h.map);
+    // And still no owner-personal context.
+    expect(h.built?.personaNotes).toEqual([]);
+    expect(h.built?.journalBlock).toBeUndefined();
   });
 
   it('control: no assistant on the Team workspace, the turn is refused before anything is read', async () => {

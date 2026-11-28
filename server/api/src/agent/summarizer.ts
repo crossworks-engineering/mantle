@@ -17,8 +17,9 @@
  * digest carries `data.login_id` and `nodes.login_id` (read only for that
  * login). Rows folded in from team_messages are already digested
  * (`data.digest_skip`): never billed, never in the backlog. An assistant of a
- * workspace other than Admin whose digests are off (`digest_limit: 0`, the
- * shipped Team assistant) is not summarised at all: nothing would read them.
+ * workspace other than Admin whose digests are off (`digest_limit: 0`, an
+ * owner's setting; the shipped Team assistant has them on since 2026-11-28)
+ * is not summarised at all: nothing would read them.
  */
 
 import { and, asc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';

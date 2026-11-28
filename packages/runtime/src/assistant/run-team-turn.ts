@@ -13,9 +13,10 @@
  *
  *   1. Resolve the workspace's assistant (a workspace resource, never an
  *      agent level and never the persona).
- *   2. loadConversationContext for retrieval and the login's own digests
- *      (per agent and login, 0269; the shipped Team assistant has them off,
- *      digest_limit 0); journal/identity injection is skipped entirely.
+ *   2. loadConversationContext for retrieval, the corpus map (what the
+ *      workspace's row rules let this turn read) and the login's own digests
+ *      (per agent and login, 0269); journal/identity injection is skipped
+ *      entirely.
  *      History comes from the login's OWN thread with this assistant
  *      (assistant_messages by agent and login, inside the open chat thread)
  *      and nothing else.
@@ -549,6 +550,11 @@ async function runTeamTurnSteps(
         personaNotes: [],
         facts: ctx.facts,
         digests: ctx.digests,
+        // What exists, as the workspace's row rules let this turn read it
+        // (the Telegram and run workspace turns pass it too). Without it the
+        // member turn paid for the map query and its prompt still named a
+        // map it never got.
+        corpusMap: ctx.corpusMap,
         contentHits: ctx.contentHits,
         chunkHits: ctx.chunkHits,
         relations: ctx.relations,

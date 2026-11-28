@@ -2183,13 +2183,16 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
     params: { temperature: 0.4, max_tokens: 16000 },
     // No owner-personal context: inject_journal AND inject_working_notes OFF
     // (the identity context is the OWNER's self-knowledge, the working notes
-    // are the owner's agents' internal learning), no digests (those summarize
-    // the owner's own conversations). History comes from the member's team
-    // thread, loaded by the team context loader — history_limit budgets that
-    // window.
+    // are the owner's agents' internal learning). History comes from the
+    // member's team thread, loaded by the team context loader: history_limit
+    // budgets that window. Digests are on (the memory audit of 2026-11-28): a digest
+    // is of one login's own thread with this agent and is read for that
+    // login only (migration 0269), so a member never gets the owner's, nor
+    // another member's. With 0 a member's chat had no memory past the
+    // history window.
     memoryConfig: {
       history_limit: 20,
-      digest_limit: 0,
+      digest_limit: 3,
       fact_limit: 10,
       content_hit_limit: 5,
       chunk_limit: 8,

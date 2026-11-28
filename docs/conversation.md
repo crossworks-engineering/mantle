@@ -458,10 +458,18 @@ owner's history with the Admin assistant).
   the turn answers (the Team assistant's turn). The summarizer
   (`summarizeAgentConversation`) digests each login's turns on their own; a
   digest carries `data.login_id` and `nodes.login_id`, is made in the agent's
-  workspace (`withChatNoteHome`), and is read only for that login. An assistant
-  of a workspace other than Admin with `digest_limit: 0` (the shipped Team
-  assistant) is not summarised, and the reflector never reflects on one: no new
-  LLM work.
+  workspace (`withChatNoteHome`), and is read only for that login. The
+  shipped Team assistant reads 3 digests since 2026-11-28 (before, 0: a
+  member's chat had no memory past its history window); the upgrade sync
+  carries that to the shipped Team responder. A hand-made assistant keeps
+  the value it holds (a clone made before may hold 0: set its digest limit
+  on the assistant's settings). Turns from before the change are digested
+  too, by the same `summarize_due` notify of a new message: one batch of 20
+  turns for each run, until the backlog of each thread is gone (a bounded
+  catch-up, one cheap call a batch). An assistant of a workspace other than
+  Admin with `digest_limit: 0` is not summarised, and the reflector never
+  reflects on one of another workspace, whatever its digests: no new LLM
+  work.
 - **The member chat folded in.** `team_messages` rows of member logins are
   `assistant_messages` rows of the Team workspace's assistant now (same ids,
   `data.digest_skip`, `data.trace_id`, `data.used_private`); team-portal
