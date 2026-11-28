@@ -287,9 +287,10 @@ in windows of 24,000 characters, up to 1,000,000 characters (the stored
 text's bound), and one summary is made from the part summaries. The cut
 says how many characters the model read: past that bound, or past the one
 window of an item read for its summary only (a documentation item). When
-an answer does not parse, the model read none of it (`read` 0): the
-summary, the facts and the entities stay as the read before left them, as
-for a Table that keeps its summary, and a read again asks again. All of the
+an answer does not parse, the model read none of it (`read` 0): as for a
+Table that keeps its summary, no fact is retired and no relation edge is
+rebuilt; the summary and the entities are what the item held, most often
+none (an edit or a read again clears them). A new read asks again. All of the
 text is in search either way. A record from before the
 windows (limit 24,000, the first and last part) says its own numbers; a
 read again now reads all of that text.

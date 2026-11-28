@@ -180,7 +180,7 @@ export function buildExtractorInput(
 ): { system: string; user: string } {
   const tableHint = kindHintOf(node, pdfKind);
   const partHint = part
-    ? `This text is long, so it is read in ${part.count} parts, in order. This is part ${part.index} of ${part.count}. Give the facts, the entities and the relations of this part, and a summary of this part. A long document holds many specifics a person may ask about later: keep each specific value of this part as its own fact, with what it is for (a number with its unit, a limit, a time or a date, and who must do or approve what).\n\n`
+    ? `This text is long, so it is read in ${part.count} parts, in order. This is part ${part.index} of ${part.count}. Give the facts, the entities and the relations of this part, and a summary of this part. A long document holds many specifics a person may ask about later: keep each specific value of this part as its own fact, with what it is for (a number with its unit, a limit, a time or a date, and who must do or approve what), at most 40 facts, the ones a person is most likely to ask about.\n\n`
     : '';
   // The node's title and text came from outside (an email subject and body,
   // a fetched page, an upload's filename, other people's words): both are
@@ -271,12 +271,13 @@ export async function runExtractorModel(
     pdfKind: await pdfKindFactOf(node),
   };
   // An answer that does not parse (a window of a long text, or a text of
-  // one window): the model layer stays as the read before left it, as for
-  // a Table that keeps its summary (`reused`: its summary, entities, facts
-  // and edges are not changed and nothing is retired), and no window after
-  // it is asked. The text and the passages are still written, and the
+  // one window) takes the path of a Table that keeps its summary
+  // (`reused`): no fact is retired and no relation edge is rebuilt, and no
+  // window after it is asked. The summary and the entity names are those
+  // on the item, which an edit or a read again has cleared, so they are
+  // most often empty. The text and the passages are still written, and the
   // caller records that the model read none of the text (readChars 0). A
-  // person's read again asks again.
+  // new read asks again.
   const windows = textWindows(body);
   const parts: Array<ExtractorOutput & { model: string }> = [];
   for (let i = 0; i < windows.length; i++) {
@@ -284,7 +285,7 @@ export async function runExtractorModel(
     const got = await extractWindow(call, windows[i]!, part);
     if (!got.parsed) {
       log('extractor').warn(
-        `node ${node.id}: ${part ? `part ${part.index} of ${part.count}` : 'the answer'} did not parse; the summary, facts and entities stay as they were`,
+        `node ${node.id}: ${part ? `part ${part.index} of ${part.count}` : 'the answer'} did not parse; no fact is retired and no window after it is asked`,
       );
       return { ...keptModelLayer(existingData), readChars: 0 };
     }

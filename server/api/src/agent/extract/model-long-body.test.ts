@@ -134,8 +134,9 @@ describe("the model's read of a long body", () => {
     // None read: an answer did not parse, the model layer stays.
     const none = readCutHint('model_text', cutAt(0, 20_000)!);
     expect(none).toContain('no answer that could be read for its 20,000 characters');
-    expect(none).toContain('stay as its read before left them. A read again asks again.');
-    expect(hint).not.toContain('A read again asks again');
+    expect(none).toContain('the links between its entities stay as its read before left them');
+    expect(none).toContain('A new read asks again.');
+    expect(hint).not.toContain('A new read asks again');
   });
 
   it('an item read for its summary only reads its first window, and the rest is recorded', () => {
