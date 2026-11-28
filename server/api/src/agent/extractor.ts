@@ -46,7 +46,13 @@ import { isDocumentTitleMention } from '@mantle/content';
 import { readByStampOf, withParserScope } from '@mantle/files';
 import { currentReadCuts, noteReadCut, withReadCutSink } from '@mantle/files/read-cut-sink';
 import { notifyReadPartial, readCutStampSql } from './extract/read-cut-stamp';
-import { TEXT_STORE_MAX_CHARS, modelTextCut } from './extract/text';
+import {
+  BODY_MAX_CHARS,
+  MODEL_TEXT_MAX_CHARS,
+  TEXT_STORE_MAX_CHARS,
+  modelBodyOf,
+  modelTextCut,
+} from './extract/text';
 import { reusesTableSummary, runExtractorModel } from './extract/model';
 import { admitForExtraction, type ExtractAdmission } from './extract/gates';
 import { loadExtractableBody } from './extract/load-body';
@@ -65,16 +71,24 @@ import { readAgainOf, withAnswerCache } from '@mantle/db/answer-cache';
  *  failures on the node (./extract/parser-failures.ts), so a file the
  *  parser gave up on twice stays terminal across restarts and rolls. */
 export async function extractNode(nodeId: string, ownerId: string): Promise<void> {
+  // When the job started: the fact pass's time share counts from here
+  // (./extract/facts.ts FACTS_TIME_SHARE), past the body's read and the
+  // model's windows.
+  const startedAt = Date.now();
   // One sink for the cuts the readers say during this read (docs/files.md,
   // "Read in part"): the stamp at the end writes them on the node.
   await withReadCutSink(() =>
     withParserScope({ failures: nodeParserFailures(nodeId, ownerId) }, () =>
-      extractNodeInScope(nodeId, ownerId),
+      extractNodeInScope(nodeId, ownerId, startedAt),
     ),
   );
 }
 
-async function extractNodeInScope(nodeId: string, ownerId: string): Promise<void> {
+async function extractNodeInScope(
+  nodeId: string,
+  ownerId: string,
+  startedAt: number,
+): Promise<void> {
   // Everything that decides WHETHER to run — worker + node resolution, the
   // hard skips, the two best-effort side passes, the type allowlist, the
   // metadata-only path, the key pre-flight and the already-extracted guard —
@@ -87,7 +101,7 @@ async function extractNodeInScope(nodeId: string, ownerId: string): Promise<void
   // (@mantle/db answer-cache.ts), so a try again after a wait pays for none
   // of them twice. A person's read again takes only answers kept after it.
   await withAnswerCache(
-    () => extractAdmitted(admission, ownerId),
+    () => extractAdmitted(admission, ownerId, startedAt),
     readAgainOf(admission.existingData),
     admission.node.id,
   );
@@ -96,6 +110,7 @@ async function extractNodeInScope(nodeId: string, ownerId: string): Promise<void
 async function extractAdmitted(
   admission: Extract<ExtractAdmission, { proceed: true }>,
   ownerId: string,
+  startedAt: number,
 ): Promise<void> {
   const { node, worker, params, retrievalOnly, existingData } = admission;
 
@@ -103,11 +118,13 @@ async function extractAdmitted(
   // PDF OCR / native / encrypted / bytes-missing / no-text-layer ladder all
   // live in loadExtractableBody, which records its own terminal skip traces and
   // returns { ok: false } when the node can't be indexed. The model reads
-  // all of `rawBody` (in windows past one call's size, ./extract/model.ts),
+  // all of `rawBody` up to its bound (in windows past one call's size,
+  // ./extract/model.ts; one window for an item read for its summary only),
   // and it is what we persist so the doc stays retrievable.
   const bodyResult = await loadExtractableBody(node, ownerId, worker, existingData);
   if (!bodyResult.ok) return;
   const rawBody = bodyResult.rawBody;
+  const modelBody = modelBodyOf(rawBody, retrievalOnly);
 
   // Persist the full text for binary file nodes (pdf/docx/xlsx) — their
   // body lives nowhere else (text files cache it in data.content; emails
@@ -141,14 +158,6 @@ async function extractAdmitted(
   // needs no adapter (nor a key).
   const adapter = getChatAdapter(worker.provider);
   const reuse = reusesTableSummary(node, existingData);
-  // A body past what the model reads in all its windows (the stored text's
-  // bound): its summary, facts and entities come from its first part only.
-  // Recorded on the item with its sentence (never a silent cut); a detail,
-  // so alone it does not make a file `partial` (read-cut.ts). Not when no
-  // model reads it (a table that keeps its summary).
-  const modelCut = reuse ? null : modelTextCut(rawBody.length);
-  if (modelCut) noteReadCut('model_text', modelCut);
-  const modelReadWhole = !reuse && !modelCut;
   if (!adapter && !reuse) {
     console.error(
       `[extractor] no chat adapter registered for provider '${worker.provider}' — skipping`,
@@ -226,9 +235,25 @@ async function extractAdmitted(
         worker,
         routes,
         params,
-        rawBody,
+        modelBody,
         existingData,
       );
+
+      // What of the text the model did not read: past its bound, past a
+      // summary-only item's one window, or a window whose answer did not
+      // parse. Recorded on the item with its sentence (never a silent cut),
+      // once; a detail, so alone it does not make a file `partial`
+      // (read-cut.ts). Not when no model read it (a table that keeps its
+      // summary).
+      const modelCut = parsed.reused
+        ? null
+        : modelTextCut(
+            parsed.readChars ?? modelBody.length,
+            rawBody.length,
+            retrievalOnly ? BODY_MAX_CHARS : MODEL_TEXT_MAX_CHARS,
+          );
+      if (modelCut) noteReadCut('model_text', modelCut);
+      const modelReadWhole = !parsed.reused && !modelCut;
 
       // ─── content_index pass ───────────────────────────────────────────
       // An app's or a canvas's published summary (its author's, or the one
@@ -306,6 +331,7 @@ async function extractAdmitted(
         // the ones it did, so they retire like any fact a re-extract does not
         // re-assert (see retiresOnNoFacts for when it is NOT a real answer).
         if (
+          !parsed.partsFailed &&
           retiresOnNoFacts({
             extractFacts: params.extract_facts,
             retrievalOnly,
@@ -321,7 +347,9 @@ async function extractAdmitted(
         return;
       }
 
-      const tally = await processFacts(node, ownerId, worker, params, parsed, entityIdByName);
+      const tally = await processFacts(node, ownerId, worker, params, parsed, entityIdByName, {
+        startedAt,
+      });
 
       console.log(
         `[extractor]   → facts: ADD=${tally.ADD} UPDATE=${tally.UPDATE} DELETE=${tally.DELETE} NOOP=${tally.NOOP} retired=${tally.retired}`,

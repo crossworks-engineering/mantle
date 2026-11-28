@@ -1,12 +1,15 @@
 /**
  * The extractor's calls over a long body (./model.ts runExtractorModel,
- * memory audit F1 step 2), the model a stub and the answer cache a map:
+ * the memory audit of 2026-11-28), the model a stub and the answer cache a map:
  *  - a body of one window is one call, with the same input as before the
  *    windows (no part line), so its kept answer and its pin stay;
  *  - a longer body is one call for each window, in order, then one summary
  *    call over the part summaries; the facts, entities and relations of
  *    every part are joined, each once;
  *  - a try again takes every kept answer: no call is paid twice;
+ *  - a window whose answer does not parse gives nothing: it is counted
+ *    (partsFailed), its characters are not read (readChars), and the
+ *    summary call reads the other parts only;
  *  - the summary call's input is fenced: a forged marker in a part summary
  *    is defanged.
  */
@@ -156,6 +159,55 @@ describe("the extractor's calls over a long body", () => {
     } finally {
       error.mockRestore();
     }
+  });
+});
+
+describe('a window whose answer does not parse', () => {
+  /** The stub model, with part `bad` answering no JSON. */
+  function withBadPart(bad: number): void {
+    const real = h.chatWithFailover.getMockImplementation()!;
+    h.chatWithFailover.mockImplementation(async (o: unknown, r: unknown, req: unknown) => {
+      const user = (req as { messages: Array<{ content: string }> }).messages[1]!.content;
+      if (bad === 0 || user.includes(`This is part ${bad} of`)) {
+        if (!user.includes('Part summaries:')) return { result: { text: 'no JSON here' } };
+      }
+      return real(o, r, req);
+    });
+  }
+
+  it('is counted, its characters are not read, and the summary reads the other parts', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      withBadPart(2);
+      const body = longBody(3);
+      const windows = textWindows(body);
+      const out = await run(body);
+      expect(out.partsFailed).toBe(1);
+      expect(out.readChars).toBe(windows[0]!.length + windows[2]!.length);
+      expect(out.facts.map((f) => f.content)).not.toContain('TAG-2 is tested at 35 barg.');
+      expect(asked().at(-1)).toContain('1. Part 1 summary.\n2. Part 3 summary.');
+      expect(out.summary).toBe('The whole procedure.');
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('when every window fails there is no summary call and no summary', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      withBadPart(0);
+      const out = await run(longBody(2));
+      expect(h.chatWithFailover).toHaveBeenCalledTimes(2);
+      expect(out).toMatchObject({ summary: '', facts: [], partsFailed: 2, readChars: 0 });
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('a body of one window reads as before: no count, all its characters', async () => {
+    const out = await run('TAG-7 A short note.');
+    expect(out.partsFailed).toBeUndefined();
+    expect(out.readChars).toBe('TAG-7 A short note.'.length);
   });
 });
 

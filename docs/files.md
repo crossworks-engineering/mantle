@@ -284,11 +284,13 @@ attachments (`mail_attachments`, 8f) are details by the same rule: they are
 never read on upload, by design. The extractor model's own read of a long
 text (`model_text`, 2026-11-28) is a detail too: the model reads a long text
 in windows of 24,000 characters, up to 1,000,000 characters (the stored
-text's bound), and one summary is made from the part summaries. Only past
-that bound do the summary, the facts and the entities come from the first
-part alone; all of the text is in search, and a read again changes nothing.
-A record from before the windows (limit 24,000, the first and last part)
-says the same in its numbers.
+text's bound), and one summary is made from the part summaries. The cut
+says how many characters the model read: past that bound, past the one
+window of an item read for its summary only (a documentation item), or
+without a window whose answer did not parse (a read again asks that window
+again). All of the text is in search either way. A record from before the
+windows (limit 24,000, the first and last part) says its own numbers; a
+read again now reads all of that text.
 They stay in a file's `cuts` with their sentence (file_get, node_read), but
 alone they leave the file `indexed`, never count for the partial filter of
 file_list or the stale list, and push nothing; a partial file's hint leaves
@@ -301,7 +303,7 @@ The cuts said today, each with its key:
 | Key                                                                                                                      | Where                                                                                                                                                                                                                  |
 | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `text_store`                                                                                                             | the stored text past 1,000,000 characters (file_read reads it; search passages cover all)                                                                                                                              |
-| `model_text`                                                                                                             | the text the extractor model reads for the summary, facts and entities: 1,000,000 characters in windows of 24,000, the first part (`extract/text.ts`; passages cover all)                                              |
+| `model_text`                                                                                                             | the text the extractor model reads for the summary, facts and entities: 1,000,000 characters in windows of 24,000 (`extract/text.ts`; one window for a summary only; passages cover all)                               |
 | `sheet_rows`, `sheet_columns`, `sheet_text`                                                                              | a workbook's text: 5,000 rows and 256 columns a sheet, 1,000,000 characters a workbook (`xlsx.ts`)                                                                                                                     |
 | `legacy_cells`                                                                                                           | `.xls`/`.xlsb` sheets past 1,000,000 cells (`read-document.ts`)                                                                                                                                                        |
 | `database_size`                                                                                                          | a file database read past its room: a read in memory past `MANTLE_FILE_DB_CSV_MAX_MB` of cell text, or a spilled read past the parser's scratch space; the first rows go in, the rest are counted (the `sheet` Reader) |

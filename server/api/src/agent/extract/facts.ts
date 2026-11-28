@@ -238,8 +238,8 @@ export async function retireUnassertedFacts(ownerId: string, nodeId: string): Pr
  *  - the provider's "not now" on a classify call (a rate limit, no credit,
  *    busy: @mantle/std provider-wait.ts): the rest waits with the provider's
  *    growing gap;
- *  - the pass's time (FACTS_TIME_SHARE of the box's extract time budget): a
- *    pace like the cost cap. A long text read in windows can give hundreds
+ *  - the job's time (FACTS_TIME_SHARE of the box's extract time budget, from
+ *    the job's start): a pace like the cost cap. A long text read in windows can give hundreds
  *    of facts at about 2 seconds of classify each; the rest goes to a job of
  *    its own, so no job runs past its budget and none is paid twice.
  * A deferred pass retires nothing yet (the candidates after the stop were
@@ -321,16 +321,18 @@ export async function processFacts(
         items,
         vectors,
         costCap,
-        await factsDeadline(ownerId),
+        await factsDeadline(ownerId, deps.startedAt),
       );
       const t = run.tally;
       // H4: retire facts this extraction didn't re-assert (still dirty) —
       // but only on a complete pass. A deferred pass leaves later
       // candidates for later, so their facts must NOT be retired yet: the
       // last deferred job retires them (processDeferredFacts).
+      // A window of a long text whose answer did not parse (partsFailed):
+      // its facts are not known, so nothing is retired on this read.
       let retired = 0;
       if (run.stoppedAt == null) {
-        retired = await retireSuspect(ownerId, node.id);
+        if (!parsed.partsFailed) retired = await retireSuspect(ownerId, node.id);
         // A complete pass clears any stale incomplete-marker from a prior
         // deferred run (guarded by `?` so it's a no-op when absent — no
         // write amplification on the normal path).
@@ -382,14 +384,15 @@ export type FactsTally = {
 export const FACTS_PACE_MS = 2 * 60_000;
 
 /** The share of the box's extract time budget (the saved setting,
- *  MANTLE_EXTRACT_EXPIRE_MIN, then 60 minutes) one fact pass may take before
- *  the rest is deferred, as the cost cap's pace does. A pass always applies
- *  one candidate first, so it always moves on. */
+ *  MANTLE_EXTRACT_EXPIRE_MIN, then 60 minutes), counted from the job's
+ *  start, after which a fact pass defers the rest, as the cost cap's pace
+ *  does. A pass always applies one candidate first, so it always moves on. */
 export const FACTS_TIME_SHARE = 0.25;
 
-/** When this fact pass stops and defers the rest (FACTS_TIME_SHARE). The
- *  box's saved budget when it can be read, else the default. */
-async function factsDeadline(ownerId: string): Promise<number> {
+/** When this fact pass stops and defers the rest (FACTS_TIME_SHARE): from
+ *  `startedAt`, the job's start (now when not given). The box's saved
+ *  budget when it can be read, else the default. */
+async function factsDeadline(ownerId: string, startedAt = Date.now()): Promise<number> {
   let saved: number | null | undefined;
   try {
     const { resolveEmbeddingConfig } = await import('@mantle/embeddings');
@@ -397,7 +400,7 @@ async function factsDeadline(ownerId: string): Promise<number> {
   } catch {
     saved = undefined;
   }
-  return Date.now() + resolveExtractionTimeBudget(saved) * 60_000 * FACTS_TIME_SHARE;
+  return startedAt + resolveExtractionTimeBudget(saved) * 60_000 * FACTS_TIME_SHARE;
 }
 
 /** One candidate fact left for later, with the entity it is about. */
@@ -418,9 +421,11 @@ export type DeferredFacts = { at: string; candidates: DeferredFactCandidate[] };
  *  when that is why it stopped (else the cost cap's pace). */
 export type DeferredFactsOut = { facts: DeferredFacts; wait?: ProviderWait };
 
-/** The queue's door for deferred facts: a stand-in in a test. */
+/** The queue's door for deferred facts (a stand-in in a test), and when the
+ *  job started (its time share counts from there; now when not given). */
 export type FactsDeps = {
   defer(nodeId: string, out: DeferredFactsOut): Promise<void>;
+  startedAt: number;
 };
 
 /** The default door: the extract queue (loaded at the call: the queue

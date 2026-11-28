@@ -1,6 +1,6 @@
 /**
  * The extractor's model reads all of a long body (the memory audit of
- * 2026-11-28, F1). Step 1: a second cut in the prompt builder, at 8,000
+ * 2026-11-28). Step 1: a second cut in the prompt builder, at 8,000
  * characters, threw away most of a long document with no record; it went,
  * and the one bound's cut was recorded (`read_cut.model_text`). Step 2: the
  * body is read in windows of BODY_MAX_CHARS (./text.ts textWindows), up to
@@ -20,9 +20,13 @@ import {
   BODY_MAX_CHARS,
   MODEL_TEXT_MAX_CHARS,
   TEXT_STORE_MAX_CHARS,
+  modelBodyOf,
   modelTextCut,
   textWindows,
 } from './text';
+
+/** The cut of a read of `read` characters of `total`, at the model's bound. */
+const cutAt = (read: number, total: number) => modelTextCut(read, total, MODEL_TEXT_MAX_CHARS);
 
 const FENCE = backgroundFence('0123456789abcdef');
 const NODE = { title: 'made-up procedure.pdf', type: 'file' };
@@ -45,7 +49,7 @@ describe("the model's read of a long body", () => {
     expect(input.user).toContain('MARKATTENK');
     expect(input.user).toContain('MARKATEND');
     expect(input.user).not.toContain('read in');
-    expect(modelTextCut(body.length)).toBeNull();
+    expect(cutAt(modelBodyOf(body, false).length, body.length)).toBeNull();
   });
 
   it('a long body is read in windows that hold all of it, in order, each at most one call', () => {
@@ -59,7 +63,7 @@ describe("the model's read of a long body", () => {
       expect(windows.filter((w) => w.includes(mark))).toHaveLength(1);
     }
     // No cut: the model reads all of it.
-    expect(modelTextCut(body.length)).toBeNull();
+    expect(cutAt(modelBodyOf(body, false).length, body.length)).toBeNull();
   });
 
   it('a window ends at a paragraph break, else a line break, else a space', () => {
@@ -98,7 +102,7 @@ describe("the model's read of a long body", () => {
     expect(windows.length).toBeLessThanOrEqual(
       Math.ceil(MODEL_TEXT_MAX_CHARS / (BODY_MAX_CHARS * 0.8)),
     );
-    expect(modelTextCut(body.length)).toEqual({
+    expect(cutAt(modelBodyOf(body, false).length, body.length)).toEqual({
       what: 'characters',
       read: MODEL_TEXT_MAX_CHARS,
       total: body.length,
@@ -109,7 +113,7 @@ describe("the model's read of a long body", () => {
   it('the recorded cut is a detail with its sentence: alone it does not make a file partial', () => {
     // All of the text is in search, and a read again changes nothing:
     // `partial` would send a false push and list the file to read again.
-    const cut = modelTextCut(1_200_000)!;
+    const cut = cutAt(MODEL_TEXT_MAX_CHARS, 1_200_000)!;
     expect(cutMakesPartial('model_text')).toBe(false);
     expect(hasPartialReadCut({ model_text: cut })).toBe(false);
     expect(hasReadCut({ model_text: cut })).toBe(true);
@@ -128,9 +132,27 @@ describe("the model's read of a long body", () => {
     expect(old).toContain('24,000 characters');
   });
 
+  it('an item read for its summary only reads its first window, and the rest is recorded', () => {
+    const body = bodyWith(100_000, { MARKMIDDLE: 50_000 });
+    const first = modelBodyOf(body, true);
+    expect(first).toBe(textWindows(body)[0]);
+    expect(first.length).toBeLessThanOrEqual(BODY_MAX_CHARS);
+    expect(first).not.toContain('MARKMIDDLE');
+    expect(modelTextCut(first.length, body.length, BODY_MAX_CHARS)).toEqual({
+      what: 'characters',
+      read: first.length,
+      total: 100_000,
+      limit: BODY_MAX_CHARS,
+    });
+    // A short one is read whole: no cut.
+    expect(modelBodyOf('A short doc.', true)).toBe('A short doc.');
+  });
+
   it('a body at the bound is no cut', () => {
-    expect(modelTextCut(MODEL_TEXT_MAX_CHARS)).toBeNull();
-    expect(modelTextCut(MODEL_TEXT_MAX_CHARS + 1)?.total).toBe(MODEL_TEXT_MAX_CHARS + 1);
+    expect(cutAt(MODEL_TEXT_MAX_CHARS, MODEL_TEXT_MAX_CHARS)).toBeNull();
+    expect(cutAt(MODEL_TEXT_MAX_CHARS, MODEL_TEXT_MAX_CHARS + 1)?.total).toBe(
+      MODEL_TEXT_MAX_CHARS + 1,
+    );
     expect(textWindows('x'.repeat(BODY_MAX_CHARS))).toHaveLength(1);
     expect(textWindows('')).toEqual(['']);
   });

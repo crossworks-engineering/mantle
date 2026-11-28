@@ -151,7 +151,9 @@ order by s.started_at;
 
 A healthy extractor run is 8 steps:
 `llm_extract → embed_batch → update_index → reconcile_entities →
-(embed_batch × N) → process_facts`.
+(embed_batch × N) → process_facts`. A text past 24,000 characters has one
+`llm_extract` step for each window (its input says `part` and `parts`),
+then one `llm_summary` step, before the rest.
 
 ---
 

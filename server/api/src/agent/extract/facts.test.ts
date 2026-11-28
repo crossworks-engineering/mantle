@@ -235,37 +235,63 @@ describe('processFacts — the cost cap paces, it never drops', () => {
   });
 });
 
-describe('processFacts — the pass time paces, it never drops', () => {
+describe('processFacts: the job time paces, it never drops', () => {
   it('past its time share it applies the first candidate, then DEFERS the rest', async () => {
-    // The deadline is read once at the start (clock 0); every later look
-    // at the clock is far past it. A pass always applies one candidate.
-    let looks = 0;
-    const now = vi.spyOn(Date, 'now').mockImplementation(() => (looks++ === 0 ? 0 : 1e13));
-    try {
-      const tally = await processFacts(
-        NODE,
-        'o1',
-        WORKER,
-        {},
-        factsOf('a', 'b', 'c') as never,
-        new Map(),
-        DEFER,
-      );
-      expect(h.inserts).toHaveLength(1);
-      expect(tally.retired).toBe(0);
-      const marker = h.updates.find((u) =>
-        sqlValues(u.patch.data).some((v) => String(v).includes('facts_deferred')),
-      );
-      expect(String(sqlValues(marker!.patch.data))).toContain('"why":"time"');
-      expect(String(sqlValues(marker!.patch.data))).toContain('"deferred":2');
-      const out = h.deferred[0]!.out as { facts: { candidates: { content: string }[] } };
-      expect(out.facts.candidates.map((c) => c.content)).toEqual(['b', 'c']);
-      expect(h.setMeta).toHaveBeenCalledWith(
-        expect.objectContaining({ fact_time_share: 0.25, dropped: 0, deferred: 2 }),
-      );
-    } finally {
-      now.mockRestore();
-    }
+    // The job started long ago: its time share has passed. A pass always
+    // applies one candidate.
+    const tally = await processFacts(
+      NODE,
+      'o1',
+      WORKER,
+      {},
+      factsOf('a', 'b', 'c') as never,
+      new Map(),
+      { ...DEFER, startedAt: 0 },
+    );
+    expect(h.inserts).toHaveLength(1);
+    expect(tally.retired).toBe(0);
+    const marker = h.updates.find((u) =>
+      sqlValues(u.patch.data).some((v) => String(v).includes('facts_deferred')),
+    );
+    expect(String(sqlValues(marker!.patch.data))).toContain('"why":"time"');
+    expect(String(sqlValues(marker!.patch.data))).toContain('"deferred":2');
+    const out = h.deferred[0]!.out as { facts: { candidates: { content: string }[] } };
+    expect(out.facts.candidates.map((c) => c.content)).toEqual(['b', 'c']);
+    expect(h.setMeta).toHaveBeenCalledWith(
+      expect.objectContaining({ fact_time_share: 0.25, dropped: 0, deferred: 2 }),
+    );
+  });
+
+  it('a job that just started applies every candidate', async () => {
+    const tally = await processFacts(
+      NODE,
+      'o1',
+      WORKER,
+      {},
+      factsOf('a', 'b', 'c') as never,
+      new Map(),
+      { ...DEFER, startedAt: Date.now() },
+    );
+    expect(h.inserts).toHaveLength(3);
+    expect(h.deferred).toHaveLength(0);
+    expect(tally.ADD).toBe(3);
+  });
+});
+
+describe('processFacts: a window of a long text that gave no answer', () => {
+  it('retires nothing: the facts of that part are not known', async () => {
+    const tally = await processFacts(
+      NODE,
+      'o1',
+      WORKER,
+      {},
+      { ...factsOf('a'), partsFailed: 1 } as never,
+      new Map(),
+      DEFER,
+    );
+    expect(h.inserts).toHaveLength(1);
+    expect(tally.retired).toBe(0);
+    expect(patches().some((p) => 'validTo' in p)).toBe(false);
   });
 });
 

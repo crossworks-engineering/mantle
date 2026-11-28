@@ -135,6 +135,24 @@ export async function pdfKindFactOf(node: {
 const ANSWER_KEY_NONCE = '0000000000000000';
 
 /**
+ * What the item is, said outside the fence before its text: a Table, a
+ * canvas, or a PDF whose kind its read names (pdfKindFactOf). Ours, never
+ * the item's own words. '' for any other item.
+ */
+function kindHintOf(node: { type: string }, pdfKind: string | null): string {
+  // Tables get a targeted L2 brief: the body is already profile + leading
+  // rows (built at commit), so steer the summary toward what the table
+  // contains, per-column meaning, and the questions it can answer.
+  return node.type === 'table'
+    ? 'This is a structured data table (its column profile and leading rows follow). Describe what the table contains, what each column means, and what questions it can answer.\n\n'
+    : node.type === 'present'
+      ? 'This is a Present canvas (a deck, a diagram or a dashboard; its visible text follows). In the summary say what it is, who it is for and what it shows.\n\n'
+      : pdfKind
+        ? `This is a PDF file. Its read with no model names its kind: ${pdfKind} In the summary name it by this kind, and do not call it another kind of drawing.\n\n`
+        : '';
+}
+
+/**
  * The extractor's model input: its system prompt, the node's type, and its
  * title and body fenced as untrusted. The body is all of what the caller
  * gives: one window of the text (./text.ts textWindows, at most
@@ -154,17 +172,7 @@ export function buildExtractorInput(
   pdfKind: string | null = null,
   part: { index: number; count: number } | null = null,
 ): { system: string; user: string } {
-  // Tables get a targeted L2 brief: the body is already profile + leading
-  // rows (built at commit), so steer the summary toward what the table
-  // contains, per-column meaning, and the questions it can answer.
-  const tableHint =
-    node.type === 'table'
-      ? 'This is a structured data table (its column profile and leading rows follow). Describe what the table contains, what each column means, and what questions it can answer.\n\n'
-      : node.type === 'present'
-        ? 'This is a Present canvas (a deck, a diagram or a dashboard; its visible text follows). In the summary say what it is, who it is for and what it shows.\n\n'
-        : pdfKind
-          ? `This is a PDF file. Its read with no model names its kind: ${pdfKind} In the summary name it by this kind, and do not call it another kind of drawing.\n\n`
-          : '';
+  const tableHint = kindHintOf(node, pdfKind);
   const partHint = part
     ? `This text is long, so it is read in ${part.count} parts, in order. This is part ${part.index} of ${part.count}. Give the facts, the entities and the relations of this part, and a summary of this part. A long document holds many specifics a person may ask about later: keep each specific value of this part as its own fact, with what it is for (a number with its unit, a limit, a time or a date, and who must do or approve what).\n\n`
     : '';
@@ -207,7 +215,7 @@ type ExtractCall = {
  * (summary + facts + entities + relations). Two paths: a shape-unchanged table
  * REUSES its committed summary (no LLM spend), everything else calls the model.
  *
- * The model reads all of the body (memory audit F1 step 2, 2026-11-28), up to
+ * The model reads all of the body (the memory audit of 2026-11-28), up to
  * MODEL_TEXT_MAX_CHARS, whose cut the caller records. A body of one window
  * (BODY_MAX_CHARS or less) is one call, as it always was. A longer body is one
  * call for each window, in order, each its own `llm_extract` step with its
@@ -225,7 +233,7 @@ export async function runExtractorModel(
   params: ExtractorParams,
   body: string,
   existingData: Record<string, unknown>,
-): Promise<ExtractorOutput & { model?: string }> {
+): Promise<ExtractorOutput & { model?: string; readChars?: number }> {
   // Shape-hash gate (Tables v2 §6): commitTable KEEPS data.summary when
   // only cell values changed (schema fingerprint unchanged) and clears it
   // when the shape changed. A table arriving here WITH a summary is
@@ -266,17 +274,33 @@ export async function runExtractorModel(
     pdfKind: await pdfKindFactOf(node),
   };
   const windows = textWindows(body);
-  if (windows.length === 1) return await extractWindow(call, windows[0]!, null);
-  const parts: Array<ExtractorOutput & { model: string }> = [];
+  if (windows.length === 1) {
+    const one = await extractWindow(call, windows[0]!, null);
+    return { ...one.output, readChars: windows[0]!.length };
+  }
+  const parts: Array<{ output: ExtractorOutput; parsed: boolean }> = [];
   for (let i = 0; i < windows.length; i++) {
     parts.push(await extractWindow(call, windows[i]!, { index: i + 1, count: windows.length }));
   }
-  const merged = mergeExtractorParts(parts);
-  const summary = await summarizeParts(
-    call,
-    parts.map((p) => p.summary),
-  );
-  return { ...merged, summary: summary || merged.summary, model: parts[0]!.model };
+  // A window whose answer did not parse gave nothing (its facts are not
+  // known, so the read retires none: partsFailed), and its characters are
+  // not read (readChars, which the caller records as the model's cut). A
+  // try again asks it again: such an answer is not kept as accepted.
+  const good = parts.filter((p) => p.parsed).map((p) => p.output);
+  const readChars = windows.reduce((n, w, i) => n + (parts[i]!.parsed ? w.length : 0), 0);
+  const merged = mergeExtractorParts(good);
+  const summaries = good.map((p) => p.summary).filter(Boolean);
+  const summary = summaries.length > 0 ? await summarizeParts(call, summaries) : '';
+  const failed = parts.length - good.length;
+  return {
+    ...merged,
+    summary: summary || merged.summary,
+    // The summary is the text worker's, also when a canvas's first window
+    // went to the vision worker with its picture.
+    model: worker.model,
+    readChars,
+    ...(failed > 0 ? { partsFailed: failed } : {}),
+  };
 }
 
 /**
@@ -287,7 +311,7 @@ async function extractWindow(
   call: ExtractCall,
   body: string,
   part: { index: number; count: number } | null,
-): Promise<ExtractorOutput & { model: string }> {
+): Promise<{ output: ExtractorOutput & { model: string }; parsed: boolean }> {
   const { node, ownerId, worker, routes, params, pdfKind } = call;
   const { system: systemPrompt, user: userPayload } = buildExtractorInput(
     worker.systemPrompt,
@@ -372,7 +396,7 @@ async function extractWindow(
         fact_count: result.facts.length,
         facts: result.facts.map((f) => f.content),
       });
-      return { ...result, model };
+      return { output: { ...result, model }, parsed: extractorReplyIsJson(r.text) };
     },
   );
 }
@@ -416,17 +440,19 @@ export function mergeExtractorParts(parts: readonly ExtractorOutput[]): Extracto
 /**
  * The model input of the summary of a long text: the part summaries,
  * numbered in order, fenced as untrusted (a model wrote them from text that
- * came from outside). Pure, so the prompt can be pinned.
+ * came from outside), with the same kind line as each part (kindHintOf).
+ * Pure, so the prompt can be pinned.
  */
 export function buildSummaryOfPartsInput(
   node: { title: string; type: string },
   summaries: readonly string[],
   fence = backgroundFence(),
+  pdfKind: string | null = null,
 ): { system: string; user: string } {
-  const list = summaries.map((s, i) => `${i + 1}. ${s || '(no summary)'}`).join('\n');
+  const list = summaries.map((s, i) => `${i + 1}. ${s}`).join('\n');
   return {
     system: withFenceNote(SUMMARY_OF_PARTS_PROMPT, fence),
-    user: `Type: ${node.type}\n\n${fence.wrap(`Title: ${node.title}\n\nPart summaries:\n${list}`)}`,
+    user: `Type: ${node.type}\n\n${kindHintOf(node, pdfKind)}${fence.wrap(`Title: ${node.title}\n\nPart summaries:\n${list}`)}`,
   };
 }
 
@@ -436,8 +462,8 @@ export function buildSummaryOfPartsInput(
  * answer. '' when the model gives none (the caller keeps a part's summary).
  */
 async function summarizeParts(call: ExtractCall, summaries: readonly string[]): Promise<string> {
-  const { node, ownerId, worker, routes, params } = call;
-  const { system, user } = buildSummaryOfPartsInput(node, summaries);
+  const { node, ownerId, worker, routes, params, pdfKind } = call;
+  const { system, user } = buildSummaryOfPartsInput(node, summaries, undefined, pdfKind);
   return await step(
     {
       name: 'llm_summary',
@@ -445,7 +471,12 @@ async function summarizeParts(call: ExtractCall, summaries: readonly string[]): 
       input: { model: worker.model, provider: worker.provider, parts: summaries.length, user },
     },
     async (h) => {
-      const asked = buildSummaryOfPartsInput(node, summaries, backgroundFence(ANSWER_KEY_NONCE));
+      const asked = buildSummaryOfPartsInput(
+        node,
+        summaries,
+        backgroundFence(ANSWER_KEY_NONCE),
+        pdfKind,
+      );
       const key = answerKey('extractor', [
         routes.primary.provider,
         routes.primary.model,

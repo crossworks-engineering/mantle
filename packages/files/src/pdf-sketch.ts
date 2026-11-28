@@ -242,7 +242,7 @@ export function sketchPagesOf(
  * dropped), then `:`. The first line of a number wins. A piece with no line,
  * or nothing after its number, has no entry. A piece's text is kept whole:
  * the call's answer is bounded by its tokens (a few a piece), so no text is
- * cut here in silence (product audit T2, 2026-11-28).
+ * cut here in silence (the product audit of 2026-11-28).
  */
 export function parsePieceAnswer(
   answer: string,

@@ -19,13 +19,14 @@ export const TEXT_STORE_MAX_CHARS = 1_000_000;
 
 /** Max characters of one body the model reads, in all its windows: the
  *  same bound as the stored text, so the summary, the facts and the
- *  entities come from all that file_read gives. About 42 windows. Past it
- *  the cut is recorded (modelTextCut). */
+ *  entities come from all that file_read gives. 42 to 53 windows (a window
+ *  ends at a break in its last fifth). Past it the cut is recorded
+ *  (modelTextCut). */
 export const MODEL_TEXT_MAX_CHARS = TEXT_STORE_MAX_CHARS;
 
 /**
- * The windows the model reads a body in (memory audit F1 step 2,
- * 2026-11-28): the body up to MODEL_TEXT_MAX_CHARS, in order, each window at
+ * The windows the model reads a body in (the memory audit of 2026-11-28):
+ * the body up to MODEL_TEXT_MAX_CHARS, in order, each window at
  * most BODY_MAX_CHARS. A window ends at the last paragraph break, else line
  * break, else space, in its last fifth, so a sentence is seldom cut in two.
  * Joined again, the windows are that text exactly: no character is lost or
@@ -55,22 +56,31 @@ export function textWindows(body: string): string[] {
 }
 
 /**
- * The cut of the model's read of a body of `length` characters, as the
- * item's `read_cut.model_text` (docs/files.md, "Read in part"): the summary,
- * the facts and the entities of a body past MODEL_TEXT_MAX_CHARS come from
- * its first MODEL_TEXT_MAX_CHARS characters. Null when the model reads all
- * of it. The passages (search) cover the whole text either way.
+ * The text of a body the model reads: all of it up to MODEL_TEXT_MAX_CHARS,
+ * or its first window only for an item read for its summary alone (a
+ * documentation item at retrieval depth: one call, as before the windows,
+ * since it keeps no facts and no entities).
+ */
+export function modelBodyOf(body: string, summaryOnly: boolean): string {
+  return summaryOnly ? textWindows(body)[0]! : body.slice(0, MODEL_TEXT_MAX_CHARS);
+}
+
+/**
+ * The cut of the model's read, as the item's `read_cut.model_text`
+ * (docs/files.md, "Read in part"): the summary, the facts and the entities
+ * come from `read` of the body's `total` characters. Less than all of it:
+ * past MODEL_TEXT_MAX_CHARS, a summary-only item's first window
+ * (BODY_MAX_CHARS), or a window whose answer did not parse. Null when the
+ * model read all of it. The passages (search) cover the whole text either
+ * way.
  */
 export function modelTextCut(
-  length: number,
+  read: number,
+  total: number,
+  limit: number,
 ): { what: 'characters'; read: number; total: number; limit: number } | null {
-  if (length <= MODEL_TEXT_MAX_CHARS) return null;
-  return {
-    what: 'characters',
-    read: MODEL_TEXT_MAX_CHARS,
-    total: length,
-    limit: MODEL_TEXT_MAX_CHARS,
-  };
+  if (read >= total) return null;
+  return { what: 'characters', read, total, limit };
 }
 
 /**
