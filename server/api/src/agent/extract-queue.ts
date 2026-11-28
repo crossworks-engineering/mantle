@@ -69,8 +69,12 @@
  *                          no model. An Agent's run may ask a model,
  *                          behind the guards of extract/pipeline-ask.ts.
  *                          It takes the same lanes, ceiling and per-node
- *                          chain. A run job has no retry; a
- *                          dead-lettered one is never re-driven, with
+ *                          chain. A run job that asks a model (an
+ *                          Agent's, or one with page asks) has no retry;
+ *                          a run that asks none (`modelFree`) has one, so
+ *                          a roll or a kill that cuts it off does not end
+ *                          it for good (its try again pays nothing). A
+ *                          dead-lettered run is never re-driven, with
  *                          the one exception of point 7.
  *   7. The provider is the cap (owner decision 2026-11-19: no limit of the
  *                          brain's own on paid work). A provider's "not
@@ -159,7 +163,7 @@ import {
   HEAVY_LANE_WORKERS,
 } from './extract-lanes.js';
 import { probeExtractionModel } from './extract/model.js';
-import { isAfterRun, runPipelineJob } from './extract/pipeline-run.js';
+import { isAfterRun, runAsksNoModel, runPipelineJob } from './extract/pipeline-run.js';
 import {
   FACTS_PACE_MS,
   processDeferredFacts,
@@ -264,6 +268,10 @@ type ExtractJob = {
   wait?: ExtractJobWait;
   facts?: DeferredFacts;
   archive?: true;
+  /** With `run`: the run asks no model (runAsksNoModel, set where the run
+   *  is sent), so it takes RUN_RETRY_LIMIT. Kept on the job's hop to its
+   *  lane. */
+  modelFree?: true;
 };
 
 /** A job's singleton key: the node, `<pipeline>:<node>` for a run,
@@ -283,14 +291,27 @@ const keyOf = (job: ExtractJob): string =>
           `facts:${job.nodeId}:${job.facts.at}`
         : job.nodeId;
 
-/** The send options of a job. A run and an extraction are tried once
- *  (`retryLimit: 0` over the queue's 5): one that expired fails and is not
- *  run again by itself (only a wait sends a run again, point 7). An extract
- *  keeps the queue's policy. */
+/** The tries again of a run that asks no model: one, for
+ *  a job a roll or a kill cut off (the heartbeat fails it). Its try again
+ *  builds or patches the file's database once more and pays nothing. A run
+ *  never fails by its own work (pipeline-run.ts never throws), so this is
+ *  the kill, or the time budget passed. */
+const RUN_RETRY_LIMIT = 1;
+
+/** The send options of a job. An extraction and a run that may ask a model
+ *  are tried once (`retryLimit: 0` over the queue's 5): one that expired
+ *  fails and is not run again by itself (only a wait sends a run again,
+ *  point 7), so a try again never pays twice for an answer. A run that asks
+ *  no model takes RUN_RETRY_LIMIT. An extract keeps the queue's policy. An
+ *  extraction stays at one try: it runs only for a `queued` stamp, which
+ *  the cut-off try already moved on, and a try again after a part was
+ *  unpacked would write each file a second time. */
 const sendOptionsOf = (job: ExtractJob) =>
-  job.run || job.archive
+  job.archive
     ? { singletonKey: keyOf(job), retryLimit: 0 }
-    : { singletonKey: keyOf(job) };
+    : job.run
+      ? { singletonKey: keyOf(job), retryLimit: job.modelFree ? RUN_RETRY_LIMIT : 0 }
+      : { singletonKey: keyOf(job) };
 
 /**
  * Send a job again after a wait (point 7): the provider's "not now" with a
@@ -642,8 +663,9 @@ async function handleExtractJob(
   // budget (pg-boss counts from the fetch): with N + 1 workers and N places
   // at most one run waits, for one run of another file.
   // A run on demand calls its job and nothing else (pipeline-run.ts): it
-  // never throws, and it is sent with no retry, so past its time budget it
-  // fails once.
+  // never throws. A run that may ask a model is sent with no retry, so past
+  // its time budget it fails once; a run that asks none is tried once more
+  // (RUN_RETRY_LIMIT).
   // An extraction calls its job and nothing else (archive-extract.ts): it
   // says its own failures on the archive's stamp, and is sent with no retry.
   const data = job.data;
@@ -994,7 +1016,16 @@ export async function enqueuePipelineRun(
 ): Promise<void> {
   assertNoViewer('enqueuePipelineRun');
   if (!boss || !nodeId || !pipelineId) return;
-  const job = { nodeId, run: pipelineId, ...(pages ? { pages } : {}) } satisfies ExtractJob;
+  // A registry read that fails sends the run as before: tried once.
+  const modelFree =
+    !!activeOwnerId &&
+    (await runAsksNoModel(activeOwnerId, pipelineId, pages === true).catch(() => false));
+  const job = {
+    nodeId,
+    run: pipelineId,
+    ...(pages ? { pages } : {}),
+    ...(modelFree ? { modelFree: true as const } : {}),
+  } satisfies ExtractJob;
   await boss.send(EXTRACT_QUEUE, job, sendOptionsOf(job));
 }
 

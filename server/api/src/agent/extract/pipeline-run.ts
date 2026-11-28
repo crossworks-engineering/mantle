@@ -31,7 +31,8 @@
  *    job a person or an agent queued starts it, and so does the build of
  *    an upload, which queues one run of it. A Reader's run on demand or
  *    read again queues none. The job has no retry
- *    (extract-queue.ts), so a failure never pays again by itself. When it
+ *    (extract-queue.ts), so a failure never pays again by itself. A run
+ *    that asks no model (runAsksNoModel) is tried once more after a kill. When it
  *    wrote its tabs, their text goes on the file node for a plain search
  *    (./agent-text.ts), with no model, and the file's passages are built
  *    again from its stored text with that text (the embedder only). An
@@ -43,7 +44,9 @@
  * upload's. A failure (a throw of the build or the patch, the parser down)
  * is that step's error and changes nothing; the job ends there, with no
  * retry of its own and none by the queue: a person runs it again, and the
- * stamp shows what ran. So this function never throws.
+ * stamp shows what ran. So this function never throws. The queue's one
+ * retry of a run that asks no model is for a job a kill cut off (a roll,
+ * an OOM: the heartbeat fails it), never for a failure here.
  *
  * Two stops of an Agent's run are waits, not failures (owner decision
  * 2026-11-19: the provider is the cap, nothing is dropped): the provider's
@@ -149,6 +152,21 @@ export type PipelineRunResult =
 export async function isAfterRun(ownerId: string, pipelineId: string): Promise<boolean> {
   const p = (await boxPipelines(ownerId)).byId(pipelineId);
   return p ? isAfterPipeline(p) : false;
+}
+
+/** Whether a run job asks no model: a Reader's run with no page asks, or an
+ *  `after` pipeline's patch. Such a run is tried once more after a kill (a
+ *  roll, an OOM; extract-queue.ts sendOptionsOf): its try again pays
+ *  nothing. An Agent's run, a run with page asks and a run of a pipeline
+ *  this box does not have are tried once. */
+export async function runAsksNoModel(
+  ownerId: string,
+  pipelineId: string,
+  pages: boolean,
+): Promise<boolean> {
+  if (pages) return false;
+  const p = (await boxPipelines(ownerId)).byId(pipelineId);
+  return p ? !isAgent(p) : false;
 }
 
 /** Whether the file's extract ended `body_too_short` (its stamp now). */

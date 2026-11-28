@@ -137,7 +137,7 @@ vi.mock('@mantle/content/pipeline-state', async (orig) => ({
   ownManifests: async () => [],
 }));
 
-const { runPipelineJob, isAfterRun } = await import('./pipeline-run');
+const { runPipelineJob, isAfterRun, runAsksNoModel } = await import('./pipeline-run');
 const { startTrace } = await import('@mantle/tracing');
 
 const OWNER = '00000000-0000-4000-8000-000000000000';
@@ -206,6 +206,16 @@ describe('the job of a run on demand', () => {
     expect(h.patches).toEqual([]);
     // An Agent reads the file: its job takes the lane of its file.
     expect(await isAfterRun(OWNER, 'iso-title-block')).toBe(false);
+  });
+
+  it('a run that asks no model is a Reader with no page asks, or an after patch (it takes one retry)', async () => {
+    expect(await runAsksNoModel(OWNER, 'drawing-cad', false)).toBe(true);
+    expect(await runAsksNoModel(OWNER, 'site-tags', false)).toBe(true);
+    // A run with page asks may pay; an Agent asks; a pipeline the box does
+    // not have is tried once.
+    expect(await runAsksNoModel(OWNER, 'drawing-pdf', true)).toBe(false);
+    expect(await runAsksNoModel(OWNER, 'iso-title-block', false)).toBe(false);
+    expect(await runAsksNoModel(OWNER, 'no-such-pipeline', false)).toBe(false);
   });
 
   it("an Agent's run held by the provider says its wait, unless a paid answer was not kept", async () => {

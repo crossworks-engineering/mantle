@@ -1316,7 +1316,7 @@ it takes gets its database, and the run is queued. A file it does not take
 (see "An Agent needs a Reader's database" above).
 
 There is no loop and no retry. An Agent's run starts no build, so it never
-queues itself. The run job is tried once, but for a wait (the provider's
+queues itself. The Agent's run job is tried once, but for a wait (the provider's
 "not now", the day cap), which sends the same run again later: work that
 was already asked for. No timer and no sweep starts a run. Only the build of an upload queues a run: the extract's database
 pass, when the bytes have no database yet. So the first extract of an older
@@ -1725,10 +1725,17 @@ extracted before its extract ran. The pass itself is model-free; only the
 order of the traces changed, not the work or the paid calls.
 A dead extract job is still tried again by the queue (5 tries, then the dead
 letter queue, which is driven again at a start). A failure is that step's
-error and changes nothing. A run job is tried once: it is sent with
+error and changes nothing. A run job that may ask a model (an Agent's
+run, or a run with page asks) is tried once: it is sent with
 `retryLimit: 0`, so a run that passes its time budget, or that an api
 restart cuts off, fails and is
 not run again by itself, and a run is never re-driven from the dead letters.
+A run that asks no model (a Reader's run with no page asks, a Transformer's
+patch: `runAsksNoModel`) is sent with `retryLimit: 1`: a roll or a kill that
+cuts it off (the queue's heartbeat fails the job in about 2 minutes) runs
+it once more, and that try again pays nothing. The run itself never fails
+by its own work (a failure is its step's error), so the retry is for the
+kill, or for a run past its time budget.
 The stamp in the Data view shows what ran; run again what did not. A Reader's
 or a Transformer's job does not check the off list again (an Agent's ask
 does): a file that moves, or a workspace the

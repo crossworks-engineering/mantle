@@ -65,6 +65,9 @@ vi.mock('./extractor.js', () => ({
 }));
 vi.mock('./extract/pipeline-run.js', () => ({
   isAfterRun: (_ownerId: string, id: string) => Promise.resolve(id === 'site-tags'),
+  // The Agent of these tests is pdf-page-read; a run with page asks may pay.
+  runAsksNoModel: (_ownerId: string, id: string, pages: boolean) =>
+    Promise.resolve(!pages && id !== 'pdf-page-read'),
   runPipelineJob: vi.fn(
     async (_owner: string, nodeId: string, pipelineId: string, lane?: string, pages = false) => {
       runs.jobs.push(`${pipelineId}:${nodeId}`);
@@ -185,13 +188,14 @@ describe.skipIf(!URL)('the extract queue: a run on demand', () => {
     await until('all three ran', () => runs.jobs.length === 2 && runs.extracts.includes(dxf));
     expect(runs.jobs.filter((j) => j === `site-tags:${dxf}`)).toHaveLength(1);
     expect(runs.extracts.filter((id) => id === dxf)).toHaveLength(1);
-    // A run is tried once; an extract keeps the queue's retry limit. The
-    // reader's run and the extract of the drawing hop to the heavy lane.
+    // A run that asks no model is tried once more after a kill; an
+    // extract keeps the queue's retry limit. The reader's run and the
+    // extract of the drawing hop to the heavy lane, the run with its retry.
     expect((await jobs(dxf)).map((j) => [j.name, j.run, j.retries])).toEqual([
-      ['mantle.extract', 'site-tags', 0],
-      ['mantle.extract', 'drawing-cad', 0],
+      ['mantle.extract', 'site-tags', 1],
+      ['mantle.extract', 'drawing-cad', 1],
       ['mantle.extract', null, 5],
-      ['mantle.extract.heavy', 'drawing-cad', 0],
+      ['mantle.extract.heavy', 'drawing-cad', 1],
       ['mantle.extract.heavy', null, 5],
     ]);
     expect((await jobs(busy)).map((j) => j.retries)).toEqual([5]);
@@ -205,8 +209,8 @@ describe.skipIf(!URL)('the extract queue: a run on demand', () => {
       (await jobs(dwg)).every((j) => j.state === 'completed'),
     );
     expect((await jobs(dwg)).map((j) => [j.name, j.run, j.key, j.retries])).toEqual([
-      ['mantle.extract', 'drawing-cad', `drawing-cad:${dwg}`, 0],
-      ['mantle.extract.heavy', 'drawing-cad', `drawing-cad:${dwg}`, 0],
+      ['mantle.extract', 'drawing-cad', `drawing-cad:${dwg}`, 1],
+      ['mantle.extract.heavy', 'drawing-cad', `drawing-cad:${dwg}`, 1],
     ]);
 
     const dwg2 = await file('P-104.dwg');
