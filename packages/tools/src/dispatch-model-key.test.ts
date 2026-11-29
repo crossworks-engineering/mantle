@@ -93,7 +93,7 @@ describe('an http tool with a provider key', () => {
   it('with another key still reads the vault (the gate is for provider keys only)', async () => {
     const res = await dispatchTool(httpTool('Bearer {{secret:openweathermap/default}}'), {}, CTX);
     expect(res.ok).toBe(false);
-    expect((res as { error: string }).error).toContain('not found in the API-key vault');
+    expect((res as { error: string }).error).toContain('not found in Provider keys');
     expect(vaultReads).toEqual(['openweathermap/default']);
   });
 

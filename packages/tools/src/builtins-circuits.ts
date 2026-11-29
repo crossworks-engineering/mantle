@@ -456,7 +456,7 @@ export async function circuitVerifyHandler(
                   ? 'No vision worker is set up: add one in Settings > AI workers (an OpenRouter model that reads images), then call again.'
                   : r.why === 'no_key'
                     ? `The default vision worker '${r.worker.slug}' has no API key attached; attach one in Settings > AI workers, then call again.`
-                    : `The API key of the default vision worker '${r.worker.slug}' could not be read; check it in Settings > API keys, then call again.`,
+                    : `The API key of the default vision worker '${r.worker.slug}' could not be read; check it in Settings > Provider keys, then call again.`,
             };
           }
           route = { worker: r.worker, credential: r.credential };

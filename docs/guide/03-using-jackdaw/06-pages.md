@@ -9,9 +9,9 @@ A page holds headings, callouts, columns, tables, to-do lists, code, images and 
 1. Open **Pages** and create a page.
 2. Type. Press `/` for the block menu. Type `@` to link a person, an entity or another page.
 3. Your edits save as a **draft** as you type.
-4. Click **Commit** to make the draft the live page and index it into the brain.
+4. Click **Publish** to make the draft the live page and index it into the brain.
 
-Readers and the assistant's search see the last commit, never a half-written draft.
+Readers and the assistant's search see the last published version, never a half-written draft.
 
 You can also paste a markdown document straight in. Headings, callouts, tables and task lists become real blocks.
 
@@ -25,7 +25,7 @@ Click **Edit as markdown** in the page header to edit the raw markdown. Click it
 2. Optional: turn on **Marker** and mark the sections you want changed.
 3. Open the assistant and ask: "Restructure this into sections", "Add a section on the generator service", "Draw a flow diagram of the approval steps".
 4. The changes land in the draft. Click **Review changes** to see what changed against the live page. Discard or restore single blocks from there.
-5. Click **Commit** when you are happy.
+5. Click **Publish** when you are happy.
 
 From any screen you can also ask: "Write this up as a page called Site Handover."
 

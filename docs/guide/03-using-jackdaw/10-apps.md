@@ -10,7 +10,7 @@ An app is a small single-purpose screen: a tip calculator, a job sheet, a stock 
 2. Appsmith writes the app, builds it and fixes its own build errors. It tells you where to find the app.
 3. Open it from **Apps**. The **Builder** view shows the draft running.
 4. With the app open, ask the assistant for changes: "Round the totals", "Add a filter by month". Each change rebuilds the preview.
-5. Click **Commit** to make the draft live.
+5. Click **Publish** to make the draft live.
 
 You can also click **New app** on the Apps screen first, then describe it to the assistant with the app open.
 
@@ -19,7 +19,7 @@ You can also click **New app** on the Apps screen first, then describe it to the
 | Button      | What it does                                                                     |
 | ----------- | -------------------------------------------------------------------------------- |
 | **Preview** | Builds the draft and refreshes the preview. The live app does not change.        |
-| **Commit**  | Builds the draft and makes it live. A draft that does not build never goes live. |
+| **Publish** | Builds the draft and makes it live. A draft that does not build never goes live. |
 | **Discard** | Throws the draft away.                                                           |
 
 ## Views
@@ -28,12 +28,12 @@ Pick a view from the **View** menu in the app header:
 
 - **Builder**: the running app.
 - **Code**: the source files. Edit by hand, **Format**, then **Save** to the draft. Save before asking Appsmith for more, because its edits replace unsaved ones.
-- **History**: every commit as a version, plus snapshots of code and data. **Take snapshot** before a risky change. Restore code to the draft, restore the data, or roll the whole app back to a snapshot.
+- **History**: every publish as a version, plus snapshots of code and data. **Take snapshot** before a risky change. Restore code to the draft, restore the data, or roll the whole app back to a snapshot.
 - **Activity**: who opened and used the shared app.
 
 ## Share an app
 
-After the first commit, click **Access**:
+After the first publish, click **Access**:
 
 - **Share with** a workspace: its users run the app, signed in with their own logins. With **Writable** on they also write its data. An app shared beyond Admin reads only what every workspace that holds it reads. See [Who can use a brain](../04-concepts/05-access-tiers.md).
 - **Open link**: anyone with the link sees it full screen, read-only, with no access to your brain's tools.

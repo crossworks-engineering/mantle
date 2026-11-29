@@ -137,7 +137,7 @@ export async function handlerWarnings(
     for (const ref of refs) {
       if (!have.has(refKey(ref))) {
         warnings.push(
-          `secret ref {{secret:${refKey(ref)}}} has no matching vault entry — ask the user to add it under Settings → API keys (service '${ref.service}', label '${ref.label}')`,
+          `secret ref {{secret:${refKey(ref)}}} has no matching vault entry — ask the user to add it under Settings → Provider keys (service '${ref.service}', label '${ref.label}')`,
         );
       }
     }
@@ -509,7 +509,7 @@ export async function integrationWarnings(
     .filter(([, ref]) => !have.has(ref))
     .map(([field, ref]) => {
       const [service, label] = ref.split('/');
-      return `${field} '${ref}' has no matching vault entry — ask the owner to add it under Settings → API keys (service '${service}', label '${label}'); until then every tool in this group will fail at call time`;
+      return `${field} '${ref}' has no matching vault entry — ask the owner to add it under Settings → Provider keys (service '${service}', label '${label}'); until then every tool in this group will fail at call time`;
     });
 }
 

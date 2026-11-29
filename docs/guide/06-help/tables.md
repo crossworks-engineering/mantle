@@ -17,7 +17,7 @@ asset register, expenses, readings, a parts list.
   an xlsx, xls or csv file into the table, one tab per sheet.
 - Tables live in folders. Drag them into the order you want; everyone sees
   the same order.
-- Edits are saved as a draft. Press **Commit** to publish them, or **Discard
+- Edits are saved as a draft. Press **Publish** to make them live, or **Discard
   the draft** to drop them.
 
 ## Assistant
@@ -29,12 +29,12 @@ asset register, expenses, readings, a parts list.
 
 The assistant answers from the data itself, so a question with an exact answer
 gets one. It can add or change one row or many in one go ("mark these five
-done"). Rows it adds land in the draft, like yours: check them, then commit.
+done"). Rows it adds land in the draft, like yours: check them, then publish.
 
 ## Technical
 
 Each table is its own SQLite file under `TABLE_DB_DIR`, with a separate
-`.draft.sqlite` file while edits are uncommitted. Each tab is a SQL view named
+`.draft.sqlite` file while edits are unpublished. Each tab is a SQL view named
 after its columns. The table is also an ordinary item in the brain, with a
 summary, so it turns up in search.
 

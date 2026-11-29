@@ -9,9 +9,9 @@ Use a table for anything that belongs in rows and columns: an asset register, ex
 1. Open **Tables** and click **New table**.
 2. Add columns with **+** at the end of the header row. Set each column's name and type (text, number, currency, date, select, formula and more) from its header menu.
 3. Click **Add row** and type into the grid.
-4. Click **Commit** to publish your edits and index the table.
+4. Click **Publish** to make your edits live and index the table.
 
-Edits sit in a draft until you commit. **Discard the draft** throws it away.
+Edits sit in a draft until you publish. **Discard the draft** throws it away.
 
 To start from a spreadsheet, click **Import a spreadsheet** on a table and choose an `.xlsx`, `.xls` or `.csv` file. Each sheet becomes a tab. A spreadsheet uploaded to **Files** also becomes a table.
 
@@ -31,7 +31,7 @@ The assistant answers from the rows themselves, so a question with a definite an
 - "Add a row to the maintenance table: pump 3, serviced today, 2 400."
 - "Turn the spreadsheet I just sent into a table."
 
-It can change one row or many in one go: "mark these five done". Its row changes land in the draft like yours. Check them, then commit.
+It can change one row or many in one go: "mark these five done". Its row changes land in the draft like yours. Check them, then publish.
 
 ## Share and download
 

@@ -81,7 +81,7 @@ async function orGet(
 }
 
 function needKey(): string {
-  return 'no openrouter API key configured — the Data API needs one; add it at /settings/keys';
+  return 'no openrouter API key configured — the Data API needs one; add it under Settings → Provider keys';
 }
 
 function strList(v: unknown): string[] {

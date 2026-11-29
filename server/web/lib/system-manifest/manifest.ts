@@ -457,7 +457,7 @@ export const MANIFEST_HTTP_TOOLS: readonly ManifestHttpTool[] = [
     slug: 'mapbox_reverse_geocode',
     name: 'Reverse geocode (Mapbox)',
     description:
-      "Turn coordinates into a human-readable address via Mapbox. Input is `longitude` then `latitude` (decimal degrees). Returns Mapbox `features` (the first `place_name` is the best address). Use when you have coordinates (e.g. the device's Current location) and need the address — but check location_nearby first to reuse a saved place, and save the result with location_save afterwards. Requires a Mapbox key (Settings → API keys, service 'mapbox').",
+      "Turn coordinates into a human-readable address via Mapbox. Input is `longitude` then `latitude` (decimal degrees). Returns Mapbox `features` (the first `place_name` is the best address). Use when you have coordinates (e.g. the device's Current location) and need the address — but check location_nearby first to reuse a saved place, and save the result with location_save afterwards. Requires a Mapbox key (Settings → Provider keys, service 'mapbox').",
     inputSchema: {
       type: 'object',
       properties: {
@@ -477,7 +477,7 @@ export const MANIFEST_HTTP_TOOLS: readonly ManifestHttpTool[] = [
     slug: 'mapbox_search',
     name: 'Search places (Mapbox)',
     description:
-      "Find places matching a text query (e.g. 'coffee', 'pharmacy', 'Truth Coffee') near a point, via Mapbox forward geocoding with a proximity bias. Pass `query` plus the `longitude`/`latitude` to bias around (usually the device's Current location). Returns Mapbox `features` with each match's `place_name` and `center` ([lon, lat]) — feed those coordinates to location_distance to tell the user how far each is. Requires a Mapbox key (Settings → API keys, service 'mapbox').",
+      "Find places matching a text query (e.g. 'coffee', 'pharmacy', 'Truth Coffee') near a point, via Mapbox forward geocoding with a proximity bias. Pass `query` plus the `longitude`/`latitude` to bias around (usually the device's Current location). Returns Mapbox `features` with each match's `place_name` and `center` ([lon, lat]) — feed those coordinates to location_distance to tell the user how far each is. Requires a Mapbox key (Settings → Provider keys, service 'mapbox').",
     inputSchema: {
       type: 'object',
       properties: {
@@ -503,7 +503,7 @@ export const MANIFEST_HTTP_TOOLS: readonly ManifestHttpTool[] = [
     slug: 'mapbox_directions',
     name: 'Find a route (Mapbox)',
     description:
-      "Find a route between two points via Mapbox Directions. Pass `profile` ('driving' or 'walking'), then the origin `from_longitude`/`from_latitude` and destination `to_longitude`/`to_latitude` (decimal degrees; usually the device's Current location → a place from mapbox_search). Returns `routes[0]` with `distance` (metres), `duration` (seconds), `geometry` (an ENCODED POLYLINE, precision 5 — feed it straight to route_map to plot the path), and `legs[].steps[].maneuver.instruction` (turn cues for a short human overview — NOT live turn-by-turn). Read-only; requires a Mapbox key (Settings → API keys, service 'mapbox').",
+      "Find a route between two points via Mapbox Directions. Pass `profile` ('driving' or 'walking'), then the origin `from_longitude`/`from_latitude` and destination `to_longitude`/`to_latitude` (decimal degrees; usually the device's Current location → a place from mapbox_search). Returns `routes[0]` with `distance` (metres), `duration` (seconds), `geometry` (an ENCODED POLYLINE, precision 5 — feed it straight to route_map to plot the path), and `legs[].steps[].maneuver.instruction` (turn cues for a short human overview — NOT live turn-by-turn). Read-only; requires a Mapbox key (Settings → Provider keys, service 'mapbox').",
     inputSchema: {
       type: 'object',
       properties: {

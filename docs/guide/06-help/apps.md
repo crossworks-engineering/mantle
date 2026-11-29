@@ -11,7 +11,7 @@ Apps are small tools built on your own data: a job sheet, a stock count, a booki
 - Open an app to run it. **Open app** takes you to its editor.
 - In the editor, the **View** menu switches between **Builder** (the running draft), **Code**, **History** and **Activity**.
 - Click **Preview** to compile the draft and try it. Nothing goes live.
-- Click **Commit** to compile and publish. A build that fails never replaces the last working one. **Discard the draft** drops the draft.
+- Click **Publish** to build it and make it live. A build that fails never replaces the last working one. **Discard the draft** drops the draft.
 - **Access** chooses who can open the app. **App settings** holds **Informational** (only Admin can change its data) and **Trust its tools**.
 - **History** lists every version and snapshot. **Take snapshot** before a risky change. Restore the code to the draft, restore the data, or roll the whole app back.
 

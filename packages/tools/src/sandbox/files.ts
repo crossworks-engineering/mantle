@@ -383,7 +383,7 @@ export const sandbox_publish: BuiltinToolDef = {
         !keys.some((k) => k.service === 'sandboxd' && k.label === 'proxy' && k.kind === 'token')
       ) {
         keyNote =
-          'the sandbox proxy key (sandboxd/proxy) is not in the API-key vault yet and this login may not add it: ask a user with the keys area to publish this sandbox once, or tools in this group will not authenticate';
+          'the sandbox proxy key (sandboxd/proxy) is not in Provider keys yet and this login may not add it: ask a user with the keys area to publish this sandbox once, or tools in this group will not authenticate';
       }
     }
 

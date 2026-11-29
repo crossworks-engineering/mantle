@@ -25,7 +25,7 @@ Replies can carry headings, tables, diagrams, images and short audio clips.
 
 ## Work on what is open
 
-When a page, a table or an app is open, the assistant works on that item. On a page it hands the job to the Pages specialist, on a table to Ledger, and on an app to Appsmith. Their edits land in the draft, so you review before you commit. See [Pages](06-pages.md) and [Apps](10-apps.md).
+When a page, a table or an app is open, the assistant works on that item. On a page it hands the job to the Pages specialist, on a table to Ledger, and on an app to Appsmith. Their edits land in the draft, so you review before you publish. See [Pages](06-pages.md) and [Apps](10-apps.md).
 
 ## Start a new chat
 

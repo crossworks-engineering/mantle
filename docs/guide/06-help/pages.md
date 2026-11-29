@@ -13,10 +13,10 @@ Present).
 
 - **New page** creates one, in a folder or at the top level. Drag pages in
   the tree into the order you want; everyone sees the same order.
-- Edits are saved as a **draft**. Readers keep seeing the last committed
-  version until you press **Commit**.
-- **Review changes** shows what Commit will publish. **Revert the draft to
-  the last commit** throws the whole draft away.
+- Edits are saved as a **draft**. Readers keep seeing the last published
+  version until you press **Publish**.
+- **Review changes** shows what Publish will make live. **Revert the draft to
+  the last published version** throws the whole draft away.
 - **Marker** marks the sections you want the Pages specialist to work on.
 - **Edit as markdown** shows the page as plain markdown text.
 - **Access** lists the page's home workspace and every workspace it is
@@ -31,14 +31,14 @@ Present).
 - "What did the handover page say about the pump?"
 - "Make the handover page public and give me the link."
 
-The assistant's edits land in the draft too. Look at them, then commit, or ask
-it to commit or discard the draft for you.
+The assistant's edits land in the draft too. Look at them, then publish, or ask
+it to publish or discard the draft for you.
 
 ## Technical
 
 A page's body is a JSON document stored on the page row, with the draft in a
-separate column until you commit. Everything a page holds can be written as
-markdown, so the assistant can write a page as plain text. The committed text
+separate column until you publish. Everything a page holds can be written as
+markdown, so the assistant can write a page as plain text. The published text
 is chunked and embedded, so passages turn up in search and in the assistant's
 answers.
 

@@ -17,7 +17,7 @@ A key acts as the login that made it, limited to its access and areas. A login t
 
 ## Routes
 
-A route answers a key the way the same route in the app answers the key's login. A key whose login is outside the Admin workspace can use the item routes (search, pages, notes, tasks, tables and their commit, files, events), and reads and changes only what that login may in its workspaces. Contacts, the journal and the table row writes are for logins in the Admin workspace: any other login's key gets `403` with `reason: "member-login"` from them.
+A route answers a key the way the same route in the app answers the key's login. A key whose login is outside the Admin workspace can use the item routes (search, pages, notes, tasks, tables and their publish, files, events), and reads and changes only what that login may in its workspaces. Contacts, the journal and the table row writes are for logins in the Admin workspace: any other login's key gets `403` with `reason: "member-login"` from them.
 
 | Method and path                           | Area      | Does                                |
 | ----------------------------------------- | --------- | ----------------------------------- |
@@ -45,7 +45,7 @@ A route answers a key the way the same route in the app answers the key's login.
 
 A create (`POST` on pages, notes, tasks, files and events) takes `?ws=` with a workspace id, as in the app: the item lands in that workspace when the key's login may create there. Without it, the item lands where the app would put it.
 
-Add rows with `{ "rows": [{ "Name": "Alpha" }] }`: each row is cells keyed by column name. Rows land on the table's draft. Commit to publish them.
+Add rows with `{ "rows": [{ "Name": "Alpha" }] }`: each row is cells keyed by column name. Rows land on the table's draft. Publish to make them live.
 
 ## Search across workspaces
 

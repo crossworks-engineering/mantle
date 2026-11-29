@@ -48,7 +48,7 @@ import { toolError } from '../errors';
 const TEMPLATE_DOC =
   'Templating: {param} placeholders in url/query/headers/body fill from the tool-call input ' +
   '(URL-encoded in the url, JSON-encoded in the body — write "q": {query}, not "q": "{query}"). ' +
-  '{{secret:service/label}} refs decrypt from the API-key vault at call time (list them with api_key_refs). ' +
+  '{{secret:service/label}} refs decrypt from Provider keys at call time (list them with api_key_refs). ' +
   'Input fields no template consumes are sent as a JSON body (non-GET) or query params (GET).';
 
 export const api_tool_list: BuiltinToolDef = {
@@ -702,7 +702,7 @@ export const api_key_refs: BuiltinToolDef = {
   },
   name: 'List vault key references',
   description:
-    'List the encrypted vault entries: name, kind, target, tags, masked preview, and for a token the {{secret:service/label}} reference string for tool templates. Plaintext never leaves the vault. If the key the user wants is missing, ask them to add it under Settings → API keys.',
+    'List the encrypted vault entries: name, kind, target, tags, masked preview, and for a token the {{secret:service/label}} reference string for tool templates. Plaintext never leaves the vault. If the key the user wants is missing, ask them to add it under Settings → Provider keys.',
   inputSchema: { type: 'object', properties: {} },
   handler: async (_input, ctx): Promise<ToolHandlerResult> => {
     const keys = await listApiKeys(ctx.ownerId);

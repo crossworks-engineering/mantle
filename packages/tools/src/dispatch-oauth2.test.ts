@@ -251,7 +251,7 @@ describe('dispatchHttp with an OAuth2 group', () => {
     try {
       const res = await dispatchTool(httpTool(`${apiBase}/v1/items`), {}, CTX);
       expect(res.ok).toBe(false);
-      if (!res.ok) expect(res.error).toMatch(/svc\/client-secret.*not found in the API-key vault/);
+      if (!res.ok) expect(res.error).toMatch(/svc\/client-secret.*not found in Provider keys/);
       expect(tokenCalls).toBe(0);
     } finally {
       vault.set('svc/client-secret', 'csecret-456');

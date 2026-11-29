@@ -148,7 +148,7 @@ describe('model_call', () => {
     const noKey = await modelCall.handler({ model: 'm', prompt: 'x' }, ctx);
     expect(noKey).toMatchObject({
       ok: false,
-      error: expect.stringContaining('Settings → API keys'),
+      error: expect.stringContaining('Settings → Provider keys'),
     });
     expect(sent).toHaveLength(0);
   });

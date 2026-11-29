@@ -1,8 +1,8 @@
 ---
-title: API access
+title: Access keys
 ---
 
-## API access
+## Access keys
 
 An API key lets a script or an MCP client use this brain as you. You can give it fewer rights than you have: read only, or only some areas, such as Tasks or Tables.
 

@@ -1,10 +1,10 @@
 ---
-title: API keys
+title: Provider keys
 ---
 
-## API keys
+## Provider keys
 
-API keys holds the provider keys that agents, workers and tools use, such as OpenRouter, OpenAI, Anthropic, Google, ElevenLabs or a local server.
+Provider keys holds the keys that agents, workers and tools use, such as OpenRouter, OpenAI, Anthropic, Google, ElevenLabs or a local server.
 
 1. Click **New**.
 2. Pick the **Provider**, give a **Label** and paste the **Key value**.
@@ -14,7 +14,7 @@ An Anthropic key made outside an Anthropic workspace needs the **Anthropic works
 
 Open a key to **Test** it (a no-cost call to the provider), **Rotate** it to a new value, or delete it. Rotating keeps the same entry, so everything that uses the key follows at once. Deleting leaves the agents and workers that used the key with no key set. One key often powers chat, embeddings and several workers.
 
-**Kinds of secret.** The vault holds four kinds, each under a name that agents say (for example `printer-07`). A key added before keeps `service` or `service/label` as its name.
+**Kinds of entry.** The vault holds four kinds, each under a name that agents say (for example `printer-07`). A key added before keeps `service` or `service/label` as its name.
 
 | Kind       | Holds                                         |
 | ---------- | --------------------------------------------- |
@@ -23,9 +23,9 @@ Open a key to **Test** it (a no-cost call to the provider), **Rotate** it to a n
 | `ssh_key`  | an SSH private key, its user and a passphrase |
 | `login`    | a user and a password                         |
 
-A password, an SSH key or a login also has a target: the hosts or web origins it may be used on. Tags group secrets (`printers`). The approval switch is on by default for these three kinds, so each use waits for you. The tailnet flag says the target sits on a private network reached through your tailnet. Agents cannot use these kinds yet; that comes in a later release.
+A password, an SSH key or a login also has a target: the hosts or web origins it may be used on. Tags group entries (`printers`). The approval switch is on by default for these three kinds, so each use waits for you. The tailnet flag says the target sits on a private network reached through your tailnet. Agents cannot use these kinds yet; that comes in a later release.
 
-**Write-only.** You can add, replace, test and delete a secret here, from your MCP client, or with a CSV import (columns `name,kind,target,user,secret,tags`). Nothing ever shows a value again, to you or to an agent: replace it instead. Every write goes to the audit log, without the value.
+**Write-only.** You can add, replace, test and delete an entry here, from your MCP client, or with a CSV import (columns `name,kind,target,user,secret,tags`). Nothing ever shows a value again, to you or to an agent: replace it instead. Every write goes to the audit log, without the value.
 
 **From an MCP client, a replace or a delete waits for you.** Adding a new key is instant. Replacing or deleting one goes to Pending approvals, which shows the key's name, kind, target and masked preview, never the value. It happens only when you approve it in the app or on its Telegram card. An MCP client cannot approve it, so an agent that a web page steered cannot swap your key for its own. An MCP import adds new keys at once and holds every row that replaces a key for one approval.
 

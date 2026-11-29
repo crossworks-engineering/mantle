@@ -122,7 +122,7 @@ describe('mcp-client against an in-process streamable-HTTP server', () => {
     await closeMcpClient(OWNER, 'mcp-other');
     await expect(
       mcpListRemoteTools(OWNER, 'mcp-other', { ...binding, secretRef: 'missing/default' }),
-    ).rejects.toThrow(/not found in the API-key vault/);
+    ).rejects.toThrow(/not found in Provider keys/);
   });
 });
 

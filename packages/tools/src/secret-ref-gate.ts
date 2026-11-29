@@ -41,12 +41,12 @@ export function providerKeyRefusal(h: ToolHandler): string | null {
   if (h.kind !== 'http') return null;
   const ref = collectSecretRefs(h).find((r) => isProviderId(r.service));
   if (!ref) return null;
-  return `This tool sends the AI provider key '${refKey(ref)}' from the API-key vault. A model provider's key is used only by the brain's own model path, which records the cost of each call. Call the model with the built-in tool \`model_call\` instead, and remove the {{secret:${refKey(ref)}}} ref from this tool.`;
+  return `This tool sends the AI provider key '${refKey(ref)}' from Provider keys. A model provider's key is used only by the brain's own model path, which records the cost of each call. Call the model with the built-in tool \`model_call\` instead, and remove the {{secret:${refKey(ref)}}} ref from this tool.`;
 }
 
 /** The refusal of a secret-carrying tool write or test without the keys area. */
 export const SECRET_REFS_NEED_KEYS =
-  "This tool's templates carry {{secret:...}} or {{oauth:...}} refs, which send keys from the API-key vault to the tool's host: writing or testing such a tool needs the keys area, and this login does not hold it. Leave the refs out, or ask a user with the keys area to add them.";
+  "This tool's templates carry {{secret:...}} or {{oauth:...}} refs, which send keys from Provider keys to the tool's host: writing or testing such a tool needs the keys area, and this login does not hold it. Leave the refs out, or ask a user with the keys area to add them.";
 
 /** The refusal at run time of a tool whose maker does not hold the keys area. */
 export const SECRET_REFS_MAKER_NO_KEYS =
@@ -125,7 +125,7 @@ export type VaultPairing = { key: string; dest: string };
 
 /** The refusal of a key-to-host pairing change without the keys area. */
 export const VAULT_PAIR_NEEDS_KEYS =
-  'This pairs a key from the API-key vault (a {{secret:...}} or {{oauth:...}} ref, a secret ref or a key id) with the host it is sent to: setting or changing either side while the other is present needs the keys area, and this login does not hold it. Leave the key or the host as it is, or ask a user with the keys area to make this change.';
+  'This pairs a key from Provider keys (a {{secret:...}} or {{oauth:...}} ref, a secret ref or a key id) with the host it is sent to: setting or changing either side while the other is present needs the keys area, and this login does not hold it. Leave the key or the host as it is, or ask a user with the keys area to make this change.';
 
 /** The run-time check (vaultPairRunRefusal) and its refusal live in
  *  @mantle/db, so the model route resolvers below @mantle/tools use it too. */

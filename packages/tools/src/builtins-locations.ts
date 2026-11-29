@@ -234,7 +234,7 @@ const route_map: BuiltinToolDef = {
   },
   name: 'Plot a route on a map',
   description:
-    "Render an overview map PNG of a route and show it inline in the chat. Pass the `polyline` returned by mapbox_directions (its `geometry`, an encoded polyline) plus the origin (`from_longitude`/`from_latitude`) and destination (`to_longitude`/`to_latitude`) for the start/end pins. The path is auto-fitted to the image. Optionally pass `from_label`/`to_label`, `distance_meters`, `duration_seconds`, `profile` to caption it. Call this AFTER mapbox_directions to show the user where a place is and the way there — it's a static overview, not live navigation. Requires a Mapbox key (Settings → API keys, service 'mapbox'); returns the map as an image the user sees inline.",
+    "Render an overview map PNG of a route and show it inline in the chat. Pass the `polyline` returned by mapbox_directions (its `geometry`, an encoded polyline) plus the origin (`from_longitude`/`from_latitude`) and destination (`to_longitude`/`to_latitude`) for the start/end pins. The path is auto-fitted to the image. Optionally pass `from_label`/`to_label`, `distance_meters`, `duration_seconds`, `profile` to caption it. Call this AFTER mapbox_directions to show the user where a place is and the way there — it's a static overview, not live navigation. Requires a Mapbox key (Settings → Provider keys, service 'mapbox'); returns the map as an image the user sees inline.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -274,7 +274,7 @@ const route_map: BuiltinToolDef = {
       return {
         ok: false,
         error:
-          "No Mapbox key on file. Add one under Settings → API keys (service 'mapbox', label 'default') to plot routes.",
+          "No Mapbox key on file. Add one under Settings → Provider keys (service 'mapbox', label 'default') to plot routes.",
       };
     }
 

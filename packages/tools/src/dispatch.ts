@@ -878,13 +878,13 @@ async function resolveHandlerSecrets(
     // bearer tokens, registration secrets). Never resolvable from a template.
     if (isMcpManagedSecretService(ref.service)) {
       return {
-        error: `secret '${refKey(ref)}' is connector-managed OAuth state (the 'mcp-' service namespace is reserved) — it cannot be referenced from tool templates; use a key the owner added under Settings → API keys`,
+        error: `key '${refKey(ref)}' is connector-managed OAuth state (the 'mcp-' service namespace is reserved) — it cannot be referenced from tool templates; use a key the owner added under Settings → Provider keys`,
       };
     }
     const plaintext = (await getApiKey(ownerId, ref.service, ref.label))?.apiKey ?? null;
     if (plaintext === null) {
       return {
-        error: `secret '${refKey(ref)}' not found in the API-key vault — add it under Settings → API keys (service '${ref.service}', label '${ref.label}')`,
+        error: `key '${refKey(ref)}' not found in Provider keys — add it under Settings → Provider keys (service '${ref.service}', label '${ref.label}')`,
       };
     }
     secrets.set(refKey(ref), plaintext);
@@ -938,13 +938,13 @@ async function resolveOauthBinding(
     const [service, label] = ref.split('/') as [string, string];
     if (isMcpManagedSecretService(service)) {
       return {
-        error: `OAuth2 credential '${ref}' is in the reserved 'mcp-' vault namespace. Use a key the owner added under Settings → API keys`,
+        error: `OAuth2 credential '${ref}' is in the reserved 'mcp-' vault namespace. Use a key the owner added under Settings → Provider keys`,
       };
     }
     const plaintext = (await getApiKey(ownerId, service, label))?.apiKey ?? null;
     if (plaintext === null) {
       return {
-        error: `OAuth2 credential '${ref}' for group '${slug}' not found in the API-key vault. Add it under Settings → API keys (service '${service}', label '${label}')`,
+        error: `OAuth2 credential '${ref}' for group '${slug}' not found in Provider keys. Add it under Settings → Provider keys (service '${service}', label '${label}')`,
       };
     }
     creds.push(plaintext);

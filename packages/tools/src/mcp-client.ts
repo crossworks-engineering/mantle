@@ -145,7 +145,7 @@ async function resolveAuth(
     const plaintext = (await getApiKey(ownerId, service!, label!))?.apiKey ?? null;
     if (plaintext === null) {
       throw new Error(
-        `secret '${mcp.secretRef}' not found in the API-key vault — add it under Settings → API keys (service '${service}', label '${label}')`,
+        `key '${mcp.secretRef}' not found in Provider keys — add it under Settings → Provider keys (service '${service}', label '${label}')`,
       );
     }
     secrets.set(mcp.secretRef, plaintext);

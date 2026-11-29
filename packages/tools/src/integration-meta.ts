@@ -104,7 +104,7 @@ export function parseIntegrationMeta(raw: unknown): ParsedIntegration | Integrat
     return {
       ok: false,
       error:
-        "integration.service is required — the vendor key for this API, e.g. 'openweathermap' (match the service you stored the key under in Settings → API keys)",
+        "integration.service is required — the vendor key for this API, e.g. 'openweathermap' (match the service you stored the key under in Settings → Provider keys)",
     };
   }
   if (!SERVICE_RE.test(service)) {
@@ -140,7 +140,7 @@ export function parseIntegrationMeta(raw: unknown): ParsedIntegration | Integrat
     if (!SECRET_REF_RE.test(secretRef)) {
       return {
         ok: false,
-        error: `integration.secret_ref '${secretRef}' must be 'service/label' (list the real ones with api_key_refs; the key itself is added by the owner under Settings → API keys)`,
+        error: `integration.secret_ref '${secretRef}' must be 'service/label' (list the real ones with api_key_refs; the key itself is added by the owner under Settings → Provider keys)`,
       };
     }
     value.secretRef = secretRef;
@@ -246,7 +246,7 @@ export function parseIntegrationMeta(raw: unknown): ParsedIntegration | Integrat
     for (const [k, v] of Object.entries(value.authTemplate?.[part] ?? {})) {
       if (v && CREDENTIAL_KEY_RE.test(k) && !HAS_CREDENTIAL_REF.test(v)) {
         warnings.push(
-          `auth_template.${part}.${k} holds a literal value, not a {{secret:service/label}} vault ref — the credential would be stored in the clear; ask the owner to add the key under Settings → API keys and reference it instead`,
+          `auth_template.${part}.${k} holds a literal value, not a {{secret:service/label}} vault ref — the credential would be stored in the clear; ask the owner to add the key under Settings → Provider keys and reference it instead`,
         );
       }
     }
@@ -322,13 +322,13 @@ export function parseMcpBinding(
     if (!SECRET_REF_RE.test(secretRef)) {
       return {
         ok: false,
-        error: `integration.mcp.secret_ref '${secretRef}' must be 'service/label' (list the real ones with api_key_refs; the key itself is added by the owner under Settings → API keys)`,
+        error: `integration.mcp.secret_ref '${secretRef}' must be 'service/label' (list the real ones with api_key_refs; the key itself is added by the owner under Settings → Provider keys)`,
       };
     }
     if (isMcpManagedSecretService(secretRef)) {
       return {
         ok: false,
-        error: `integration.mcp.secret_ref '${secretRef}' points into the reserved 'mcp-' namespace (connector-sealed OAuth state) — reference a key the owner added under Settings → API keys instead`,
+        error: `integration.mcp.secret_ref '${secretRef}' points into the reserved 'mcp-' namespace (connector-sealed OAuth state) — reference a key the owner added under Settings → Provider keys instead`,
       };
     }
     value.secretRef = secretRef;
@@ -624,13 +624,13 @@ function parseVaultRef(
   if (!SECRET_REF_RE.test(ref)) {
     return {
       ok: false,
-      error: `${label} '${ref}' must be 'service/label' (list the real ones with api_key_refs; the key itself is added by the owner under Settings → API keys)`,
+      error: `${label} '${ref}' must be 'service/label' (list the real ones with api_key_refs; the key itself is added by the owner under Settings → Provider keys)`,
     };
   }
   if (isMcpManagedSecretService(ref)) {
     return {
       ok: false,
-      error: `${label} '${ref}' points into the reserved 'mcp-' namespace (connector-sealed OAuth state). Reference a key the owner added under Settings → API keys instead`,
+      error: `${label} '${ref}' points into the reserved 'mcp-' namespace (connector-sealed OAuth state). Reference a key the owner added under Settings → Provider keys instead`,
     };
   }
   return { ok: true, value: ref };

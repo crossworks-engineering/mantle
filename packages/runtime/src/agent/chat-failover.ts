@@ -142,7 +142,7 @@ export async function resolveRouteAdapter(
   if (!key.ok) {
     throw new Error(
       key.disposition === 'no_api_key_id'
-        ? `chat: no api key for provider '${route.provider}'. Add one at /settings/keys.`
+        ? `chat: no api key for provider '${route.provider}'. Add one under Settings → Provider keys.`
         : key.disposition === 'api_key_maker_no_keys'
           ? `chat: ${key.detail}`
           : `chat: api key for provider '${route.provider}' could not be resolved (${key.detail}).`,

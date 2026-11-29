@@ -151,11 +151,11 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { name: 'Appearance', href: '/settings/appearance', icon: Palette },
       { name: 'Profile', href: '/settings/profile', icon: User },
-      { name: 'API keys', href: '/settings/keys', icon: Key },
+      { name: 'Provider keys', href: '/settings/keys', icon: Key },
       { name: 'MCP', href: '/settings/mcp', icon: Plug },
-      // API keys for scripts and MCP clients (0232); not the outbound
-      // "API keys" vault above.
-      { name: 'API access', href: '/settings/api-access', icon: KeyRound },
+      // Keys for scripts and MCP clients to reach this brain (0232); not
+      // the outbound Provider keys above (docs/glossary.md).
+      { name: 'Access keys', href: '/settings/api-access', icon: KeyRound },
       { name: 'Connectors', href: '/settings/connectors', icon: Cable },
       { name: 'Agents', href: '/settings/agents', icon: Bot },
       { name: 'AI workers', href: '/settings/ai-workers', icon: Cpu },
@@ -168,7 +168,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { name: 'Config', href: '/settings/config', icon: GitCompare },
       { name: 'Heartbeats', href: '/settings/heartbeats', icon: HeartPulse },
       { name: 'Entities', href: '/settings/entities', icon: GitMerge },
-      { name: 'Peers', href: '/settings/peers', icon: Network },
+      { name: 'Linked brains', href: '/settings/peers', icon: Network },
       { name: 'PDF passwords', href: '/settings/pdf-passwords', icon: Lock },
       { name: 'Backups', href: '/settings/backups', icon: DatabaseBackup },
       { name: 'Updates', href: '/settings/updates', icon: ArrowUpCircle },

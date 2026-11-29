@@ -140,7 +140,10 @@ async function runWebSearch(
 
   const apiKey = await keyForWorker(ctx.ownerId, worker);
   if (!apiKey) {
-    return { ok: false, error: 'no openrouter API key configured — add one at /settings/keys' };
+    return {
+      ok: false,
+      error: 'no openrouter API key configured — add one under Settings → Provider keys',
+    };
   }
 
   const client = new OpenRouter({

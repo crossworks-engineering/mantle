@@ -357,7 +357,7 @@ export const api_key_test: BuiltinToolDef = {
   },
   name: 'Test a vault key',
   description:
-    "Test a vault key and return ok and a one-line message, never the value. A token is probed against its provider at no cost (the same as Settings → Keys' Test); a password, SSH key or login is checked for its stored shape only, with no login to the target yet. Use after `api_key_set`.",
+    "Test a vault key and return ok and a one-line message, never the value. A token is probed against its provider at no cost (the same as Settings → Provider keys' Test); a password, SSH key or login is checked for its stored shape only, with no login to the target yet. Use after `api_key_set`.",
   inputSchema: {
     type: 'object',
     properties: { name: NAME_PARAM },

@@ -13,7 +13,7 @@ Present holds canvases. A canvas is a picture that can move: a diagram, a proces
 - **Replay from the start** runs it again. **Source (read only)** shows the page the agent wrote.
 - A canvas traced from a drawing shows **Image checks** under it. They help, but check the drawing.
 
-You always see the latest save. There is no draft and no commit step.
+You always see the latest save. There is no draft and no publish step.
 
 ### Share a canvas
 
