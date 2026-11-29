@@ -37,27 +37,6 @@
   }
  },
  {
-  "name": "access_set",
-  "description": "Retired: nothing has a level any more. A memory core item's readers are its grants: change them with `access_grant_add` and `access_grant_remove` (see `access_get`). An assistant reads the workspace it answers in, and a tool group is system-wide or Admin only. Answers how to make the change instead.",
-  "inputSchema": {
-   "type": "object",
-   "properties": {
-    "node_id": {
-     "type": "string",
-     "description": "a memory core item id (refused)"
-    }
-   },
-   "$schema": "http://json-schema.org/draft-07/schema#"
-  },
-  "annotations": {
-   "title": "access_set",
-   "readOnlyHint": false,
-   "destructiveHint": false,
-   "idempotentHint": false,
-   "openWorldHint": false
-  }
- },
- {
   "name": "agent_grant_tool_group",
   "description": "Add a tool group to an agent's grants so its tools become callable by that agent (chat turns and heartbeat fires alike). Confirm with the user which agent should receive new capabilities before granting. A local agent's grant waits for a person (Pending); an MCP client's applies at once.",
   "inputSchema": {
