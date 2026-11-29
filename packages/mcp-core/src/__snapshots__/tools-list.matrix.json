@@ -250,7 +250,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "ef2892307a4294177a8b95ab8904610351d7f5e2cabbd1339a9637ee070b42e0",
+  "sha256": "1cedc8b75e7cedf3ec613c48c1348f57af1ec111433e09b8c0f820eb6029976c",
   "names": [
    "access_grant_add",
    "access_set",
@@ -636,7 +636,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "9544d40c4ffb01b161ebfd5d18797b56be2a35fe89aa3e8995b46e2163c7a8e2",
+  "sha256": "a20f487f1acf495b71a644fc2d66e451ec5f8610afbff1eca4ca2483973ebb5f",
   "names": [
    "access_grant_add",
    "access_set",
@@ -6291,7 +6291,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "ef2892307a4294177a8b95ab8904610351d7f5e2cabbd1339a9637ee070b42e0",
+  "sha256": "1cedc8b75e7cedf3ec613c48c1348f57af1ec111433e09b8c0f820eb6029976c",
   "names": [
    "access_grant_add",
    "access_set",
@@ -6677,7 +6677,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "9544d40c4ffb01b161ebfd5d18797b56be2a35fe89aa3e8995b46e2163c7a8e2",
+  "sha256": "a20f487f1acf495b71a644fc2d66e451ec5f8610afbff1eca4ca2483973ebb5f",
   "names": [
    "access_grant_add",
    "access_set",

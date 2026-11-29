@@ -4,6 +4,7 @@
 # bad-json-400 (malformed): 181 cells
 # chunked-413: 194 cells
 # opaque-500 (fold 2: a plain error, its text was the reply): 28 cells
+# t15 (an error code added, or "memory core" for "brain"): 172 cells
 # worker-kind (the Translator and the Scan reader: a worker kind more each, its 400 names them): 2 cells
 # batch-op (host.db.batch: the db broker takes a third op, and its 400 says so): 2 cells
 # trash-first (Admin act definer, 0310: the trash check is asked of the database first): 6 cells
@@ -48,6 +49,9 @@ POST /api/agents owner chunked [chunked-413]
 PATCH /api/agents/:id owner malformed [bad-json-400 (malformed)]
   main 500 application/json {"error":"internal error"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/agents/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 PATCH /api/agents/:id owner chunked [chunked-413]
   main 500 application/json {"error":"internal error"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
@@ -78,6 +82,9 @@ POST /api/ai-workers owner nul [worker-kind (the Translator and the Scan reader:
 POST /api/ai-workers owner chunked [chunked-413]
   main 400 application/json {"error":"kind: Invalid option: expected one of \"reflector\"|\"extractor\"|\"summarizer\"|\"tts\"|\"stt\"|\"vision\"|\"document\"|\"image_gen\"|\"embedding\"|\"search\"|\"search_advanced\"|\"narrator\"|\"suggester\"|\"decider\""}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PATCH /api/ai-workers/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/ai-workers/:id owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"nothing to update"}
   now  400 application/json {"error":"invalid JSON"}
@@ -240,6 +247,60 @@ POST /api/apps/import owner malformed [bad-json-400 (malformed)]
 POST /api/apps/import owner chunked [chunked-413]
   main 400 application/json {"error":"invalid input","detail":{"formErrors":["Invalid input: expected object, received null"],"fieldErrors":{}}}
   now  413 application/json {"error":"This request is too large (at most 128 MB).","reason":"body-too-large"}
+POST /api/assistant/:agentId/call owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call member valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call member empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call member nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token member valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token member malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token member empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token member nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token member array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/assistant/:agentId/call/token member chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
 POST /api/assistant/read owner malformed [bad-json-400 (malformed)]
   main 404 application/json {"error":"no_agent"}
   now  400 application/json {"error":"invalid JSON"}
@@ -564,87 +625,126 @@ DELETE /api/files/files owner valid [item-check-first (F4 fix round 2: asked of 
 DELETE /api/files/files owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"ids: Invalid input: expected array, received undefined"}
   now  400 application/json {"error":"invalid JSON"}
+DELETE /api/files/files owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"ids: Invalid input: expected array, received undefined"}
+  now  400 application/json {"error":"ids: Invalid input: expected array, received undefined","code":"bad_input"}
+DELETE /api/files/files owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"ids.0: Invalid UUID"}
+  now  400 application/json {"error":"ids.0: Invalid UUID","code":"bad_input"}
+DELETE /api/files/files owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 DELETE /api/files/files owner chunked [chunked-413]
   main 400 application/json {"error":"ids: Invalid input: expected array, received undefined"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
 POST /api/files/files/:id owner valid [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copyFileById: file not found — find the id with file_list / search_nodes"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/files/:id owner malformed [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copy_to: Invalid input: expected string, received undefined"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/files/:id owner empty [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copy_to: Invalid input: expected string, received undefined"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/files/:id owner nul [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copyFileById: file not found — find the id with file_list / search_nodes"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/files/:id owner array [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input: expected object, received array"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/files/:id owner chunked [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copy_to: Invalid input: expected string, received undefined"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/files/files/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/files/files/:id owner malformed [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/files/files/:id owner empty [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/files/files/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/files/files/:id owner array [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/files/files/:id owner chunked [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/files/files/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/files/files/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/files/files/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/files/files/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/files/files/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/files/files/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/folders/:id owner valid [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copyFolderById: folder not found — find the id with folder_list"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/folders/:id owner malformed [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copy_to: Invalid input: expected string, received undefined"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/folders/:id owner empty [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copy_to: Invalid input: expected string, received undefined"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/folders/:id owner nul [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copyFolderById: folder not found — find the id with folder_list"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/folders/:id owner array [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input: expected object, received array"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/files/folders/:id owner chunked [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"copy_to: Invalid input: expected string, received undefined"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/files/folders/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/files/folders/:id owner malformed [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/files/folders/:id owner empty [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/files/folders/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/files/folders/:id owner array [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/files/folders/:id owner chunked [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"Invalid input"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 DELETE /api/files/folders/:id owner valid [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"not-found"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 DELETE /api/files/folders/:id owner malformed [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"not-found"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 DELETE /api/files/folders/:id owner empty [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"not-found"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 DELETE /api/files/folders/:id owner nul [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"not-found"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 DELETE /api/files/folders/:id owner array [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"not-found"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 DELETE /api/files/folders/:id owner chunked [item-read-first (pre-check removal part 2: the write reads the item in the scope before its body)]
   main 400 application/json {"error":"not-found"}
-  now  404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/formulas owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"spec: Invalid input: expected record, received undefined"}
   now  400 application/json {"error":"invalid JSON"}
@@ -867,6 +967,60 @@ PATCH /api/mcp-settings owner empty [bad-json-400 (empty)]
 PATCH /api/mcp-settings owner chunked [chunked-413]
   main 400 application/json {"error":"invalid body"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+POST /api/messenger/c/:id/call owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call member valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call member empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call member nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token member valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token member malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token member empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token member nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token member array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
+POST /api/messenger/c/:id/call/token member chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"Calls are not switched on for this brain."}
+  now  404 application/json {"error":"Calls are not switched on for this memory core."}
 POST /api/model-combos/apply owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"combo: Invalid option: expected one of \"best-advanced\"|\"cost-aware\"|\"cheapest\"|\"free\""}
   now  400 application/json {"error":"invalid JSON"}
@@ -882,6 +1036,9 @@ POST /api/model-pools owner chunked [chunked-413]
 PATCH /api/model-pools/:id owner malformed [bad-json-400 (malformed)]
   main 500 application/json {"error":"internal error"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/model-pools/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 PATCH /api/model-pools/:id owner chunked [chunked-413]
   main 500 application/json {"error":"internal error"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
@@ -897,12 +1054,42 @@ POST /api/notes owner malformed [bad-json-400 (malformed)]
 POST /api/notes owner chunked [chunked-413]
   main 400 application/json {"error":"title: Invalid input: expected string, received undefined"}
   now  413 application/json {"error":"This request is too large (at most 128 MB).","reason":"body-too-large"}
+PATCH /api/notes/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/notes/:id owner malformed [bad-json-400 (malformed)]
   main 404 application/json {"error":"not found"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/notes/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/notes/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/notes/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 PATCH /api/notes/:id owner chunked [chunked-413]
   main 404 application/json {"error":"not found"}
   now  413 application/json {"error":"This request is too large (at most 128 MB).","reason":"body-too-large"}
+DELETE /api/notes/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/notes/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/notes/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/notes/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/notes/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/notes/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/oauth/authorize none chunked [chunked-413]
   main 500 application/json {"error":"internal error"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
@@ -948,12 +1135,42 @@ POST /api/pages owner malformed [bad-json-400 (malformed)]
 POST /api/pages owner chunked [chunked-413]
   main 400 application/json {"error":"title: Invalid input: expected string, received undefined"}
   now  413 application/json {"error":"This request is too large (at most 128 MB).","reason":"body-too-large"}
+PATCH /api/pages/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/pages/:id owner malformed [bad-json-400 (malformed)]
   main 404 application/json {"error":"not found"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/pages/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/pages/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/pages/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 PATCH /api/pages/:id owner chunked [chunked-413]
   main 404 application/json {"error":"not found"}
   now  413 application/json {"error":"This request is too large (at most 128 MB).","reason":"body-too-large"}
+DELETE /api/pages/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/pages/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/pages/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/pages/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/pages/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/pages/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/pages/:id/commit owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"invalid input"}
   now  400 application/json {"error":"invalid JSON"}
@@ -990,18 +1207,66 @@ POST /api/peers owner malformed [bad-json-400 (malformed)]
 POST /api/peers owner chunked [chunked-413]
   main 400 application/json {"error":"displayName: Invalid input: expected string, received undefined"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PATCH /api/peers/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"nothing to update"}
+  now  400 application/json {"error":"nothing to update","code":"bad_input"}
 PATCH /api/peers/:id owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"nothing to update"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/peers/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"nothing to update"}
+  now  400 application/json {"error":"nothing to update","code":"bad_input"}
+PATCH /api/peers/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"nothing to update"}
+  now  400 application/json {"error":"nothing to update","code":"bad_input"}
 PATCH /api/peers/:id owner chunked [chunked-413]
   main 400 application/json {"error":"nothing to update"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+DELETE /api/peers/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/peers/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/peers/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/peers/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/peers/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/peers/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+POST /api/peers/:id/shares owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"peer or node not found"}
+  now  404 application/json {"error":"peer or node not found","code":"not_found"}
 POST /api/peers/:id/shares owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"nodeId (uuid) or nodeType (shareable category) required"}
   now  400 application/json {"error":"invalid JSON"}
 POST /api/peers/:id/shares owner chunked [chunked-413]
   main 400 application/json {"error":"nodeId (uuid) or nodeType (shareable category) required"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+DELETE /api/peers/:id/shares owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"nodeId or nodeType required"}
+  now  400 application/json {"error":"nodeId or nodeType required","code":"bad_input"}
+DELETE /api/peers/:id/shares owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"nodeId or nodeType required"}
+  now  400 application/json {"error":"nodeId or nodeType required","code":"bad_input"}
+DELETE /api/peers/:id/shares owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"nodeId or nodeType required"}
+  now  400 application/json {"error":"nodeId or nodeType required","code":"bad_input"}
+DELETE /api/peers/:id/shares owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"nodeId or nodeType required"}
+  now  400 application/json {"error":"nodeId or nodeType required","code":"bad_input"}
+DELETE /api/peers/:id/shares owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"nodeId or nodeType required"}
+  now  400 application/json {"error":"nodeId or nodeType required","code":"bad_input"}
+DELETE /api/peers/:id/shares owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"nodeId or nodeType required"}
+  now  400 application/json {"error":"nodeId or nodeType required","code":"bad_input"}
 PATCH /api/pending/:id owner valid [opaque-500 (fold 2: a plain error, its text was the reply)]
   main 500 application/json {"error":"DATABASE_URL must be set"}
   now  500 application/json {"error":"internal error"}
@@ -1011,6 +1276,36 @@ PATCH /api/pending/:id owner malformed [bad-json-400 (malformed)]
 PATCH /api/pending/:id owner chunked [chunked-413]
   main 400 application/json {"error":"decision: Invalid option: expected one of \"approve\"|\"reject\" (expected { decision: approve|reject, answer?, answers? })"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PATCH /api/presents/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/presents/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/presents/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/presents/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
+DELETE /api/presents/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/presents/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/presents/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/presents/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/presents/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/presents/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PUT /api/profile owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"Set timezone or locale (or both) before saving."}
   now  400 application/json {"error":"invalid JSON"}
@@ -1224,18 +1519,51 @@ POST /api/settings/worker-groups owner chunked [chunked-413]
 PATCH /api/settings/worker-groups/:id owner malformed [bad-json-400 (malformed)]
   main 500 application/json {"error":"internal error"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/settings/worker-groups/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 PATCH /api/settings/worker-groups/:id owner chunked [chunked-413]
   main 500 application/json {"error":"internal error"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+DELETE /api/settings/worker-groups/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/settings/worker-groups/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/settings/worker-groups/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/settings/worker-groups/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/settings/worker-groups/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/settings/worker-groups/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/shares owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"nodeId: Invalid input: expected string, received undefined"}
   now  400 application/json {"error":"invalid JSON"}
 POST /api/shares owner chunked [chunked-413]
   main 400 application/json {"error":"nodeId: Invalid input: expected string, received undefined"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PATCH /api/shares/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"invalid mode"}
+  now  400 application/json {"error":"invalid mode","code":"bad_input"}
 PATCH /api/shares/:id owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"invalid mode"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/shares/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"invalid mode"}
+  now  400 application/json {"error":"invalid mode","code":"bad_input"}
+PATCH /api/shares/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"invalid mode"}
+  now  400 application/json {"error":"invalid mode","code":"bad_input"}
+PATCH /api/shares/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"invalid mode"}
+  now  400 application/json {"error":"invalid mode","code":"bad_input"}
 PATCH /api/shares/:id owner chunked [chunked-413]
   main 400 application/json {"error":"invalid mode"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
@@ -1269,6 +1597,9 @@ POST /api/skills owner chunked [chunked-413]
 PATCH /api/skills/:id owner malformed [bad-json-400 (malformed)]
   main 500 application/json {"error":"internal error"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/skills/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 PATCH /api/skills/:id owner chunked [chunked-413]
   main 500 application/json {"error":"internal error"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
@@ -1278,6 +1609,15 @@ POST /api/studio/prose owner chunked [chunked-413]
 POST /api/studio/reset owner chunked [chunked-413]
   main 400 application/json {"error":"invalid JSON"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+POST /api/studio/sandbox owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"agentId required"}
+  now  400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"agentId required"}
+  now  400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"agentId required"}
+  now  400 application/json {"error":"agentId required","code":"bad_input"}
 POST /api/studio/sandbox owner chunked [chunked-413]
   main 400 application/json {"error":"invalid JSON"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
@@ -1287,12 +1627,39 @@ POST /api/tables owner malformed [bad-json-400 (malformed)]
 POST /api/tables owner chunked [chunked-413]
   main 400 application/json {"error":"title: Invalid input: expected string, received undefined"}
   now  413 application/json {"error":"This request is too large (at most 128 MB).","reason":"body-too-large"}
+PATCH /api/tables/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/tables/:id owner malformed [bad-json-400 (malformed)]
   main 404 application/json {"error":"not found"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/tables/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/tables/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/tables/:id owner chunked [chunked-413]
   main 404 application/json {"error":"not found"}
   now  413 application/json {"error":"This request is too large (at most 128 MB).","reason":"body-too-large"}
+DELETE /api/tables/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tables/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tables/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tables/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tables/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tables/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/tables/:id/commit owner malformed [bad-json-400 (malformed)]
   main 404 application/json {"error":"not found"}
   now  400 application/json {"error":"invalid JSON"}
@@ -1341,6 +1708,24 @@ POST /api/tables/:id/history/:sid/restore owner malformed [bad-json-400 (malform
 POST /api/tables/:id/history/:sid/restore owner chunked [chunked-413]
   main 404 application/json {"error":"not found"}
   now  413 application/json {"error":"This request is too large (at most 128 MB).","reason":"body-too-large"}
+POST /api/tables/:id/import owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+POST /api/tables/:id/import owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+POST /api/tables/:id/import owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+POST /api/tables/:id/import owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+POST /api/tables/:id/import owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+POST /api/tables/:id/import owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/tasks owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"title: Invalid input: expected string, received undefined"}
   now  400 application/json {"error":"invalid JSON"}
@@ -1395,24 +1780,84 @@ POST /api/tool-groups owner malformed [bad-json-400 (malformed)]
 POST /api/tool-groups owner chunked [chunked-413]
   main 400 application/json {"error":"slug: Invalid input: expected string, received undefined"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PATCH /api/tool-groups/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/tool-groups/:id owner malformed [bad-json-400 (malformed)]
   main 404 application/json {"error":"not found"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/tool-groups/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/tool-groups/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/tool-groups/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 PATCH /api/tool-groups/:id owner chunked [chunked-413]
   main 404 application/json {"error":"not found"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+DELETE /api/tool-groups/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tool-groups/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tool-groups/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tool-groups/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tool-groups/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tool-groups/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 POST /api/tools owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"slug: Invalid input: expected string, received undefined"}
   now  400 application/json {"error":"invalid JSON"}
 POST /api/tools owner chunked [chunked-413]
   main 400 application/json {"error":"slug: Invalid input: expected string, received undefined"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PATCH /api/tools/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/tools/:id owner malformed [bad-json-400 (malformed)]
   main 404 application/json {"error":"not found"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/tools/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/tools/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/tools/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 PATCH /api/tools/:id owner chunked [chunked-413]
   main 404 application/json {"error":"not found"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+DELETE /api/tools/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tools/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tools/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tools/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tools/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+DELETE /api/tools/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PUT /api/tools/:id/external-access owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"allow: Invalid input: expected boolean, received undefined"}
   now  400 application/json {"error":"invalid JSON"}
@@ -1455,18 +1900,78 @@ POST /api/users owner array [password-rule (the new-password rule, 2026-11: 8 ch
 POST /api/users owner chunked [chunked-413]
   main 400 application/json {"error":"Enter a valid email and a password of at least 8 characters."}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PATCH /api/users/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
 PATCH /api/users/:id owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"Nothing to update."}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/users/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Nothing to update."}
+  now  400 application/json {"error":"Nothing to update.","code":"bad_input"}
+PATCH /api/users/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Nothing to update."}
+  now  400 application/json {"error":"Nothing to update.","code":"bad_input"}
+PATCH /api/users/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Nothing to update."}
+  now  400 application/json {"error":"Nothing to update.","code":"bad_input"}
 PATCH /api/users/:id owner chunked [chunked-413]
   main 400 application/json {"error":"Nothing to update."}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+DELETE /api/users/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+PUT /api/users/:id/agent owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
 PUT /api/users/:id/agent owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"Enter a name for the assistant."}
   now  400 application/json {"error":"invalid JSON"}
+PUT /api/users/:id/agent owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Enter a name for the assistant."}
+  now  400 application/json {"error":"Enter a name for the assistant.","code":"bad_input"}
+PUT /api/users/:id/agent owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+PUT /api/users/:id/agent owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Enter a name for the assistant."}
+  now  400 application/json {"error":"Enter a name for the assistant.","code":"bad_input"}
 PUT /api/users/:id/agent owner chunked [chunked-413]
   main 400 application/json {"error":"Enter a name for the assistant."}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+DELETE /api/users/:id/agent owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id/agent owner malformed [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id/agent owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id/agent owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id/agent owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
+DELETE /api/users/:id/agent owner chunked [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"User not found."}
+  now  404 application/json {"error":"User not found.","code":"not_found"}
 POST /api/users/:id/password owner valid [password-rule (the new-password rule, 2026-11: 8 characters, three kinds)]
   main 404 application/json {"error":"User not found."}
   now  400 application/json {"error":"Use at least 3 of: small letters, capitals, digits, symbols. Or use a passphrase of 20 characters or more.","code":"password_weak","min":8}
@@ -1518,9 +2023,21 @@ POST /api/v1/pages owner malformed [bad-json-400 (malformed)]
 POST /api/v1/pages owner chunked [chunked-413]
   main 400 application/json {"error":"title: Invalid input: expected string, received undefined"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PATCH /api/v1/pages/:id owner valid [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
 PATCH /api/v1/pages/:id owner malformed [bad-json-400 (malformed)]
   main 404 application/json {"error":"not found"}
   now  400 application/json {"error":"invalid JSON"}
+PATCH /api/v1/pages/:id owner empty [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/v1/pages/:id owner nul [t15 (an error code added, or "memory core" for "brain")]
+  main 404 application/json {"error":"not found"}
+  now  404 application/json {"error":"not found","code":"not_found"}
+PATCH /api/v1/pages/:id owner array [t15 (an error code added, or "memory core" for "brain")]
+  main 400 application/json {"error":"Invalid input: expected object, received array"}
+  now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
 PATCH /api/v1/pages/:id owner chunked [chunked-413]
   main 404 application/json {"error":"not found"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}

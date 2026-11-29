@@ -5,6 +5,7 @@
 # opaque-500: 56 cells
 # opaque-500 (an earlier fault): 20 cells
 # ok-false-public: 6 cells
+# t15 (an error code added, or "memory core" for "brain"): 9 cells
 GET /api/agents tree-not-found [domain-by-table]
   before 500 application/json {"error":"internal error"}
   now    404 application/json {"error":"sweep: folder not found"}
@@ -1493,6 +1494,33 @@ POST /api/skills tree-gone [domain-by-table]
 POST /api/skills tree-visibility [domain-by-table]
   before 500 application/json {"error":"this would change who can see 1 item; repeat with confirm: true to go ahead"}
   now    409 application/json {"error":"visibility","changes":[{"workspaceId":"11111111-1111-4111-8111-111111111111","gained":1,"lost":0}],"total":1}
+POST /api/studio/sandbox plain [t15 (an error code added, or "memory core" for "brain")]
+  before 400 application/json {"error":"agentId required"}
+  now    400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox db [t15 (an error code added, or "memory core" for "brain")]
+  before 400 application/json {"error":"agentId required"}
+  now    400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox scope [t15 (an error code added, or "memory core" for "brain")]
+  before 400 application/json {"error":"agentId required"}
+  now    400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox busy [t15 (an error code added, or "memory core" for "brain")]
+  before 400 application/json {"error":"agentId required"}
+  now    400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox tree-not-found [t15 (an error code added, or "memory core" for "brain")]
+  before 400 application/json {"error":"agentId required"}
+  now    400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox tree-conflict [t15 (an error code added, or "memory core" for "brain")]
+  before 400 application/json {"error":"agentId required"}
+  now    400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox tree-invalid [t15 (an error code added, or "memory core" for "brain")]
+  before 400 application/json {"error":"agentId required"}
+  now    400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox tree-gone [t15 (an error code added, or "memory core" for "brain")]
+  before 400 application/json {"error":"agentId required"}
+  now    400 application/json {"error":"agentId required","code":"bad_input"}
+POST /api/studio/sandbox tree-visibility [t15 (an error code added, or "memory core" for "brain")]
+  before 400 application/json {"error":"agentId required"}
+  now    400 application/json {"error":"agentId required","code":"bad_input"}
 POST /api/tables/:id/commit plain [opaque-500]
   before 400 application/json {"error":"sweep: a plain error with private detail"}
   now    500 application/json {"error":"internal error"}
