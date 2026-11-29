@@ -57,7 +57,7 @@ it would ride along on every ordinary chat turn, telling the agent to run a
 weekly check in the middle of a conversation about something else.
 
 **The picker does not yet tell these apart.** The create form lists every skill
-in the brain, most of which are behaviour packs and none of which are marked as
+in the memory core, most of which are behaviour packs and none of which are marked as
 such. Choosing one is accepted, saves fine, and then burns a scheduled turn
 every interval producing nothing coherent. Until that is fixed, pick a skill
 whose instructions read as a job with a beginning and an end. Full detail in
@@ -99,33 +99,33 @@ Migration `0030_heartbeats.sql` adds two tables and one enum value.
 
 ### `heartbeats`
 
-| column              | type                                     | notes                                               |
-| ------------------- | ---------------------------------------- | --------------------------------------------------- |
-| `id`                | uuid                                     | PK                                                  |
-| `owner_id`          | uuid → auth.users                        | scoping                                             |
-| `slug`              | text (unique per owner)                  | stable handle e.g. `get_to_know_user`               |
-| `name`              | text                                     | human label                                         |
-| `description`       | text                                     | optional                                            |
-| `agent_slug`        | text                                     | resolved to `agents.slug` at fire time              |
-| `skill_slug`        | text                                     | resolved to `skills.slug` at fire time              |
-| `schedule_kind`     | enum (once/interval/cron/manual)         | `cron` reserved for v1.1; not implemented yet       |
-| `schedule`          | jsonb                                    | shape varies by kind, see §2                        |
-| `next_fire_at`      | timestamptz                              | computed; null when status ≠ active                 |
-| `last_fired_at`     | timestamptz                              | populated after every fire (including errors)       |
-| `fire_count`        | integer                                  | only successful fires bump this                     |
-| `max_fires`         | integer                                  | null = unbounded                                    |
-| `surface`           | jsonb                                    | `{kind:'telegram',chat_id:...}` or `{kind:'web'}`   |
-| `min_idle_minutes`  | integer NULL                             | gate: skip if user just messaged                    |
-| `quiet_hours`       | jsonb NULL                               | `{from:'HH:MM',to:'HH:MM',tz:?}`; tz null = profile |
-| `earliest_at`       | timestamptz NULL                         | hard floor before any fire                          |
-| `cooldown_minutes`  | integer NULL                             | gate: min wait between fires of THIS heartbeat      |
-| `state`             | jsonb                                    | the skill's running memory; see §10 + §11           |
-| `status`            | enum (active/paused/completed/cancelled) |                                                     |
-| `completion_reason` | text                                     | free-text, e.g. `tool_call:all_topics_covered`      |
-| `created_by`        | uuid NULL                                | the maker login; null = the brain owner (see below) |
+| column              | type                                     | notes                                                     |
+| ------------------- | ---------------------------------------- | --------------------------------------------------------- |
+| `id`                | uuid                                     | PK                                                        |
+| `owner_id`          | uuid → auth.users                        | scoping                                                   |
+| `slug`              | text (unique per owner)                  | stable handle e.g. `get_to_know_user`                     |
+| `name`              | text                                     | human label                                               |
+| `description`       | text                                     | optional                                                  |
+| `agent_slug`        | text                                     | resolved to `agents.slug` at fire time                    |
+| `skill_slug`        | text                                     | resolved to `skills.slug` at fire time                    |
+| `schedule_kind`     | enum (once/interval/cron/manual)         | `cron` reserved for v1.1; not implemented yet             |
+| `schedule`          | jsonb                                    | shape varies by kind, see §2                              |
+| `next_fire_at`      | timestamptz                              | computed; null when status ≠ active                       |
+| `last_fired_at`     | timestamptz                              | populated after every fire (including errors)             |
+| `fire_count`        | integer                                  | only successful fires bump this                           |
+| `max_fires`         | integer                                  | null = unbounded                                          |
+| `surface`           | jsonb                                    | `{kind:'telegram',chat_id:...}` or `{kind:'web'}`         |
+| `min_idle_minutes`  | integer NULL                             | gate: skip if user just messaged                          |
+| `quiet_hours`       | jsonb NULL                               | `{from:'HH:MM',to:'HH:MM',tz:?}`; tz null = profile       |
+| `earliest_at`       | timestamptz NULL                         | hard floor before any fire                                |
+| `cooldown_minutes`  | integer NULL                             | gate: min wait between fires of THIS heartbeat            |
+| `state`             | jsonb                                    | the skill's running memory; see §10 + §11                 |
+| `status`            | enum (active/paused/completed/cancelled) |                                                           |
+| `completion_reason` | text                                     | free-text, e.g. `tool_call:all_topics_covered`            |
+| `created_by`        | uuid NULL                                | the maker login; null = the memory core owner (see below) |
 
 **The maker** (`created_by`, workspaces W7a): the tick fires a heartbeat in
-its maker's scope. A login other than the brain owner becomes the maker when
+its maker's scope. A login other than the memory core owner becomes the maker when
 it changes what the heartbeat does (its name, agent, skill, schedule, surface
 or state), or saves the prompt it runs (its skill, or its agent's system
 prompt, skills or persona notes). Granting the agent a tool group, or
@@ -560,7 +560,7 @@ Everything above describes heartbeats the assistant or the operator creates.
 Exactly one ships in the system manifest (`MANIFEST_HEARTBEATS`): **`brain_health`**,
 weekly ±6h, which calls `brain_capacity` + `recall_eval` and stays silent unless
 a capacity zone left green or retrieval quality actually dropped. It installs on
-a new brain at onboarding and on an existing one at the next boot reconcile.
+a new memory core at onboarding and on an existing one at the next boot reconcile.
 
 **Seeding is create-only, and that is deliberate.** Every other manifest section
 converges on reconcile; a heartbeat must not, because its row mixes three things
@@ -690,7 +690,7 @@ what their skill needs.
 
 **Manifest skills declare it too, since v0.232.27.** `ManifestSkill.defaultState`
 is seeded on insert and converged on reconcile alongside the instructions body,
-so a shipped skill carries its state shape onto every brain instead of arriving
+so a shipped skill carries its state shape onto every memory core instead of arriving
 as a bare `{}`. Only when declared: omitting the field means the manifest has no
 opinion and an operator's value survives, which also means the manifest can set
 a `default_state` but never remove one. A drift test requires any skill bound to

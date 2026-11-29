@@ -59,8 +59,8 @@ export function shareCanvasPageCsp(origin: string, token: string): string {
 function retiredTeamLinkPage(): string {
   const heading = 'Sign in as a member';
   const body =
-    'Team links are retired. Members of this brain sign in with their own login ' +
-    'and find shared items in their Library. No login yet? Ask the brain admin for an invite.';
+    'Team links are retired. Members of this memory core sign in with their own login ' +
+    'and find shared items in their Library. No login yet? Ask the memory core admin for an invite.';
   return htmlPage(
     { title: heading, noindex: true },
     `<div class="flex h-dvh items-center justify-center bg-background p-6 text-foreground">

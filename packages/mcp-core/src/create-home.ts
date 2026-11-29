@@ -39,7 +39,7 @@ export { ADMIN_KIND_CREATE_ERROR } from '@mantle/std';
  *  the gate's step 6 (mcpCreateHomeRule) rather than left to the
  *  database's refusal. */
 export const NO_WORKSPACE_CREATE_ERROR =
-  'You are not in any workspace yet, so there is nowhere to put a new item. Ask an admin of this brain to add you to a workspace, then try again.';
+  'You are not in any workspace yet, so there is nowhere to put a new item. Ask an admin of this memory core to add you to a workspace, then try again.';
 
 /** The argument every create tool takes. */
 export const WORKSPACE_ARG = 'workspace';

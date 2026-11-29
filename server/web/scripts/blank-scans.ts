@@ -51,7 +51,7 @@ async function main(): Promise<number> {
   }
   const { before } = gate;
   const ownerId = env('ALLOWED_USER_ID') || (await resolveSingleOwnerId());
-  if (!ownerId) throw new Error('no brain owner (set ALLOWED_USER_ID)');
+  if (!ownerId) throw new Error('no memory core owner (set ALLOWED_USER_ID)');
 
   const all = await findBlankCandidates();
   const kinds = (list: typeof all) =>

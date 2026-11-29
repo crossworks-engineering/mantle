@@ -21,7 +21,7 @@ Two independent pieces, deliberately:
    system manifest (`SKILL_INSTRUCTIONS['rich_writing']` in
    [`server/web/lib/system-manifest/prompts.ts`](../server/web/lib/system-manifest/prompts.ts),
    the single source of truth; `server/web/scripts/seed-rich-writing-skill.ts`
-   force-pushes it to one brain). Instructions are appended to the agent's
+   force-pushes it to one memory core). Instructions are appended to the agent's
    system prompt by `composeSystemPromptWithSkills`
    ([`lib/skills.ts`](../server/web/lib/skills.ts)), attached via skill links.
    Toggle/edit it at `/settings/skills`.
@@ -128,7 +128,7 @@ pages store (`pages.doc`). The builtins live in
 
 | Tool          | Args                                        | Notes                                                  |
 | ------------- | ------------------------------------------- | ------------------------------------------------------ |
-| `page_create` | `title, markdown, tags?, icon?`             | indexed into the brain on create                       |
+| `page_create` | `title, markdown, tags?, icon?`             | indexed into the memory core on create                 |
 | `page_update` | `id, markdown? \| title? \| tags? \| icon?` | `markdown` replaces the whole body + re-indexes        |
 | `page_get`    | `id`                                        | returns title/tags/summary + body as plaintext         |
 | `page_list`   | `query?, tag?, limit?`                      | newest first, bodies omitted                           |

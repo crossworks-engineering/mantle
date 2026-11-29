@@ -8,22 +8,22 @@ The full list, with a note on each setting, is the template [`.env.prod.example`
 
 ## Secrets (written once by the installer)
 
-| Variable                         | What it is                                                                                                          |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `MANTLE_MASTER_KEY`              | Encrypts stored API keys, passwords and secrets. Never change it on a running brain. Lose it and that data is gone. |
-| `SESSION_SECRET`                 | Signs login sessions.                                                                                               |
-| `POSTGRES_PASSWORD`              | Database password.                                                                                                  |
-| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Object store credentials.                                                                                           |
-| `MANTLE_SETUP_CODE`              | The code sign-up asks for until the first account exists. `scripts/install.sh --setup-code` prints it.              |
+| Variable                         | What it is                                                                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `MANTLE_MASTER_KEY`              | Encrypts stored API keys, passwords and secrets. Never change it on a running memory core. Lose it and that data is gone. |
+| `SESSION_SECRET`                 | Signs login sessions.                                                                                                     |
+| `POSTGRES_PASSWORD`              | Database password.                                                                                                        |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Object store credentials.                                                                                                 |
+| `MANTLE_SETUP_CODE`              | The code sign-up asks for until the first account exists. `scripts/install.sh --setup-code` prints it.                    |
 
 ## Address and network
 
 | Variable                                | What it does                                                                                                |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `MANTLE_SITE_ADDRESS`                   | The hostname the brain answers on. A hostname gets HTTPS automatically.                                     |
+| `MANTLE_SITE_ADDRESS`                   | The hostname the memory core answers on. A hostname gets HTTPS automatically.                               |
 | `MANTLE_PUBLIC_URL`                     | The full public address, used in share and email links.                                                     |
 | `MANTLE_SERVER_ORIGIN`                  | The address the web app uses to reach the API. Usually the same as `MANTLE_PUBLIC_URL`.                     |
-| `MANTLE_BIND_ADDR`                      | `127.0.0.1` keeps the brain off the network. Default `0.0.0.0`.                                             |
+| `MANTLE_BIND_ADDR`                      | `127.0.0.1` keeps the memory core off the network. Default `0.0.0.0`.                                       |
 | `MANTLE_HTTP_PORT`, `MANTLE_HTTPS_PORT` | Host ports for the front door. Default 80 and 443, which HTTPS certificates need.                           |
 | `MANTLE_WEB_DEBUG_PORT`                 | Loopback-only debug port, default 3000. Change it if something else holds 3000.                             |
 | `MANTLE_TRUSTED_PROXIES`                | Proxy hops in front of MantleOS, default 1. Raise it if you add a proxy in front of Caddy (the front door). |

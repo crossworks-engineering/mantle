@@ -349,7 +349,7 @@ export const tree_item_move: BuiltinToolDef = {
         const noun = TREE_KIND_SPECS[kind].nodeType;
         return {
           ok: false,
-          error: `nothing moved: ${result.failed[0]!.error} (each id must be a ${noun} of this brain)`,
+          error: `nothing moved: ${result.failed[0]!.error} (each id must be a ${noun} of this memory core)`,
         };
       }
       // An app's folder can set the level it is used at (a client-shared

@@ -54,7 +54,7 @@ const HELD = {
   error: 'forbidden',
   reason: 'item-workspace',
   message:
-    'This app was deleted by someone other than the brain owner: only the owner deletes it for good.',
+    'This app was deleted by someone other than the memory core owner: only the owner deletes it for good.',
 };
 
 type Mode = 'warn' | 'on';

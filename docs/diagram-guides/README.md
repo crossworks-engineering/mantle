@@ -24,7 +24,7 @@ indexes them; nothing has to be enabled.
   have a layout template (`packages/diagram-templates`): their guide's
   default is the template's data contract.
 
-Site conventions do NOT belong here: each brain keeps its own in
+Site conventions do NOT belong here: each memory core keeps its own in
 `files/diagrams/profiles/<type>.md`, which `diagram_guide` appends after the
 base guide (see "Site profiles" in [`../diagrams.md`](../diagrams.md)).
 

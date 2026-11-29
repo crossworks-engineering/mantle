@@ -213,7 +213,7 @@ describe.skipIf(!URL)('reconcile: unedited prompts and retired items', () => {
     expect((await agentOf(brains.fresh)).system_prompt).toBe(current);
   });
 
-  it('a brain whose history is only earlier upgrades still moves', async () => {
+  it('a memory core whose history is only earlier upgrades still moves', async () => {
     expect(await rec.upgradeUneditedPrompts(brains.upgradedBefore)).toEqual(['team-responder']);
     const a = await agentOf(brains.upgradedBefore);
     expect(a.system_prompt).toBe(current);

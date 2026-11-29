@@ -233,7 +233,7 @@ describe('the edit check triggers from the matrix (editCheckTriggers)', () => {
     'derived_mixed',
   ];
 
-  it('nodes: every column not an edit column is the brain’s (deny by default); an embedding only cleared; the keys', () => {
+  it('nodes: every column not an edit column is the memory core’s (deny by default); an embedding only cleared; the keys', () => {
     const tr = editCheckTriggers(row('public.nodes'), nodeCols, new Set(['embedding']));
     expect(tr.map((t) => t.name).sort()).toEqual([
       'mantle_edit_check_cols_system',

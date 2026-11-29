@@ -113,7 +113,7 @@ const NOT_AN_ITEM_WRITE: ReadonlyMap<string, string> = new Map([
   ['page_create', "a create: the folder's create check is the database's"],
   ['page_from_journal', 'reads the entries; the page is a create'],
   ['present_export', 'reads the canvas it exports; the file it saves is a create'],
-  ['peer_file_copy', "reads a linked brain's file; the copy is a create"],
+  ['peer_file_copy', "reads a linked memory core's file; the copy is a create"],
   ['pending_reject', "a pending call, not an item: the caller's own (rejectPendingCall)"],
   [
     'pipeline_reread',
@@ -124,7 +124,7 @@ const NOT_AN_ITEM_WRITE: ReadonlyMap<string, string> = new Map([
   ['run_append', 'a run, not an item: the runs scope check'],
   ['run_audit', 'a run, not an item: the runs scope check'],
   ['run_cancel', 'a run, not an item: the runs scope check'],
-  ['sandbox_create', 'only the brain owner mounts a folder (the sandbox mount rule)'],
+  ['sandbox_create', 'only the memory core owner mounts a folder (the sandbox mount rule)'],
   ['sandbox_import', 'reads the file it imports into a sandbox'],
   ['show_image', 'reads the image it shows'],
   ['table_from_file', 'reads the source; the table is a create'],

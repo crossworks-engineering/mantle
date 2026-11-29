@@ -497,7 +497,7 @@ describe.skipIf(!URL)('file_sql', () => {
       );
       expect(folderSeen).toHaveLength(0);
       expect(await errorAs(member, id)).toBe(
-        'This file is set to stay out of the brain. Set its indexing to full to read it.',
+        'This file is set to stay out of the memory core. Set its indexing to full to read it.',
       );
       // Its own flag overrides the folder's.
       await setData(id, { indexing: 'full' });
@@ -744,11 +744,11 @@ describe.skipIf(!URL)('file_sql', () => {
       expect(error).not.toContain(table.id);
     });
 
-    it('a quiet copy was not read into the brain', async () => {
+    it('a quiet copy was not read into the memory core', async () => {
       const id = await upload(`${tag}-copy.csv`, CSV);
       await setData(id, { snapshot_of: randomUUID() });
       expect(await errorAs(member, id)).toBe(
-        'This file was not read into the brain, so it has no database.',
+        'This file was not read into the memory core, so it has no database.',
       );
     });
 
@@ -808,7 +808,8 @@ describe.skipIf(!URL)('file_sql', () => {
       const hidden = await hiddenWithDb(`${tag}-hidden-redraw.csv`);
       expect(await as(member, hidden)).toMatchObject({
         ok: false,
-        error: 'This file is set to stay out of the brain. Set its indexing to full to read it.',
+        error:
+          'This file is set to stay out of the memory core. Set its indexing to full to read it.',
       });
       // Past the read: this file is no drawing, and nothing is saved.
       const read = await as(member, csvFile);

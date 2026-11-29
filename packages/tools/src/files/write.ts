@@ -277,7 +277,7 @@ export const file_set_indexing: BuiltinToolDef = {
   },
   name: 'Set file indexing mode',
   description:
-    "Control whether ONE file's CONTENT is indexed into the brain. 'metadata' keeps the file fully stored, shareable and findable by name/type/tags, but its content is never read: no passages, no facts — search_chunks and content questions will not see inside it. 'full' restores normal indexing (re-extraction is queued and takes a moment). 'inherit' clears the file's own flag so the folder chain decides. For a whole folder use `folder_set_indexing`; this is the per-file override.",
+    "Control whether ONE file's CONTENT is indexed into the memory core. 'metadata' keeps the file fully stored, shareable and findable by name/type/tags, but its content is never read: no passages, no facts — search_chunks and content questions will not see inside it. 'full' restores normal indexing (re-extraction is queued and takes a moment). 'inherit' clears the file's own flag so the folder chain decides. For a whole folder use `folder_set_indexing`; this is the per-file override.",
   preconditions: FILE_ID_PRE,
   inputSchema: {
     type: 'object',
@@ -333,7 +333,7 @@ export const folder_set_indexing: BuiltinToolDef = {
   },
   name: 'Set folder indexing mode',
   description:
-    "Control whether the CONTENT of every file under a folder is indexed into the brain. 'metadata' turns the subtree into a store-and-share area (a photo gallery, temp files, transcription clips): files stay fully stored and findable by name/type/tags, but their content is never read into search or the knowledge graph. 'full' restores content indexing for the subtree — NOTE this re-runs real extraction over every affected file, which costs LLM calls in proportion to the file count. 'inherit' clears the folder's own flag. Individual files can override either way with `file_set_indexing`. Returns how many files were queued for re-indexing.",
+    "Control whether the CONTENT of every file under a folder is indexed into the memory core. 'metadata' turns the subtree into a store-and-share area (a photo gallery, temp files, transcription clips): files stay fully stored and findable by name/type/tags, but their content is never read into search or the knowledge graph. 'full' restores content indexing for the subtree — NOTE this re-runs real extraction over every affected file, which costs LLM calls in proportion to the file count. 'inherit' clears the folder's own flag. Individual files can override either way with `file_set_indexing`. Returns how many files were queued for re-indexing.",
   preconditions: FOLDER_ID_PRE,
   inputSchema: {
     type: 'object',

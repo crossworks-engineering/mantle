@@ -23,7 +23,8 @@ export const PeerAccessBody = z.object({
 
 /** The refusal an Admin user who is not the owner gets for a peer that acts
  *  as the owner. */
-export const PEER_OWNER_ONLY = 'Only the brain owner may link a brain that acts as the owner.';
+export const PEER_OWNER_ONLY =
+  'Only the memory core owner may link a memory core that acts as the owner.';
 
 /**
  * Whether this change to a peer needs the brain owner (the anchor login,

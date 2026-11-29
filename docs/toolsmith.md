@@ -8,7 +8,7 @@ against it, proves them against the live API, and grants them to an
 agent, at which point chat turns _and_ heartbeat routines can call
 them.
 
-**Safety switch.** A single-owner brain trusts itself, so by default an
+**Safety switch.** A single-owner memory core trusts itself, so by default an
 authored tool is usable as soon as it's granted. If you grant
 tool-authoring to an agent that reads untrusted content (email, web
 pages), turn on **Settings → Tools → "Require my approval for
@@ -179,13 +179,13 @@ client browse and test the registry.
   `dispatchTool` (templating + vault secrets + timeouts). Refuses
   non-http targets: "testing" a shell tool would otherwise be an
   unconfirmed execution side-channel. On a tool with `requires_confirm` on,
-  an in-brain agent's `api_tool_test` or `recipe_tool_test` waits in /pending
+  an in-memory-core agent's `api_tool_test` or `recipe_tool_test` waits in /pending
   and runs once on approval; a person in the console and an MCP client run it
   at once; an app is refused. A tool with no flag runs at once.
-- On a brain on workspaces, a template that sends a vault key (a
+- On a memory core on workspaces, a template that sends a vault key (a
   `{{secret:…}}` or `{{oauth:…}}` ref, or an OAuth2 group's token URL or base
   URL) is the keys area's: creating, updating or testing such a tool needs
-  it, and a tool written by a login other than the brain owner resolves its
+  it, and a tool written by a login other than the memory core owner resolves its
   refs at run time only while that login holds it (tools.created_by,
   `packages/tools/src/secret-ref-gate.ts`). The same rule covers every place
   a vault key meets a host: an integration group's secret ref, auth template
@@ -247,7 +247,7 @@ Manifest-driven like every specialist (server/web/lib/system-manifest):
   or up; the prompt+schema discipline falls apart on small models.
 - Grants: `toolsmith` + `research` groups. Deliberately **not**
   memory-core; it works from docs and the registry, not the user's
-  brain.
+  memory core.
 - The Assist panel's agent is configurable per-surface (the picker in
   the panel header → `profiles.preferences.devToolsAssistAgentSlug`),
   mirroring the Pages/Tables pattern.
@@ -260,7 +260,7 @@ the Toolsmith agent by default. Granting that group to a heartbeat-
 driven agent would let unattended runs change the capability surface;
 don't, unless that's explicitly what you want. Destructive remote
 endpoints should be authored with `requires_confirm: true` (the prompt
-says so), which parks an in-brain agent's calls in /pending for operator
+says so), which parks an in-memory-core agent's calls in /pending for operator
 approval; an MCP client acts at once. An agent may tighten a gate, never loosen
 one: on `api_tool_update` an agent may send only `requires_confirm: true`,
 `enabled: false` and `external_access: false`, and any other value is a

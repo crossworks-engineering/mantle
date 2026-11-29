@@ -24,7 +24,7 @@ at the bottom restores the previous release in minutes.
 | Runtime                | Node 24 (Debian 12 bookworm)                   | **Node 26.5** (Debian 13 trixie, V8 14.6)                                                                          |
 | `pg_dump` in the image | PostgreSQL 17 client                           | **PostgreSQL 18 client** (see the backups note; this fixes a real bug)                                             |
 | Team surfaces          | `/team`, `/hub` on the main origin             | served by the client app at `app.<domain>/team` + `/hub` (old URLs redirect)                                       |
-| Appearance             | localStorage-cached per browser                | server-rendered from the brain's profile, theme + fonts follow the brain, not the browser                          |
+| Appearance             | localStorage-cached per browser                | server-rendered from the memory core's profile, theme + fonts follow the memory core, not the browser              |
 | Boot                   | multi-minute `next build` baked into the image | no compile: `tsx` at boot (~3 s)                                                                                   |
 
 **What does NOT change:** the HTTP contract (same routes, same port 3000, same
@@ -195,7 +195,7 @@ Same-origin is unaffected.
 ## Smoke checklist (per box, in order)
 
 The hermetic test suites cover the API plane exhaustively; these are the paths
-that only exist with a real brain, check them by hand:
+that only exist with a real memory core, check them by hand:
 
 1. Owner login at `https://app.<domain>`, and note the theme + fonts arrive
    on the FIRST paint of a fresh browser (this is the new server-rendered
@@ -209,7 +209,7 @@ that only exist with a real brain, check them by hand:
 6. A **real PDF export, eyeballed**. The export machinery produces a valid
    `%PDF` even when the print surface is broken (Chromium happily prints an
    error page), so only human eyes verify this one, check the page content
-   AND that the brain's fonts/accent colours are present.
+   AND that the memory core's fonts/accent colours are present.
 7. Team-admin tabs at `app.<domain>/team-admin`.
 8. **Settings → Backups → “Run backup now”**: see the backups note below;
    confirm a fresh dump lands.

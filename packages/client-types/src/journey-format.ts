@@ -208,7 +208,7 @@ export const PIPELINE_LEGEND: {
     title: 'Automation',
     flow: 'timers + heartbeats',
     blurb:
-      'Background work the brain does on its own schedule — digest roll-ups, persona reflection, and heartbeat-triggered actions.',
+      'Background work the memory core does on its own schedule — digest roll-ups, persona reflection, and heartbeat-triggered actions.',
   },
 ];
 

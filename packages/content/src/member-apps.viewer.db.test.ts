@@ -226,7 +226,7 @@ describe.skipIf(!URL)('apps for members', () => {
     });
   });
 
-  it('never opens an Admin-only app, a draft-only app, a red build, another brain, a link or a level', async () => {
+  it('never opens an Admin-only app, a draft-only app, a red build, another memory core, a link or a level', async () => {
     for (const id of [
       ids.admin,
       ids.draftOnly,

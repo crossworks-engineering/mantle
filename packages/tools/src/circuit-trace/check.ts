@@ -907,7 +907,7 @@ export function latestBySheet(inputs: readonly SheetInput[]): {
       );
     if (unsealed)
       notes.push(
-        `${s.title}: ${unsealed} answer${unsealed === 1 ? '' : 's'} on its file carry no circuit_verify seal under this brain's current or staged master key (written or changed by hand, or sealed under a key since rotated out): kept, never applied.`,
+        `${s.title}: ${unsealed} answer${unsealed === 1 ? '' : 's'} on its file carry no circuit_verify seal under this memory core's current or staged master key (written or changed by hand, or sealed under a key since rotated out): kept, never applied.`,
       );
   }
   return { latest, notes };

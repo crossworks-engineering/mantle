@@ -31,7 +31,7 @@ CC BY 4.0; the tools return the required attribution line.
 `curated_models` (migration 0152): an entry is the MODEL, not one slug —
 `routes[]` carries a `{provider, model}` pair per way to reach it (the
 OpenRouter slug and the vendor's direct slug differ), and `pricing` is a
-curation-time snapshot so brains connected directly to a provider can still
+curation-time snapshot so memory cores connected directly to a provider can still
 render cost comparisons. Pool vocabulary: `packages/client-types/src/model-pools.ts`
 (drift-tripwire test against the worker-kind enum).
 
@@ -116,14 +116,14 @@ Two consequences worth knowing:
 ## The repo-shipped template
 
 `packages/client-types/src/model-pools-data.ts` (GENERATED — re-export from a
-curated brain via `GET /api/model-pools/export`, don't hand-edit; the one
+curated memory core via `GET /api/model-pools/export`, don't hand-edit; the one
 exception on record is the 2026-09-02 removal of the generator from the
 vision pool, noted in the file header) is the
 canonical shipped list. Two consumers:
 
 - **Seeding**: `applyManifest` step 7 (`server/web/lib/model-pools-seed.ts`)
   inserts it into `curated_models` for owners with ZERO curated entries —
-  fresh installs at onboarding, never-curated brains on the version-bump boot
+  fresh installs at onboarding, never-curated memory cores on the version-bump boot
   reconcile. One existing entry anywhere = the owner's judgment, untouched.
 - **Onboarding choices**: `ASSISTANT_MODEL_CHOICES` / `WORKER_MODEL_CHOICES`
   (model-choices.ts) = the hand-written policy head (recommended + azure
@@ -133,7 +133,7 @@ canonical shipped list. Two consumers:
 
 ## Roadmap context
 
-Phase plan lives on dev-brain task `2ae9fce8`: curator (done) → owner curates →
+Phase plan lives on dev-memory-core task `2ae9fce8`: curator (done) → owner curates →
 repo-shipped template export (`GET /api/model-pools/export`) → picker
 integration in the Agents Models tab + /settings/ai-workers → named full
 combinations.

@@ -296,7 +296,7 @@ export const NARROW_SYSTEM_FUNCTIONS: Readonly<Record<string, string>> = {
   'public.mantle_narrow_message_ok(uuid,uuid,uuid,uuid)':
     "0321's assistant_messages guard on the narrow role's insert (the turn's message rows): a read definer that answers whether the row is consistent",
   'public.mantle_brain_id()':
-    "the brain's anchor, read by narrow statements (resolve-owner.ts, the tree's kind roots, workspace-ticks.ts)",
+    "the memory core's anchor, read by narrow statements (resolve-owner.ts, the tree's kind roots, workspace-ticks.ts)",
   'public.mantle_area_rule(uuid,text)':
     'the area rule about a login (the login-self routes, the Telegram login): a read definer (0304)',
   'public.mantle_login_areas(uuid)':
@@ -325,7 +325,7 @@ export const NARROW_SYSTEM_FUNCTIONS: Readonly<Record<string, string>> = {
   'public.mantle_check_lowered()':
     "the record of a lowered check floor (the integrity audit's check_floor row): a read of the database's settings, no identity (0301)",
   'public.mantle_ws_skip_reason()':
-    "why the workspaces switch skipped this brain (the integrity audit's workspaces_not_migrated row): runs as its caller, so with the narrow role's own reads (0272)",
+    "why the workspaces switch skipped this memory core (the integrity audit's workspaces_not_migrated row): runs as its caller, so with the narrow role's own reads (0272)",
   'public.mantle_ws_any_shared(uuid[])':
     "whether a workspace list holds one beyond Admin and the private ones (the integrity audit's snapshot row, grant-reads.ts sharedReadsAliasSql): a read definer, no identity (0286)",
   'public.mantle_mail_backfill_accounts(uuid)':
@@ -589,7 +589,7 @@ export function systemDatabaseUrl(): string {
   if (!runtimeRoleOn()) return url;
   if (feature('viewerRolesPerDatabase')) {
     throw new Error(
-      'MANTLE_DB_RUNTIME_ROLE needs one brain per Postgres cluster: it cannot run with ' +
+      'MANTLE_DB_RUNTIME_ROLE needs one memory core per Postgres cluster: it cannot run with ' +
         'MANTLE_VIEWER_ROLES_PER_DATABASE (docs/runtime-role.md)',
     );
   }

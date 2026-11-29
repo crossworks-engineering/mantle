@@ -112,7 +112,7 @@ describe('extraction_set', () => {
     });
   });
 
-  it('says so when the brain has no embedder row yet', async () => {
+  it('says so when the memory core has no embedder row yet', async () => {
     h.save.mockResolvedValue(false);
     const r = await extraction_set.handler({ book_concurrency: 2 }, ctx);
     expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/Set up the embedder/) });

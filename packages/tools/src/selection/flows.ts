@@ -19,7 +19,7 @@ export type ToolFlow = {
 export const TOOL_FLOWS: readonly ToolFlow[] = [
   {
     slug: 'find',
-    title: 'Find and read what the brain knows',
+    title: 'Find and read what the memory core knows',
     when: 'questions about stored content, documents, people, past chats, memory maps',
     groups: [
       'memory-core',
@@ -102,7 +102,7 @@ export const TOOL_FLOWS: readonly ToolFlow[] = [
   },
   {
     slug: 'delegate',
-    title: 'Hand work to a specialist or another brain',
+    title: 'Hand work to a specialist or another memory core',
     when: "large authoring jobs, research, apps, diagrams; other people's Mantles",
     groups: ['delegation', 'federation', 'federation-write'],
   },

@@ -191,7 +191,7 @@ describe.skipIf(!URL)('grant reads: a shared workspace reads from the grants alo
     expect(sys!.s).toBe(true);
   });
 
-  it('one class under the kind, shared and holder; this brain only (fix round 2, L2, M1)', async () => {
+  it('one class under the kind, shared and holder; this memory core only (fix round 2, L2, M1)', async () => {
     const team = await teamId();
     const [gone] = await sql<{ id: string }[]>`
       select id::text as id from workspaces where owner_id = ${owner} and name = 'Former user'`;

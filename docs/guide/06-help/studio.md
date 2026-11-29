@@ -31,7 +31,7 @@ change here:
 ## Technical
 
 The canvas is drawn from the live database rows, not from the shipped
-defaults, so it shows your brain as it is now. The **Health** view runs the
+defaults, so it shows your memory core as it is now. The **Health** view runs the
 config-integrity checks against the system manifest and flags what differs.
 Studio writes the same agent rows as Settings > Agents. Text versions are kept
 in `prompt_versions`, one history per agent prompt or skill, so the history

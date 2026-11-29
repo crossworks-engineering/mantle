@@ -142,7 +142,7 @@ describe.skipIf(!URL)('workspaces live (0250): migration, bridges, facts', () =>
     await scratch?.drop();
   }, 60_000);
 
-  it('skips a brain with a client login and writes nothing; migrates once it is gone; runs once', async () => {
+  it('skips a memory core with a client login and writes nothing; migrates once it is gone; runs once', async () => {
     // Since 0272 the role CHECK admits admin and member only; a brain from
     // before it could hold a client login. The CHECK is lifted for this one
     // transaction, which is rolled back: the client is gone after it.
@@ -185,7 +185,7 @@ describe.skipIf(!URL)('workspaces live (0250): migration, bridges, facts', () =>
     expect((await migrate())[0]).toMatchObject({ section: 'skip', metric: 'already migrated' });
   });
 
-  it('writes the 9.2 table as plain grants: one home per brain item, Team where the team read, nothing personal', async () => {
+  it('writes the 9.2 table as plain grants: one home per memory core item, Team where the team read, nothing personal', async () => {
     expect(await bridgeRows()).toBe(0);
     // No "removed here" without a folder grant to remove.
     expect(await grants(ids.adminPage!)).toEqual({

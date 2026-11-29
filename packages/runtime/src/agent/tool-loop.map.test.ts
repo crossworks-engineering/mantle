@@ -171,7 +171,7 @@ function tool(
 }
 
 const TOOLS = [
-  tool('search_nodes', 'Search the brain.', { q: { type: 'string' } }, ['q']),
+  tool('search_nodes', 'Search the memory core.', { q: { type: 'string' } }, ['q']),
   tool(
     'email_send',
     'Send an email to a contact.',

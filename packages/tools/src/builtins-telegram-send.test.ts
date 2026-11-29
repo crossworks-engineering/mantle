@@ -70,7 +70,7 @@ describe('telegram_send', () => {
     expect(vi.mocked(pairedChatOf).mock.calls[0]![0]).toMatchObject({ loginId: 'login-b' });
   });
 
-  it('is confirm-gated — a message leaves the brain', () => {
+  it('is confirm-gated — a message leaves the memory core', () => {
     expect(telegram_send.requiresConfirm).toBe(true);
   });
 

@@ -86,7 +86,7 @@ const CHECKS: CheckDef[] = [
     key: 'emb_dim_drift',
     label: 'Embedding dimension drift',
     severity: 'high',
-    note: 'a vector whose dimension is not 768 — a corner of the brain in an incompatible space, silently returning garbage on similarity search. The key post-migration invariant.',
+    note: 'a vector whose dimension is not 768 — a corner of the memory core in an incompatible space, silently returning garbage on similarity search. The key post-migration invariant.',
     query: (o) => sql`
       SELECT id, 'node' AS kind, vector_dims(embedding)::text AS detail
         FROM nodes WHERE owner_id = ${o} AND embedding IS NOT NULL AND vector_dims(embedding) <> 768
@@ -142,7 +142,7 @@ const CHECKS: CheckDef[] = [
     key: 'backup_stale',
     label: 'Stale backups',
     severity: 'high',
-    note: 'backups are enabled at /settings/backups but the last successful dump is older than twice the configured interval (or has never happened). The brain is irreplaceable — check the error on the settings page, fix it, and Run backup now. Common causes: the events worker (which hosts the scheduler) not running, or the destination folder not writable.',
+    note: 'backups are enabled at /settings/backups but the last successful dump is older than twice the configured interval (or has never happened). The memory core is irreplaceable — check the error on the settings page, fix it, and Run backup now. Common causes: the events worker (which hosts the scheduler) not running, or the destination folder not writable.',
     query: (o) => sql`
       SELECT p.user_id::text AS id, 'backup' AS kind,
              coalesce(
@@ -287,7 +287,7 @@ const CHECKS: CheckDef[] = [
     key: 'keyword_index_rls',
     label: 'Keyword index usable under row security',
     severity: 'medium',
-    note: 'whether pg_catalog.ts_match_vq (the function behind `search_tsv @@ query`) is LEAKPROOF (workspaces W3, migration 0249). If not, Postgres cannot use the text index for a limited role or the workspace role, and every keyword search arm under row security scans its whole table (about 0.5 s on a 50k-item brain instead of about 15 ms). A box restored from pg_dump, or migrated by a non-superuser, loses or never gets the flag. A warning, not an error: the next migration run as a superuser sets it again (pnpm -C packages/db migrate).',
+    note: 'whether pg_catalog.ts_match_vq (the function behind `search_tsv @@ query`) is LEAKPROOF (workspaces W3, migration 0249). If not, Postgres cannot use the text index for a limited role or the workspace role, and every keyword search arm under row security scans its whole table (about 0.5 s on a 50k-item memory core instead of about 15 ms). A box restored from pg_dump, or migrated by a non-superuser, loses or never gets the flag. A warning, not an error: the next migration run as a superuser sets it again (pnpm -C packages/db migrate).',
     query: () => sql`
       SELECT 'ts_match_vq' AS id, 'not leakproof' AS kind,
              'keyword arms scan under row security' AS detail
@@ -298,7 +298,7 @@ const CHECKS: CheckDef[] = [
     key: 'workspaces_not_migrated',
     label: 'Workspaces not migrated',
     severity: 'medium',
-    note: 'this brain has no workspaces, so it runs on levels alone: the bridges are inert and assistants are not scoped. The detail says why. "no workspaces yet": a fresh install is migrated when its first owner signs up and at every start (lib/workspaces-migrate.ts), so this clears at the next restart; if it stays, the server log says why. "clients present": the migration skips a brain with client logins (since 0272: logins that were clients, archive_client_logins) or client-level items (plan 21.9: clients are set up by hand); set them up by hand, then, in one transaction as the migrating role, SET LOCAL mantle.ws_former_clients = \'reviewed\' (when the brain had client logins) and run select * from mantle_ws_migrate_locked() (on a big brain, SET mantle.ws_switch_budget = \'10 minutes\' first: the switch has 30 s by default). A former client is put in no workspace by the switch.',
+    note: 'this memory core has no workspaces, so it runs on levels alone: the bridges are inert and assistants are not scoped. The detail says why. "no workspaces yet": a fresh install is migrated when its first owner signs up and at every start (lib/workspaces-migrate.ts), so this clears at the next restart; if it stays, the server log says why. "clients present": the migration skips a memory core with client logins (since 0272: logins that were clients, archive_client_logins) or client-level items (plan 21.9: clients are set up by hand); set them up by hand, then, in one transaction as the migrating role, SET LOCAL mantle.ws_former_clients = \'reviewed\' (when the memory core had client logins) and run select * from mantle_ws_migrate_locked() (on a big memory core, SET mantle.ws_switch_budget = \'10 minutes\' first: the switch has 30 s by default). A former client is put in no workspace by the switch.',
     query: () => sql`
       SELECT 'workspaces' AS id, 'not migrated' AS kind, mantle_ws_skip_reason() AS detail
       WHERE mantle_brain_id() IS NOT NULL AND mantle_ws_skip_reason() IS NOT NULL`,

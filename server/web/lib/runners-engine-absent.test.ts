@@ -20,7 +20,7 @@ describe('isRunnerEngineAbsent', () => {
     expect(isRunnerEngineAbsent({ code: '42P01' })).toBe(true); // undefined_table
   });
 
-  it('recognises a missing DATABASE, which is what a RESTORED brain reports', () => {
+  it('recognises a missing DATABASE, which is what a RESTORED memory core reports', () => {
     // DBOS keeps its journal in a separate database (mantle_dbos_sys), and
     // pg_dump is per-database — so a brain restored from a bundle has no such
     // database and Postgres answers with a catalog-level code, not a schema

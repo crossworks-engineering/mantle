@@ -497,7 +497,7 @@ describe('member db broker', () => {
     expect(h.synced).toBe(0);
   });
 
-  it("writes to the brain's app database and schedules the export sync", async () => {
+  it("writes to the memory core's app database and schedules the export sync", async () => {
     const res = await dbBroker(post({ op: 'exec', sql: 'insert into t values (1)' }), params());
     expect(res.status).toBe(200);
     expect(h.dbCalls).toEqual([`exec:${ANCHOR}:${APP}:system`]);

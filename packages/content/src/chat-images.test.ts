@@ -21,7 +21,7 @@ const readable = new Map<string, ChatImageKind>([
 const rw = (text: string) => rewriteChatImages(text, readable, 'team', own);
 
 describe('chatImageIds', () => {
-  it('reads the schemes, the owner routes, the reader routes and brain URLs', () => {
+  it('reads the schemes, the owner routes, the reader routes and memory core URLs', () => {
     const text = [
       `![a](media:${FILE})`,
       `![b](draw:${DRAW})`,

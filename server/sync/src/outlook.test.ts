@@ -295,7 +295,7 @@ describe('a message Microsoft fails on', () => {
     expect(posted[0]!.body).toContain('could not be read');
   });
 
-  it('never stubs or skips a message for the brain failing', async () => {
+  it('never stubs or skips a message for the memory core failing', async () => {
     graph.folders = [{ id: 'f0', displayName: 'Inbox' }];
     graph.messages.set('f0', [{ id: 'm', from: 'a@b.test', at: recent(1) }]);
     const { state, kv } = fakeState();

@@ -1,6 +1,6 @@
 # Connect Claude over MCP
 
-Add your brain to Claude (claude.ai, Claude Desktop or Claude Code) so Claude can search and write your brain with the same tools your agents use.
+Add your memory core to Claude (claude.ai, Claude Desktop or Claude Code) so Claude can search and write your memory core with the same tools your agents use.
 
 There are two ways in:
 
@@ -28,7 +28,7 @@ In claude.ai or Claude Desktop:
 
 1. Open **Settings > Connectors > Add custom connector**.
 2. Paste the connector URL.
-3. Sign in to your brain, type your password and approve access.
+3. Sign in to your memory core, type your password and approve access.
 
 In Claude Code:
 
@@ -81,9 +81,9 @@ Claude Desktop: merge this into `~/Library/Application Support/Claude/claude_des
 
 ## Check it worked
 
-Ask Claude: "Search my brain for my last trip." It should call the `search` tool and answer from your brain. A remote client also shows under **Connected clients** in **Settings > MCP**.
+Ask Claude: "Search my memory core for my last trip." It should call the `search` tool and answer from your memory core. A remote client also shows under **Connected clients** in **Settings > MCP**.
 
-Writes are real. A note or task Claude makes is the same item the app shows, and the brain indexes it.
+Writes are real. A note or task Claude makes is the same item the app shows, and the memory core indexes it.
 
 ## Approve the read tools once
 
@@ -93,7 +93,7 @@ The permission screen lists the tools that change something first and the reads 
 
 ## List fewer tools (the tool map)
 
-Claude pays for every listed tool on every turn, and a brain has about 330. The tool map lists the core reads, `tool_help` (a tool's arguments) and four call tools, one per kind of risk:
+Claude pays for every listed tool on every turn, and a memory core has about 330. The tool map lists the core reads, `tool_help` (a tool's arguments) and four call tools, one per kind of risk:
 
 | Call tool     | Runs the tools that                  |
 | ------------- | ------------------------------------ |

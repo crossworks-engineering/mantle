@@ -19,14 +19,14 @@ supported provider so you can compare pricing/context/capabilities in one place.
 
 ## Layers
 
-| Concern | Where |
-|---|---|
-| Per-provider fetch + parse + cache | [`server/web/lib/model-explorer.ts`](../server/web/lib/model-explorer.ts) |
-| API route (`GET /api/models?provider=&keyId=&refresh=1`) | [`server/web/app/api/models/route.ts`](../server/web/app/api/models/route.ts) |
-| Server page (`?provider=` → SSR fetch) | [`jackdaw/app/(app)/models/page.tsx`](../jackdaw/app/(app)/models/page.tsx) |
-| Master-detail UI + raw-JSON pane | [`jackdaw/app/(app)/models/models-client.tsx`](../jackdaw/app/(app)/models/models-client.tsx) |
-| Nav entry (Review group) | [`jackdaw/components/layout/sidebar-nav.tsx`](../jackdaw/components/layout/sidebar-nav.tsx) |
-| Provider catalog (ids = `api_keys.service`) | [`packages/voice/src/providers.ts`](../packages/voice/src/providers.ts) |
+| Concern                                                  | Where                                                                                           |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Per-provider fetch + parse + cache                       | [`server/web/lib/model-explorer.ts`](../server/web/lib/model-explorer.ts)                       |
+| API route (`GET /api/models?provider=&keyId=&refresh=1`) | [`server/web/app/api/models/route.ts`](../server/web/app/api/models/route.ts)                   |
+| Server page (`?provider=` → SSR fetch)                   | [`jackdaw/app/(app)/models/page.tsx`](<../jackdaw/app/(app)/models/page.tsx>)                   |
+| Master-detail UI + raw-JSON pane                         | [`jackdaw/app/(app)/models/models-client.tsx`](<../jackdaw/app/(app)/models/models-client.tsx>) |
+| Nav entry (Review group)                                 | [`jackdaw/components/layout/sidebar-nav.tsx`](../jackdaw/components/layout/sidebar-nav.tsx)     |
+| Provider catalog (ids = `api_keys.service`)              | [`packages/voice/src/providers.ts`](../packages/voice/src/providers.ts)                         |
 
 ## Per-provider coverage
 
@@ -35,18 +35,18 @@ double as the `api_keys.service` strings, so the key lookup is a 1:1 match.
 Each provider exposes a different amount through its list API; the normalised
 columns are best-effort and the raw pane always shows everything.
 
-| Provider | Endpoint | Key? | Rich fields returned |
-|---|---|---|---|
-| OpenRouter | `/api/v1/models?output_modalities=all` | none | id, name, description, context, prompt/completion + extra pricing, modality, created; `kind` comes from `output_modalities` |
-| Google (Gemini) | `/v1beta/models` | key | displayName, description, input/output token limits, methods → type |
-| Mistral | `/v1/models` | key | id, description, max_context_length, vision capability |
-| Cohere | `/v1/models` | key | name, context_length, endpoints → type |
-| xAI | `/v1/language-models` | key | id, modalities, per-token prices (surfaced verbatim) |
-| Anthropic | `/v1/models` | key | id, display_name, created_at |
-| OpenAI | `/v1/models` | key | id, created (sparse, no pricing/context via API) |
-| DeepSeek | `/models` | key | id (sparse) |
-| Hugging Face | router `/v1/models` | key | id (sparse) |
-| Deepgram / ElevenLabs / AssemblyAI |, |, | voice/transcription only → reported "no catalog" |
+| Provider                           | Endpoint                               | Key? | Rich fields returned                                                                                                        |
+| ---------------------------------- | -------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------- |
+| OpenRouter                         | `/api/v1/models?output_modalities=all` | none | id, name, description, context, prompt/completion + extra pricing, modality, created; `kind` comes from `output_modalities` |
+| Google (Gemini)                    | `/v1beta/models`                       | key  | displayName, description, input/output token limits, methods → type                                                         |
+| Mistral                            | `/v1/models`                           | key  | id, description, max_context_length, vision capability                                                                      |
+| Cohere                             | `/v1/models`                           | key  | name, context_length, endpoints → type                                                                                      |
+| xAI                                | `/v1/language-models`                  | key  | id, modalities, per-token prices (surfaced verbatim)                                                                        |
+| Anthropic                          | `/v1/models`                           | key  | id, display_name, created_at                                                                                                |
+| OpenAI                             | `/v1/models`                           | key  | id, created (sparse, no pricing/context via API)                                                                            |
+| DeepSeek                           | `/models`                              | key  | id (sparse)                                                                                                                 |
+| Hugging Face                       | router `/v1/models`                    | key  | id (sparse)                                                                                                                 |
+| Deepgram / ElevenLabs / AssemblyAI | ,                                      | ,    | voice/transcription only → reported "no catalog"                                                                            |
 
 ## Notes
 
@@ -94,12 +94,12 @@ nothing.
 Per row (each worker kind, then each shipped agent by slug): the status, the
 box's provider and model, and the default's.
 
-| Status | Means |
-|---|---|
-| `ok` | The box runs the default. A worker on its declared alt route (the xAI voice route) is ok too. |
-| `drift` | Another provider or model. A worker's params that name a model (a key ending in `_model`) count too. |
-| `missing` | No agent row, or no enabled worker of the kind (`required` marks a worker every brain needs). |
-| `off` | The agent is switched off. |
+| Status    | Means                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| `ok`      | The box runs the default. A worker on its declared alt route (the xAI voice route) is ok too.        |
+| `drift`   | Another provider or model. A worker's params that name a model (a key ending in `_model`) count too. |
+| `missing` | No agent row, or no enabled worker of the kind (`required` marks a worker every memory core needs).  |
+| `off`     | The agent is switched off.                                                                           |
 
 The worker row is the one the runtime runs (`getDefaultWorker`). An agent's
 default provider is OpenRouter. A specialist seeded with a `<SLUG>_MODEL` env

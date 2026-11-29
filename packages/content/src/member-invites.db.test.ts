@@ -113,7 +113,7 @@ describe.skipIf(!URL)('member invites', () => {
       expect(hours).toBe(72);
     });
 
-    it('refuses a contact of another brain, a non-contact, a linked contact, no address', async () => {
+    it('refuses a contact of another memory core, a non-contact, a linked contact, no address', async () => {
       const refusals: Array<[Record<string, string>, string]> = [
         [{ contactId: ids.foreign }, 'contact-not-found'],
         [{ contactId: ids.note }, 'contact-not-found'],
@@ -400,7 +400,7 @@ describe.skipIf(!URL)('member invites', () => {
   });
 
   describe('revoke and list', () => {
-    it('revokes only an open invite of this brain', async () => {
+    it('revokes only an open invite of this memory core', async () => {
       const { invite } = await inv.createMemberInvite(anchor, {
         email: email('gone'),
         createdBy: adminLogin,
@@ -412,7 +412,7 @@ describe.skipIf(!URL)('member invites', () => {
       expect(await inv.revokeMemberInvite(anchor, redeemed.id)).toBe(false);
     });
 
-    it("lists this brain's invites only, never a code", async () => {
+    it("lists this memory core's invites only, never a code", async () => {
       await inv.createMemberInvite(otherBrain, { email: email('far'), createdBy: otherBrain });
       const rows = await inv.listMemberInvites(anchor);
       expect(rows.length).toBeGreaterThan(0);

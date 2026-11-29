@@ -1,15 +1,16 @@
 # Research: "Researcher", the web-search agent
 
-The outward-facing twin of [Remy](./replay.md). Where recall goes *inward* into
-the user's own conversation archive, the **researcher** goes *outward* to the
+The outward-facing twin of [Remy](./replay.md). Where recall goes _inward_ into
+the user's own conversation archive, the **researcher** goes _outward_ to the
 live internet: it plans queries, searches, cross-checks, and hands back a cited
 synthesis. Saskia delegates to it; Saskia decides whether to keep the result.
 
 Companion docs:
-- [`reader.md`](./reader.md), the page-reader sibling: *finds* pages here, *reads* a given URL there.
+
+- [`reader.md`](./reader.md), the page-reader sibling: _finds_ pages here, _reads_ a given URL there.
 - [`replay.md`](./replay.md), the inward twin (memory recall).
 - [`architecture.md` §9b'](./architecture.md#9b-agent-delegation-invoke_agent)
-, the `invoke_agent` delegation path both agents ride on.
+  , the `invoke_agent` delegation path both agents ride on.
 - [`email-send.md`](./_archive/email-send.md), the send half of "research X and email it to me".
 
 ---
@@ -41,10 +42,10 @@ what to do with the result.
 Asks **Perplexity Sonar via the existing OpenRouter key** (no new provider or
 key) and returns a synthesised, cited answer.
 
-| Arg | Required | Notes |
-|---|---|---|
-| `query` | ✅ | focused natural-language query |
-| `recency` |, | `day`/`week`/`month`/`year`, bias toward recent results |
+| Arg       | Required | Notes                                                   |
+| --------- | -------- | ------------------------------------------------------- |
+| `query`   | ✅       | focused natural-language query                          |
+| `recency` | ,        | `day`/`week`/`month`/`year`, bias toward recent results |
 
 Returns `{ query, model, answer, citations[] }`. Model is
 `MANTLE_WEB_SEARCH_MODEL` (default `perplexity/sonar-pro`; swap to
@@ -65,13 +66,13 @@ the researcher uses `search_nodes` / the recall tools instead.
 Seeded by [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts)
 (`pnpm -C server/web seed:researcher`):
 
-| Field | Value |
-|---|---|
-| `slug` / `role` | `researcher` / `custom` |
-| `model` | `anthropic/claude-sonnet-4.6` (`RESEARCHER_MODEL` to override) |
-| `tool_slugs` | `web_search`, `search_nodes`, `node_read` |
-| `params` | `temperature: 0.3` |
-| persona | plan focused queries → cross-check → synthesise → **always cite**; never fabricate URLs/quotes; returns the finished answer, doesn't persist |
+| Field           | Value                                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slug` / `role` | `researcher` / `custom`                                                                                                                      |
+| `model`         | `anthropic/claude-sonnet-4.6` (`RESEARCHER_MODEL` to override)                                                                               |
+| `tool_slugs`    | `web_search`, `search_nodes`, `node_read`                                                                                                    |
+| `params`        | `temperature: 0.3`                                                                                                                           |
+| persona         | plan focused queries → cross-check → synthesise → **always cite**; never fabricate URLs/quotes; returns the finished answer, doesn't persist |
 
 Like Remy, the researcher is an **`agents` row, not an `ai_worker`**: recall
 that `invoke_agent` only resolves targets from the `agents` table and runs a
@@ -88,9 +89,9 @@ The researcher **does not save anything**: it returns a synthesis. Saskia (the
 orchestrator) decides whether it's worth keeping and, if so, calls
 **`note_create`** ([`builtins-notes.ts`](../packages/tools/src/builtins-notes.ts)),
 which writes a `note` node. The `nodes` INSERT trigger auto-fires the extractor,
-so a kept finding is indexed into the brain (summary + embedding + facts +
+so a kept finding is indexed into the memory core (summary + embedding + facts +
 entities) and becomes searchable/recallable later. This was a deliberate choice
-over auto-saving every run (avoids cluttering the brain with throwaway lookups).
+over auto-saving every run (avoids cluttering the memory core with throwaway lookups).
 
 ---
 
@@ -122,7 +123,7 @@ the researcher (not double-counted into Saskia's turn).
 
 ## 7. Setup
 
-1. An `openrouter` API key at `/settings/keys` (covers chat, embeddings, *and*
+1. An `openrouter` API key at `/settings/keys` (covers chat, embeddings, _and_
    Sonar, all routed through OpenRouter).
 2. `pnpm -C server/web seed:researcher`, creates the agent + wires delegation.
 3. **Restart `server/api`** so `web_search` registers in the running process.
@@ -135,14 +136,14 @@ running `web_search`.
 
 ## 8. Files
 
-| Concern | File |
-|---|---|
-| `web_search` + citation parsing | [`packages/tools/src/builtins-research.ts`](../packages/tools/src/builtins-research.ts) |
-| Citation-parse tests | [`packages/tools/src/builtins-research.test.ts`](../packages/tools/src/builtins-research.test.ts) |
-| `note_create` (Saskia's save) | [`packages/tools/src/builtins-notes.ts`](../packages/tools/src/builtins-notes.ts) |
-| Seed the agent + delegation | [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts) |
-| Spend recorder | [`packages/tracing/src/spend.ts`](../packages/tracing/src/spend.ts) |
-| Delegation bridge | [`packages/runtime/src/agent/invoke-agent.ts`](../packages/runtime/src/agent/invoke-agent.ts) |
+| Concern                         | File                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `web_search` + citation parsing | [`packages/tools/src/builtins-research.ts`](../packages/tools/src/builtins-research.ts)           |
+| Citation-parse tests            | [`packages/tools/src/builtins-research.test.ts`](../packages/tools/src/builtins-research.test.ts) |
+| `note_create` (Saskia's save)   | [`packages/tools/src/builtins-notes.ts`](../packages/tools/src/builtins-notes.ts)                 |
+| Seed the agent + delegation     | [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts)                         |
+| Spend recorder                  | [`packages/tracing/src/spend.ts`](../packages/tracing/src/spend.ts)                               |
+| Delegation bridge               | [`packages/runtime/src/agent/invoke-agent.ts`](../packages/runtime/src/agent/invoke-agent.ts)     |
 
 ---
 

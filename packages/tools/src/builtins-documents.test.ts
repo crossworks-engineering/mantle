@@ -251,7 +251,7 @@ describe('the four tools', () => {
     );
   });
 
-  it('a team app prints no page or drawing of the brain', async () => {
+  it('a team app prints no page or drawing of the memory core', async () => {
     scope.writes = true;
     for (const t of [by.pdf_render!, by.screenshot_render!]) {
       for (const bytes of [true, false]) {

@@ -238,7 +238,7 @@ describe.skipIf(!URL)('migration 0210: pages in folders', () => {
     expect(blank!.l).toBeNull();
   });
 
-  it('makes the brain its pages root (as pages/tree.ts does), and none for the member space', async () => {
+  it('makes the memory core its pages root (as pages/tree.ts does), and none for the member space', async () => {
     const roots = await sql<{ owner_id: string; data: Record<string, unknown> }>(sqlTag`
       select owner_id, data from nodes where type = 'branch' and path = 'pages'::ltree
          and owner_id in (${brain}, ${space})`);

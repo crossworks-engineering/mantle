@@ -97,7 +97,7 @@ export async function checksOverviewOf(
   const missing = src.tables.length - tables.length;
   if (missing > 0)
     limits.push(
-      `${missing} of the ${src.tables.length} drawing${src.tables.length === 1 ? '' : 's'} this canvas names could not be read (gone, not shared with you, or set to stay out of the brain); their checks are not listed.`,
+      `${missing} of the ${src.tables.length} drawing${src.tables.length === 1 ? '' : 's'} this canvas names could not be read (gone, not shared with you, or set to stay out of the memory core); their checks are not listed.`,
     );
   const items: PresentCheckItemDTO[] = [];
   const counts = { checked: 0, no: 0, unsure: 0 };

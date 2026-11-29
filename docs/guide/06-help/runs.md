@@ -32,7 +32,7 @@ in Settings > Agents.
 
 ## Technical
 
-Runs are off unless the brain sets `MANTLE_RUNS=1`; until then this screen
+Runs are off unless the memory core sets `MANTLE_RUNS=1`; until then this screen
 says runner queues are disabled. Steps are never edited once created: a new
 plan adds steps instead, so the tree is the full record. The assistant resumes
 from the run's saved state, not from memory, so a restart or crash does not

@@ -53,7 +53,7 @@ export const ADMIN_ONLY_ERROR =
  *  only (the System workspace, a subset of Admin). */
 export function adminAreaError(area: string): string {
   const ws = area === 'users' ? 'Admin' : 'System';
-  return `This tool manages the brain's ${area}: it runs only for a user of the ${ws} workspace whose ${area} area is on.`;
+  return `This tool manages the memory core's ${area}: it runs only for a user of the ${ws} workspace whose ${area} area is on.`;
 }
 
 /** The refusal of an Admin-only kind's create outside Admin. */
@@ -65,7 +65,7 @@ export const ADMIN_KIND_CREATE_ERROR =
  *  NO_WORKSPACE_ERROR). It names MCP on every surface; rewording it is a
  *  text change users see. */
 export const NO_SCOPE_ERROR =
-  'This login is a user of no workspace on this brain, so its MCP reads nothing. Ask an admin to add it to one.';
+  'This login is a user of no workspace on this memory core, so its MCP reads nothing. Ask an admin to add it to one.';
 
 /** The refusal of a call nothing declared a policy for (plan rule 3). */
 export const NO_POLICY_ERROR = 'This is not open: nothing declares who may call it.';
@@ -274,7 +274,7 @@ function gateHttp(err: AccessError): AccessHttp {
           error: 'forbidden',
           reason: 'area',
           ...(err.area ? { area: err.area } : {}),
-          message: 'You cannot manage this part of the brain.',
+          message: 'You cannot manage this part of the memory core.',
         },
       };
     case 'admin':

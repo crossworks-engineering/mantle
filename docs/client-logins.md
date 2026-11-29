@@ -45,11 +45,11 @@ its author):
 
 A former client stays one (`archive_client_logins` is the list):
 
-- On a brain already on workspaces, each workspace row a client login held
+- On a memory core already on workspaces, each workspace row a client login held
   was archived (`archive_client_workspace_users`) and removed, with a
   workspace event `former_client.removed` each, so nothing is granted again
   by itself.
-- A brain not on workspaces yet that had a client login (even one deleted
+- A memory core not on workspaces yet that had a client login (even one deleted
   since) reports "clients present" and is never switched at boot (plan
   21.9). After the hand setup, the switch is run by hand in one
   transaction: `SET LOCAL mantle.ws_former_clients = 'reviewed'`, then
@@ -94,7 +94,7 @@ again in the account's folder settings.
 
 ## What stays
 
-- Old code mails never enter the brain. Every code mail carried a marker in
+- Old code mails never enter the memory core. Every code mail carried a marker in
   its Message-ID (and an `X-Mantle-Client-Code` header); the mail sync skips
   a message with it, or a reply or forward of one, before anything is
   fetched or stored (`packages/email/src/client-code-mail.ts`, `ingestOne`

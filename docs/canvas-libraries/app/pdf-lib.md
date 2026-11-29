@@ -1,6 +1,6 @@
 # pdf-lib in a mini app
 
-Version: pdf-lib 1.17.1, as this brain's app runtime serves it.
+Version: pdf-lib 1.17.1, as this memory core's app runtime serves it.
 Source: the pdf-lib docs (pdf-lib.js.org) and its README. Written for Mantle, not copied.
 
 ## Import

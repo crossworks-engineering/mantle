@@ -142,7 +142,7 @@ describe('viewerRoleStatements', () => {
   });
 });
 
-describe('brains sharing one Postgres cluster (viewerRolePlan)', () => {
+describe('memory cores sharing one Postgres cluster (viewerRolePlan)', () => {
   // The level roles (retired in W8c) still exist on every upgraded cluster.
   const retired = ['mantle_view_team', 'mantle_view_client', 'mantle_view_public'];
   const levels = POOL_ROLES;
@@ -206,7 +206,7 @@ describe('brains sharing one Postgres cluster (viewerRolePlan)', () => {
     expect(plan.some((s) => s.startsWith('COMMENT'))).toBe(false);
   });
 
-  it('a second brain on the cluster is refused before any change (the incident)', () => {
+  it('a second memory core on the cluster is refused before any change (the incident)', () => {
     expect(() => viewerRolePlan(cluster('brain_b', 'brain_a'), 'key-b', false)).toThrow(
       /belong to the brain in database "brain_a".*MANTLE_VIEWER_ROLES_PER_DATABASE=1/s,
     );

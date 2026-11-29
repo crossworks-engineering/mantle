@@ -235,14 +235,15 @@ export const peer_status: BuiltinToolDef = {
   },
   name: 'Check the status of watched boxes',
   description:
-    "Ask every watched linked brain (a peer marked to watch, paired and enabled; the first 64 by name, the rest counted in `skipped`) for its box_status, eight at a time, each given 10 seconds and all within 45, plus this box's own (`self: true`). Pass `peer` (a name or id) to ask one linked brain only. Returns one line per box: `ok`, `ms`, and the status numbers or a short error ('timeout', 'unreachable', 'refused', 'not offered', 'failed', 'bad reply', 'not paired'; this box's own line 'unavailable' in a process that cannot collect it). Numbers only. Calls box_status and nothing else. Read-only, spends nothing.",
+    "Ask every watched linked memory core (a peer marked to watch, paired and enabled; the first 64 by name, the rest counted in `skipped`) for its box_status, eight at a time, each given 10 seconds and all within 45, plus this box's own (`self: true`). Pass `peer` (a name or id) to ask one linked memory core only. Returns one line per box: `ok`, `ms`, and the status numbers or a short error ('timeout', 'unreachable', 'refused', 'not offered', 'failed', 'bad reply', 'not paired'; this box's own line 'unavailable' in a process that cannot collect it). Numbers only. Calls box_status and nothing else. Read-only, spends nothing.",
   inputSchema: {
     type: 'object',
     properties: {
       peer: {
         type: 'string',
         maxLength: 200,
-        description: "One linked brain's name or id (see `peer_list`); omit for every watched one.",
+        description:
+          "One linked memory core's name or id (see `peer_list`); omit for every watched one.",
       },
     },
   },

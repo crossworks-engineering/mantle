@@ -154,7 +154,7 @@ temperature?") rather than only text.
 
 **Rollout note**: formulas stored before the `Callable:` section existed keep
 their old embeddings until the next spec edit re-extracts them. After rolling
-this to a brain with existing formulas, bump-touch them (re-save each spec via
+this to a memory core with existing formulas, bump-touch them (re-save each spec via
 `formula_update`, unchanged) so capability retrieval covers the back catalogue
 , that is deliberate, instead of a backfill job.
 
@@ -258,7 +258,7 @@ they needed, were retired in member logins Phase 6 stage 6.)
 
 `mathematician` (display name **Euler**) is a manifest specialist, which is the
 point: the boot reconcile auto-provisions it with delegation wired on every
-brain's next upgrade. It holds `formulas` + `calculator` to work, `memory-core`
+memory core's next upgrade. It holds `formulas` + `calculator` to work, `memory-core`
 to read an ingested standard and `files` to open an uploaded PDF; **not**
 `formulas-admin`, because deleting a calculation model stays a deliberate human
 act. Temperature is low; the failure mode here is a plausible invented
@@ -294,7 +294,7 @@ the manifest's "product owns the defaults" rule stops.
 
 ⚠ **Copyright.** This repo is public. Equations are facts; a standard's tables
 and prose are not. Nothing transcribed from API/ASME/ISO documents ships; those
-stay per-brain, authored on site from the operator's own licensed copy.
+stay per-memory-core, authored on site from the operator's own licensed copy.
 
 When transcribing from a standard, record what the source got wrong in `notes`
 rather than silently correcting it. Real examples found while encoding the

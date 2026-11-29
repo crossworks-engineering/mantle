@@ -220,7 +220,7 @@ export type Io = {
 /** The brain owner, whose peers these are. */
 async function anchor(): Promise<string> {
   const ownerId = await resolveSingleOwnerId();
-  if (!ownerId) throw new Error('This brain has no owner yet: run scripts/onboard.sh first.');
+  if (!ownerId) throw new Error('This memory core has no owner yet: run scripts/onboard.sh first.');
   return ownerId;
 }
 

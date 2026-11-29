@@ -4,7 +4,7 @@ title: Audit log
 
 ## Audit log
 
-The audit log lists what signed-in people did on this brain, and when.
+The audit log lists what signed-in people did on this memory core, and when.
 
 - Filter by **Login**, by **Action**, and by a **From** and **To** date.
 - Each row shows the time, the login, the action, the request and the IP address.

@@ -138,7 +138,7 @@ describe.skipIf(!URL)('the owner tree routes as a role with SELECT only', () => 
     }
   });
 
-  it('answers the folders and items the brain has', async () => {
+  it('answers the folders and items the memory core has', async () => {
     const route = await import('./[kind]/route');
     const notes = await (await get(route, 'notes')).json();
     expect(notes.folders.map((f: { id: string }) => f.id)).toEqual([ids.folder]);

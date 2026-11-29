@@ -367,7 +367,7 @@ function readPackageJson(v: unknown): AppPackage {
   }
   if (v.version !== APP_PACKAGE_VERSION) {
     throw new AppPackageError(
-      `this package is format version ${String(v.version)}; this brain reads version ${APP_PACKAGE_VERSION}`,
+      `this package is format version ${String(v.version)}; this memory core reads version ${APP_PACKAGE_VERSION}`,
     );
   }
   const app = isObj(v.app) ? v.app : {};

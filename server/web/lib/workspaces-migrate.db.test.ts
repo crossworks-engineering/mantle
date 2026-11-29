@@ -50,7 +50,9 @@ describe.skipIf(!URL)('workspaces for a fresh install (W5b1 audit M1)', () => {
     process.env.DATABASE_URL = scratch.url;
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     process.env.SESSION_SECRET ??= 'workspaces-migrate-db-test-secret-32-chars';
-    expect((await sql`select mantle_ws_skip_reason() as r`)[0]!.r).toBe('no brain anchor yet');
+    expect((await sql`select mantle_ws_skip_reason() as r`)[0]!.r).toBe(
+      'no memory core anchor yet',
+    );
 
     const { createFirstOwner } = await import('./auth/first-owner');
     // The signup's attach runs in the new owner's own scope (0307): it must

@@ -34,7 +34,7 @@ You are its first user and a Moderator. Any login may make one.
 in it, move them to another workspace first. Items only shared with it lose
 that share, and users who read an item only through it cannot read it after.
 
-The **Admin** workspace is special. Its users manage the brain: settings,
+The **Admin** workspace is special. Its users manage the memory core: settings,
 users and workspaces. An Admin user is always a Moderator of it, it keeps its
 name, and it cannot be archived. A user added there becomes an Admin user.
 
@@ -53,7 +53,7 @@ workspace you moderate.
 
 - The screen reads `GET /api/workspaces` (the list) and
   `GET /api/workspaces/:id` (one workspace), and changes them through the
-  same routes. The brain checks every change again.
+  same routes. The memory core checks every change again.
 - Every item has exactly one home workspace. An item is shared by a grant to
   a workspace, and each grant has its own write switch. Items are shared from
   each item's own **Grant Access** panel, not here.

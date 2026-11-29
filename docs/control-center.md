@@ -27,7 +27,7 @@ control service (CC only, holds the key)     reads them every few seconds
 each subject box                             checks the signature, runs one of its fixed cases
 ```
 
-- The **brain** on the CC keeps the box list and the bans
+- The **memory core** on the CC keeps the box list and the bans
   (`control_boxes`, `control_bans`, `control_results`, migration 0364). It
   never signs anything.
 - The **control service** (`worker_control`, compose profile `control`)
@@ -517,20 +517,20 @@ asks for the run at once. The changes join the box's one write job (see
 
 The model list every model picker on the Fleet screen offers (agent
 models, pool entry routes). A CC Admin picks a chat model provider (for
-example `openrouter`) and one of the CC brain's own keys for it on the
+example `openrouter`) and one of the CC memory core's own keys for it on the
 Overview, under Fleet setup. The CC then lists that provider's models
 with that key (`GET /api/models?provider&keyId`, the same catalog the
 Models screen reads, prices per 1M tokens where the provider gives them).
 A model not in the list can still be typed.
 
-It is a brain setting (the `fleetDefaultModel` preference on the anchor
+It is a memory core setting (the `fleetDefaultModel` preference on the anchor
 row), so every admin and browser sees the same choice. It changes no box.
 `GET /api/fleet/default-model` (or `control_default_model_get`) answers the
 provider, the key by id, name, label and the masked hint the keys screen
 shows (never the key), `problem: 'key-missing'` when that key was deleted,
-and `choices`: the chat providers the brain holds a provider key for, with
+and `choices`: the chat providers the memory core holds a provider key for, with
 their keys. `PUT { provider, keyId }` (or `control_default_model_set`)
-sets it after checking the key is this brain's provider key for that
+sets it after checking the key is this memory core's provider key for that
 provider; `DELETE` (or `clear: true`) clears it. With none set, the
 pickers say so and point to the Overview card.
 
@@ -661,7 +661,7 @@ email, key }`. `MANTLE_CONTROL_CENTER_SCOPE=none` refuses it (`scope`),
 The Fleet status screen on the CC shows the Status screen of each box. It
 has three parts, left to right: the boxes (this box first, each with its
 version and a health mark), the Status screen's sections (Overview,
-Compute, Brain and the rest, in the same order), and the cards of the
+Compute, Memory core and the rest, in the same order), and the cards of the
 chosen section for the chosen box. The box and the section are in the
 address (`?box=<id>&section=compute`), so a link opens the same view.
 
@@ -676,7 +676,7 @@ address (`?box=<id>&section=compute`), so a link opens the same view.
 - **Same numbers for a person and an agent.** The screen shows what
   `box_status` gives, and an agent sees the same with `control_tool_call`.
 - **What is not shown.** `box_status` is numbers only (schema 1). It does
-  not carry the brain counts, ingest and spend by day, the containers,
+  not carry the memory core counts, ingest and spend by day, the containers,
   provider outages, updates or backups. Those cards say so.
 - **Older boxes.** The client holds each answer to schema 1. A field a box
   does not send shows a dash.
@@ -809,7 +809,7 @@ the Control Center at ... (tool scope: admin)`.
   rule), and no builtin writes a login row, so the owner account is out of
   reach. `server/web/lib/control/tool-channel.test.ts` pins the lists and
   fails when a builtin named for logins or users appears.
-- **Never** either: the brain's own shell (`run_terminal`: it reads the
+- **Never** either: the memory core's own shell (`run_terminal`: it reads the
   master key and writes `.env`, so it could change the link), whatever the
   scope and whatever `MANTLE_MCP_TERMINAL` says. A Toolsmith write only
   while the box keeps `MANTLE_MCP_TOOLSMITH_WRITE` on, as on its MCP.
@@ -819,7 +819,7 @@ the Control Center at ... (tool scope: admin)`.
 
 `tool { nonce, name, args }` runs the builtin through the one dispatcher
 (`dispatchTool`, the one gate: the tool's policy, its checks, its
-schema), as a `/api/v1` route runs one: the brain's own surface, a process
+schema), as a `/api/v1` route runs one: the memory core's own surface, a process
 caller, the actor `system(control:tool)`. The answer: `ok` and `output`,
 or a reason: `scope`, `replay`, `busy`, `size`, `tool` (not one the scope
 allows), `refused` (the tool's own `error` text), `error` (it threw; never
@@ -842,7 +842,7 @@ schema.
 
 ### At the CC
 
-The brain never signs: a call is a job the control service runs, as the
+The memory core never signs: a call is a job the control service runs, as the
 key job is. `POST /api/fleet/tool` (`control_tool_call`,
 `control_tool_list`; CC Admins only, the settings area):
 

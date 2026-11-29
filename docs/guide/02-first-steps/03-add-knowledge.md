@@ -1,6 +1,6 @@
 # Add knowledge and ask for it
 
-Put something into your brain, then ask for it back in your own words.
+Put something into your memory core, then ask for it back in your own words.
 
 ## Add something
 

@@ -1,7 +1,7 @@
 # Web crawl — whole-site ingestion via Firecrawl
 
 Two owner-only tools (`crawl` tool group) turn a website into searchable
-documentation in the brain, backed by the **Firecrawl cloud API**
+documentation in the memory core, backed by the **Firecrawl cloud API**
 (https://www.firecrawl.dev — the AGPL self-host stack is deliberately NOT
 bundled; the MIT `firecrawl` npm SDK talks to their hosted service).
 
@@ -27,7 +27,7 @@ enable/reconcile hits the empty-root guard and deletes nothing. ⚠ Toggling the
 collection on and back off in /settings/documentation purges its nodes (that is
 what disable means); re-crawling restores them.
 
-Pages are `type='documentation'` nodes at **retrieval** brain depth: summary +
+Pages are `type='documentation'` nodes at **retrieval** memory core depth: summary +
 embedding + heading chunks (local models, near-zero spend), no L4
 facts/entities. Identity is `(collection, rel_path)` where `rel_path` is the
 slugified URL path; the body carries a `> Source: <url>` first line. The

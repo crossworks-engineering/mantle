@@ -79,13 +79,13 @@ const WEBHOOK_KEEP_MS = 24 * 60 * 60 * 1000;
 /** Calls are off on this brain (the Settings > Services switch): the one
  *  clear line, 404 (section 13). */
 export class MessengerCallsOffError extends Error {
-  constructor(message = 'Calls are not switched on for this brain.') {
+  constructor(message = 'Calls are not switched on for this memory core.') {
     super(message);
     this.name = 'MessengerCallsOffError';
   }
 }
 defineDomainError(MessengerCallsOffError, {
-  reason: 'calls are switched off on this brain (Settings > Services)',
+  reason: 'calls are switched off on this memory core (Settings > Services)',
   status: 404,
 });
 
@@ -384,7 +384,7 @@ async function closeCall(
       : reason === 'closed_by_admin'
         ? `${byName ?? 'An admin'} ended the call.`
         : reason === 'service_off'
-          ? 'Call ended: calls were switched off on this brain.'
+          ? 'Call ended: calls were switched off on this memory core.'
           : `Call ended (${minutes} min, ${participants} ${participants === 1 ? 'person' : 'people'}).`;
   await appendMessage(tx, conv, {
     authorKind: 'system',
@@ -431,7 +431,9 @@ async function joinView(
 ): Promise<MessengerCallJoinView> {
   const url = livekitPublicUrl();
   if (!url)
-    throw new MessengerCallsOffError('Calls are not configured on this brain (no calls host).');
+    throw new MessengerCallsOffError(
+      'Calls are not configured on this memory core (no calls host).',
+    );
   const { token, expiresAt } = await mintCallToken({ identity, name, room });
   return { callId, room, url, token, expiresAt, ice: callIceServers(room, turnPassword) };
 }
@@ -749,7 +751,7 @@ export async function startAssistantCall(
   takeBudget(actor, 'write');
   if (!callsServiceOn()) throw new MessengerCallsOffError();
   if (!callsAgentOn())
-    throw new MessengerCallsOffError('Agent calls are not switched on for this brain.');
+    throw new MessengerCallsOffError('Agent calls are not switched on for this memory core.');
   deviceOr(input.device);
   if (!isUuid(agentId)) throw new MessengerNotFoundError('Agent not found.');
   const agents = await messengerChatAgents(actor.ownerId, actor.loginId);

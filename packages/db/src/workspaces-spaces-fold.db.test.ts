@@ -34,7 +34,7 @@ const FOLD = '0267_workspaces_spaces_fold';
 
 type Sql = ReturnType<typeof postgres>;
 
-describe.skipIf(!URL)('personal spaces fold into the brain (0267)', () => {
+describe.skipIf(!URL)('personal spaces fold into the memory core (0267)', () => {
   let scratch: Awaited<ReturnType<typeof createScratchDatabaseBefore>>;
   let sql: Sql;
   let listener: Sql;
@@ -255,7 +255,7 @@ describe.skipIf(!URL)('personal spaces fold into the brain (0267)', () => {
     await scratch?.drop();
   });
 
-  it('moves every item into the brain with exactly the grants its home names', async () => {
+  it('moves every item into the memory core with exactly the grants its home names', async () => {
     const admin = await ws('is_admin');
     const team = await ws(`name = 'Team' and not is_admin`);
     const mine = (await privateOf(member))!;

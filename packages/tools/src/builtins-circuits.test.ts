@@ -232,7 +232,7 @@ describe('circuit_trace reads only what the caller may read', () => {
     listed.tables = [oldTable('refused')];
     surfaces.databases = new Set(['open', 'refused']);
     surfaces.readable = new Set(['table-refused']);
-    refused.ids = new Map([['refused', 'This file is set to stay out of the brain.']]);
+    refused.ids = new Map([['refused', 'This file is set to stay out of the memory core.']]);
     const out = await trace();
     expect(out.sheets.map((x) => x.title)).toEqual(['PID-1001']);
     expect(surfaces.opened).not.toContain('refused');

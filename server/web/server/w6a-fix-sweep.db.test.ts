@@ -664,7 +664,7 @@ describe.skipIf(!URL)('W6a fix round 1: drafts, item writes, app-nav, marks, tra
     expect(writes.join('\n')).toContain('w6a-fix-sweep.db.test.ts');
   });
 
-  it('L-d: profiles: the login’s own row and the brain’s, every row only in an Admin scope', async () => {
+  it('L-d: profiles: the login’s own row and the memory core’s, every row only in an Admin scope', async () => {
     await x(sql`insert into profiles (user_id) values (${owner}), (${mem}), (${mem2})
                 on conflict (user_id) do nothing`);
     const rowsFor = (login: string) =>

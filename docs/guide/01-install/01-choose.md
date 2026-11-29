@@ -22,18 +22,18 @@ The core shape is a smaller install that fits a 2 vCPU / 4 GB server. It keeps m
 
 ## Headless, with no UI
 
-A brain driven only by MCP or the API, with no web screens on the server. You finish setup from the desktop app or the terminal.
+A memory core driven only by MCP or the API, with no web screens on the server. You finish setup from the desktop app or the terminal.
 
 [Install options](07-options.md).
 
 ## The desktop app
 
-MantleOS Desktop, for Linux, macOS and Windows. It opens a brain that is already installed somewhere; it does not install one.
+MantleOS Desktop, for Linux, macOS and Windows. It opens a memory core that is already installed somewhere; it does not install one.
 
 [Desktop app](09-desktop-app.md).
 
 ## From source, for developers
 
-Run the brain from a git checkout on your own machine, with the UI from the jackdaw repo. For working on MantleOS itself.
+Run the memory core from a git checkout on your own machine, with the UI from the jackdaw repo. For working on MantleOS itself.
 
 [Run from source](10-from-source.md).

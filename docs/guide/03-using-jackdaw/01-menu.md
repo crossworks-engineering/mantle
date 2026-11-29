@@ -19,7 +19,7 @@ Every item in the app's menu and what it is for. Each item links to its screen h
 | [Chats](../06-help/chats.md)       | Chats with people and agents.                   |
 | [Journal](../06-help/journal.md)   | Facts about you, and what agents learned.       |
 | [Email](../06-help/inbox.md)       | Mail from your contacts, by account and folder. |
-| [Files](../06-help/files.md)       | Your folder tree, read into the brain.          |
+| [Files](../06-help/files.md)       | Your folder tree, read into the memory core.    |
 | [Notes](../06-help/notes.md)       | Quick markdown notes.                           |
 | [Pages](../06-help/pages.md)       | Rich documents with draft and publish.          |
 | [Recall](../06-help/recall.md)     | Memory maps that guide agents.                  |
@@ -48,8 +48,8 @@ Every item in the app's menu and what it is for. Each item links to its screen h
 | [Appearance](../06-help/appearance.md)                      | Mode, theme, fonts, logo, backgrounds.                                     |
 | [Profile](../06-help/profile.md)                            | Timezone, locale, house style, reminders.                                  |
 | [Provider keys](../06-help/keys.md)                         | Keys that agents and tools use to call model providers and other services. |
-| [MCP](../06-help/mcp.md)                                    | Let an outside AI client use your brain.                                   |
-| [Access keys](../06-help/api-access.md)                     | Your own keys for scripts and MCP clients that use this brain.             |
+| [MCP](../06-help/mcp.md)                                    | Let an outside AI client use your memory core.                             |
+| [Access keys](../06-help/api-access.md)                     | Your own keys for scripts and MCP clients that use this memory core.       |
 | [Telegram](../06-help/telegram.md)                          | Pair your own Telegram chat with an assistant.                             |
 | [Connectors](../06-help/connectors.md)                      | Use outside MCP servers and web APIs.                                      |
 | [Agents](../06-help/agents.md)                              | The assistants and specialists.                                            |
@@ -63,7 +63,7 @@ Every item in the app's menu and what it is for. Each item links to its screen h
 | [Config](../06-help/config.md)                              | Your setup compared with the shipped one.                                  |
 | [Heartbeats](../06-help/heartbeats.md)                      | Scheduled agent turns.                                                     |
 | [Entities](../06-help/entities.md)                          | Merge duplicate people and places.                                         |
-| [Peers](../06-help/peers.md)                                | Share chosen items with another brain.                                     |
+| [Linked memory cores](../06-help/peers.md)                  | Share chosen items with another memory core.                               |
 | [PDF passwords](../06-help/pdf-passwords.md)                | Passwords for reading protected PDFs.                                      |
 | [Backups](../06-help/backups.md)                            | Scheduled local database dumps.                                            |
 | [Updates](../06-help/updates.md)                            | Check for and install releases.                                            |
@@ -75,16 +75,16 @@ Every item in the app's menu and what it is for. Each item links to its screen h
 
 ## System
 
-| Item                                   | What it is for                                                 |
-| -------------------------------------- | -------------------------------------------------------------- |
-| [Dashboard](../06-help/dashboard.md)   | Health of the brain: index size, spend, items waiting for you. |
-| [Studio](../06-help/studio.md)         | The whole agent graph on one canvas.                           |
-| [API Console](../06-help/dev-tools.md) | Run any API route or tool by hand.                             |
-| [Runners](../06-help/runners.md)       | Background workflows and their state.                          |
-| [Runs](../06-help/runs.md)             | Large tasks the assistant split into steps.                    |
-| [Sandboxes](../06-help/sandboxes.md)   | Containers where agents run commands.                          |
-| [Traces](../06-help/traces.md)         | Every turn, step by step, with cost.                           |
-| [Debug](../06-help/debug.md)           | Dashboards for spend, facts and context.                       |
+| Item                                   | What it is for                                                       |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| [Dashboard](../06-help/dashboard.md)   | Health of the memory core: index size, spend, items waiting for you. |
+| [Studio](../06-help/studio.md)         | The whole agent graph on one canvas.                                 |
+| [API Console](../06-help/dev-tools.md) | Run any API route or tool by hand.                                   |
+| [Runners](../06-help/runners.md)       | Background workflows and their state.                                |
+| [Runs](../06-help/runs.md)             | Large tasks the assistant split into steps.                          |
+| [Sandboxes](../06-help/sandboxes.md)   | Containers where agents run commands.                                |
+| [Traces](../06-help/traces.md)         | Every turn, step by step, with cost.                                 |
+| [Debug](../06-help/debug.md)           | Dashboards for spend, facts and context.                             |
 
 ## Next
 

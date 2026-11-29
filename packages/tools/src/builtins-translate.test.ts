@@ -733,7 +733,7 @@ describe('translator_settings (MCP)', () => {
     expect(updates).toHaveLength(0);
   });
 
-  it('says so when the brain has no Translator', async () => {
+  it('says so when the memory core has no Translator', async () => {
     workers.delete('translator');
     const r = await translator_settings.handler({}, ownerCtx);
     expect((r as { error: string }).error).toContain('No default translator worker');

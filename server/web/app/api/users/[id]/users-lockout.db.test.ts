@@ -218,7 +218,7 @@ describe.skipIf(!URL)('login lockout: push devices, the assistant, contact links
     h.relayDeleted = [];
   });
 
-  it('POST records the enrolling login, not only the brain', async () => {
+  it('POST records the enrolling login, not only the memory core', async () => {
     await enroll(bea, `${tag}-bea-1`);
     const [row] = await admin<Row[]>`
       select owner_id, login_id from push_subscriptions where routing_token = ${`${tag}-bea-1`}`;
@@ -375,7 +375,7 @@ describe.skipIf(!URL)('login lockout: push devices, the assistant, contact links
   });
 
   describe('contact links', () => {
-    it('refuse a node that is not a contact, and a contact of another brain', async () => {
+    it('refuse a node that is not a contact, and a contact of another memory core', async () => {
       h.caller = as(anchor);
       const PATCH = inExit((await import('./route')).PATCH);
       for (const contactId of [ids.notContact, ids.foreignContact]) {

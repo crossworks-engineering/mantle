@@ -265,7 +265,7 @@ export const api_key_set: BuiltinToolDef = {
         type: ['string', 'null'],
         maxLength: 1024,
         description:
-          'The sudo password for a login or an SSH key, fed to sudo by the brain. A new value clears it (and the passphrase) unless sent again.',
+          'The sudo password for a login or an SSH key, fed to sudo by the memory core. A new value clears it (and the passphrase) unless sent again.',
       },
       target: {
         type: 'array',

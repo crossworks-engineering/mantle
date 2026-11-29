@@ -318,7 +318,7 @@ export async function deleteFolder(args: {
   if (untracked.length > 0) {
     return {
       ok: false,
-      reason: `folder still holds ${untracked.length} file(s) on disk that the brain does not track; move or delete them first`,
+      reason: `folder still holds ${untracked.length} file(s) on disk that the memory core does not track; move or delete them first`,
     };
   }
   // Members' drafts and folders in it move up to the parent (never deleted).
@@ -337,7 +337,7 @@ export async function deleteFolder(args: {
     }
     const stray = await untrackedFilesOnDisk(folder.path);
     if (stray.length > 0) {
-      return `folder still holds ${stray.length} file(s) on disk that the brain does not track; move or delete them first`;
+      return `folder still holds ${stray.length} file(s) on disk that the memory core does not track; move or delete them first`;
     }
     const parent = folder.path.slice(0, folder.path.lastIndexOf('.'));
     await carrySpaceRows(tx, args.ownerId, folder.path, parent, { lift: true });

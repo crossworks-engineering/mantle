@@ -100,7 +100,7 @@ export const page_unshare: BuiltinToolDef = {
   preconditions: PAGE_NODE_ID_PRE,
   name: 'Stop sharing a page',
   description:
-    "Revoke a page's share link. The existing URL stops working immediately. No-op (still succeeds) if the page wasn't shared. Changes no one's access in the brain. Use when the user asks to unshare or unpublish a page.",
+    "Revoke a page's share link. The existing URL stops working immediately. No-op (still succeeds) if the page wasn't shared. Changes no one's access in the memory core. Use when the user asks to unshare or unpublish a page.",
   inputSchema: {
     type: 'object',
     properties: {

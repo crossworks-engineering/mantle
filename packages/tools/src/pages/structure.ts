@@ -165,7 +165,7 @@ export const page_move: BuiltinToolDef = {
   ],
   name: 'Move a page into a folder',
   description:
-    'File an EXISTING page in a folder of the pages tree, or move it to the top level. Pass `folder_id` (a pages folder from `tree_folders`, kind pages) OR `to_top_level: true` (exactly one). Only where the page sits changes: body, tags, link, draft and brain index stay. A move into or out of a shared folder changes who can see the page: it is refused with the list until the call repeats with `confirm: true`, which you send only once the user agreed. Pages do not nest: to keep pages together, file them in one folder (`tree_folder_create` makes it). The same as `tree_item_move` with kind pages.',
+    'File an EXISTING page in a folder of the pages tree, or move it to the top level. Pass `folder_id` (a pages folder from `tree_folders`, kind pages) OR `to_top_level: true` (exactly one). Only where the page sits changes: body, tags, link, draft and memory core index stay. A move into or out of a shared folder changes who can see the page: it is refused with the list until the call repeats with `confirm: true`, which you send only once the user agreed. Pages do not nest: to keep pages together, file them in one folder (`tree_folder_create` makes it). The same as `tree_item_move` with kind pages.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -266,7 +266,7 @@ export const page_mention: BuiltinToolDef = {
   preconditions: PAGE_ID_PRE,
   name: 'Mention another doc/entity in a page',
   description:
-    "Drop a real @-mention link into a page — the programmatic version of typing `@Target`. Unlike a plain markdown `[text](url)` link, a mention is a first-class reference: once the page is committed it becomes a graph edge (a backlink to the target page/note, or a `mentioned_in` edge to an entity), so it shows up in the target's 'Referenced by' panel and the brain's graph. **Use when the user asks to 'link this page to X', 'mention Sarah in this doc', or to cross-link related pages.** Adds a `[lead_text ]@Target` paragraph at the END of the page, or right after `after_block_id`. Writes to DRAFT only — the published page is untouched until the user commits; the edge is built on commit.",
+    "Drop a real @-mention link into a page — the programmatic version of typing `@Target`. Unlike a plain markdown `[text](url)` link, a mention is a first-class reference: once the page is committed it becomes a graph edge (a backlink to the target page/note, or a `mentioned_in` edge to an entity), so it shows up in the target's 'Referenced by' panel and the memory core's graph. **Use when the user asks to 'link this page to X', 'mention Sarah in this doc', or to cross-link related pages.** Adds a `[lead_text ]@Target` paragraph at the END of the page, or right after `after_block_id`. Writes to DRAFT only — the published page is untouched until the user commits; the edge is built on commit.",
   inputSchema: {
     type: 'object',
     properties: {

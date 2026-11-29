@@ -5,16 +5,17 @@
 > actually said — is **Replay**. The tool is `replay_window`, the groups are
 > `replay` / `replay-search` (migration 0154 converged live rows).
 
-How Mantle goes *back in time*. The brain's everyday retrieval
+How Mantle goes _back in time_. The memory core's everyday retrieval
 (`search_nodes`, the `entity_*` tools) answers "what do I know about X"
 cheaply, one vector query over summaries and facts. **Replay** answers a
-different question: "take me back to what was *actually said*." It replays the
+different question: "take me back to what was _actually said_." It replays the
 raw dialogue, losslessly, from a precise point in the past.
 
 Companion docs:
+
 - [`memory.md`](./memory.md), the six memory layers recall sits beside.
 - [`architecture.md` §9b'](./architecture.md#9b-agent-delegation-invoke_agent)
-, the `invoke_agent` delegation machinery Remy rides on.
+  , the `invoke_agent` delegation machinery Remy rides on.
 - [`observability.md`](./observability.md); every Remy run is its own
   child trace.
 
@@ -25,19 +26,19 @@ Companion docs:
 Summaries are lossy. The summarizer rolls old turns into a one-paragraph
 [`conversation_digest`](./memory.md#2-the-six-layers) so the responder stays
 coherent past its raw-history window without an exploding token bill, but a
-digest deliberately *throws away* the actual words. So when the user says:
+digest deliberately _throws away_ the actual words. So when the user says:
 
 > "Last week we discussed some topic in the Bible; I can't remember the
 > conclusion. Pull up that exact discussion so we can continue."
 
-…the digest can tell you *that* it happened and *roughly* what about, but not
+…the digest can tell you _that_ it happened and _roughly_ what about, but not
 the real exchange. The raw turns are still there (Mantle never prunes them),
 just out of the live prompt. Replay is the path back to them.
 
 The key insight (and why this isn't just RAG): a digest is **lossy
 compression**; the message archive is **lossless paging**. Recall keeps the old
 context out of the hot path but fully queryable, and hands a slice to a live
-model that can *reason* over it, not just return chunks.
+model that can _reason_ over it, not just return chunks.
 
 ---
 
@@ -65,7 +66,7 @@ Saskia relays it and continues the conversation
 
 Two-stage by design: **finding the window is a search problem** (cheap, over
 digests); **reading the slice is a reasoning problem** (a live model over raw
-text). Both live in *one* agent so it can iterate, if the first window misses,
+text). Both live in _one_ agent so it can iterate, if the first window misses,
 Remy widens or shifts and re-pulls. That iteration is why replay is an agent,
 not a one-shot worker (see [§4](#4-why-remy-is-an-agent-not-an-ai_worker)).
 
@@ -104,10 +105,10 @@ dates feed `replay_window` like any digest window.
 Replays the **actual raw turns** in a date range, chronological and lossless.
 Pulls from both conversation surfaces and merges them by timestamp:
 
-| Surface | Table | Time column | Owner scope |
-|---|---|---|---|
-| `telegram` | `telegram_messages` | `sent_at` | join `telegram_chats.user_id` |
-| `web` | `assistant_messages` | `created_at` | `owner_id` directly |
+| Surface    | Table                | Time column  | Owner scope                   |
+| ---------- | -------------------- | ------------ | ----------------------------- |
+| `telegram` | `telegram_messages`  | `sent_at`    | join `telegram_chats.user_id` |
+| `web`      | `assistant_messages` | `created_at` | `owner_id` directly           |
 
 `surface` filters to `telegram` / `web` / `all` (default). Each turn:
 `{ surface, direction, speaker, at, text, from? }`, `inbound`→`user`,
@@ -147,13 +148,13 @@ agents. Hence Remy carries no `delegate_to`.
 Seeded by [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts)
 (`pnpm -C server/web seed:remy`):
 
-| Field | Value |
-|---|---|
-| `slug` / `role` | `remy` / `custom` |
-| `model` | `anthropic/claude-sonnet-4.6` (`REMY_MODEL` to override) |
-| `tool_slugs` | `find_window`, `replay_window`, `search_nodes`, `node_read` |
-| `params` | `temperature: 0.2`; recall should be faithful, not creative |
-| persona | leads with *when + topic + the actual conclusion*, quotes verbatim, refuses to invent, reports what it searched on a miss |
+| Field           | Value                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `slug` / `role` | `remy` / `custom`                                                                                                         |
+| `model`         | `anthropic/claude-sonnet-4.6` (`REMY_MODEL` to override)                                                                  |
+| `tool_slugs`    | `find_window`, `replay_window`, `search_nodes`, `node_read`                                                               |
+| `params`        | `temperature: 0.2`; recall should be faithful, not creative                                                               |
+| persona         | leads with _when + topic + the actual conclusion_, quotes verbatim, refuses to invent, reports what it searched on a miss |
 
 The seed also appends `remy` to the enabled responder's and assistant's
 `memory_config.delegate_to`, so delegation works immediately from both Telegram
@@ -161,7 +162,7 @@ and web. (If no dedicated `assistant`-role agent exists, web `/assistant` falls
 back to the responder, so the single grant on the responder covers both
 surfaces.)
 
-`researcher` is **deliberately reserved** for a future *outward* agent (web /
+`researcher` is **deliberately reserved** for a future _outward_ agent (web /
 online research). Remy is the inward, archive-facing counterpart, the
 distinction keeps each persona's job crisp.
 
@@ -182,14 +183,14 @@ into the parent, so `/debug` "spend by agent" stays correct.
 
 ## 6. Honest limits
 
-- **Dialogue first, working-state on demand.** Recall replays the *exchanged*
+- **Dialogue first, working-state on demand.** Recall replays the _exchanged_
   turns by default. Pass `replay_window(..., include_traces: true)` to also fold
   in the `traces` for that window, what tools/agents ran and a gist of what they
   returned, recovering the hidden working-state the words alone don't show. (It
   surfaces a compact step-gist per trace, not full payloads; drill into a
   specific trace at `/traces/<id>` for everything.)
 - **`find_window` sees only digested conversation.** A chat is only digested
-  once it crosses the summarizer threshold, so a *very recent* discussion may
+  once it crosses the summarizer threshold, so a _very recent_ discussion may
   not have a digest yet. `replay_window` doesn't care, call it directly with a
   rough date range when the timing is known.
 - **All channels are digested by ONE summarizer.** Since the unified
@@ -219,23 +220,23 @@ into the parent, so `/debug` "spend by agent" stays correct.
 3. **Restart `server/api`** so the new builtin handlers register in the running
    process; a process restart is the sure way to load a change to `packages/tools`.
 
-Then exercise it: DM Saskia *"last week we discussed a Bible topic, recall the
-exact discussion and the conclusion"* and watch `/traces`.
+Then exercise it: DM Saskia _"last week we discussed a Bible topic, recall the
+exact discussion and the conclusion"_ and watch `/traces`.
 
 ---
 
 ## 8. Files
 
-| Concern | File |
-|---|---|
-| The two tools + pure helpers | [`packages/tools/src/builtins-replay.ts`](../packages/tools/src/builtins-replay.ts) |
-| Helper unit tests | [`packages/tools/src/builtins-replay.test.ts`](../packages/tools/src/builtins-replay.test.ts) |
-| Registered into the catalog | [`packages/tools/src/builtins.ts`](../packages/tools/src/builtins.ts) (`RECALL_TOOLS`) |
-| Seed Remy + wire delegation | [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts) |
-| Delegation bridge (targets `agents`) | [`packages/runtime/src/agent/invoke-agent.ts`](../packages/runtime/src/agent/invoke-agent.ts) |
-| Depth guard | [`packages/tools/src/invoke-agent-guards.ts`](../packages/tools/src/invoke-agent-guards.ts) |
-| Digest writer (the routing directory) | [`server/api/src/agent/summarizer.ts`](../server/api/src/agent/summarizer.ts) |
-| Message archive schema | [`telegram.ts`](../packages/db/src/schema/telegram.ts), [`assistant-messages.ts`](../packages/db/src/schema/assistant-messages.ts) |
+| Concern                               | File                                                                                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| The two tools + pure helpers          | [`packages/tools/src/builtins-replay.ts`](../packages/tools/src/builtins-replay.ts)                                                |
+| Helper unit tests                     | [`packages/tools/src/builtins-replay.test.ts`](../packages/tools/src/builtins-replay.test.ts)                                      |
+| Registered into the catalog           | [`packages/tools/src/builtins.ts`](../packages/tools/src/builtins.ts) (`RECALL_TOOLS`)                                             |
+| Seed Remy + wire delegation           | [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts)                                                          |
+| Delegation bridge (targets `agents`)  | [`packages/runtime/src/agent/invoke-agent.ts`](../packages/runtime/src/agent/invoke-agent.ts)                                      |
+| Depth guard                           | [`packages/tools/src/invoke-agent-guards.ts`](../packages/tools/src/invoke-agent-guards.ts)                                        |
+| Digest writer (the routing directory) | [`server/api/src/agent/summarizer.ts`](../server/api/src/agent/summarizer.ts)                                                      |
+| Message archive schema                | [`telegram.ts`](../packages/db/src/schema/telegram.ts), [`assistant-messages.ts`](../packages/db/src/schema/assistant-messages.ts) |
 
 ---
 

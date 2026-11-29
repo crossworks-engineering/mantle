@@ -113,7 +113,7 @@ vi.mock('@mantle/content', async (importOriginal) => ({
   isRetiredTeamLinkToken: vi.fn(async (token: string) => token === 'team-old'),
   isRetiredClientLinkToken: vi.fn(async (token: string) => token === 'client-old'),
   recordAppAccess: vi.fn(() => {}),
-  loadProfilePreferences: vi.fn(async () => ({ siteName: 'A brain' })),
+  loadProfilePreferences: vi.fn(async () => ({ siteName: 'A memory core' })),
   getApp: vi.fn(async () => {
     await seen('app');
     return null;

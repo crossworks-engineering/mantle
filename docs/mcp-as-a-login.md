@@ -1,6 +1,6 @@
 # MCP as a login, and peer tokens bound to a login
 
-Since migration 0227 (plan page `e5b854dd` on the dev brain, 2026-10-03),
+Since migration 0227 (plan page `e5b854dd` on the dev memory core, 2026-10-03),
 `/api/mcp` serves any login, not only the owner. Every request resolves to one
 caller (`McpCaller` in `packages/mcp-core/src/login-surface.ts`) from its
 bearer (`server/web/lib/mcp-auth.ts`). Since workspaces W7b (migration 0268)
@@ -45,14 +45,14 @@ no grant is used or renewed; it revokes nothing (access matrix T10).
 
 ## Every call runs in the login's workspaces (W7a, W7b)
 
-No login reads the whole brain. Every call runs in the calling login's
+No login reads the whole memory core. Every call runs in the calling login's
 workspaces, as its own screens do (`packages/mcp-core/src/mcp-scope.ts`):
 an item that lives only in a workspace the login is not in is not found.
 Every tool is listed and called through the one gate
 (`packages/mcp-core/src/gated-tools.ts`, the gate's caller in
 `packages/mcp-core/src/gate-policy.ts`), which asks the same scope: an
 Admin-only tool needs a login that is a user of the Admin workspace, and a
-tool that manages the brain (model pools, assistants and tool groups,
+tool that manages the memory core (model pools, assistants and tool groups,
 connectors, Telegram, mail, peers, sandboxes, secrets) needs that login's
 matching area switched on. The users area (logins and workspaces, the
 pending queue, mail reading and sending) is every Admin user's; settings,
@@ -72,7 +72,7 @@ outside the Admin workspace makes, duplicates or imports, or whose code or
 tools it changes, runs its tools at team rules (`apps.author_level`, the
 author ceiling); nothing lifts it but the owner's app update route.
 
-A tool that manages the brain (`run_terminal` too, which needs the settings
+A tool that manages the memory core (`run_terminal` too, which needs the settings
 area) still runs in the login's workspaces (W7a fix round 1): a file it
 imports into a sandbox or copies to a peer, a page it mails, a folder it
 mounts are read there, and a file it exports is written there with the
@@ -80,8 +80,8 @@ normal checks. Only its own system tables (sandbox rows, peers, mail
 accounts, tool groups) are read on the system pool; the tools that touch
 nothing else (`AREA_SYSTEM_TOOLS` in admin-gate.ts, each checked handler by
 handler in fix round 2) run there whole, and a turn one of them starts (a
-heartbeat fired) answers the calling login, never the brain owner. An Admin
-login works in every sandbox; only the brain owner mounts a folder into one. A heartbeat answers the login that set it up
+heartbeat fired) answers the calling login, never the memory core owner. An Admin
+login works in every sandbox; only the memory core owner mounts a folder into one. A heartbeat answers the login that set it up
 (heartbeats.created_by): only that login fires it now (Fire now and
 `heartbeat_fire`; anyone else is refused), in its own scope, and the tick
 fires a heartbeat another Admin login set up or edited in that
@@ -103,7 +103,7 @@ refused.
 
 Every login's calls run in its own workspaces: there is no system-pool path
 for an admin login since arch A7 (the `MANTLE_ADMIN_READS=system` rollback
-switch and the rule of a brain not on workspaces are gone; such a brain
+switch and the rule of a memory core not on workspaces are gone; such a memory core
 does not start, [workspaces.md](./workspaces.md), "Operator notes").
 
 The Telegram inbox tools (`telegram_pending`, `telegram_react`,
@@ -111,7 +111,7 @@ The Telegram inbox tools (`telegram_pending`, `telegram_react`,
 `telegram_send` refuses any other login on a direct owner path (W7
 integration fix 2); the anchor's own turns keep sending.
 
-Nothing that spends on the brain owner's provider keys is listed for a
+Nothing that spends on the memory core owner's provider keys is listed for a
 scope that does not hold Admin (W7b fix round 1, a CEO default the owner
 may change): the `spends` builtins (a web search, an image, a summary),
 `web_crawl`, `route_map` (the owner's Mapbox key, W7 integration fix 2),
@@ -131,7 +131,7 @@ own rules (the member turn ledger).
 one item's grants as the login, by the Grant Access panel's own functions
 and rules: the login reads what its own panel shows, and changes what it
 could change there. `access_set` is retired and says which tool to use.
-The widening one is confirm-gated (an in-brain turn's call waits in
+The widening one is confirm-gated (an in-memory-core turn's call waits in
 Pending); on this surface it acts at once. Both writes are risky for a key
 and a peer: one calls them only when it names them, and never confirms a
 folder's change. The table of callers: [workspaces.md](./workspaces.md),
@@ -277,11 +277,11 @@ unless the same request sets them. Each peer has its own rate budget.
 
 A peer whose access scope is `status` (migration 0354) is none of the
 above: it lists and calls `box_status` and `brain_capacity` and nothing
-else, as the brain's owner, read-only, whatever its Acts as, Write switch
+else, as the memory core's owner, read-only, whatever its Acts as, Write switch
 or risky tools say; one whose scope is `none` verifies nowhere. See
 [federation.md](federation.md), "Status links".
 
-The calling brain uses `peer_tools`, `peer_call` and `peer_file_copy`
+The calling memory core uses `peer_tools`, `peer_call` and `peer_file_copy`
 (`packages/tools/src/builtins-peer-mcp.ts`) against the peer's `/api/mcp`.
 `peer_file_copy` uses the peer's `file_upload`.
 

@@ -22,12 +22,12 @@ describe('who sees a run', () => {
     expect(runVisibleTo({ loginId: MEMBER }, owner)).toBe(false);
   });
 
-  it("a run naming no login is the brain owner's login's only", () => {
+  it("a run naming no login is the memory core owner's login's only", () => {
     expect(runVisibleTo({ loginId: null }, owner)).toBe(true);
     expect(runVisibleTo({ loginId: null }, adminB)).toBe(false);
   });
 
-  it("the list's where: the brain, the login's own runs, and no-login runs for the owner only", () => {
+  it("the list's where: the memory core, the login's own runs, and no-login runs for the owner only", () => {
     const render = (v: typeof owner) => new PgDialect().sqlToQuery(runsVisibleWhere(v));
     const b = render(adminB);
     expect(b.params).toEqual([BRAIN, ADMIN_B]);

@@ -2,7 +2,7 @@
 
 > A rich-document content type: callouts, columns, tables, to-do lists,
 > highlights, @-mentions, authored in a TipTap editor, stored as one
-> document per page, and wired into the brain like every other content type.
+> document per page, and wired into the memory core like every other content type.
 >
 > Companion docs: [`architecture.md`](./architecture.md) (the `nodes`
 > abstraction + extractor), [`memory.md`](./memory.md) (the six memory layers
@@ -60,7 +60,7 @@ pages (sidecar, packages/db/src/schema/pages.ts)
 
 `doc` is the canonical ProseMirror JSON, _not_ markdown. Markdown is lossy for
 callouts/columns/mentions, so JSON is the source of truth and `doc_text`
-(via `docToText`) is the derived plaintext the brain consumes.
+(via `docToText`) is the derived plaintext the memory core consumes.
 
 CRUD lives in [`packages/content/src/pages/`](../packages/content/src/pages),
 split by seam (`read`, `tree`, `draft`, `structure`, `embed`) behind a curated
@@ -265,9 +265,9 @@ they're schema + CSS with no NodeView.
 
 ---
 
-## 5. How pages plug into the brain
+## 5. How pages plug into the memory core
 
-**The brain's architecture was not changed.** Pages use the standard
+**The memory core's architecture was not changed.** Pages use the standard
 "register a new content type" seam every type uses:
 
 - `page` is in the extractor's `DEFAULT_EXTRACT_TYPES`
@@ -333,7 +333,7 @@ This is generalised, not pages-specific, long emails/files benefit too.
 ## 6. What happens on edit + re-save (re-extract semantics)
 
 A frequently-asked question; verified against the extractor. When a node is
-re-indexed, derived brain data is **rebuilt, not duplicated**:
+re-indexed, derived memory core data is **rebuilt, not duplicated**:
 
 | Artifact                                      | On re-extract                                                                                             |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -611,10 +611,10 @@ cache + `extract_cost_cap_micro_usd`.
 
 1. `packages/db/src/schema/pages.ts` + `content-chunks.ts`, the storage.
 2. `packages/content/src/pages/`, CRUD (`read.ts`, `tree.ts`) + draft/commit (`draft.ts`).
-3. `packages/content/src/doc-to-text.ts` + `chunk.ts`, the brain serializers.
+3. `packages/content/src/doc-to-text.ts` + `chunk.ts`, the memory core serializers.
 4. `jackdaw/components/page-editor/extensions.ts`, the editor schema; follow
    imports for each feature.
 5. `jackdaw/app/(app)/pages/[id]/page-detail-client.tsx`, the autosave/commit
    state machine.
 6. `server/api/src/agent/extractor.ts` `write_chunks` + `reconcile_entities` steps,
-   how a page reaches the brain.
+   how a page reaches the memory core.

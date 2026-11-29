@@ -376,7 +376,7 @@ export async function renderCanvas(req: CanvasRenderRequest): Promise<CanvasRend
     return {
       ok: false,
       error:
-        'No browser sidecar on this brain (BROWSER_WS_ENDPOINT is not set), so a canvas cannot be drawn to a picture. The canvas itself is saved and runs in Present.',
+        'No browser sidecar on this memory core (BROWSER_WS_ENDPOINT is not set), so a canvas cannot be drawn to a picture. The canvas itself is saved and runs in Present.',
     };
   }
   try {

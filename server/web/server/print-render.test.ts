@@ -183,7 +183,7 @@ describe.skipIf(!hasManifest)('render surfaces and the render cookie', () => {
     expect((await get(`/print/draws/${DRAW}`, cookieFor(ADMIN, PAGE))).status).toBe(403);
   });
 
-  it('opens the page images as the anchor brain, and nothing beyond the render routes', async () => {
+  it('opens the page images as the anchor memory core, and nothing beyond the render routes', async () => {
     const img = await get(`/api/files/files/${FILE}?raw=1`, cookieFor(ADMIN, PAGE));
     expect(img.status).toBe(200);
     expect(h.fileReads).toEqual([ANCHOR]);

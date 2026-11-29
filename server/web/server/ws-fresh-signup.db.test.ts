@@ -40,7 +40,7 @@ vi.mock('@/lib/auth/unswitched-brain', () => ({
   },
 }));
 
-describe.skipIf(!URL)('the first sign-up on a fresh brain, actor check on', () => {
+describe.skipIf(!URL)('the first sign-up on a fresh memory core, actor check on', () => {
   type Ts = typeof import('@mantle/db/test-support');
   type Scratch = Awaited<ReturnType<Ts['createMigratedScratchDatabase']>>;
   const made: Scratch[] = [];
@@ -123,12 +123,12 @@ describe.skipIf(!URL)('the first sign-up on a fresh brain, actor check on', () =
 
   it('the box is a fresh install with the check on: no owner, no workspaces', async () => {
     expect((await su`select mantle_actor_check_mode() as m`)[0]!.m).toBe('on');
-    expect((await su`select mantle_ws_skip_reason() as r`)[0]!.r).toBe('no brain anchor yet');
+    expect((await su`select mantle_ws_skip_reason() as r`)[0]!.r).toBe('no memory core anchor yet');
     expect(Number((await su`select count(*) as n from auth.users`)[0]!.n)).toBe(0);
     expect(Number((await su`select count(*) as n from workspaces`)[0]!.n)).toBe(0);
   });
 
-  it('the exit refuses outside a request, in a request a login made, inside another exit, and on a brain with no login', async () => {
+  it('the exit refuses outside a request, in a request a login made, inside another exit, and on a memory core with no login', async () => {
     const m = await import('@mantle/db');
     // The exit takes no function: one passed past the type, by a cast, is
     // never run (the exit runs the switch and nothing else).
@@ -163,7 +163,7 @@ describe.skipIf(!URL)('the first sign-up on a fresh brain, actor check on', () =
     // The right request, but the brain has no login: nothing to switch for.
     expect(await outcome(inRequest(() => sw(id)))).toEqual({
       refused:
-        "the first owner's exit refused: only on a brain whose one login is this new owner, with no workspaces yet",
+        "the first owner's exit refused: only on a memory core whose one login is this new owner, with no workspaces yet",
     });
     expect(ran).toEqual([]);
     expect(Number((await su`select count(*) as n from workspaces`)[0]!.n)).toBe(0);
@@ -190,7 +190,7 @@ describe.skipIf(!URL)('the first sign-up on a fresh brain, actor check on', () =
     });
   });
 
-  it('POST /api/auth/signup makes the owner, in Admin, and the brain is on workspaces', async () => {
+  it('POST /api/auth/signup makes the owner, in Admin, and the memory core is on workspaces', async () => {
     const out = await signup({ email, password });
     expect(refused.why).toEqual([]);
     expect(out.status, out.text.slice(0, 300)).toBe(200);
@@ -226,26 +226,26 @@ describe.skipIf(!URL)('the first sign-up on a fresh brain, actor check on', () =
     expect(await su`select source, check_name, actor from actor_check_misses`).toEqual([]);
   });
 
-  it('a second sign-up is refused, as on any brain with an owner (unchanged)', async () => {
+  it('a second sign-up is refused, as on any memory core with an owner (unchanged)', async () => {
     const out = await signup({ email: `again-${email}`, password });
     expect(out.status).toBe(403);
     expect(Number((await su`select count(*) as n from auth.users`)[0]!.n)).toBe(1);
   });
 
-  it('the exit refuses on the switched brain, its owner`s id included, and runs nothing', async () => {
+  it('the exit refuses on the switched memory core, its owner`s id included, and runs nothing', async () => {
     const m = await import('@mantle/db');
     const [owner] = await su<{ id: string }[]>`select id::text as id from auth.users`;
     const before = await su`select id, bridge_key from workspaces order by id`;
     for (const id of [owner!.id, randomUUID()]) {
       expect(await outcome(inRequest(() => m.firstOwnerSwitch(id)))).toEqual({
         refused:
-          "the first owner's exit refused: only on a brain whose one login is this new owner, with no workspaces yet",
+          "the first owner's exit refused: only on a memory core whose one login is this new owner, with no workspaces yet",
       });
     }
     expect(await su`select id, bridge_key from workspaces order by id`).toEqual(before);
   });
 
-  it('the boot`s switch on the switched brain changes nothing (unchanged)', async () => {
+  it('the boot`s switch on the switched memory core changes nothing (unchanged)', async () => {
     const m = await import('@mantle/db');
     const wm = await import('../lib/workspaces-migrate');
     const before = await su`select id, bridge_key from workspaces order by id`;

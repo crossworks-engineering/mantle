@@ -330,7 +330,7 @@ describe.skipIf(!URL)('0313: mantle_tg_chat_set, who may and who may not', () =>
     expect(await rowOf(id)).toEqual(untouched(L.member));
   });
 
-  it('a read-only caller and an owner that is not this brain are refused first', async () => {
+  it('a read-only caller and an owner that is not this memory core are refused first', async () => {
     const id = await chatOf(L.member);
     // Read only: refused before anything else, an unknown action too.
     for (const action of ['unpair', 'block', 'allow']) {

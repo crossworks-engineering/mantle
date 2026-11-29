@@ -75,14 +75,14 @@ export const AUTO_FILED_SOURCES = {
   'drawing-checks': {
     name: 'Drawing checks',
     description:
-      "Close-up crops of drawings the image check (circuit_verify) asked a vision model about, a folder per drawing: the evidence behind each answer stored on the drawing's file. Stored by name only, never read into the brain.",
+      "Close-up crops of drawings the image check (circuit_verify) asked a vision model about, a folder per drawing: the evidence behind each answer stored on the drawing's file. Stored by name only, never read into the memory core.",
     by: 'document',
     perDocument: 'Image-check crops of',
   },
   'task-files': {
     name: 'Task files',
     description:
-      'Files put on tasks (screenshots, logs, PDFs), a folder per task. Who reads the task opens them; deleting the task deletes its folder. Stored by name only, never read into the brain.',
+      'Files put on tasks (screenshots, logs, PDFs), a folder per task. Who reads the task opens them; deleting the task deletes its folder. Stored by name only, never read into the memory core.',
     by: 'document',
     perDocument: 'Files on the task',
   },

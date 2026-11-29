@@ -15,7 +15,7 @@
 > the signed team bearer, the pref or the Team-admin picker, read it as
 > history.
 
-How to build, structure, and maintain a **team hub app**: the mini-app a brain
+How to build, structure, and maintain a **team hub app**: the mini-app a memory core
 designates to render as its Team Hub (served at `/hub` since the Team Workspace took over `/team`) for external team members. This is the
 canonical reference for hub-app authors (human or agent). It builds on the
 general mini-app reference, read
@@ -224,7 +224,7 @@ useEffect(() => {
    computed class names, and an allowlist means a typo in the file degrades
    to a default icon instead of a broken tile.
 5. Updating the boxes is now replacing the file under the same name, in the
-   product UI, over MCP, or by asking the brain. It keeps the file id. **Live
+   product UI, over MCP, or by asking the memory core. It keeps the file id. **Live
    once the new bytes are read, with no app_publish at all.**
 
 Notes that keep this safe and honest:
@@ -240,7 +240,7 @@ Notes that keep this safe and honest:
   static content, not an empty section.
 
 **Choose this when** the boxes change weekly or are curated by someone who
-shouldn't need the app tools at all (they just replace a file, or ask the brain
+shouldn't need the app tools at all (they just replace a file, or ask the memory core
 to).
 
 ### Tier 3: per-app SQLite for member interactivity
@@ -273,7 +273,7 @@ A hub app's manifest is the ordinary app manifest:
 ```
 
 There is deliberately **no** `hub` manifest block yet, designation lives in
-the brain pref + share, not in the app, so any app can be tried as a hub and
+the memory core pref + share, not in the app, so any app can be tried as a hub and
 reverted with one click. When hub apps need to declare capability requirements
 (e.g. "requires hub.get v2 fields"), that belongs in a future
 `manifest.hub: { requires: [...] }` block that the designation picker checks,

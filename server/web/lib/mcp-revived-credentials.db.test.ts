@@ -543,7 +543,7 @@ describe.skipIf(!URL)('0268: the cutoff is recorded once (W7b fix round 3)', () 
     await scratch?.drop();
   }, 120_000);
 
-  it('a brain with no switch row and no agent: the first run records its cutoff', async () => {
+  it('a memory core with no switch row and no agent: the first run records its cutoff', async () => {
     const [a] = await sql`select
         (select count(*)::int from archive_mcp_login_access) as switches,
         (select count(*)::int from archive_tool_levels) as levels,

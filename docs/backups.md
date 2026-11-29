@@ -1,6 +1,6 @@
 # Backups
 
-The brain (Postgres) is the irreplaceable part of a Mantle install; everything
+The memory core (Postgres) is the irreplaceable part of a Mantle install; everything
 else is rebuildable from source. Mantle ships a built-in scheduled backup that
 dumps the database to a **local folder you choose**; getting that folder
 **offsite is deliberately your job**, because every operator has a different
@@ -103,15 +103,15 @@ full `pg_restore` output is kept; the script prints where.
 A dump taken before migration 0212 always gives one `pg_restore` error (the
 folder share refresh trigger; [access-levels.md](./access-levels.md),
 "Operations"). The script makes that trigger itself and does not count the
-error. A dump of a brain that had already lost the trigger can carry stale
+error. A dump of a memory core that had already lost the trigger can carry stale
 folder share levels: migration 0212 repairs them at the next migrate, and
 under a release before 0212 the nightly `share-drift` sweep does. From
 migration 0261 on the levels are frozen (archived in
 `archive_node_levels`) and the workspace grants decide access; a restored
-brain's grants are checked with `pnpm -C server/web workspaces:check`.
+memory core's grants are checked with `pnpm -C server/web workspaces:check`.
 
-A restore drill brings back the SAME brain: the plain restore keeps its
-brain id (migration 0226). Restoring the dump as a second, separate brain
+A restore drill brings back the SAME memory core: the plain restore keeps its
+memory core id (migration 0226). Restoring the dump as a second, separate memory core
 is `db-restore.sh --new-brain` (docs/scripts.md, db:restore).
 
 `db-restore.sh` also puts members' personal-space files back from the

@@ -96,7 +96,7 @@ describe('ops docs match the code', () => {
     for (const k of knobs) expect(updateProd, `${k} undocumented`).toContain(k);
   });
 
-  it('security.md no longer lists the retired team-app link or a single-owner brain', () => {
+  it('security.md no longer lists the retired team-app link or a single-owner memory core', () => {
     const security = read('docs/security.md');
     expect(security).not.toMatch(/\*\*team app\*\*/);
     expect(security).not.toMatch(/single-owner/);

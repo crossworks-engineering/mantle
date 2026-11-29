@@ -263,22 +263,22 @@ describe.skipIf(!DB_URL || (!source && (!isCi() || noDocker)))(
 
     const restoredBrainId = () => inTarget('select brain_id::text from brain_identity');
 
-    it('a plain restore keeps the brain id: the same brain (its backup, a roll back, a move)', () => {
+    it('a plain restore keeps the memory core id: the same memory core (its backup, a roll back, a move)', () => {
       const r = restore('new');
       expect(r.status, r.out).toBe(0);
       expect(sourceBrainId).toMatch(/^[0-9a-f-]{36}$/);
       expect(restoredBrainId()).toBe(sourceBrainId);
-      expect(r.out).toContain(`Brain id ${sourceBrainId} kept`);
+      expect(r.out).toContain(`Memory core id ${sourceBrainId} kept`);
     }, 120_000);
 
-    it("--new-brain gives a brain made from another brain's dump an id of its own, and changes nothing else", () => {
+    it("--new-memory-core gives a memory core made from another memory core's dump an id of its own, and changes nothing else", () => {
       const r = restore('new', ['--new-brain']);
       expect(r.status, r.out).toBe(0);
       expect(r.out).toMatch(/✔ Restore complete: public\.nodes has \d+ rows, auth\.users 1\./);
       const id = restoredBrainId();
       expect(id).toMatch(/^[0-9a-f-]{36}$/);
       expect(id).not.toBe(sourceBrainId);
-      expect(r.out).toContain(`New brain: brain id ${id}`);
+      expect(r.out).toContain(`New memory core: memory core id ${id}`);
       expect(inTarget('select count(*) from brain_identity')).toBe('1');
       // An unknown option is refused before anything is touched.
       const bad = runCommand('bash', [SCRIPT, '--new-brian', join(dir, 'mantle-new.dump')], {
@@ -301,7 +301,7 @@ describe.skipIf(!DB_URL || (!source && (!isCi() || noDocker)))(
       expect(shareTrigger()).toMatch(/\(old\.path\)::text IS DISTINCT FROM \(new\.path\)::text/);
     }, 120_000);
 
-    it('gone: a dump of a brain that had already lost the trigger gets it too', () => {
+    it('gone: a dump of a memory core that had already lost the trigger gets it too', () => {
       const r = restore('gone');
       expect(r.out).not.toMatch(/pg_restore: error/);
       expect(r.out).toMatch(/Made it, as 0212 does\./);

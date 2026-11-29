@@ -38,7 +38,7 @@ so a route never loses its dispatcher in silence.
 `undici` is loaded through `process.getBuiltinModule('node:module')
 .createRequire`, never a bare `require`: the server runs as ESM, where
 `require` does not exist. Vitest supplies a `require`, so a bare one passes
-every unit test and still fails in the brain. Before this change the tailnet
+every unit test and still fails in the memory core. Before this change the tailnet
 proxy path had exactly that bug ("require is not defined" as soon as
 `MANTLE_TAILNET_PROXY_URL` was set). A test now fails on any `require(` in the
 voice adapters.
@@ -63,7 +63,7 @@ built-in, 37 ms pooled.
 One request takes the same time either way, so chat first-token latency does
 not change. Parallel requests now finish in about one request time.
 
-Earlier in-brain numbers with a pool (the decisions judge, v0.237.10): 8 judge
+Earlier in-memory-core numbers with a pool (the decisions judge, v0.237.10): 8 judge
 requests 4.6 s to 1.6 s; a `passage_scoring` pool of 50, p50 1.39 s to 0.91 s.
 In a lab run, embedding throughput went from about 2,300 to 57,000 texts per
 minute.
@@ -100,7 +100,7 @@ backfill); do not raise `PROVIDER_CONNECTIONS`.
 ## When the provider refuses for now
 
 Owner decision 2026-11-19: "your provider can be the cap there, lets not add
-limits". The brain adds no limit of its own on paid work; the provider's
+limits". The memory core adds no limit of its own on paid work; the provider's
 rate limits and the account's credit are the only cap. Where the provider
 says "not now", the work WAITS and is tried again later; it is never
 dropped, and never read as "nothing in it".
@@ -354,7 +354,7 @@ the responder loop) carry it on, copying it with `credentialOf`. One place
 turns it into headers:
 [`anthropicHeaders`](../packages/voice/src/adapters/anthropic-headers.ts)
 builds the headers of every Anthropic request (chat, streaming chat, vision,
-the model lists, the brain's model explorer). Nothing is looked up by the
+the model lists, the memory core's model explorer). Nothing is looked up by the
 key value, so two rows holding the same key with different workspace ids
 each send their own.
 
@@ -424,7 +424,7 @@ retries and the failover. That is a known gap, left for its own step.
   status, no body: our own) keeps its message.
   - **A10 lows: the sentence needs evidence.** Before, any numeric status,
     any "failed NNN" in a message, any `SyntaxError` and any `TypeError`
-    read as the provider's (a `TypeError` from our own code said "The brain
+    read as the provider's (a `TypeError` from our own code said "The memory core
     cannot reach the provider.", a Graph 401 "The provider refused the API
     key."). Now `providerFailureText` names a provider failure only on
     evidence: a `ProviderHttpError` or an SDK's HTTP error on the chain, a

@@ -1,7 +1,7 @@
 # Microsoft 365 through the Sync service
 
-Since Sync plan M3 (page f11288e3 in the dev brain) the Sync sidecar
-(`server/sync`) connects Microsoft 365 accounts. The brain holds no Microsoft
+Since Sync plan M3 (page f11288e3 in the dev memory core) the Sync sidecar
+(`server/sync`) connects Microsoft 365 accounts. The memory core holds no Microsoft
 code: it stores what the sidecar hands it, as for IMAP mail
 (`docs/email-ingest.md`) and calendar feeds (`docs/calendar-ingest.md`). The
 service itself, its switch and its token are in `docs/services.md` ("Sync").
@@ -17,7 +17,7 @@ Mail.Read Mail.Send Calendars.Read`.
 - The sign-in is the sidecar's (`server/sync/src/microsoft.ts`):
   authorization code with PKCE and the client secret. Its state and verifier
   live 10 minutes in `service_state`, used once.
-- The brain opens the door both ways (`server/web/lib/sync-oauth.ts`):
+- The memory core opens the door both ways (`server/web/lib/sync-oauth.ts`):
   `GET /api/services/sync/oauth/start?t=<screen ticket>` checks the ticket
   and its login's `connectors` area, sets a short cookie with the state and
   sends the browser to Microsoft. The callback
@@ -41,14 +41,14 @@ Mail.Read Mail.Send Calendars.Read`.
      line. The backend and a fresh access token go in by environment
      (`RCLONE_CONFIG_MS_*`), never on the command line; no rclone config
      and no rclone daemon.
-  2. The list is compared with the brain's file map, `sync_items` (0382):
+  2. The list is compared with the memory core's file map, `sync_items` (0382):
      service, source (the drive), item id, node, provider hash, size.
      The same id and hash: nothing to do. An id from the copied old map (no
      hash yet) with the same size, not changed since the old sync's last
      run: re-linked (`POST /api/sidecar/files/relink`), no download.
      Anything else is fetched, at most 300 files a run (the rest next run).
   3. Each fetch is one `rclone cat`, its bytes streamed straight into
-     `POST /api/sidecar/files`. The brain spools it to disk with its sha256,
+     `POST /api/sidecar/files`. The memory core spools it to disk with its sha256,
      refuses a file cut short, and makes an ordinary `file` node: one per
      owner and sha256 (among the nodes a drive sync made), bytes in the
      object store, flat under `<account branch>.<drive label>`. A changed
@@ -58,7 +58,7 @@ Mail.Read Mail.Send Calendars.Read`.
      drive, or out of its selections, leaves the map, and its node when no
      other row holds it (`POST /api/sidecar/files/remove`). A node a person
      uploaded, an attachment or a drawing holds is never removed.
-- A file is streamed at any size up to the brain's streamed upload cap
+- A file is streamed at any size up to the memory core's streamed upload cap
   (`maxStreamedUploadBytes`, 512 MB unless `MANTLE_MAX_UPLOAD_MB` says more;
   `GET /api/sidecar/files` names it as `maxBytes`): spooled to disk and on to
   the object store as a stream, so memory stays flat. A file past it is
@@ -96,7 +96,7 @@ Mail.Read Mail.Send Calendars.Read`.
   cheap call, is that message's failure: it is skipped and tried again. Every folder gets its first page each run, however many
   there are; the backlog then shares 50 pages a run, a page a folder in
   turn, starting where the last run stopped. The envelopes go
-  through the brain's one gate (`/api/sidecar/mail/gate`), and only the
+  through the memory core's one gate (`/api/sidecar/mail/gate`), and only the
   wanted messages are fetched in full and stored (`/api/sidecar/mail/ingest`),
   as for IMAP. The folders are an IMAP mailbox's choice: all but Deleted
   Items, Junk Email, Drafts, Outbox and Sync Issues (and what is below

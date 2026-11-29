@@ -1,6 +1,6 @@
 # QR codes in a mini app (qrcode)
 
-Version: qrcode 1.5.4, as this brain's app runtime serves it.
+Version: qrcode 1.5.4, as this memory core's app runtime serves it.
 Source: the node-qrcode README (its API: create, toString, toDataURL,
 toCanvas, options). Written for Mantle, not copied.
 
@@ -32,8 +32,8 @@ app.
   `'H'` 30% of the code can be damaged and still read. Use `'Q'` or `'H'`
   for a tag on equipment that gets dirty.
 - Encode the tag or a short id, not a long URL: a shorter text gives
-  bigger squares, which read from further away. A URL to the brain works
-  only for people who can reach the brain.
+  bigger squares, which read from further away. A URL to the memory core works
+  only for people who can reach the memory core.
 - A sheet of labels to print: a grid of tiles with fixed sizes in `mm`,
   and `@media print` classes (`print:hidden` on the controls).
 

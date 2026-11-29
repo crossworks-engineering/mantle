@@ -472,7 +472,7 @@ Required sequence:
 1. Read the v11 and v12 migration notes end to end. Budget real time for this.
 2. `pnpm db:dump`, verified backup, restore-tested, before anything.
 3. Drain the queues (stop workers, let in-flight jobs finish) before the roll.
-4. Upgrade the **dev brain only**. Run it for several days under real load,
+4. Upgrade the **dev memory core only**. Run it for several days under real load,
    email sync, telegram, runs, heartbeats, maintenance sweeps.
 5. Then one production box. Then the rest of the fleet.
 
@@ -481,10 +481,10 @@ Do not bundle this with any other change.
 ### Wave 6 status: ⛔ BLOCKED (2026-07-22)
 
 **pg-boss stays at ^10.1.6.** Tested against a throwaway Postgres 17 (isolated
-container; the live brain was never touched and was verified unchanged at schema
+container; the live memory core was never touched and was verified unchanged at schema
 24 / 5598 jobs afterwards).
 
-Our brains run **pgboss schema version 24**. pg-boss 12 refuses to migrate from
+Our memory cores run **pgboss schema version 24**. pg-boss 12 refuses to migrate from
 it:
 
 ```
@@ -570,7 +570,7 @@ defer   typescript 7
 ```
 
 Waves 1–3 are low-risk and can move quickly. Wave 4 onward wants one release each
-and time on the dev brain between them.
+and time on the dev memory core between them.
 
 ## Keeping it from rotting again
 
@@ -748,7 +748,7 @@ workstation:
 - **ollama 0.40.1**: same embeddinggemma blob on both versions, cosine 1.000000
   on both embed APIs. Disk: 0.40 writes a converted copy of the model on first
   use, so `data/ollama` roughly doubles (593 MB to 1.2 GB).
-- **A throwaway brain** on the branch: web and runner boot, signup, page with
+- **A throwaway memory core** on the branch: web and runner boot, signup, page with
   math, share link, the public share view (server-rendered, KaTeX), search,
   table create.
 

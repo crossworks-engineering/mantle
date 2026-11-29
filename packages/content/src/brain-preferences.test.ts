@@ -35,14 +35,14 @@ describe('BRAIN_PREFERENCE_KEYS', () => {
     }
   });
 
-  it('shares the house style — one brain writes one way', () => {
+  it('shares the house style — one memory core writes one way', () => {
     // composeSystemPromptWithSkills appends it to EVERY agent's prompt from the
     // anchor row. Keyed per login, a second admin's rule would silently apply
     // to the same agents the first admin reads, or not at all.
     expect(BRAIN_PREFERENCE_KEYS).toContain('houseStyle');
   });
 
-  it('carries the brain mission, which every agent turn injects', () => {
+  it('carries the memory core mission, which every agent turn injects', () => {
     // identity-context builds "# Purpose of this brain" from the anchor's row.
     expect(BRAIN_PREFERENCE_KEYS).toContain('purpose');
     expect(BRAIN_PREFERENCE_KEYS).toContain('purposeArchetype');
@@ -78,7 +78,7 @@ describe('BRAIN_PREFERENCE_KEYS', () => {
     }
   });
 
-  it('shares onboarding — a brain is set up ONCE, not once per login', () => {
+  it('shares onboarding — a memory core is set up ONCE, not once per login', () => {
     // Keyed per login this was a trap: an added login had no onboardedAt, no
     // onboardingStep and owned no agents, so the shell walked it into the
     // first-run wizard on a fully provisioned brain — and finishing would
@@ -149,7 +149,7 @@ describe('projectFleetDefaultModel', () => {
     }
   });
 
-  it('is a brain key', () => {
+  it('is a memory core key', () => {
     expect(BRAIN_PREFERENCE_KEYS).toContain('fleetDefaultModel');
   });
 });

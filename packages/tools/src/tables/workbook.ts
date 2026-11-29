@@ -40,7 +40,7 @@ export const table_create: BuiltinToolDef = {
   },
   name: 'Create a table',
   description:
-    "Create a typed database grid (a `table` node under /tables). `title` required. Optionally seed `columns` — each `{ name, type }` where type is text|number|currency|percent|date|datetime|checkbox|select|multiselect|url|formula. Starts empty (no rows) so you can add rows next, or import from a spreadsheet with `table_from_file`. The grid is indexed into the brain (summary, embedding, facts) on commit. Prefer this over a Pages table when the data is tabular and you'll want totals, typed columns, sorting, or per-row edits.",
+    "Create a typed database grid (a `table` node under /tables). `title` required. Optionally seed `columns` — each `{ name, type }` where type is text|number|currency|percent|date|datetime|checkbox|select|multiselect|url|formula. Starts empty (no rows) so you can add rows next, or import from a spreadsheet with `table_from_file`. The grid is indexed into the memory core (summary, embedding, facts) on commit. Prefer this over a Pages table when the data is tabular and you'll want totals, typed columns, sorting, or per-row edits.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -422,7 +422,7 @@ export const table_commit: BuiltinToolDef = {
   preconditions: TABLE_NODE_ID_PRE,
   name: 'Commit a table draft',
   description:
-    "Publish a table's pending draft as canonical and re-index it into the brain; the version it replaces is kept on the table's history (`table_history`). Use after a batch of row/column edits when the user has confirmed they want the changes live (or asked you to 'save'/'publish'). No-op error if there's no draft. Usually you LEAVE the draft for the user to review + commit in the UI — only commit yourself when explicitly asked.",
+    "Publish a table's pending draft as canonical and re-index it into the memory core; the version it replaces is kept on the table's history (`table_history`). Use after a batch of row/column edits when the user has confirmed they want the changes live (or asked you to 'save'/'publish'). No-op error if there's no draft. Usually you LEAVE the draft for the user to review + commit in the UI — only commit yourself when explicitly asked.",
   inputSchema: {
     type: 'object',
     properties: {

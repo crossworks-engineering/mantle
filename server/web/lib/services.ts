@@ -68,7 +68,7 @@ export const SERVICE_DESCRIPTIONS: Record<OptionalService, ServiceDescription> =
     usedBy:
       'Search and ingest, when Settings > Embedding uses the local provider on the bundled address.',
     whenOff:
-      'A brain that embeds with it cannot index new content: new files, notes and pages are not searchable until it is on again. A brain that embeds online is not affected.',
+      'A memory core that embeds with it cannot index new content: new files, notes and pages are not searchable until it is on again. A memory core that embeds online is not affected.',
     keeps: 'The downloaded model and everything already indexed.',
     downloadMb: 3900,
     memory: 'up to 2 GB',
@@ -90,7 +90,7 @@ export const SERVICE_DESCRIPTIONS: Record<OptionalService, ServiceDescription> =
   },
   calls: {
     title: 'Calls',
-    what: 'Voice calls between the people of this brain, from a chat or a group in Messages. Runs LiveKit on this box; the sound goes straight between the callers and the box, never through a third party.',
+    what: 'Voice calls between the people of this memory core, from a chat or a group in Messages. Runs LiveKit on this box; the sound goes straight between the callers and the box, never through a third party.',
     usedBy: 'The Call button in Messages (web and desktop). Agents in calls come later.',
     whenOff:
       'Nobody sees a Call button. A call that is running ends within a minute and its chat gets one line saying so.',
@@ -112,17 +112,17 @@ export const SERVICE_DESCRIPTIONS: Record<OptionalService, ServiceDescription> =
     downloadMb: 710,
     memory: 'up to 2 GB (about 300 MB resident after the first job)',
     memoryMaxMb: 2048,
-    note: "Documents it renders can fetch nothing from the network: the engine reaches only this brain's own print pages.",
+    note: "Documents it renders can fetch nothing from the network: the engine reaches only this memory core's own print pages.",
     offWarning: 'Office to PDF and the PDF tools stop until you switch it on again.',
   },
   sync: {
     title: 'Sync',
-    what: 'The home of everything that syncs with an outside account: mail, calendar feeds and Microsoft 365 come back here, then Google, Dropbox and Box. Today it holds the Email reader and Contacts over the mail already in the brain. It runs in its own container, so a box that never links an outside account carries none of it.',
+    what: 'The home of everything that syncs with an outside account: mail, calendar feeds and Microsoft 365 come back here, then Google, Dropbox and Box. Today it holds the Email reader and Contacts over the mail already in the memory core. It runs in its own container, so a box that never links an outside account carries none of it.',
     usedBy: 'Email (the stored mail), Contacts, and the email and contact tools of agents and MCP.',
     whenOff:
       'Email and Contacts are hidden, with their help pages. Agents and MCP get no email or contact tools.',
     keeps:
-      'Every mail, contact, event and synced file already in the brain, still found by search.',
+      'Every mail, contact, event and synced file already in the memory core, still found by search.',
     downloadMb: 150,
     memory: 'up to 512 MB (a file job runs one short rclone command, about 85 MB while it runs)',
     memoryMaxMb: 512,
@@ -164,7 +164,7 @@ async function bundledEmbedderUp(timeoutMs: number = NET_TIMEOUTS.localProbe): P
 /** The warning before the embedder goes off: only when this brain embeds with
  *  it, because only then does new content stop being searchable. */
 const EMBEDDER_IN_USE_WARNING =
-  'This brain embeds with the local embedder. New content is not searchable until you switch it on again.';
+  'This memory core embeds with the local embedder. New content is not searchable until you switch it on again.';
 
 /** At or below this much memory a box gets the warning before a switch. */
 const SMALL_BOX_BYTES = 6 * 1024 ** 3;

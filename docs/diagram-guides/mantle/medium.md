@@ -2,7 +2,7 @@
 
 These rules come first and win over anything the guides below say. The guides
 are written for an HTML file in a repository checkout; a Mantle diagram is one
-standalone SVG file, stored in the brain and shown in a page through `<img>`.
+standalone SVG file, stored in the memory core and shown in a page through `<img>`.
 
 ## The output
 

@@ -22,14 +22,14 @@ export const policy = routePolicy({
     class: 'area',
     area: 'settings',
     item: {
-      none: "sets the Control Center's Default Model, a brain setting: the Admin step checks it",
+      none: "sets the Control Center's Default Model, a memory core setting: the Admin step checks it",
     },
   },
   DELETE: {
     class: 'area',
     area: 'settings',
     item: {
-      none: "sets the Control Center's Default Model, a brain setting: the Admin step checks it",
+      none: "sets the Control Center's Default Model, a memory core setting: the Admin step checks it",
     },
   },
 });

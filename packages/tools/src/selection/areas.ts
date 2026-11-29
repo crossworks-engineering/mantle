@@ -14,7 +14,7 @@
 import { feature } from '@mantle/config';
 
 export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
-  access: 'who reads a brain item: its grants and workspaces',
+  access: 'who reads a memory core item: its grants and workspaces',
   agent: 'agents: list them, grant tool groups, set thinking effort',
   api: 'HTTP tools, their docs and usage skills, the key vault',
   app: 'mini apps: source, build, publish, snapshots, git bundles, own databases, timers',
@@ -45,7 +45,7 @@ export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   openrouter: 'model market data: rankings, benchmarks, task share',
   page: 'rich documents: drafts, blocks, commit, share',
   pdf: 'print to PDF, work on PDF files',
-  peer: 'other brains linked to this one: ask them, search them, their tools',
+  peer: 'other memory cores linked to this one: ask them, search them, their tools',
   pending: 'tool calls waiting for approval: list, read, reject',
   pipeline: 'the pipelines that read files into their databases: list, set, test, re-read',
   present: 'Present canvases: decks, dashboards, schematics',

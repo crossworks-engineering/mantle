@@ -41,7 +41,7 @@ const STATIC_CATALOG: readonly EmbeddingModelInfo[] = [
     id: 'embed-english-v3.0',
     label: 'embed-english-v3.0',
     description:
-      "1024-dim — does NOT fit the brain's vector(768) column. Excellent English retrieval; needs a schema migration to use as Mantle's embedding.",
+      "1024-dim — does NOT fit the memory core's vector(768) column. Excellent English retrieval; needs a schema migration to use as Mantle's embedding.",
     contextTokens: 512,
     dimensions: 1024,
     inputPricePer1M: 0.1,

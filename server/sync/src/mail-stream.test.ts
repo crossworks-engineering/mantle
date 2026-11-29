@@ -89,7 +89,7 @@ describe('a large message read as a stream', () => {
     expect(m.headers.get('message-id')).toBe('<big@friends.test>');
   });
 
-  it('names an attachment the brain refused in the note, and goes on', async () => {
+  it('names an attachment the memory core refused in the note, and goes on', async () => {
     const source = mime([
       { type: 'text/plain', body: 'Hi' },
       {
@@ -147,7 +147,7 @@ describe('an attachment whose upload failed', () => {
     const stage: Stager = async (b) => {
       b.destroy(new Error('the Graph body was cut off'));
       await new Promise((r) => setImmediate(r));
-      throw new BrainError(0, 'the brain did not answer: aborted');
+      throw new BrainError(0, 'the memory core did not answer: aborted');
     };
     await expect(stageOne(stage, body, meta)).rejects.toThrow(/did not answer/);
     expect(body.destroyed).toBe(true);
@@ -205,7 +205,7 @@ describe('an attachment whose upload failed', () => {
   });
 });
 
-describe('a brain from before streamed attachments', () => {
+describe('a memory core from before streamed attachments', () => {
   it('stops the run with a plain reason, never a skip', async () => {
     const brain = {
       stream: async () => {
@@ -287,13 +287,13 @@ describe('a message that fails to read', () => {
 });
 
 describe('a source that broke part way', () => {
-  it('is the message failing, never the brain', async () => {
+  it('is the message failing, never the memory core', async () => {
     const brain = {
       stream: async (_p: string, body: ReadableStream<Uint8Array>) => {
         // The upload reads the body; the source breaks under it.
         const reader = body.getReader();
         await reader.read().catch(() => {});
-        throw new BrainError(0, 'the brain did not answer: aborted');
+        throw new BrainError(0, 'the memory core did not answer: aborted');
       },
     } as unknown as Brain;
     const src = new Readable({ read() {} });

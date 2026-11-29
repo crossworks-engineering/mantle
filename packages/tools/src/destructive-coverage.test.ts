@@ -136,11 +136,11 @@ const DESTRUCTIVE_WITHOUT_CONFIRM: Record<string, { reason: string; mcpOnly?: tr
  * recalled once it has.
  */
 const CONFIRM_WITHOUT_DESTRUCTIVE_SLUG: Record<string, string> = {
-  email_send: 'mail leaves the brain',
-  email_page: 'mail leaves the brain',
-  telegram_send: 'message leaves the brain',
-  node_share: 'publishes brain content outward',
-  page_share: 'publishes brain content outward',
+  email_send: 'mail leaves the memory core',
+  email_page: 'mail leaves the memory core',
+  telegram_send: 'message leaves the memory core',
+  node_share: 'publishes memory core content outward',
+  page_share: 'publishes memory core content outward',
   access_grant_add: 'widens who reads an item: what an injected instruction would ask for',
   // Replaces an app's live data; a snapshot of what it replaces is taken
   // first, so it is undoable, but the owner should still say yes.

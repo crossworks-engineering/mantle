@@ -222,7 +222,7 @@ describe.skipIf(!URL)('0311: the folders above what a login reads (mantle_folder
     expect(keys(await trailAs(other, owner, null, [F.q.path], F.q.id))).toEqual(['q']);
   });
 
-  it('nothing unscoped, in a scope with no login, or for another brain', async () => {
+  it('nothing unscoped, in a scope with no login, or for another memory core', async () => {
     const all = Object.values(F).map((f) => f.path);
     expect(await trailAs(null, owner, F.r.path, all, F.b.id)).toEqual([]);
     expect(await trailAs(member, randomUUID(), F.r.path, all, F.b.id)).toEqual([]);

@@ -46,7 +46,7 @@ bash scripts/install.sh --setup-code
 
 **An agent stops answering.** Check **Settings > API keys** with **Test**. A key with no credit or a refused key shows there. Add a backup route so the next outage fails over. See [Models and API keys](05-models-and-keys.md).
 
-**An item is missing from search.** Open **Debug > Integrity** and check the item has a summary and an embedding. See [See what the brain did](09-observability.md).
+**An item is missing from search.** Open **Debug > Integrity** and check the item has a summary and an embedding. See [See what the memory core did](09-observability.md).
 
 ## Next
 

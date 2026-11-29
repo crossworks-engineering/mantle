@@ -536,7 +536,7 @@ const NAMED_CHANGES: Record<
         now ===
           JSON.stringify({
             ok: Array(3).fill(
-              'You are not a user of any workspace on this brain, so connector tools do not run for you.',
+              'You are not a user of any workspace on this memory core, so connector tools do not run for you.',
             ),
           }),
     },
@@ -965,7 +965,7 @@ describe.skipIf(!URL)('the A6b exit sweep', () => {
   // ── owner-preferences: loadProfilePreferences, the landing's site name ──
   it('owner-preferences', async () => {
     await x(sql`insert into profiles (user_id, preferences) values
-      (${L.owner}, ${JSON.stringify({ timezone: 'Europe/Berlin', siteName: 'Sweep Brain', locale: 'de-DE' })}::jsonb),
+      (${L.owner}, ${JSON.stringify({ timezone: 'Europe/Berlin', siteName: 'Sweep Memory core', locale: 'de-DE' })}::jsonb),
       (${L.adminAll}, ${JSON.stringify({ timezone: 'Pacific/Auckland' })}::jsonb),
       (${L.modP}, ${JSON.stringify({ timezone: 'Asia/Tokyo', siteName: 'not the brand' })}::jsonb),
       (${L.userQ}, ${JSON.stringify({ timezone: 'America/Lima' })}::jsonb)
@@ -1009,7 +1009,7 @@ describe.skipIf(!URL)('the A6b exit sweep', () => {
         await x(sql`select preferences from profiles where user_id = ${L.owner}`),
       );
       await x(sql`insert into profiles (user_id, preferences) values
-        (${L.owner}, ${JSON.stringify({ timezone: 'Europe/Berlin', siteName: 'Sweep Brain', locale: 'de-DE' })}::jsonb)
+        (${L.owner}, ${JSON.stringify({ timezone: 'Europe/Berlin', siteName: 'Sweep Memory core', locale: 'de-DE' })}::jsonb)
         on conflict (user_id) do update set preferences = excluded.preferences`);
     });
   });
@@ -1810,7 +1810,7 @@ describe.skipIf(!URL)('the A6b exit sweep', () => {
         for (const [k, v] of IDS) {
           await a(`namesClientSourced ${k}`, () => cs.namesClientSourced(L.owner, [v]));
         }
-        await a('namesClientSourced other brain', () =>
+        await a('namesClientSourced other memory core', () =>
           cs.namesClientSourced(OTHER, [N.otherClientTask]),
         );
         await a('clientSourcedAmong all', async () =>
@@ -1832,7 +1832,7 @@ describe.skipIf(!URL)('the A6b exit sweep', () => {
         for (const key of ['a6b:marked', 'a6b:stale', 'a6b:none']) {
           await a(`loadConversationTaint ${key}`, () => cs.loadConversationTaint(L.owner, key));
         }
-        await a('loadConversationTaint other brain', () =>
+        await a('loadConversationTaint other memory core', () =>
           cs.loadConversationTaint(OTHER, 'a6b:marked'),
         );
         // The conversation's mark kept by a read (taintFromText), then read

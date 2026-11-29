@@ -14,4 +14,4 @@ export const STATUS_PEER_TOOL_SLUGS: ReadonlySet<string> = new Set([
 
 /** The refusal of any other tool for a status-only peer. */
 export const STATUS_ONLY_ERROR =
-  "This linked brain reads this box's status only (box_status, brain_capacity).";
+  "This linked memory core reads this box's status only (box_status, brain_capacity).";

@@ -180,7 +180,7 @@ describe('workspace turns: the live stream (docs/agent-ui.md, Members)', () => {
     expect(h.enqueued[0]!.input.options.streamId).toBe(`ws-${id}.${KEY}`);
   });
 
-  it('a member without a key streams too, on the id the brain minted', async () => {
+  it('a member without a key streams too, on the id the memory core minted', async () => {
     const id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
     const r = await send(login('member', id), 'q', null, { stream: true });
     expect(r.body.stream).toBe(true);

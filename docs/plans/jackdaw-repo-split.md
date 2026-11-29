@@ -1,9 +1,9 @@
-# Jackdaw repo split: frontend out, brain standalone
+# Jackdaw repo split: frontend out, memory core standalone
 
 **Goal.** Split the frontend into its own parent repo, **jackdaw** (the
-data-aware workspace, the interface), leaving **mantle** as the server brain:
+data-aware workspace, the interface), leaving **mantle** as the server memory core:
 the memory system, ingest, workers, and the HTTP/MCP API. This also formalises
-the second consequence of the FE/BE split: a Mantle brain is deployable
+the second consequence of the FE/BE split: a Mantle memory core is deployable
 headless, as a small memory core with no UI at all.
 
 Status: **P0 executed** 2026-08-13 (same day; see §3a below for what shipped and
@@ -11,14 +11,14 @@ what it taught us). Plan originally written from a fresh audit of `main` at
 v0.230.27.
 
 **Product direction that motivates the split** (Jason, 2026-08-13): one hosted
-jackdaw should connect to MULTIPLE mantle brains and switch between them — a
-brain switcher in the shell instead of one ~220 MB browser tab per brain. The
+jackdaw should connect to MULTIPLE mantle memory cores and switch between them — a
+memory core switcher in the shell instead of one ~220 MB browser tab per memory core. The
 plumbing already leans this way: the client's only config is
 `MANTLE_SERVER_ORIGIN` (read per-request via `/env.js`) and auth is
-bearer + CORS, so multi-brain is an origin registry + per-origin token store +
+bearer + CORS, so multi-memory-core is an origin registry + per-origin token store +
 per-origin React Query cache partitioning, not an architecture change. This
-lands in jackdaw's own roadmap after P2 (each brain must CORS-allowlist the
-jackdaw origin; the P3 handshake becomes per-brain).
+lands in jackdaw's own roadmap after P2 (each memory core must CORS-allowlist the
+jackdaw origin; the P3 handshake becomes per-memory-core).
 
 ---
 
@@ -36,21 +36,21 @@ completed v0.66.x; release machinery v0.200.0) delivered:
 - **`server/web` is API-only.** Its `app/` tree holds `api/**`, the `/s/[token]`
   share pages, and `globals.css`. Nothing else server-renders UI.
 - **Two images, two composes.** `Dockerfile --target server|client`,
-  `docker-compose.yml` (brain) + `docker-compose.client.yml` (UI, one service,
-  768 MB cap). The brain compose has **no dependency on the client**: a
+  `docker-compose.yml` (memory core) + `docker-compose.client.yml` (UI, one service,
+  768 MB cap). The memory core compose has **no dependency on the client**: a
   server-only deploy is already a supported topology.
 - **DB-less dev** (`pnpm dev:fe`, docs/db-less-dev.md) proves the detachment
   daily.
 
 What still couples the two, and is therefore the actual work of a repo split:
 
-| Coupling | Detail |
-|---|---|
-| Workspace deps | `jackdaw` depends on `@mantle/{agent-runtime,content,email,microsoft,voice}` for **types and browser-safe subpaths only** (~20 `@mantle/content/*` modules such as `markdown`, `table-model`, `formula-eval`, `page-diff`; `@mantle/voice/client`). |
+| Coupling               | Detail                                                                                                                                                                                                                                                                                        |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace deps         | `jackdaw` depends on `@mantle/{agent-runtime,content,email,microsoft,voice}` for **types and browser-safe subpaths only** (~20 `@mantle/content/*` modules such as `markdown`, `table-model`, `formula-eval`, `page-diff`; `@mantle/voice/client`).                                           |
 | `web-ui` is two things | `jackdaw/packages/web-ui` holds the UI kit (client-only) **plus** shared contract modules that `server/web` imports (`version`, `types/integrity`, `types/maintenance`, `turn-streaming`, `traces-format`, `model-choices`, `slugify`, `runners-types`, `assistant-limits`, `safe-download`). |
-| Lockstep releases | `docker-compose.client.yml` pins the **same** `MANTLE_IMAGE_TAG` as the server: "never roll one without the other". A split repo cannot keep that. |
-| One version stream | Both apps share the root `package.json` version and one changelog. |
-| Shared tooling | eslint rules, e2e suite, theme generator (`jackdaw/packages/web-ui` themes), `pnpm verify`. |
+| Lockstep releases      | `docker-compose.client.yml` pins the **same** `MANTLE_IMAGE_TAG` as the server: "never roll one without the other". A split repo cannot keep that.                                                                                                                                            |
+| One version stream     | Both apps share the root `package.json` version and one changelog.                                                                                                                                                                                                                            |
+| Shared tooling         | eslint rules, e2e suite, theme generator (`jackdaw/packages/web-ui` themes), `pnpm verify`.                                                                                                                                                                                                   |
 
 ## 2. Target shape
 
@@ -100,7 +100,7 @@ split mechanical instead of aspirational, and CI holds the line.
 Four commits on `main`, all green under `pnpm verify`:
 
 1. **`@mantle/content-core`** extracted: 22 browser-safe modules (markdown,
-   blocks, page-*, table-model/formula-*, journal-options, persona-bank,
+   blocks, page-_, table-model/formula-_, journal-options, persona-bank,
    onboarding-questions, thinking-tiers, contacts-format; deps: marked +
    mathjs only). `@mantle/content` keeps same-named one-line shims, so zero
    server import paths changed.
@@ -227,9 +227,9 @@ the real packages (install + build + tests + commit its lockfile);
   contract version; either side can release freely inside the window.
 - Until P3 ships, keep deploying in lockstep exactly as today.
 
-### P4: brain-core deploy profile (headless memory cores)
+### P4: core-only deploy profile (headless memory cores)
 
-The brain already runs headless; what is missing is a **small** shape. Today
+The memory core already runs headless; what is missing is a **small** shape. Today
 `docker-compose.yml` always starts all 10 workers plus tika/browser; the mem
 caps sum to ~15 GB even though actual RSS is far lower. For "fresh memory core
 for meeting recordings" deploys:
@@ -240,9 +240,9 @@ for meeting recordings" deploys:
   microsoft/calendar/push/runs/maintenance off by default).
 - Target: a 2 vCPU / 4 GB box with online embeddings (the CPU local embedder
   stays a big-box option, as documented in self-hosting).
-- Such a core is reachable exactly like any brain: MCP + HTTP API + federation
-  (`mantle_peer`), so a UI-carrying brain can query it as a peer. No
-  degradation of the main brain.
+- Such a core is reachable exactly like any memory core: MCP + HTTP API + federation
+  (`mantle_peer`), so a UI-carrying memory core can query it as a peer. No
+  degradation of the main memory core.
 
 ### P5: docs + fleet
 

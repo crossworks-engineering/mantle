@@ -242,7 +242,7 @@ describe('one no-workspace refusal (fix round 2, L-a)', () => {
     const { NO_WORKSPACE_ERROR } = await import('./mcp-scope');
     expect(NO_WORKSPACE_ERROR).toBe(NO_SCOPE_ERROR);
     expect(NO_WORKSPACE_ERROR).toBe(
-      'This login is a user of no workspace on this brain, so its MCP reads nothing. Ask an admin to add it to one.',
+      'This login is a user of no workspace on this memory core, so its MCP reads nothing. Ask an admin to add it to one.',
     );
   });
 });

@@ -47,7 +47,7 @@ export function checkFloorWarning(row: CheckFloorRow | undefined): string {
     : 'No reason is recorded (a new or restored database before its migrate, or a bare ALTER DATABASE): the next migrate raises it to on.';
   const back = low.map((c) => `select ${SETTER[c]}('on');`).join(' ');
   return (
-    `[db] SECURITY: ${which} on this brain. The tools' item pre-checks are gone, so ` +
+    `[db] SECURITY: ${which} on this memory core. The tools' item pre-checks are gone, so ` +
     `below on a tool's write the database would refuse is made (docs/edit-check.md). ` +
     `${why} Put it back as the superuser that runs migrations: ${back} ` +
     `(docs/update-prod.md)`

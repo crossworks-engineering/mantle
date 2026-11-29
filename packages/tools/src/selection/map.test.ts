@@ -14,7 +14,7 @@ const def = (
 });
 
 const DEFS = [
-  def('search_nodes', 'Search the brain.'),
+  def('search_nodes', 'Search the memory core.'),
   def('page_get', 'Read one page.'),
   def('heartbeat_complete', 'Complete the active heartbeat.'),
   def('page_block_append', 'Append a block to a page draft.'),

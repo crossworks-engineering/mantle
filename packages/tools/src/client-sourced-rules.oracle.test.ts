@@ -105,7 +105,7 @@ const supersedes = (field: string) => (input: Input) =>
   isTrue(input.supersede_source) ? [input[field]].flat() : [];
 
 const READS = 'reads only';
-const OUTWARD = 'sends outside the brain (confirm-gated as well)';
+const OUTWARD = 'sends outside the memory core (confirm-gated as well)';
 const WEB = 'reads the web';
 const UNSEEN = 'it runs code or actions whose target its input does not name';
 const LATER = "a run's workers act later, outside this turn";
@@ -376,7 +376,7 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   sandbox_mcp_call: always(UNSEEN),
   sandbox_autostart: always(UNSEEN),
   sandbox_create: free('an empty container'),
-  sandbox_import: free('copies a brain file into a sandbox'),
+  sandbox_import: free('copies a memory core file into a sandbox'),
   sandbox_export: creates(),
   sandbox_stop: free('stops a container'),
   sandbox_rm: free('removes a container (confirm-gated)'),
@@ -387,7 +387,7 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   email_send: always(OUTWARD),
   telegram_send: always(OUTWARD),
   telegram_edit: always(OUTWARD),
-  telegram_pair: always('it names a chat outside the brain (MCP only)'),
+  telegram_pair: always('it names a chat outside the memory core (MCP only)'),
   telegram_react: free('a reaction on a message (MCP only)'),
   telegram_mark_processed: free('marks an inbound message done (MCP only)'),
 
@@ -453,7 +453,7 @@ async function mainVerdict(ref: string, input: Input): Promise<GateVerdict> {
       case 'lowering': {
         const policy = builtinPolicy(ref);
         return policy && policyLowers(policy, input)
-          ? wait('it would make brain content visible to clients or the public')
+          ? wait('it would make memory core content visible to clients or the public')
           : RUN;
       }
       case 'always':

@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 
 describe('loadProfilePreferences: the fresh-install look', () => {
-  it('a new brain reads and stores the default look', async () => {
+  it('a new memory core reads and stores the default look', async () => {
     const prefs = await loadProfilePreferences('u1');
     expect(prefs.colorTheme).toBe('jackdaw');
     expect(prefs.avatarStyle).toBe('lorelei');

@@ -1,6 +1,6 @@
 # Email and contacts
 
-Link your mailboxes, choose whose mail the brain keeps, and let the assistant send mail.
+Link your mailboxes, choose whose mail the memory core keeps, and let the assistant send mail.
 
 ## Before you start
 
@@ -11,13 +11,13 @@ Email and Contacts need the **Sync** service. A System user turns it on in **Set
 1. Open **Settings > Sync** and choose **Add a mailbox**.
 2. Enter your email address and an **app password** from your mail provider (not your account password).
 3. Enter the IMAP server (incoming). Add the SMTP server (sending) if the assistant may send from this mailbox.
-4. Choose **Check and save**. The brain logs in once to check, then the first sync starts.
+4. Choose **Check and save**. The memory core logs in once to check, then the first sync starts.
 
 New mail arrives every 5 minutes. The first sync reads back one year by default.
 
 ## Contacts are the gate
 
-Your contacts decide whose mail the brain keeps when mail sync runs.
+Your contacts decide whose mail the memory core keeps when mail sync runs.
 
 - Mail is kept only when it comes from a contact, or from one of your own logins.
 - Add a contact and their mail comes in, as far back as the mailbox's first scan reaches (a year unless set).

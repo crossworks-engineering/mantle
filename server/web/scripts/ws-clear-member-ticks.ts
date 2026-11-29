@@ -52,7 +52,7 @@ if (!workspace) {
 }
 
 const WHY = {
-  not_found: 'no such workspace on this brain',
+  not_found: 'no such workspace on this memory core',
   archived: 'the workspace is archived',
   admin_workspace: 'the Admin workspace: its Moderators are Admin users',
 } as const;

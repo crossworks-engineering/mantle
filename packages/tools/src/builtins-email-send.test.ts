@@ -201,7 +201,7 @@ describe('email_send', () => {
       expect(sendViaSync).toHaveBeenCalledTimes(1);
     });
 
-    it('allows a user of the brain: users are contacts in user form', async () => {
+    it('allows a user of the memory core: users are contacts in user form', async () => {
       vi.mocked(contactEmails).mockResolvedValue([]);
       vi.mocked(loginEmails).mockResolvedValue(['teammate@example.com']);
       const res = await send.handler({ ...OK_ARGS, to: 'Teammate@Example.com' }, ctx);

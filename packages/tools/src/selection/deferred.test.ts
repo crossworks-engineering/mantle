@@ -19,7 +19,7 @@ const def = (name: string, description: string): DeferredToolDef => ({
 });
 
 const DEFS = [
-  def('search_nodes', 'Search the brain.'),
+  def('search_nodes', 'Search the memory core.'),
   def('email_send', 'Send an email to a contact.'),
   def('heartbeat_complete', 'Complete the active heartbeat.'),
   def('event_create', 'Create a calendar event or a reminder.'),

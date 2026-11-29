@@ -218,7 +218,7 @@ describe.skipIf(!URL)('tree reads on a database that refuses writes', () => {
       expect(view.pins).toEqual([]);
     });
 
-    it('reads a brain with no root rows as empty kinds, never an error', async () => {
+    it('reads a memory core with no root rows as empty kinds, never an error', async () => {
       for (const kind of tree.TREE_LIVE_KINDS) {
         m.forgetWriteRefusals();
         if (kind === 'files') expect(await files.ensureFilesRootBranch(fresh)).toBeNull();

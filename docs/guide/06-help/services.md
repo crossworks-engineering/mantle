@@ -13,7 +13,7 @@ it. Each card shows its state: **Running**, **Not answering** or **Off**.
 | **Local embedder** | Makes search vectors on this box, so indexed text never leaves it                                       | about 3.9 GB | up to 2 GB                                                |
 | **Helpers**        | Makes PDF exports of pages and draws pictures in exports                                                | about 900 MB | up to 1.5 GB                                              |
 | **Documents**      | Office files to PDF, pages and HTML to PDF, the PDF tools, for agents, MCP and mini apps. On by default | about 710 MB | up to 2 GB                                                |
-| **Calls**          | Voice calls between the people of this brain, from a chat or a group in Messages                        | about 45 MB  | up to 512 MB                                              |
+| **Calls**          | Voice calls between the people of this memory core, from a chat or a group in Messages                  | about 45 MB  | up to 512 MB                                              |
 
 **Helpers** show only on a small core box; a full box always runs them.
 **Documents** is on by default. An off you choose here stays off through
@@ -29,11 +29,11 @@ to three minutes. Switching it **off** stops it and keeps everything, including
 your sandboxes and what was already ingested. Mini apps keep running either
 way.
 
-Turning off the local embedder stops new content being indexed on a brain that
+Turning off the local embedder stops new content being indexed on a memory core that
 embeds with it. The confirm dialog warns you when that applies.
 
 On a box with 6 GB of memory or less, or the core shape, the screen warns you
-first: a busy service can slow the brain or make it restart. A switch needs at
+first: a busy service can slow the memory core or make it restart. A switch needs at
 least 4 GB of free disk. One switch runs at a time, and never during an
 update. If a switch fails, the screen says why, can show the log, and puts the
 settings back.

@@ -155,7 +155,7 @@ describe.skipIf(!URL)('migration 0286: Team is a normal workspace', () => {
   });
 });
 
-describe.skipIf(!URL)('a new brain after 0286 has no Team', () => {
+describe.skipIf(!URL)('a new memory core after 0286 has no Team', () => {
   let scratch: Awaited<ReturnType<typeof createMigratedScratchDatabase>>;
   let sql: ReturnType<typeof postgres>;
   const owner = randomUUID();

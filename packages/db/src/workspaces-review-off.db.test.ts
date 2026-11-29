@@ -666,74 +666,77 @@ describe.skipIf(!URL)('review states resolved without loss (0264)', () => {
 // A brain NOT on workspaces when 0264 runs (clients present, 21.9): its
 // review states are archived and resolved now; its homes are recorded when
 // it is set up and switched (mantle_ws_migrate), from the archive.
-describe.skipIf(!URL)('a brain not on workspaces gets its homes when it switches (0264)', () => {
-  let scratch: Awaited<ReturnType<typeof createScratchDatabaseBefore>>;
-  let sql: Sql;
-  const owner = randomUUID();
-  const member = randomUUID();
-  const client = randomUUID();
-  const ids: Record<string, string> = {};
+describe.skipIf(!URL)(
+  'a memory core not on workspaces gets its homes when it switches (0264)',
+  () => {
+    let scratch: Awaited<ReturnType<typeof createScratchDatabaseBefore>>;
+    let sql: Sql;
+    const owner = randomUUID();
+    const member = randomUUID();
+    const client = randomUUID();
+    const ids: Record<string, string> = {};
 
-  beforeAll(async () => {
-    scratch = await createScratchDatabaseBefore(URL!, BEFORE);
-    sql = postgres(scratch.url, { max: 2, prepare: false, onnotice: () => {} });
-    await sql`insert into auth.users (id, email, password_hash, role, is_owner) values
+    beforeAll(async () => {
+      scratch = await createScratchDatabaseBefore(URL!, BEFORE);
+      sql = postgres(scratch.url, { max: 2, prepare: false, onnotice: () => {} });
+      await sql`insert into auth.users (id, email, password_hash, role, is_owner) values
       (${owner}, 'rn-o@example.invalid', 'x', 'admin', true),
       (${member}, 'rn-m@example.invalid', 'x', 'member', false),
       (${client}, 'rn-c@example.invalid', 'x', 'client', false)`;
-    const space = await spaceOf(sql, member);
-    for (const k of ['submitted', 'teamDraft']) {
-      ids[k] = randomUUID();
-      await sql`insert into nodes (id, owner_id, type, title, path, audience)
+      const space = await spaceOf(sql, member);
+      for (const k of ['submitted', 'teamDraft']) {
+        ids[k] = randomUUID();
+        await sql`insert into nodes (id, owner_id, type, title, path, audience)
         values (${ids[k]!}, ${space}, 'page', ${k}, 'pages', 'admin')`;
-    }
-    await sql`insert into space_items (node_id, author_login_id, sharing, review_state, submitted_at)
+      }
+      await sql`insert into space_items (node_id, author_login_id, sharing, review_state, submitted_at)
       values (${ids.submitted!}, ${member}, 'private', 'submitted', now()),
              (${ids.teamDraft!}, ${member}, 'team', 'draft', null)`;
-    await sql`insert into space_item_bundles (root_id, node_id, position)
+      await sql`insert into space_item_bundles (root_id, node_id, position)
       values (${ids.submitted!}, ${ids.submitted!}, 0)`;
-    await sql`insert into space_submissions (space_id, node_id) values (${space}, ${ids.submitted!})`;
-    expect((await sql`select mantle_ws_skip_reason() as r`)[0]!.r).toMatch(/^clients present/);
-    await scratch.migrateRest(FOLD);
-  }, 240_000);
+      await sql`insert into space_submissions (space_id, node_id) values (${space}, ${ids.submitted!})`;
+      expect((await sql`select mantle_ws_skip_reason() as r`)[0]!.r).toMatch(/^clients present/);
+      await scratch.migrateRest(FOLD);
+    }, 240_000);
 
-  afterAll(async () => {
-    await sql?.end();
-    await scratch?.drop();
-  });
-
-  it('archives and resolves now, records no home and makes no workspace', async () => {
-    expect(await reviewCheck(sql)).toMatchObject({
-      'space_items rows': 2,
-      homes: 0,
-      'items without a home': 2,
-      'archive rows: space_items': 2,
-      'archive rows: space_submissions': 1,
-      'archive rows: space_item_bundles': 1,
-      'items still submitted, returned or taken': 0,
-      'open submissions': 0,
-      bundles: 0,
-      'private workspaces': 0,
+    afterAll(async () => {
+      await sql?.end();
+      await scratch?.drop();
     });
-    expect(Number((await sql`select count(*) as n from workspaces`)[0]!.n)).toBe(0);
-  });
 
-  it('records the homes from the archive when the brain switches', async () => {
-    await sql`delete from auth.users where id = ${client}`;
-    const rows = await sql<{ section: string }[]>`select * from mantle_ws_migrate_locked()`;
-    expect(rows.filter((r) => r.section === 'reach-fail')).toEqual([]);
-    expect(rows.some((r) => r.section.startsWith('review off'))).toBe(true);
-    const h = await sql<{ id: string; admin: boolean; team: boolean; state: string }[]>`
+    it('archives and resolves now, records no home and makes no workspace', async () => {
+      expect(await reviewCheck(sql)).toMatchObject({
+        'space_items rows': 2,
+        homes: 0,
+        'items without a home': 2,
+        'archive rows: space_items': 2,
+        'archive rows: space_submissions': 1,
+        'archive rows: space_item_bundles': 1,
+        'items still submitted, returned or taken': 0,
+        'open submissions': 0,
+        bundles: 0,
+        'private workspaces': 0,
+      });
+      expect(Number((await sql`select count(*) as n from workspaces`)[0]!.n)).toBe(0);
+    });
+
+    it('records the homes from the archive when the memory core switches', async () => {
+      await sql`delete from auth.users where id = ${client}`;
+      const rows = await sql<{ section: string }[]>`select * from mantle_ws_migrate_locked()`;
+      expect(rows.filter((r) => r.section === 'reach-fail')).toEqual([]);
+      expect(rows.some((r) => r.section.startsWith('review off'))).toBe(true);
+      const h = await sql<{ id: string; admin: boolean; team: boolean; state: string }[]>`
       select node_id::text as id, grant_admin as admin, grant_team as team, state_before as state
         from space_item_homes order by state_before`;
-    expect(h).toEqual([
-      { id: ids.teamDraft, admin: false, team: true, state: 'draft' },
-      // Resolved to draft by 0264; the archive still says submitted.
-      { id: ids.submitted, admin: true, team: false, state: 'submitted' },
-    ]);
-    expect((await reviewCheck(sql))['items without a home']).toBe(0);
-  });
-});
+      expect(h).toEqual([
+        { id: ids.teamDraft, admin: false, team: true, state: 'draft' },
+        // Resolved to draft by 0264; the archive still says submitted.
+        { id: ids.submitted, admin: true, team: false, state: 'submitted' },
+      ]);
+      expect((await reviewCheck(sql))['items without a home']).toBe(0);
+    });
+  },
+);
 
 // One "Former user" workspace per former user (L2): logins deleted after
 // 0264 archived their items (a brain not on workspaces then) are keyed by

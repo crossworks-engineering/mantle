@@ -78,7 +78,7 @@ export function surfaceGateFacts(surface: ToolHandlerContext['surface']): {
 
 /** The refusal an owner-only tool returns to anyone else. */
 export const OWNER_ONLY_ERROR =
-  'owner-side tool: not available here (it runs only for the brain owner).';
+  'owner-side tool: not available here (it runs only for the memory core owner).';
 
 /** An API key or a peer acting as the owner (access matrix T9). */
 export function keyOrPeerVia(

@@ -656,7 +656,7 @@ const control_default_model_get: BuiltinToolDef = {
   policy: { effect: 'read', spends: 'none', scope: { area: 'settings' } },
   name: "Read the Control Center's Default Model",
   description:
-    "The Control Center's Default Model: the model provider (e.g. `openrouter`) and the one of this brain's keys the Fleet screen lists models with, the list every model picker there (agent models, pool entries) offers. Answers `provider`, `key` (id, name, label and the masked hint, never the key), `problem` (`key-missing`: the key was deleted, pick another) and `choices`, the chat providers this brain holds keys for, each with its keys. Set it with `control_default_model_set`. For the models and their prices use `model_catalog`.",
+    "The Control Center's Default Model: the model provider (e.g. `openrouter`) and the one of this memory core's keys the Fleet screen lists models with, the list every model picker there (agent models, pool entries) offers. Answers `provider`, `key` (id, name, label and the masked hint, never the key), `problem` (`key-missing`: the key was deleted, pick another) and `choices`, the chat providers this memory core holds keys for, each with its keys. Set it with `control_default_model_set`. For the models and their prices use `model_catalog`.",
   inputSchema: { type: 'object', properties: {} },
   handler: (_input, ctx) =>
     onCc('control_default_model_get', async () => ({
@@ -673,17 +673,17 @@ const control_default_model_set: BuiltinToolDef = {
     spends: 'none',
     scope: { area: 'settings' },
     peerRisky: true,
-    matrix: { none: 'names no item: a brain setting on the Control Center' },
+    matrix: { none: 'names no item: a memory core setting on the Control Center' },
     clientSourced: CS.always('it changes the model list every Fleet screen model picker offers'),
   },
   name: "Set the Control Center's Default Model",
   description:
-    "Set the Control Center's Default Model: a chat model provider and one of this brain's keys for it (ids from `control_default_model_get` `choices`). The Fleet screen then lists that provider's models with that key in every model picker. Changes no box. Pass `clear: true` to clear it. Answers the same as `control_default_model_get`.",
+    "Set the Control Center's Default Model: a chat model provider and one of this memory core's keys for it (ids from `control_default_model_get` `choices`). The Fleet screen then lists that provider's models with that key in every model picker. Changes no box. Pass `clear: true` to clear it. Answers the same as `control_default_model_get`.",
   inputSchema: {
     type: 'object',
     properties: {
       provider: { type: 'string', description: 'A chat model provider id, e.g. openrouter.' },
-      keyId: { type: 'string', description: "The id of one of this brain's keys for it." },
+      keyId: { type: 'string', description: "The id of one of this memory core's keys for it." },
       clear: { type: 'boolean', description: 'true clears the Default Model.' },
     },
   },

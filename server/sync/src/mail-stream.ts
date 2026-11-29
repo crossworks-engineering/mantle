@@ -55,7 +55,7 @@ export function stagerFor(brain: Brain, accountId: string): Stager {
       if (old) {
         throw new BrainError(
           503,
-          'the brain has no streamed attachment route (it is from before this release, or Sync is off there)',
+          'the memory core has no streamed attachment route (it is from before this release, or Sync is off there)',
         );
       }
       throw err;

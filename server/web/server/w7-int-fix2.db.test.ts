@@ -505,7 +505,7 @@ describe.skipIf(!URL)('W7 integration fix 2', () => {
 
   // W7 integration fix 3 (F1): the house style is the anchor's only, a
   // settings-area login included, and no save restamps a heartbeat.
-  it("M2: the brain's house style changes only by the anchor, and restamps nothing", async () => {
+  it("M2: the memory core's house style changes only by the anchor, and restamps nothing", async () => {
     const hb = await newHeartbeat(`${tag}-hb-style`, agent.slug, null);
     // Through the full pipeline (runRoute, A4 step 3b): the gate answers
     // the login from its session cookie, the handler reads it.

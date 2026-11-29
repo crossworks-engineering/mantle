@@ -207,7 +207,7 @@ const contact_create: BuiltinToolDef = {
   },
   name: 'Add a contact',
   description:
-    "Save a person or organisation as a contact in the user's Mantle. **Contacts are the email allowlist:** when mail sync runs (the Sync service), only mail from a contact is kept in the brain, and a new contact's address pulls in that sender's last 90 days of mail." +
+    "Save a person or organisation as a contact in the user's Mantle. **Contacts are the email allowlist:** when mail sync runs (the Sync service), only mail from a contact is kept in the memory core, and a new contact's address pulls in that sender's last 90 days of mail." +
     ONLY_WHEN_ASKED,
   inputSchema: {
     type: 'object',
@@ -231,7 +231,7 @@ const contact_create: BuiltinToolDef = {
       description: {
         type: 'string',
         description:
-          "Who this is, for the AI — the relationship, what they do. Indexed into the brain so future searches like 'who supplies aluminium profiles?' find this contact.",
+          "Who this is, for the AI — the relationship, what they do. Indexed into the memory core so future searches like 'who supplies aluminium profiles?' find this contact.",
       },
       tags: {
         type: 'array',
@@ -316,7 +316,7 @@ const contact_update: BuiltinToolDef = {
       description: {
         type: 'string',
         description:
-          'Who this is, for the AI — the relationship, what they do. Indexed into the brain for search.',
+          'Who this is, for the AI — the relationship, what they do. Indexed into the memory core for search.',
       },
       tags: {
         type: 'array',

@@ -48,7 +48,7 @@ describe('isPurposeArchetype', () => {
 
 describe('purposeArchetypeLabel', () => {
   it('maps a known key to its label', () => {
-    expect(purposeArchetypeLabel('personal')).toBe('Personal brain');
+    expect(purposeArchetypeLabel('personal')).toBe('Personal memory core');
   });
 
   it('returns null for unknown / blank keys', () => {

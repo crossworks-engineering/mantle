@@ -224,7 +224,7 @@ const SOURCE_LINE = `Impeccable ${DESIGN_GUIDE_SOURCE.version} (Apache 2.0), ada
 function notOnServer(rel: string): ToolHandlerResult {
   return {
     ok: false,
-    error: `The design guide (${DESIGN_GUIDE_DIR}/${rel}) is not on this server: tell the brain's admin (MANTLE_DOCS_ROOT). Meanwhile build to the app rules (\`app_authoring_guide\`) or the canvas rules alone.`,
+    error: `The design guide (${DESIGN_GUIDE_DIR}/${rel}) is not on this server: tell the memory core's admin (MANTLE_DOCS_ROOT). Meanwhile build to the app rules (\`app_authoring_guide\`) or the canvas rules alone.`,
   };
 }
 

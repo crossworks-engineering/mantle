@@ -57,7 +57,7 @@ describe('client fallbacks', () => {
 });
 
 describe('resolveAppearanceAttrs and the colour theme', () => {
-  it('stamps the fresh theme when the brain sent nothing at all', () => {
+  it('stamps the fresh theme when the memory core sent nothing at all', () => {
     expect(resolveAppearanceAttrs(null)).toEqual({ colorTheme: 'jackdaw', fontVars: {} });
     expect(resolveAppearanceAttrs(undefined).colorTheme).toBe('jackdaw');
   });

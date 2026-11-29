@@ -174,7 +174,7 @@ async function loadCtx(caller: WsCaller, q: Exec = db): Promise<Ctx> {
     sql`select mantle_ws_admin_id(${caller.anchorId}::uuid) as id`,
   );
   if (!a?.id)
-    throw new GrantError(409, 'not_migrated', 'Workspaces are not set up on this brain yet.');
+    throw new GrantError(409, 'not_migrated', 'Workspaces are not set up on this memory core yet.');
   const list = await rows<{ id: string; name: string; moderator: boolean }>(
     q,
     sql`select w.id, w.name, u.moderator

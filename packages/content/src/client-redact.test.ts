@@ -269,7 +269,7 @@ describe('fail closed and fresh labels (audit B25)', () => {
     expect(note).toBe(`${CLIENT_PRIVATE_LABEL} and `);
   });
 
-  it('reads an absolute URL into this brain as its path', () => {
+  it('reads an absolute URL into this memory core as its path', () => {
     const d = doc(
       para(
         text('OWNHOST', link(`https://brain.example.invalid/pages/${TEAM}`)),

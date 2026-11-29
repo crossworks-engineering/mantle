@@ -28,11 +28,11 @@ async function main() {
     console.log(JSON.stringify({ ...c, findings: workspacesCheckFindings(c) }, null, 2));
     return;
   }
-  if (!c.migrated) console.log('[workspaces-check] this brain has no workspaces yet');
+  if (!c.migrated) console.log('[workspaces-check] this memory core has no workspaces yet');
   const lines: Array<[string, number]> = [
     ['grant drift (items whose derived columns differ from their grants)', c.grantDrift],
     ['orphan grants (missing item or workspace, or a stale folder row)', c.orphanGrants],
-    ['brain items without a home', c.itemsWithoutHome],
+    ['memory core items without a home', c.itemsWithoutHome],
     ['workspaces without a Moderator who can sign in', c.workspacesWithoutModerator],
     ['  of which the Admin workspace', c.adminWithoutModerator],
     ['assistants not in exactly one workspace', c.assistantsNotInOneWorkspace],

@@ -68,7 +68,7 @@ describe('private-reads switch', () => {
     expect(isTeamPrivateReadsEnabled({ teamPrivateReads: true })).toBe(true);
   });
 
-  it('gates exactly email + journal reads (not brain-knowledge reads)', () => {
+  it('gates exactly email + journal reads (not memory-core-knowledge reads)', () => {
     const gated = new Set(TEAM_PRIVATE_READ_SLUGS);
     expect(gated.has('email_get')).toBe(true);
     expect(gated.has('email_list')).toBe(true);

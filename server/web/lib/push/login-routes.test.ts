@@ -148,7 +148,7 @@ const ENROL = {
 describe('connect', () => {
   const body = { platform: 'android', osPushToken: 'os-token' };
 
-  it('a member may be the first to register the brain with the relay, and the admins can see it', async () => {
+  it('a member may be the first to register the memory core with the relay, and the admins can see it', async () => {
     const res = await loginPushConnect(req('POST', body), member);
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
@@ -172,7 +172,7 @@ describe('connect', () => {
 });
 
 describe('subscribe', () => {
-  it('stores the device under the caller, its brain and the token it signed in with', async () => {
+  it('stores the device under the caller, its memory core and the token it signed in with', async () => {
     const { jti, header } = bearerFor(MEMBER);
     const res = await loginPushSubscribe(req('POST', ENROL, header), member);
     expect(res.status).toBe(200);

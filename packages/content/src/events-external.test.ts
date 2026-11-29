@@ -183,7 +183,7 @@ describe('upsertExternalEvent', () => {
     expect(h.inserted).toHaveLength(2);
   });
 
-  it('no-ops a re-sync that changed nothing, so a poll does not churn the brain', async () => {
+  it('no-ops a re-sync that changed nothing, so a poll does not churn the memory core', async () => {
     h.selectRows = [stored()];
     await upsertExternalEvent('o1', INPUT);
     expect(h.updates).toEqual([]);

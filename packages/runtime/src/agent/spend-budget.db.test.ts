@@ -138,7 +138,7 @@ describe.skipIf(!URL)('member token budget: completion tokens only', () => {
         return voice.getChatAdapter(P)!.chat({
           apiKey: 'k',
           model: 'm',
-          messages: [{ role: 'user', content: 'Searching your brain…' }],
+          messages: [{ role: 'user', content: 'Searching your memory core…' }],
         });
       });
     });

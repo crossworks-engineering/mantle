@@ -391,7 +391,7 @@ describe('wantsToolMap', () => {
     expect(wantsToolMap('https://brain.example/api/mcp?tools=full')).toBe(false);
   });
 
-  it("a linked brain's connection is never on the map: its peer tools call by name", () => {
+  it("a linked memory core's connection is never on the map: its peer tools call by name", () => {
     expect(wantsToolMap('https://brain.example/api/mcp?tools=map', 'peer')).toBe(false);
     expect(wantsToolMap('https://brain.example/api/mcp?tools=map', 'login')).toBe(true);
   });

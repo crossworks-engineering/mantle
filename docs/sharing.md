@@ -11,13 +11,13 @@
 > opt-in (`expires_at` / `settings` columns exist; no UI yet).
 >
 > **Workspaces (W5b2 on).** A link is not a grant and no level drives it.
-> Who reads an item inside the brain is its grants to workspaces
+> Who reads an item inside the memory core is its grants to workspaces
 > ([workspaces.md](./workspaces.md)). A public link serves its item and its
 > served list (`shares.settings.served`, migration 0262): a picture, file,
 > drawing or mention shows on the link only when it is on that list, else it
 > is left out or reads "Private item". Anyone who may edit the item opens
 > or closes its link (for an app or a Present canvas, a Moderator of its home). An Admin user
-> with the users area may also close any link of the brain (closing only
+> with the users area may also close any link of the memory core (closing only
 > narrows); opening one still needs the edit right. Where
 > the text below says "level", read the served list; client links and
 > client items are gone (W8a).
@@ -63,7 +63,7 @@ Two of these carry extra semantics:
 child-src (the same); frame-ancestors 'self'`: a sandboxed frame may always
   navigate itself, and only the host page's `frame-src` stops it reaching
   another URL (Firefox and Safari ignore the iframe's `csp` attribute), so it
-  names this link's canvas frame alone, not the whole brain
+  names this link's canvas frame alone, not the whole memory core
   (`shareCanvasPageCsp`). The island mints a canvas frame ticket at `POST
 /s/[token]/canvas/frame-ticket` (bound to the link and the canvas, no login,
   30 s) and the frame loads `GET /s/[token]/canvas/frame?t=`. That route
@@ -298,7 +298,7 @@ The owner app (jackdaw) shows the **Access** button on every detail screen
 (pages, notes, tasks, events, files, apps, tables, folders). Anyone who may
 edit the item opens or closes its link (for an app, a Moderator of its
 home). An Admin user with the users area may also close any link of the
-brain (`DELETE /api/shares/:id`), since closing only narrows; opening one
+memory core (`DELETE /api/shares/:id`), since closing only narrows; opening one
 still needs the edit right. Every link is open (`public` is the only mode); team links are
 retired (member logins Phase 6) and client links are retired (client
 logins C3, then W8a). The owner's Shared links list

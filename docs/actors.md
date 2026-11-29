@@ -13,13 +13,13 @@ does not hold yet is under "Known limits", with its owner and date. History:
 - **Scope**: the workspaces a statement may read and change, with the login it acts for
   (`mantle_scope_login_id()`); set per transaction. **Workspace**: users, at most one assistant,
   connectors; items are granted to it. **Admin workspace**: the one with rules of its own, whose
-  users (**Admin users**) manage the brain. **Area**: a part of managing the brain: settings, users,
+  users (**Admin users**) manage the memory core. **Area**: a part of managing the memory core: settings, users,
   assistants, connectors, keys; an Admin user holds each unless its Admin row switches it off
   (`workspace_users.limits`).
 - **Moderator**: a tick on a user of a workspace. **Item**: a node of a workspace kind
   (`ITEM_KINDS`), or a row an item owns. **Home**: the one workspace an item belongs to. **Grant**:
   an item shared to a workspace, with a Write switch. **Link**: a public link to one item.
-  **Key**: an API key (`mtlk_`). **Peer**: a linked brain.
+  **Key**: an API key (`mtlk_`). **Peer**: a linked memory core.
 
 ## 3. The one rule
 
@@ -129,10 +129,10 @@ Owner rules:
 - A snapshot copy (`data.snapshot_of`) is read only for all, its author too, who may delete it. A
   new folder's indexing goes with the create rule (whoever may make it there sets it); an existing
   one's, its manage.
-- The brain's profile row: the approval and egress gates go with the assistants area,
-  `teamPrivateReads` with the users area, any other brain-row write with the settings area; house
+- The memory core's profile row: the approval and egress gates go with the assistants area,
+  `teamPrivateReads` with the users area, any other memory-core-row write with the settings area; house
   style, purpose, archetype: owner only. Every login changes its own row (`mantle_profile_writable`
-  on the write role: the own row, the brain's with the settings area, a delete the own only).
+  on the write role: the own row, the memory core's with the settings area, a delete the own only).
 - An app's export links (`app_table_exports`) are read and written with manage of the app
   (`mantle_may_manage_home`: no home, an Admin scope); a write also needs edit of the linked Table.
 - Keys, links and peers are never widened. A key or a peer acts as its login as it is now
@@ -171,29 +171,29 @@ An exit leaves the caller's scope for the system pool; each is named, on its rou
 request scope `asSystem(fn, reason)` takes only a reason of `AS_SYSTEM_TURN_REASONS`
 (`packages/db/src/viewer.ts`); each calling file is pinned (`eslint-rules/as-system-allowlist.mjs`).
 
-| Reason             | Route  | Why the scope cannot do it                                |
-| ------------------ | ------ | --------------------------------------------------------- |
-| agent-workspace    | narrow | the workspace an assistant runs in, read before its scope |
-| connector-binding  | narrow | a connector's binding and OAuth config                    |
-| connector-call     | narrow | the remote call reads and refreshes its own credentials   |
-| heartbeat-own-row  | narrow | the firing heartbeat changes its own row                  |
-| app-data           | full   | an app's SQLite work after the scope found the app        |
-| rule-in-query      | full   | any-login routes holding the rule in their own SQL        |
-| admin-area         | narrow | an Admin area tool's system tables, after the area check  |
-| keyword-candidates | narrow | ranked ids of a text match, re-read in the scope by id    |
-| app-trash          | full   | a deleted app's snapshots, after the manage check         |
-| login-telegram     | narrow | a login's own Telegram chats (no role holds those tables) |
-| audit-log          | narrow | a connector call's audit row                              |
-| pending-approval   | narrow | an approved call re-enters the scope it was asked in      |
-| page-refold        | full   | the pages a grant change reaches                          |
-| brain-bookkeeping  | full   | `systemStep`'s brain-wide counts and reaps                |
+| Reason                  | Route  | Why the scope cannot do it                                |
+| ----------------------- | ------ | --------------------------------------------------------- |
+| agent-workspace         | narrow | the workspace an assistant runs in, read before its scope |
+| connector-binding       | narrow | a connector's binding and OAuth config                    |
+| connector-call          | narrow | the remote call reads and refreshes its own credentials   |
+| heartbeat-own-row       | narrow | the firing heartbeat changes its own row                  |
+| app-data                | full   | an app's SQLite work after the scope found the app        |
+| rule-in-query           | full   | any-login routes holding the rule in their own SQL        |
+| admin-area              | narrow | an Admin area tool's system tables, after the area check  |
+| keyword-candidates      | narrow | ranked ids of a text match, re-read in the scope by id    |
+| app-trash               | full   | a deleted app's snapshots, after the manage check         |
+| login-telegram          | narrow | a login's own Telegram chats (no role holds those tables) |
+| audit-log               | narrow | a connector call's audit row                              |
+| pending-approval        | narrow | an approved call re-enters the scope it was asked in      |
+| page-refold             | full   | the pages a grant change reaches                          |
+| memory-core-bookkeeping | full   | `systemStep`'s memory-core-wide counts and reaps          |
 
 - **Request exits** (`noteRequestSystem`, called by the session guard): `area` (an Admin area route,
   after the area check) and `login-self` (a login's own things), both narrow; an Admin user's other
   writes run in its scope. `first-owner` (`firstOwnerSwitch`,
   `packages/db/src/first-owner-exit.ts`): the signup's one switch of a fresh install onto
   workspaces, full route, as `system:first-owner-attach`; refused but in a request no login made,
-  outside every scope, once, on a brain whose one login is the new anchor and has no workspace.
+  outside every scope, once, on a memory core whose one login is the new anchor and has no workspace.
 - **`systemStep(step, { items, need }, fn)`** (`packages/db/src/system-step.ts`): bookkeeping after
   the write's item check, answering numbers, yes or no, or rows the scope reads; `file-indexing`
   follows a read: the folder chain of rows the scope read, flags it may not read too. **`systemWork(fn,
@@ -320,7 +320,7 @@ runs (`WRITERS`, `packages/db/src/ws-user-definers.db.test.ts`; pin `workspaceTa
 - **Modes**: both checks on (section 7); the one emergency switch is lowering a check. The narrow
   route has none ([runtime-role.md](./runtime-role.md), "The narrow route").
 - **Box counts** (numbers only): `scripts/arch-scoreboard-box.sh <ssh-alias>` (the check modes, role
-  drift, brains without an Admin workspace, `env_names_runtime_role`, `narrow_misses:denied`);
+  drift, memory cores without an Admin workspace, `env_names_runtime_role`, `narrow_misses:denied`);
   `/debug/integrity` (`check_floor`, `actor_check_drift`, `edit_check_drift`, `runtime_role_lock`).
 - **Repair**: a named command, or hand psql as the superuser after `mantle_operator_actor('reason')`
   (the session runs as `system:operator:<reason>`, which the workspace definers refuse:

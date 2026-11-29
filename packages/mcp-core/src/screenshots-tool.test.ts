@@ -169,7 +169,7 @@ describe('screenshots: its policy and who has it', () => {
     expect(surface(key(null)).has('screenshots')).toBe(false);
   });
 
-  it('peer-risky: a key or a linked brain bound to a login calls it only when named', () => {
+  it('peer-risky: a key or a linked memory core bound to a login calls it only when named', () => {
     expect(mcpToolPolicyOf('screenshots')).toMatchObject({ peerRisky: true });
   });
 

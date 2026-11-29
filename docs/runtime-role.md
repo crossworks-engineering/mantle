@@ -143,7 +143,7 @@ back needs another way (a trigger, or a check in the definer function).
 The password of `mantle_runtime` is derived from `MANTLE_MASTER_KEY`
 (HKDF, its own label), as the viewer roles' are. There is no secret to create
 or store, and migrate sets it again on every run, after a restore and after a
-master-key change. One brain per Postgres cluster: with
+master-key change. One memory core per Postgres cluster: with
 `MANTLE_VIEWER_ROLES_PER_DATABASE` the role gets no login and the app refuses
 the switch.
 
@@ -188,7 +188,7 @@ the others'. Migrate gives it its login on every run: `LOGIN` with a
 password derived from `MANTLE_MASTER_KEY` (HKDF, the runtime role's scheme
 with its own label, `runtime-role:mantle_system_narrow`), `NOLOGIN` with no
 password when there is no master key, and always `NOLOGIN` in per-database
-mode (one cluster, several brains: one password cannot be every brain's).
+mode (one cluster, several memory cores: one password cannot be every memory core's).
 Migrate logs which. When migrate could not run the roles step (it does not
 run as a superuser, or the server is older than Postgres 16), it warns
 that the narrow role was not made or given its login, so unless an
@@ -358,9 +358,9 @@ shape:
   from `MANTLE_MASTER_KEY`, which compose requires) and the app opens the
   narrow pool on its first narrow statement. `MANTLE_DB_RUNTIME_ROLE` may
   be off: the narrow pool logs in as the narrow role either way.
-- Per-database mode (`MANTLE_VIEWER_ROLES_PER_DATABASE`, several brains on
+- Per-database mode (`MANTLE_VIEWER_ROLES_PER_DATABASE`, several memory cores on
   one cluster): the role has no login there (one password cannot be every
-  brain's), so the system pool takes the role per transaction, with the
+  memory core's), so the system pool takes the role per transaction, with the
   hold check and the text check as the boundary.
 
 A statement the system pool sends
@@ -633,7 +633,7 @@ there are each definer's own kind, op, place, type and owner checks and
 the narrow role's column rights (above): no credential or rights column of
 `auth.users`, no new login, no minted key or token. A definer the narrow
 role may run must give nothing whichever login it is told it acts for
-(`narrow-containment.db.test.ts`: on a switched brain, the raise, bridge
+(`narrow-containment.db.test.ts`: on a switched memory core, the raise, bridge
 and structure item chain refused at each step, rows unchanged; every
 definer that takes a login with no scope, called as the narrow role with
 another acting login, writes nothing).
@@ -655,7 +655,7 @@ which a definer or `SET ROLE` changes) is the runtime role (the system pool
 with `MANTLE_DB_RUNTIME_ROLE` on), the narrow role (the narrow route's own
 login), a superuser (the system pool with the runtime role off; in
 per-database mode the narrow route takes the role on that pool) or the
-definers' owner (a brain whose DATABASE_URL logs in as a non-superuser
+definers' owner (a memory core whose DATABASE_URL logs in as a non-superuser
 owner): `mantle_system_session()`, one check for every such definer. The acting
 login alone would not do: the write role can clear its own scope and set
 `mantle.acting_login` in its transaction, and the session check refuses it
@@ -835,7 +835,7 @@ member slot is lost, only that send.
 The narrow role may update `auth.users.disabled_at` and `session_epoch`
 (the users area disables a login and ends its sessions). Migration 0327's
 hold (`mantle_narrow_login_hold`, BEFORE UPDATE OF those two columns)
-refuses it either column on the brain owner's row, an admin by role, or a
+refuses it either column on the memory core owner's row, an admin by role, or a
 user of the Admin workspace, disabled or not (`mantle_narrow_login_held`, a
 read definer on the narrow allowlist): a forged narrow session cannot lock
 the owner and every Admin user out, nor sign them out again and again. The
@@ -865,7 +865,7 @@ The turn writes its message rows (`assistant_messages`) on the narrow
 route, so the narrow role keeps INSERT and an UPDATE of `text`, `model`,
 `status` and `data`. Migration 0323's guard (a BEFORE INSERT OR UPDATE row
 trigger, so ON CONFLICT, MERGE and COPY meet it too) holds the shape: a row
-names this brain, an assistant of this brain (never none), that
+names this memory core, an assistant of this memory core (never none), that
 assistant's workspace (NULL only for an Admin workspace assistant) and a
 login that may talk there (a user of the workspace, the owner or an Admin
 user; for the Admin workspace the owner or an Admin user only). A row
@@ -992,16 +992,16 @@ the derived triggers again.
 
 ## What runs as what
 
-| Connection                                                                                                         | Role                                                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| migrate (`pnpm -C packages/db migrate`, the compose `migrate` service)                                             | `DATABASE_URL`                                                                                                                  |
-| the system pool (`db`, `systemDb`), the LISTEN connections (realtime, push-notify, turn-cancel, the agent runtime) | `mantle_runtime` with the switch on, `DATABASE_URL` without                                                                     |
-| the scoped pools (`mantle_view_user`, `mantle_write_user`)                                                         | unchanged                                                                                                                       |
-| the workspaces switch (`mantle_ws_migrate_locked`, at the first owner and at boot)                                 | `DATABASE_URL`, through `executeAsMigrator`: it runs DDL                                                                        |
-| pg-boss                                                                                                            | `DATABASE_URL`: its maintenance makes and drops partitions of `pgboss.queue_stats`                                              |
-| the DBOS runner database (`mantle_dbos_sys`)                                                                       | `DATABASE_URL`: DBOS makes its own schema                                                                                       |
-| the scheduled backup (`packages/content/src/backup.ts`, pg_dump)                                                   | `DATABASE_URL`: the runtime role cannot read `mantle_heads_key`, and a dump without it restores a brain whose heads checks fail |
-| one-shot maintenance scripts that open `postgres(DATABASE_URL)` themselves                                         | `DATABASE_URL`                                                                                                                  |
+| Connection                                                                                                         | Role                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| migrate (`pnpm -C packages/db migrate`, the compose `migrate` service)                                             | `DATABASE_URL`                                                                                                                        |
+| the system pool (`db`, `systemDb`), the LISTEN connections (realtime, push-notify, turn-cancel, the agent runtime) | `mantle_runtime` with the switch on, `DATABASE_URL` without                                                                           |
+| the scoped pools (`mantle_view_user`, `mantle_write_user`)                                                         | unchanged                                                                                                                             |
+| the workspaces switch (`mantle_ws_migrate_locked`, at the first owner and at boot)                                 | `DATABASE_URL`, through `executeAsMigrator`: it runs DDL                                                                              |
+| pg-boss                                                                                                            | `DATABASE_URL`: its maintenance makes and drops partitions of `pgboss.queue_stats`                                                    |
+| the DBOS runner database (`mantle_dbos_sys`)                                                                       | `DATABASE_URL`: DBOS makes its own schema                                                                                             |
+| the scheduled backup (`packages/content/src/backup.ts`, pg_dump)                                                   | `DATABASE_URL`: the runtime role cannot read `mantle_heads_key`, and a dump without it restores a memory core whose heads checks fail |
+| one-shot maintenance scripts that open `postgres(DATABASE_URL)` themselves                                         | `DATABASE_URL`                                                                                                                        |
 
 ## The switch and the mode report
 
@@ -1162,11 +1162,11 @@ next `docker compose up -d --wait` hands the tables to `mantle_owner`, gives
 the runtime role its login and rights, and marks the function again
 (`afterMigrations`). Start the stack through compose, never one app service on
 its own: with the switch on, the app cannot log in before that migrate has
-run. `packages/db/src/dump-restore.db.test.ts` proves a restored brain is
-whole after it. A backup from before the brain's workspaces switch, with
+run. `packages/db/src/dump-restore.db.test.ts` proves a restored memory core is
+whole after it. A backup from before the memory core's workspaces switch, with
 clients present, needs the manual switch ([workspaces.md](./workspaces.md),
 "Operator notes") after the restore and before boot: since A7 the web boot
-refuses a brain not on workspaces.
+refuses a memory core not on workspaces.
 
 ### Operator notes
 

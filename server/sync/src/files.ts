@@ -441,9 +441,9 @@ export async function runDrive(brain: Brain, state: State, drive: MsDrive): Prom
       ? {
           note: [
             run.oversize
-              ? `${run.oversize} file(s) past the brain's upload cap (MANTLE_MAX_UPLOAD_MB) are in by name only`
+              ? `${run.oversize} file(s) past the memory core's upload cap (MANTLE_MAX_UPLOAD_MB) are in by name only`
               : '',
-            run.skipped ? `${run.skipped} file(s) the brain refused` : '',
+            run.skipped ? `${run.skipped} file(s) the memory core refused` : '',
           ]
             .filter(Boolean)
             .join('; '),

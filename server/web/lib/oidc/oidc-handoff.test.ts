@@ -50,7 +50,7 @@ describe('where a flow may end', () => {
     delete process.env.MANTLE_API_CORS_ORIGINS;
   });
 
-  it('takes the app target and the web page on the brain itself', () => {
+  it('takes the app target and the web page on the memory core itself', () => {
     expect(handoffTarget(s, APP_REDIRECT)).toBe('mantle://oidc');
     expect(handoffTarget(s, `${BRAIN}/auth/oidc`)).toBe(`${BRAIN}/auth/oidc`);
     expect(WEB_REDIRECT_PATH).toBe('/auth/oidc');
@@ -125,7 +125,7 @@ describe('where a flow may end', () => {
     expect(readHandoff(s, 'https://evil.example.invalid/', CHALLENGE)).toBeNull();
   });
 
-  it('puts the code in the fragment, and names the brain that sent it', () => {
+  it('puts the code in the fragment, and names the memory core that sent it', () => {
     const h = { redirect: `${BRAIN}/auth/oidc`, challenge: CHALLENGE };
     const iss = encodeURIComponent(BRAIN);
     expect(handoffCodeUrl(s, h, 'c', 'signin')).toBe(

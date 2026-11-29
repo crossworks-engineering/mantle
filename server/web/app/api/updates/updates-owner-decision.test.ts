@@ -52,7 +52,7 @@ const AREA = {
   error: 'forbidden',
   reason: 'area',
   area: 'settings',
-  message: 'You cannot manage this part of the brain.',
+  message: 'You cannot manage this part of the memory core.',
 };
 
 describe('the update routes after the owner decision of 2026-10-14', () => {

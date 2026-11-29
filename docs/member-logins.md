@@ -12,7 +12,7 @@ What changed for the people this page used to describe:
   ([mcp-as-a-login.md](./mcp-as-a-login.md)), and make API keys of their
   own.
 - **Personal spaces** were folded into a private workspace per user
-  (workspaces W6b, migration 0267). Their items are brain items homed
+  (workspaces W6b, migration 0267). Their items are memory core items homed
   there.
 - **Review, submit, accept, take over, team drafts and the member chat
   routes** are removed (W5c and W7c). The removed routes answered 410
@@ -56,7 +56,7 @@ table is `member_invites` (migration 0174); the logic is
   lands in no access log and no Referer header.
 - `GET /api/auth/invite/:code` previews; `POST /api/auth/invite/accept`
   redeems. Every failure is the same 401. Both are rate limited per IP and
-  for the whole brain on failed codes only.
+  for the whole memory core on failed codes only.
 - An invite on the email of a former client login is refused (W8a).
 - A Control Center Admin can ask a linked box for the same invite from
   Fleet > Users ([control-center.md](./control-center.md), "Add a person
@@ -73,7 +73,7 @@ table is `member_invites` (migration 0174); the logic is
 ## External access: outside tools in shared apps
 
 A site adds its own outside tools: an MCP connector or an http API, for
-example a read-only SQL bridge to a site database. The brain cannot judge
+example a read-only SQL bridge to a site database. The memory core cannot judge
 what such a tool does, so an admin decides per tool with the switch
 **External access** on the tool row (`packages/tools/src/external-access.ts`).
 
@@ -107,7 +107,7 @@ resource of, with the connector's read-only mark per tool
 
 **Where the bytes live.** The bytes of files folded from a personal space
 sit under `MANTLE_SPACES_ROOT/<spaceId>/files/<nodeId>`: its own bind
-mount (`/data/spaces` in docker-compose.yml), outside the brain's files
+mount (`/data/spaces` in docker-compose.yml), outside the memory core's files
 tree. `scripts/db-dump.sh` and the scheduled backup tar the root to
 `backups/mantle-spaces-<ts>.tgz`; `scripts/db-restore.sh` puts it back
 with the dump. Four services carry `MANTLE_SPACES_ROOT`: web, api, the

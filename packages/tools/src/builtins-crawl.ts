@@ -211,7 +211,7 @@ const web_crawl: BuiltinToolDef = {
     clientSourced: CS.free(CS.WEB),
   },
   ownerOnly: true,
-  name: 'Crawl a website into the brain',
+  name: 'Crawl a website into the memory core',
   description:
     'Crawl a website and store its pages as searchable documentation. Fetches up to `limit` pages under `url` as clean markdown (JS-rendered, via the Firecrawl cloud) and upserts each into a per-site documentation collection; on a re-crawl, unchanged pages are skipped free. Returns the collection key plus inserted/updated/skipped counts. **Spends Firecrawl credits — roughly one per page — so start small and scope tightly**: run `web_map` first, crawl the deepest `url` that covers the need, and use `include_paths`. For one page use `web_fetch`. Long-running — up to minutes. Needs a `firecrawl` API key (Settings → Provider keys, /settings/keys).',
   inputSchema: {

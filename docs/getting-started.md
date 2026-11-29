@@ -1,18 +1,18 @@
 # Getting started
 
-The operator's setup guide: the developer checkout of the **brain**, first run,
+The operator's setup guide: the developer checkout of the **memory core**, first run,
 connecting email and Telegram, API keys, and the agent basics. (Moved here from
 the README, which is now the product front door.) Installing on a server is
 [`guide/01-install/03-server.md`](./guide/01-install/03-server.md), the canonical
 install page; production sizing is in [`deploy.md`](./deploy.md) §0a; updating
 a running box is [`update-prod.md`](./update-prod.md).
 
-> **This repo is the brain only.** Since the 2026-08-13 split the owner UI
+> **This repo is the memory core only.** Since the 2026-08-13 split the owner UI
 > (sign-up, onboarding, every owner screen) lives in the separate
 > [mantle-client](https://github.com/crossworks-engineering/mantle-client) repo. `pnpm start`
 > here gives you the API, the MCP server and the workers on
 > http://localhost:3000, and no screen. Run the UI from a mantle-client checkout with
-> `pnpm dev:fe` there, pointed at this brain.
+> `pnpm dev:fe` there, pointed at this memory core.
 
 ## Layout
 
@@ -89,7 +89,7 @@ pnpm start
 https://ollama.com/install.sh | sh`.
 
 > **Dev vs production.** The steps above are the **local dev stack** (`pnpm start`:
-> infra in Docker + the brain hot-reloading on the host). **Production runs on
+> infra in Docker + the memory core hot-reloading on the host). **Production runs on
 > Linux** from the published images via `docker-compose.yml` plus
 > `docker-compose.client.yml`; see the
 > [install options page](./guide/01-install/07-options.md). The bundled local embedder is
@@ -106,7 +106,7 @@ https://ollama.com/install.sh | sh`.
    worker (email, telegram, files, docs, events, maintenance, runs, calendar,
    microsoft, push)
 
-That's the brain. **Sign-up and the onboarding wizard live in the UI**, so now
+That's the memory core. **Sign-up and the onboarding wizard live in the UI**, so now
 run jackdaw against it:
 
 ```bash
@@ -117,10 +117,10 @@ pnpm dev:fe     # the owner UI against your brain; its README documents the env 
 
 Open the address `pnpm dev:fe` prints and you'll land on **Create your account**
 (the first-run signup, available only while `auth.users` is empty). After
-signup, the **onboarding wizard** walks you through everything the brain needs
+signup, the **onboarding wizard** walks you through everything the memory core needs
 to run: a model key (OpenRouter), your model picks, an optional voice (xAI)
 key, your embedder (the Memory step), then it provisions your assistant + the
-background AI workers, runs a sanity check, captures the brain's purpose, and
+background AI workers, runs a sanity check, captures the memory core's purpose, and
 lets you shape the assistant's personality. See [`onboarding.md`](./onboarding.md).
 No SQL, no `ALLOWED_USER_ID` to fill in.
 
@@ -130,22 +130,22 @@ No SQL, no `ALLOWED_USER_ID` to fill in.
 
 The scripts in the root `package.json`:
 
-| Command                                                                  | What it does                                                                         |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `pnpm start`                                                             | Full stack (infra + migrations + pg-boss + dev servers). The "from cold" command.    |
-| `pnpm dev`                                                               | Dev servers only (assumes infra already up). Preflight refuses politely if it's not. |
-| `pnpm stop`                                                              | Stop infra (keeps the data)                                                          |
-| `pnpm reset`                                                             | Wipe the dev brain + rebuild from scratch (asks for confirmation, backs up first)    |
-| `pnpm infra:up`                                                          | Bring infra up without dev servers                                                   |
-| `pnpm infra:logs`                                                        | Tail the infra logs (postgres, object store, browser)                                |
-| `pnpm infra:psql`                                                        | Open psql in the postgres container                                                  |
-| `pnpm db:migrate`                                                        | Apply Drizzle migrations                                                             |
-| `pnpm db:studio`                                                         | Drizzle Studio (browse the DB)                                                       |
-| `pnpm dev:web`                                                           | Just the HTTP API (`server/web`)                                                     |
-| `pnpm dev:api`                                                           | Just the turn runners + ingest listeners (`server/api`)                              |
-| `pnpm dev:mcp`                                                           | Just the stdio MCP server                                                            |
-| `pnpm dev:worker`, `dev:telegram`, `dev:files`, `dev:docs`, `dev:events` | One worker at a time                                                                 |
-| `pnpm verify`                                                            | typecheck + lint + format check + docs check + tests (what the pre-push hook runs)   |
+| Command                                                                  | What it does                                                                            |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `pnpm start`                                                             | Full stack (infra + migrations + pg-boss + dev servers). The "from cold" command.       |
+| `pnpm dev`                                                               | Dev servers only (assumes infra already up). Preflight refuses politely if it's not.    |
+| `pnpm stop`                                                              | Stop infra (keeps the data)                                                             |
+| `pnpm reset`                                                             | Wipe the dev memory core + rebuild from scratch (asks for confirmation, backs up first) |
+| `pnpm infra:up`                                                          | Bring infra up without dev servers                                                      |
+| `pnpm infra:logs`                                                        | Tail the infra logs (postgres, object store, browser)                                   |
+| `pnpm infra:psql`                                                        | Open psql in the postgres container                                                     |
+| `pnpm db:migrate`                                                        | Apply Drizzle migrations                                                                |
+| `pnpm db:studio`                                                         | Drizzle Studio (browse the DB)                                                          |
+| `pnpm dev:web`                                                           | Just the HTTP API (`server/web`)                                                        |
+| `pnpm dev:api`                                                           | Just the turn runners + ingest listeners (`server/api`)                                 |
+| `pnpm dev:mcp`                                                           | Just the stdio MCP server                                                               |
+| `pnpm dev:worker`, `dev:telegram`, `dev:files`, `dev:docs`, `dev:events` | One worker at a time                                                                    |
+| `pnpm verify`                                                            | typecheck + lint + format check + docs check + tests (what the pre-push hook runs)      |
 
 API: http://localhost:3000 (a bare visit redirects to `/login`, which the UI serves)
 RustFS console: http://localhost:9001 (user `minio` / pass `minio12345`, kept from the MinIO days so existing `.env.local` files work)
@@ -153,8 +153,8 @@ RustFS console: http://localhost:9001 (user `minio` / pass `minio12345`, kept fr
 ## Connecting an email account
 
 Not available for now. Linking a mailbox (IMAP, Microsoft, Google) moves into
-the optional **Sync** service (`docs/services.md`); the old in-brain mail sync
-was removed in Sync plan M4. Mail already in a brain stays readable in
+the optional **Sync** service (`docs/services.md`); the old in-memory-core mail sync
+was removed in Sync plan M4. Mail already in a memory core stays readable in
 **Email** while Sync is on, and searchable either way.
 
 ## Connecting a Telegram bot

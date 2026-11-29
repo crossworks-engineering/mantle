@@ -603,7 +603,7 @@ describe.skipIf(!URL)('the narrow login holds no right and no credential', () =>
     expect(p!.s).toBe('denied');
   });
 
-  it("the session check also takes the definers' owner (a non-superuser owner brain), never the write role", async () => {
+  it("the session check also takes the definers' owner (a non-superuser owner memory core), never the write role", async () => {
     const owner = `s7b_owner_${randomUUID().slice(0, 8)}`;
     const fn = `public.s7b_session_probe_${owner.slice(-8)}`;
     try {

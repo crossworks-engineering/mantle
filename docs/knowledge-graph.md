@@ -7,7 +7,7 @@ graph stays clean (one entity per real thing, a consistent verb vocabulary)
 without a dedicated graph database.
 
 Companion to [`memory.md`](./memory.md) (the six memory layers; the graph is
-the *graph axis* of L4/L5), [`observability.md`](./observability.md) (every
+the _graph axis_ of L4/L5), [`observability.md`](./observability.md) (every
 extraction step is traced), and [`data-flow-tracing.md`](./data-flow-tracing.md)
 (verify one node by hand). Shipped 2026-05-29.
 
@@ -16,7 +16,7 @@ extraction step is traced), and [`data-flow-tracing.md`](./data-flow-tracing.md)
 > multi-hop traversal (`mantle_graph_walk`, `mantle_graph_path`, §6).
 > This was re-confirmed with evidence at 2,200-edge / 1,365-document scale,
 > Postgres traverses your whole life instantly. The remaining hard problems
-> (entity resolution, verb consistency) are *modelling*, not engine, problems,
+> (entity resolution, verb consistency) are _modelling_, not engine, problems,
 > which a graph DB wouldn't solve. See [`memory.md` §4](./memory.md#4-two-retrieval-axes-vector-and-graph)
 > and the parked fork note in [`docs/future/`](./future/industrial-fork-and-graph.md).
 
@@ -36,11 +36,11 @@ Two tables, both owner-scoped:
 
 Two edge shapes live in that one table:
 
-| Edge | Shape | Meaning | Written by |
-|---|---|---|---|
-| `mentioned_in` | entity → **node** | "this entity appears in this email/file/note" (co-occurrence) | `reconcile_entities` |
-| **a relation** (`employed_by`, `banks_with`, …) | entity → **entity** | "this is how two things relate" (the *knowledge* graph) | `process_relations` |
-| `references` | node → node | a page/note @-links another | page extractor |
+| Edge                                            | Shape               | Meaning                                                       | Written by           |
+| ----------------------------------------------- | ------------------- | ------------------------------------------------------------- | -------------------- |
+| `mentioned_in`                                  | entity → **node**   | "this entity appears in this email/file/note" (co-occurrence) | `reconcile_entities` |
+| **a relation** (`employed_by`, `banks_with`, …) | entity → **entity** | "this is how two things relate" (the _knowledge_ graph)       | `process_relations`  |
+| `references`                                    | node → node         | a page/note @-links another                                   | page extractor       |
 
 A **relation edge** is the only kind stamped with `data.source_node_id` (the
 document it came from) + `data.confidence`, so every relationship is **citable
@@ -69,7 +69,7 @@ short lowercase snake_case verb. Parsing + validation lives in
 The **`process_relations`** step (`extractor.ts`) then:
 
 1. **Rebuild-keyed-by-node:** deletes this node's prior relation edges (the ones
-   carrying its `source_node_id`) so a re-extract *replaces* rather than appends.
+   carrying its `source_node_id`) so a re-extract _replaces_ rather than appends.
 2. Resolves `subject`/`object` to entity ids via the reconcile map, **skips
    endpoints that don't resolve** (never invents entities from a relation).
 3. Inserts entity→entity edges stamped with `source_node_id` + `confidence`,
@@ -91,7 +91,7 @@ rigid ontology:
 
 - **Prompt nudge (at the source):** the extractor prompt lists preferred common
   verbs by domain (work / family / place / money / tech) and tells the model to
-  *reuse* them rather than coin a near-synonym. New verbs are still allowed when
+  _reuse_ them rather than coin a near-synonym. New verbs are still allowed when
   none fits; the taxonomy stays emergent.
 - **Canonicalization (the backstop):** `canonicaliseRelation` in
   `extractor-parse.ts` maps known synonyms to a canonical form
@@ -108,7 +108,7 @@ fragments; `banks_with` with **zero** `holds_account_at`.
 ## 4. Entity resolution: the integrity spine
 
 A graph is only as good as its node identity: a relation to "GitHub" and a
-mention of "GitHub, Inc." must land on the *same* entity or the graph silently
+mention of "GitHub, Inc." must land on the _same_ entity or the graph silently
 fragments. Resolution happens in `reconcileEntity` (`extractor.ts`), in order:
 
 1. **Exact** (case-insensitive name or alias).
@@ -134,7 +134,7 @@ the index now makes recurrence impossible, confirmed: **0 exact dups across
 Exact dups are impossible; **near**-dups still happen, the same real thing
 across spelling/identifier variants (`Alex` / `Alex Carter` /
 `alex@…`; `Pivotal Accounting` / `Pivotal Accounting Solutions`). These are
-*judgement calls*, so consolidation is **conservative + tiered** and never
+_judgement calls_, so consolidation is **conservative + tiered** and never
 blind-merges (`packages/content/src/entity-dedup.ts`):
 
 - **`mergeEntities(canonical, dup)`**: the safe primitive: transactional
@@ -143,7 +143,7 @@ blind-merges (`packages/content/src/entity-dedup.ts`):
 - **`findDuplicateCandidates`**: scores pairs into tiers:
   - **`auto`**: evidence-backed, safe: org legal-suffix collapse; an
     email/phone-named entity matched to a person via the **contacts** table.
-  - **`review`**: plausible but needs a human eye: person *given-name* subset
+  - **`review`**: plausible but needs a human eye: person _given-name_ subset
     (`Alex` ⊂ `Alex Carter`). The subset rule **requires the first name to
     match**; it rejects the dangerous surname-only collision (`C. Botha` →
     `Alex Carter`).
@@ -151,6 +151,7 @@ blind-merges (`packages/content/src/entity-dedup.ts`):
   `entity_merge_dismissals`) so a rejected pair is never suggested again.
 
 **Surfaces:**
+
 - **`/settings/entities`**: the review UI: tiered candidate list, one-click
   **Merge** / **Dismiss** per row. The home for ongoing graph hygiene.
 - **`pnpm -C server/web entities:dedupe`**: the script: dry-run by default;
@@ -196,7 +197,7 @@ mantle_graph_path(p_owner uuid, p_from uuid, p_to uuid, p_max_depth int = 3,
   parent pointer; the path is rebuilt from the pointers at the end. So the
   cost grows with the entities and edges touched, not with the number of
   paths. The text query before 0396 built every simple path and then kept
-  the shortest per entity: on a client brain (3,526 entities, 4,636
+  the shortest per entity: on a client memory core (3,526 entities, 4,636
   entity-to-entity edges, one entity with 816 links) three steps from the
   busiest entity made 898,858 paths (2.1 s) and four steps did not end in
   8 s. On a synthetic graph of that shape the functions answer in about
@@ -241,8 +242,8 @@ data change:
   `name` and `owner_id` as properties (`kind` stays a property, not a
   label: kinds are open text).
 - **Edges:** the entity-to-entity rows of `entity_edges`, `SOURCE KEY
-  (source_id) REFERENCES entities (id)`, `DESTINATION KEY (target_id)
-  REFERENCES entities (id)`, with `relation`, `valid_from`, `valid_to` as
+(source_id) REFERENCES entities (id)`, `DESTINATION KEY (target_id)
+REFERENCES entities (id)`, with `relation`, `valid_from`, `valid_to` as
   properties. `entity_edges` is polymorphic (an end may be a fact or a
   node), so the edge table is a view (or a table) of the rows where both
   kinds are `'entity'`.
@@ -254,7 +255,7 @@ variable length with a visited guard as cheaply.
 
 ### 6a. The graph in retrieval: auto-expansion (June 2026)
 
-Until June 2026 the graph was only reachable when an agent *explicitly* called
+Until June 2026 the graph was only reachable when an agent _explicitly_ called
 `entity_neighbors` / `graph_path`. Now it rides into every responder turn
 automatically, the read-path realisation of the "filter by graph, rank by
 vector" pattern ([`memory.md` §4.3](./memory.md#43-why-both-together)).
@@ -274,7 +275,7 @@ who does Cross-Works work with and bank with
 ```
 
 This is knowledge vector search structurally cannot return; a relation is an
-*edge*, not a similar fact. It also makes graph hygiene **consequential**: clean
+_edge_, not a similar fact. It also makes graph hygiene **consequential**: clean
 entities ⇒ clean relations in the prompt (which is what surfaced the
 fragmentation that motivated the §5 dedup improvements below).
 
@@ -282,7 +283,7 @@ fragmentation that motivated the §5 dedup improvements below).
 
 The auto tier gained `orgCompactKey` (legal-suffix-stripped **and**
 alphanumeric-only), grouped across org-LIKE kinds (org/project/company), so
-spacing/hyphen/punctuation variants *and* mislabelled kinds collapse:
+spacing/hyphen/punctuation variants _and_ mislabelled kinds collapse:
 `CrossWorksEngineering` = `Cross-Works Engineering`. `'sa'`/`'s.a.'` were dropped
 from the legal-suffix list (in a South African corpus "SA" means South Africa,
 not the legal form; it had merged "3D Printing SA" into generic "3D printing").
@@ -311,15 +312,15 @@ and the detail page lists the relations drawn (`subject → verb → object`).
 
 ## 9. Reading the code
 
-| Concern | File |
-|---|---|
-| Relation parse + verb canonicalization | `server/api/src/agent/extractor-parse.ts` |
-| Relation extraction + entity reconcile | `server/api/src/agent/extractor.ts` (`process_relations`, `reconcileEntity`) |
-| Edge / entity schema | `packages/db/src/schema/{entities,entity-edges}.ts` |
-| Traversal (`entity_neighbors`, `graph_path`) | `packages/search/src/entities.ts` |
-| **Read-path expansion (`entityRelationsFor`)** | `packages/search/src/entities.ts` → `packages/runtime/src/agent/conversation.ts` |
-| Near-dup consolidation (`orgCompactKey`) | `packages/content/src/entity-dedup.ts` |
-| Review UI | `jackdaw/app/(app)/settings/entities/*` |
-| Backfill / dedupe scripts | `server/web/scripts/{relations-backfill,entities-dedupe}.ts` |
-| Multi-hop walk (`mantle_graph_walk`, `mantle_graph_path`) | `packages/db/migrations/0396_graph_functions.sql` |
-| Migrations | 0055 (exact-dup merge + unique index), 0056 (dismissals), 0396 (graph functions) |
+| Concern                                                   | File                                                                             |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Relation parse + verb canonicalization                    | `server/api/src/agent/extractor-parse.ts`                                        |
+| Relation extraction + entity reconcile                    | `server/api/src/agent/extractor.ts` (`process_relations`, `reconcileEntity`)     |
+| Edge / entity schema                                      | `packages/db/src/schema/{entities,entity-edges}.ts`                              |
+| Traversal (`entity_neighbors`, `graph_path`)              | `packages/search/src/entities.ts`                                                |
+| **Read-path expansion (`entityRelationsFor`)**            | `packages/search/src/entities.ts` → `packages/runtime/src/agent/conversation.ts` |
+| Near-dup consolidation (`orgCompactKey`)                  | `packages/content/src/entity-dedup.ts`                                           |
+| Review UI                                                 | `jackdaw/app/(app)/settings/entities/*`                                          |
+| Backfill / dedupe scripts                                 | `server/web/scripts/{relations-backfill,entities-dedupe}.ts`                     |
+| Multi-hop walk (`mantle_graph_walk`, `mantle_graph_path`) | `packages/db/migrations/0396_graph_functions.sql`                                |
+| Migrations                                                | 0055 (exact-dup merge + unique index), 0056 (dismissals), 0396 (graph functions) |

@@ -164,7 +164,7 @@ describe('POST /api/auth/signup with no setup code configured', () => {
 });
 
 describe('GET /api/auth/bootstrap-state', () => {
-  it('says a code is required while the brain is unclaimed', async () => {
+  it('says a code is required while the memory core is unclaimed', async () => {
     const { GET } = await load();
     expect(await (await GET()).json()).toEqual({
       firstRun: true,

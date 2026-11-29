@@ -259,7 +259,7 @@ describe.skipIf(!URL_)('company sign-in handed to a client', () => {
     expect((await exchange(code)).status).toBe(401);
   });
 
-  it('a target the brain does not trust is never redirected to', async () => {
+  it('a target the memory core does not trust is never redirected to', async () => {
     const res = await call(
       `/api/auth/oidc/start?redirect=${encodeURIComponent('https://evil.example.invalid/')}&challenge=${CHALLENGE}`,
     );
@@ -372,7 +372,7 @@ describe.skipIf(!URL_)('company sign-in handed to a client', () => {
     expect(bcrypt.compareSync(PASSWORD, row!.hash)).toBe(true);
   });
 
-  it("a page that runs other people's script is no target, on the brain itself", async () => {
+  it("a page that runs other people's script is no target, on the memory core itself", async () => {
     const frame = encodeURIComponent(`${BRAIN}/s/token/frame?t=x`);
     const res = await call(`/api/auth/oidc/start?redirect=${frame}&challenge=${CHALLENGE}`);
     expect(res.status).toBe(302);

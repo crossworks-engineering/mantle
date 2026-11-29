@@ -11,7 +11,7 @@ MantleOS ships three collections, all off: **User Guide** (this guide), **System
 1. Open **Docs** in the menu.
 2. Switch on the collection.
 
-It is searchable straight away. Switching it off removes its docs from the brain and asks first. The files on disk stay.
+It is searchable straight away. Switching it off removes its docs from the memory core and asks first. The files on disk stay.
 
 ## Add your own collection
 
@@ -20,14 +20,14 @@ It is searchable straight away. Switching it off removes its docs from the brain
    - **Label**: the name people see, for example `Work handbook`.
    - **Key**: a short unique ID, for example `handbook`.
    - **Root path**: the folder to index. A relative path (for example `guide`) reads from the docs shipped with MantleOS. An absolute path reads that folder.
-   - **Brain depth**: see below.
+   - **Memory core depth**: see below.
 3. Click **Create collection**.
 
 On a Docker install, an absolute path must be a folder the MantleOS containers can see. A folder that exists only on the host is not visible to them.
 
 A new collection's folder cannot sit inside, or contain, another collection's folder. **System docs** is the one exception.
 
-## Brain depth
+## Memory core depth
 
 | Depth               | What it does                                                                          | Use it for                                        |
 | ------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------- |

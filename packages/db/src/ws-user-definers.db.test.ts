@@ -477,7 +477,7 @@ describe.skipIf(!URL)('the workspace user definers (S2a a1)', () => {
     );
   });
 
-  it('another brain, a disabled acting login and a read-only one are refused', async () => {
+  it('another memory core, a disabled acting login and a read-only one are refused', async () => {
     const adm = await asLogin(L.adm);
     const other = randomUUID();
     refused(await run(adm, add(W, L.target, false, other)), '42501', 'not_brain');
@@ -820,7 +820,7 @@ describe.skipIf(!URL)('the workspace user definers (S2a a1)', () => {
     expect(await run(asActor(BOOT), attach)).toMatchObject({ ok: true });
   });
 
-  it('mantle_ws_create: the acting login`s own, on its brain; no system work makes one', async () => {
+  it('mantle_ws_create: the acting login`s own, on its memory core; no system work makes one', async () => {
     const mod = await asLogin(L.mod);
     const made = await run(mod, async (tx) => {
       const [r] = await tx<{ id: string }[]>`

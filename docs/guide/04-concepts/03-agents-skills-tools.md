@@ -1,6 +1,6 @@
 # Agents, skills and tools
 
-An agent is an assistant, a tool is an action it can take, and a skill is know-how it follows. All agents share one brain.
+An agent is an assistant, a tool is an action it can take, and a skill is know-how it follows. All agents share one memory core.
 
 ## Agents
 

@@ -1,6 +1,6 @@
 # Three.js in a canvas
 
-Version: three 0.187.0, as this brain's canvas runtime pins it (r187).
+Version: three 0.187.0, as this memory core's canvas runtime pins it (r187).
 Source: the three.js manual and docs (threejs.org, its llms.txt index) and
 its release notes. Written for Mantle, not copied.
 
@@ -70,12 +70,14 @@ equipment you can turn round, a 3D surface.
       import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       function token(name) {
         const c = document.createElement('canvas').getContext('2d');
-        c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
+        c.fillStyle =
+          getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
         c.fillRect(0, 0, 1, 1);
         const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
         return new THREE.Color(`rgb(${r}, ${g}, ${b})`);
       }
-      const W = 1280, H = 720;
+      const W = 1280,
+        H = 720;
       const scene = new THREE.Scene();
       scene.background = token('--background');
       const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 100);
@@ -90,7 +92,11 @@ equipment you can turn round, a 3D surface.
       scene.add(sun);
       const vessel = new THREE.Mesh(
         new THREE.CylinderGeometry(1, 1, 4, 48),
-        new THREE.MeshStandardMaterial({ color: token('--chart-1'), roughness: 0.4, metalness: 0.3 }),
+        new THREE.MeshStandardMaterial({
+          color: token('--chart-1'),
+          roughness: 0.4,
+          metalness: 0.3,
+        }),
       );
       vessel.position.y = 2;
       const pump = new THREE.Mesh(

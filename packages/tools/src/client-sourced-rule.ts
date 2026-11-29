@@ -85,7 +85,7 @@ export const CS = Object.freeze({
     (input: Input): unknown[] =>
       isTrue(input.supersede_source) ? [input[field]].flat() : [],
   READS: 'reads only',
-  OUTWARD: 'sends outside the brain (confirm-gated as well)',
+  OUTWARD: 'sends outside the memory core (confirm-gated as well)',
   WEB: 'reads the web',
   UNSEEN: 'it runs code or actions whose target its input does not name',
   LATER: "a run's workers act later, outside this turn",

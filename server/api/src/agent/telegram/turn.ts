@@ -180,7 +180,7 @@ export async function runTelegramTurn(args: {
           allowDelegation: false,
           excludePrivateCorpus: !privateReads,
           volatileExtras: [
-            `Workspace user: ${row.fromName ?? 'unknown name'} (user ${loginId}), on Telegram. You are serving this person, not the brain's owner.`,
+            `Workspace user: ${row.fromName ?? 'unknown name'} (user ${loginId}), on Telegram. You are serving this person, not the memory core's owner.`,
           ],
         }
       : {

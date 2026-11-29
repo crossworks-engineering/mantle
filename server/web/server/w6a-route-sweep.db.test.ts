@@ -454,7 +454,7 @@ describe.skipIf(!URL)('W6a route sweep: scoped reads for every login', () => {
     !isAnyLoginRoute(method, pattern) &&
     routeClass(pattern) !== null;
 
-  it('an Admin user: every read of brain items runs in its scope, none answers 500', async () => {
+  it('an Admin user: every read of memory core items runs in its scope, none answers 500', async () => {
     const failures: string[] = [];
     let scoped = 0;
     for (const e of manifest) {

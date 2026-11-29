@@ -33,14 +33,14 @@ MantleOS reads your email, files, notes, chats and calendar, and remembers
 what they say. Ask it a question and it answers with the place it found the
 answer. It runs on your own computer or server, so your data stays yours.
 
-Ask *"What did the electrician quote in March?"* and it shows you the email
+Ask _"What did the electrician quote in March?"_ and it shows you the email
 the quote came in.
 
 It also keeps working when you are not looking. Overnight it can read your
 inbox, file the receipts, notice the thing you forgot and send you a morning
 summary, without you opening the app.
 
-**This repo is the brain**: the memory, the agents and the API. The code
+**This repo is the memory core**: the memory, the agents and the API. The code
 still calls it Mantle. The app you click is
 [MantleOS Desktop](https://github.com/crossworks-engineering/mantle-client),
 and the phone app is [mantle-mobile](https://github.com/crossworks-engineering/mantle-mobile).
@@ -100,8 +100,8 @@ order to follow:
 ## Who it is for
 
 - **One person.** Your inbox, files, journal, tasks and contacts in one place
-  that answers questions. *"When does Sarah's passport expire?" "What did we
-  decide about the kitchen?"* It knows, and shows you where it read it.
+  that answers questions. _"When does Sarah's passport expire?" "What did we
+  decide about the kitchen?"_ It knows, and shows you where it read it.
 - **A team.** Shared notes, pages, tables and files, all searchable, with
   share links for anything worth publishing.
 - **A company.** Point it at your manuals and documents. Any AI tool that
@@ -113,20 +113,20 @@ order to follow:
 
 ```mermaid
 flowchart LR
-    stuff["Your email, files,<br/>notes and chats"] --> brain["MantleOS brain<br/>(this repo)"]
+    stuff["Your email, files,<br/>notes and chats"] --> brain["MantleOS memory core<br/>(this repo)"]
     brain --> desktop["MantleOS Desktop<br/>and the web app"]
     brain --> phone["Phone app"]
     brain --> telegram["Telegram"]
     brain --> ai["Claude and other<br/>AI tools, over MCP"]
 ```
 
-| Repo | What it is |
-|---|---|
-| **mantle** (this one) | The brain: memory, agents, API, workers |
-| [**mantle-client**](https://github.com/crossworks-engineering/mantle-client) | MantleOS Desktop and the web app. One app can connect to many brains. |
-| [**mantle-mobile**](https://github.com/crossworks-engineering/mantle-mobile) | The iOS and Android app |
+| Repo                                                                         | What it is                                                                  |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| **mantle** (this one)                                                        | The memory core: memory, agents, API, workers                               |
+| [**mantle-client**](https://github.com/crossworks-engineering/mantle-client) | MantleOS Desktop and the web app. One app can connect to many memory cores. |
+| [**mantle-mobile**](https://github.com/crossworks-engineering/mantle-mobile) | The iOS and Android app                                                     |
 
-Brains can also share data you choose with other brains (federation).
+Memory cores can also share data you choose with other memory cores (federation).
 
 ## Cheap to run
 
@@ -134,7 +134,7 @@ Everything lives in one Postgres database: search, the map of who is
 connected to whom, job queues and logins. There are no extra services to run
 or pay for, and a backup is one folder.
 
-On the author's own brain, a full question and answer costs about **$0.09**
+On the author's own memory core, a full question and answer costs about **$0.09**
 in AI fees, and a month of daily use came to **under $5**. Search uses an
 online embedding model by default; if your data must never leave the
 machine, a local one is one setting away
@@ -156,8 +156,8 @@ first):
 MANTLE_DOMAIN=mantle.example.com bash -c "$(curl -fsSL https://raw.githubusercontent.com/crossworks-engineering/mantle/main/install.sh)"
 ```
 
-It asks how the brain should be reached and what to install, then starts
-the brain and MantleOS Desktop's web app. Open the address it prints, create
+It asks how the memory core should be reached and what to install, then starts
+the memory core and MantleOS Desktop's web app. Open the address it prints, create
 your account, and a short setup walks you through model keys, your
 assistant's personality and who you are. Updates are one click in
 Settings, Updates.
@@ -178,7 +178,7 @@ pnpm start                              # the brain on :3000, no screen
 ```
 
 For the screens, clone [mantle-client](https://github.com/crossworks-engineering/mantle-client),
-run `pnpm install` and `pnpm dev:fe` against your brain, and sign up there.
+run `pnpm install` and `pnpm dev:fe` against your memory core, and sign up there.
 The full walkthrough is [docs/getting-started.md](./docs/getting-started.md);
 the tour of how it is built is [docs/architecture.md](./docs/architecture.md).
 
@@ -194,7 +194,7 @@ the tour of how it is built is [docs/architecture.md](./docs/architecture.md).
 ![docs](https://img.shields.io/badge/docs-128%20guides-4c8eda)
 ![releases](https://img.shields.io/badge/releases-746-blue)
 
-Counted from this tree on every release. A fresh brain ships with 15 agents, 22 skills, 411 built-in tools and 15 background AI workers, all on one Postgres database. Test counts are cases *declared*; table-driven tests expand to more when they run.
+Counted from this tree on every release. A fresh memory core ships with 15 agents, 22 skills, 411 built-in tools and 15 background AI workers, all on one Postgres database. Test counts are cases _declared_; table-driven tests expand to more when they run.
 
 Version 0.712.54: 9,896 commits and 746 releases since 2026-05-14, about 50 commits a day.
 

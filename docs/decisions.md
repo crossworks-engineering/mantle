@@ -32,10 +32,10 @@ going away breaks nothing.
    master switch. Each use has its own switch in `params.uses` with a `mode`:
    `shadow` (Jev runs, the answer lands in the trace, behaviour does not
    change) or `live` (the answer is used). Since 2026-09-24 a **fresh**
-   brain is seeded with the worker **on and every built use `live`** (the
+   memory core is seeded with the worker **on and every built use `live`** (the
    whole fleet ran that way first; `model_routing` is not built and stays
    off). The worker is optional, so an upgrade never creates or turns it on
-   for an EXISTING brain: that stays an operator act. A new use is developed
+   for an EXISTING memory core: that stays an operator act. A new use is developed
    in `shadow` on the pilots first.
 4. **Two confidence floors.** Below `defer_below` (0.6) the answer is recorded
    and not acted on. Only at or above `act_alone_at` (0.9) may a caller act
@@ -63,7 +63,7 @@ going away breaks nothing.
    One read, `deciderPrivacy()` in `packages/decisions/src/privacy.ts`; one
    mapping to the wire, `decisionProviderPrefs()` in the adapter. A 404
    under `zdr` gets an error that names the admin's choice; Mantle never
-   retries with less privacy. Keep the worker off on a brain whose owner
+   retries with less privacy. Keep the worker off on a memory core whose owner
    has not opted in.
 
 ## 2. Where it lives
@@ -104,7 +104,7 @@ else if (outcome.mode === 'live') { /* act */ }
 ```
 
 What one call does: resolve the owner's decider (worker + adapter + key,
-cached 30 s, negative results too, so a brain without the worker pays one
+cached 30 s, negative results too, so a memory core without the worker pays one
 query per half minute); read the use's switch; look the (use, model, state,
 questions) tuple up in an in-process LRU (500 entries, 10 min); otherwise open
 one `llm_call` trace step named `decide_<use>` and call the adapter with the
@@ -141,7 +141,7 @@ What the breaker hears, the `decision` provider alert hears too
 the same throttled reporter as embedding and extraction outages,
 `packages/embeddings/src/provider-outage.ts`). A failed decision (one call,
 or a fan-out where every request failed) records its class; a decision that
-works closes the alert. One write per brain and minute per process.
+works closes the alert. One write per memory core and minute per process.
 
 - The class (`failure.ts`, `decisionFailureClass`): the provider
   classifier's code (`auth`, `quota`, `model`, `timeout`, `server`,
@@ -247,7 +247,7 @@ to any other model (the step is skipped, `no_pictures`).
 - **The part** (`decisionPictureOf`, packages/decisions/src/picture.ts): a PNG
   or JPEG within the limits goes as it is; a larger one, or another type, is
   shrunk by the parser to a JPEG of 1,568 pixels on its long edge (its
-  thumbnail job: the decode is the parser's, never the brain's). A picture
+  thumbnail job: the decode is the parser's, never the memory core's). A picture
   under the smallest size is not sent at all.
 - **Size.** A picture counts at its token cost, not at its base64 length (a
   page picture is about 1.4 million characters of base64): one token for
@@ -273,7 +273,7 @@ longer list goes out as parallel requests of 25 (one `DecideBatch`, so the
 breaker hears one decision), and a request that fails leaves its passages
 unscored, at the end.
 
-**`pool` (optional, per brain).** `uses.passage_scoring.pool` sets how many
+**`pool` (optional, per memory core).** `uses.passage_scoring.pool` sets how many
 passages a search fetches and scores (`passageScoringPool`, up to 200).
 Unset keeps the original pool, `max(2×limit, 16)` capped at 25. With
 passage windows on (`embedding_config.chunk_windows`, docs/embeddings.md)
@@ -306,7 +306,7 @@ Wired at both passage sites:
   so it cannot bring up a passage search ranked far down. A set `pool` means
   one more decision per turn.
 
-Spike (dev brain, 2026-09-21, 40 synthetic questions × 20 passages): right
+Spike (dev memory core, 2026-09-21, 40 synthetic questions × 20 passages): right
 passage at rank 1 30% → 57%, MRR 0.41 → 0.63; dropping scores under 2.0 kept
 16-29% of passage text and every gold passage; one batched request ≈ 430 ms,
 ≈ $0.0006 per search. Real questions are vaguer, so the shadow week measures
@@ -336,7 +336,7 @@ edits pages and tables itself (the open one included) and hands a specialist
 large jobs, work inside an app, and work on a specialist's own data source.
 The trace data carries `surface` (the kind) next to the pick.
 
-Re-run (a work brain, 2026-09-23, 130 web turns, 104 with an on-screen note): v2's
+Re-run (a work memory core, 2026-09-23, 130 web turns, 104 with an on-screen note): v2's
 state beat today's on exact match (67 vs 63) and correct `none` (37 vs 33),
 but hint precision stayed ~45% at 0.6 for every variant, because the labels
 are stale: the responder stopped delegating page edits on 2026-08-12, and
@@ -356,7 +356,7 @@ passes the previous user message, Telegram passes the message only.
   is a hint. The tool loop's allowlist is still what delegation is checked
   against, and the responder can ignore it.
 
-Spike (a work brain, 2026-09-22, 83 real turns): with that policy, 36 hints, 31
+Spike (a work memory core, 2026-09-22, 83 real turns): with that policy, 36 hints, 31
 right, 4 wrong (2 arguable), 1 on a turn the responder answered itself —
 86% precision, 296 ms, ~$0.00004 per turn. Jev said `none` on 15 of 30
 direct turns; the chat baseline delegated 29 of them. Most misses were short
@@ -383,7 +383,7 @@ wouldDrop: {facts, contentHits, chunkHits}, charsSaved, ms, cached }`.
   `sent` / `dropped` rows move with them, so `/debug/context` shows what the
   model really received.
 
-Spike (a work brain, 2026-09-22, 60 real turns, 1 524 items, dev-brain page
+Spike (a work memory core, 2026-09-22, 60 real turns, 1 524 items, dev-memory-core page
 29a6b411): the answer relied on **13%** of injected context (facts 9%, hits
 18%, passages 17%). Jev ranked a needed item above a not-needed one 82% of
 the time. Cut under 1.0: 51% of characters kept, 10% of needed items lost;
@@ -417,7 +417,7 @@ threshold, wouldDrop: {superseded, versions}, pairs, ms, cached }`.
 - `live`: the lists shrink before the prompt is built; the snapshot's
   `sent` / `dropped` rows move with them.
 
-Spike (dev, 2026-09-22, dev-brain page b564522b): 30 real superseded pairs,
+Spike (dev, 2026-09-22, dev-memory-core page b564522b): 30 real superseded pairs,
 26 search pools, 47 stale passages. Part A alone: 0 stale passages above
 their successor, 0 other drops. The wording above: precision 1.00 at 0.8 and
 0.9 on 33 labelled negatives (the older "same fact about the same subject"
@@ -443,7 +443,7 @@ classes") because that is where the spike saw Jev go wrong.
   week reads: of the steps with `would_skip: true`, how many have `chat: ADD`
   (target ≥ 95%).
 
-Spike (a work brain, 2026-09-21, 60 real slow-path cases, dev-brain page
+Spike (a work memory core, 2026-09-21, 60 real slow-path cases, dev-memory-core page
 f28a25cf): Jev ADD at ≥ 0.9 on 22 of 60 cases (37%), the chat model also
 said ADD on 22 of 22. Jev's UPDATE was wrong once at 0.99, so no confidence
 makes its update / delete safe. The shipped wording is new (the spike's exact
@@ -512,8 +512,8 @@ same marks. Not measured: real chats (longer replies, so a larger share of
 tokens), and the meta case of spike 12 ("what are your rules", which Jev
 scored low there): the made-up summary case kept every exchange.
 
-Spike 12 (a work brain, 2026-09-23, 50 real turns, Sonnet 5 answer key with full
-text, dev-brain page c8c2256f): today's last 30 missed a needed exchange on 4
+Spike 12 (a work memory core, 2026-09-23, 50 real turns, Sonnet 5 answer key with full
+text, dev-memory-core page c8c2256f): today's last 30 missed a needed exchange on 4
 turns, 3 of them a return to a topic after 8 h to 10 days (Jev scored those
 2.2 to 2.85). Last 20 + Jev ≥ 1.0 missed on 3 turns with 78% of the tokens;
 11 of the 18 needed exchanges outside the last 20 came back (12 at 0.5).
@@ -554,8 +554,8 @@ off.
   agent with `notes_target = 'persona'` can have them in shadow, where
   nothing reaches the prompt).
 
-Spike 13 (a work brain, 2026-09-23, 435 topic rules from the owner assistant's persona notes, 30
-real turns, Sonnet 5 key, dev-brain page 9f57fa46): similarity found 15 to
+Spike 13 (a work memory core, 2026-09-23, 435 topic rules from the owner assistant's persona notes, 30
+real turns, Sonnet 5 key, dev-memory-core page 9f57fa46): similarity found 15 to
 49% of the rules a turn needed; Jev 84% at 1.5 (5k chars a turn) and 89% at
 1.0 (8k), against 91k chars when every rule rides every turn. Median 0.93 s
 with groups of 60 (hence 40 here), $0.0037 a turn.
@@ -590,9 +590,9 @@ touched. The wiring is `ruleReconcilerFor` (`packages/tools/src/rule-reconciler.
 --page=<id>` applies it (journal.md §4c). It needs the use enabled in
   either mode: there the review page is the gate.
 
-Spike 14 (two work brains, 2026-09-24, 387 real pairs of learned rules at
+Spike 14 (two work memory cores, 2026-09-24, 387 real pairs of learned rules at
 cosine ≥ 0.70, Sonnet 5 answer key with four labels, every retire hand
-checked; dev-brain page d58e4ed3). The reframe that makes it safe: for
+checked; dev-memory-core page d58e4ed3). The reframe that makes it safe: for
 "same", "extends" (the newer adds detail) AND "replaces", the right action is
 the same, keep the newer and retire the older; only "different" is harmed.
 At 0.8 on either answer: 102 retires, **0 harmful**; 0.7 let one or two
@@ -741,11 +741,11 @@ its shape (line count, loops).
   $0.042 per million, output free: about $0.00027 a page, $0.27 per 1,000
   pages; about 1.2 s. With no local OCR it is asked on nearly every scanned
   page.
-- **Live on fresh brains** (the manifest: `enabled: true, mode: 'live',
+- **Live on fresh memory cores** (the manifest: `enabled: true, mode: 'live',
 threshold: 0.5`; owner decision 2026-11-19, on the bench numbers above,
   an exception to "a new use ships in shadow": with no local OCR it is the
   one check of a page's content). In shadow (an operator's choice) the
-  answer is only logged. **Existing brains without the decider worker get
+  answer is only logged. **Existing memory cores without the decider worker get
   only the free checks**: the decider is optional and an upgrade never adds
   it or changes its uses.
 - **No answer** (the use off, no decider, a model with no pictures, a text
@@ -775,7 +775,7 @@ threshold: 0.5`; owner decision 2026-11-19, on the bench numbers above,
   is outdated". **Text cannot tell Jev what is current; code has the dates.**
 - **Passage scoring:** see above. **Build first.**
 
-Full write-ups: dev-brain pages `cdf6a97c-5b84-485e-8698-9c266614318c`
+Full write-ups: dev-memory-core pages `cdf6a97c-5b84-485e-8698-9c266614318c`
 (study + integration rules), `f28a25cf-8911-43a3-a9e9-f10e40e90a38` (spike 1),
 `bb01f5dd-e0e9-4c22-b712-1ee81dacc560` (spike 2 + switch design).
 
@@ -798,8 +798,8 @@ Full write-ups: dev-brain pages `cdf6a97c-5b84-485e-8698-9c266614318c`
 
 ## 7. Operating it
 
-- **Turn on (existing brain):** Settings → AI Workers → Decider: enable the
-  worker, then enable the uses in `params.uses` (a fresh brain has them all
+- **Turn on (existing memory core):** Settings → AI Workers → Decider: enable the
+  worker, then enable the uses in `params.uses` (a fresh memory core has them all
   live already). Until the jackdaw form ships the
   toggles, edit `params` as JSON. The resolution cache means a flip takes up
   to 30 s to reach a running process.

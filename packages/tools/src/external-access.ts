@@ -418,7 +418,7 @@ export async function loginConnectorRule(
   const mine = [...new Map(rows.map((r) => [r.workspaceId, r])).values()];
   if (mine.length === 0) {
     return () =>
-      'You are not a user of any workspace on this brain, so connector tools do not run for you.';
+      'You are not a user of any workspace on this memory core, so connector tools do not run for you.';
   }
   // Every connector resource of the login's workspaces (live, unarchived
   // ones of this brain: `mine` holds no other).
@@ -743,7 +743,7 @@ export async function setToolExternalAccess(
       return {
         ok: false,
         status: 400,
-        error: `Confirm that '${row.slug}' only reads data (readOnlyConfirmed: true). The brain cannot check what an outside tool does, and everyone an app that declares it is shared with (members, clients, contacts on a contact link) can call it, by hand too, with ANY input, not only what the app's screens send (for a tool that takes free SQL: anything the connector can read).`,
+        error: `Confirm that '${row.slug}' only reads data (readOnlyConfirmed: true). The memory core cannot check what an outside tool does, and everyone an app that declares it is shared with (members, clients, contacts on a contact link) can call it, by hand too, with ANY input, not only what the app's screens send (for a tool that takes free SQL: anything the connector can read).`,
       };
     }
     value = {

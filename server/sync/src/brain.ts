@@ -55,7 +55,7 @@ async function reach(go: () => Promise<Response>): Promise<Response> {
   try {
     return await go();
   } catch (err) {
-    throw new BrainError(0, `the brain did not answer: ${(err as Error).message}`);
+    throw new BrainError(0, `the memory core did not answer: ${(err as Error).message}`);
   }
 }
 
@@ -68,7 +68,7 @@ export function createBrain(opts: { url: string; token: string }): Brain {
       const error =
         parsed && typeof parsed === 'object' && 'error' in parsed
           ? String((parsed as { error: unknown }).error)
-          : `the brain answered ${res.status}`;
+          : `the memory core answered ${res.status}`;
       throw new BrainError(res.status, error);
     }
     return parsed as T;

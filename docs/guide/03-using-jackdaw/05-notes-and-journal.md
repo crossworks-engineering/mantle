@@ -4,7 +4,7 @@ Capture quick knowledge in **Notes**, and tell the assistant who you are in the 
 
 ## Notes
 
-A note is plain markdown with a title and tags. It is the fastest way to get something into the brain. Each note is summarised and indexed when you save it.
+A note is plain markdown with a title and tags. It is the fastest way to get something into the memory core. Each note is summarised and indexed when you save it.
 
 1. Open **Notes** and click **New**.
 2. Type, then save.

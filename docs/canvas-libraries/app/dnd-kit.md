@@ -1,6 +1,6 @@
 # dnd-kit in a mini app
 
-Version: @dnd-kit/core 6.3.1, as this brain's app runtime serves it, with
+Version: @dnd-kit/core 6.3.1, as this memory core's app runtime serves it, with
 @dnd-kit/sortable 10.0.0.
 Source: the dnd-kit docs (docs.dndkit.com: DndContext, sensors, the
 sortable preset, accessibility). Written for Mantle, not copied.

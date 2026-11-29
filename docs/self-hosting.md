@@ -67,7 +67,7 @@ won't answer.
 ### Where it serves
 
 The one-line command asks its questions on your terminal (it reads
-`/dev/tty`, so `curl | bash` still prompts): how the brain is reached, then
+`/dev/tty`, so `curl | bash` still prompts): how the memory core is reached, then
 which components to install on a fresh box — shape (full or small core), CLI
 sandboxes, the bundled local embedder, and the owner web UI. Set
 `MANTLE_YES=1` (or run without a terminal, as CI does) for the old
@@ -91,7 +91,7 @@ Same three choices as flags: `--domain <host>`, `--localhost`, `--lan`
 (`--no-domain` remains an alias for the last), plus `--behind-proxy --domain <host>`
 for a box that already runs a web server (the domain is required: links use it). **`--localhost` binds the front door to
 `127.0.0.1`** via `MANTLE_BIND_ADDR`; worth knowing that this is the only
-thing that actually keeps a brain off the network, because a published Docker
+thing that actually keeps a memory core off the network, because a published Docker
 port bypasses the host firewall (Docker installs its own DNAT rules ahead of
 it).
 
@@ -158,7 +158,7 @@ can claim it. Lost it? `scripts/install.sh --setup-code` prints it again.
 > survive updates; prefer the flag. Turn it back off with
 > `scripts/install.sh --no-local-embedder`.
 
-> **Back up two things:** the `data/` directory (it IS your brain, DB,
+> **Back up two things:** the `data/` directory (it IS your memory core, DB,
 > object store, files) and the `.env` file (`MANTLE_MASTER_KEY` decrypts
 > your stored API keys; lose it and the vault is unrecoverable).
 > Scheduled DB backups are built in: `/settings/backups`.
@@ -169,7 +169,7 @@ can claim it. Lost it? `scripts/install.sh --setup-code` prints it again.
 the API, MCP and share pages only. Create the owner and finish setup in one
 of two ways:
 
-- **The Jackdaw desktop app**: connect it to the brain's address, sign up with
+- **The Jackdaw desktop app**: connect it to the memory core's address, sign up with
   the setup code, and walk the wizard there.
 - **The terminal**, on the box: `scripts/onboard.sh` (every prompt has a
   default; `--yes` with `--password-file` and `--key-file` for unattended
@@ -177,19 +177,19 @@ of two ways:
 
 Details: [`onboarding.md`](./onboarding.md) section 8.
 
-### Brain-core shape (small headless memory core)
+### Core-only shape (small headless memory core)
 
 The default install starts every service: ~17 node processes whose memory
 caps sum to ~15 GB. Caps are guardrails, not reservations, so a 4 GB box
 boots, but it cannot carry that resident set under load. For a **dedicated
 memory core** (say, a box that only ingests meeting recordings and answers
-`search` over MCP, queried by a main brain over federation), install with:
+`search` over MCP, queried by a main memory core over federation), install with:
 
 ```bash
 scripts/install.sh --core --domain core.example.com -y
 ```
 
-(or `MANTLE_CORE=1` on the one-line installer). A core keeps the full brain
+(or `MANTLE_CORE=1` on the one-line installer). A core keeps the full memory core
 contract: the HTTP API + MCP + share pages, the owner UI (sign-up and
 settings live there), the ingest pipeline (`api` + the file/docs workers),
 reminders + scheduled backups, and nightly maintenance. It sheds the
@@ -421,14 +421,14 @@ bash scripts/uninstall.sh --purge      # erase everything, including the data
 Two deliberately separate operations, because only one of them is reversible.
 
 **The default removes containers, networks and named volumes and leaves your
-data alone**, `scripts/install.sh` afterwards brings the same brain back, same
+data alone**, `scripts/install.sh` afterwards brings the same memory core back, same
 keys and all. Nothing of value is in what it removes: postgres, the object
 store, files, backups and Caddy's certificates are all bind-mounted into
 `MANTLE_DATA_DIR`, and the only named volumes are the tailscale socket and the
 standalone client Caddy's cache (unused on a single-box install).
 
 **`--purge` additionally deletes the data directory and `.env`.** That is the
-brain itself, plus `MANTLE_MASTER_KEY`, and without that key the API keys and
+memory core itself, plus `MANTLE_MASTER_KEY`, and without that key the API keys and
 mailbox passwords in your vault cannot be decrypted, _including from a backup
 taken later_. It asks you to type `PURGE` rather than press `y`, and `--dry-run`
 prints the blast radius (paths, sizes, container counts) without touching
@@ -512,9 +512,9 @@ compose file itself; release notes call it out when it applies.
 
 ## What's deliberately NOT here
 
-- **Multi-tenancy.** Mantle is one brain per install. It takes more than one
+- **Multi-tenancy.** Mantle is one memory core per install. It takes more than one
   **login** (Settings → Logins): a second way _in_, not a second world: every
-  login is a peer with identical access to the same brain, the same data and
+  login is a peer with identical access to the same memory core, the same data and
   the same settings, distinguished only by the audit trail. Anyone who needs
   their own content gets their own stack.
 
@@ -522,7 +522,7 @@ compose file itself; release notes call it out when it applies.
   treating a login as an account with its own world gave us per-login brand
   preferences written to a row nothing read (v0.205.4), and per-login
   onboarding that walked an added login into the first-run wizard (v0.205.5).
-  A new preference must answer "does this describe the BRAIN or the PERSON?",
+  A new preference must answer "does this describe the MEMORY CORE or the PERSON?",
   `BRAIN_PREFERENCE_KEYS` + `packages/content/src/brain-preferences.test.ts`
   force the question. The trust boundary that DOES separate people is
   contacts/members ([team-chat.md](team-chat.md)), not logins.

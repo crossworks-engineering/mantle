@@ -135,225 +135,230 @@ async function catalogOf(url: string): Promise<Catalog> {
   }
 }
 
-describe.skipIf(!DB_URL || (!tools && !ci))('a dump of a migrated brain restores whole', () => {
-  type Scratch = Awaited<ReturnType<typeof createEmptyScratchDatabase>>;
-  let source: Scratch | undefined;
-  const targets: Scratch[] = [];
-  const id = { folder: randomUUID(), file: randomUUID(), note: randomUUID() };
+describe.skipIf(!DB_URL || (!tools && !ci))(
+  'a dump of a migrated memory core restores whole',
+  () => {
+    type Scratch = Awaited<ReturnType<typeof createEmptyScratchDatabase>>;
+    let source: Scratch | undefined;
+    const targets: Scratch[] = [];
+    const id = { folder: randomUUID(), file: randomUUID(), note: randomUUID() };
 
-  /** Dump the source with pg_dump -Fc and restore it into a new, empty
-   *  database. Returns the target and every pg_restore error line. */
-  const dumpAndRestore = async (
-    dumpArgs: string[] = [],
-  ): Promise<{ target: Scratch; errors: string[]; log: string }> => {
-    const dump = tools!.run('pg_dump', source!.name, ['-Fc', '--no-owner', ...dumpArgs]);
-    expect(dump.status, `pg_dump failed: ${dump.stderr}`).toBe(0);
-    expect(dump.stdout.length).toBeGreaterThan(0);
-    const target = await createEmptyScratchDatabase(DB_URL!);
-    targets.push(target);
-    const restore = tools!.run('pg_restore', target.name, ['--no-owner'], dump.stdout);
-    const log = `${restore.stdout.toString()}\n${restore.stderr}`;
-    const errors = log.split('\n').filter((l) => l.startsWith('pg_restore: error:'));
-    // pg_restore goes on past an error and exits non-zero at the end.
-    if (errors.length === 0) expect(restore.status, log).toBe(0);
-    return { target, errors, log };
-  };
+    /** Dump the source with pg_dump -Fc and restore it into a new, empty
+     *  database. Returns the target and every pg_restore error line. */
+    const dumpAndRestore = async (
+      dumpArgs: string[] = [],
+    ): Promise<{ target: Scratch; errors: string[]; log: string }> => {
+      const dump = tools!.run('pg_dump', source!.name, ['-Fc', '--no-owner', ...dumpArgs]);
+      expect(dump.status, `pg_dump failed: ${dump.stderr}`).toBe(0);
+      expect(dump.stdout.length).toBeGreaterThan(0);
+      const target = await createEmptyScratchDatabase(DB_URL!);
+      targets.push(target);
+      const restore = tools!.run('pg_restore', target.name, ['--no-owner'], dump.stdout);
+      const log = `${restore.stdout.toString()}\n${restore.stderr}`;
+      const errors = log.split('\n').filter((l) => l.startsWith('pg_restore: error:'));
+      // pg_restore goes on past an error and exits non-zero at the end.
+      if (errors.length === 0) expect(restore.status, log).toBe(0);
+      return { target, errors, log };
+    };
 
-  const expectSameCatalog = async (target: Scratch) => {
-    const before = await catalogOf(source!.url);
-    const after = await catalogOf(target.url);
-    // The check is not empty: the migrated schema has all of these. (0261
-    // dropped the share refresh trigger and froze the levels.)
-    expect(Object.keys(before.triggers)).toContain('public.nodes.nodes_levels_frozen');
-    expect(Object.keys(before.triggers).length).toBeGreaterThan(20);
-    expect(Object.keys(before.policies)).toContain('public.nodes.nodes_user_read');
-    expect(Object.keys(before.functions)).toContain('mantle_nodes_refresh_trg()');
-    expect(Object.keys(before.constraints)).toContain('public.nodes.nodes_share_level_ck');
-    expect(Object.keys(before.indexes)).toContain('public.nodes_shared_folder_idx');
-    for (const kind of Object.keys(before) as (keyof Catalog)[]) {
-      // Names first: a missing object reads better than a long diff.
-      expect(Object.keys(after[kind]), `${kind} lost or gained by the restore`).toEqual(
-        Object.keys(before[kind]),
-      );
-      expect(after[kind], `a definition among the ${kind} changed in the restore`).toEqual(
-        before[kind],
-      );
-    }
-  };
+    const expectSameCatalog = async (target: Scratch) => {
+      const before = await catalogOf(source!.url);
+      const after = await catalogOf(target.url);
+      // The check is not empty: the migrated schema has all of these. (0261
+      // dropped the share refresh trigger and froze the levels.)
+      expect(Object.keys(before.triggers)).toContain('public.nodes.nodes_levels_frozen');
+      expect(Object.keys(before.triggers).length).toBeGreaterThan(20);
+      expect(Object.keys(before.policies)).toContain('public.nodes.nodes_user_read');
+      expect(Object.keys(before.functions)).toContain('mantle_nodes_refresh_trg()');
+      expect(Object.keys(before.constraints)).toContain('public.nodes.nodes_share_level_ck');
+      expect(Object.keys(before.indexes)).toContain('public.nodes_shared_folder_idx');
+      for (const kind of Object.keys(before) as (keyof Catalog)[]) {
+        // Names first: a missing object reads better than a long diff.
+        expect(Object.keys(after[kind]), `${kind} lost or gained by the restore`).toEqual(
+          Object.keys(before[kind]),
+        );
+        expect(after[kind], `a definition among the ${kind} changed in the restore`).toEqual(
+          before[kind],
+        );
+      }
+    };
 
-  /** The seeded rows a restore must bring back as they were. */
-  const rowsOf = async (url: string) => {
-    const sql = postgres(url, { max: 1, onnotice: () => {} });
-    try {
-      const nodes = await sql`
+    /** The seeded rows a restore must bring back as they were. */
+    const rowsOf = async (url: string) => {
+      const sql = postgres(url, { max: 1, onnotice: () => {} });
+      try {
+        const nodes = await sql`
         select id, type::text as type, path::text as path, share_level, inherited_level,
                data, (embedding is not null) as embedded, search_tsv::text as tsv
           from nodes order by id`;
-      const chunks = await sql`
+        const chunks = await sql`
         select node_id, ordinal, text, embedding::text as embedding, search_tsv::text as tsv
           from content_chunks order by node_id, ordinal`;
-      return { nodes: [...nodes], chunks: [...chunks] };
-    } finally {
-      await sql.end();
-    }
-  };
+        return { nodes: [...nodes], chunks: [...chunks] };
+      } finally {
+        await sql.end();
+      }
+    };
 
-  beforeAll(async () => {
-    if (!tools) {
-      throw new Error(
-        'no pg_dump and pg_restore for the test server: install a client at least as new as ' +
-          'the server, or run Postgres in a local Docker container (MANTLE_TEST_PG_CONTAINER names it)',
-      );
-    }
-    source = await createMigratedScratchDatabase(DB_URL!);
-    // Rows that put every extension type and every function a restore runs
-    // to work: ltree paths, a shared folder and a file that inherits from it
-    // (the CHECKs on nodes), a vector on a node and on a chunk (the vector
-    // indexes), the generated search columns, and a task and an event with
-    // dates (the mantle_iso_to_ts indexes).
-    const sql = postgres(source.url, { max: 1, onnotice: () => {} });
-    try {
-      const brain = await ensureTestAnchor(sql);
-      const vector = `[${Array.from({ length: 768 }, (_, i) => (i % 7) / 10).join(',')}]`;
-      const node = (
-        nodeId: string,
-        type: string,
-        title: string,
-        path: string,
-        data: Record<string, string> = {},
-      ) => sql`
+    beforeAll(async () => {
+      if (!tools) {
+        throw new Error(
+          'no pg_dump and pg_restore for the test server: install a client at least as new as ' +
+            'the server, or run Postgres in a local Docker container (MANTLE_TEST_PG_CONTAINER names it)',
+        );
+      }
+      source = await createMigratedScratchDatabase(DB_URL!);
+      // Rows that put every extension type and every function a restore runs
+      // to work: ltree paths, a shared folder and a file that inherits from it
+      // (the CHECKs on nodes), a vector on a node and on a chunk (the vector
+      // indexes), the generated search columns, and a task and an event with
+      // dates (the mantle_iso_to_ts indexes).
+      const sql = postgres(source.url, { max: 1, onnotice: () => {} });
+      try {
+        const brain = await ensureTestAnchor(sql);
+        const vector = `[${Array.from({ length: 768 }, (_, i) => (i % 7) / 10).join(',')}]`;
+        const node = (
+          nodeId: string,
+          type: string,
+          title: string,
+          path: string,
+          data: Record<string, string> = {},
+        ) => sql`
         insert into nodes (id, owner_id, type, title, path, data, tags)
         values (${nodeId}, ${brain}, ${type}::node_type, ${title}, ${path}::ltree,
                 ${sql.json(data)}, '{}')`;
-      await node(randomUUID(), 'branch', 'Files', 'files');
-      // The levels are frozen since 0261 and nothing keeps the inherited one:
-      // the rows carry them from their insert.
-      await sql`
+        await node(randomUUID(), 'branch', 'Files', 'files');
+        // The levels are frozen since 0261 and nothing keeps the inherited one:
+        // the rows carry them from their insert.
+        await sql`
         insert into nodes (id, owner_id, type, title, path, share_level, data, tags)
         values (${id.folder}, ${brain}, 'branch', 'Shared', 'files.shared'::ltree, 'team',
                 '{}'::jsonb, '{}')`;
-      await sql`
+        await sql`
         insert into nodes (id, owner_id, type, title, path, inherited_level, data, tags)
         values (${id.file}, ${brain}, 'file', 'a.txt', 'files.shared'::ltree, 'team',
                 ${sql.json({ filename: 'a.txt' })}, '{}')`;
-      await node(id.note, 'note', 'A note', 'notes', { content: 'restore me' });
-      await sql`update nodes set embedding = ${vector}::vector where id = ${id.note}`;
-      await sql`
+        await node(id.note, 'note', 'A note', 'notes', { content: 'restore me' });
+        await sql`update nodes set embedding = ${vector}::vector where id = ${id.note}`;
+        await sql`
         insert into content_chunks (owner_id, node_id, ordinal, text, embedding)
         values (${brain}, ${id.note}, 0, 'restore me', ${vector}::vector)`;
-      await node(randomUUID(), 'task', 'Due', 'tasks', {
-        status: 'open',
-        due_at: '2026-10-02T10:00:00Z',
-      });
-      await node(randomUUID(), 'event', 'Soon', 'events', {
-        starts_at: '2026-10-03T08:00:00Z',
-        remind_at: '2026-10-03T07:45:00Z',
-      });
-      const [file] = await sql`select inherited_level from nodes where id = ${id.file}`;
-      expect(file?.inherited_level).toBe('team');
-      // The rows reach the expression indexes: the dates are read as dates.
-      const [dated] = await sql`
+        await node(randomUUID(), 'task', 'Due', 'tasks', {
+          status: 'open',
+          due_at: '2026-10-02T10:00:00Z',
+        });
+        await node(randomUUID(), 'event', 'Soon', 'events', {
+          starts_at: '2026-10-03T08:00:00Z',
+          remind_at: '2026-10-03T07:45:00Z',
+        });
+        const [file] = await sql`select inherited_level from nodes where id = ${id.file}`;
+        expect(file?.inherited_level).toBe('team');
+        // The rows reach the expression indexes: the dates are read as dates.
+        const [dated] = await sql`
         select count(*)::int as n from nodes
          where type in ('task', 'event') and jsonb_typeof(data) = 'object'
            and mantle_iso_to_ts(coalesce(data->>'due_at', data->>'starts_at')) is not null`;
-      expect(dated?.n).toBe(2);
-    } finally {
-      await sql.end();
-    }
-  }, 180_000);
+        expect(dated?.n).toBe(2);
+      } finally {
+        await sql.end();
+      }
+    }, 180_000);
 
-  afterAll(async () => {
-    for (const t of targets) await t.drop();
-    await source?.drop();
-  }, 120_000);
+    afterAll(async () => {
+      for (const t of targets) await t.drop();
+      await source?.drop();
+    }, 120_000);
 
-  it('restores with no pg_restore error: every trigger, policy, function, constraint, index and row', async () => {
-    const { target, errors, log } = await dumpAndRestore();
-    expect(errors, log).toEqual([]);
-    await expectSameCatalog(target);
-    const before = await rowsOf(source!.url);
-    expect(before.nodes.length).toBeGreaterThanOrEqual(6);
-    expect(before.chunks).toHaveLength(1);
-    expect(await rowsOf(target.url)).toEqual(before);
-  }, 120_000);
+    it('restores with no pg_restore error: every trigger, policy, function, constraint, index and row', async () => {
+      const { target, errors, log } = await dumpAndRestore();
+      expect(errors, log).toEqual([]);
+      await expectSameCatalog(target);
+      const before = await rowsOf(source!.url);
+      expect(before.nodes.length).toBeGreaterThanOrEqual(6);
+      expect(before.chunks).toHaveLength(1);
+      expect(await rowsOf(target.url)).toEqual(before);
+    }, 120_000);
 
-  it('a schema-only dump restores with no pg_restore error too', async () => {
-    const { target, errors, log } = await dumpAndRestore(['--schema-only']);
-    expect(errors, log).toEqual([]);
-    await expectSameCatalog(target);
-  }, 120_000);
+    it('a schema-only dump restores with no pg_restore error too', async () => {
+      const { target, errors, log } = await dumpAndRestore(['--schema-only']);
+      expect(errors, log).toEqual([]);
+      await expectSameCatalog(target);
+    }, 120_000);
 
-  it('the superuser-only steps run again after a restore (arch A9)', async () => {
-    const { target, errors, log } = await dumpAndRestore();
-    expect(errors, log).toEqual([]);
-    const sql = postgres(target.url, { max: 1, onnotice: () => {} });
-    const owners = () => sql<{ owner: string; n: number }[]>`
+    it('the superuser-only steps run again after a restore (arch A9)', async () => {
+      const { target, errors, log } = await dumpAndRestore();
+      expect(errors, log).toEqual([]);
+      const sql = postgres(target.url, { max: 1, onnotice: () => {} });
+      const owners = () => sql<{ owner: string; n: number }[]>`
       select pg_get_userbyid(c.relowner) as owner, count(*)::int as n
         from pg_class c join pg_namespace n on n.oid = c.relnamespace
        where n.nspname in ('public', 'auth') and c.relkind in ('r', 'p')
        group by 1 order by 1`;
-    try {
-      // What a dump does not carry: pg_restore --no-owner gives every table
-      // to the superuser restoring it, and the runtime role (a cluster
-      // object) has no password in it.
-      expect((await owners()).map((o) => o.owner)).toEqual(['postgres']);
-      // The migrate that follows a restore (migrator-steps.ts).
-      const key = process.env.MANTLE_MASTER_KEY ?? 'mantle-viewer-test-key';
-      await afterMigrations(sql, await ensureRuntimeRoles(sql, key, { login: true }), {
-        info: () => {},
-        warn: () => {},
-      });
-      expect((await owners()).map((o) => o.owner)).toEqual([OWNER_ROLE]);
-      expect(await tsMatchLeakproof(sql)).toBe(true);
-      const [rights] = await sql<{ write: boolean; key: boolean; switch: boolean }[]>`
+      try {
+        // What a dump does not carry: pg_restore --no-owner gives every table
+        // to the superuser restoring it, and the runtime role (a cluster
+        // object) has no password in it.
+        expect((await owners()).map((o) => o.owner)).toEqual(['postgres']);
+        // The migrate that follows a restore (migrator-steps.ts).
+        const key = process.env.MANTLE_MASTER_KEY ?? 'mantle-viewer-test-key';
+        await afterMigrations(sql, await ensureRuntimeRoles(sql, key, { login: true }), {
+          info: () => {},
+          warn: () => {},
+        });
+        expect((await owners()).map((o) => o.owner)).toEqual([OWNER_ROLE]);
+        expect(await tsMatchLeakproof(sql)).toBe(true);
+        const [rights] = await sql<{ write: boolean; key: boolean; switch: boolean }[]>`
         select has_table_privilege(${RUNTIME_ROLE}, 'public.nodes', 'INSERT') as write,
                has_table_privilege(${RUNTIME_ROLE}, 'public.mantle_heads_key', 'SELECT') as key,
                has_function_privilege(${RUNTIME_ROLE},
                  'public.mantle_set_actor_check(text,integer,text)', 'EXECUTE') as switch`;
-      expect(rights).toEqual({ write: true, key: false, switch: false });
-      // The data came back with it: the heads key's row and the items.
-      const [k] = await sql<{ n: number }[]>`select count(*)::int as n from mantle_heads_key`;
-      expect(k?.n).toBe(1);
-    } finally {
-      await sql.end();
-    }
-    expect(await rowsOf(target.url)).toEqual(await rowsOf(source!.url));
-  }, 120_000);
+        expect(rights).toEqual({ write: true, key: false, switch: false });
+        // The data came back with it: the heads key's row and the items.
+        const [k] = await sql<{ n: number }[]>`select count(*)::int as n from mantle_heads_key`;
+        expect(k?.n).toBe(1);
+      } finally {
+        await sql.end();
+      }
+      expect(await rowsOf(target.url)).toEqual(await rowsOf(source!.url));
+    }, 120_000);
 
-  it("0204's own trigger (IS DISTINCT FROM on the ltree path) is lost on a restore: the check sees it", async () => {
-    // Put the trigger back as 0204 made it. This runs last and on the
-    // scratch database only.
-    const made = statementsOf('0204_folder_sharing.sql').find((s) =>
-      s.includes('CREATE TRIGGER "nodes_share_refresh_after"'),
-    );
-    expect(made, 'the trigger is no longer made by 0204').toBeTruthy();
-    expect(made).toMatch(/OLD\."path" IS DISTINCT FROM NEW\."path"/);
-    const sql = postgres(source!.url, { max: 1, onnotice: () => {} });
-    try {
-      await sql.unsafe('DROP TRIGGER IF EXISTS "nodes_share_refresh_after" ON "public"."nodes"');
-      await sql.unsafe(made!);
-    } finally {
-      await sql.end();
-    }
+    it("0204's own trigger (IS DISTINCT FROM on the ltree path) is lost on a restore: the check sees it", async () => {
+      // Put the trigger back as 0204 made it. This runs last and on the
+      // scratch database only.
+      const made = statementsOf('0204_folder_sharing.sql').find((s) =>
+        s.includes('CREATE TRIGGER "nodes_share_refresh_after"'),
+      );
+      expect(made, 'the trigger is no longer made by 0204').toBeTruthy();
+      expect(made).toMatch(/OLD\."path" IS DISTINCT FROM NEW\."path"/);
+      const sql = postgres(source!.url, { max: 1, onnotice: () => {} });
+      try {
+        await sql.unsafe('DROP TRIGGER IF EXISTS "nodes_share_refresh_after" ON "public"."nodes"');
+        await sql.unsafe(made!);
+      } finally {
+        await sql.end();
+      }
 
-    const { target, errors, log } = await dumpAndRestore();
-    expect(errors, log).toHaveLength(1);
-    expect(errors[0]).toMatch(/operator does not exist: public\.ltree = public\.ltree/);
-    // scripts/db-restore.sh knows this error by the statement pg_restore
-    // prints after it: the line it greps for is what pg_restore writes.
-    expect(log.split('\n')).toEqual(
-      expect.arrayContaining([
-        expect.stringMatching(/^Command was: CREATE TRIGGER nodes_share_refresh_after /),
-      ]),
-    );
-    const grepped = readFileSync(
-      join(__dirname, '..', '..', '..', 'scripts', 'db-restore.sh'),
-      'utf8',
-    );
-    expect(grepped).toContain("grep -c '^Command was: CREATE TRIGGER nodes_share_refresh_after '");
-    const before = Object.keys((await catalogOf(source!.url)).triggers);
-    const after = Object.keys((await catalogOf(target.url)).triggers);
-    expect(before).toContain(TRIGGER);
-    expect(before.filter((t) => !after.includes(t))).toEqual([TRIGGER]);
-  }, 120_000);
-});
+      const { target, errors, log } = await dumpAndRestore();
+      expect(errors, log).toHaveLength(1);
+      expect(errors[0]).toMatch(/operator does not exist: public\.ltree = public\.ltree/);
+      // scripts/db-restore.sh knows this error by the statement pg_restore
+      // prints after it: the line it greps for is what pg_restore writes.
+      expect(log.split('\n')).toEqual(
+        expect.arrayContaining([
+          expect.stringMatching(/^Command was: CREATE TRIGGER nodes_share_refresh_after /),
+        ]),
+      );
+      const grepped = readFileSync(
+        join(__dirname, '..', '..', '..', 'scripts', 'db-restore.sh'),
+        'utf8',
+      );
+      expect(grepped).toContain(
+        "grep -c '^Command was: CREATE TRIGGER nodes_share_refresh_after '",
+      );
+      const before = Object.keys((await catalogOf(source!.url)).triggers);
+      const after = Object.keys((await catalogOf(target.url)).triggers);
+      expect(before).toContain(TRIGGER);
+      expect(before.filter((t) => !after.includes(t))).toEqual([TRIGGER]);
+    }, 120_000);
+  },
+);

@@ -31,7 +31,7 @@ const STATIC_CATALOG: readonly EmbeddingModelInfo[] = [
     id: 'mistral-embed',
     label: 'mistral-embed',
     description:
-      "1024-dim native — does NOT fit the brain's vector(768) column. Solid multilingual recall; pair with a schema migration if you want to use it.",
+      "1024-dim native — does NOT fit the memory core's vector(768) column. Solid multilingual recall; pair with a schema migration if you want to use it.",
     contextTokens: 8192,
     dimensions: 1024,
     inputPricePer1M: 0.1,

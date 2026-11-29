@@ -210,7 +210,8 @@ export async function setPipelineState(
         .where(and(eq(workspaces.ownerId, ownerId), inArray(workspaces.id, ws), liveWorkspace()));
       const known = new Set(found.map((r) => r.id));
       const unknown = ws.find((id) => !known.has(id));
-      if (unknown) return { ok: false, error: `${unknown} is not a workspace of this brain.` };
+      if (unknown)
+        return { ok: false, error: `${unknown} is not a workspace of this memory core.` };
     }
   }
 

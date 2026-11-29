@@ -44,11 +44,11 @@ export const CONNECTOR_FACTS_MISMATCH_ERROR =
 
 /** The refusal of a risky tool the owner did not name on a key or a peer. */
 export const RISKY_TOOL_ERROR =
-  'This tool sends outside the brain, spends or hands out access: the owner did not name it on this key or linked brain.';
+  'This tool sends outside the memory core, spends or hands out access: the owner did not name it on this key or linked memory core.';
 
 /** The refusal of a tool that spends on the owner's keys outside Admin. */
 export const OWNER_KEYS_ERROR =
-  "This tool spends on the brain owner's provider keys, which only a user of the Admin workspace may do.";
+  "This tool spends on the memory core owner's provider keys, which only a user of the Admin workspace may do.";
 
 /** The refusal of a call a team-rules app run makes outside an app tool. */
 export const TEAM_APP_NO_TOOL_ERROR =

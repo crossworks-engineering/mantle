@@ -1,6 +1,6 @@
 # date-fns in a mini app
 
-Version: date-fns 4.4.0, as this brain's app runtime serves it.
+Version: date-fns 4.4.0, as this memory core's app runtime serves it.
 Source: the date-fns docs (date-fns.org: format tokens, intervals, v4
 release notes). Written for Mantle, not copied.
 

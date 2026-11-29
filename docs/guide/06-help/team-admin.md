@@ -8,7 +8,7 @@ toolGroups: []
 The Team screen is gone. Each of its jobs now has its own place:
 
 - **Talking with people**: **Chats**. Direct chats and groups between the
-  people of the brain, and each person's own thread with an assistant. See
+  people of the memory core, and each person's own thread with an assistant. See
   [Chats](chats.md).
 - **Who reads what**: **Settings > Workspaces**, and each item's **Access**
   panel. See [Workspaces and people](../03-using-jackdaw/12-team.md).
@@ -25,7 +25,7 @@ The Team screen is gone. Each of its jobs now has its own place:
 - "Which assistant does each workspace have?"
 - "How do I share a page with a workspace?"
 
-Each user's chats are their own: no admin, the brain owner included, reads
+Each user's chats are their own: no admin, the memory core owner included, reads
 another user's chat, and your assistant cannot either.
 
 ## Technical

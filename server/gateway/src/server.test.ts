@@ -170,7 +170,7 @@ describe('the gateway server', () => {
     expect((await lastCall()).path).toBe(`/api/${'a'.repeat(507)}`);
   });
 
-  it('passes a redirect back as it is (the brain refuses one that leaves)', async () => {
+  it('passes a redirect back as it is (the memory core refuses one that leaves)', async () => {
     const res = await fetch(`${gw}/svc/billing/api/redirect`, {
       headers: auth,
       redirect: 'manual',
@@ -292,11 +292,11 @@ describe('the gateway server', () => {
     }
   });
 
-  it('refuses every call, 503 registry_unavailable, while the brain does not answer', async () => {
+  it('refuses every call, 503 registry_unavailable, while the memory core does not answer', async () => {
     const closed = createGateway({
       token: TOKEN,
       lookup: async () => {
-        throw new RegistryUnavailable('the brain did not answer');
+        throw new RegistryUnavailable('the memory core did not answer');
       },
       address: async () => '127.0.0.1',
       record: (e) => calls.push(e),

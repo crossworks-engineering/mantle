@@ -173,7 +173,7 @@ export function memberAppRefusal(
     builtin.documents !== true &&
     builtin.files !== true
   ) {
-    return `The tool '${slug}' changes data or reaches outside the brain, so a team app can't use it. ${TEAM_APP_TOOLS_ALLOWED}`;
+    return `The tool '${slug}' changes data or reaches outside the memory core, so a team app can't use it. ${TEAM_APP_TOOLS_ALLOWED}`;
   }
   if (requiresConfirm) {
     return `The tool '${slug}' needs an admin's confirmation, so a team app can't use it.`;
@@ -263,7 +263,7 @@ export function runtimeToolPolicy(row: Row): RuntimeToolPolicy | null {
 
 /** The refusal of a runtime tool row with no policy. */
 export const NO_RUNTIME_POLICY_ERROR =
-  'This tool has no access policy (its handler kind is not one this brain knows), so it does not run. Ask a System user to recreate it (Settings → Tools).';
+  'This tool has no access policy (its handler kind is not one this memory core knows), so it does not run. Ask a System user to recreate it (Settings → Tools).';
 
 // ── The gate's sources (@mantle/db gate.ts, step 3) ─────────────────────────
 

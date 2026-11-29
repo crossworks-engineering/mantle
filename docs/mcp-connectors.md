@@ -62,7 +62,7 @@ on a cron — cost-safety rule.
   three; the sync owns the rows). Granting a connector group to a delegate
   also teaches the parent: the live delegate roster inside `invoke_agent`
   names the group under that delegate on the parent's next turn, using the
-  brain-authored group name + description only, never the mirrored tools'
+  memory-core-authored group name + description only, never the mirrored tools'
   own text (see `docs/tools-and-skills.md`, delegate roster section).
 - **Ownership boundaries.** The generic tool-group surface cooperates:
   deleting a connector group through `DELETE /api/tool-groups/[id]`
@@ -107,7 +107,7 @@ marked tool takes only the inputs its stored schema lists (one level deep),
 and a tool synced without its list of inputs cannot be marked. On a
 connector a workspace other than Admin holds, a new or returning tool
 arrives switched off. An agent turning one on or clearing its confirmation
-(`api_tool_update`) waits in Pending, and an API key or a linked brain
+(`api_tool_update`) waits in Pending, and an API key or a linked memory core
 doing it is refused. (Lowering the connector's level was the third such
 step; the group levels decide nothing since W7b.) Known gap: an http tool
 with External access whose template uses a rotated vault key keeps its

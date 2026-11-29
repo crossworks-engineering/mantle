@@ -67,7 +67,8 @@ export const REFUSALS = {
   noRegistry: {
     status: 503,
     code: 'registry_unavailable',
-    error: 'the brain did not hand the gateway its services: every call is refused until it does',
+    error:
+      'the memory core did not hand the gateway its services: every call is refused until it does',
   },
 } as const satisfies Record<string, Refusal>;
 

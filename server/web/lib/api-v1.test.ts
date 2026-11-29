@@ -34,7 +34,7 @@ describe('public API v1', () => {
     },
   );
 
-  it('the contract package lists the same areas as the brain', () => {
+  it('the contract package lists the same areas as the memory core', () => {
     expect([...CONTRACT_AREAS]).toEqual([...ACCESS_KEY_AREAS]);
   });
 

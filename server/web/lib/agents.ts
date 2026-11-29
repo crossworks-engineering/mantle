@@ -61,7 +61,7 @@ const DEF_SYNCED_SLUGS = new Set(
  * stored notes are kept as they are.
  */
 export const PERSONA_NOTES_ANCHOR_ONLY =
-  "Persona notes are learned from the brain owner's own chat: only the owner's login reads or curates them.";
+  "Persona notes are learned from the memory core owner's own chat: only the owner's login reads or curates them.";
 
 /** Whether `user` is the anchor login (the brain owner signed in). */
 export function isAnchorLogin(user: { id: string; actor: { id: string } }): boolean {

@@ -276,7 +276,7 @@ export async function circuitTraceHandler(
 const REGISTER_SCHEMA = {
   type: 'object',
   description:
-    'What an outside register says belongs to the circuit, from a site register tool when the brain has one; the trace reports every difference. Leave it out when there is none.',
+    'What an outside register says belongs to the circuit, from a site register tool when the memory core has one; the trace reports every difference. Leave it out when there is none.',
   properties: {
     source: {
       type: 'string',

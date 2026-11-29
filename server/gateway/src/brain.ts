@@ -53,11 +53,11 @@ export function brainFetch(
     try {
       addrs = net.isIPv4(u.hostname) ? [u.hostname] : await resolve(u.hostname);
     } catch {
-      throw new RegistryUnavailable(`the brain's name ${u.hostname} does not resolve`);
+      throw new RegistryUnavailable(`the memory core's name ${u.hostname} does not resolve`);
     }
     if (addrs.length === 0 || addrs.some((a) => cidrs.some((c) => inCidr(a, c)))) {
       throw new RegistryUnavailable(
-        `the brain's name ${u.hostname} resolves onto the services network: refused`,
+        `the memory core's name ${u.hostname} resolves onto the services network: refused`,
       );
     }
     u.hostname = addrs[0]!;
@@ -123,18 +123,18 @@ export function brainRegistry(
     } catch (err) {
       throw err instanceof RegistryUnavailable
         ? err
-        : new RegistryUnavailable('the brain did not answer');
+        : new RegistryUnavailable('the memory core did not answer');
     }
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
       throw new RegistryUnavailable(
         res.status === 401
-          ? 'the brain refused the gateway token (GATEWAY_TOKEN differs?)'
-          : `the brain answered ${res.status}`,
+          ? 'the memory core refused the gateway token (GATEWAY_TOKEN differs?)'
+          : `the memory core answered ${res.status}`,
       );
     }
     const map = parseServices(await res.json().catch(() => null));
-    if (!map) throw new RegistryUnavailable('the brain sent no registry');
+    if (!map) throw new RegistryUnavailable('the memory core sent no registry');
     cache.set('registry', map);
     failed = null;
     return map;
@@ -188,7 +188,7 @@ export function callShipper(
     const now = Date.now();
     if (now - lastWarn < 10 * 60_000) return;
     lastWarn = now;
-    console.warn(`[gateway] ${lost} call row(s) not logged: the brain did not take them`);
+    console.warn(`[gateway] ${lost} call row(s) not logged: the memory core did not take them`);
     lost = 0;
   };
 

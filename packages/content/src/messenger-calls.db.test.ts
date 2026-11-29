@@ -528,7 +528,9 @@ describe.skipIf(!URL)('the call store (calls P1 M1)', () => {
     expect(off.closed).toEqual({ reconciled: 0, cap_reached: 0, service_off: 1 });
     expect(fake.calls).toEqual([]);
     expect(await openCall(g)).toEqual([]);
-    expect((await lastLine(g))[0]!.body).toBe('Call ended: calls were switched off on this brain.');
+    expect((await lastLine(g))[0]!.body).toBe(
+      'Call ended: calls were switched off on this memory core.',
+    );
     // The throttle: one pass a minute per process.
     const before = fake.calls.length;
     await mc.maybeReconcileCalls(1_000_000);

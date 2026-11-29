@@ -39,7 +39,7 @@ describe('config_models_check', () => {
     expect(r).toEqual({ ok: false, error: MODEL_CHECK_UNAVAILABLE });
   });
 
-  it("answers the box's report for the caller's brain", async () => {
+  it("answers the box's report for the caller's memory core", async () => {
     const fn = vi.fn(async () => REPORT);
     registerModelCheckProvider(fn);
     const r = await config_models_check.handler({}, ctx);

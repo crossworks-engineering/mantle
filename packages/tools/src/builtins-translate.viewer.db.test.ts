@@ -121,7 +121,7 @@ describe.skipIf(!URL)('translate never reads an item the caller cannot', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it("the brain's own work saves a note copy, linked to its original", async () => {
+  it("the memory core's own work saves a note copy, linked to its original", async () => {
     const { translateTool } = await import('./builtins-translate');
     const ctx = { ownerId: anchor, surface: { kind: 'web' } } as Parameters<
       typeof translateTool.handler

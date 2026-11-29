@@ -80,10 +80,11 @@ export function checkDefaultModel(
   const keyId = typeof input.keyId === 'string' ? input.keyId.trim().toLowerCase() : '';
   const chat = providersForCapability('chat').find((p) => p.id === provider);
   if (!chat) throw new InputError('provider must be a chat model provider, e.g. openrouter.');
-  if (!isUuid(keyId)) throw new InputError('keyId must be the id of one of this brain’s keys.');
+  if (!isUuid(keyId))
+    throw new InputError('keyId must be the id of one of this memory core’s keys.');
   const key = keys.find((k) => k.id === keyId);
   // Another owner's key and a missing one read the same.
-  if (!key) throw new InputError('That API key was not found on this brain.');
+  if (!key) throw new InputError('That API key was not found on this memory core.');
   if (key.service !== provider || !isProviderKey(key)) {
     throw new InputError(`That key is not a provider key for ${provider}.`);
   }

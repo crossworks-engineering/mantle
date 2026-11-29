@@ -1,6 +1,6 @@
 # Memory benchmarks (LoCoMo, LongMemEval, the plant set)
 
-`pnpm -C server/api bench:memory` scores the brain on the two public long-term
+`pnpm -C server/api bench:memory` scores the memory core on the two public long-term
 memory benchmarks, end to end, through the shipped code: ingest, extraction,
 retrieval, an answer and a judge. [recall-eval.md](recall-eval.md) measures
 retrieval on your own gold set; this measures whole answers on public data,
@@ -16,9 +16,9 @@ Code: [`server/api/src/bench/`](../server/api/src/bench/).
 
 Each haystack (a LoCoMo conversation; a LongMemEval question's history) gets
 its own scratch database, cloned from one migrated template, so every
-haystack is a fresh brain. In a child process per haystack:
+haystack is a fresh memory core. In a child process per haystack:
 
-1. **Seed.** A brain owner with its Admin workspace, the OpenRouter key, an
+1. **Seed.** A memory core owner with its Admin workspace, the OpenRouter key, an
    `extractor` worker, the embedding config and a responder with the default
    memory settings, as the Admin workspace's assistant (an assistant in no
    workspace has nothing to answer in, and the context loader refuses it).
@@ -41,7 +41,7 @@ counts as wrong.
 
 ## Running it
 
-Run it on the workstation against a throwaway Postgres, never a brain's. It
+Run it on the workstation against a throwaway Postgres, never a memory core's. It
 creates and drops only databases named `mantle_bench_*` and `mantle_scratch_*`,
 but it needs a superuser to do that.
 
@@ -65,7 +65,7 @@ pnpm bench:memory --dataset=locomo --download --haystacks=1 --questions=20 --max
 | `--only=id,id`                              | Only these haystacks.                                                                                                                                |
 | `--max-usd=N`                               | Hard spend cap (default 1). Checked during ingest and per question.                                                                                  |
 | `--answer-model` `--judge-model`            | Default: AMB's published pair (Gemini 3.1 Pro, Gemini 2.5 Flash Lite).                                                                               |
-| `--extractor-model` `--embedding-model`     | Default: the brain's shipped defaults.                                                                                                               |
+| `--extractor-model` `--embedding-model`     | Default: the memory core's shipped defaults.                                                                                                         |
 | `--concurrency=N` `--extract-concurrency=N` | Haystacks in parallel (2); notes extracted in parallel (4).                                                                                          |
 | `--out=DIR` / `--resume=DIR`                | Where results go; resume skips haystacks already written there.                                                                                      |
 | `--keep-db`                                 | Keep the scratch databases for inspection.                                                                                                           |
@@ -208,7 +208,7 @@ reported as BROKEN: fix the case, not the product.
 
 ### Running it
 
-On a throwaway Postgres of your own, never one that another brain or another
+On a throwaway Postgres of your own, never one that another memory core or another
 run uses: a workspace read logs in as a role of the whole server, and the run
 sets that role's password.
 
@@ -343,15 +343,15 @@ F7, `oneIdPerText` in `packages/search/src/rrf.ts`).
 Retrieval only, on two ingests of the same corpus (the title change needs
 its own ingest):
 
-| Group        | R@1 before | R@1 after | R@3 before | R@3 after | R@8 before | R@8 after | Repeats, search |
-| ------------ | ---------- | --------- | ---------- | --------- | ---------- | --------- | --------------- |
-| `exact`      | 6/6        | 6/6       | 6/6        | 6/6       | 6/6        | 6/6       | 1 to 0          |
-| `title`      | 0/4        | 1/4       | 0/4        | 3/4       | 3/4        | 4/4       | 2 to 0          |
-| `duplicate`  | 2/2        | 2/2       | 2/2        | 2/2       | 2/2        | 2/2       | 3 to 0          |
-| `rows`       | 2/4        | 3/4       | 3/4        | 3/4       | 4/4        | 4/4       | 0 to 0          |
-| `multi`      | 3/5        | 3/5       | 4/5        | 3/5       | 5/5        | 5/5       | 2 to 0          |
-| `followup`   | 0/2        | 0/2       | 0/2        | 0/2       | 1/2        | 1/2       | 0 to 0          |
-| **all**      | 18/30      | 20/30     | 22/30      | 24/30     | 28/30      | 29/30     | 11 to 0         |
+| Group       | R@1 before | R@1 after | R@3 before | R@3 after | R@8 before | R@8 after | Repeats, search |
+| ----------- | ---------- | --------- | ---------- | --------- | ---------- | --------- | --------------- |
+| `exact`     | 6/6        | 6/6       | 6/6        | 6/6       | 6/6        | 6/6       | 1 to 0          |
+| `title`     | 0/4        | 1/4       | 0/4        | 3/4       | 3/4        | 4/4       | 2 to 0          |
+| `duplicate` | 2/2        | 2/2       | 2/2        | 2/2       | 2/2        | 2/2       | 3 to 0          |
+| `rows`      | 2/4        | 3/4       | 3/4        | 3/4       | 4/4        | 4/4       | 0 to 0          |
+| `multi`     | 3/5        | 3/5       | 4/5        | 3/5       | 5/5        | 5/5       | 2 to 0          |
+| `followup`  | 0/2        | 0/2       | 0/2        | 0/2       | 1/2        | 1/2       | 0 to 0          |
+| **all**     | 18/30      | 20/30     | 22/30      | 24/30     | 28/30      | 29/30     | 11 to 0         |
 
 The groups not listed (`long`, `access`, `none`, `paraphrase`) kept their
 recall; their repeats in the search went to 0 too (`none` had 1,
@@ -402,17 +402,17 @@ Code: [`history-cases.ts`](../server/api/src/bench/plant/history-cases.ts)
 (the measures), [`run-history.ts`](../server/api/src/bench/plant/run-history.ts)
 (the run).
 
-| Group      | Cases | What it shows                                                   |
-| ---------- | ----- | --------------------------------------------------------------- |
-| `switch`   | 2     | the chat moved to another subject and the message stays there   |
-| `return`   | 3     | the message goes back to a subject left earlier                 |
-| `followup` | 2     | "yes, do it" or "the other one", needing an older exchange      |
-| `same`     | 1     | one subject from start to end: nothing is off topic             |
-| `meta`     | 1     | a summary of the chat: every exchange is needed                 |
-| `short`    | 1     | three exchanges: nothing to score                               |
+| Group      | Cases | What it shows                                                 |
+| ---------- | ----- | ------------------------------------------------------------- |
+| `switch`   | 2     | the chat moved to another subject and the message stays there |
+| `return`   | 3     | the message goes back to a subject left earlier               |
+| `followup` | 2     | "yes, do it" or "the other one", needing an older exchange    |
+| `same`     | 1     | one subject from start to end: nothing is off topic           |
+| `meta`     | 1     | a summary of the chat: every exchange is needed               |
+| `short`    | 1     | three exchanges: nothing to score                             |
 
 Each case runs as a login of the Admin workspace, with its chat recorded as
-turns of the Admin assistant, and the decider seeded as a fresh brain ships
+turns of the Admin assistant, and the decider seeded as a fresh memory core ships
 it, with `history_recall` live and every other use off. The other memory
 blocks are off (no facts, items, passages, digests or corpus map), so the
 turn embeds nothing and the context is the history alone.

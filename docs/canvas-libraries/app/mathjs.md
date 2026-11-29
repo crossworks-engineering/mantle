@@ -1,6 +1,6 @@
 # math.js in a mini app
 
-Version: mathjs 15.2.0, as this brain's app runtime serves it.
+Version: mathjs 15.2.0, as this memory core's app runtime serves it.
 Source: the math.js docs (mathjs.org: units, expression parser, number
 types, security) and its changelog. Written for Mantle, not copied.
 

@@ -89,7 +89,7 @@ export const DOCUMENT_ROUTES: readonly RouteDef[] = [
   ),
   route(
     'chromium/convert/url',
-    'A page or a drawing of this brain (node_id) printed to PDF',
+    'A page or a drawing of this memory core (node_id) printed to PDF',
     'node',
     'pdf',
     S.CONVERT_PAGE_OPTIONS,
@@ -111,7 +111,7 @@ export const DOCUMENT_ROUTES: readonly RouteDef[] = [
   ),
   route(
     'chromium/screenshot/url',
-    'A page or a drawing of this brain (node_id) to a picture',
+    'A page or a drawing of this memory core (node_id) to a picture',
     'node',
     'image',
     S.SCREENSHOT_OPTIONS,

@@ -179,7 +179,7 @@ export function parseSecrets(text: string): { password?: string; openrouterKey?:
   return out;
 }
 
-const HELP = `Terminal onboarding: create the owner and finish setup on a headless brain.
+const HELP = `Terminal onboarding: create the owner and finish setup on a headless memory core.
 
   scripts/onboard.sh [flags]            on a box (runs this in the web container)
   pnpm -C server/web onboard [flags]    in a checkout
@@ -199,7 +199,7 @@ Flags (non-secret values only):
   --worker-model <id>       Default: the recommended worker model
   --embedding-model <m>     large (default) or small
   --archetype <key>         ${PURPOSE_ARCHETYPES.map((a) => a.key).join(', ')}
-  --purpose <line>          What this brain is for, one line
+  --purpose <line>          What this memory core is for, one line
   --persona <key>           ${PERSONA_PRESETS.map((p) => p.key).join(', ')} (default warm)
   --gender <g>              female (default) or male
   --assistant-name <name>   Default by gender
@@ -396,14 +396,14 @@ async function ensureOwner(o: Options, io: Io): Promise<{ id: string; email: str
   if ((await countUsers()) > 0) {
     const owner = await ownerRow();
     if (!owner)
-      throw new Error('This brain has logins but no owner account. Nothing to onboard here.');
+      throw new Error('This memory core has logins but no owner account. Nothing to onboard here.');
     ok(`Owner account exists: ${owner.email}`);
     if (o.email && o.email.trim().toLowerCase() !== owner.email.toLowerCase()) {
-      warn(`--email ${o.email.trim()} is ignored: this brain's owner is ${owner.email}.`);
+      warn(`--email ${o.email.trim()} is ignored: this memory core's owner is ${owner.email}.`);
     }
     return owner;
   }
-  inf('No account yet. This creates the owner: the identity every brain item belongs to.');
+  inf('No account yet. This creates the owner: the identity every memory core item belongs to.');
   let email = (o.email ?? '').trim();
   while (!EMAIL_RE.test(email)) {
     if (o.yes) throw new Error('No owner yet: pass --email <addr> (and the password on stdin).');
@@ -433,7 +433,7 @@ async function ensureOwner(o: Options, io: Io): Promise<{ id: string; email: str
   const created = await createFirstOwner(email, password);
   if (!created.ok && created.reason === 'not-switched') {
     throw new Error(
-      `Owner created (${created.email}), but the brain is not on workspaces (${created.why}). Restart the web process: its boot switches the brain again, and refuses to serve while that fails (docs/workspaces.md, "Operator notes"). Then run onboard again.`,
+      `Owner created (${created.email}), but the memory core is not on workspaces (${created.why}). Restart the web process: its boot switches the memory core again, and refuses to serve while that fails (docs/workspaces.md, "Operator notes"). Then run onboard again.`,
     );
   }
   if (!created.ok) throw new Error('An account appeared while this ran. Run onboard again.');
@@ -452,7 +452,7 @@ export async function run(o: Options, io: Io): Promise<number> {
   const owner = await ensureOwner(o, io);
   const state = await onboardingState(owner.id);
   if (state.onboarded) {
-    ok('This brain is already onboarded. Change anything later in a Jackdaw client.');
+    ok('This memory core is already onboarded. Change anything later in a Jackdaw client.');
     return 0;
   }
   let at = resumeIndex(state.step);
@@ -504,7 +504,7 @@ export async function run(o: Options, io: Io): Promise<number> {
       }
       if (!typed) {
         inf(
-          'Skipped. Without a key the brain cannot be set up yet; add one later and run this again.',
+          'Skipped. Without a key the memory core cannot be set up yet; add one later and run this again.',
         );
         return o.yes ? 1 : 0;
       }
@@ -573,8 +573,8 @@ export async function run(o: Options, io: Io): Promise<number> {
     for (;;) {
       const archetype = await io.ask('Speciality:', o.archetype ?? 'personal');
       const purpose = await io.ask(
-        'What is this brain for? (one line)',
-        o.purpose ?? 'My second brain: notes, journal, tasks, people and memory.',
+        'What is this memory core for? (one line)',
+        o.purpose ?? 'My second memory core: notes, journal, tasks, people and memory.',
       );
       const r = await savePurpose(owner.id, archetype, purpose);
       if (r.ok) {

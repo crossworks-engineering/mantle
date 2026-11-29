@@ -36,7 +36,7 @@ function required(name: 'VERIFY_OWNER_ID' | 'MANTLE_PUSH_RELAY_URL', what: strin
   return value;
 }
 
-const OWNER = required('VERIFY_OWNER_ID', 'the uuid of the brain to verify against');
+const OWNER = required('VERIFY_OWNER_ID', 'the uuid of the memory core to verify against');
 const RELAY = required('MANTLE_PUSH_RELAY_URL', 'the relay to verify against');
 const AGENT_SLUG = env('VERIFY_AGENT_SLUG') ?? 'assistant';
 

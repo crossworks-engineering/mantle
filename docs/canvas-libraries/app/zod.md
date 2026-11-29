@@ -1,6 +1,6 @@
 # Zod in a mini app
 
-Version: zod 4.6.7, as this brain's app runtime serves it.
+Version: zod 4.6.7, as this memory core's app runtime serves it.
 Source: the Zod 4 docs (zod.dev: basics, the API, error customization,
 formatting errors) and its v4 changelog. Written for Mantle, not copied.
 
@@ -35,7 +35,7 @@ fetched only by an app that imports it); it is not bundled into the app.
   `z.uuid()`, `z.iso.date()`. `z.string().email()` still runs, deprecated.
 - Check rows from `host.db` too: a schema at the edge catches a column that
   changed before it breaks a chart.
-- No eval: this brain runs Zod with `jitless` on (the frame has no
+- No eval: this memory core runs Zod with `jitless` on (the frame has no
   `unsafe-eval`), so parsing is the plain interpreter, fast enough for
   forms and thousands of rows. Do not call `z.compile()` or set
   `jitless: false`: both try `new Function`, which the frame refuses.

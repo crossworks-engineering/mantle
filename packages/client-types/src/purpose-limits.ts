@@ -19,7 +19,7 @@ export function purposeTooLongError(length: number): string {
   return (
     `The purpose is ${length.toLocaleString('en-US')} characters; the limit is ` +
     `${PURPOSE_MAX_CHARS.toLocaleString('en-US')}. Keep it to one or two sentences on what ` +
-    'this brain is for. The assistant’s personality is set in Agent Studio or ' +
+    'this memory core is for. The assistant’s personality is set in Agent Studio or ' +
     'Settings → Agents, not here.'
   );
 }

@@ -290,7 +290,7 @@ the brokers, the backups and the sweep.
 ## Backups
 
 `pg_dump` runs first, then the app databases, then the table workbooks
-(`scripts/db-dump.sh`, the scheduled backup in `backup.ts`), while the brain
+(`scripts/db-dump.sh`, the scheduled backup in `backup.ts`), while the memory core
 writes. A flip in between moves a row to a new file after the dump recorded
 the old one. So `snapshotAllTableDatabases` and `snapshotAllAppDatabases`
 copy the revisions of each table and app database on disk (the files of
@@ -391,7 +391,7 @@ writes each, the second run; main `af5a041a5` against this branch):
 | commit     | 36.1 / 41.4                | 129.5 / 140.8               |
 
 p95 per write, A3b part 2 (2026-10-13, the workstation, a disk folder, as
-the system on the owner's brain, 60 writes each (20 for the 32 MB ones),
+the system on the owner's memory core, 60 writes each (20 for the 32 MB ones),
 the second round of a run; two runs each, main `de0699c37` against this
 branch):
 

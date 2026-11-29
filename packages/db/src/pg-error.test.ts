@@ -207,7 +207,7 @@ describe('isScopeWriteRefusal (arch A2b2b: every refusal of the write role is a 
       "not allowed to change this app's code: a Moderator of its workspace does",
       "not allowed to change this app's settings: an Admin user does",
       "not allowed to write this app's data",
-      'not allowed to change this item: only the brain sets that value',
+      'not allowed to change this item: only the memory core sets that value',
       'not allowed to change this item: a Moderator of its workspace does',
     ]) {
       expect(isScopeWriteRefusal(refusal(m)), m).toBe(true);

@@ -20,7 +20,7 @@ vi.mock('./peers', () => ({
   listPeers: async () => [
     {
       id: 'p1',
-      displayName: 'Linked brain',
+      displayName: 'Linked memory core',
       baseUrl: peer.baseUrl,
       enabled: true,
       status: 'active',
@@ -53,12 +53,12 @@ const NAMED: NamedChanges = {
   [ROW]: {
     'redirect to 169.254.169.254': {
       answer:
-        'error: Could not reach Linked brain (https://meta-redirect.test): refusing to fetch a private/internal address (169.254.169.254)',
+        'error: Could not reach Linked memory core (https://meta-redirect.test): refusing to fetch a private/internal address (169.254.169.254)',
       reached: ['meta-redirect.test'],
     },
     'oversized body': {
       answer:
-        'error: Could not reach Linked brain (https://huge.test): response body is over the 33554432-byte cap',
+        'error: Could not reach Linked memory core (https://huge.test): response body is over the 33554432-byte cap',
       oversizedRead: 'stopped at 32 MB',
     },
   },

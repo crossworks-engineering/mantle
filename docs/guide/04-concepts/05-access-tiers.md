@@ -1,10 +1,10 @@
-# Who can use a brain: workspaces
+# Who can use a memory core: workspaces
 
-Every person who uses your brain has one login. A login opens nothing by itself: what a person reads and changes comes only from the workspaces they are in.
+Every person who uses your memory core has one login. A login opens nothing by itself: what a person reads and changes comes only from the workspaces they are in.
 
 ## One gate for every way in
 
-The app, MantleOS Desktop, the phone app, Telegram, MCP, an API key and a public link all come in through the same gate. The gate works out who is asking (a person, a key, an assistant, a link or another brain) and passes the request on under that name. The database then decides what that name may read and change.
+The app, MantleOS Desktop, the phone app, Telegram, MCP, an API key and a public link all come in through the same gate. The gate works out who is asking (a person, a key, an assistant, a link or another memory core) and passes the request on under that name. The database then decides what that name may read and change.
 
 So the rules are the same everywhere: a person gets the same answer in the app, on the phone and over MCP. Work that runs later, such as an approved action or a scheduled run, is checked again with the person's rights at the moment it runs.
 
@@ -20,15 +20,15 @@ You set who sees what in two places only: **Settings > Workspaces**, and the **A
 
 ## The workspaces you have
 
-| Workspace                  | Who is in it                            | What it is for                                                               |
-| -------------------------- | --------------------------------------- | ---------------------------------------------------------------------------- |
-| **Admin**                  | You and the other admins                | Running the brain: settings, users, workspaces, assistants, connectors, keys |
-| **Your private workspace** | Only you                                | Your own work. Nobody else sees it, admins included                          |
-| Any other                  | The people a Moderator or an admin adds | A team, a site, a project, a company you work with                           |
+| Workspace                  | Who is in it                            | What it is for                                                                     |
+| -------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Admin**                  | You and the other admins                | Running the memory core: settings, users, workspaces, assistants, connectors, keys |
+| **Your private workspace** | Only you                                | Your own work. Nobody else sees it, admins included                                |
+| Any other                  | The people a Moderator or an admin adds | A team, a site, a project, a company you work with                                 |
 
-Admin is the only workspace with rules of its own: it keeps its name, cannot be archived, and every admin is always one of its Moderators. To make someone an admin, add them to Admin. Running the brain is not reading it: an admin reads only what is shared with the workspaces they are in.
+Admin is the only workspace with rules of its own: it keeps its name, cannot be archived, and every admin is always one of its Moderators. To make someone an admin, add them to Admin. Running the memory core is not reading it: an admin reads only what is shared with the workspaces they are in.
 
-A brain set up before October 2026 also has a **Team** workspace. It is a workspace like any other now.
+A memory core set up before October 2026 also has a **Team** workspace. It is a workspace like any other now.
 
 Anyone may make a new workspace. They become its first user and its Moderator. Only an admin turns **Moderator** on or off for someone else, or removes a Moderator.
 

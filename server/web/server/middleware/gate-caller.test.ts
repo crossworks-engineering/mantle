@@ -1224,7 +1224,7 @@ describe.skipIf(!hasManifest)('the caller the pipeline answers (A4 step 3b)', ()
       error: 'forbidden',
       reason: 'area',
       area: 'users',
-      message: 'You cannot manage this part of the brain.',
+      message: 'You cannot manage this part of the memory core.',
     });
     const member = await app.request('/api/users', { headers: creds[3]!.headers() });
     expect(member.status).toBe(403);

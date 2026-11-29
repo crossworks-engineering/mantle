@@ -34,7 +34,7 @@ describe('brainRegistry', () => {
     expect(seen).toEqual([['http://web:3000/api/gateway/registry', 'tok']]);
   });
 
-  it('fails closed when the brain does not answer, answers wrongly, or the copy is stale', async () => {
+  it('fails closed when the memory core does not answer, answers wrongly, or the copy is stale', async () => {
     let up = true;
     const f = (async () => {
       if (!up) throw new TypeError('fetch failed');
@@ -60,7 +60,7 @@ describe('brainRegistry', () => {
 });
 
 describe('brainRegistry backoff', () => {
-  it('keeps a failure a moment, doubling, instead of asking the brain on every call', async () => {
+  it('keeps a failure a moment, doubling, instead of asking the memory core on every call', async () => {
     let t = 0;
     let asked = 0;
     let up = false;
@@ -176,7 +176,7 @@ describe('callShipper', () => {
     expect(batches.map((b) => b.length)).toEqual([2, 2, 1]);
   });
 
-  it('drops a batch the brain does not take, and never throws', async () => {
+  it('drops a batch the memory core does not take, and never throws', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const f = (async () => {
       throw new TypeError('fetch failed');
@@ -201,14 +201,14 @@ describe('brainFetch', () => {
     return map[h]!;
   };
 
-  it("connects to the brain's checked address, not its name", async () => {
+  it("connects to the memory core's checked address, not its name", async () => {
     seen.length = 0;
     const go = brainFetch(cidrs, dns({ web: ['172.18.0.4'] }), f);
     await go('http://web:3000/api/gateway/registry');
     expect(seen).toEqual(['http://172.18.0.4:3000/api/gateway/registry']);
   });
 
-  it('refuses a brain name that resolves onto the services network (an alias), or not at all', async () => {
+  it('refuses a memory core name that resolves onto the services network (an alias), or not at all', async () => {
     seen.length = 0;
     const alias = brainFetch(cidrs, dns({ web: ['172.31.250.9'] }), f);
     await expect(alias('http://web:3000/x')).rejects.toThrow(/services network/);

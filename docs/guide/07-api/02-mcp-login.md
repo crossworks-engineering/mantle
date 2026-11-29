@@ -1,14 +1,14 @@
 # MCP as a login
 
-Let a team member, another admin or another MantleOS brain use your brain from an MCP client, with that login's own rights and nothing more.
+Let a team member, another admin or another MantleOS memory core use your memory core from an MCP client, with that login's own rights and nothing more.
 
 The connector URL is the same one the owner uses, and every login gets the same tools. Each call runs in the workspaces of the login that connected: it reads what those workspaces hold, and changes only what that login may change there. A login has no MCP permission of its own to switch on or off.
 
-| Who connects | How they prove it                                         | What they get                                               |
-| ------------ | --------------------------------------------------------- | ----------------------------------------------------------- |
-| An admin     | Signs in at the connector URL, or sends their own API key | The tools, in their workspaces, held to their Admin areas   |
-| A member     | Signs in at the connector URL, or sends their own API key | The tools, in their workspaces                              |
-| A peer brain | Its peer token, with **Acts as** set                      | The tools of the login it acts as, held to the peer's Write |
+| Who connects       | How they prove it                                         | What they get                                               |
+| ------------------ | --------------------------------------------------------- | ----------------------------------------------------------- |
+| An admin           | Signs in at the connector URL, or sends their own API key | The tools, in their workspaces, held to their Admin areas   |
+| A member           | Signs in at the connector URL, or sends their own API key | The tools, in their workspaces                              |
+| A peer memory core | Its peer token, with **Acts as** set                      | The tools of the login it acts as, held to the peer's Write |
 
 ## Before you start
 
@@ -22,13 +22,13 @@ The connector URL is the same one the owner uses, and every login gets the same 
 
 That is all. What they may read and change follows from their workspaces, the same as in the browser. A member finds the connector URL and their connected clients in their own **Settings > MCP**, and can disconnect a client there.
 
-A connection may write unless it is read only: a read-only API key, a peer with **Write** off, or a sign-in that was read only when the brain moved to one MCP for every login (it stays read only when it renews). Even then it changes only what the login may change in its workspaces: an item shared with Read only is refused.
+A connection may write unless it is read only: a read-only API key, a peer with **Write** off, or a sign-in that was read only when the memory core moved to one MCP for every login (it stays read only when it renews). Even then it changes only what the login may change in its workspaces: an item shared with Read only is refused.
 
 Some tools are kept for the Admin workspace:
 
-- A tool that manages the brain (assistants, tool groups, connectors, keys, settings) needs a user of the Admin workspace with that area switched on: for those four, a user of the System workspace too. The users area (logins, workspaces, pending approvals, mail) is every Admin user's.
-- A tool that spends on the brain owner's provider keys (a web search, an image, a summary, a crawl, a route map, a turn of another agent) is not offered to a login outside the Admin workspace.
-- The Telegram inbox tools work for the brain owner only.
+- A tool that manages the memory core (assistants, tool groups, connectors, keys, settings) needs a user of the Admin workspace with that area switched on: for those four, a user of the System workspace too. The users area (logins, workspaces, pending approvals, mail) is every Admin user's.
+- A tool that spends on the memory core owner's provider keys (a web search, an image, a summary, a crawl, a route map, a turn of another agent) is not offered to a login outside the Admin workspace.
+- The Telegram inbox tools work for the memory core owner only.
 
 ## Open a mini app's data to MCP
 
@@ -41,7 +41,7 @@ Who reaches the app is the same as in the browser, and the app must be published
 
 Copying or exporting an app with its data needs an edit right on the app, unless its **MCP access** is on.
 
-Before the first MCP write to an app in an hour, the brain saves a snapshot of the app (**Before an MCP write** in the app's History). Restore it to undo. These snapshots have their own limit of 24, one day's worth, so they never push out the app's other snapshots. Each MCP read and write shows in the app's Activity, and a write keeps its SQL. The SQL can hold what the member typed, personal data included: only admins see the Activity tab.
+Before the first MCP write to an app in an hour, the memory core saves a snapshot of the app (**Before an MCP write** in the app's History). Restore it to undo. These snapshots have their own limit of 24, one day's worth, so they never push out the app's other snapshots. Each MCP read and write shows in the app's Activity, and a write keeps its SQL. The SQL can hold what the member typed, personal data included: only admins see the Activity tab.
 
 ## Open an outside data source (a connector)
 
@@ -62,7 +62,7 @@ claude mcp add --transport http mantle https://example.com/api/mcp \
 
 A read-only key reads only. A key that was made for `/api/v1` before every login had MCP keeps working there and is refused on MCP: make a new one.
 
-Admins no longer make tokens for other logins. Tokens made before (`mtlmcpk_...`) were all revoked when the brain moved to one MCP for every login; make an API key instead.
+Admins no longer make tokens for other logins. Tokens made before (`mtlmcpk_...`) were all revoked when the memory core moved to one MCP for every login; make an API key instead.
 
 ## Let a peer act as a login
 

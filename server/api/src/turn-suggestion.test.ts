@@ -59,7 +59,7 @@ function ctx(overrides: Partial<TurnSuggestionContext> = {}): TurnSuggestionCont
     ownerId: 'owner-1',
     agent: { params: { suggest_follow_up: true } } as TurnSuggestionContext['agent'],
     outboundId: 'out-1',
-    userText: 'How is the embedder configured for my brain?',
+    userText: 'How is the embedder configured for my memory core?',
     replyText: substantiveReply,
     stopped: false,
     ...overrides,

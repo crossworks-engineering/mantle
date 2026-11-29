@@ -357,7 +357,7 @@ export async function waitForPerson(
 
 /** The end of a new tool's `next` line, as true with the owner's setting on. */
 export const TEST_MAY_WAIT =
-  "On a tool with requires_confirm on, an in-brain agent's test returns queued_for_approval: report it as pending at /pending, do not retry.";
+  "On a tool with requires_confirm on, an in-memory-core agent's test returns queued_for_approval: report it as pending at /pending, do not retry.";
 
 /**
  * The groups a change to a tool's row reaches: those whose list names it, and

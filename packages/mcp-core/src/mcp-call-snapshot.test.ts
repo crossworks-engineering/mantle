@@ -219,7 +219,7 @@ vi.mock('../../tools/src/preconditions', async (importOriginal) => {
     ...real,
     checkToolPreconditions: async (_pre: unknown, input: Record<string, unknown>) =>
       Object.values(input).includes(ids.PRE_FAIL)
-        ? { ok: false, error: `${ids.PRE_FAIL} is not a page this brain holds.` }
+        ? { ok: false, error: `${ids.PRE_FAIL} is not a page this memory core holds.` }
         : null,
   };
 });

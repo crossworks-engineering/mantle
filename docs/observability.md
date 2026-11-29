@@ -4,7 +4,7 @@ How Mantle records what its agents do. Companion to
 [`architecture.md`](./architecture.md) and [`memory.md`](./memory.md);
 this file is the durable reference for the tracing layer. For the
 human-readable view of the same traces, _what action you took and which
-brain layers reacted_, see [`journey.md`](./journey.md) and the
+memory core layers reacted_, see [`journey.md`](./journey.md) and the
 **Journey** tab at `/debug/journey`.
 
 Status: **live.** Every responder turn, extractor run, summarizer

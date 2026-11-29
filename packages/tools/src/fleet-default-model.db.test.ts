@@ -103,7 +103,7 @@ describe.skipIf(!URL)('the Default Model tools, in the caller scope', () => {
     await scratch?.drop();
   }, 120_000);
 
-  it('nothing is set on a fresh brain; the choices list the provider keys', async () => {
+  it('nothing is set on a fresh memory core; the choices list the provider keys', async () => {
     const res = await call('control_default_model_get', adminB);
     expect(res.ok).toBe(true);
     expect(res.output).toMatchObject({ provider: null, key: null, problem: null });

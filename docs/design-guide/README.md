@@ -7,7 +7,7 @@ tool (`packages/tools/src/builtins-design-guide.ts`), straight from these
 files, and nothing goes in a prompt. Only the opt-in System docs collection
 (off by default) indexes them, as it does all of `docs/`, the diagram guides too.
 
-- **In the brain:** the `design-guide` tool group, which only Appsmith and
+- **In the memory core:** the `design-guide` tool group, which only Appsmith and
   Presenter hold. Their skills (`app_authoring`, `canvas_authoring`) say
   which topic to read before a build. No assistant, persona or general group
   holds it.

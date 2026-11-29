@@ -1,8 +1,8 @@
 # Tables
 
 Typed database grids, the Airtable/Notion-database content type. Where **Pages**
-([`pages.md`](./pages.md)) is rich *prose* (TipTap/ProseMirror, free-text table
-cells), **Tables** is structured *data*: typed columns, per-row addressing,
+([`pages.md`](./pages.md)) is rich _prose_ (TipTap/ProseMirror, free-text table
+cells), **Tables** is structured _data_: typed columns, per-row addressing,
 totals, formulas, sort/filter views, and spreadsheet import. It exists because
 coercing a real data table out of the Pages editor is a fight; Pages tables have
 no column types, no totals, no formatting, no clean way to say "update row 3".
@@ -13,20 +13,20 @@ tab per sheet; `table_sql` joins across tabs; a **reference column** in one tab
 offers values from another tab's column.
 
 Tables mirrors Pages, one layer per concern, so the two share the same tree,
-search, draft/commit, delegation, and brain-indexing machinery.
+search, draft/commit, delegation, and memory-core-indexing machinery.
 
-| Concern | Pages | Tables |
-|---|---|---|
-| Node type | `nodes.type='page'` | `nodes.type='table'` |
-| Sidecar | `pages` (`doc`/`doc_text`/`draft_doc`/`version`) | `tables` (registry: `storage_path`/`stats`/`shape_hash`/`draft_rev` + legacy JSONB mirror) |
-| Source of truth | ProseMirror `doc` | the **workbook file** (`TABLE_DB_DIR/<owner>/<node>.sqlite`) |
-| Addressing | `block-ids.ts` (UUID per block) | native stable `tab.id` / `column.id` / `row.id` |
-| Pure ops | `block-edit.ts` / `block-list.ts` | `table-model.ts` (doc) + `packages/tabledb` ops (file) |
-| Derived text | `doc-to-text.ts` | L1 profile + schema chunks (`packages/tabledb/src/profile.ts`, `schema.ts`) |
-| CRUD + draft/commit | `packages/content/src/pages/` (`read`/`tree`/`draft`) | `packages/content/src/tables/` (`read`/`write`/`draft`) + `table-storage.ts` |
-| Builtin tools | `builtins-pages.ts` (`page_*`) | `builtins-tables.ts` (`table_*`) |
-| Specialist agent | `Pages` + `rich_writing` | `Ledger` + `table_authoring` |
-| UI | `/pages` + TipTap | `/tables` + TanStack grid + workbook tab bar |
+| Concern             | Pages                                                 | Tables                                                                                     |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Node type           | `nodes.type='page'`                                   | `nodes.type='table'`                                                                       |
+| Sidecar             | `pages` (`doc`/`doc_text`/`draft_doc`/`version`)      | `tables` (registry: `storage_path`/`stats`/`shape_hash`/`draft_rev` + legacy JSONB mirror) |
+| Source of truth     | ProseMirror `doc`                                     | the **workbook file** (`TABLE_DB_DIR/<owner>/<node>.sqlite`)                               |
+| Addressing          | `block-ids.ts` (UUID per block)                       | native stable `tab.id` / `column.id` / `row.id`                                            |
+| Pure ops            | `block-edit.ts` / `block-list.ts`                     | `table-model.ts` (doc) + `packages/tabledb` ops (file)                                     |
+| Derived text        | `doc-to-text.ts`                                      | L1 profile + schema chunks (`packages/tabledb/src/profile.ts`, `schema.ts`)                |
+| CRUD + draft/commit | `packages/content/src/pages/` (`read`/`tree`/`draft`) | `packages/content/src/tables/` (`read`/`write`/`draft`) + `table-storage.ts`               |
+| Builtin tools       | `builtins-pages.ts` (`page_*`)                        | `builtins-tables.ts` (`table_*`)                                                           |
+| Specialist agent    | `Pages` + `rich_writing`                              | `Ledger` + `table_authoring`                                                               |
+| UI                  | `/pages` + TipTap                                     | `/tables` + TanStack grid + workbook tab bar                                               |
 
 ---
 
@@ -37,24 +37,37 @@ search, draft/commit, delegation, and brain-indexing machinery.
 tools, and the client grid all share one implementation.
 
 ```ts
-type TableDoc = {              // ONE tab's grid
+type TableDoc = {
+  // ONE tab's grid
   columns: Column[];
   rows: Row[];
-  aggregates?: Record<columnId, AggregateKind>;  // footer totals
-  views?: View[];                                // saved sort + filter
+  aggregates?: Record<columnId, AggregateKind>; // footer totals
+  views?: View[]; // saved sort + filter
 };
-type WorkbookDoc = { tabs: (TableDoc & { id?; name })[] };  // multi-tab write shape
+type WorkbookDoc = { tabs: (TableDoc & { id?; name })[] }; // multi-tab write shape
 type Column = {
-  id; name;
-  type: 'text'|'number'|'currency'|'percent'|'date'|'datetime'
-       |'checkbox'|'select'|'multiselect'|'url'|'formula'|'reference';
+  id;
+  name;
+  type:
+    | 'text'
+    | 'number'
+    | 'currency'
+    | 'percent'
+    | 'date'
+    | 'datetime'
+    | 'checkbox'
+    | 'select'
+    | 'multiselect'
+    | 'url'
+    | 'formula'
+    | 'reference';
   format?: { currency?; decimals? };
-  options?: { id; label; color? }[];   // select / multiselect
-  formula?: string;                    // formula columns
-  ref?: { tabId; columnId };           // linked (reference) columns — source
+  options?: { id; label; color? }[]; // select / multiselect
+  formula?: string; // formula columns
+  ref?: { tabId; columnId }; // linked (reference) columns — source
   width?: number;
 };
-type Row = { id; cells: Record<columnId, CellValue> };   // ← the addressing unit
+type Row = { id; cells: Record<columnId, CellValue> }; // ← the addressing unit
 ```
 
 Every tab, column, and row carries a **stable id**: the native addressing
@@ -169,7 +182,8 @@ recreated).
 ### Indexing: profile + schema chunks, never rows
 
 Rows are **never embedded** (§12.1 amendment: row dumps were the dominant chunk
-pollution on a production brain). A table indexes as:
+pollution on a production memory core). A table indexes as:
+
 - one **profile** chunk (title + tab summary + LLM overview),
 - one **schema** chunk (v2.1 P3): the data dictionary, tabs, columns, types,
   row counts, view + FTS names, reference join edges, so retrieval lands on
@@ -189,12 +203,12 @@ cell edits refresh only the cheap deterministic layers.
 
 Two things in this system produce an `.xlsx`, and they are not alternatives:
 
-| | `table_create` / `table_from_file` → `export_node` | `sheet_build` |
-|---|---|---|
-| Produces | a stored table under `/tables`, downloadable | a file under `/files`, nothing stored |
-| For | data the user keeps querying, filtering, adding rows to | a document the user sends |
-| Rows | typed, addressable by stable id, editable later | written once |
-| Structure | one grid per tab | title block + grid + totals |
+|           | `table_create` / `table_from_file` → `export_node`      | `sheet_build`                         |
+| --------- | ------------------------------------------------------- | ------------------------------------- |
+| Produces  | a stored table under `/tables`, downloadable            | a file under `/files`, nothing stored |
+| For       | data the user keeps querying, filtering, adding rows to | a document the user sends             |
+| Rows      | typed, addressable by stable id, editable later         | written once                          |
+| Structure | one grid per tab                                        | title block + grid + totals           |
 
 **A table is data you query; a sheet is a document you send.** Both writers
 share one palette ([`packages/content/src/xlsx-style.ts`](../packages/content/src/xlsx-style.ts))
@@ -239,7 +253,7 @@ file already in Files, and stamps `sourceFileId`. Each is a copy, with no link t
 the file's later bytes.
 
 **An upload in Files makes a database, not a Table.** A spreadsheet uploaded
-*anywhere* (Files screen, chat attachment, email, Telegram) gets a read-only
+_anywhere_ (Files screen, chat attachment, email, Telegram) gets a read-only
 database that stays with the file, read with `file_sql`
 ([file-ingestion.md](file-ingestion.md), section 3b). On a box with no
 `MANTLE_NO_AUTO_TABLES` line it also becomes ONE Table with a tab per sheet

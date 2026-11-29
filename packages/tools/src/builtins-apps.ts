@@ -1122,7 +1122,7 @@ const app_delete: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: 'Delete a mini app',
   description:
-    'Delete a mini app by id: its source, builds and database. A snapshot is kept first, so it can come back with `app_undelete` (`app_deleted_list` shows it): for 30 days when the brain owner deletes it, else until the brain owner deletes it for good. Confirm with the user first.',
+    'Delete a mini app by id: its source, builds and database. A snapshot is kept first, so it can come back with `app_undelete` (`app_deleted_list` shows it): for 30 days when the memory core owner deletes it, else until the memory core owner deletes it for good. Confirm with the user first.',
   requiresConfirm: true,
   inputSchema: {
     type: 'object',
@@ -1320,7 +1320,7 @@ const app_table_export_set: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: "Export an app's table to Tables",
   description:
-    "Create (or refresh) a brain Table as a live, read-only view of one table inside the app's own SQLite database; returns the Table's id. The APP stays the master: after app writes the Table re-materializes automatically, and while linked it refuses direct grid edits — data changes in the app only (title/tags/sharing stay editable). Use when the assistant or the Tables surface should see app-managed data; for data managed in Tables, keep an ordinary table and grant the app read tools instead. Idempotent per (app, table): calling again re-syncs. `app_table_export_remove` dissolves the link.",
+    "Create (or refresh) a memory core Table as a live, read-only view of one table inside the app's own SQLite database; returns the Table's id. The APP stays the master: after app writes the Table re-materializes automatically, and while linked it refuses direct grid edits — data changes in the app only (title/tags/sharing stay editable). Use when the assistant or the Tables surface should see app-managed data; for data managed in Tables, keep an ordinary table and grant the app read tools instead. Idempotent per (app, table): calling again re-syncs. `app_table_export_remove` dissolves the link.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -1384,7 +1384,7 @@ const app_table_export_remove: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: 'Remove an app-table export',
   description:
-    'Dissolve the export link between an app table and its brain Table; returns whether a link existed. The Table survives as an ordinary editable table holding the last synced rows — it stops refreshing and its grid unlocks. The app and its own database are untouched. Use before deleting a linked Table, or when the data should become hand-managed in Tables; re-create later with `app_table_export_set` (the next sync replaces the grid).',
+    'Dissolve the export link between an app table and its memory core Table; returns whether a link existed. The Table survives as an ordinary editable table holding the last synced rows — it stops refreshing and its grid unlocks. The app and its own database are untouched. Use before deleting a linked Table, or when the data should become hand-managed in Tables; re-create later with `app_table_export_set` (the next sync replaces the grid).',
   inputSchema: {
     type: 'object',
     properties: {
@@ -2116,7 +2116,7 @@ const app_export: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: 'Export a mini app as a file',
   description:
-    "Save an app as a `.mantleapp` file, in Auto-filed / Exports when the caller may change it (the owner or an Admin Moderator), else the top of Files: its code (no draft for a member), declared tools and schema, and a copy of its data unless with_data is false. A taken name gets a `-2` suffix. Returns the file id and landedIn. Use it to move an app to another brain (`app_import` there) or to keep a copy outside its history. For a copy in this brain use `app_duplicate`. The file holds the app's data: whoever reads the file reads it. `format: 'git'`: a `.bundle` instead, one commit per version, code only, for `git clone` elsewhere.",
+    "Save an app as a `.mantleapp` file, in Auto-filed / Exports when the caller may change it (the owner or an Admin Moderator), else the top of Files: its code (no draft for a member), declared tools and schema, and a copy of its data unless with_data is false. A taken name gets a `-2` suffix. Returns the file id and landedIn. Use it to move an app to another memory core (`app_import` there) or to keep a copy outside its history. For a copy in this memory core use `app_duplicate`. The file holds the app's data: whoever reads the file reads it. `format: 'git'`: a `.bundle` instead, one commit per version, code only, for `git clone` elsewhere.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -2207,7 +2207,7 @@ const app_import: BuiltinToolDef = {
   preconditions: FILE_ID_PRE,
   name: 'Import a mini app from a file',
   description:
-    "Make a NEW app from a `.mantleapp` file in /files (from `app_export`, here or on another brain). Everything is checked first; a bad file makes nothing. The code is built here and published when it was published where it came from; the draft comes back as the draft; the data comes too unless with_data is false. The new app gets NO tools: the file's declared tools come back as requested_tool_slugs (grant them with `app_tools_set` after reading the code) and dropped_tool_slugs (this brain lacks them). Returns the new app's id. To replace an existing app's code use `app_source_set`.",
+    "Make a NEW app from a `.mantleapp` file in /files (from `app_export`, here or on another memory core). Everything is checked first; a bad file makes nothing. The code is built here and published when it was published where it came from; the draft comes back as the draft; the data comes too unless with_data is false. The new app gets NO tools: the file's declared tools come back as requested_tool_slugs (grant them with `app_tools_set` after reading the code) and dropped_tool_slugs (this memory core lacks them). Returns the new app's id. To replace an existing app's code use `app_source_set`.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -2567,7 +2567,7 @@ const app_errors: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: "Read a mini app's errors",
   description:
-    "List the errors a running app got back from the brain, newest first: failed SQL (with the statement), refused or failed tool calls, who ran it (owner, member, client or public) and when. Use it when someone says an app is broken, or after a change, to see what fails for real users. Errors in the app's own JavaScript (a render crash) are not logged here: preview the app to see those. For who used the app, read its Activity tab.",
+    "List the errors a running app got back from the memory core, newest first: failed SQL (with the statement), refused or failed tool calls, who ran it (owner, member, client or public) and when. Use it when someone says an app is broken, or after a change, to see what fails for real users. Errors in the app's own JavaScript (a render crash) are not logged here: preview the app to see those. For who used the app, read its Activity tab.",
   inputSchema: {
     type: 'object',
     properties: {

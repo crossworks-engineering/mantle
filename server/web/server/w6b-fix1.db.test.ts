@@ -309,7 +309,7 @@ describe.skipIf(!URL)('W6b fix round 1', () => {
     expect(await bytesOf(roFile)).toBe('RO BYTES');
   });
 
-  it('H1: a folded file with a brain file’s name (ignoring case): its delete, the watcher and a re-upload touch only its own', async () => {
+  it('H1: a folded file with a memory core file’s name (ignoring case): its delete, the watcher and a re-upload touch only its own', async () => {
     const priv = await privateFor(mem);
     // The brain's file and a folded member file whose name differs only in
     // case (the state before this round's fold fix; an exact clash the

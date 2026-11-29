@@ -280,7 +280,7 @@ export const MANIFEST_SKILLS: readonly ManifestSkill[] = [
   },
   {
     slug: 'brain_health_check',
-    name: 'Brain health check',
+    name: 'Memory core health check',
     description:
       'The weekly self-check: capacity against the split policy plus a retrieval-quality eval, reported ONLY when something needs attention.',
     instructions: SKILL_INSTRUCTIONS['brain_health_check']!,
@@ -693,7 +693,7 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
   {
     slug: 'memory-core',
     name: 'Memory core',
-    description: 'Search/read the brain — the baseline every responder needs.',
+    description: 'Search/read the memory core — the baseline every responder needs.',
     toolSlugs: [
       'search_nodes',
       'search_chunks',
@@ -887,7 +887,7 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     slug: 'app-data',
     name: 'App data (read)',
     description:
-      "Read a mini app's own SQLite database so the brain can answer from app-stored data. Read-only (the file is opened read-only — no query can mutate). Discovery + query only; no authoring.",
+      "Read a mini app's own SQLite database so the memory core can answer from app-stored data. Read-only (the file is opened read-only — no query can mutate). Discovery + query only; no authoring.",
     toolSlugs: ['app_db_list', 'app_db_query'],
   },
   {
@@ -1001,7 +1001,7 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     // tool_call trace (dispatch.ts withSpendTrace). The one path an app has
     // to a model: an http tool may not carry a provider's key.
     description:
-      "Call a chat model on the brain's own provider key, with the cost of each call on the cost screen: what a mini app calls through host.tools.call instead of an http tool. Held by no agent by default. Admin apps only: a team app is refused.",
+      "Call a chat model on the memory core's own provider key, with the cost of each call on the cost screen: what a mini app calls through host.tools.call instead of an http tool. Held by no agent by default. Admin apps only: a team app is refused.",
     toolSlugs: ['model_call'],
   },
   {
@@ -1193,14 +1193,14 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     slug: 'recall-read',
     name: 'Recall',
     description:
-      "Walk the brain's Recall maps and match its prompts — the owner-authored memory-map system (docs/recall.md). Read-only: the four tools serve the maps' cards and never write.",
+      "Walk the memory core's Recall maps and match its prompts — the owner-authored memory-map system (docs/recall.md). Read-only: the four tools serve the maps' cards and never write.",
     toolSlugs: ['recall_index', 'recall_open', 'recall_go', 'recall_match', 'tree_folders'],
   },
   {
     slug: 'recall-write',
     name: 'Recall authoring',
     description:
-      "Keep the owner's Recall maps current: add and edit CARDS in an existing map (served to every agent at once), and start a new map for the owner to publish. Publishing a map, making a card a prompt and deleting a map stay the owner's act; what an agent may change here is what the brain knows, not what the brain tells other agents to do. Not in any default grant: hand it out deliberately. (An MCP client on the owner's token always has these tools.)",
+      "Keep the owner's Recall maps current: add and edit CARDS in an existing map (served to every agent at once), and start a new map for the owner to publish. Publishing a map, making a card a prompt and deleting a map stay the owner's act; what an agent may change here is what the memory core knows, not what the memory core tells other agents to do. Not in any default grant: hand it out deliberately. (An MCP client on the owner's token always has these tools.)",
     toolSlugs: [
       'recall_map_create',
       'recall_card_put',
@@ -1373,9 +1373,9 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
   },
   {
     slug: 'brain-health',
-    name: 'Brain health',
+    name: 'Memory core health',
     description:
-      'Self-monitoring: corpus capacity vs the split policy (brain_capacity) and the scheduled retrieval-quality eval (recall_eval). Grant to the agent that runs the brain-health heartbeat.',
+      'Self-monitoring: corpus capacity vs the split policy (brain_capacity) and the scheduled retrieval-quality eval (recall_eval). Grant to the agent that runs the memory-core-health heartbeat.',
     toolSlugs: ['brain_capacity', 'recall_eval'],
   },
   {
@@ -1420,7 +1420,7 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     slug: 'federation-write',
     name: 'Federation (call and write)',
     description:
-      "Call a peer's tools and copy files to it, as the login the peer binds this brain to (peer_call, peer_file_copy). It can WRITE on the peer when the peer's owner turned write on. Attached to no agent: the owner uses it over MCP, or grants it by hand.",
+      "Call a peer's tools and copy files to it, as the login the peer binds this memory core to (peer_call, peer_file_copy). It can WRITE on the peer when the peer's owner turned write on. Attached to no agent: the owner uses it over MCP, or grants it by hand.",
     toolSlugs: ['peer_call', 'peer_file_copy'],
   },
   {
@@ -1451,7 +1451,7 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     slug: 'team-read',
     name: 'Team reads (member-facing)',
     description:
-      "The team responder's entire tool surface: read-only access across the brain (search, files, notes, pages, tables, app data), including `show_image`, which renders a file the member could already read, plus its ONE write action: filing a team change request into the specialist review queue. The reads a workspace other than Admin may never make (the knowledge graph, events, tasks, contacts, email_*/journal_*) are not here: they sit in `team-read-admin`, which is Admin only. Deliberately excludes export_node (bulk exfiltration ease), replay_window (replays the OWNER's private conversations), all other writes, delegation, terminal, http, and send tools. The reads are bounded by the workspace of the assistant that holds the group: the Team assistant reads only what the Team workspace holds.",
+      "The team responder's entire tool surface: read-only access across the memory core (search, files, notes, pages, tables, app data), including `show_image`, which renders a file the member could already read, plus its ONE write action: filing a team change request into the specialist review queue. The reads a workspace other than Admin may never make (the knowledge graph, events, tasks, contacts, email_*/journal_*) are not here: they sit in `team-read-admin`, which is Admin only. Deliberately excludes export_node (bulk exfiltration ease), replay_window (replays the OWNER's private conversations), all other writes, delegation, terminal, http, and send tools. The reads are bounded by the workspace of the assistant that holds the group: the Team assistant reads only what the Team workspace holds.",
     // Not adminOnly: the Team workspace's assistant holds it. Every
     // tool here runs in that workspace's turn scope
     // (team-groups.turn-scope.db.test.ts).
@@ -1536,7 +1536,7 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     slug: 'access',
     name: 'Access levels',
     description:
-      "Who reads a brain item, and its grants changed by the Grant Access panel's rules: read them (access_get, owner-side), share an item with a workspace or switch Write on (access_grant_add: an agent's call waits in Pending for a person), take it from a workspace or switch Write off (access_grant_remove). access_set is retired. ⚠ ATTACHED TO NO AGENT: people use it through MCP / the API.",
+      "Who reads a memory core item, and its grants changed by the Grant Access panel's rules: read them (access_get, owner-side), share an item with a workspace or switch Write on (access_grant_add: an agent's call waits in Pending for a person), take it from a workspace or switch Write off (access_grant_remove). access_set is retired. ⚠ ATTACHED TO NO AGENT: people use it through MCP / the API.",
     toolSlugs: ['access_get', 'access_set', 'access_grant_add', 'access_grant_remove'],
   },
   {
@@ -2259,7 +2259,7 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
 export const MANIFEST_HEARTBEATS: readonly ManifestHeartbeat[] = [
   {
     slug: 'brain_health',
-    name: 'Brain health',
+    name: 'Memory core health',
     description:
       'Weekly: corpus capacity against the split policy, plus a retrieval-quality eval. Silent unless something needs attention.',
     skillSlug: 'brain_health_check',

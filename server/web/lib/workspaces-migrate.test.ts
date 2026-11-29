@@ -16,11 +16,11 @@ vi.mock('@mantle/db', async (importOriginal) => ({
 
 import { unmigratedBrainReason, unmigratedBrainRefusal } from './workspaces-migrate';
 
-describe('the boot refuses an unmigrated brain (A7)', () => {
-  it('a brain on workspaces and a fresh install with no owner serve', async () => {
+describe('the boot refuses an unmigrated memory core (A7)', () => {
+  it('a memory core on workspaces and a fresh install with no owner serve', async () => {
     h.why = null;
     expect(await unmigratedBrainReason()).toBeNull();
-    h.why = 'no brain anchor yet';
+    h.why = 'no memory core anchor yet';
     expect(await unmigratedBrainReason()).toBeNull();
   });
 

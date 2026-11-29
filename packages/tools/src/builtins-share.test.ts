@@ -105,7 +105,7 @@ beforeEach(() => {
 });
 
 describe('node_share', () => {
-  it('is confirm-gated: it publishes brain content outward-facing', () => {
+  it('is confirm-gated: it publishes memory core content outward-facing', () => {
     // The gate is the only thing standing between an agent deciding to share
     // and a public URL existing. Pin it here so removing it fails a test.
     expect(share.requiresConfirm).toBe(true);

@@ -155,7 +155,9 @@ export async function callGotenberg(
   opts: { outputName?: string; timeoutMs?: number; callerKey?: string } = {},
 ): Promise<GotenbergAnswer> {
   if (!documentsAvailable()) {
-    throw new DocumentsUnavailableError('the Documents service is switched off on this brain');
+    throw new DocumentsUnavailableError(
+      'the Documents service is switched off on this memory core',
+    );
   }
   const cfg = gotenbergConfig();
   if (!cfg) throw new DocumentsUnavailableError('GOTENBERG_URL or GOTENBERG_PASSWORD is not set');
@@ -249,7 +251,7 @@ async function readAnswer(
       // origin and the engine's own upload dir). Only a URL route can get
       // here, and only with an address the package did not build.
       throw new DocumentsRenderError(
-        `the engine refused the address (${text}); it fetches nothing but this brain's own print pages`,
+        `the engine refused the address (${text}); it fetches nothing but this memory core's own print pages`,
       );
     case 409:
       throw new DocumentsRenderError(text);

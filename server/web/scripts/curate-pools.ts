@@ -103,7 +103,7 @@ async function main(): Promise<void> {
   if (apply) {
     console.log(`\nApplied: ${r.removed} row(s) replaced by ${r.written}.`);
   } else {
-    console.log('\nPlan only — nothing was written. Pass --apply to adopt it on this brain.');
+    console.log('\nPlan only — nothing was written. Pass --apply to adopt it on this memory core.');
   }
 }
 

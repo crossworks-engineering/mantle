@@ -534,7 +534,7 @@ describe('the limit of a rebuild (rebuildLimitOf, shared with pipeline-reread)',
 
   it('boxPipelinesOfTask: the registry for the anchor, and a plain error with no anchor', async () => {
     anchor.id = null;
-    await expect(boxPipelinesOfTask()).rejects.toThrow('this box has no brain account yet');
+    await expect(boxPipelinesOfTask()).rejects.toThrow('this box has no memory core account yet');
     anchor.id = '00000000-0000-4000-8000-00000000a0a0';
     expect(await boxPipelinesOfTask()).toEqual({ ownerId: anchor.id });
     anchor.id = null;

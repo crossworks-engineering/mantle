@@ -31,7 +31,7 @@ function feedBrain(stored: string[] | 'old') {
   const posts: Post[] = [];
   const brain = {
     get: async () => {
-      if (stored === 'old') throw new BrainError(405, 'the brain answered 405');
+      if (stored === 'old') throw new BrainError(405, 'the memory core answered 405');
       return { uids: stored } as never;
     },
     post: async (_path: string, body: unknown) => {
@@ -89,7 +89,7 @@ describe('a feed run that did not read a whole calendar', () => {
   });
 });
 
-describe('a brain from before pages', () => {
+describe('a memory core from before pages', () => {
   it('is never posted to: the run fails before the first page', async () => {
     const { brain, posts } = feedBrain('old');
     await expect(
@@ -187,13 +187,13 @@ describe('changed and cancelled occurrences', () => {
   });
 });
 
-describe('text cut to the brain bounds', () => {
+describe('text cut to the memory core bounds', () => {
   it('is noted in the status and holds no removal', async () => {
     const { brain, posts } = feedBrain(['gone@test']);
     const text = feed(event('a@test', [`DESCRIPTION:${'d'.repeat(25_000)}`]));
     const run = await syncFeed(brain, { id: 'f', name: 'n' }, linesFrom(text), NOW);
     expect(run.cuts).toEqual([]);
-    expect(feedNote(run)).toContain('cut to the brain');
+    expect(feedNote(run)).toContain('cut to the memory core');
     expect(removed(posts)).toEqual(['gone@test']);
   });
 

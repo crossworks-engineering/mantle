@@ -64,7 +64,7 @@ const video_ingest: BuiltinToolDef = {
     clientSourced: { kind: 'write', nodes: [], creates: true },
   },
   ownerOnly: true,
-  name: 'Transcribe a recording into the brain',
+  name: 'Transcribe a recording into the memory core',
   description:
     "Turn an uploaded video or audio file (a file node in Files) into a searchable transcript page: the audio is extracted and transcribed by the speech-to-text worker. The extracted audio is kept as a file beside the source. This tool does not fetch links: for a video on the web, ask the user to download it and upload the file, then pass its file_node_id. For the user's own reference material. Long-running: up to several minutes for a long recording.",
   inputSchema: {

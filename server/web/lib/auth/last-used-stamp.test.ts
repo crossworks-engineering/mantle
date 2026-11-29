@@ -89,7 +89,7 @@ describe('touchBearerToken: one UPDATE a minute per device token, not one a requ
     expect(updates.ids).toEqual(['jti-1', 'jti-2', 'jti-1']);
   });
 
-  it('a refused write (a read-only brain) does not fail the request', async () => {
+  it('a refused write (a read-only memory core) does not fail the request', async () => {
     updates.fail = Object.assign(new Error('read-only'), { refused: true });
     await expect(touchBearerToken('jti-ro')).resolves.toBeUndefined();
   });

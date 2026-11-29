@@ -5,7 +5,7 @@ across 2026-08-13/14, mostly in two sessions. Audit the implementation against
 the INTENT below and report: what deviates, what silently regressed, what was
 claimed but never verified. The full narrative lives in
 `docs/plans/jackdaw-repo-split.md` (phases, decisions, lessons),
-`docs/plans/brain-core-profile.md` (P4), and dev-brain page
+`docs/plans/brain-core-profile.md` (P4), and dev-memory-core page
 `0853dd11-bac0-43c9-be0e-635578cfa1ed` + task `c978b023`.
 
 ## The intent being audited against
@@ -21,7 +21,7 @@ claimed but never verified. The full narrative lives in
    system), app-build. share-ui may import only client-types + content-core;
    the other three import no @mantle sibling at all. Enforced by eslint.
 4. **The server owns everything it renders**: /s share pages, docs/appearance
-   surfaces, avatars, fonts, and the theme generator — so headless brains and
+   surfaces, avatars, fonts, and the theme generator — so headless memory cores and
    MCP agents get the complete brand from mantle alone.
 5. **Fleet compatibility is sacred**: image name `mantle-client` kept; deploy
    bundle still ships `docker-compose.client.yml`; a bare
@@ -65,15 +65,17 @@ claimed but never verified. The full narrative lives in
 ## Audit areas, highest value first
 
 ### A. Runtime truth (nothing here was browser-verified during the split)
+
 All split-session proof was typecheck/tests/builds. Verify against a REAL
-brain (dev box, or bring one up):
+memory core (dev box, or bring one up):
+
 - /s share links for each kind: page, note, table (interactive island),
   formula (+ live calculator island), event, file, draw, app (mini-app
   sandbox iframe), folder. Styles, themes, fonts, dark mode must all render
   (share-runtime bundle + share-ui SSR).
 - /print PDF export; docs/help pages; the avatar API route.
 - `GET /api/version` returns `contractVersion: 1`.
-- jackdaw owner UI against that brain (`MANTLE_SERVER_ORIGIN` detached mode):
+- jackdaw owner UI against that memory core (`MANTLE_SERVER_ORIGIN` detached mode):
   login, pages editor, tables grid, formulas detail (moved type imports),
   events, inbox/accounts screens (redacted-account DTOs — ISO-string dates vs
   the old Date-typed lies: check date rendering on accounts/sync screens),
@@ -82,6 +84,7 @@ brain (dev box, or bring one up):
   (metrics/journey/studio — ~70 moved view DTOs).
 
 ### B. Contract surface correctness
+
 - For each of the five npm packages at the published pin: unpack the tarball
   (`npm pack`), check the name rename applied, `src/` present, and that every
   `@mantle/*` name in its `dependencies` is covered by jackdaw's overrides
@@ -101,6 +104,7 @@ brain (dev box, or bring one up):
   error. Confirm `@server/*` is banned in jackdaw.
 
 ### C. Repo hygiene (both sides)
+
 - mantle: zero tracked files under client/, jackdaw/packages/web-ui, e2e, brand;
   no non-comment `@mantle/web-ui` or `@server/` references; Dockerfile,
   release.yml, bump-version.mjs, merge-branch.sh, eslint, vitest configs all
@@ -114,6 +118,7 @@ brain (dev box, or bring one up):
   nothing in mantle still points at the deleted copy.
 
 ### D. Deploy posture
+
 - Deploy bundle (release.yml "Assemble deploy bundle" step + install.sh
   fetch list): contains docker-compose.yml, docker-compose.client.yml,
   docker-compose.core.yml; bootstrap + updater paths agree with P4's
@@ -129,6 +134,7 @@ brain (dev box, or bring one up):
   interim guard — this is a recommendation to make, not a decision taken.
 
 ### E. The share of the split nobody watched
+
 Adversarial sweep for anything the split sessions may have missed: files that
 reference moved modules through unusual paths (raw strings, dynamic imports,
 scripts, compose commands, .github workflows, docs code fences), server code
@@ -143,10 +149,10 @@ A findings report ranked by severity, each finding with concrete evidence
 (file:line / command output) and a proposed fix; classify every item as
 DEFECT / KNOWN-FOLLOW-UP (matches the list above) / COSMETIC. Land fixes for
 clear-cut small defects in the same session (worktree + merge-branch.sh as
-usual); bigger ones become dev-brain tasks. Write the report to
-`docs/plans/split-audit-report.md`, append the summary to dev-brain page
+usual); bigger ones become dev-memory-core tasks. Write the report to
+`docs/plans/split-audit-report.md`, append the summary to dev-memory-core page
 `0853dd11-bac0-43c9-be0e-635578cfa1ed` (commit the page), and update task
-`c978b023` — via the `bdcda805…` MCP connector (verify it is the dev brain).
+`c978b023` — via the `bdcda805…` MCP connector (verify it is the dev memory core).
 
 ## Rules of the road
 

@@ -1,6 +1,6 @@
 # Runner queues: durable, inspectable execution plans
 
-Design: "Runner queues & worker agents, implementation plan v1" (dev brain).
+Design: "Runner queues & worker agents, implementation plan v1" (dev memory core).
 Status: **slices 1 + 2, plus slice 3 WP1**, the spine (schema, engine,
 dispatcher, sweep, `run_*` tools, resume turn, run view), worker agents +
 audits (per-run concurrency cap, model inheritance, mechanical evidence,
@@ -103,7 +103,7 @@ cancellation.
 - **Workers are templates, not processes** (`agents.role = 'worker'`,
   migration 0131): each `worker_invoke` item spawns a fresh agent turn from
   the template, model, kit, instructions. The default "Worker agent" now
-  ships in the system manifest (slice 4 WP-E, seeded on every brain;
+  ships in the system manifest (slice 4 WP-E, seeded on every memory core;
   `ensureWorkerAgent` stays the lazy fallback that finds the seeded row).
   `model = 'inherit'` (the default) runs the step on
   the RESPONDER's model/provider/key at execution time; pointing a duplicate
@@ -308,14 +308,14 @@ audited amendments:
 
 ## Feature gate + dogfood
 
-Dark by default. Enable per brain with `MANTLE_RUNS=1` in the app env (the
+Dark by default. Enable per memory core with `MANTLE_RUNS=1` in the app env (the
 `worker_runs` container idles healthy when off). Since slice 3 WP1 the flag
 is read by THREE services, web (`run_*` tools), `worker_runs` (engine), and
 `api` (the DBOS turn workflows refuse with `failed(disabled)` when off), the
 compose `app-env` anchor feeds all of them from the host `.env`; never set it
 narrower. The `runs` tool group is
 deliberately **not** attached to the persona in the manifest while dogfooding,
-grant it manually on the dev brain (`/settings/tool-groups` or
+grant it manually on the dev memory core (`/settings/tool-groups` or
 `agent_grant_tool_group`). Attach it in the manifest when the feature ships.
 
 ## Queue isolation (slice 4 WP-F)

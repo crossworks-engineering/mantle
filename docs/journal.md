@@ -1,23 +1,23 @@
 # Journal
 
-> The brain's **experience log**, two lanes in one node type. The **user lane**
+> The memory core's **experience log**, two lanes in one node type. The **user lane**
 > holds durable self-knowledge (who you are, what you expect) that every agent
 > carries into every conversation. The **agent lane** is the agents' own
 > working log — lessons from real outcomes, expectations the user holds them
-> to, and **open questions** the brain wants answered (the gap loop). Entries
+> to, and **open questions** the memory core wants answered (the gap loop). Entries
 > ride the `nodes` table like notes, flow through the extractor for
 > search/recall, and are distilled into two always-on prompt blocks.
 
 Shipped 2026-06-04 as a mood-diary; **v2 (2026-08-24) stripped emotions and
 added the agent lane + gap loop**. Node type `journal`, route `/journal`,
-sidebar **"Journal"**. Design page: dev-brain `a28faa36`.
+sidebar **"Journal"**. Design page: dev-memory-core `a28faa36`.
 
 ---
 
 ## 1. Why this exists
 
 Notes are quick-capture; Pages are rich docs; Tables are structured data;
-facts are extracted world knowledge. None of them are *about the user*, and
+facts are extracted world knowledge. None of them are _about the user_, and
 none of them are a place for an agent to deliberately record what it has
 learned about doing its job. The journal is both:
 
@@ -25,12 +25,12 @@ learned about doing its job. The journal is both:
   agent carries it into every conversation without the user re-explaining.
 - An agent writes what a new employee would write in a logbook: "this worked",
   "the user expects X of me", "I could not do my job because I do not know Y".
-  The last kind is a question the brain then **asks the user** — in chat when
+  The last kind is a question the memory core then **asks the user** — in chat when
   relevant, or in the UI — and the answer is journaled so it is never asked
   twice.
 
 v1's moods (happy/sad/anxious…) are gone: emotional snapshots churn hour to
-hour and taught the agents nothing durable, and on a work/specialist brain
+hour and taught the agents nothing durable, and on a work/specialist memory core
 they made the whole feature dead weight.
 
 Entries are intentionally **short plain-text paragraphs** (no markdown editor)
@@ -60,10 +60,10 @@ data = {
 browser-safe leaf with no `@mantle/db` import — the client editor/filters
 import it without dragging `postgres` into the bundle):
 
-| lane | kinds | renders in |
-|---|---|---|
-| user | `identity`, `context`, `preference`, `goal` | `# About the user` |
-| agent | `lesson`, `expectation`, `gap` | `# Working notes` |
+| lane  | kinds                                       | renders in         |
+| ----- | ------------------------------------------- | ------------------ |
+| user  | `identity`, `context`, `preference`, `goal` | `# About the user` |
+| agent | `lesson`, `expectation`, `gap`              | `# Working notes`  |
 
 **Legacy rows** (pre-v2) carry `mood`/`category` in jsonb. `category` maps to
 a kind at read time (`legacyCategoryToKind`, mirrored in `journalKindSql`):
@@ -71,7 +71,7 @@ identity→identity, goal→goal; the background life areas family,
 relationships, faith and health→identity, unless the row carries a `mood` (a
 mood-era entry reflects on a moment)→context; everything else→context. The
 mood is read only for that split. No migration, no backfill. (Spike 10: with
-every background area mapped to context, a personal brain's family, faith and
+every background area mapped to context, a personal memory core's family, faith and
 health baseline fell off the always-on block.)
 
 `nodes.title` is an optional short title, auto-derived from the first
@@ -142,18 +142,18 @@ Team turns pass `includeIdentity: false`, which gates BOTH blocks.
 
 ### 4a. Tiers (`memory_config.journal_tiers`, 2026-09-23)
 
-Spike 10 (dev-brain page 60a2f51e) found three faults in the two blocks above:
+Spike 10 (dev-memory-core page 60a2f51e) found three faults in the two blocks above:
 newest-first caps showed the wrong entries (six cut-off release notes as
-"About the user" on dev; a personal brain's background entries silently
+"About the user" on dev; a personal memory core's background entries silently
 dropped), every Journal write re-billed the whole cached prefix (it sits in
 front of the persona prompt), and relevance played no part. The tiers replace
 them, per agent:
 
-| `journal_tiers` | What the prompt gets |
-|---|---|
-| `off` | the two blocks above; no per-turn lookup |
-| `shadow` | the two blocks above; tiers 2 + 3 are picked and recorded in the `load_context` snapshot (`snapshot.journal`) only |
-| `live` | the tiers below; the two blocks above are gone |
+| `journal_tiers` | What the prompt gets                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `off`           | the two blocks above; no per-turn lookup                                                                           |
+| `shadow`        | the two blocks above; tiers 2 + 3 are picked and recorded in the `load_context` snapshot (`snapshot.journal`) only |
+| `live`          | the tiers below; the two blocks above are gone                                                                     |
 
 `journal_tiers` is only read for an agent that opted back into persona notes
 (`notes_target = 'persona'`; there `shadow` is the default). Every other agent
@@ -167,7 +167,7 @@ any entry that came from the agent's own learning (`data.source.via` =
 `reflector` / `update_persona`, or `data.source.persona_note_ref`), with
 `agent_slug` set (`isLearnedRule`, `visibleToAgent`). What an agent RECORDS
 for the user (`journal_create` of "I'm vegetarian", a resolved gap's answer)
-is the user's knowledge and stays brain-wide whoever wrote it, as do entries
+is the user's knowledge and stays memory-core-wide whoever wrote it, as do entries
 with no agent and open gaps. Superseded entries (`nodes.superseded_by`) never
 show, and neither does an entry marked wrong without a replacement (a bare
 `corrected` mark from `content_supersede`; `journalLiveSql`); a bare
@@ -231,7 +231,7 @@ plain entry (no agent). The scope SQL has a real-Postgres test,
 - Lanes stay gated: `inject_journal` (user lane, and with it tier 1) and
   `inject_working_notes` (agent lane). Team and forum turns never render the
   Journal, so they call `loadConversationContext` with `includeJournal:
-  false`: the tiers do not run there, spend no decider call and drop nothing.
+false`: the tiers do not run there, spend no decider call and drop nothing.
 - The legacy mapping (a family / relationships / faith / health row with no
   mood reads as identity) applies to the old blocks too, so with `off` or
   `shadow` such rows moved from "Other" into the identity group.
@@ -239,14 +239,14 @@ plain entry (no agent). The scope SQL has a real-Postgres test,
 To go live on one agent: set `memory_config.journal_tiers` to `live` (the
 agent PATCH route accepts it, with the clamps above); read a few
 `load_context` snapshots first (`snapshot.journal.picked`, `nearMisses`,
-`tier1`) and tune `journal_relevance_min` for that brain.
+`tier1`) and tune `journal_relevance_min` for that memory core.
 
 ### 4b. Persona notes move into the Journal (`memory_config.notes_target`)
 
 Persona notes (`agents.persona_notes`, written by the reflector and
 `update_persona`) and the Journal's agent lane hold the same thing: what an
 agent learned about helping its user. The notes ride every prompt in full and
-were never retired (spike 13, dev-brain page 9f57fa46: one work brain held 503
+were never retired (spike 13, dev-memory-core page 9f57fa46: one work memory core held 503
 notes, 103k chars, 68 of them general and 435 topic rules). The move, per
 agent (both runs spend, so both take `--yes`; the task runs from a terminal
 only, since it needs `--agent` or `--page`):
@@ -309,8 +309,8 @@ Journal has soaked, then goes in its own migration.
 An agent's learned rules pile up: the reflector re-reads overlapping turns and
 writes the same lesson again in other words, and a rule that changed ("use
 the external time tracker" → "use a table") leaves the old one beside the new
-one, both read as current. Spike 14 (dev-brain page d58e4ed3) found both on
-real brains. The decider's `rule_reconcile` use (decisions.md §4) handles it
+one, both read as current. Spike 14 (dev-memory-core page d58e4ed3) found both on
+real memory cores. The decider's `rule_reconcile` use (decisions.md §4) handles it
 in two places, both limited to rules THIS agent learned
 (`learnedRuleOfAgentSql` in `packages/content/src/rule-reconcile.ts`: a live
 identity / goal / preference / lesson / expectation entry that the agent
@@ -397,7 +397,7 @@ Gap creation only happens inside an existing turn — no cron, no trigger.
   scoped like a rule the agent learned itself (`journalVisibleSql`: read by
   that agent alone, listed under `/journal?learned_by=<slug>`). Without it an
   MCP rule has no agent and every agent reads it. The agent must exist on the
-  brain; any other kind refuses the field.
+  memory core; any other kind refuses the field.
 
 Tool descriptions steer the lanes: user-lane on the user's explicit ask;
 agent-lane for the agent's own lessons/expectations/gaps; never world-facts
@@ -408,7 +408,7 @@ agent-lane for the agent's own lessons/expectations/gaps; never world-facts
 ## 8. Manifest
 
 - Skill `gap_questions` (`MANIFEST_SKILLS` + `SKILL_INSTRUCTIONS`), attached to
-  the persona — body force-syncs to existing brains on upgrade, and the
+  the persona — body force-syncs to existing memory cores on upgrade, and the
   persona link converges by role.
 - Persona `memoryConfig.inject_working_notes: true`; team responder `false`.
 - The `journal` tool group gains `journal_resolve_gap` (membership

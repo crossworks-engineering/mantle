@@ -405,7 +405,7 @@ describe.skipIf(!hasManifest)('the gate resolves the login once (A4 step 3a)', (
       error: 'forbidden',
       reason: 'area',
       area: 'users',
-      message: 'You cannot manage this part of the brain.',
+      message: 'You cannot manage this part of the memory core.',
     });
     expect(counts.areas).toBe(1);
     // A member has no Admin view: the guard refuses it as before.

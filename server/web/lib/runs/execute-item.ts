@@ -200,7 +200,7 @@ async function runResolved(
   if (!tool) {
     return fail({
       type: 'tool_missing',
-      message: `tool '${slug}' is missing or disabled for this brain`,
+      message: `tool '${slug}' is missing or disabled for this memory core`,
     });
   }
   if (tool.requiresConfirm) {

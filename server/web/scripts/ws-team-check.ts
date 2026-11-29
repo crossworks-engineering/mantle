@@ -37,7 +37,7 @@ async function main(): Promise<void> {
     return;
   }
   const lines: Array<[string, number]> = [
-    ['former Team workspace on this brain (1 yes, 0 no)', c.formerTeam],
+    ['former Team workspace on this memory core (1 yes, 0 no)', c.formerTeam],
     ['former Team Moderators who are not Admin users', c.formerTeamMemberModerators],
     ['Moderators who are not Admin users, every shared workspace', c.sharedMemberModerators],
   ];

@@ -88,7 +88,7 @@ describe('profile brand keys', () => {
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({
       error:
-        "The brain's look (siteName) is changed by the brain owner or an Admin user. Ask one of them.",
+        "The memory core's look (siteName) is changed by the memory core owner or an Admin user. Ask one of them.",
     });
     expect(h.saved).toEqual([]);
   });

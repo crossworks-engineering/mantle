@@ -72,7 +72,7 @@ export const SCAN_UNREAD_REASONS: readonly ScanUnreadReason[] = [
 const SCAN_UNREAD_SAID: Readonly<Record<ScanUnreadReason, (n: string) => string>> = {
   bad_read: (n) => `${n} read badly by the Scan reader (kept out rather than indexed wrong)`,
   no_scan_reader: (n) =>
-    `${n} not read: this brain has no Scan reader (an OpenRouter key and the Scan reader worker)`,
+    `${n} not read: this memory core has no Scan reader (an OpenRouter key and the Scan reader worker)`,
   failed: (n) => `${n} not read: the reader gave no answer`,
   too_large: (n) => `${n} too large to send to the Scan reader`,
   figure: (n) => `${n} mostly a figure that vision gave no description of`,
@@ -206,7 +206,7 @@ const HINTS: Readonly<Record<string, (c: ReadCutValue) => string>> = {
     `${n(left(c))} picture ${left(c) === 1 ? 'description' : 'descriptions'} stopped at the model's answer limit${c.limit !== undefined ? ` (${n(c.limit)} tokens)` : ''}: the end of what ${left(c) === 1 ? 'it shows is' : 'they show is'} not in search.`,
   pictures_small: pictures(() => 'under 200 pixels on a side, taken for icons or decoration'),
   pictures_metafile: pictures(() => 'Windows metafiles (EMF or WMF), which no browser shows'),
-  pictures_unreadable: pictures(() => 'not in a picture format the brain reads'),
+  pictures_unreadable: pictures(() => 'not in a picture format the memory core reads'),
   pictures_tiny: pictures(() => 'too few bytes to judge as a picture'),
   pictures_large: pictures(
     () => 'each past 32 MB, or past the 256 MB of pictures one drawing may hold',

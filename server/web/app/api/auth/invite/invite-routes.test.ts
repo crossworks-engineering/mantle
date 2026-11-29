@@ -31,7 +31,7 @@ vi.mock('@mantle/content', async (importOriginal) => ({
     },
   ),
   previewMemberInvite: vi.fn(async () => h.preview),
-  loadPreferencesFor: vi.fn(async () => ({ siteName: 'Acme brain' })),
+  loadPreferencesFor: vi.fn(async () => ({ siteName: 'Acme memory core' })),
 }));
 
 vi.mock('@mantle/db', async (importOriginal) => ({
@@ -202,7 +202,7 @@ describe('POST /api/auth/invite/accept', () => {
     expect((await accept(GOOD, '198.51.100.99')).status).toBe(200);
   });
 
-  it('counts only failed codes brain-wide, not honest requests', async () => {
+  it('counts only failed codes memory-core-wide, not honest requests', async () => {
     // A short password is refused before any code: it spends no brain-wide
     // budget, however many addresses send one.
     for (let i = 0; i < 300; i += 1) {
@@ -213,7 +213,7 @@ describe('POST /api/auth/invite/accept', () => {
     expect(h.redeemCalls).toHaveLength(1);
   });
 
-  it('rate limits the whole brain once many addresses keep failing', async () => {
+  it('rate limits the whole memory core once many addresses keep failing', async () => {
     for (let i = 0; i < 120; i += 1) {
       const ip = `198.51.100.${(i % 12) + 10}`;
       expect((await accept(NO_CODE, ip)).status).toBe(401);
@@ -226,14 +226,14 @@ describe('POST /api/auth/invite/accept', () => {
 });
 
 describe('GET /api/auth/invite/:code', () => {
-  it('names who the invite is for, with the brain name', async () => {
+  it('names who the invite is for, with the memory core name', async () => {
     h.preview = { ownerId: ANCHOR, email: 'pat@example.invalid', displayName: 'Pat' };
     const res = await preview('AbCdEfGhJkMnPqRs');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       email: 'pat@example.invalid',
       displayName: 'Pat',
-      siteName: 'Acme brain',
+      siteName: 'Acme memory core',
     });
   });
 
@@ -243,7 +243,7 @@ describe('GET /api/auth/invite/:code', () => {
     expect(await res.json()).toEqual({ error: 'Invite not found.' });
   });
 
-  it('rate limits one address, and the whole brain on failed codes only', async () => {
+  it('rate limits one address, and the whole memory core on failed codes only', async () => {
     for (let i = 0; i < 30; i += 1) {
       expect((await preview('nope-nope', '192.0.2.1')).status).toBe(404);
     }

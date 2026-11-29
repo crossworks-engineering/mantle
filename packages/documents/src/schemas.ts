@@ -14,7 +14,7 @@ import { z } from 'zod';
 
 /** The fields a caller may never set, and why. */
 export const MANTLE_OWNED_FIELDS: Readonly<Record<string, string>> = {
-  url: 'the engine prints only this brain (inputs.node_id names the page or drawing); a public URL is not captured in v1',
+  url: 'the engine prints only this memory core (inputs.node_id names the page or drawing); a public URL is not captured in v1',
   cookies: 'the render cookie is minted for the caller by the package',
   extraHttpHeaders: 'headers are the credential surface; the package sends none',
   userAgent: 'the engine identifies itself; the package sends none',

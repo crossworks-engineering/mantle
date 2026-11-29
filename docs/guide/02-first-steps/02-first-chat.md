@@ -1,6 +1,6 @@
 # Talk to the assistant
 
-Open the assistant and ask it something. It answers from your brain and can do things for you.
+Open the assistant and ask it something. It answers from your memory core and can do things for you.
 
 ## Open it
 
@@ -10,7 +10,7 @@ Click **Assistant** at the top of the menu, or press Cmd+I (Ctrl+I on Linux and 
 
 1. Type in the message box and press Enter.
 2. To speak instead, click the microphone (**Record voice note**). Your words are written into the box for you to check and send.
-3. To share a file, click the paperclip (**Attach images or documents**). The assistant reads it for its answer and also files it into your brain.
+3. To share a file, click the paperclip (**Attach images or documents**). The assistant reads it for its answer and also files it into your memory core.
 
 A first message to try: "What can you help me with?"
 

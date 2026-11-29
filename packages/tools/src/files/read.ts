@@ -113,7 +113,7 @@ export const file_list: BuiltinToolDef = {
         type: 'string',
         enum: [...EXTRACTION_STATES],
         description:
-          "List the files whose content is in this read state, in that folder and its sub-folders (all folders with no parent_path). 'failed' finds the files the brain could not read; 'partial' the files read only in part.",
+          "List the files whose content is in this read state, in that folder and its sub-folders (all folders with no parent_path). 'failed' finds the files the memory core could not read; 'partial' the files read only in part.",
       },
     },
   },

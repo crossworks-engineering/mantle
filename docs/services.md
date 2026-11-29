@@ -17,7 +17,7 @@ vitals pills on the dashboard show each one's state and link there:
 
 All six are compose **profiles**, and each service name is its profile
 (`sandboxes`, `local-embedder`, `helpers`, `calls`, `documents`, `sync`). A switch changes the box's `.env`
-and starts or stops that service's container; the rest of the brain keeps
+and starts or stops that service's container; the rest of the memory core keeps
 running.
 
 Not a switch: **the parser service** ([parser.md](parser.md)), which reads
@@ -33,11 +33,11 @@ ignored.
   failed model download is logged, never fatal, and the next roll runs the
   one-shot again. Off keeps the model volume (`data/ollama`). The confirm
   dialog warns that new content stops being searchable, but only when this
-  brain's embedding route is the local provider on the bundled address.
+  memory core's embedding route is the local provider on the bundled address.
 - **The newer two need the newer updater.** An updater from before them
-  whitelists only sandboxes (and the old media sidecar), so the brain offers
+  whitelists only sandboxes (and the old media sidecar), so the memory core offers
   either row only once the box's updater reports it in `services.json`: one
-  roll after the brain that knows them.
+  roll after the memory core that knows them.
 - **Documents** (the `gotenberg` service, `packages/documents`) carries a
   basic-auth password, `GOTENBERG_PASSWORD`, where sandboxes carry a token:
   `install.sh` and every roll write it in advance, so the switch starts one
@@ -50,7 +50,7 @@ ignored.
   browser helper where that runs. The engine stores nothing, so off loses
   nothing. The web, api and worker containers reach it by service name;
   nothing else can (no published port, and the engine itself can fetch
-  nothing but the brain's own print pages).
+  nothing but the memory core's own print pages).
 - **Helpers** have a profile only on the core shape
   (`docker-compose.core.yml`, profiles `["full", "helpers"]`). On the full
   shape they always run, so neither the screen nor the updater offers the
@@ -71,15 +71,15 @@ ignored.
   later.
   - **No disk, no database login, no master key.** Its state (each
     mailbox's settings and app password, each feed, each cursor) lives in
-    the brain's `service_state` table, sealed there with the master key
-    (`/api/sidecar/state`). Mail and events go to the brain through its one
+    the memory core's `service_state` table, sealed there with the master key
+    (`/api/sidecar/state`). Mail and events go to the memory core through its one
     gate and store (`/api/sidecar/mail/*`, `/api/sidecar/events`): stored
-    mail, events and contacts are brain data, as before.
+    mail, events and contacts are memory core data, as before.
   - **One token both ways**, `SYNC_TOKEN` (install.sh and every roll write
-    it, on or off). The brain reaches the sidecar at `SYNC_URL`
-    (`http://sync:8099`), the sidecar the brain at `SYNC_BRAIN_URL`. A
+    it, on or off). The memory core reaches the sidecar at `SYNC_URL`
+    (`http://sync:8099`), the sidecar the memory core at `SYNC_BRAIN_URL`. A
     request through the front door is refused on both.
-  - **Its screens** come through one brain route,
+  - **Its screens** come through one memory core route,
     `/api/services/sync/ui?p=<path>&t=<ticket>`: the client asks
     `POST /api/services/sync/frame-ticket` (the connectors area), shows the
     frame with no script allowed, and the route re-checks the ticket's login
@@ -102,7 +102,7 @@ ignored.
   - no mail, feed or drive syncs, and a new contact starts no backfill.
 
   Nothing is deleted: mail, contacts, events and synced files stay in the
-  brain and in search, and the linked accounts stay sealed in
+  memory core and in search, and the linked accounts stay sealed in
   `service_state`: on again goes on where it stopped. A box that linked
   mail or feeds before Sync runs the maintenance task `sync-copy-accounts`
   once with Sync on: it copies the old accounts in (mailboxes, feeds, the
@@ -154,7 +154,7 @@ every app container ─reads (mounted read-only)─▶ /signal/services.json
   timestamp leave. When docker gives no row at all it writes
   `containers: null`, never every container `absent`. docker's restart
   count misses autoheal's restarts (`docker restart`), so a recent start
-  time is the signal for those. The brain cannot see docker and a worker's
+  time is the signal for those. The memory core cannot see docker and a worker's
   heartbeat lives in its own `/tmp`, so this is how the owner UI learns
   that a worker went unhealthy. `GET /api/box-status` (settings area,
   read-only) serves them beside the `box_status` numbers
@@ -172,7 +172,7 @@ every app container ─reads (mounted read-only)─▶ /signal/services.json
   takes a service name from a fixed list and a boolean, nothing else. It
   uses a request file of its own, so an older updater that does not know the
   verb never reads it (the same body in `request.json` would mean "roll to
-  latest"). The brain offers the switch only when the updater lists
+  latest"). The memory core offers the switch only when the updater lists
   `service` in the `verbs` of `services.json`.
 - **One change at a time.** A switch is refused while an update runs, and
   an update while a switch runs.
@@ -192,11 +192,11 @@ every app container ─reads (mounted read-only)─▶ /signal/services.json
 5. Only that service's image is pulled (for sandboxes, also the sandbox base
    image; a failure there is not fatal, the first new sandbox fetches it).
 6. Only that container starts (`up -d --no-deps`). If step 3 just wrote a
-   value the brain reads (the token, or the calls key or host), the app
+   value the memory core reads (the token, or the calls key or host), the app
    containers are recreated once so they carry it; a normal roll writes
-   all of them in advance, so this is rare. The brain reads those values
+   all of them in advance, so this is rare. The memory core reads those values
    from its env, not from `services.json`: without the recreate, LiveKit ran
-   while the brain had no calls host and every call answered "off".
+   while the memory core had no calls host and every call answered "off".
 7. The updater waits up to `MANTLE_SERVICE_HEALTH_TIMEOUT_S` (default 180)
    for the container to report healthy.
 
@@ -220,12 +220,12 @@ A roll writes `SANDBOXD_TOKEN` into `.env` when it is missing, whether or not
 the service is on (`ensure_service_tokens`), and the parser's `PARSER_TOKEN`
 on a compose that runs the parser (`ensure_parser_token`), and
 `scripts/install.sh` does the same on install. A token alone is inert: the
-profile decides what runs, and the brain reads the profile. Having the token
+profile decides what runs, and the memory core reads the profile. Having the token
 in the app containers' env from the start is what lets a later switch start
-one container instead of restarting the brain. A token is never rotated.
+one container instead of restarting the memory core. A token is never rotated.
 
 The updater provisions tokens only on a compose whose app services mount
-`/signal` read-only, because a brain older than that reads "token set" as
+`/signal` read-only, because a memory core older than that reads "token set" as
 "on". Rolling such a box back to an older release after its tokens exist
 shows the off services as red ("not answering") pills; nothing else changes.
 

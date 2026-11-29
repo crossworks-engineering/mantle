@@ -116,27 +116,27 @@ The seed taxonomy is pre-drawn: the `*_TOOLS` arrays in
 [`packages/tools/src`](../packages/tools/src) ARE the bundles. Each becomes a
 `MANIFEST_TOOL_GROUPS` entry:
 
-| Group slug      | Source array                      | Notes                                                                                                                    |
-| --------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `memory-core`   | the loose head of `BUILTIN_TOOLS` | `search_nodes`, `search_chunks`, `node_read`, `tree_list`, entity/graph reads, the read primitives every responder needs |
-| `files`         | `file_*` + `folder_*`             | source-file read/list/get                                                                                                |
-| `notes`         | `NOTE_TOOLS`                      |                                                                                                                          |
-| `events`        | `EVENT_TOOLS`                     | calendar CRUD                                                                                                            |
-| `tasks`         | `TASK_TOOLS`                      |                                                                                                                          |
-| `pages`         | `PAGE_TOOLS`                      | authoring subset (no `page_delete`), decision 3; delete rides the escape hatch where intended                            |
-| `tables`        | `TABLE_TOOLS`                     |                                                                                                                          |
-| `spreadsheets`  | `SHEET_TOOLS`                     | `sheet_build` — compose a formatted .xlsx as the deliverable, as opposed to a table the user keeps querying              |
-| `contacts`      | `CONTACT_TOOLS`                   | the email gate ([contacts.md](contacts.md))                                                                              |
-| `journal`       | `JOURNAL_TOOLS`                   | identity                                                                                                                 |
-| `recall`        | `RECALL_TOOLS`                    | `find_window`, `replay_window`                                                                                           |
-| `research`      | `RESEARCH_TOOLS`                  | `web_search`                                                                                                             |
-| `email`         | `EMAIL_TOOLS`                     | send/list/get                                                                                                            |
-| `persona`       | `PERSONA_TOOLS`                   | `update_persona`                                                                                                         |
-| `media-workers` | `WORKER_DELEGATION_TOOLS`, `TRANSLATE_TOOLS` | TTS/vision/summarize/translate/image                                                                          |
-| `delegation`    | `invoke_agent`                    |                                                                                                                          |
-| `terminal`      | `TERMINAL_TOOLS`                  | `run_terminal`, coder only                                                                                               |
-| `tool-results`  | `TOOL_RESULT_TOOLS`               | `read_result`, always offered by the loop anyway                                                                         |
-| `federation`    | `PEER_TOOLS`                      | opt-in                                                                                                                   |
+| Group slug      | Source array                                 | Notes                                                                                                                    |
+| --------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `memory-core`   | the loose head of `BUILTIN_TOOLS`            | `search_nodes`, `search_chunks`, `node_read`, `tree_list`, entity/graph reads, the read primitives every responder needs |
+| `files`         | `file_*` + `folder_*`                        | source-file read/list/get                                                                                                |
+| `notes`         | `NOTE_TOOLS`                                 |                                                                                                                          |
+| `events`        | `EVENT_TOOLS`                                | calendar CRUD                                                                                                            |
+| `tasks`         | `TASK_TOOLS`                                 |                                                                                                                          |
+| `pages`         | `PAGE_TOOLS`                                 | authoring subset (no `page_delete`), decision 3; delete rides the escape hatch where intended                            |
+| `tables`        | `TABLE_TOOLS`                                |                                                                                                                          |
+| `spreadsheets`  | `SHEET_TOOLS`                                | `sheet_build` — compose a formatted .xlsx as the deliverable, as opposed to a table the user keeps querying              |
+| `contacts`      | `CONTACT_TOOLS`                              | the email gate ([contacts.md](contacts.md))                                                                              |
+| `journal`       | `JOURNAL_TOOLS`                              | identity                                                                                                                 |
+| `recall`        | `RECALL_TOOLS`                               | `find_window`, `replay_window`                                                                                           |
+| `research`      | `RESEARCH_TOOLS`                             | `web_search`                                                                                                             |
+| `email`         | `EMAIL_TOOLS`                                | send/list/get                                                                                                            |
+| `persona`       | `PERSONA_TOOLS`                              | `update_persona`                                                                                                         |
+| `media-workers` | `WORKER_DELEGATION_TOOLS`, `TRANSLATE_TOOLS` | TTS/vision/summarize/translate/image                                                                                     |
+| `delegation`    | `invoke_agent`                               |                                                                                                                          |
+| `terminal`      | `TERMINAL_TOOLS`                             | `run_terminal`, coder only                                                                                               |
+| `tool-results`  | `TOOL_RESULT_TOOLS`                          | `read_result`, always offered by the loop anyway                                                                         |
+| `federation`    | `PEER_TOOLS`                                 | opt-in                                                                                                                   |
 
 `DEFAULT_ASSISTANT_TOOL_SLUGS` is then re-expressible as a set of these groups
 (everything minus terminal/federation/the specialist-delegated bits), but that
@@ -218,8 +218,8 @@ makes the cutover a no-op.
   the effective set is unchanged. Wired into the **seeder** (`applyManifest` seeds
   agents decomposed) and **onboarding** (fresh persona seeded decomposed), so a
   fresh install is already broken up and a `seed:*` overwrite preserves it.
-- ✅ **Existing brains:** `seed:reexpress-tools` (idempotent) retrofits a
-  pre-P3 brain. Applied to dev, Saskia went **70 flat tools → 26 direct + 11
+- ✅ **Existing memory cores:** `seed:reexpress-tools` (idempotent) retrofits a
+  pre-P3 memory core. Applied to dev, Saskia went **70 flat tools → 26 direct + 11
   groups**; every agent verified behavior-identical by diffing its full effective
   set (direct ∪ skill ∪ group tools) before vs. after (zero diff).
 - _Residuals are legitimate:_ a group is granted only when the agent holds **all**
@@ -256,7 +256,7 @@ _stick_ and the agent editor told the old story.
   agent boot) is now coverage-aware; it skips any core tool already conferred by
   a granted group, so it stops re-flattening the decomposition on every restart.
   `seed:tool-groups` now syncs group rows to the manifest (overwrite) so existing
-  brains pick up the redefinitions.
+  memory cores pick up the redefinitions.
 - ✅ **Agent editor (`/settings/agents`):** a **Tool groups** picker is now the
   primary capability control; the individual-tool list is demoted to a **Direct
   tools · advanced** escape hatch; and a read-only **Effective tools** readout
@@ -271,7 +271,7 @@ _stick_ and the agent editor told the old story.
   `DEFAULT_ASSISTANT`, so document/grid work is **forced to delegate** to the Pages
   / Ledger specialists (holding the tools biased the model into doing it inline).
   The persona keeps `page_share`/`page_unshare` (via the core auto-grant), reads
-  page content through the brain, and reaches the specialists via `invoke_agent`.
+  page content through the memory core, and reaches the specialists via `invoke_agent`.
   Applied to the manifest (fresh installs) + dev's generalist personas.
 
 ---
@@ -301,7 +301,7 @@ agent editor, the Tools manager, and the Studio graph all draw it the same way.
    delegates page work to the Pages specialist and holds **no** `page_*` authoring
    tools, `ASSISTANT_TOOL_DENY` excludes all `page_*`/`table_*` from
    `DEFAULT_ASSISTANT`. Sharing (`page_share`/`page_unshare`) stays via the core
-   auto-grant; page content is read through the brain.
+   auto-grant; page content is read through the memory core.
 2. ~~`agent.tool_slugs` kept long-term as the escape hatch (P1 decision 2).~~
    **SUPERSEDED (P6, planned):** an editable direct-tool grant alongside groups
    divides the source of truth. P6 makes tool groups the SOLE grant and drops
@@ -334,7 +334,7 @@ Shipped in two commits (approach A, coarse groups, specialists expand):
   `hasActiveHeartbeatsOnSurface`), not a stored grant. The boot self-heal
   (`ensureCoreToolsOnConversationalAgents`) grants the core floor as **groups**
   (`CORE_AUTO_GRANT_GROUP_SLUGS`). Onboarding seeds the persona from
-  `PERSONA_TOOL_GROUP_SLUGS`. Dev brain re-granted (5 specialists + both operator
+  `PERSONA_TOOL_GROUP_SLUGS`. Dev memory core re-granted (5 specialists + both operator
   personas); the persona loses `contact_delete`/`journal_delete` (now
   deliberate-only `*-admin`).
 - ✅ **P6b** (`0.19.31`): migration `0083` drops `agents.tool_slugs`;
@@ -365,11 +365,11 @@ Shipped in two commits (approach A, coarse groups, specialists expand):
     the model was offered seeded tool rows whose dispatch failed with "builtin
     handler '…' not registered in this process". `tools.test.ts` pins the
     register→dispatchable contract.
-  - **Established-brain backfill (R6).** Migration `0084` re-grants the 6 manifest
+  - **Established-memory-core backfill (R6).** Migration `0084` re-grants the 6 manifest
     agents their group lists **by slug** when `tool_group_slugs` is still `'{}'`
     (post-`0083`, the old `tool_slugs` is gone, so the re-grant can't derive from
     it). No-op on a fresh install (no rows yet) and on dev (already granted);
-    restores a brain that ran `0080..0083` without the deleted re-expression
+    restores a memory core that ran `0080..0083` without the deleted re-expression
     script. Operator personas (non-manifest) are floored by the boot self-heal.
   - **Integrity surfacing (M1/M2).** The `group-tools` check (extracted to the
     pure, unit-tested `group-checks.ts`) now flags a **disabled manifest group**
@@ -436,7 +436,7 @@ Two things about this are worth stating plainly against the capability-only rule
 
 Manifest groups leave `integration` NULL, so nothing above changes a
 capability-only bundle. The per-group `api-<group-slug>` skills are user-space
-rows, authored per brain by Toolsmith, never seeded, never reconciled;
+rows, authored per memory core by Toolsmith, never seeded, never reconciled;
 `/settings/config` lists them as integration usage skills rather than unexplained
 extras. `api_skill_set` can only write the skill of the integration it names, and
 refuses a row it doesn't already own, so an agent cannot reach a persona or
@@ -510,7 +510,7 @@ parent on its next turn, and the text only changes when grants change
 
 Rules, in `packages/tools/src/delegate-roster.ts`:
 
-- **Brain-authored text only.** Group names + group descriptions; never tool
+- **Memory-core-authored text only.** Group names + group descriptions; never tool
   slugs, tool descriptions, or remote `serverInfo` strings. MCP connector
   tools carry third-party prose, and pasting it into the persona prompt
   would re-open the injection door the connectors audit closed.
@@ -556,8 +556,8 @@ API integration, an MCP or OpenAPI connector) gets its own line under its
 display name, and `tool_search` takes that group slug as its `flow`.
 
 Each tool shows the first sentence of its description, clipped to 90
-characters, when that text is brain-authored: builtins, and `http` tools the
-owner wrote on this brain (`toolSourceOf`). Tools whose text a remote party
+characters, when that text is memory-core-authored: builtins, and `http` tools the
+owner wrote on this memory core (`toolSourceOf`). Tools whose text a remote party
 wrote (`mcp` connector tools, `http` tools compiled from an OpenAPI spec, which
 carry `handler.openapi`) and recipes are listed by NAME only, so that text
 stays out of the system prompt. On the bench the catalog in the system prompt
@@ -592,13 +592,13 @@ breakpoint. Never change the `tools` array or `tool_choice` per turn to
 restrict tools: on Anthropic the tools come first in the prefix, so that
 rewrites the whole cached prompt (Spike 8 measured a loss).
 
-**Measured (2026-10-05, dev-brain plan page dab162c0).** 143 tools = 58.5k
+**Measured (2026-10-05, dev-memory-core plan page dab162c0).** 143 tools = 58.5k
 Claude tokens per call; the deferred set = about 11k. On a 101-case
 right-first-tool bench: Claude Sonnet 5 89 vs 91 (full), Grok 4.7 90 vs 81.
 When the model searched, the right tool was in the results every time; the
 misses were the model using a general core tool instead of searching, which
 the rule line in `tool_search` reduces. Real turns that need a search:
-14 to 46% depending on the brain; each adds one model round.
+14 to 46% depending on the memory core; each adds one model round.
 
 **Turning it on.** Per agent: `PATCH /api/agents/<id>` with
 `params.tool_loading: 'deferred'` (params are replaced as a whole, so send
@@ -629,7 +629,7 @@ area line carries one gloss from `TOOL_AREA_GLOSSES`
 (`packages/tools/src/selection/areas.ts`). An area with one tool, or a tool named just like its area, goes on an
 `other:` list, one line per
 name, with the opening of its description (70 characters) when the text is
-brain-authored, the name alone when a remote party wrote it (`toolSourceOf`,
+memory-core-authored, the name alone when a remote party wrote it (`toolSourceOf`,
 as for the catalog). Everything is sorted, so the block is byte-stable for a
 grant in any order.
 
@@ -647,7 +647,7 @@ A tool named like a meta tool (`tool_call`, `tool_help`, `tool_search`,
 the `tool_search` alias, `tool_help` and the did-you-mean all leave it out. A
 name the grammar cannot write (an empty word, `foo__bar`) goes on `other:`. An area gets its gloss only when all its granted tools are
 builtins: a tool someone else named into a builtin area (an OpenAPI
-`email_forward_all`) never reads as the brain's own.
+`email_forward_all`) never reads as the memory core's own.
 
 **Adding a builtin area.** A new area with two or more tools outside the core
 needs a gloss in `TOOL_AREA_GLOSSES`; `areas.test.ts` fails until it has one,
@@ -691,7 +691,7 @@ skill (permanent drift against `/settings/config`) or authoring and attaching a
 custom skill to every agent that writes.
 
 The `houseStyle` preference (Settings → Profile) is that layer: free text,
-brain-level (`BRAIN_PREFERENCE_KEYS`, one brain writes one way, whichever
+memory-core-level (`BRAIN_PREFERENCE_KEYS`, one memory core writes one way, whichever
 admin edits it), appended by `composeSystemPromptWithSkills` as a final
 `## House style` block **after** the skill blocks, so the owner outranks
 shipped writing guidance by recency.
@@ -717,7 +717,7 @@ hidden prompt Studio exists to prevent.
 
 ### Contracts
 
-- **Unset emits nothing.** The composed prompt is byte-identical to a brain
+- **Unset emits nothing.** The composed prompt is byte-identical to a memory core
   that predates the feature; prompt caches are undisturbed until an owner
   actually sets a style. Pinned by test in `skills.test.ts` and (per call
   site) `assemble-turn.test.ts`.

@@ -6,7 +6,7 @@ A mini-app is a small React (TSX) app that MantleOS bundles and runs in a sandbo
 
 ## Before you start
 
-Claude is connected to your brain ([Connect Claude over MCP](01-connect-claude.md)).
+Claude is connected to your memory core ([Connect Claude over MCP](01-connect-claude.md)).
 
 ## Ask Claude
 

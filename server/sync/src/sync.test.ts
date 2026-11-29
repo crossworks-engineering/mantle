@@ -350,7 +350,7 @@ describe('the screens', () => {
   });
 });
 
-describe('the bounds the brain takes', () => {
+describe('the bounds the memory core takes', () => {
   it('never cuts a sender or an id: a message past their bounds is never fetched', () => {
     const long = 'x'.repeat(400);
     // Cut to 320, this sender would end in @acme.com and pass an @acme.com contact.

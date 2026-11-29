@@ -4,12 +4,12 @@ Four areas of the shell can carry a generated backdrop, drawn from the same
 DiceBear catalogue as the avatars and coloured from the live theme ramp.
 **Experimental.**
 
-| Area | Surface |
-| --- | --- |
-| Menu | The left navigation column |
-| Header | The bar across the top |
-| Chat | Behind the conversation on `/assistant` |
-| Activity | The right-hand live column |
+| Area     | Surface                                 |
+| -------- | --------------------------------------- |
+| Menu     | The left navigation column              |
+| Header   | The bar across the top                  |
+| Chat     | Behind the conversation on `/assistant` |
+| Activity | The right-hand live column              |
 
 Each area is set independently in **Settings → Appearance → Backgrounds**, from
 the 16 styles in the `backgrounds` category (see
@@ -25,21 +25,21 @@ a default would silently switch it back on.
 
 ## Where it lives
 
-| Concern | Module |
-| --- | --- |
-| Which styles qualify | `jackdaw/packages/web-ui/src/avatar.ts` (`BACKGROUND_STYLES`) |
-| Rendering one at panel size | `jackdaw/packages/web-ui/src/backdrop.ts` |
-| Areas, defaults, wire format | `jackdaw/packages/web-ui/src/backgrounds.ts` |
-| Per-area presets + the seed | `jackdaw/packages/web-ui/src/area-backdrop.tsx` |
-| Live state | `jackdaw/packages/web-ui/src/background-provider.tsx` |
-| The picker | `jackdaw/components/appearance/background-gallery.tsx` |
+| Concern                      | Module                                                        |
+| ---------------------------- | ------------------------------------------------------------- |
+| Which styles qualify         | `jackdaw/packages/web-ui/src/avatar.ts` (`BACKGROUND_STYLES`) |
+| Rendering one at panel size  | `jackdaw/packages/web-ui/src/backdrop.ts`                     |
+| Areas, defaults, wire format | `jackdaw/packages/web-ui/src/backgrounds.ts`                  |
+| Per-area presets + the seed  | `jackdaw/packages/web-ui/src/area-backdrop.tsx`               |
+| Live state                   | `jackdaw/packages/web-ui/src/background-provider.tsx`         |
+| The picker                   | `jackdaw/components/appearance/background-gallery.tsx`        |
 
 Storage and delivery mirror the colour theme and the avatar style exactly: a
-brain-level preference (`backgrounds`, on the anchor owner's row), written by
+memory-core-level preference (`backgrounds`, on the anchor owner's row), written by
 `PUT /api/profile/backgrounds`, rendered server-side into
 `<html data-backgrounds="menu=waves,header=off">`, and read back by the provider
 on mount. No before-paint script, no localStorage. Areas on their default are
-omitted from the attribute, so changing a default still reaches brains that
+omitted from the attribute, so changing a default still reaches memory cores that
 never chose.
 
 ## Two things that make it a background rather than a big avatar
@@ -76,6 +76,6 @@ from different points in the ramp and look accidentally mismatched. Keying on
 the area id is stable, needs no fetch, gives each area its own character, and
 lets a picker swatch preview the exact artwork that area will get.
 
-The consequence: two brains on the same theme get the same backgrounds.
-Per-brain variety would mean seeding from the brain's name, which needs the site
+The consequence: two memory cores on the same theme get the same backgrounds.
+Per-memory-core variety would mean seeding from the memory core's name, which needs the site
 name delivered alongside the other appearance attributes.

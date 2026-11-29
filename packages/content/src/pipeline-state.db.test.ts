@@ -244,14 +244,14 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
     const unknown = randomUUID();
     expect(
       await sys(() => ps.setPipelineState(owner, owner, after, { offIn: [adminWs, unknown] })),
-    ).toEqual({ ok: false, error: `${unknown} is not a workspace of this brain.` });
+    ).toEqual({ ok: false, error: `${unknown} is not a workspace of this memory core.` });
     expect(await sys(() => ps.setPipelineState(owner, owner, after, { offIn: ['admin'] }))).toEqual(
       { ok: false, error: 'admin is not a workspace id.' },
     );
     // A workspace of this brain, asked for by another owner id, is not its.
     expect(
       await sys(() => ps.setPipelineState(randomUUID(), owner, after, { offIn: [adminWs] })),
-    ).toEqual({ ok: false, error: `${adminWs} is not a workspace of this brain.` });
+    ).toEqual({ ok: false, error: `${adminWs} is not a workspace of this memory core.` });
     expect(await rowOf(after.id)).toEqual(before);
   });
 
@@ -276,7 +276,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
     }
     expect(
       await sys(() => ps.setPipelineState(owner, owner, after, { offIn: [adminWs, old] })),
-    ).toEqual({ ok: false, error: `${old} is not a workspace of this brain.` });
+    ).toEqual({ ok: false, error: `${old} is not a workspace of this memory core.` });
     expect(await rowOf(after.id)).toMatchObject({ off_in: [adminWs] });
   });
 

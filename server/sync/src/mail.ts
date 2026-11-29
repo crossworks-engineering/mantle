@@ -77,7 +77,7 @@ function gateFor(brain: Brain, accountId: string) {
       } catch (err) {
         if (!refused(err)) throw err;
         console.warn(
-          `[sync] the brain refused a batch of envelopes (skipped): ${(err as Error).message}`,
+          `[sync] the memory core refused a batch of envelopes (skipped): ${(err as Error).message}`,
         );
       }
     }
@@ -95,7 +95,7 @@ function ingestFor(brain: Brain, accountId: string, counter: { ingested: number 
       if (r.stored) counter.ingested += 1;
     } catch (err) {
       if (!refused(err)) throw err;
-      console.warn(`[sync] the brain refused a message (skipped): ${(err as Error).message}`);
+      console.warn(`[sync] the memory core refused a message (skipped): ${(err as Error).message}`);
     }
   };
 }

@@ -55,7 +55,7 @@ export const page_create: BuiltinToolDef = {
   preconditions: [...MARKDOWN_REFS_PRE, ...FOLDER_ID_PRE],
   name: 'Create a page',
   description:
-    "Create a rich document (a `page` node under /pages) in the user's Mantle from content YOU compose. The page is indexed into the brain — summary, embedding, facts, entities — so it becomes searchable and recallable. `folder_id` files it in a pages folder (`tree_folders`, kind pages); omit for the top level. Prefer this over `note_create` when the content is long-form or structured (a plan, a doc, a comparison); use `note_create` for quick plain-text captures. **For importing an existing file use `page_from_file` instead — re-emitting the file body in `markdown` truncates silently above ~6 K output tokens. When the content already lives in a NOTE, use `page_from_note` — it copies the body server-side.**",
+    "Create a rich document (a `page` node under /pages) in the user's Mantle from content YOU compose. The page is indexed into the memory core — summary, embedding, facts, entities — so it becomes searchable and recallable. `folder_id` files it in a pages folder (`tree_folders`, kind pages); omit for the top level. Prefer this over `note_create` when the content is long-form or structured (a plan, a doc, a comparison); use `note_create` for quick plain-text captures. **For importing an existing file use `page_from_file` instead — re-emitting the file body in `markdown` truncates silently above ~6 K output tokens. When the content already lives in a NOTE, use `page_from_note` — it copies the body server-side.**",
   inputSchema: {
     type: 'object',
     properties: {
@@ -319,7 +319,7 @@ export const page_update_draft: BuiltinToolDef = {
   preconditions: [...PAGE_NODE_ID_PRE, ...MARKDOWN_REFS_PRE],
   name: 'Update a page (draft-only)',
   description:
-    "Update an existing page WITHOUT publishing. Body changes (`markdown`) go to `draft_doc` — the published `doc` and its brain index are untouched until the operator opens the editor and commits. Metadata (`title` / `tags` / `icon`) updates apply directly (easily reversible if wrong). **The Pages agent uses this instead of `page_update` so a misbehaving transform can never silently overwrite the published page.** Pass ONLY the fields you're changing — every other field is left untouched. Returns a hint telling the user where to review the draft.",
+    "Update an existing page WITHOUT publishing. Body changes (`markdown`) go to `draft_doc` — the published `doc` and its memory core index are untouched until the operator opens the editor and commits. Metadata (`title` / `tags` / `icon`) updates apply directly (easily reversible if wrong). **The Pages agent uses this instead of `page_update` so a misbehaving transform can never silently overwrite the published page.** Pass ONLY the fields you're changing — every other field is left untouched. Returns a hint telling the user where to review the draft.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -426,7 +426,7 @@ export const page_commit: BuiltinToolDef = {
   preconditions: PAGE_NODE_ID_PRE,
   name: 'Commit a page draft',
   description:
-    "Publish a page's pending draft as the canonical body and re-index it into the brain. Use after a batch of body edits when the user has confirmed they want the changes live (or asked you to 'save'/'publish'). No-op error if there's no draft. Usually you LEAVE the draft for the user to review + commit in the editor — only commit yourself when explicitly asked. Publishing is what makes the new body searchable and recallable; until then only the old one is." +
+    "Publish a page's pending draft as the canonical body and re-index it into the memory core. Use after a batch of body edits when the user has confirmed they want the changes live (or asked you to 'save'/'publish'). No-op error if there's no draft. Usually you LEAVE the draft for the user to review + commit in the editor — only commit yourself when explicitly asked. Publishing is what makes the new body searchable and recallable; until then only the old one is." +
     EMBEDS_SHARED,
   inputSchema: {
     type: 'object',
@@ -500,7 +500,7 @@ export const page_discard_draft: BuiltinToolDef = {
   preconditions: PAGE_NODE_ID_PRE,
   name: 'Discard a page draft',
   description:
-    "Throw away a page's pending draft, leaving the published body and its brain index exactly as they are. Use when a body edit went wrong and you want to abandon it — otherwise the bad draft shadows the published page for every later block tool and for anyone who opens the editor. Idempotent. Only discard your OWN unwanted edits: a draft the user is still reviewing is theirs to keep or drop, and this cannot be undone.",
+    "Throw away a page's pending draft, leaving the published body and its memory core index exactly as they are. Use when a body edit went wrong and you want to abandon it — otherwise the bad draft shadows the published page for every later block tool and for anyone who opens the editor. Idempotent. Only discard your OWN unwanted edits: a draft the user is still reviewing is theirs to keep or drop, and this cannot be undone.",
   inputSchema: {
     type: 'object',
     properties: {

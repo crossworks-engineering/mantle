@@ -596,7 +596,7 @@ export const translateTool: BuiltinToolDef = {
       return {
         ok: false,
         error: onSummarizer
-          ? "quality 'high' needs a Translator worker; this brain has none (Settings, AI workers)."
+          ? "quality 'high' needs a Translator worker; this memory core has none (Settings, AI workers)."
           : "quality 'high' needs the Translator's high_model (translator_settings, or Settings, AI workers).",
       };
     }
@@ -875,7 +875,7 @@ export const translator_settings: BuiltinToolDef = {
       return {
         ok: false,
         error:
-          'No default translator worker on this brain (it is made on upgrade when an OpenRouter key is set): add one at Settings, AI workers.',
+          'No default translator worker on this memory core (it is made on upgrade when an OpenRouter key is set): add one at Settings, AI workers.',
       };
     }
     const params = { ...((row.params ?? {}) as TranslatorParams) };

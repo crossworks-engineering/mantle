@@ -90,7 +90,7 @@ describe.skipIf(!URL)('the update notice tools, in the caller scope', () => {
     await scratch?.drop();
   }, 120_000);
 
-  it('nothing is stored on a fresh brain', async () => {
+  it('nothing is stored on a fresh memory core', async () => {
     expect(await content.readUpdateNotice()).toBeUndefined();
   });
 

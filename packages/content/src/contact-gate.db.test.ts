@@ -14,7 +14,7 @@ import { asSuperuser } from '@mantle/db/test-support';
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
-describe.skipIf(!URL)('email gates and the brain logins', () => {
+describe.skipIf(!URL)('email gates and the memory core logins', () => {
   type Db = typeof import('@mantle/db');
   let m: Db;
   let sqlTag: typeof import('drizzle-orm').sql;

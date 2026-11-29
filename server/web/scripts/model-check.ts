@@ -33,7 +33,9 @@ async function main(): Promise<number> {
   }
   const owner = await resolveSingleOwnerId();
   if (!owner) {
-    console.error('model-check: no brain owner yet (finish onboarding, or set ALLOWED_USER_ID)');
+    console.error(
+      'model-check: no memory core owner yet (finish onboarding, or set ALLOWED_USER_ID)',
+    );
     return 1;
   }
   const report = await computeModelCheck(owner);

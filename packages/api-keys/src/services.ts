@@ -37,7 +37,7 @@ export const KNOWN_KEY_SERVICES: readonly KeyService[] = [
     service: 'firecrawl',
     label: 'Firecrawl',
     description:
-      'Web crawling: turn whole websites into searchable documentation in the brain. Free tier ~1,000 pages/month.',
+      'Web crawling: turn whole websites into searchable documentation in the memory core. Free tier ~1,000 pages/month.',
     signupUrl: 'https://www.firecrawl.dev',
     usedFor: 'web_map / web_crawl tools',
   },

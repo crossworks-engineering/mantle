@@ -46,7 +46,7 @@ export const sandbox_export: BuiltinToolDef = {
   },
   name: 'Export sandbox files',
   description:
-    "Snapshot a path under a sandbox's /files into the brain as a .tgz in the Files workspace " +
+    "Snapshot a path under a sandbox's /files into the memory core as a .tgz in the Files workspace " +
     '(`files/auto-filed/sandbox-exports/`) and return the file node. Use when work should outlive the ' +
     'sandbox or reach the owner — build outputs, reports, generated code. Export a specific ' +
     'subpath, not all of /files, when repos are cloned (size cap applies). For ad-hoc reads ' +
@@ -145,7 +145,7 @@ export const sandbox_import: BuiltinToolDef = {
     spends: 'none',
     scope: { area: 'settings' },
     peerRisky: true,
-    clientSourced: CS.free('copies a brain file into a sandbox'),
+    clientSourced: CS.free('copies a memory core file into a sandbox'),
   },
   name: 'Import a file into a sandbox',
   description:
@@ -274,11 +274,11 @@ export const sandbox_publish: BuiltinToolDef = {
   },
   name: 'Publish sandbox service',
   description:
-    'Make a service running inside a sandbox callable by the brain: declares the port to the ' +
+    'Make a service running inside a sandbox callable by the memory core: declares the port to the ' +
     'supervisor proxy and creates/updates an integration tool group bound to it. Returns the ' +
     'group slug and base URL. The service must already be listening (bind 0.0.0.0, background ' +
     'it with `nohup … &` via `sandbox_exec`). Changing a group another workspace holds waits for ' +
-    'approval (Pending) for an in-brain agent. Next steps: author endpoints into the group with ' +
+    'approval (Pending) for an in-memory-core agent. Next steps: author endpoints into the group with ' +
     '`api_tool_create` (relative paths join the base URL), grant with `agent_grant_tool_group`. ' +
     'For one-off reads of files use `sandbox_export` instead.',
   inputSchema: {

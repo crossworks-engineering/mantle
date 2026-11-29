@@ -321,7 +321,7 @@ export async function checkSystemIntegrity(ownerId: string): Promise<SystemRepor
       if (w.required && !defaultEnabledKinds.has(w.kind)) {
         samples.push({
           id: w.kind,
-          detail: `no default+enabled '${w.kind}' worker — the brain won’t ${w.kind === 'extractor' ? 'index' : 'run that step'}`,
+          detail: `no default+enabled '${w.kind}' worker — the memory core won’t ${w.kind === 'extractor' ? 'index' : 'run that step'}`,
         });
       }
     }

@@ -53,7 +53,7 @@ async function provisionsAzureRoute(ownerId: string): Promise<boolean> {
 /** Why a login other than the brain owner may not save the purpose or the
  *  persona step. */
 const PROMPT_TEXT_ANCHOR_ONLY =
-  "The brain's own prompt text (the purpose and the assistant's persona) is set by the brain owner only.";
+  "The memory core's own prompt text (the purpose and the assistant's persona) is set by the memory core owner only.";
 
 /** Step dispatcher. Body is `{ action, ...payload }`. */
 export async function POST(req: Request) {

@@ -44,7 +44,7 @@ model sees (`invoke_agent`'s dynamic enum) is slugs only.
    updated to say the live roster inside `invoke_agent` is authoritative for
    WHAT each delegate currently carries, while the skill stays the POLICY
    (do-yourself vs delegate, hand-off packing). Skill bodies force-sync to
-   existing brains on upgrade and seed fresh brains at onboarding — that is
+   existing memory cores on upgrade and seed fresh memory cores at onboarding — that is
    the "default where needed" requirement satisfied.
 
 ## Implementation steps
@@ -88,7 +88,7 @@ model sees (`invoke_agent`'s dynamic enum) is slugs only.
 
 ## Guardrails to respect
 
-- Brain-authored text only. Never tool slugs, never tool descriptions,
+- Memory-core-authored text only. Never tool slugs, never tool descriptions,
   never remote `serverInfo` strings.
 - Only agents in the caller's `delegate_to`, only `enabled` agents and
   `enabled` groups.
@@ -101,5 +101,5 @@ model sees (`invoke_agent`'s dynamic enum) is slugs only.
 `pnpm vitest run packages/tools packages/runtime/src/agent server/web/lib/system-manifest`,
 package typechecks (`tools`, `web`), then `scripts/merge-branch.sh` per the
 repo workflow. Do NOT push or roll boxes — Jason triggers that. Write the
-result back to the dev brain per the mantle-status skill (roadmap task,
+result back to the dev memory core per the mantle-status skill (roadmap task,
 Feature Tracker row, working-memory bullet).

@@ -1,6 +1,6 @@
 # Fuse.js in a mini app
 
-Version: fuse.js 7.5.0, as this brain's app runtime serves it.
+Version: fuse.js 7.5.0, as this memory core's app runtime serves it.
 Source: the Fuse.js docs (fusejs.io: options, scoring, extended search,
 indexing). Written for Mantle, not copied.
 

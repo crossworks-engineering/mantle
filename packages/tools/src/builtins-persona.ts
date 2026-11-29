@@ -42,7 +42,7 @@ import { CS } from './client-sourced-rule';
 
 /** update_persona outside the anchor's own thread. */
 export const UPDATE_PERSONA_ANCHOR_ONLY =
-  "update_persona writes what you learned in the brain owner's own chat, and this turn is not it: keep the preference in mind for this conversation only, and don't record it.";
+  "update_persona writes what you learned in the memory core owner's own chat, and this turn is not it: keep the preference in mind for this conversation only, and don't record it.";
 
 function asStringArray(v: unknown): string[] {
   if (!Array.isArray(v)) return [];

@@ -100,21 +100,21 @@ role only and only for the operations and columns that need more than the
 write check already asks. A trigger's note (its hash) makes a migrate that
 changes nothing change no trigger; a new one follows the box mode.
 
-| Table                                        | INSERT                                                                           | UPDATE                                                                                                               | DELETE                   |
-| -------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| nodes                                        | the create rules (0266, 0278), unchanged                                         | edit (0278); every column but the edit columns is the brain's; an embedding only cleared; a derived key only cleared | manage (0266), unchanged |
-| pages, draws, tables                         | edit (0278)                                                                      | edit (0278)                                                                                                          | manage                   |
-| apps                                         | manage (D4); a switch above its safe value: admin                                | the code: manage (D4); the switches and the author: admin (D5); the tool level lowered to team: nothing more         | manage                   |
-| app_databases                                | appdata (D6)                                                                     | appdata (D6)                                                                                                         | manage                   |
-| recall_maps                                  | edit                                                                             | edit                                                                                                                 | manage                   |
-| recall_nodes, recall_revisions               | edit of the map                                                                  | edit of the map                                                                                                      | edit of the map          |
-| shares                                       | link                                                                             | link; closing it (revoked_at): link_close                                                                            | link_close               |
-| node_snapshots                               | edit of the item                                                                 | edit of the item                                                                                                     | edit of the item         |
-| content_chunks, content_chunk_windows, facts | the write check (0278), unchanged                                                |                                                                                                                      |                          |
-| item_grants                                  | the write check and the grant definers (0279)                                    |                                                                                                                      |                          |
-| node_embeds, peer_shares, node_comments      | the write role holds no right on them: system work only, refused by construction |                                                                                                                      |                          |
+| Table                                        | INSERT                                                                           | UPDATE                                                                                                                     | DELETE                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| nodes                                        | the create rules (0266, 0278), unchanged                                         | edit (0278); every column but the edit columns is the memory core's; an embedding only cleared; a derived key only cleared | manage (0266), unchanged |
+| pages, draws, tables                         | edit (0278)                                                                      | edit (0278)                                                                                                                | manage                   |
+| apps                                         | manage (D4); a switch above its safe value: admin                                | the code: manage (D4); the switches and the author: admin (D5); the tool level lowered to team: nothing more               | manage                   |
+| app_databases                                | appdata (D6)                                                                     | appdata (D6)                                                                                                               | manage                   |
+| recall_maps                                  | edit                                                                             | edit                                                                                                                       | manage                   |
+| recall_nodes, recall_revisions               | edit of the map                                                                  | edit of the map                                                                                                            | edit of the map          |
+| shares                                       | link                                                                             | link; closing it (revoked_at): link_close                                                                                  | link_close               |
+| node_snapshots                               | edit of the item                                                                 | edit of the item                                                                                                           | edit of the item         |
+| content_chunks, content_chunk_windows, facts | the write check (0278), unchanged                                                |                                                                                                                            |                          |
+| item_grants                                  | the write check and the grant definers (0279)                                    |                                                                                                                            |                          |
+| node_embeds, peer_shares, node_comments      | the write role holds no right on them: system work only, refused by construction |                                                                                                                            |                          |
 
-- **nodes, what only the brain sets.** A new node (INSERT) that carries a
+- **nodes, what only the memory core sets.** A new node (INSERT) that carries a
   derived key or an embedding: in `on` they are dropped
   (`mantle_edit_check_ins_keys`; the extractor writes them again from the
   item, so a member's copy keeps working), in `warn` reported; a forged
@@ -123,7 +123,7 @@ changes nothing change no trigger; a new one follows the box mode.
   the ones a login's edit changes; the derived ones among them (`home_ws`,
   `read_ws`, `write_ws`, `login_id`) keep their guards. Every other column
   (read from the catalog at migrate, so a column a later migration adds is
-  in it) is the brain's: a change is refused. An embedding may be cleared
+  in it) is the memory core's: a change is refused. An embedding may be cleared
   (every content edit clears it), never set.
 - **apps.** The code (`APP_CODE_COLUMNS`) needs a Moderator of the app's
   home (owner decision D4). The switches and the author
@@ -142,7 +142,7 @@ changes nothing change no trigger; a new one follows the box mode.
   A cascade's inner rows are not checked (`pg_trigger_depth`; a foreign
   key's cascade runs as the table's owner): every cascade starts at a
   checked statement.
-- **A deleted app's history rows** are the brain's: the trash flows run as
+- **A deleted app's history rows** are the memory core's: the trash flows run as
   `system(app-trash)` and the route asks manage of the stored home
   (`code.meta.homeWs`), or the owner for an app another login deleted
   (`server/web/lib/auth/session.ts`). On the write role their row rule
@@ -196,13 +196,13 @@ re-derives every item below the folder, so it takes every head below it).
 
 ## The derived keys and the presentation keys
 
-- `mantle_node_derived_keys()` lists the keys of `nodes.data` only the brain
+- `mantle_node_derived_keys()` lists the keys of `nodes.data` only the memory core
   sets: the extractor's, the refold's, and markers of system work. The same
   list, with each key's writers, is `DERIVED_KEY_WRITERS`
   (`packages/db/src/edit-check.ts`); `packages/db/src/edit-check.test.ts`
   holds each writer to its key and reads the extractor's writes against the
   list. A non-system write may clear a derived key (an edit invalidates
-  what the brain derived from the old content), never set or change one; a
+  what the memory core derived from the old content), never set or change one; a
   new node's are dropped (above).
 - `mantle_node_presentation_keys()` is `rank` (a task's board order, a
   folder's place among its siblings) and `tree_rank` (an item's place in
@@ -271,7 +271,7 @@ new_slug)`: definers that check only while a scope is set, through the edit
 check's gate, so the role still holds no right on `secrets` and never
 writes another map's cards itself. The two tables A3a left as gaps are
 write-role tables since plan v3 S3 (docs/actors.md, "The three routes to Postgres"):
-`profiles` writes the login's own row, or the brain's with the Settings
+`profiles` writes the login's own row, or the memory core's with the Settings
 area (owner decision 2026-10-17), and `app_table_exports` is read and
 written by a manager of the app. The rerun mechanism is gone.
 
@@ -330,7 +330,7 @@ A box below `on` is an emergency: the check floor of migration 0301
   new (only a delete has a check); a node update fires the derived keys'
   trigger only when `data` changes.
 - p95 per write, the edit check off against on (2026-10-13, a restored
-  Bible brain copy: 3,762 items, 122,277 chunks; the write role, a Write
+  Bible memory core copy: 3,762 items, 122,277 chunks; the write role, a Write
   grant member, the actor check on; 400 transactions per path, in
   alternating blocks; a 62 KB page):
 

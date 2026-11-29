@@ -29,7 +29,7 @@ yourself. Once a PDF is unlocked, ask about it like any other document:
 
 ## Technical
 
-Passwords are sealed with AES-256-GCM under the brain's master key and are
+Passwords are sealed with AES-256-GCM under the memory core's master key and are
 never shown again after you save them. They live in the `pdf_passwords` table.
 Only the extracted text is unlocked: the stored file stays encrypted, so a
 download is still the original locked PDF.

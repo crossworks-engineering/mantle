@@ -7,7 +7,7 @@ binds it to your real Mantle data.
 > This file is the canonical reference. An MCP client reads it with the
 > `app_authoring_guide` tool, whole or one section (`section: "who is
 running"`); the server instructions and the `app_create`, `app_source_set`
-> and `app_file_write` descriptions point there. Inside the brain, Appsmith
+> and `app_file_write` descriptions point there. Inside the memory core, Appsmith
 > carries the same rules as the `app_authoring` skill
 > (`server/web/lib/system-manifest/prompts.ts`); keep the two in sync when you
 > change the app platform.
@@ -146,7 +146,7 @@ A mini app is TSX (React) that runs in the browser; the entry file exports
 `default function App()`. What it may import is the bundler's allowlist
 (below): `code_view` with a target and no path returns it live, as `kit`
 (the language, the entry rule, each allowed import with its guide, and the
-libraries refused), so it is right for this brain's version even as
+libraries refused), so it is right for this memory core's version even as
 libraries are added. Read a library's guide with
 `canvas_library({ name, for: 'app' })` before using it. An import that is
 not allowed fails `app_build` (or `build: true` on a code tool), and the
@@ -176,7 +176,7 @@ Type-only imports (`import type { ReactNode } from 'react'`, `import { type X }`
 
 ## Libraries: charts, 3D, grids, maths, dates, forms, files, diagrams
 
-A pinned library set, served by the brain to the app frame (never from a
+A pinned library set, served by the memory core to the app frame (never from a
 CDN, never bundled into the app: each library is its own file, so an app
 pays for a library only when it imports it, and every app shares one
 cached copy). The plain libraries are the files a Present canvas loads; the
@@ -245,7 +245,7 @@ plain `motion` (use `motion/react`), `date-fns/locale` and every other
 subpath, `@dnd-kit/utilities`. The frame has no `unsafe-eval`, so
 `d3.csvParse` (it compiles its row reader with `new Function`) fails here: use
 `d3.csvParseRows`, `papaparse`, or rows from `host.db`. Zod runs with
-`jitless` on for the same reason (set by the brain; nothing to do).
+`jitless` on for the same reason (set by the memory core; nothing to do).
 
 **Not possible in the frame** (no network, by its CSP, and no downloads, by
 its sandbox): web map tiles (Leaflet, MapLibre, Google Maps need a tile
@@ -422,7 +422,7 @@ so the iframe never sees secrets or credentials.
 ## Call budget: batch, save once, audit
 
 Every `host.db.query`, `host.db.exec`, `host.db.batch` and `host.tools.call` is
-one request to the brain, and each login has a budget a minute, an Admin user's too:
+one request to the memory core, and each login has a budget a minute, an Admin user's too:
 
 | Bridge call                                                  | Budget a minute, per login |
 | ------------------------------------------------------------ | -------------------------- |
@@ -580,7 +580,7 @@ only reach owner data via:
 
 1. **`host.tools.call(slug, input)`**: and only for slugs you put in the app's
    allowlist with `app_tools_set`. These run server-side under your owner scope.
-2. **Per-app SQLite** (`host.db`): app-local state, **not** the brain.
+2. **Per-app SQLite** (`host.db`): app-local state, **not** the memory core.
 
 So to show your data in an app, you give it a tool that returns that data:
 
@@ -598,17 +598,17 @@ So to show your data in an app, you give it a tool that returns that data:
   `recipe_tool_create` composes existing tools into one tool that returns
   exactly the shape the app needs; `api_tool_create` wraps an external HTTP
   API. Team rules and share links refuse recipe and shell tools always
-  (they run under the brain), and an http tool unless an admin switched
+  (they run under the memory core), and an http tool unless an admin switched
   "External access" on for it, so never give a recipe to an app you share
   with another workspace or by link.
 - **To call a model**, declare `model_call` (one prompt, or a list of chat
-  `messages` with pictures, to a chat model on the brain's own provider key;
+  `messages` with pictures, to a chat model on the memory core's own provider key;
   it answers the text, the tokens, the cost and why the model stopped). Each call's cost lands on the cost screen, by tool and by the user
   who ran the app. An http tool may not carry a model provider's key
   (`{{secret:openrouter/...}}`, `{{secret:openai/...}}` and every other AI
   provider in the vault): it is refused when it is made and when it runs,
   because the http path never reads a reply's cost. `model_call` spends on
-  the brain's key, so only an app the Admin workspace alone holds may call
+  the memory core's key, so only an app the Admin workspace alone holds may call
   it; team rules refuse it. `messages` is the OpenAI chat shape: a user turn
   may hold `text` and `image_url` parts (a `data:image/png;base64,...` URL). A PDF `file` part is refused: read its rows first with `file_sql`
   (_Reading a file's data_), or its text (`file_read` or `read_section`); send
@@ -680,14 +680,14 @@ const d = await host.tools.call('dwg_render', { file_id: dwgId, edge: 4000, byte
 
 `file_read` without `bytes` still gives the text the extractor read, and
 `content: null` for a picture. `dwg_render` draws on each call, which takes
-seconds, one drawing at a time across the brain: draw when a person opens a
+seconds, one drawing at a time across the memory core: draw when a person opens a
 drawing, and keep the answer in state. Do not store the base64 in a Table or
 a text file. A window with nothing in it answers a `note` and no picture.
 
 ## Reports: a PDF from the app
 
 Every app can make a PDF or a picture through the documents engine. The
-brain's **Documents** service is on by default (Settings > Services); while
+memory core's **Documents** service is on by default (Settings > Services); while
 an admin has it off, the four tools answer that it is off. Declare
 `pdf_render` (and `screenshot_render`, `office_to_pdf` or `pdf_tools` if the
 app needs them) with `app_tools_set`, then call it with the HTML the app
@@ -715,7 +715,7 @@ async function exportReport(rows: Row[]) {
 `options` are the engine's own fields (paper size and margins in inches or
 with a unit, `landscape`, `printBackground`, `pdfa`, `metadata`; the
 Gotenberg docs are the reference). The HTML can fetch nothing from the
-network: the engine reaches only the brain's own print pages, so inline the
+network: the engine reaches only the memory core's own print pages, so inline the
 CSS and put images in `asset_file_ids`.
 
 **Get the PDF back in the app.** Pass `bytes: true` and nothing is saved:
@@ -737,7 +737,7 @@ running the app, where that user's own export lands (owner decision
 
 - An app the Admin workspace alone holds (an admin built it): where an
   admin's export lands, Auto-filed / Exports. `node_id` instead of `html`
-  prints a page or a drawing of the brain.
+  prints a page or a drawing of the memory core.
 - A **team app** (another workspace holds it, or a member built it): an
   Admin user's file lands in Auto-filed / Exports; anyone else's at the top
   of Files, in the workspace they are working in when they moderate it,
@@ -745,7 +745,7 @@ running the app, where that user's own export lands (owner decision
   no model reads it. A run with a read-only key saves nothing and gets an
   error that says to pass `bytes: true`. A team app reads its inputs
   (`file_ids`, `asset_file_ids`) with the rights of the user running it,
-  and prints no page or drawing of the brain (`node_id` is refused: print
+  and prints no page or drawing of the memory core (`node_id` is refused: print
   the HTML the app builds).
 - A shared link (an open or a coded share) runs no built-in tool, these
   included.
@@ -802,7 +802,7 @@ writer; matters when an app is shared with several people, or the assistant
 reads it while the app writes), and it's **included in the backup**
 (`scripts/db-dump.sh` snapshots every app DB alongside the Postgres dump with a
 consistent `VACUUM INTO`). App-authored data is real data, and it's protected
-like the rest of the brain.
+like the rest of the memory core.
 
 ### Full-text search
 
@@ -1160,7 +1160,7 @@ fast as V8 on the tight numeric loop; SIMD
 (`-C target-feature=+simd128`) gave the lead.
 
 **The boundary stays:** a sandbox works on a SQLite file inside it. It never
-reaches the brain's live app databases: copy a file in with `sandbox_import`,
+reaches the memory core's live app databases: copy a file in with `sandbox_import`,
 or read and write the app's data with the app database tools above.
 
 ## History: versions and snapshots
@@ -1238,7 +1238,7 @@ An app with no version yet has nothing to bundle: publish it first. A path
 git may not hold (a `.git`, `.gitmodules` or `.gitattributes` name in any
 of its disguises, a `:`) is left out, and the answer lists it under
 `skipped`. One export reads at most 5000 versions and 256 MB of code over
-all of them, and writes a bundle of at most 64 MB; each brain process runs
+all of them, and writes a bundle of at most 64 MB; each memory core process runs
 two at a time. Past that, compare in place with `app_log` and `code_diff`.
 
 Whoever reads an app reads every version's code this way (and with
@@ -1337,14 +1337,14 @@ app to see them.
 ## Export, import and duplicate
 
 **Duplicate** (`app_duplicate`, or `POST /api/apps/:id/duplicate`) copies an
-app in the same brain: its code with the builds (a published app is live at
+app in the same memory core: its code with the builds (a published app is live at
 once), its draft, its declared tools and schema, and a copy of its data
 (`with_data: false` leaves the copy's database empty). The copy is named
 "<name> (copy)" unless you give a name. Its history starts with one version
 ("copied from …").
 
 **Export** (`GET /api/apps/:id/export`) downloads the app as a `.mantleapp`
-file, to move it to another brain or keep it. It is a zip:
+file, to move it to another memory core or keep it. It is a zip:
 
 | Entry            | What                                                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -1356,13 +1356,13 @@ file, to move it to another brain or keep it. It is a zip:
 It checks the whole package first: the format, the source limits, the schema
 (on an empty trial database when no data comes with it) and the database
 (SQLite `quick_check`, then a clean copy). A bad package makes nothing.
-Builds do not travel between brains, so the import builds the published code
+Builds do not travel between memory cores, so the import builds the published code
 and publishes it when it was published where it came from; the draft goes
 back on top as the draft. The new app gets NO tools: a package is a file
 from anywhere, and its declared tools would run as the owner the moment the
-app opens. The answer names them instead: `requestedToolSlugs` (this brain
+app opens. The answer names them instead: `requestedToolSlugs` (this memory core
 has them; grant them with `app_tools_set` or the Tools tab after reading the
-code) and `droppedToolSlugs` (this brain does not have them). The cap is the app
+code) and `droppedToolSlugs` (this memory core does not have them). The cap is the app
 database cap (`APP_SQL_MAX_DB_MB`) plus the code.
 
 Agents and MCP clients do the same with tools (group `apps`):
@@ -1385,7 +1385,7 @@ authoring tools such as `apps:push`.
 ## Exporting app data to a Table (the app as master)
 
 When a team manages data **inside** an app (Tier 3 SQLite with member writes),
-the brain can keep a **Table** as a live, read-only view of one app table:
+the memory core can keep a **Table** as a live, read-only view of one app table:
 
 ```
 app_table_export_set(id, table, title?)   → creates the Table + the link
@@ -1425,7 +1425,7 @@ Choose the direction deliberately, one master per table, ever:
 (If the assistant only needs to _query_ the data, no export is required at
 all — see the next section.)
 
-## Reading app data from the brain (the assistant can query your apps)
+## Reading app data from the memory core (the assistant can query your apps)
 
 The user's **assistant can read any of their apps' databases**: the responder
 holds two read-only tools, `app_db_list` (which apps have a DB + their tables)
@@ -1518,7 +1518,7 @@ export default function App() {
 - **Hardcoded colours** → looks wrong on theme switch. Theme tokens only.
 - **Calling a tool not in the allowlist** → 403 at runtime; `app_build` also
   surfaces undeclared `host.tools.call(slug)` as a warning. Declare first.
-- **Expecting direct brain access** → there is none. Go through a declared tool.
+- **Expecting direct memory core access** → there is none. Go through a declared tool.
 - **Destructive SQLite migration** → unsupported. Schema is append-only.
 - **One call per row** → `Too many requests` on a busy screen. Batch reads
   and writes and save text once typing stops (see Call budget).
@@ -1535,16 +1535,16 @@ from their own member logins instead (see "Team apps" below).
 ### Public (anyone with the link)
 
 Anonymous visitors. A public app can use **only its own SQLite database, and
-only for reads** (`host.db.query`). It gets **no brain tools at all**: every
+only for reads** (`host.db.query`). It gets **no memory core tools at all**: every
 `host.tools.call` is refused on a public link, and `host.db.exec` and
-`host.db.batch` (writes) are blocked. This is deliberate and enforced server-side: the whole brain is private
+`host.db.batch` (writes) are blocked. This is deliberate and enforced server-side: the whole memory core is private
 data, and there's no way to expose a _slice_ of it safely to the anonymous
 public, so the answer is "none." A public app is a self-contained, read-only
 view over data it already holds (or data baked into its bundle).
 
 > This changed: earlier, a public link could invoke an app's declared tools.
 > It can't anymore; declaring a data tool does nothing for a public share.
-> If your app needs brain data, it is for **members**: share it with their
+> If your app needs memory core data, it is for **members**: share it with their
 > workspace (its Grant Access panel) and they run it from their own login.
 
 An open link adds no grant: the app shows in a member's launcher and on
@@ -1643,7 +1643,7 @@ run the green PUBLISHED build only and never edit it from there.
   The app gets the file's id, folder, name, type and size back, never its
   summary. An app several workspaces hold writes too. There
   is no file type allowlist. A call takes at most 16 MB of file (as
-  `content_base64` or `content_text`). An upload is read into the brain as
+  `content_base64` or `content_text`). An upload is read into the memory core as
   a Files upload is (a DWG imports as usual). A team app never sends
   `confirm`: `confirm: true` is refused, and so is a
   move of an existing file that would make any workspace start or stop
@@ -1695,13 +1695,13 @@ the member-only `my_app_*` tools were retired). Read `app_authoring_guide`
   `app_db_schema_set` and `app_tools_set` declare the database and the
   tools. A tool changes an app only where the member may edit it (a
   Moderator of its workspace, or a grant with Write on).
-- **Delete (the brain's trash):** `app_delete` deletes an app whose
+- **Delete (the memory core's trash):** `app_delete` deletes an app whose
   workspace the member moderates. Its last snapshot keeps its code, builds,
-  data and history in the brain's trash (`app_deleted_list`), and
+  data and history in the memory core's trash (`app_deleted_list`), and
   `app_undelete` brings it back. **A delete by anyone other than the
-  brain's owner is never removed by itself** (CEO decision, W6b): only the
-  brain's owner deletes it for good.
-- **Share with the team:** sharing is a grant, as for every brain item: in
+  memory core's owner is never removed by itself** (CEO decision, W6b): only the
+  memory core's owner deletes it for good.
+- **Share with the team:** sharing is a grant, as for every memory core item: in
   the app, add a grant for a workspace the member moderates from its Grant
   Access panel. Never over MCP, so no key, peer or model opens an app to
   anyone.

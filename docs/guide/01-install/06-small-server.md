@@ -28,7 +28,7 @@ MANTLE_YES=1 MANTLE_CORE=1 MANTLE_DOMAIN=brain.example.com \
   bash -c "$(curl -fsSL https://raw.githubusercontent.com/crossworks-engineering/mantle/main/install.sh)"
 ```
 
-To switch a box that is already installed, run `bash scripts/install.sh --core` in its install directory. The installer keeps how the brain is reached.
+To switch a box that is already installed, run `bash scripts/install.sh --core` in its install directory. The installer keeps how the memory core is reached.
 
 ## Lower the memory caps
 

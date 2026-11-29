@@ -189,7 +189,7 @@ async function resolveMemberAgent(
   }
   const agent = await resolveAgentById(ownerId, team.id);
   if (!agent) {
-    throw new Error(`Agent '${team.slug}' is not an enabled assistant of this brain.`);
+    throw new Error(`Agent '${team.slug}' is not an enabled assistant of this memory core.`);
   }
   // The turn scope comes from the agent's own workspace (withAgentViewer):
   // it must be the workspace that holds it, or the turn would run in another
@@ -502,7 +502,7 @@ async function runTeamTurnSteps(
 
       // Member identity rides the VOLATILE block: per-contact text in the cached
       // prefix would bust the shared per-agent cache on every member switch.
-      const memberLine = `Team member: ${options.contactName ?? 'unknown name'} (user ${loginId}). You are serving this person: a member of the team, not the brain's owner.`;
+      const memberLine = `Team member: ${options.contactName ?? 'unknown name'} (user ${loginId}). You are serving this person: a member of the team, not the memory core's owner.`;
 
       // Shared responder-turn assembly, configured for the team
       // surface's HARD isolation: no identity/journal block, no heartbeats, no

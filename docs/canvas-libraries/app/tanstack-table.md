@@ -1,6 +1,6 @@
 # TanStack Table in a mini app
 
-Version: @tanstack/react-table 9.3.1, as this brain's app runtime serves it.
+Version: @tanstack/react-table 9.3.1, as this memory core's app runtime serves it.
 Source: the TanStack Table v9 docs and the guides in its package.
 Written for Mantle, not copied.
 

@@ -13,14 +13,14 @@ role is derived. That is the whole design; everything below is mechanism.
 
 ## Files
 
-| file | role |
-|---|---|
-| `packages/share-ui/themes/seeds.mjs` | **The authored source.** One record per theme: surfaces, fills, decor, text *anchors*, non-colour `extras`, optional `charts` brand override. Edit this. |
-| `packages/share-ui/themes/model.mjs` | Colour maths: OKLab/OKLCH, WCAG contrast measured on the emitted 8-bit hex, the anchored solver (`solveText`), the fill+foreground joint solver (`solvePair`). |
-| `packages/share-ui/themes/generate.mjs` | Seeds → full token scale → emits `styles/themes.css` + `src/lib/theme-registry.gen.ts`. Also `--check` (drift) and `--report` (ΔE vs a baseline css). |
-| `packages/share-ui/styles/themes.css` | **Generated. Never edit.** The drift test fails CI if it disagrees with the seeds. |
-| `packages/share-ui/src/lib/theme-registry.gen.ts` | Generated picker registry, `[primary, accent, background]` for **both** modes, so swatches can't desync from the CSS and the picker never advertises light-mode dots to someone browsing in the dark. |
-| `packages/share-ui/themes/preview.html` | Zero-build visual harness: `python3 -m http.server -d packages/share-ui 4173` → `/themes/preview.html`. (`.claude/launch.json` is gitignored, so a `theme-preview` entry there is yours to add locally, not something the clone ships.) |
+| file                                              | role                                                                                                                                                                                                                                    |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/share-ui/themes/seeds.mjs`              | **The authored source.** One record per theme: surfaces, fills, decor, text _anchors_, non-colour `extras`, optional `charts` brand override. Edit this.                                                                                |
+| `packages/share-ui/themes/model.mjs`              | Colour maths: OKLab/OKLCH, WCAG contrast measured on the emitted 8-bit hex, the anchored solver (`solveText`), the fill+foreground joint solver (`solvePair`).                                                                          |
+| `packages/share-ui/themes/generate.mjs`           | Seeds → full token scale → emits `styles/themes.css` + `src/lib/theme-registry.gen.ts`. Also `--check` (drift) and `--report` (ΔE vs a baseline css).                                                                                   |
+| `packages/share-ui/styles/themes.css`             | **Generated. Never edit.** The drift test fails CI if it disagrees with the seeds.                                                                                                                                                      |
+| `packages/share-ui/src/lib/theme-registry.gen.ts` | Generated picker registry, `[primary, accent, background]` for **both** modes, so swatches can't desync from the CSS and the picker never advertises light-mode dots to someone browsing in the dark.                                   |
+| `packages/share-ui/themes/preview.html`           | Zero-build visual harness: `python3 -m http.server -d packages/share-ui 4173` → `/themes/preview.html`. (`.claude/launch.json` is gitignored, so a `theme-preview` entry there is yours to add locally, not something the clone ships.) |
 
 ## Workflow
 
@@ -76,7 +76,7 @@ Three test layers, deliberately redundant:
    (own parser, own colour maths; a generator bug can't vouch for itself).
 2. `src/lib/theme-generator.test.ts`, drift (generated files match seeds),
    solver behaviour, distinguishability, seeds hygiene.
-3. `src/lib/ink-audit.test.ts`, *discovers* what is used as text by scanning
+3. `src/lib/ink-audit.test.ts`, _discovers_ what is used as text by scanning
    every shipped stylesheet, so a new `color: var(--x)` is audited by nobody's
    decision. Computed values (`color-mix()`, literal hex) **fail loudly**
    unless allowlisted with a reason; the `KNOWN_UNSAFE` baseline is empty and
@@ -143,7 +143,7 @@ identity, not data ink, and exempt from the 3:1 bar.
 
 ## History
 
-Decided 2026-07-27 (dev brain: "Handover, colour roles, derived inks, and the
+Decided 2026-07-27 (dev memory core: "Handover, colour roles, derived inks, and the
 theme system", node `cfe83c70`). The imported tweakcn presets were artwork with
 no contrast contract; only 4 of 42 were self-consistent, and four separate
 bugs in one session were all "a token used for a job it was never derived

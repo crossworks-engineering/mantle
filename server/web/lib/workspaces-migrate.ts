@@ -90,7 +90,7 @@ function failure(when: string, err: unknown): void {
   }
   if (code === '23514') {
     console.error(
-      `[workspaces] ${when}: the switch guard refused the switch, nothing changed (the brain stays on levels):`,
+      `[workspaces] ${when}: the switch guard refused the switch, nothing changed (the memory core stays on levels):`,
       err instanceof Error ? err.message : err,
     );
     return;
@@ -138,13 +138,13 @@ export async function unmigratedBrainReason(): Promise<string | null> {
     sql`select "public"."mantle_ws_skip_reason"() as why`,
   )) as unknown as { why: string | null }[];
   const why = r?.why ?? null;
-  return why === null || why === 'no brain anchor yet' ? null : why;
+  return why === null || why === 'no memory core anchor yet' ? null : why;
 }
 
 /** The boot's refusal of an unmigrated brain: what it logs before it
  *  exits. */
 export function unmigratedBrainRefusal(why: string): string {
-  return `[workspaces] this brain is not on workspaces (${why}), and this release has no rule for one: it does not start. Switch it by hand as docs/workspaces.md "Operator notes" says (mantle_ws_migrate_locked), then start it again.`;
+  return `[workspaces] this memory core is not on workspaces (${why}), and this release has no rule for one: it does not start. Switch it by hand as docs/workspaces.md "Operator notes" says (mantle_ws_migrate_locked), then start it again.`;
 }
 
 /** Onboarding, after the manifest seed made the assistants, in the scope

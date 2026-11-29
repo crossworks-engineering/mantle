@@ -44,7 +44,7 @@ const GROUPS = [
   {
     slug: 'memory-core',
     name: 'Memory',
-    description: 'Search the brain',
+    description: 'Search the memory core',
     tools: ['search_chunks'],
   },
 ];

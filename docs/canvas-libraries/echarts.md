@@ -1,6 +1,6 @@
 # ECharts in a canvas
 
-Version: echarts 6.1.0, as this brain's canvas runtime pins it.
+Version: echarts 6.1.0, as this memory core's canvas runtime pins it.
 Source: the Apache ECharts handbook (echarts.apache.org), its 6.0 feature
 overview and its 5 to 6 upgrade guide. Written for Mantle, not copied.
 
@@ -61,7 +61,10 @@ gauges, sankey, heatmaps, treemaps.
 <html>
   <head>
     <title>Throughput by unit</title>
-    <meta name="description" content="Weekly throughput of three units as bars, with the target as a line." />
+    <meta
+      name="description"
+      content="Weekly throughput of three units as bars, with the target as a line."
+    />
     <meta name="canvas:size" content="1280x720" />
   </head>
   <body class="bg-background p-10 text-foreground">
@@ -72,7 +75,8 @@ gauges, sankey, heatmaps, treemaps.
       // A theme token (oklch) as rgb, which every chart library reads.
       function token(name) {
         const c = document.createElement('canvas').getContext('2d');
-        c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
+        c.fillStyle =
+          getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
         c.fillRect(0, 0, 1, 1);
         const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
         return `rgb(${r}, ${g}, ${b})`;
@@ -82,11 +86,23 @@ gauges, sankey, heatmaps, treemaps.
       chart.setOption({
         animation: !reduce,
         color: [token('--chart-1'), token('--chart-2')],
-        textStyle: { color: token('--foreground'), fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 16 },
+        textStyle: {
+          color: token('--foreground'),
+          fontFamily: getComputedStyle(document.body).fontFamily,
+          fontSize: 16,
+        },
         legend: { top: 0, textStyle: { color: token('--foreground') } },
         grid: { left: 60, right: 20, top: 50, bottom: 40 },
-        xAxis: { type: 'category', data: ['Unit 1', 'Unit 2', 'Unit 3'], axisLabel: { fontSize: 16 } },
-        yAxis: { type: 'value', axisLabel: { fontSize: 16 }, splitLine: { lineStyle: { color: token('--border') } } },
+        xAxis: {
+          type: 'category',
+          data: ['Unit 1', 'Unit 2', 'Unit 3'],
+          axisLabel: { fontSize: 16 },
+        },
+        yAxis: {
+          type: 'value',
+          axisLabel: { fontSize: 16 },
+          splitLine: { lineStyle: { color: token('--border') } },
+        },
         series: [
           { name: 'Throughput', type: 'bar', data: [420, 515, 380], barWidth: '40%' },
           { name: 'Target', type: 'line', data: [450, 450, 450], symbol: 'none' },

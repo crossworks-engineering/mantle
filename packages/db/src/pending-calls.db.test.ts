@@ -135,7 +135,7 @@ describe.skipIf(!URL)('the approval queue on the system pool (pending-calls.ts)'
     expect(await statusOf(id!)).toBe('pending');
   });
 
-  it('a revert keeps its error, an expiry and a rejection by the decider; never another brain', async () => {
+  it('a revert keeps its error, an expiry and a rejection by the decider; never another memory core', async () => {
     const id = await inWriteRequest(asker, () =>
       m.parkPendingCall({ ownerId: owner, loginId: asker, toolSlug: 'ask_human', args: {} }),
     );

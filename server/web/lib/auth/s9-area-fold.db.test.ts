@@ -306,7 +306,7 @@ describe.skipIf(!URL)('S9 part 2: the area check in the gate, recorded on main',
    * byte.
    */
   const AREA_REFUSAL_USERS =
-    '{"error":"forbidden","reason":"area","area":"users","message":"You cannot manage this part of the brain."}';
+    '{"error":"forbidden","reason":"area","area":"users","message":"You cannot manage this part of the memory core."}';
   const CHANGED: Readonly<Record<string, string>> = {
     'GET /api/keys fail:once cookie': '500 {"error":"internal error"}',
     'GET /api/users fail:once cookie': '500 {"error":"internal error"}',

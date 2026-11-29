@@ -365,7 +365,7 @@ export function createFeedParser(
       const notes =
         cut.texts > 0
           ? [
-              `${cut.texts} event text(s) cut to the brain's bound (a description past ${DESCRIPTION_MAX} characters)`,
+              `${cut.texts} event text(s) cut to the memory core's bound (a description past ${DESCRIPTION_MAX} characters)`,
             ]
           : [];
       return { overrides, cancelled, cuts, held: plain, notes };

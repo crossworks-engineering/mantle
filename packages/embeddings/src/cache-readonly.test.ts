@@ -112,7 +112,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('embedding_cache write on a read-only brain', () => {
+describe('embedding_cache write on a read-only memory core', () => {
   it('still returns the vectors when the cache INSERT is refused', async () => {
     h.state.insertError = REFUSED;
     vi.spyOn(console, 'warn').mockImplementation(() => {});

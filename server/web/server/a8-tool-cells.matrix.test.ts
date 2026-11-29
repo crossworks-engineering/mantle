@@ -141,7 +141,7 @@ const INPUT: Readonly<Record<string, (c: Ctx) => Record<string, unknown>>> = {
  *  run (their refused cells run). The content an item holds is seeded
  *  (a8-tool-content.ts); what is left is outside the box. */
 const ALLOW_NEEDS: Readonly<Record<string, string>> = {
-  peer_file_copy: 'a federated peer brain (outside the box)',
+  peer_file_copy: 'a federated peer memory core (outside the box)',
   sandbox_import: 'a sandbox (sandboxd, outside the box)',
   sandbox_create: 'a sandbox (sandboxd, outside the box)',
   present_export: 'the browser sidecar that draws the canvas (outside the box)',
@@ -798,7 +798,7 @@ const NOT_RUN: Readonly<Record<string, number>> = {
   // Fleet chat (2026-11-21): messenger_attachment_save's allowed create
   // cells, 2 over both modes on the MCP surface.
   'an allowed call needs a chat file on a line the login reads (messenger-attachments.db.test.ts saves real ones and holds the refusals)': 4,
-  'an allowed call needs a federated peer brain (outside the box)': 8,
+  'an allowed call needs a federated peer memory core (outside the box)': 8,
   'an allowed call needs the parser service (outside the box), and a real drawing': 20,
   "an allowed call needs a file's database, built from a real table-type file (file-sql.db.test.ts)": 8,
   // drawing_redraw's allowed cells (2026-11-12): its rows come from a CAD

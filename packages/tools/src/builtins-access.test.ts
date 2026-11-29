@@ -48,7 +48,7 @@ describe('access tools', () => {
     expect(Object.keys(access_set.inputSchema.properties as object)).toEqual(['node_id']);
   });
 
-  it('refuse to set a level on a brain item, pointing at Grant Access', async () => {
+  it('refuse to set a level on a memory core item, pointing at Grant Access', async () => {
     for (const level of ['admin', 'team', 'public', 'everyone']) {
       const res = await access_set.handler({ node_id: 'n1', level }, OWNER);
       expect(res).toEqual({ ok: false, error: ITEM_LEVEL_GONE });

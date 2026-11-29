@@ -23,7 +23,7 @@ function ownDb() {
 }
 
 describe.skipIf(!URL)('journalVisibleSql on Postgres', () => {
-  it('scopes learned rules to their agent; user facts, gaps and unowned rules stay brain-wide', async () => {
+  it('scopes learned rules to their agent; user facts, gaps and unowned rules stay memory-core-wide', async () => {
     const { db, closeDb } = ownDb();
     const { sql } = await import('drizzle-orm');
     const { journalVisibleSql } = await import('./identity-context');

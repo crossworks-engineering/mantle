@@ -18,7 +18,7 @@ such as a long reply or an ingest, is interrupted; background work resumes on
 its own.
 
 The web app (the **Interface**) has its own release line. A normal update
-installs the brain and the interface that were tested together. **Update
+installs the memory core and the interface that were tested together. **Update
 interface to** moves the interface alone and takes a few seconds.
 
 An update replaces the application. Your database, files and settings stay.
@@ -29,7 +29,7 @@ updater script differs from the release. The warning says how to fix it.
 
 ## Assistant
 
-The assistant cannot update the brain. Use this screen. You can ask about
+The assistant cannot update the memory core. Use this screen. You can ask about
 updating:
 
 - "How do I update MantleOS?"

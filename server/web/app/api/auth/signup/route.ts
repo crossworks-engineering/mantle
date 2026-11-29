@@ -90,7 +90,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error:
-          'Your account was made, but the brain could not finish its setup. It is restarting to try again: wait a minute, then sign in.',
+          'Your account was made, but the memory core could not finish its setup. It is restarting to try again: wait a minute, then sign in.',
         reason: 'not-switched',
       },
       { status: 503 },

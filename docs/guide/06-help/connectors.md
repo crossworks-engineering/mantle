@@ -16,7 +16,7 @@ Click **Sync tools** to pick up changes on the server. Nothing syncs on a schedu
 
 For OAuth, the **Sign-in app** is usually **Registers itself (most servers)**. Microsoft servers do not allow that: pick the Microsoft app from the Microsoft screen, and add the **Callback URL** shown here to it. **An app I registered myself** takes a **Client id**, an optional **Client secret** and, only when needed, a **Sign-in server**.
 
-This is the opposite of the MCP screen: there, outside clients reach into your brain. Here, your brain reaches out.
+This is the opposite of the MCP screen: there, outside clients reach into your memory core. Here, your memory core reaches out.
 
 ## Assistant
 

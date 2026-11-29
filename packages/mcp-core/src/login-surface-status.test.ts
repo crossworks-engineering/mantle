@@ -72,7 +72,7 @@ function registered(p: PreparedCallerTools, toolMap: boolean): string[] {
 
 const STATUS = ['box_status', 'brain_capacity'];
 
-describe('a status-only linked brain', () => {
+describe('a status-only linked memory core', () => {
   it('registers the status tools only, on the full list', () => {
     expect(registered(prepared(statusCaller()), false)).toEqual(STATUS);
   });

@@ -142,7 +142,7 @@ export function timerToolVerdict(
       reason: `The app does not declare the tool '${slug}': declare it with app_tools_set first.`,
     };
   }
-  if (!tool) return { ok: false, reason: `There is no tool '${slug}' on this brain.` };
+  if (!tool) return { ok: false, reason: `There is no tool '${slug}' on this memory core.` };
   if (tool.requiresConfirm) {
     return {
       ok: false,

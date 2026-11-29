@@ -161,7 +161,7 @@ describe.skipIf(!URL)('app data over a login MCP', () => {
     await app('f public link', anchor, { link: true });
     await app('g draft only', anchor, { team: 'write', publish: false });
     await app('i team never used', anchor, { team: 'write', used: false });
-    await app('h other brain', other);
+    await app('h other memory core', other);
   }, 120_000);
 
   afterAll(async () => {
@@ -211,7 +211,7 @@ describe.skipIf(!URL)('app data over a login MCP', () => {
       'e client',
       'f public link',
       'g draft only',
-      'h other brain',
+      'h other memory core',
     ]) {
       for (const slug of ['app_data_schema', 'app_data_query', 'app_data_write']) {
         const r = await call(

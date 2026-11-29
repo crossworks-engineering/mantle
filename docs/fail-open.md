@@ -7,14 +7,14 @@ S4b made each one refuse. Nothing counts them any more: the box script
 prints `fail_open_branches gone`. The spec is [actors.md](./actors.md),
 section 7.
 
-| Branch                                                                                 | Where                                      | Now                                                                                  |
-| -------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `scopeHoldsAdmin` outside every scope                                                  | `packages/db/src/gateway/scope-answers.ts` | yes for system work; no system actor bound: `SystemWorkRequiredError`                |
-| `scopeHasArea` outside every workspace scope                                           | gateway/scope-answers.ts                   | the same                                                                             |
-| a scoped typed write to a table the write role does not hold                           | `typedWrite` (gateway/write-route.ts)      | `SystemWorkRequiredError`, unless the table names `scopedSystemWrite` (a login only) |
-| an unlisted `asSystem` exit from a turn scope                                          | `packages/db/src/viewer.ts`                | `TurnScopeExitError`, in production too                                              |
-| `systemDb` in a turn scope from a file off `SYSTEM_DB_MODULES`                         | `assertSystemDbCaller` (viewer.ts)         | `TurnScopeExitError`, in production too                                              |
-| `mantle_login_area` and `mantle_tg_moderated_chats` on a brain with no Admin workspace | migration 0340                             | no area, and no chats, for any login, as the strict rule answers                     |
+| Branch                                                                                       | Where                                      | Now                                                                                  |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `scopeHoldsAdmin` outside every scope                                                        | `packages/db/src/gateway/scope-answers.ts` | yes for system work; no system actor bound: `SystemWorkRequiredError`                |
+| `scopeHasArea` outside every workspace scope                                                 | gateway/scope-answers.ts                   | the same                                                                             |
+| a scoped typed write to a table the write role does not hold                                 | `typedWrite` (gateway/write-route.ts)      | `SystemWorkRequiredError`, unless the table names `scopedSystemWrite` (a login only) |
+| an unlisted `asSystem` exit from a turn scope                                                | `packages/db/src/viewer.ts`                | `TurnScopeExitError`, in production too                                              |
+| `systemDb` in a turn scope from a file off `SYSTEM_DB_MODULES`                               | `assertSystemDbCaller` (viewer.ts)         | `TurnScopeExitError`, in production too                                              |
+| `mantle_login_area` and `mantle_tg_moderated_chats` on a memory core with no Admin workspace | migration 0340                             | no area, and no chats, for any login, as the strict rule answers                     |
 
 A scoped raw write has no branch: it goes to the write role, which refuses a table it holds no right on (42501). System work (a
 worker, an Admin area route, a named repair) binds a system actor, so it

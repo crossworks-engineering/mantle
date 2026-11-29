@@ -193,7 +193,7 @@ async function listScreen(req: UiRequest, deps: UiDeps, notice?: string): Promis
 <p class="muted">Only mail from your contacts is kept. Mail syncs every 5 minutes, feeds every 30 minutes.</p>
 <h2>Mailboxes</h2>${mailboxes}<p><a class="btn" href="${esc(href(req, '/mailbox/new'))}">Add a mailbox</a> <a class="btn" href="${esc(href(req, '/discover'))}">Find senders to add as contacts</a></p>
 <h2>Calendar feeds</h2>${feedList}<p><a class="btn" href="${esc(href(req, '/feed/new'))}">Add a calendar feed</a></p>
-<h2>Microsoft 365</h2><p class="muted">OneDrive and SharePoint files sync every 5 minutes into the brain as normal files; Outlook mail from your contacts every 5 minutes. A drive syncs only once you turn it on.</p>${microsoft}`,
+<h2>Microsoft 365</h2><p class="muted">OneDrive and SharePoint files sync every 5 minutes into the memory core as normal files; Outlook mail from your contacts every 5 minutes. A drive syncs only once you turn it on.</p>${microsoft}`,
     ),
   };
 }
@@ -375,10 +375,10 @@ async function removeOne(req: UiRequest, deps: UiDeps, id: string): Promise<UiRe
   }
   const keeps =
     r.what === 'mailbox'
-      ? 'Its stored mail stays in the brain.'
+      ? 'Its stored mail stays in the memory core.'
       : r.what === 'feed'
         ? 'Its events leave the calendar.'
-        : 'Its synced files and stored mail stay in the brain.';
+        : 'Its synced files and stored mail stay in the memory core.';
   return listScreen(
     req,
     deps,
@@ -556,7 +556,7 @@ async function browseScreen(
     html: page(
       'Choose folders',
       `<h1>Choose what syncs from ${esc(drive.name)}</h1>${notice ? `<div class="notice">${esc(notice)}</div>` : ''}
-<p class="muted">Tick folders or files. Nothing ticked anywhere: the whole drive syncs. A file outside your choice leaves the brain at the next sync.</p>${chosenList}
+<p class="muted">Tick folders or files. Nothing ticked anywhere: the whole drive syncs. A file outside your choice leaves the memory core at the next sync.</p>${chosenList}
 <form method="post" action="${esc(href(req, `/drive/${driveId}/select`))}">${rows || '<p class="muted">This folder is empty.</p>'}
 <p><button class="primary" type="submit">Save the choice in this folder</button> <a class="btn" href="${esc(href(req, `/drive/${driveId}/browse`))}">Top of the drive</a> <a class="btn" href="${esc(href(req, '/'))}">Back</a></p></form>`,
     ),
@@ -633,7 +633,7 @@ async function microsoftAction(
     return confirmScreen(
       req,
       `Disconnect ${account.upn}?`,
-      'Its drives and Outlook mail stop syncing and its tokens are deleted. Every synced file and stored mail stays in the brain.',
+      'Its drives and Outlook mail stop syncing and its tokens are deleted. Every synced file and stored mail stays in the memory core.',
       `/microsoft/${id}/remove`,
     );
   }
@@ -731,7 +731,7 @@ export async function uiReply(req: UiRequest, deps: UiDeps): Promise<UiReply> {
         ? confirmScreen(
             req,
             `Remove ${a.address}?`,
-            'The mailbox stops syncing and its password is deleted. Mail already stored stays in the brain.',
+            'The mailbox stops syncing and its password is deleted. Mail already stored stays in the memory core.',
             `/mailbox/${id}/remove`,
           )
         : notFound(req);

@@ -6,10 +6,10 @@ through the Sync service (Sync plan M2, [services.md](./services.md)
 "Sync"). We never run an MTA: the sidecar hands the message to the
 mailbox's provider on its authenticated submission port (465 TLS or 587
 STARTTLS) with the mailbox's app password, and the provider relays it with
-its own reputation, SPF and DKIM. Before M4 the brain sent itself; that
+its own reputation, SPF and DKIM. Before M4 the memory core sent itself; that
 design is in [\_archive/email-send.md](./_archive/email-send.md).
 
-## What the brain checks first
+## What the memory core checks first
 
 1. The box policy: `MANTLE_POLICY_EMAIL_SEND=off` refuses every send
    (`sendViaSync`, [policy.md](./policy.md)), and the two tools leave every
@@ -27,7 +27,7 @@ clears it per tool in Settings > Tools.
 
 ## What the sidecar does
 
-`POST /send` (the brain only, with `SYNC_TOKEN`): it picks the mailbox
+`POST /send` (the memory core only, with `SYNC_TOKEN`): it picks the mailbox
 (`from`, or the first enabled mailbox with SMTP settings), checks the SMTP
 server's address as for IMAP, and sends with nodemailer. A refusal (no
 mailbox can send, the server refused) comes back as the tool's error.

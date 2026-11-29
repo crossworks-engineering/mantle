@@ -22,11 +22,13 @@ export const NARROW_SCAN_SYSTEM_FILES: Readonly<Record<string, string>> = Object
   'packages/db/src/sync-items.ts':
     "the Sync service's file map (0382): read and written by the Sync sidecar's routes (/api/sidecar/files, its token), outside every scope",
   'packages/email/src/ingest.ts':
-    "the brain's half of mail sync: the Sync sidecar's routes (/api/sidecar/mail/*, its token) as system(worker:sync), and a new mailbox's row at the spot mail-account",
-  'server/api/src/bench/haystack.ts': 'the memory benchmark harness (a scratch brain, never a box)',
+    "the memory core's half of mail sync: the Sync sidecar's routes (/api/sidecar/mail/*, its token) as system(worker:sync), and a new mailbox's row at the spot mail-account",
+  'server/api/src/bench/haystack.ts':
+    'the memory benchmark harness (a scratch memory core, never a box)',
   'server/api/src/workflows/runs-worker-turn.ts': "the runs worker's turn (system work)",
   'server/web/lib/auth/device-token-reap.ts': 'a reaper loop (system work)',
-  'server/web/lib/brain-identity.ts': "the brain's identity row made once at boot (system work)",
+  'server/web/lib/brain-identity.ts':
+    "the memory core's identity row made once at boot (system work)",
   'server/web/lib/maintenance/actor-misses-reap.ts': 'the maintenance runner (system work)',
   'server/web/lib/maintenance/mcp-calls-reap.ts': 'the maintenance runner (system work)',
   'server/web/lib/maintenance/ui-calls-reap.ts': 'the maintenance runner (system work)',

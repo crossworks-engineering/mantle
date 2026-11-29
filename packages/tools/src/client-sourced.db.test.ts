@@ -202,7 +202,7 @@ describe.skipIf(!URL)('namesClientSourced', () => {
     expect(await cs.namesClientSourced(owner, [ids.plainTask, ids.clientTask])).toBe(true);
   });
 
-  it("a member's request, a member login, a plain task, another brain's task: not", async () => {
+  it("a member's request, a member login, a plain task, another memory core's task: not", async () => {
     expect(
       await cs.namesClientSourced(owner, [
         ids.teamTask,

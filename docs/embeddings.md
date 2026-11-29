@@ -124,17 +124,17 @@ corpora the planner still picks the exact seq scan, which is correct.
 the rows whose node the scope reads; chunks and windows hold no access copy
 of their own and follow their node (migration 0249), so a grant change
 rewrites no vector row. HNSW walks the whole graph and drops what the rule
-hides, so a scope that holds a small share of a big brain gets short or poor
+hides, so a scope that holds a small share of a big memory core gets short or poor
 pools. When the scope's rows in the searched table number at most
 `MANTLE_SCOPE_EXACT_MAX_ROWS` (default 15000: the scope's items, counted once
 per transaction and bounded on the GIN index `nodes_read_ws_gin`, times the
-table's rows per item from the planner statistics; a sermon brain has about
+table's rows per item from the planner statistics; a sermon memory core has about
 33 chunks and 85 windows per item), the node, chunk and window arms take the
 scope's items by that index and their rows by node id, and order by the true
 distance (an ORDER BY no index serves). Over the threshold they use HNSW as above, with
 one more step: the scope is a run-time setting, so the planner cannot tell
-how much of the brain it holds and guesses a tiny share, then plans "every
-node, then its chunks, then sort" (0.3 to 2.7 s on a 50k-item brain). The
+how much of the memory core it holds and guesses a tiny share, then plans "every
+node, then its chunks, then sort" (0.3 to 2.7 s on a 50k-item memory core). The
 vector pool query therefore runs with sorts off (`withHnswPool(..., {
 hnswFirst })`), which keeps it on the HNSW order; the setting is restored
 right after. The GIN
@@ -187,7 +187,7 @@ Switching models means re-embedding your entire corpus and (if the new model's n
 
 ## The one config: `/settings/embedding`
 
-Since migration `0061` the embedder is **one row** (`embedding_config`) edited at a dedicated page, not the `ai-workers` embedding kind (retired), not a per-agent or per-extractor field (removed), not an env var (now only seeds the no-row fallback). Every `embed()` call (ingest, retrieval, recall, MCP search, the spill store) resolves from this one row via `resolveEmbeddingConfig`. Agents _display_ the embedder; they can't set it. This is deliberate: the brain is **vector-space-locked** (every stored vector must come from the same model, or cosine similarity across the corpus is meaningless), so a single chokepoint is the only safe design.
+Since migration `0061` the embedder is **one row** (`embedding_config`) edited at a dedicated page, not the `ai-workers` embedding kind (retired), not a per-agent or per-extractor field (removed), not an env var (now only seeds the no-row fallback). Every `embed()` call (ingest, retrieval, recall, MCP search, the spill store) resolves from this one row via `resolveEmbeddingConfig`. Agents _display_ the embedder; they can't set it. This is deliberate: the memory core is **vector-space-locked** (every stored vector must come from the same model, or cosine similarity across the corpus is meaningless), so a single chokepoint is the only safe design.
 
 The page holds: the **model** identity, a **primary route**, and an optional **same-model backup route** (see failover below). Each route has a **Test dimensions** probe that embeds a sentinel against that exact route (bypassing resolver + cache) and shows the live dim with a hard warning when it isn't 768.
 
@@ -217,7 +217,7 @@ pnpm -C server/web re-embed --repopulate --model=embeddinggemma:latest
 
 During rebuild, the UI shows progress per layer. Until it completes, retrieval quality on older items is inconsistent, vectors written under the old model won't cosine-match against queries embedded under the new one.
 
-A rebuild that walks `content_chunks` also deletes the brain's passage windows (below): they were embedded in the old space. Run `pnpm maintain chunk-windows --apply` after it to rebuild them.
+A rebuild that walks `content_chunks` also deletes the memory core's passage windows (below): they were embedded in the old space. Run `pnpm maintain chunk-windows --apply` after it to rebuild them.
 
 ---
 
@@ -380,11 +380,11 @@ MANTLE_LOCAL_EMBED_BATCH=8
 
 ---
 
-## Passage windows (optional, per brain)
+## Passage windows (optional, per memory core)
 
 A retrieval chunk is about 1.6k characters with one vector. A question about one sentence of it matches that vector weakly, so on a large single-topic corpus the right passage often never reaches the search pool. Passage windows give the inside of each chunk its own vectors: the chunk is cut into sentence windows of about 800 characters, each window is embedded, and passage search (`search_chunks`, the responder's auto-context) adds a window arm that returns the window's chunk. The model still sees the same chunk text, so the context budget does not change.
 
-**Off by default.** It costs money and space, so a brain opts in:
+**Off by default.** It costs money and space, so a memory core opts in:
 
 ```
 pnpm maintain chunk-windows            # dry run: chunks, windows, tokens, estimated USD
@@ -397,18 +397,18 @@ pnpm maintain chunk-windows --clear    # switch off and delete the rows
 
 **Memory and speed.** The backfill holds at most `2 x parallel x 100` window vectors in Node (`parallel` embed calls and `parallel` inserts in flight, an embed call never waiting for an insert), whatever the corpus size: chunks are read as text only, a one-window chunk is copied inside Postgres (its vector never reaches Node), and each batch's vectors are dropped when its insert returns. Up to v0.237.12 a "page" was 500 chunks (about 1,300 windows), held as JS arrays, strings and one page-sized JSON parameter at once; `--parallel=16` inside mantle_web pushed the web container past its 3 GB limit and the kernel killed the task (2026-10-04).
 
-Measured 2026-10-04 on a workstation copy shaped like the library brain (122,000 chunks of about 1,350 characters, 239,639 windows, 196,065 embedded) with a fake embedder that answers each 100-window call in 1 s (no spend). Peak RSS of the task process (it includes about 280 MB for tsx and the workspace) and wall time:
+Measured 2026-10-04 on a workstation copy shaped like the library memory core (122,000 chunks of about 1,350 characters, 239,639 windows, 196,065 embedded) with a fake embedder that answers each 100-window call in 1 s (no spend). Peak RSS of the task process (it includes about 280 MB for tsx and the workspace) and wall time:
 
 | Code                        | `--parallel=4`   | `--parallel=16`   |
 | --------------------------- | ---------------- | ----------------- |
 | v0.237.12 (500-chunk pages) | 555 MB, 15.0 min | 1,047 MB, 5.6 min |
 | now (100-window batches)    | 458 MB, 13.7 min | 486 MB, 5.3 min   |
 
-Run end to end through `scripts/box-maintain.sh` with `--memory=1g --parallel=16`, the whole container (pnpm, the runner and the task) stayed at 500 to 530 MiB and finished in 5.2 min (46k windows/min). A real provider is slower per call, so on a box the windows per minute scale with `--parallel` until the provider answers 429. `--parallel=16` in a 1g container is a safe default for a brain this size.
+Run end to end through `scripts/box-maintain.sh` with `--memory=1g --parallel=16`, the whole container (pnpm, the runner and the task) stayed at 500 to 530 MiB and finished in 5.2 min (46k windows/min). A real provider is slower per call, so on a box the windows per minute scale with `--parallel` until the provider answers 429. `--parallel=16` in a 1g container is a safe default for a memory core this size.
 
 **On a box, run it in its own container**, not inside mantle_web and not with `nohup` over ssh: `scripts/box-maintain.sh <box> chunk-windows --apply --yes --parallel=16` ([maintenance-runner.md](./maintenance-runner.md), "Long runs on a box"). One maintenance run per box at a time.
 
-What it costs, measured on a 122k-chunk library brain (docs/recall-eval.md, "Paraphrased questions"): 314,004 windows, about 43M tokens, about USD 6 once with `openai/text-embedding-3-large`; about 1.1 GB of table and index; ingest embeds about twice the tokens; a judged search scores twice the pool (about USD 0.0013 more with the decider's `passage_scoring`). What it bought there: paraphrased questions found their passage in the top 10 for 63% of cases instead of 40% with the judge, 50% instead of 28% without it; all question types 75% instead of 53%. One trade: four "named verse, answer in a sermon" questions moved from rank 1 to rank 2 or 3. On a small brain with short documents it changes nothing (each document is one window).
+What it costs, measured on a 122k-chunk library memory core (docs/recall-eval.md, "Paraphrased questions"): 314,004 windows, about 43M tokens, about USD 6 once with `openai/text-embedding-3-large`; about 1.1 GB of table and index; ingest embeds about twice the tokens; a judged search scores twice the pool (about USD 0.0013 more with the decider's `passage_scoring`). What it bought there: paraphrased questions found their passage in the top 10 for 63% of cases instead of 40% with the judge, 50% instead of 28% without it; all question types 75% instead of 53%. One trade: four "named verse, answer in a sermon" questions moved from rank 1 to rank 2 or 3. On a small memory core with short documents it changes nothing (each document is one window).
 
 ## Primary + backup routes (failover)
 
@@ -430,11 +430,11 @@ How it behaves at runtime ([`doEmbed`](../packages/embeddings/src/index.ts)):
 
 ## Provider outages (alerts and automatic recovery)
 
-**What happened (2026-10-04).** Two brains embedded through OpenAI direct while the account had no credits. OpenAI answered `429 insufficient_quota`, which looks like a rate limit. Every extract job retried five times and went to the dead-letter queue, new files were not indexed, and some chat turns had no retrieved context. No backup route was set. Nobody was told: the only traces were log lines and the /debug/integrity dead-letter check. When the admin switched to OpenRouter, new embeds worked, but the backlog did not move until a restart.
+**What happened (2026-10-04).** Two memory cores embedded through OpenAI direct while the account had no credits. OpenAI answered `429 insufficient_quota`, which looks like a rate limit. Every extract job retried five times and went to the dead-letter queue, new files were not indexed, and some chat turns had no retrieved context. No backup route was set. Nobody was told: the only traces were log lines and the /debug/integrity dead-letter check. When the admin switched to OpenRouter, new embeds worked, but the backlog did not move until a restart.
 
 **1. Error classes** ([`provider-error.ts`](../packages/std/src/provider-error.ts)). `classifyProviderError(err)` sorts a provider error:
 
-| Class               | Codes                                                                                                               | What the brain does                                                                               |
+| Class               | Codes                                                                                                               | What the memory core does                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Permanent (account) | `quota` (402, a 429 or 403 that says no credits), `auth` (401, 403), `no_key`, `model` (404, a 400 about the model) | Fails over to the backup route. Pauses the extract queue once confirmed. Shows the alert at once. |
 | Transient           | `rate_limit` (a plain 429), `server` (5xx), `network`, `timeout`                                                    | Retries with backoff, as before. Shows the alert only after 10 min.                               |
@@ -442,7 +442,7 @@ How it behaves at runtime ([`doEmbed`](../packages/embeddings/src/index.ts)):
 
 A no-credits 429 no longer waits through the rate-limit backoff (2, 4, 8, 16 s): no wait fixes an empty account. Chat failover uses the same rule ([`chat-failover.md`](./chat-failover.md) §4).
 
-**2. The alert** (migration `0230`, table `provider_alerts`, store in [`provider-alerts.ts`](../packages/db/src/provider-alerts.ts)). One row per brain and subject (`embedding`, `extraction`). Every embed call reports its outcome ([`provider-outage.ts`](../packages/embeddings/src/provider-outage.ts)): a failure opens or extends the row (one write per subject per minute per process), and a call that reaches a provider and works closes it. The extractor's chat calls report the same way for `extraction`, and the decider for `decision` (migration `0353`, [`decisions.md`](./decisions.md) "Failures an admin sees"; the box policy's refusals use `model_policy`). Only `embedding` and `extraction` pause the queue or take a probe ("Try again" sets no probe time on the other two). The `reason` is fixed text per code, never the provider's body, so a key or an account id never reaches a banner or a phone.
+**2. The alert** (migration `0230`, table `provider_alerts`, store in [`provider-alerts.ts`](../packages/db/src/provider-alerts.ts)). One row per memory core and subject (`embedding`, `extraction`). Every embed call reports its outcome ([`provider-outage.ts`](../packages/embeddings/src/provider-outage.ts)): a failure opens or extends the row (one write per subject per minute per process), and a call that reaches a provider and works closes it. The extractor's chat calls report the same way for `extraction`, and the decider for `decision` (migration `0353`, [`decisions.md`](./decisions.md) "Failures an admin sees"; the box policy's refusals use `model_policy`). Only `embedding` and `extraction` pause the queue or take a probe ("Try again" sets no probe time on the other two). The `reason` is fixed text per code, never the provider's body, so a key or an account id never reaches a banner or a phone.
 
 What admins (owner and admin logins) see, and other logins never see:
 
@@ -478,7 +478,7 @@ What admins (owner and admin logins) see, and other logins never see:
 - `text-embedding-3-large` (the shipped default) and `text-embedding-3-small` (the budget pick) both honour the `dimensions` parameter for MRL truncation → coerced to 768.
 - The dispatcher sends `dimensions: 768` for MRL-capable models.
 - Route via **OpenRouter** (default, the same key as chat, slug `openai/text-embedding-3-large`) or an OpenAI key direct. The OpenAI adapter drops an `openai/` prefix, so one slug serves both routes: set the other one as the backup.
-- A `429` with `insufficient_quota` means **no credits**, not a rate limit. The brain treats it as an account error (see "Provider outages").
+- A `429` with `insufficient_quota` means **no credits**, not a rate limit. The memory core treats it as an account error (see "Provider outages").
 
 ### Google (Gemini)
 

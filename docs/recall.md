@@ -7,7 +7,7 @@
 
 A map is one `recall` item in the tree, and its cards are rows written
 directly (`recall_maps` / `recall_nodes`, `packages/db/src/schema/recall.ts`).
-Plan: "PLAN: Recall v2, its own content type" on the dev brain (roadmap task
+Plan: "PLAN: Recall v2, its own content type" on the dev memory core (roadmap task
 `5d6ce06a`). The flight recorder, internal auto-match and team sharing (R6)
 are still to come.
 
@@ -15,7 +15,7 @@ are still to come.
 a page tree whose root carried the `recall` tag, and a page tagged `prompt`
 became a prompt. Its checks ran **after** the commit: a page that broke its
 map published anyway, the map kept serving its last good revision, and the
-only sign was a note on every agent read (the dev brain's registry served a
+only sign was a note on every agent read (the dev memory core's registry served a
 revision from 2026-09-15 that way for a fortnight). The dev maps were
 re-authored by hand as native maps (R4), and R5 removed the compiler, the
 page hooks, the editor lint badge, `GET /api/recall/pages/:id`, the compile
@@ -24,10 +24,10 @@ report fields, and the v1 screen. Migration 0209 deletes any leftover v1 row
 tags again. Now the checks run inside the write and a failing write is
 refused, so nothing is ever served that failed one.
 
-**A shipped map.** Every brain gets one published map from the product,
+**A shipped map.** Every memory core gets one published map from the product,
 "Read data from files", with one confirmed prompt: read a file's data from
 its file database with `file_sql` before any vision call. It is seeded once
-per brain from the system manifest (`MANIFEST_RECALL_MAPS`,
+per memory core from the system manifest (`MANIFEST_RECALL_MAPS`,
 `seedManifestRecallMaps`), written as owner `system`, and held by Admin like
 any map at the Recall root. An owner may edit or delete it; it is not seeded
 again.
@@ -55,7 +55,7 @@ again.
   a request (`prompt_pending`) and the card never matches until confirmed. (v1
   had the same rule: an agent could edit pages inside a tagged tree but never
   add the `recall` or `prompt` tag.) What an agent may change is what the
-  brain knows, not what the brain tells other agents to do.
+  memory core knows, not what the memory core tells other agents to do.
 - **An agent that changes a confirmed prompt's words sends it back.** When
   an agent's write changes the title, `use_when` or body of a confirmed
   prompt, the card goes back to pending: no vector, no `recall_match` hits,
@@ -109,7 +109,7 @@ Surfaces:
 | Owner HTTP                | `POST /api/recall/maps`, `PATCH`/`DELETE /api/recall/maps/:id`, `POST /api/recall/maps/:id/cards`, `GET`/`PUT`/`DELETE /api/recall/maps/:id/cards/:card`, `POST …/cards/reorder`, `POST …/cards/:card/prompt`, `GET …/revisions`, `POST /api/recall/revisions/:id/restore` |
 | Owner HTTP reads          | `GET /api/recall/maps` (the catalog, drafts and empty maps included), `GET /api/recall/maps/:id` (cards without bodies, in rank order)                                                                                                                                     |
 | Client contract           | `@mantle/client-types` `types/recall.ts` (R5 removed `lastCompileOk`, the map `report`, `RecallLintIssueDTO` and `RecallPageStateDTO`; `nodeId` is never null)                                                                                                             |
-| Capability flag           | `features.recallV2` in `GET /api/shell`. Absent on a brain older than v2, so a client tests `features?.recallV2`. It stays true: a client without it would fall back to the retired v1 screen.                                                                             |
+| Capability flag           | `features.recallV2` in `GET /api/shell`. Absent on a memory core older than v2, so a client tests `features?.recallV2`. It stays true: a client without it would fall back to the retired v1 screen.                                                                       |
 
 ### Over MCP
 
@@ -211,5 +211,5 @@ after the write, and refilled from `recall_match`) fills it in.
 The caps are shared constants in `@mantle/content-core/recall-compile`
 (the name is historical): `RECALL_BODY_CHAR_BUDGET` (6,000 characters per
 card body, character-based on purpose) and `RECALL_MAX_MAP_NODES` (100 cards
-per map). The editor's counter and the brain's write check read the same
+per map). The editor's counter and the memory core's write check read the same
 constant.

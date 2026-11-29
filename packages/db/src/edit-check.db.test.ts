@@ -208,7 +208,7 @@ describe.skipIf(!URL)('the edit check (arch A3a)', () => {
       };
     }
     const HW = HWgrants();
-    n.note = await item('note', HW, { summary: 'the brain’s', rank: 'a0' });
+    n.note = await item('note', HW, { summary: 'the memory core’s', rank: 'a0' });
     n.page = await item('page', HW);
     n.app = await item('app', HW);
     n.info = await item('app', HW);
@@ -496,7 +496,7 @@ describe.skipIf(!URL)('the edit check (arch A3a)', () => {
 
   // ── nodes: the derived keys and the brain's columns ───────────────────────
 
-  it('a derived key is cleared by an edit, never set; the brain’s columns are refused; an embedding only cleared', async () => {
+  it('a derived key is cleared by an edit, never set; the memory core’s columns are refused; an embedding only cleared', async () => {
     await setMode('on');
     const m = who.member;
     expect(
@@ -540,7 +540,7 @@ describe.skipIf(!URL)('the edit check (arch A3a)', () => {
     ] as const) {
       expect(await attempt(m, run, [n.note]), what).toMatchObject({
         code: '42501',
-        message: 'not allowed to change this item: only the brain sets that value',
+        message: 'not allowed to change this item: only the memory core sets that value',
       });
     }
     // The brain sets them.
@@ -737,7 +737,7 @@ describe.skipIf(!URL)('the edit check (arch A3a)', () => {
     return id;
   };
 
-  it('M1: a new node’s brain-only values (derived keys, an embedding) are dropped when on, reported in warn, kept in off and for the brain', async () => {
+  it('M1: a new node’s memory-core-only values (derived keys, an embedding) are dropped when on, reported in warn, kept in off and for the memory core', async () => {
     // A Moderator of the folder's home adds to it (a user of a grant with
     // Write on edits the folder, does not add to it: 0383).
     const folder = await folderAt('ins');
@@ -788,7 +788,7 @@ describe.skipIf(!URL)('the edit check (arch A3a)', () => {
       async (tx) => {
         const [row] = await tx<{ summary: boolean; text: boolean; rank: string; emb: boolean }[]>`
           insert into nodes (owner_id, type, title, path, data, embedding)
-          values (${L.owner}, 'note', ${`${tag} brain`}, ${`notes.${tag}ins`}::ltree,
+          values (${L.owner}, 'note', ${`${tag} memory core`}, ${`notes.${tag}ins`}::ltree,
                   '{"summary":"s","text":"t","rank":"a1"}'::jsonb, ${VECTOR}::vector)
           returning data ? 'summary' as summary, data ? 'text' as text, data->>'rank' as rank,
                     embedding is not null as emb`;

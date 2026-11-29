@@ -43,7 +43,7 @@ export async function isOnboarded(userId: string, prefs?: ProfilePreferences): P
     // The answer is already known from what was read; the stamp only saves the
     // next call this lookup. On a database that refuses writes (a read-only
     // replica, a reader role) it is skipped, not a failed GET /api/onboarding.
-    await bestEffortWrite('the onboarded stamp of a brain already set up', () =>
+    await bestEffortWrite('the onboarded stamp of a memory core already set up', () =>
       markOnboarded(userId),
     );
     return true;

@@ -75,7 +75,7 @@ describe('page_commit', () => {
     expect(commitPageDraft).toHaveBeenCalledWith('o1', PAGE_ID);
   });
 
-  it('records the ingest, because publishing is the moment the body reaches the brain', async () => {
+  it('records the ingest, because publishing is the moment the body reaches the memory core', async () => {
     vi.mocked(commitPageDraft).mockResolvedValue({
       ok: true,
       page: published,

@@ -18,7 +18,7 @@ const source = (over: Partial<AgentDTO> = {}): AgentDTO => ({
   id: 'src-id',
   slug: 'assistant',
   name: 'Saskia',
-  description: 'The brain persona.',
+  description: 'The memory core persona.',
   role: 'responder',
   provider: 'openrouter',
   model: 'anthropic/claude-sonnet-5',

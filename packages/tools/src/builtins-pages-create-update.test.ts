@@ -152,7 +152,7 @@ describe('page_create', () => {
     expect(outputOf(res).note).toBeUndefined();
   });
 
-  it('records the ingest so the page reaches the brain', async () => {
+  it('records the ingest so the page reaches the memory core', async () => {
     await create.handler({ title: 'Runbook', markdown: 'body' }, ctx);
     expect(recordIngest).toHaveBeenCalledWith(
       expect.objectContaining({ source: 'agent_tool', ownerId: 'o1', nodeId: PAGE_ID }),

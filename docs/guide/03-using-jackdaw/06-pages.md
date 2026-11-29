@@ -9,7 +9,7 @@ A page holds headings, callouts, columns, tables, to-do lists, code, images and 
 1. Open **Pages** and create a page.
 2. Type. Press `/` for the block menu. Type `@` to link a person, an entity or another page.
 3. Your edits save as a **draft** as you type.
-4. Click **Publish** to make the draft the live page and index it into the brain.
+4. Click **Publish** to make the draft the live page and index it into the memory core.
 
 Readers and the assistant's search see the last published version, never a half-written draft.
 
@@ -36,7 +36,7 @@ Click **Access** in the page header. Under **Who can see this**, the panel lists
 - **Add workspace** shares the page with a workspace, so its users can read it. Turn its **Writable** switch on to let them edit it too.
 - **Make an open link** makes a link anyone can open without a login.
 
-See [Who can use a brain](../04-concepts/05-access-tiers.md).
+See [Who can use a memory core](../04-concepts/05-access-tiers.md).
 
 ## Download
 

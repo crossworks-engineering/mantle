@@ -89,7 +89,7 @@ describe('app_delete', () => {
     });
   });
 
-  it('names who deletes: only the anchor login (the brain id) is the owner (W6b fix round 2, M-2)', async () => {
+  it('names who deletes: only the anchor login (the memory core id) is the owner (W6b fix round 2, M-2)', async () => {
     vi.mocked(deleteApp).mockResolvedValue(true);
     const by = async (surface: ToolHandlerContext['surface']) => {
       vi.mocked(deleteApp).mockClear();

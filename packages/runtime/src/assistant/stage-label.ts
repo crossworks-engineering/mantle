@@ -149,7 +149,7 @@ function toolStage(slug: string, args?: Record<string, unknown>): StageLabel {
   if (/^(search|find|recall|replay|entity_|graph_|peer_)/.test(slug)) {
     const q = pickString(args, QUERY_KEYS);
     return {
-      label: q ? `Searching your brain for “${q}”…` : 'Searching your brain…',
+      label: q ? `Searching your memory core for “${q}”…` : 'Searching your memory core…',
       kind: 'brain',
     };
   }

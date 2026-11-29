@@ -15,7 +15,7 @@ const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
 type Row = Record<string, unknown>;
 
-describe.skipIf(!URL)('the model check on a fresh brain', () => {
+describe.skipIf(!URL)('the model check on a fresh memory core', () => {
   let m: typeof import('@mantle/db');
   let check: typeof import('./model-check-db');
   const su = asSuperuser(URL);

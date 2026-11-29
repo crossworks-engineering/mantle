@@ -969,7 +969,7 @@ describe('api_skill_set', () => {
     const HELD = [{ id: 'agent-team' }];
     const input = { group_slug: 'weather-tools', body: BODY };
 
-    it("an in-brain agent's text waits in Pending; nothing is written", async () => {
+    it("an in-memory-core agent's text waits in Pending; nothing is written", async () => {
       vi.mocked(getGroupIntegration).mockResolvedValue(BOUND as never);
       // No skill row yet, the holder, the requester.
       h.selectQueue.push([], HELD, [{ id: 'req-1' }]);

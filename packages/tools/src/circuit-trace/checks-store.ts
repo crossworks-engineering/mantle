@@ -90,7 +90,7 @@ const fileSafe = (s: string) =>
 
 /** The words for a file row turned private since the read. */
 const TURNED_PRIVATE =
-  'its file was set to stay out of the brain during the check, so nothing was filed; set its indexing to full, then call again';
+  'its file was set to stay out of the memory core during the check, so nothing was filed; set its indexing to full, then call again';
 
 /** Whether a file row, as this transaction reads it, is effectively private. It
  *  reads the row's own flag and the chain this scope reads. A folder only other
@@ -151,7 +151,7 @@ export async function storeRefusal(
   }
   const data = (row.data ?? {}) as Record<string, unknown>;
   if (readIndexWork(data) === 'extract') {
-    return 'its file is being read into the brain right now, and an answer filed during that would make the read fail and pay again; call again in a few minutes';
+    return 'its file is being read into the memory core right now, and an answer filed during that would make the read fail and pay again; call again in a few minutes';
   }
   const revision = sheet.revision ?? '';
   const held = storedChecksOf(data[DWG_ANSWERS_KEY]).filter((c) => c.revision === revision);

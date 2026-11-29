@@ -10,7 +10,7 @@ The rule of thumb for **where a thing lives**:
 | Location                  | What lives there                                                                                                      | How you run it                                                     |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | `scripts/`                | Repo- and host-level operations, dev stack, worktrees, DB dump/restore, install/uninstall, version bump, fleet status | `bash scripts/<name>.sh`, mostly wrapped by a root `pnpm` alias    |
-| `server/web/scripts/*.ts` | Everything that talks to **the brain's data**: seeds, backfills, evals, repairs                                       | `pnpm maintain <slug>` (preferred) or `pnpm -C server/web <alias>` |
+| `server/web/scripts/*.ts` | Everything that talks to **the memory core's data**: seeds, backfills, evals, repairs                                 | `pnpm maintain <slug>` (preferred) or `pnpm -C server/web <alias>` |
 | `packages/*/…`            | Package-scoped tooling, migrations, the theme generator, the mini-app runtime build                                   | `pnpm -C packages/<pkg> <alias>`, some re-exported at the root     |
 | `e2e/scripts/`            | The hermetic end-to-end stack                                                                                         | `pnpm e2e`                                                         |
 | `infra/updater/`          | Ships **inside the image**: the in-app update sidecar                                                                 | never invoked by hand                                              |
@@ -73,7 +73,7 @@ Individual processes have their own aliases: `dev:web`, `dev:api`, `dev:mcp`,
 
 ### `pnpm dev:fe` → the jackdaw dev server
 
-Frontend-only development: runs `jackdaw` against a **deployed** brain, no
+Frontend-only development: runs `jackdaw` against a **deployed** memory core, no
 Docker, no Postgres, no workers. Reads `jackdaw/.env.detached.local` for
 `MANTLE_REMOTE`, migrates the pre-carve `server/web/.env.detached.local` if it
 finds one, and execs `next dev` with `MANTLE_SERVER_ORIGIN` pointed at the
@@ -81,7 +81,7 @@ remote. Extra args pass through (`pnpm dev:fe --port 3001`).
 
 The remote must CORS-allowlist the dev origin (`MANTLE_API_CORS_ORIGINS`; the
 wildcard is never honoured on `/api/auth`). **Mutations are live against that
-brain**, point it at a test box, not prod. Setup and troubleshooting:
+memory core**, point it at a test box, not prod. Setup and troubleshooting:
 db-less-dev.md in the jackdaw repo (moved with the frontend).
 
 ### `pnpm reset` → `scripts/reset.sh`
@@ -233,7 +233,7 @@ unhealthy `mantle_autoheal` in `docker ps` means **you** are the actuator.
 
 Log growth is capped at 3×10 MB per container by a shared `logging:` anchor,
 Docker's default `json-file` driver is unbounded, and a crash-looping worker
-filling the disk takes Postgres, and the brain, down with it.
+filling the disk takes Postgres, and the memory core, down with it.
 
 Safe to prune: images. **Not** something to reach for: `docker volume prune`,
 it won't touch your data (it's all bind-mounted under `MANTLE_DATA_DIR`,
@@ -281,12 +281,12 @@ scripts/new-worktree.sh remote-mcp
 Removes the worktree, **keeps the branch** (delete it separately once merged).
 Refuses when the tree is dirty unless you pass `-f`.
 
-`--drop-viewer-logins` also drops a throwaway brain's per-database logins
+`--drop-viewer-logins` also drops a throwaway memory core's per-database logins
 (`pnpm -C packages/db drop-viewer-logins <database>`): with
 `MANTLE_VIEWER_ROLES_PER_DATABASE=1` those `mantle_view_<level>_<database>`
 roles are cluster objects and would outlive it. Only on request, and never
 for the integrator's own database: `new-worktree.sh` copies its `.env.local`,
-so a worktree points at the live brain unless you changed it. It leaves the
+so a worktree points at the live memory core unless you changed it. It leaves the
 database itself alone. Tests: `bash scripts/test-rm-worktree.sh`.
 
 ---
@@ -319,7 +319,7 @@ deployed boxes; it **refuses to guess** when both are running. Override with
 
 ### `pnpm db:restore <dump>` → `scripts/db-restore.sh`
 
-The standard way to move a brain to a new machine. Order matters:
+The standard way to move a memory core to a new machine. Order matters:
 
 ```bash
 docker compose pull
@@ -328,9 +328,9 @@ scripts/db-restore.sh backups/mantle-<ts>.dump
 docker compose up -d --wait              # migrate is now a no-op
 ```
 
-The brain id (migration 0226) comes back with the dump: a plain restore is the
-SAME brain (its own backup, a roll back, a move that replaces the old box)
-and keeps it. A NEW brain made from another brain's dump, one that will run
+The memory core id (migration 0226) comes back with the dump: a plain restore is the
+SAME memory core (its own backup, a roll back, a move that replaces the old box)
+and keeps it. A NEW memory core made from another memory core's dump, one that will run
 beside it (dev data seeded into a new prod box, one generated dump seeded
 onto several boxes), takes `--new-brain`:
 `scripts/db-restore.sh --new-brain <dump>` gives it an id of its own, so a
@@ -345,7 +345,7 @@ does not trust the exit code alone: it checks the logins, the role CHECK, the vi
 and every trigger the dump lists (exit 2 when one is missing), and exits 3
 at its end when `pg_restore` reported an error it cannot explain
 ([`backups.md`](./backups.md)). It **refuses to restore over a populated
-brain**. It then puts the
+memory core**. It then puts the
 members' personal-space files back: when `mantle-spaces-<ts>.tgz` with the
 dump's timestamp sits next to the dump, it is untarred into
 `$MANTLE_DATA_DIR/spaces` (read from the environment or `.env`, default
@@ -363,7 +363,7 @@ exist), then `docker compose up -d --wait`, then this, with apps idle.
 ### `pnpm db:tunnel` / `db:tunnel:down` → `scripts/prod-db-tunnel.sh [up|down|status]`
 
 SSH-forwards a remote Mantle's **data plane** (Postgres _and_ the object store) to local
-ports, so a local dev server runs as a thin client over the deployed brain
+ports, so a local dev server runs as a thin client over the deployed memory core
 ([remote-db-dev.md](./remote-db-dev.md)). Those containers publish no host
 ports, so the script resolves their container IPs over SSH **every run** (they
 change when a container is recreated). Both forwards ride one SSH connection, so
@@ -409,7 +409,7 @@ Env options: `MANTLE_HOME` (install dir), `MANTLE_DOMAIN` (auto-HTTPS),
 The real installer, and the only thing that writes `.env`. Idempotent and safe
 to re-run: it generates only the secrets that are **missing**, so a re-run never
 rotates `MANTLE_MASTER_KEY` and orphans your sealed secrets. It asks how the
-brain should be reached and settles every consequence (listen address, origins,
+memory core should be reached and settles every consequence (listen address, origins,
 what to open at the end) in one place; for a domain it proves DNS points _here_
 before enabling TLS, so a typo costs nothing instead of burning Let's Encrypt's
 issuance limit. It checks disk, memory and ports before the ~2 GB pull, and ends
@@ -449,10 +449,10 @@ Runs standalone or via `install.sh --check`. Env: `MANTLE_COMPOSE_PROJECT`
 Two deliberately separated operations:
 
 - **default**: removes containers, networks and named volumes. Your data dir
-  and `.env` are untouched, so `scripts/install.sh` brings the same brain
+  and `.env` are untouched, so `scripts/install.sh` brings the same memory core
   straight back (all real state is bind-mounted; the only named volumes are a
   tailscale socket and Caddy's cert cache).
-- **`--purge`**: also deletes the data directory and `.env`. That's the brain
+- **`--purge`**: also deletes the data directory and `.env`. That's the memory core
   **plus `MANTLE_MASTER_KEY`**, which decrypts every stored API key and mailbox
   password. No undo.
 
@@ -461,7 +461,7 @@ Never touches the `mantle-dev` project.
 
 ### `scripts/onboard.sh`
 
-Creates the owner and finishes first-run setup from the terminal, for a brain
+Creates the owner and finishes first-run setup from the terminal, for a memory core
 installed with `--no-client`. Runs `server/web/scripts/onboard.ts` in the web
 container (`docker compose exec web ...`, from the stack dir), the wizard's own
 steps in its order, resumable. Every prompt has a default. `--yes` takes them
@@ -557,11 +557,11 @@ untracked `.mantle-fleet.json` (see `.mantle-fleet.example.json`). Without
 either, the fleet section is skipped.
 
 What the script deliberately does _not_ carry: intent, decisions, what's
-waiting on a human, why something was parked. That belongs on the dev brain.
+waiting on a human, why something was parked. That belongs on the dev memory core.
 
 ### `scripts/trace-node.sh [node-uuid]`
 
-Traces one node through every layer of the brain: the `content_store` row and
+Traces one node through every layer of the memory core: the `content_store` row and
 any specialised table, the `content_index` fields (summary / embedding /
 entities / tsv), profile facts, graph edges, and the extractor trace trail.
 Read-only. With no id it lists the 10 newest nodes. Companion doc:
@@ -569,7 +569,7 @@ Read-only. With no id it lists the 10 newest nodes. Companion doc:
 
 ---
 
-## 7. Brain data: maintenance, seeds, backfills, evals
+## 7. Memory core data: maintenance, seeds, backfills, evals
 
 All of these live in `server/web/scripts/*.ts` and run on Bun with
 `--env-file=./.env.local` (Bun ignores the flag when the file is not there).
@@ -634,7 +634,7 @@ for them.
 
 ### Seeds
 
-`seed:*` aliases seed agents, skills and tool groups onto an **existing** brain.
+`seed:*` aliases seed agents, skills and tool groups onto an **existing** memory core.
 Fresh installs get all of this from the system manifest via onboarding; these
 are the backfill path for boxes that predate a feature. The manifest is the
 single source of truth; most seed scripts are thin `applyManifest` wrappers
@@ -827,7 +827,7 @@ Boots a hermetic stack, runs Playwright, tears down. Throwaway pg/minio/browser
 on non-default ports, the web app on `:3900` and the client on `:3901`, and a
 **fresh owner created through real signup + onboarding** by the suite's
 global-setup. Env is set explicitly so `server/web/.env.local`, which `next dev`
-always loads, and which may point at a real brain, can't leak in.
+always loads, and which may point at a real memory core, can't leak in.
 
 ```bash
 pnpm e2e          # full cycle: up → migrate → web → test → down
@@ -844,7 +844,7 @@ Playwright projects against an already-running stack.
 ## 11. Adding a script
 
 - **Put it where its blast radius is.** Host/repo operations go in `scripts/`;
-  anything that reads or writes brain data goes in `server/web/scripts/` and
+  anything that reads or writes memory core data goes in `server/web/scripts/` and
   gets a registry entry so `pnpm maintain` can find it.
 - **Register it, don't alias it.** New data scripts belong in
   `lib/maintenance/registry.ts` (with `kind`, cost, `requiresEnv`, and a dry-run

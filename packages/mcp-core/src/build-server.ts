@@ -628,7 +628,7 @@ export function registerMantleTools(
  *  design: the live catalog is one cheap `recall_index` call away, and a
  *  static string can never go stale against it. */
 export const MANTLE_MCP_INSTRUCTIONS = [
-  'This brain carries Recall: owner-authored memory maps and prompts for agents.',
+  'This memory core carries Recall: owner-authored memory maps and prompts for agents.',
   'Before starting a distinct task, call recall_match with one line describing it and apply a strong match.',
   'When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind.',
   "Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it.",

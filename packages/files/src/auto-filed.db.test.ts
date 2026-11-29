@@ -67,7 +67,7 @@ describe.skipIf(!URL)('auto-filed', () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  it('moves an older brain in once: day folders merge into months, nothing is lost', async () => {
+  it('moves an older memory core in once: day folders merge into months, nothing is lost', async () => {
     // The layout before Auto-filed: files/telegram-uploads/<day>/, and the
     // extracted images at the top.
     await files.createFolder({ ownerId: owner, parentPath: 'files', slug: 'telegram-uploads' });

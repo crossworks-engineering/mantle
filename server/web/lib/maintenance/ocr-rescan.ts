@@ -260,7 +260,7 @@ export async function printScanEstimate(
   log(visionLine);
   log(`  Scan reader: ${est.scan?.calls ?? 0} call(s), every page, ${usd(est.expectedUsd)}`);
   log(
-    `  ESTIMATE: expected ${usd(est.expectedUsd)}, worst case ${usd(est.worstUsd)} (every page a figure; the read only, a white page costs nothing; summary + embedding add one small text call per file, the decider's check about $0.0003 a page where the brain has one)`,
+    `  ESTIMATE: expected ${usd(est.expectedUsd)}, worst case ${usd(est.worstUsd)} (every page a figure; the read only, a white page costs nothing; summary + embedding add one small text call per file, the decider's check about $0.0003 a page where the memory core has one)`,
   );
   return true;
 }

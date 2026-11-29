@@ -26,7 +26,7 @@ SCIM needs the sign-in app only.
 `scripts/entra-app-create.sh` does steps 1 to 4 below for one box, or for
 many. The tenant's IT person runs it with their own Azure login. It is not
 part of the fleet or the Control Center, and no Azure credential goes into a
-brain. It needs the Azure CLI only, so it runs as it is in Azure Cloud Shell
+memory core. It needs the Azure CLI only, so it runs as it is in Azure Cloud Shell
 (bash, at `https://shell.azure.com`), also from a Windows PC. The person
 needs the Entra role **Cloud Application Administrator** (or Application
 Administrator): the script grants admin consent, which Application

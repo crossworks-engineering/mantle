@@ -323,7 +323,7 @@ describe.skipIf(!URL)('workspace turn gates (W4b fix round 1)', () => {
       expect((await call(member2)).text).toMatch(/where you are a Moderator/);
     });
 
-    it('a login with no workspace on a migrated brain is refused', async () => {
+    it('a login with no workspace on a migrated memory core is refused', async () => {
       expect((await call(stranger)).text).toMatch(/user of no workspace/);
     });
 

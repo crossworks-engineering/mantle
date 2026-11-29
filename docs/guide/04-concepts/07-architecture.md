@@ -1,6 +1,6 @@
 # Architecture
 
-MantleOS is a self-hosted brain: one server, one Postgres database as the source of truth, and an app as the window you work through.
+MantleOS is a self-hosted memory core: one server, one Postgres database as the source of truth, and an app as the window you work through.
 
 ## The shape
 
@@ -35,9 +35,9 @@ Optional services add a local embedder and code sandboxes ([Optional services](.
 
 An email, a file, a note, a page, a table, a contact or an event is one row in one `nodes` table, arranged in a tree. One table gives one search, one access rule and one place where memory grows. When a node is added or changed, the database signals the runner, which reads it and updates the memory ([How MantleOS remembers](02-memory.md)).
 
-## One brain, one owner
+## One memory core, one owner
 
-Each server is one brain with one owner. Every person gets their own login, and their workspaces decide what they read and change; Postgres row rules enforce it ([Workspaces](05-access-tiers.md)). Two brains talk only through federation ([Sharing and federation](06-sharing-and-federation.md)).
+Each server is one memory core with one owner. Every person gets their own login, and their workspaces decide what they read and change; Postgres row rules enforce it ([Workspaces](05-access-tiers.md)). Two memory cores talk only through federation ([Sharing and federation](06-sharing-and-federation.md)).
 
 ## Example: one question
 

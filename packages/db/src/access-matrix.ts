@@ -223,7 +223,7 @@ export const NARROW_CREDENTIAL_TABLES: Readonly<
   },
   'public.mantle_peers': {
     narrow: 'all',
-    why: 'the connectors area links brains (/api/peers); peer_call (admin-area) marks a peer contacted',
+    why: 'the connectors area links memory cores (/api/peers); peer_call (admin-area) marks a peer contacted',
   },
   'public.peer_shares': { narrow: 'all', why: 'the connectors area shares with a peer' },
   'public.push_subscriptions': {
@@ -469,7 +469,7 @@ export const NARROW_WRITES: Readonly<Record<string, NarrowWrite>> = Object.freez
   'auth.users': {
     update: ['disabled_at', 'session_epoch'],
     delete: false,
-    why: "the users area disables a login and ends its sessions (endLoginSessions bumps session_epoch). A new login, a role, a password, a contact link, an enable and a login's delete (DELETE /api/users/:id: its foreign keys cascade, and the brain owner's would cascade the brain) run at the spot login-credential (round 12; 0321 also refuses the narrow role the owner's and an Admin user's row). Round 13b (item F): a rename too (display_name reaches the prompts as the user's name)",
+    why: "the users area disables a login and ends its sessions (endLoginSessions bumps session_epoch). A new login, a role, a password, a contact link, an enable and a login's delete (DELETE /api/users/:id: its foreign keys cascade, and the memory core owner's would cascade the memory core) run at the spot login-credential (round 12; 0321 also refuses the narrow role the owner's and an Admin user's row). Round 13b (item F): a rename too (display_name reaches the prompts as the user's name)",
   },
   'public.access_keys': {
     update: ['revoked_at', 'revoked_by'],
@@ -755,13 +755,13 @@ export const NARROW_WRITES: Readonly<Record<string, NarrowWrite>> = Object.freez
     insert: true,
     update: ['assistant_messages', 'approvals'],
     delete: false,
-    why: "measured (round 10, the area sweep's login-self row PUT /api/push/preferences: refused before, never driven): the owner's push toggles, one brain-wide row (updatePushPrefs, an upsert on the singleton: INSERT and UPDATE of what its SET names). Which kinds of push go out: no login, maker or destination column",
+    why: "measured (round 10, the area sweep's login-self row PUT /api/push/preferences: refused before, never driven): the owner's push toggles, one memory-core-wide row (updatePushPrefs, an upsert on the singleton: INSERT and UPDATE of what its SET names). Which kinds of push go out: no login, maker or destination column",
   },
   'public.ms_drive_scopes': {
     insert: true,
     update: [],
     delete: true,
-    why: "measured (round 9, the statement log: no row trigger saw it, the delete failed first): the connectors area replaces a drive's scope set (setDriveScopes: delete then insert, in one transaction). Which folders of a drive the brain already reads are ingested: no login, maker or destination column",
+    why: "measured (round 9, the statement log: no row trigger saw it, the delete failed first): the connectors area replaces a drive's scope set (setDriveScopes: delete then insert, in one transaction). Which folders of a drive the memory core already reads are ingested: no login, maker or destination column",
   },
   'public.sandboxes': {
     update: ['last_used_at', 'status'],
@@ -1010,11 +1010,11 @@ export const NARROW_REINSERT_HELD: Readonly<Record<string, string>> = Object.fre
   'public.tailscale_config':
     "its sealed auth key and every other column were already the narrow login's to update (the settings area sets the key); a delete and insert again gives nothing an update does not",
   'public.calendar_accounts':
-    "the calendar area adds the owner's feed (INSERT measured), so a delete and reinsert gives the narrow login nothing a plain insert does not: a feed brings content in, never a right, and its owner_id is the brain's (named for S7c's signed acting login)",
+    "the calendar area adds the owner's feed (INSERT measured), so a delete and reinsert gives the narrow login nothing a plain insert does not: a feed brings content in, never a right, and its owner_id is the memory core's (named for S7c's signed acting login)",
   'public.turn_stream_buffer':
     "a turn's live stream events (INSERT measured, round 13b): a delete and reinsert gives the narrow login nothing a plain insert does not: an event replays to the browser of the turn's owner, never a prompt or a right, and expires within 15 minutes. A buffered `ui-call` event is a command for the person's window (docs/agent-ui.md), and its arguments hold the text the agent types and its captions: the buffer keeps them for those 15 minutes, for a reconnecting window of the turn's own login",
   'public.pdf_passwords':
-    'the owner stores a PDF password (INSERT measured), so a delete and reinsert gives nothing a plain insert does not: it opens a PDF the brain already holds, never a right',
+    'the owner stores a PDF password (INSERT measured), so a delete and reinsert gives nothing a plain insert does not: it opens a PDF the memory core already holds, never a right',
 });
 
 /**
@@ -1933,7 +1933,7 @@ export const WRITE_ROLE_FUNCTIONS: Readonly<Record<string, string>> = {
   'public.mantle_workspace_event(uuid,uuid,text,jsonb)':
     'a grant’s audit row (0279): the role holds no right on workspace_events',
   'public.mantle_recall_retarget(uuid,text,text)':
-    'a renamed Recall map’s cross-map options in every map (0281): the brain’s references',
+    'a renamed Recall map’s cross-map options in every map (0281): the memory core’s references',
   'public.mantle_secret_put(uuid,bytea,integer)':
     'a secret’s sealed value, made or replaced (0281, 0400): the role holds no right on secrets',
   'public.mantle_subtree_rewrite(uuid,ltree,ltree)':

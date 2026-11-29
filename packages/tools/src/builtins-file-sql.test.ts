@@ -229,7 +229,9 @@ describe('file_sql, in order', () => {
 
   it('a row the extractor refuses has its own answer, after a Table', async () => {
     h.fileDataRow.mockResolvedValue(row('copy.csv', { snapshot_of: 'x' }));
-    expect(await errorOf()).toBe('This file was not read into the brain, so it has no database.');
+    expect(await errorOf()).toBe(
+      'This file was not read into the memory core, so it has no database.',
+    );
     h.tableNamingFile.mockResolvedValue('t1');
     expect(await errorOf()).toMatch(/^Its rows are in Table t1/);
   });

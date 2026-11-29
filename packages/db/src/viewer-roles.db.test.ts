@@ -86,7 +86,7 @@ describe.skipIf(!URL)('viewer roles on a shared cluster', () => {
     // not enough under load).
   }, 60_000);
 
-  it('two brains with two keys both log in after both migrated', async () => {
+  it('two memory cores with two keys both log in after both migrated', async () => {
     for (const b of brains) await migrate(b.url, b.key, true);
     for (const b of brains) {
       for (const level of POOL_ROLES) {
@@ -130,7 +130,7 @@ describe.skipIf(!URL)('viewer roles on a shared cluster', () => {
     }
   };
 
-  it("a brain's login cannot get into another brain's database to SET ROLE there", async () => {
+  it("a memory core's login cannot get into another memory core's database to SET ROLE there", async () => {
     const [a, b] = brains;
     for (const level of POOL_ROLES) {
       // Brain A's login, with A's right password, pointed at brain B's database.
@@ -142,7 +142,7 @@ describe.skipIf(!URL)('viewer roles on a shared cluster', () => {
     }
   });
 
-  it("the shared roles (the owner brain's logins) cannot get into a per-database brain", async () => {
+  it("the shared roles (the owner memory core's logins) cannot get into a per-database memory core", async () => {
     const [a] = brains;
     const url = new globalThis.URL(
       viewerDatabaseUrl(URL!, 'user', viewerRolePassword(testKey, 'user')),
@@ -151,7 +151,7 @@ describe.skipIf(!URL)('viewer roles on a shared cluster', () => {
     await expect(crossRead(url.toString())).rejects.toMatchObject({ code: NO_CONNECT });
   });
 
-  it('the retired roles cannot log in, and no brain gets a login of its own for one (W8c)', async () => {
+  it('the retired roles cannot log in, and no memory core gets a login of its own for one (W8c)', async () => {
     const sql = postgres(URL!, { max: 1, onnotice: () => {} });
     try {
       const shared = RETIRED_POOL_ROLES.map((r) => viewerLoginRoleName(r, null));

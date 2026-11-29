@@ -43,7 +43,7 @@ import { toolError } from './errors';
 
 /** access_set's answer for a brain item. */
 export const ITEM_LEVEL_GONE =
-  'Brain items have no sharing level any more: the workspaces that read an item are its grants. ' +
+  'Memory core items have no sharing level any more: the workspaces that read an item are its grants. ' +
   'Add a workspace or switch its Write on with `access_grant_add`; switch Write off or take a ' +
   "workspace away with `access_grant_remove` (or use the item's Grant Access panel).";
 
@@ -251,11 +251,11 @@ export const access_set: BuiltinToolDef = {
   preconditions: NODE_ID_PRE,
   name: 'Set an access level (retired)',
   description:
-    "Retired: nothing has a level any more. A brain item's readers are its grants: change them with `access_grant_add` and `access_grant_remove` (see `access_get`). An assistant reads the workspace it answers in, and a tool group is system-wide or Admin only. Answers how to make the change instead.",
+    "Retired: nothing has a level any more. A memory core item's readers are its grants: change them with `access_grant_add` and `access_grant_remove` (see `access_get`). An assistant reads the workspace it answers in, and a tool group is system-wide or Admin only. Answers how to make the change instead.",
   inputSchema: {
     type: 'object',
     properties: {
-      node_id: { type: 'string', format: 'uuid', description: 'a brain item id (refused)' },
+      node_id: { type: 'string', format: 'uuid', description: 'a memory core item id (refused)' },
     },
   },
   handler: async (input, ctx) => {

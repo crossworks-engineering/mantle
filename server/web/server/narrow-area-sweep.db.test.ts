@@ -852,7 +852,7 @@ describe.skipIf(!URL)('the narrow area-route sweep: every writing area row', () 
     ],
     'POST /api/runners/:id': [
       'offline',
-      "the runner engine's own system database (not this brain's) is not made here",
+      "the runner engine's own system database (not this memory core's) is not made here",
     ],
     'POST /api/dev-tools/mcp': [
       'none',

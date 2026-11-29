@@ -144,7 +144,7 @@ describe('the lists', () => {
     }
   });
 
-  it("never: the brain's own shell, in any scope; a Toolsmith write only while the box keeps it on", () => {
+  it("never: the memory core's own shell, in any scope; a Toolsmith write only while the box keeps it on", () => {
     expect(full).not.toContain('run_terminal');
     expect(admin).not.toContain('run_terminal');
     const writes = listBuiltins()
@@ -213,7 +213,7 @@ describe('the users area', () => {
 });
 
 describe('a call', () => {
-  it('runs through the one dispatcher, as the brain on its own surface, a process caller', async () => {
+  it('runs through the one dispatcher, as the memory core on its own surface, a process caller', async () => {
     vi.stubEnv('MANTLE_CONTROL_CENTER_SCOPE', 'admin');
     const r = await runToolCall(ANCHOR, call('agent_list', { limit: 5, confirm: true }));
     expect(r).toEqual({ name: 'agent_list', ok: true, output: { done: true } });

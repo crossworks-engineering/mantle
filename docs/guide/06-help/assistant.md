@@ -5,7 +5,7 @@ toolGroups: [memory-core]
 
 ## The assistant panel
 
-The assistant is where you talk to your brain. It opens as a panel over any screen: click **Assistant** at the foot of the menu, or press Cmd/Ctrl+I.
+The assistant is where you talk to your memory core. It opens as a panel over any screen: click **Assistant** at the foot of the menu, or press Cmd/Ctrl+I.
 
 - Type and press Enter to send. Shift+Enter adds a new line. You can also dictate with **Record voice note**, or attach an image or a document.
 - If you sent too soon, type a correction while it works and press Enter. It stops and sends both.

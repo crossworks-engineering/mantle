@@ -137,7 +137,7 @@ describe.skipIf(!URL)('circuit_trace never reads a drawing the caller cannot', (
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('the brain reads both sheets; the workspace scope only its own', async () => {
+  it('the memory core reads both sheets; the workspace scope only its own', async () => {
     const { circuitTraceHandler } = await import('./builtins-circuits');
     // Other test files' drawings share this brain (another TABLE_DB_DIR,
     // so their workbooks do not open here): those are skipped and named in

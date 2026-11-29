@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe('POST /api/auth/pair/claim', () => {
-  it('answers the shipped shape plus the login and this brain', async () => {
+  it('answers the shipped shape plus the login and this memory core', async () => {
     h.claimed = {
       userId: 'login-admin',
       email: 'admin@example.invalid',

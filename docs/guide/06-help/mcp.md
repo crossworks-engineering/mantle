@@ -4,17 +4,17 @@ title: MCP connector
 
 ## MCP connector
 
-The MCP connector lets an outside AI client, such as Claude or ChatGPT, connect to this brain and use its tools. It is off until you turn it on.
+The MCP connector lets an outside AI client, such as Claude or ChatGPT, connect to this memory core and use its tools. It is off until you turn it on.
 
 1. Switch on **Enable remote MCP**.
 2. Copy the **Connector URL**.
 3. In Claude (web or desktop), open Settings, then Connectors, then Add custom connector, and paste the URL. For Claude Code, copy the command under **How to connect**.
-4. Sign in to this brain with your own login and approve access when asked.
+4. Sign in to this memory core with your own login and approve access when asked.
 
 ChatGPT (Business, Enterprise or Edu, on the web) uses the same URL:
 
 1. A ChatGPT workspace admin opens Plugins, presses +, then Add custom MCP server, and pastes the URL.
-2. They choose OAuth, sign in to this brain and allow access.
+2. They choose OAuth, sign in to this memory core and allow access.
 3. They publish the app for the ChatGPT workspace. Each person then signs in once with their own login.
 
 ChatGPT sees only what the signed-in login can see, and what a tool returns goes into the company's OpenAI workspace. After a MantleOS update, a ChatGPT admin presses Refresh on the app. See [Connect ChatGPT over MCP](../07-api/09-connect-chatgpt.md).
@@ -36,7 +36,7 @@ Outside the Admin workspace, this screen shows your own view: the URL, how to co
 
 ## Assistant
 
-This screen has no assistant tools. Set it up here, then talk to your brain from the outside client.
+This screen has no assistant tools. Set it up here, then talk to your memory core from the outside client.
 
 ## Technical
 

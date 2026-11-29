@@ -201,7 +201,7 @@ describe('admitForExtraction — refusals', () => {
     expect(disposition()).toBe('node_not_found');
   });
 
-  it('refuses a node the brain does not own, before any side pass', async () => {
+  it('refuses a node the memory core does not own, before any side pass', async () => {
     // A member's personal item (member logins Phase 2) must never be learned,
     // whichever commit path notified the extractor.
     h.selectQueue.push([node({ ownerId: 'personal-space-1' })]);

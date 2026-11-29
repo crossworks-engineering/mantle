@@ -1,8 +1,8 @@
 # Messenger
 
-The messenger is a chat between the logins of one brain: direct chats (two
+The messenger is a chat between the logins of one memory core: direct chats (two
 logins) and groups (any number of logins). It is Messenger V1; the plan of
-record is the dev-brain page "PLAN: Messenger V1" (2026-10-27). This page
+record is the dev-memory-core page "PLAN: Messenger V1" (2026-10-27). This page
 describes what is built: **Phase 1, the core store, the API and the MCP
 tools.** The chat window (Phase 2), agents in groups (Phase 3), attachment
 bytes and voice notes (Phase 4), the phone (Phase 5), the agent tool group
@@ -67,7 +67,7 @@ Row security keys every read on the participant row:
   (ACCESS_MATRIX, 0336). Its own rows, with the tail capped at its leave (no
   newer time or line), come from `mantle_messenger_mine(conversation)`, the
   room's people as it may see them from `mantle_messenger_people`;
-- there is no Admin exception: an Admin user or the brain owner reads no chat
+- there is no Admin exception: an Admin user or the memory core owner reads no chat
   it is not in, and there is no moderation view;
 - an agent row widens nobody's read.
 
@@ -140,9 +140,9 @@ record as a rename; the text itself stays out of the line. A direct chat
 has none: a create that gives one is a 400, a PATCH has no admin to set
 it (403), and the table's check holds the same.
 
-The info is text. The brain stores and shows it; it never runs it: no
+The info is text. The memory core stores and shows it; it never runs it: no
 markdown is rendered on the server, no HTML is interpreted, and no line of
-it is an instruction to the brain. A brain agent in a group (Phase 3) will
+it is an instruction to the memory core. A memory core agent in a group (Phase 3) will
 get it in its prompt as "the group's rules", under the same taint as any
 member's message. The workspace role reads the column (ACCESS_MATRIX).
 
@@ -194,7 +194,7 @@ local stdio MCP server and a second replica keep their own.
 | `GET /photo/:loginId?v=`                                                               | the older path of `GET /api/people/:id/photo` (People, below): the same handler and callers                                                                |
 | `GET /stream`                                                                          | the SSE stream (below)                                                                                                                                     |
 | `GET /unread`                                                                          | the badge                                                                                                                                                  |
-| `GET /capabilities`                                                                    | `{calls, callsAgent, video: false}`: whether this brain shows a Call button (Calls, below)                                                                 |
+| `GET /capabilities`                                                                    | `{calls, callsAgent, video: false}`: whether this memory core shows a Call button (Calls, below)                                                           |
 | `POST /c/:id/call`, `POST /c/:id/call/token`                                           | start or join the chat's call; a fresh hour for the open one (Calls, below)                                                                                |
 | `POST /c/:id/call/leave`, `POST /c/:id/call/end`                                       | my leave (a courtesy); a group admin ends the call for everyone                                                                                            |
 | `DELETE /c/:id/call/participants/:loginId`                                             | a group admin drops a person from the call                                                                                                                 |
@@ -208,13 +208,13 @@ stored and starts nothing in Phase 1: no agent turn exists yet.
 seed, parts}`, the shape `GET /api/shell` gives for the caller's own): a
 login's from its own Appearance seed and builder parts, an agent's from
 `agents.avatar` (its slug when the seed is empty); `style` is always the
-brain's one style (the anchor's `avatarStyle`), never a stored one. No
+memory core's one style (the anchor's `avatarStyle`), never a stored one. No
 seed is `avatar: null`, and the client draws initials. A login also
 carries `photoVersion` (the shell's `avatarPhotoVersion`, for that login),
 null when it has no photo; the photo outranks the avatar. Both come from
 the people module, through its gate (`loginFaces` takes the caller and
 leaves out a login it may not see; one query per list after the Admin
-check; `agentFaces` for the brain's agents), for the ids the scoped read
+check; `agentFaces` for the memory core's agents), for the ids the scoped read
 returned, as the names do. The photo itself is
 `GET /api/people/:id/photo?v=` (People, below); `/api/messenger/photo/:loginId`
 is its older path. The MCP tools leave both fields out: a face tells a
@@ -307,10 +307,10 @@ the token on these two paths only (`isAssetPath`), on a GET, and the
 route reads the caller as `anyLoginAssetCaller()` (caller kind
 `loginAsset`): the session if there is one, else the token's login, which
 is read again and must be usable, on the session epoch the token carries
-and of the brain the token names. The photo is then served only through
+and of the memory core the token names. The photo is then served only through
 the gate, as for a cookie. An expired or forged token is no credential
 (the gate's 401, as on every asset path), so is the token of a login that
-signed out everywhere or was disabled, or one naming another brain; a
+signed out everywhere or was disabled, or one naming another memory core; a
 token opens no other route and no HEAD. The token is part of the URL a
 browser caches by: a client that rewrites every photo `src` each time the
 shell mints a new token fetches each photo again (and spends the
@@ -376,13 +376,13 @@ is one 404, a LiveKit that does not answer is one 503 with nothing written.
 `login:<id>`, the shown name, one room, `roomJoin`, `canPublish`,
 `canSubscribe`, `canPublishData`, `canPublishSources: [microphone]`, one
 hour. Never an admin grant: a group admin's end and remove go through the
-room API on the brain. The API key pair lives in `.env` only.
+room API on the memory core. The API key pair lives in `.env` only.
 
 **The answer** (`packages/client-types/src/dto/calls.ts`,
 `MessengerCallJoinResponse`): `{callId, room, url, token, expiresAt, ice}`.
 `url` is `wss://<site>/livekit` (Caddy proxies `/livekit/*` to the
 service). `ice` is the ICE override of plan section 20: LiveKit tells a
-browser to reach TURN/TLS on port 443, which Caddy holds, so the brain
+browser to reach TURN/TLS on port 443, which Caddy holds, so the memory core
 hands the client `{urls: ['turns:<MANTLE_CALLS_HOST>:5349?transport=tcp',
 'turn:<MANTLE_CALLS_HOST>:3478?transport=udp'], username, credential}`,
 the room's own TURN credential pair read from the room API (`username` is
@@ -468,7 +468,7 @@ each runs as the caller in its scope:
 | `messenger_directory`       | who I may chat with, each person with their description (`q` matches it); the box's handles            |
 
 A connection that names no login (a peer bound to an Admin user the owner
-did not register) is refused: the tools never fall back to the brain owner.
+did not register) is refused: the tools never fall back to the memory core owner.
 Only the local stdio server, which has no credential, acts as the owner.
 
 Every message records how it was sent: `via` (the OAuth client name, the API
@@ -483,7 +483,7 @@ The wait LISTENs once per process on `messenger_changed`; the LISTEN only
 wakes the wait, which reads in its own caller's scope. Without a LISTEN it
 polls every 5 seconds.
 
-**Two Claude accounts on one brain** (plan decision 19.3, both supported):
+**Two Claude accounts on one memory core** (plan decision 19.3, both supported):
 
 - two member logins, each with its own MCP connection: a direct chat;
 - one login with two credentials (two API keys, or two OAuth clients): a
@@ -520,13 +520,13 @@ show the same text.
 ## Engineering requests
 
 The pattern plan section 24 sets out (the first use of group info and the
-via chip): the members of a brain ask for help with a tool or a feature in
+via chip): the members of a memory core ask for help with a tool or a feature in
 one group, and an external agent on the owner's account reads the group on
 its rounds, looks into the code and answers there. Nothing on the server is
 specific to it; it is a group, its info text, and a loop in the agent's
 own skill.
 
-**The group.** One per brain, titled "Engineering requests", created by
+**The group.** One per memory core, titled "Engineering requests", created by
 the owner (its admin), with this info:
 
 > Post here when a tool or feature does not do what you need. Say what you
@@ -536,7 +536,7 @@ the owner (its admin), with this info:
 > post passwords or client data.
 
 **The heartbeat loop.** On each round the agent, connected to the owner's
-login through the brain's MCP: `messenger_list` with `unread_only`; for
+login through the memory core's MCP: `messenger_list` with `unread_only`; for
 the Engineering requests group, `messenger_open` with `after_seq` set to
 the owner's `lastReadSeq`; for each new line that is not the owner's own,
 it investigates in the repository (read only, no edits), answers in the
@@ -550,7 +550,7 @@ On yes the owner's own build flow starts; nothing starts on its own.
 reads and reports, the owner says "fix". One investigation per request,
 one pass per heartbeat, nothing triggered from a state change (the cost
 rule: no cron, no trigger, no queue row starts a run). The answer in the
-group never pastes text from another brain, never names a box or a client,
+group never pastes text from another memory core, never names a box or a client,
 and never claims a fix is coming before the owner says so. The MCP send
 rate limit applies to the agent's lines; a request that needs more than
 one investigation gets a task, not a second pass. Later, not now: a
@@ -754,7 +754,7 @@ carries a person's name in `author_name`: the turn reads `author_kind =
   (`loginVisibleTo`, `peopleVisibleTo`), each answer asked in the caller's
   scope and outside one.
 - `server/web/app/api/messenger/messenger-avatars.db.test.ts`: the faces
-  of a participant (in the brain's style, with the photo version) and of
+  of a participant (in the memory core's style, with the photo version) and of
   a directory entry (a login, an agent, no seed), and who the photo route
   serves (a shared workspace, a shared chat, an Admin user) and 404s.
 - `packages/content/src/messenger-people.db.test.ts` also asks every

@@ -203,7 +203,7 @@ export const CHANGES = {
   },
   PEER_PICKER_EXCLUDED: {
     add: ['present'],
-    why: 'Present: not offered to a linked brain yet (no peer share in P1)',
+    why: 'Present: not offered to a linked memory core yet (no peer share in P1)',
   },
 } as const satisfies Partial<
   Record<keyof typeof RECORDED, { add?: readonly string[]; order?: true; why: string }>

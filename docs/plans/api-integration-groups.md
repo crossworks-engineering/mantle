@@ -11,22 +11,22 @@
 
 ## Audit: what exists today (it's most of the machine)
 
-| Piece | State |
-|---|---|
+| Piece            | State                                                                                                                                                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Specialist agent | **Toolsmith** (manifest, `isDelegate`): reads docs via `web_fetch`, authors templated `http` tools, tests via the real dispatcher, bundles + grants. Assist panel on `/dev-tools`; same 12 tools exposed over MCP. `docs/toolsmith.md` |
-| Console | `/dev-tools`, three runnable catalogs (built-in API, MCP live-list, agent tools), request builder, *Save as agent tool*. `docs/api-console.md` |
-| HTTP templating | `packages/tools/src/http-template.ts`, `{param}` from model input, `{{secret:service/label}}` from the vault at dispatch; plaintext never reaches model or browser; errors scrubbed |
-| Vault | `api_keys` (service, label, encrypted, AAD=row id, masked previews); `api_key_refs` lists refs, never plaintext |
-| Groups | `tool_groups`, slug/name/description/`toolSlugs[]`, granted to agents as a unit. Docstring: **"Capability-only: no instructions, no behaviour"** |
-| Guards | agents author http/recipe only (never shell), can't self-grant, can't lower confirm gates, `web_fetch` blocks private/metadata addresses, optional "require approval for agent-built tools" |
+| Console          | `/dev-tools`, three runnable catalogs (built-in API, MCP live-list, agent tools), request builder, _Save as agent tool_. `docs/api-console.md`                                                                                         |
+| HTTP templating  | `packages/tools/src/http-template.ts`, `{param}` from model input, `{{secret:service/label}}` from the vault at dispatch; plaintext never reaches model or browser; errors scrubbed                                                    |
+| Vault            | `api_keys` (service, label, encrypted, AAD=row id, masked previews); `api_key_refs` lists refs, never plaintext                                                                                                                        |
+| Groups           | `tool_groups`, slug/name/description/`toolSlugs[]`, granted to agents as a unit. Docstring: **"Capability-only: no instructions, no behaviour"**                                                                                       |
+| Guards           | agents author http/recipe only (never shell), can't self-grant, can't lower confirm gates, `web_fetch` blocks private/metadata addresses, optional "require approval for agent-built tools"                                            |
 
 ## Audit: the two real gaps
 
 1. **API documentation is not persisted.** Toolsmith fetches docs at authoring
    time and the knowledge evaporates. "Add the forecast endpoint next month"
    re-fetches a page that may have changed, moved, or sit behind auth, and a
-   *different* agent has nothing at all. Nothing indexes the docs into the
-   brain either, so "how do we call the weather API?" retrieves nothing.
+   _different_ agent has nothing at all. Nothing indexes the docs into the
+   memory core either, so "how do we call the weather API?" retrieves nothing.
 2. **No service-level binding.** A group is a grant bundle, nothing more.
    Which vault ref an integration uses, where the auth goes (header vs query
    and under what name), and the base URL live only inside each authored
@@ -40,14 +40,14 @@ grant path, the console. This plan adds a **binding layer**, not a new factory.
 
 1. **The "API group" IS a `tool_groups` row, extended**: one nullable jsonb
    column `integration` (`{ service, baseUrl?, secretRef?, authTemplate?,
-   docsNodeId? }`). No second entity: a parallel `api_services` table would
+docsNodeId? }`). No second entity: a parallel `api_services` table would
    need its own CRUD/UI/grant story and every consumer would join the two.
    Manifest groups leave it null. The "capability-only" doctrine in
-   `tool-groups.ts` means *no instructions/behaviour* (that's skills); static
+   `tool-groups.ts` means _no instructions/behaviour_ (that's skills); static
    integration **configuration** doesn't cross that line, update the
    docstring + `docs/tools-and-skills.md` to say so explicitly.
 2. **Docs are stored as a markdown FILE node** under `files.api-docs/
-   <group-slug>.md` (created via the existing file pipeline), with the node id
+<group-slug>.md` (created via the existing file pipeline), with the node id
    in `integration.docsNodeId`. Files auto-index (summary, embedding, FTS), so
    every agent's `search` can find the API's docs and cite them, Jason's "for
    the AI agents' own knowledge". NOT a `documentation` node: that type
@@ -57,7 +57,7 @@ grant path, the console. This plan adds a **binding layer**, not a new factory.
 3. **`authTemplate` is a fragment, not a flag**: e.g.
    `{ "query": { "appid": "{{secret:openweathermap/default}}" } }` or
    `{ "headers": { "Authorization": "Bearer {{secret:x/default}}" } }`,
-   merged into every call authored *into* the group unless the tool overrides
+   merged into every call authored _into_ the group unless the tool overrides
    the same key. This is the piece that makes "the token is selected in the
    group" real: auth placement is decided once, at group setup.
 4. **Toolsmith stays the special agent.** No new agent. It gains the
@@ -78,7 +78,7 @@ grant path, the console. This plan adds a **binding layer**, not a new factory.
    tool carrying its own instruction block is context bloat); per-tool
    sections inside the group skill cover that need, and a real override can
    be added later on the same mechanism if a case demands it. Docs must
-   state plainly: the group *references* a skill; capability-only stays the
+   state plainly: the group _references_ a skill; capability-only stays the
    rule for everything else.
 
 ## Phase 1: Schema + content layer
@@ -105,7 +105,7 @@ grant path, the console. This plan adds a **binding layer**, not a new factory.
   provenance header (source URL + fetched date). Warn when the group has no
   `integration` yet.
 - **`api_docs_get { group_slug, offset? }`**: read the stored docs back,
-  paged like `web_fetch`. This is the tool a *future* authoring pass uses
+  paged like `web_fetch`. This is the tool a _future_ authoring pass uses
   instead of re-fetching the internet. Description must teach the boundary:
   stored docs first, `web_fetch` only when there are none or they're stale.
 - **`api_tool_create` / `api_tool_update` gain `group_slug`**: the authored
@@ -136,7 +136,7 @@ grant path, the console. This plan adds a **binding layer**, not a new factory.
   stored docs + bound credential, so "add another endpoint to X" is also
   Toolsmith's job and needs no docs URL from the user.
 - Manifest checklist per `system-manifest/CLAUDE.md` (prompt force-syncs to
-  existing brains on upgrade; no new agent, no new groups to seed).
+  existing memory cores on upgrade; no new agent, no new groups to seed).
 
 ## Phase 4: Console + settings UI (`jackdaw`, modest)
 
@@ -158,7 +158,7 @@ grant path, the console. This plan adds a **binding layer**, not a new factory.
 1. Unit: template-merge inheritance (tool overrides group on conflict; base
    URL join edge cases; secret-ref validation), `api_docs_set/get` round-trip,
    group-ensure integration params. `pnpm exec vitest run packages/tools
-   packages/content` + description-lint.
+packages/content` + description-lint.
 2. Typecheck all touched workspaces; `pnpm verify` at the end.
 3. Manual: none required here, Jason's weather demo IS the acceptance test
    (give Toolsmith a weather API's docs; it should produce group + stored

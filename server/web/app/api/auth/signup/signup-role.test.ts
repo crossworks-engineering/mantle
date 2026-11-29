@@ -89,7 +89,7 @@ describe('POST /api/auth/signup', () => {
     expect(params).toContain('first@example.invalid');
   });
 
-  it('a first owner whose brain the switch left off workspaces: 503, and the process stops (arch A7)', async () => {
+  it('a first owner whose memory core the switch left off workspaces: 503, and the process stops (arch A7)', async () => {
     process.env.SESSION_SECRET ??= 'signup-role-test-secret-at-least-32-chars';
     h.why = 'clients present: 1 former client login';
     vi.useFakeTimers();

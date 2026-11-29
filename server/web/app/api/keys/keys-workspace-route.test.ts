@@ -81,7 +81,7 @@ beforeEach(() => {
 });
 
 describe('GET /api/keys', () => {
-  it('lists the workspace id and says the brain stores it', async () => {
+  it('lists the workspace id and says the memory core stores it', async () => {
     const { GET } = await import('./route');
     const body = (await (await GET()).json()) as {
       keys: Array<{ anthropicWorkspaceId: string | null }>;

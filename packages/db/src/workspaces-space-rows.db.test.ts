@@ -84,9 +84,9 @@ describe.skipIf(!URL)('workspaces W1b: personal-space rows, re-own, bypass (0244
     await m.closeDb();
   });
 
-  it('a personal space row needs no heads; a brain row still does', async () => {
+  it('a personal space row needs no heads; a memory core row still does', async () => {
     const mine = await node(space, 'page', 'mine', 'pages');
-    const brain = await node(owner, 'page', 'brain page', `pages.${tag}`);
+    const brain = await node(owner, 'page', 'memory core page', `pages.${tag}`);
     const t = await strict();
     try {
       await t.c`update nodes set path = ${`pages.${tag}x`}::ltree where id = ${mine}`;
@@ -115,7 +115,7 @@ describe.skipIf(!URL)('workspaces W1b: personal-space rows, re-own, bypass (0244
     ).rejects.toMatchObject({ code: '23514' });
   });
 
-  it('a re-own into the brain is a move: heads checked, the folder rows derived', async () => {
+  it('a re-own into the memory core is a move: heads checked, the folder rows derived', async () => {
     const folder = await node(owner, 'branch', 'shared', `pages.${tag}.shared`);
     await admin`insert into item_grants (node_id, workspace_id) values (${folder}, ${ws.team})`;
     const item = await node(space, 'page', 'accepted', `pages.${tag}.shared`);

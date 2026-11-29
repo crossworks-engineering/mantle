@@ -245,7 +245,7 @@ const KEY_EMAIL_ATTACHMENT: FileDataRefusal = {
 };
 const PRIVATE: FileDataRefusal = {
   code: 'private',
-  message: 'This file is set to stay out of the brain. Set its indexing to full to read it.',
+  message: 'This file is set to stay out of the memory core. Set its indexing to full to read it.',
 };
 
 /** Whether the caller is an API key limited to areas that leave out Search. */

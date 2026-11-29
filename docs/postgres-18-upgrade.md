@@ -11,7 +11,7 @@ DETAIL: The data directory was initialized by PostgreSQL version 17,
 
 So the upgrade is a **dump → fresh data dir → restore**, done deliberately per box.
 The stateless services in the stack (Tika, browserless/chromium, Caddy,
-Ollama, Tailscale) genuinely *are* pull-and-go; Postgres is the only one that is not.
+Ollama, Tailscale) genuinely _are_ pull-and-go; Postgres is the only one that is not.
 (The object store, RustFS, holds state too, but its image is pinned and moves
 only with a release; see [deploy.md §5c](./deploy.md#5c-object-store-rustfs).)
 
@@ -41,8 +41,8 @@ first, then unpin as each is migrated.
 The compose also sets `PGDATA=/var/lib/postgresql/data` on the postgres service.
 This is **mandatory** for pg18+: the official images (which pgvector is built on)
 moved the default `PGDATA` to a version-specific subdir and **refuse to initialize**
-into a mount at the classic `/var/lib/postgresql/data`, failing with *"there appears
-to be PostgreSQL data in /var/lib/postgresql/data (unused mount/volume)"* and
+into a mount at the classic `/var/lib/postgresql/data`, failing with _"there appears
+to be PostgreSQL data in /var/lib/postgresql/data (unused mount/volume)"_ and
 crash-looping. Pinning `PGDATA` back keeps the existing bind mount
 (`${MANTLE_DATA_DIR}/postgres`) working; it is a no-op on pg17 (already its default).
 Without it, `POSTGRES_IMAGE_TAG=pg18` will not boot; the tag change alone is not
@@ -164,7 +164,7 @@ docker compose up -d --wait                 # migrate is a no-op; app starts
 
 A pristine restore should report **0 errors**. `pgcrypto` upgrades 1.3 → 1.4 on
 pg18, a normal bundled-extension bump, not an error. (`scripts/db-restore.sh`
-restores *over* the init objects instead, which is fine only when the box's init
+restores _over_ the init objects instead, which is fine only when the box's init
 script exactly matches the dumped schema, the drop/recreate above is unconditional
 and safe, so prefer it for major upgrades.)
 
@@ -209,16 +209,16 @@ Once pg18 is confirmed healthy and you no longer need the rollback, delete
 - **In-flight runs / DBOS**: a box mid-workflow will lose queue state unless
   `mantle_dbos_sys` is captured and restored (step 1/3 above). Prefer a quiet
   window.
-- **A client/production brain mid-acceptance is upgraded last**, with its own
+- **A client/production memory core mid-acceptance is upgraded last**, with its own
   scheduled window and a tested rollback, never batched with the rest.
 - **No concurrent writers**: make sure no dev server or other session is writing to
-  the brain during the dump/restore, or their writes between the dump and the
+  the memory core during the dump/restore, or their writes between the dump and the
   restore are lost.
 
 ## Validation status
 
 Proven end-to-end on a **live full-stack production box** (12-container stack, real
-brain): migrated 17.10 → **18.4** in place with ~4 min downtime, then verified,
+memory core): migrated 17.10 → **18.4** in place with ~4 min downtime, then verified,
 node count preserved exactly (936), 2228 chunks, all **4 HNSW indexes rebuilt**,
 pgvector 0.8.2 → **0.8.5**, owner identity intact, and the full stack (web + api +
 10 workers + tika **3.3.1.0** + chromium **v2.55.0**) came back healthy and served

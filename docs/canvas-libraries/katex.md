@@ -1,6 +1,6 @@
 # KaTeX in a canvas
 
-Version: katex 0.19.1, as this brain's canvas runtime pins it.
+Version: katex 0.19.1, as this memory core's canvas runtime pins it.
 Source: the KaTeX docs (katex.org: API, options, supported functions) and
 its changelog. Written for Mantle, not copied.
 
@@ -35,7 +35,7 @@ beside a chart).
   `strict: 'warn'` logs a console warning. A `strict` function that returns
   nothing now warns instead of being ignored.
 - 0.19.1 is a fix release on 0.19.0.
-- In a canvas the fonts are woff2 only (the brain serves them).
+- In a canvas the fonts are woff2 only (the memory core serves them).
 
 ## In a canvas
 
@@ -55,7 +55,10 @@ beside a chart).
 <html>
   <head>
     <title>Pressure drop</title>
-    <meta name="description" content="The Darcy-Weisbach equation for pressure drop in a pipe, with its terms." />
+    <meta
+      name="description"
+      content="The Darcy-Weisbach equation for pressure drop in a pipe, with its terms."
+    />
     <meta name="canvas:size" content="1280x720" />
   </head>
   <body class="flex flex-col justify-center gap-8 bg-background p-16 text-foreground">
@@ -68,10 +71,14 @@ beside a chart).
     </ul>
     <script type="module">
       import katex from 'katex';
-      katex.render(String.raw`\Delta p = f_D \, \frac{L}{D} \, \frac{\rho v^2}{2}`, document.getElementById('eq'), {
-        displayMode: true,
-        throwOnError: false,
-      });
+      katex.render(
+        String.raw`\Delta p = f_D \, \frac{L}{D} \, \frac{\rho v^2}{2}`,
+        document.getElementById('eq'),
+        {
+          displayMode: true,
+          throwOnError: false,
+        },
+      );
       for (const el of document.querySelectorAll('.tex')) {
         katex.render(el.textContent, el, { throwOnError: false });
       }

@@ -46,17 +46,17 @@ export type RiskMapTool = DeferredToolDef & { cls: RiskClass; source: ToolSource
 /** What a class's call tool does, the opening of its description. */
 const CLASS_LINES: Readonly<Record<RiskClass, string>> = {
   read:
-    'Run a READ tool from the map below: it changes nothing, and nothing leaves the brain but a ' +
-    "linked brain read's query to that brain (the `peer` tools) and what the brain's own model " +
+    'Run a READ tool from the map below: it changes nothing, and nothing leaves the memory core but a ' +
+    "linked memory core read's query to that memory core (the `peer` tools) and what the memory core's own model " +
     'providers are given.',
   write:
     'Run a WRITE tool from the map below: it creates, changes or overwrites data inside the ' +
-    'brain, messages people in the brain, or hands work to an agent or a renderer that may use ' +
+    'memory core, messages people in the memory core, or hands work to an agent or a renderer that may use ' +
     'its own tools.',
-  delete: 'Run a DELETE tool from the map below: it removes data from the brain.',
+  delete: 'Run a DELETE tool from the map below: it removes data from the memory core.',
   send:
-    'Run a SEND tool from the map below: it reaches outside the brain (mail, Telegram, a ' +
-    "linked brain's write, the open web, a public link, an outside API or connector, a shell " +
+    'Run a SEND tool from the map below: it reaches outside the memory core (mail, Telegram, a ' +
+    "linked memory core's write, the open web, a public link, an outside API or connector, a shell " +
     'or sandbox with network, a held or queued call that runs unattended).',
 };
 

@@ -54,7 +54,7 @@ export const sandbox_create: BuiltinToolDef = {
     'Node 26, Bun, Python 3.12, Go and Rust (wasm32 + wasm-pack), SQLite in each, and a kit ' +
     'of libraries per language that builds offline: `cat /etc/mantle/sandbox-kit.json` lists ' +
     'them. The sandbox has NO access ' +
-    'to the brain or its services — for commands on the server itself use `run_terminal`.',
+    'to the memory core or its services — for commands on the server itself use `run_terminal`.',
   inputSchema: {
     type: 'object',
     properties: {

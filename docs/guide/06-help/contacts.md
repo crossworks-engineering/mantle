@@ -6,7 +6,7 @@ service: sync
 
 ## Contacts
 
-Contacts are the people and companies you deal with. They are also the email gate: when mail sync runs (the Sync service), the brain keeps mail from contacts only.
+Contacts are the people and companies you deal with. They are also the email gate: when mail sync runs (the Sync service), the memory core keeps mail from contacts only.
 
 - Click **+** (Add a contact) and fill in a **First name**, **Last name** or **Company**, then **Email addresses**, a **Cell number** and **Tags**.
 - Each email line is a full address (`orders@example.com`) or a whole domain (`@example.com`).

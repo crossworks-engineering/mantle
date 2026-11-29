@@ -128,7 +128,7 @@ describe.skipIf(!URL)('on a box with the switch release (schema at 0271)', () =>
     expect(await ask(sql)).toEqual([1, 1, 0]);
   });
 
-  it('the same brain once set up: goes ahead, a client login added later too', async () => {
+  it('the same memory core once set up: goes ahead, a client login added later too', async () => {
     // Set up (here: the client login is removed while the migration runs).
     await sql`delete from auth.users where id = ${client}`;
     const rows = await sql<{ section: string }[]>`select * from mantle_ws_migrate_locked()`;

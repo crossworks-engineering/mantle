@@ -20,7 +20,7 @@ export const search_languages: BuiltinToolDef = {
   slug: 'search_languages',
   mcpOnly: true,
   policy: {
-    matrix: { none: 'a brain setting is not an item' },
+    matrix: { none: 'a memory core setting is not an item' },
     effect: 'write',
     spends: 'none',
     scope: { area: 'settings' },
@@ -31,7 +31,7 @@ export const search_languages: BuiltinToolDef = {
   },
   name: 'Read or set the search languages',
   description:
-    "Read or set the brain's search languages: extra languages (codes such as `es`) every word search also looks in, by a translation of the query (the Translator worker's model, cached). Use when the brain holds documents in another language that English words miss. With no argument it only reads them; `languages: []` turns it off. For translating a text or an item use `translate`.",
+    "Read or set the memory core's search languages: extra languages (codes such as `es`) every word search also looks in, by a translation of the query (the Translator worker's model, cached). Use when the memory core holds documents in another language that English words miss. With no argument it only reads them; `languages: []` turns it off. For translating a text or an item use `translate`.",
   inputSchema: {
     type: 'object',
     properties: {

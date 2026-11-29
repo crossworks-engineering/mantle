@@ -177,7 +177,7 @@ const recall_index: BuiltinToolDef = {
   policy: { effect: 'read', spends: 'none', scope: 'any' },
   name: 'List the Recall maps',
   description:
-    "The catalog of this brain's Recall maps — owner-authored memory maps for agents. Each entry says WHEN to enter it ('enter_when'). Call this before working in a domain a map covers, then recall_open the relevant map and follow its options. For prompts (reusable procedures/styles), recall_match finds them by meaning instead.",
+    "The catalog of this memory core's Recall maps — owner-authored memory maps for agents. Each entry says WHEN to enter it ('enter_when'). Call this before working in a domain a map covers, then recall_open the relevant map and follow its options. For prompts (reusable procedures/styles), recall_match finds them by meaning instead.",
   inputSchema: { type: 'object', properties: { ...INTENT_PROP } },
   handler: async (_input, ctx) => {
     const refused = notOwner(ctx);

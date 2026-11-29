@@ -209,7 +209,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   // the whole tree. This also satisfies "never delete the last user".
   if (target.isOwner) {
     return NextResponse.json(
-      { error: 'The original account cannot be deleted — the brain is keyed to it.' },
+      { error: 'The original account cannot be deleted — the memory core is keyed to it.' },
       { status: 403 },
     );
   }

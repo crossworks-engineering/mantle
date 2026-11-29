@@ -111,7 +111,7 @@ async function plan(
   );
   if (stray.length) {
     throw new FilesMergeRefusal(
-      `'${source.title}' holds file(s) on disk the brain does not track (${stray.join(', ')}); move or delete them first`,
+      `'${source.title}' holds file(s) on disk the memory core does not track (${stray.join(', ')}); move or delete them first`,
     );
   }
   const step: Step = { source, target, merges: [], moves: [], files: [] };
@@ -126,7 +126,7 @@ async function plan(
       step.merges.push(await plan(ownerId, c, landing, deleted, flags));
     } else if (onDisk.has(c.slug.toLowerCase())) {
       throw new FilesMergeRefusal(
-        `'${c.slug}' is already on disk where '${c.title}' would move up, and the brain does not track it; move or rename it first`,
+        `'${c.slug}' is already on disk where '${c.title}' would move up, and the memory core does not track it; move or rename it first`,
       );
     } else {
       step.moves.push(c);

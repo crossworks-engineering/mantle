@@ -42,7 +42,7 @@ export const folder_create: BuiltinToolDef = {
   mcpOnly: true,
   name: 'Create a folder',
   description:
-    "Create a folder under `parent_path` (ltree, e.g. 'files.work'). Slug must be lowercase + dashes — anything else gets normalised. Description is optional but recommended so future agents know what the folder is for. Creates the directory on disk and the DB row in lockstep. Pass `indexing: 'metadata'` to make it a store-and-share area whose files are indexed by name/type/tags but whose CONTENT is never read into the brain (galleries, temp files, transcription clips).",
+    "Create a folder under `parent_path` (ltree, e.g. 'files.work'). Slug must be lowercase + dashes — anything else gets normalised. Description is optional but recommended so future agents know what the folder is for. Creates the directory on disk and the DB row in lockstep. Pass `indexing: 'metadata'` to make it a store-and-share area whose files are indexed by name/type/tags but whose CONTENT is never read into the memory core (galleries, temp files, transcription clips).",
   inputSchema: {
     type: 'object',
     properties: {
@@ -66,7 +66,7 @@ export const folder_create: BuiltinToolDef = {
       indexing: {
         type: 'string',
         enum: ['full', 'metadata'],
-        description: "'metadata' stores without reading file CONTENT into the brain",
+        description: "'metadata' stores without reading file CONTENT into the memory core",
       },
     },
     required: ['parent_path', 'slug'],
@@ -180,7 +180,7 @@ export const file_upload: BuiltinToolDef = {
       indexing: {
         type: 'string',
         enum: ['full', 'metadata'],
-        description: "'metadata' stores without reading the CONTENT into the brain",
+        description: "'metadata' stores without reading the CONTENT into the memory core",
       },
       confirm: NEW_ITEM_CONFIRM_INPUT,
     },

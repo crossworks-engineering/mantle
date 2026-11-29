@@ -1,8 +1,8 @@
 # Workspaces: who reads and changes what
 
-This is the one guide to access in a brain. Workspaces replace the old
+This is the one guide to access in a memory core. Workspaces replace the old
 tiers (admin, team, client and public levels on items, agents and tool
-groups). The switch came in phases W1 to W8 (workspaces plan, dev brain
+groups). The switch came in phases W1 to W8 (workspaces plan, dev memory core
 page `4887b8e7`). The older pages that describe levels, member logins,
 client logins and the team chat are history; each one now points here.
 
@@ -49,10 +49,10 @@ picked, the workspace shows a neutral colour and the default icon of its
 kind: Admin, a private workspace, or any other. (Team, a normal workspace
 since migration 0286, kept the icon its old kind drew.)
 
-The workspaces a brain has:
+The workspaces a memory core has:
 
 - **Admin**: exactly one, and the only workspace with rules of its own.
-  Its users manage the brain (see "Admin areas"). It keeps its name,
+  Its users manage the memory core (see "Admin areas"). It keeps its name,
   cannot be archived, and keeps at least one Moderator. An admin login is
   its user and a Moderator there, always (owner decision, F4 fix round 1):
   the tick of an Admin user on Admin is never cleared (409
@@ -72,12 +72,12 @@ The workspaces a brain has:
   owner (the anchor) always stays. Taking a user out of Admin takes them
   out of System too (refused for the last System user), and only a System
   user may take a System user out of Admin. System keeps its name ("System"
-  is reserved for every other workspace, as "Admin" is; a brain that
+  is reserved for every other workspace, as "Admin" is; a memory core that
   already had one so named keeps it, renamed by hand: update-prod.md,
   "Going up to the System workspace"), cannot be
   archived, and its name, description and look are its users' to change
   (an Admin user outside it is refused). Being in it opens areas; it is
-  not meant for items: the brain accepts a grant to System like any other
+  not meant for items: the memory core accepts a grant to System like any other
   (its users then read the item), the client does not offer it as a
   target. Admin users with the users area see it and its users, read only.
 - **A System user's login** is changed by a System user only (owner,
@@ -99,14 +99,14 @@ The workspaces a brain has:
   tool or key does it (`system_user_add` on the person-only list,
   `workspace_user_set` refuses System). It is marked by its `bridge_key`
   (`system`, read by `mantle_ws_system_id`), never by its name.
-- **Team**: on a brain switched to workspaces before migration 0286, the
+- **Team**: on a memory core switched to workspaces before migration 0286, the
   shared workspace the switch made. Since 0286 (owner decision 2026-10-13)
   it is a normal workspace: renamed, archived and moderated like any
   other, with the same name, items, grants and users. Its Moderators kept
   their ticks; an Admin user reviews them on the workspace screen. A new
-  brain has no Team workspace.
+  memory core has no Team workspace.
 - **A private workspace per user**, named after the user with "(only
-  you)". The brain makes it the first time the user needs it. Nobody else
+  you)". The memory core makes it the first time the user needs it. Nobody else
   is in it, and it is not granted to Admin.
 - **A "Former user" workspace** for the items of a login that was removed.
   It has no users. An Admin user may join it.
@@ -130,14 +130,14 @@ Who may change a workspace:
   without the tick). A Moderator who is not an Admin user adds users
   without it; the screen shows the tick switched off, with "Only an Admin
   user can change the Moderator tick.", and another Moderator's Remove
-  dimmed, with "Only an Admin user can remove a Moderator." The brain
+  dimmed, with "Only an Admin user can remove a Moderator." The memory core
   answers 403 `admin_only` to anyone else.
 - **An Admin user** (with the users area) sees every workspace and may add
   anyone to any workspace, themselves included. The add is logged and the
   screen shows "Added by NAME on DATE".
 - **A new login** (an invite, or **Add login**) gets its private workspace
   the first time it needs one, and an admin login joins Admin as a
-  Moderator. That is the only membership the brain gives by itself (until
+  Moderator. That is the only membership the memory core gives by itself (until
   0286 every new login also joined Team as a Moderator, plan Q1). Any
   other workspace needs a Moderator or an Admin user to add the user.
 - **Any user** may leave a workspace, a Moderator too. Nobody removes or
@@ -170,7 +170,7 @@ they switch, the landing page changes with it.
   workspace holds (share it with the workspace in Grant Access first) with
   a working published build can be picked. Picking makes no grant.
 - If the workspace stops holding the app (its grant is removed, by any
-  path), the brain forgets the pick: the landing page is the built-in Desk
+  path), the memory core forgets the pick: the landing page is the built-in Desk
   again, and sharing the app again does not bring it back. Only a Moderator
   picks it again. If the app's build breaks, the pick stays and the landing
   page shows the built-in Desk until the build is green.
@@ -187,10 +187,10 @@ they switch, the landing page changes with it.
 - An Admin area does not set another workspace's landing page: only its
   Moderators do. An Admin user who should set one is made a Moderator of
   it (by an Admin user).
-- The brain health **Dashboard** is no landing page. Admin users with the
+- The memory core health **Dashboard** is no landing page. Admin users with the
   settings area open it from the menu.
 - The landing page always reads in the user's own workspaces: an Admin
-  user's Desk never shows the whole brain.
+  user's Desk never shows the whole memory core.
 
 A home app reads the same data through `host.hub.get()`, kept to the
 workspace: [Workspace home apps](./guide/07-api/07-member-home-apps.md).
@@ -284,7 +284,7 @@ every workspace it is granted to, each with a Write switch.
   | Caller                                                                            | Add, Write on                                                           | Write off, remove                                                 |
   | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
   | A login's own MCP client (OAuth, stdio)                                           | at once, with its own rights                                            | with its own rights                                               |
-  | An API key or a linked brain (as its login)                                       | only when it names the tool (risky); no folder change                   | the same                                                          |
+  | An API key or a linked memory core (as its login)                                 | only when it names the tool (risky); no folder change                   | the same                                                          |
   | An assistant's chat turn, or its delegated child, that holds the tool (below)     | waits in Pending for a person; its own workspace only; no folder change | with its login's rights; its own workspace only; no folder change |
   | A team app (any app another workspace holds)                                      | never                                                                   | never                                                             |
   | An app only Admin holds, run by an Admin user                                     | asks the runner's confirm in the app; no folder change                  | with the runner's rights; no folder change                        |
@@ -301,13 +301,13 @@ every workspace it is granted to, each with a Write switch.
   a person makes system-wide with them reaches other workspaces' turns too.
 
   Widening who reads an item is what an injected instruction would ask an
-  assistant to do, so `access_grant_add` is confirm-gated: an in-brain
+  assistant to do, so `access_grant_add` is confirm-gated: an in-memory-core
   turn's call waits under Pending until a person approves it, and then
   runs in the scope it was asked in, as the login that asked, once. A
   person's own MCP client is that person's agent and acts at once (the
   owner's rule: what a person may do by hand, their agent may do). A
   folder's `confirm` counts only on a person's own MCP connection: a key's
-  and a peer's is stripped, and an in-brain call's (approved or not) is
+  and a peer's is stripped, and an in-memory-core call's (approved or not) is
   ignored, since an approval shows the call, not how many items the folder
   holds. A folder's change an assistant asks for is the person's own, in
   the panel, which shows the count.
@@ -335,7 +335,7 @@ every workspace it is granted to, each with a Write switch.
   first (`secret.reveal`, the secret's id, never the value), and the
   value leaves only when the row is written; an Admin user with the users
   area reads the trail, to know what to change when someone leaves. No
-  app, agent, API key or linked brain reads a value: no tool reveals one,
+  app, agent, API key or linked memory core reads a value: no tool reveals one,
   the secrets routes have no `/api/v1` row, and a secret never takes a
   public link or a peer grant. The write role reaches the sealed value
   through two definers only (`mantle_secret_put`, `mantle_secret_sealed`),
@@ -493,7 +493,7 @@ A folder is an item with a home and grants like any other.
   (`workspaceChildDrop`): no tool that spends on the owner's provider keys
   (`spends: 'ownerKey'`, the one predicate the MCP spending narrower reads:
   web search, circuit verify, image generation, a further delegation), no
-  tool that reaches outside the brain (`outside.egress`: web fetch, mail,
+  tool that reaches outside the memory core (`outside.egress`: web fetch, mail,
   Telegram), and no item delete (an app, a file, a canvas: a delete stays
   the user's own deliberate step, as for pages). So Appsmith's hand-off to
   the Toolsmith does not exist in a workspace turn. Three bounds hold the
@@ -537,19 +537,19 @@ A folder is an item with a home and grants like any other.
   decided what it read. A responder or assistant in no workspace refuses
   too when no login asks (a heartbeat, a run): it has no workspace to run
   in. Specialists and workers with no login still do system work. On a
-  brain not yet on workspaces an admin login's helper runs on the system
+  memory core not yet on workspaces an admin login's helper runs on the system
   pool and any other login's reads nothing.
 
 The chat details: [conversation.md](./conversation.md) section 6d.
 
-## MCP, API keys and linked brains
+## MCP, API keys and linked memory cores
 
 **MCP.** Every login gets the same MCP surface at the same connector URL
 ([mcp-as-a-login.md](./mcp-as-a-login.md)). Each call runs in the calling
 login's workspaces: it reads what they hold and changes only what that
 login may change. There is no per-login MCP switch.
 
-- A tool that manages the brain needs an Admin user with the matching
+- A tool that manages the memory core needs an Admin user with the matching
   area. A tool the caller may not call is not listed, and a direct call is
   refused too.
 - A create tool takes an optional `workspace` (one the caller moderates).
@@ -584,14 +584,14 @@ A key acts as the login that made it, as that login is now. Its access
   note others read: one granted to a workspace other than Admin, or with
   a public link. What it embeds would become readable
   to them, and a key cannot confirm that. Its login changes it in the
-  app. A linked brain acting as a login is held the same way.
+  app. A linked memory core acting as a login is held the same way.
 - **API only.** A member key made before every login had MCP was made for
   `/api/v1`. The move to one MCP surface marked it `api_only`: it keeps
   working on `/api/v1`, with the same rights as any key of its login there,
   and `/api/mcp` refuses it. A key made since is never API only. Make a new
   key for MCP.
 
-**Linked brains** (peers, [federation.md](./federation.md)). A peer with
+**Linked memory cores** (peers, [federation.md](./federation.md)). A peer with
 **Acts as** gets the MCP surface as that login, as the login is now. Its
 own **Write** switch (default off) and its list of allowed risky tools
 narrow it further. Changing **Acts as** turns Write off again. Like a
@@ -682,7 +682,7 @@ The rules for writing apps: [app-authoring-guide.md](./app-authoring-guide.md).
 
 ## The owner
 
-The owner (the anchor) is the brain's first login. The brain is keyed to
+The owner (the anchor) is the memory core's first login. The memory core is keyed to
 it, so it cannot be deleted. The owner reads and changes what its
 workspaces allow, like any user. It is special only where stated:
 
@@ -696,7 +696,7 @@ workspaces allow, like any user. It is special only where stated:
 
 ## Admin areas
 
-The users of the Admin workspace manage the brain through five areas. The
+The users of the Admin workspace manage the memory core through five areas. The
 users area is every Admin user's; the other four are the System
 workspace's: an Admin user holds them only while they are also a user of
 System (`mantle_area_rule`, the one rule every reader asks).
@@ -704,7 +704,7 @@ System (`mantle_area_rule`, the one rule every reader asks).
 | Area                 | Held by        | What it opens                                                                                                                                                                                      |
 | -------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Users and workspaces | Admin          | logins and invites, every workspace's users, blocking or unpairing any Telegram chat, who opened an app, branding (Settings > Appearance), pending approvals, the Inbox (reading and sending mail) |
-| Settings             | Admin + System | brain settings, models, pools and AI workers, runs and traces, sandboxes, the terminal, MCP settings, the reminder channel                                                                         |
+| Settings             | Admin + System | memory core settings, models, pools and AI workers, runs and traces, sandboxes, the terminal, MCP settings, the reminder channel                                                                   |
 | Assistants           | Admin + System | assistants, skills, tools, tool groups, Studio, heartbeats, attaching an assistant to a workspace                                                                                                  |
 | Connectors           | Admin + System | MCP and OpenAPI connectors, peers, mail and calendar accounts, Telegram bots, attaching a connector to a workspace                                                                                 |
 | Keys                 | Admin + System | vault keys and PDF passwords, pairing a key with a host, keys that never expire, keys with risky tools                                                                                             |
@@ -719,7 +719,7 @@ System (`mantle_area_rule`, the one rule every reader asks).
   workspace is not granted to Admin.
 - Adding a user to the Admin workspace makes the login an admin row, and
   removing them makes it a member row. The role grants nothing by itself.
-- A tool that manages the brain runs only for an Admin user with its area,
+- A tool that manages the memory core runs only for an Admin user with its area,
   and then only its own system tables run on the system pool
   ([mcp-as-a-login.md](./mcp-as-a-login.md)).
 
@@ -740,7 +740,7 @@ System (`mantle_area_rule`, the one rule every reader asks).
   and comment threads (2026-10-09).
 - **The team portal, team codes and the forum** (earlier, member logins
   Phase 6).
-- **The one member home app** for the whole brain (Team admin >
+- **The one member home app** for the whole memory core (Team admin >
   Settings). Since migration 0276 each workspace has its own landing page;
   the old pick became the Team workspace's home app (when Team holds the
   app). Members who never picked a workspace now land on All my
@@ -752,7 +752,7 @@ System (`mantle_area_rule`, the one rule every reader asks).
   2026-10-13, which reverses plan Q1). Team is a normal workspace: no
   reserved name, no archive refusal, no Admin users kept as its
   Moderators, no special look rule. A new login no longer joins it, and a
-  new brain has none. Nobody becomes a Moderator by themselves: an Admin
+  new memory core has none. Nobody becomes a Moderator by themselves: an Admin
   user ticks Moderator, and the one who makes a workspace is its
   Moderator. Where a rule asked for "the Team workspace" it now asks for
   the login's own workspaces: a member's chat with no assistant named goes
@@ -764,7 +764,7 @@ System (`mantle_area_rule`, the one rule every reader asks).
   beyond Admin, private and Former user ones included
   (`mantle_ws_any_holder`): the app list's MCP reach, and whether an app
   runs the team tool set. Both stand on one class of a workspace (`mantle_ws_class`), for
-  this brain's workspaces only.
+  this memory core's workspaces only.
 - **The login bridge no longer touches Team** (0286). A login that stops
   being an admin or a member keeps its rows in Team, and in every workspace
   other than Admin; only its Admin row follows its role. A later
@@ -776,14 +776,14 @@ workspace with its users in it, like any other.
 
 ## Operator notes
 
-- **A brain not on workspaces does not start** (arch A7). This release has
+- **A memory core not on workspaces does not start** (arch A7). This release has
   no rule for one: no level path and no rollback switch. After its boot
-  switch the web process asks `mantle_ws_skip_reason()`; a brain on
+  switch the web process asks `mantle_ws_skip_reason()`; a memory core on
   workspaces, and a fresh install with no owner yet (it serves its signup,
   and its first owner switches it), start. Any other answer ("clients
   present", or "no workspaces yet" when the boot switch failed) is logged
   with the reason and the web process exits.
-- **A brain with former clients** (or client level items) is not switched
+- **A memory core with former clients** (or client level items) is not switched
   to workspaces at boot. It reports "clients present", and since A7 it
   does not start until it is switched. `scripts/roll.sh` and the updater
   refuse to roll such a box to v0.239.90 or later, so this path is only
@@ -804,7 +804,7 @@ workspace with its users in it, like any other.
   The setting covers former client logins only. Client level items (on
   `nodes`, an `audience`, `inherited_level` or `embedded_level` of
   `client`) still block the switch: clear them first. Before COMMIT, check
-  that the result has no `skip` row; one names why the brain was not
+  that the result has no `skip` row; one names why the memory core was not
   switched. The switch ends in its guard (`mantle_ws_switch_guard()`): any
   read or write gained against the old levels rolls it back. The budget
   and the switch timing, and the roll notes for the switch, are in
@@ -824,7 +824,7 @@ system:add --email <address>`). It adds the login to Admin first when it
   is not an Admin user (its personal space settled as the Users screen's
   promotion does), then to System, through the workspace screen's own
   definer as workspace system work (`system:system-add`), each with its
-  `workspace_events` row. A brain with Admin and no System gets System made
+  `workspace_events` row. A memory core with Admin and no System gets System made
   first (every Admin user seated, on the migrator's connection). A disabled
   or archived login is refused (enable it first). It prints numbers only.
   Exit 0 done, 1 a bad argument or a

@@ -42,9 +42,9 @@ if (!email) {
 }
 
 const WHY = {
-  no_login: 'no login with that email on this brain',
+  no_login: 'no login with that email on this memory core',
   disabled: 'the login is disabled or archived: enable it first',
-  no_system: 'this brain has no Admin workspace (run the migrations first)',
+  no_system: 'this memory core has no Admin workspace (run the migrations first)',
 } as const;
 
 async function main(): Promise<number> {

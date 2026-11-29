@@ -273,7 +273,7 @@ export const file_processing: BuiltinToolDef = {
   },
   name: "Show a file's processing",
   description:
-    'What the brain did with one file and where its content went: `status` (ingest done, partial, waiting, failed or none; a `job` in the queue; its database state), size, pages, whether it was embedded, the counts of text chunks, facts and mentions, its database (state, size, the pipeline that read it), what read it (`readBy`, `pipelineRead`) and whether a newer reader or pipeline is there now (`stale`; reindex it with `file_reindex`), the last error, and `derived`: the items made from it (extracted images, auto Tables, pages and notes) with id, kind and title. Read only. For its text use `file_read`; for its rows, `file_sql`.',
+    'What the memory core did with one file and where its content went: `status` (ingest done, partial, waiting, failed or none; a `job` in the queue; its database state), size, pages, whether it was embedded, the counts of text chunks, facts and mentions, its database (state, size, the pipeline that read it), what read it (`readBy`, `pipelineRead`) and whether a newer reader or pipeline is there now (`stale`; reindex it with `file_reindex`), the last error, and `derived`: the items made from it (extracted images, auto Tables, pages and notes) with id, kind and title. Read only. For its text use `file_read`; for its rows, `file_sql`.',
   preconditions: FILE_ID_PRE,
   inputSchema: {
     type: 'object',

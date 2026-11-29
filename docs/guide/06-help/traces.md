@@ -44,5 +44,5 @@ provider's reported usage, or from a price table when the provider reports
 none, and adds up to the trace total.
 
 Tool arguments and results are stored as they were passed (a secret's value is
-hidden), so a trace can hold content from your brain. Treat the trace log with the same care as your data.
+hidden), so a trace can hold content from your memory core. Treat the trace log with the same care as your data.
 Requests from peers are traced too, as the Federation kind.

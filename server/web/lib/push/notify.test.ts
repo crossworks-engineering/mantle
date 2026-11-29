@@ -188,7 +188,7 @@ describe('pushOutbound — who is told (admin devices only)', () => {
     expect(listAdminSubscriptions).toHaveBeenCalledWith('owner', { loginId: 'login-b' });
   });
 
-  it('the store has no list of every device on the brain to send to', async () => {
+  it('the store has no list of every device on the memory core to send to', async () => {
     // The trap this replaced: a brain-wide list handed an owner teaser to a
     // member's or a client's device. The real store is checked on Postgres
     // (push-targeting.db.test.ts); this pins that notify.ts imports none.
@@ -499,14 +499,14 @@ describe('pushApproval', () => {
   });
 });
 
-describe('every push names the brain and the login its device was enrolled for', () => {
+describe('every push names the memory core and the login its device was enrolled for', () => {
   const sealedFor = () =>
     vi.mocked(sealToDevice).mock.calls.map(([publicKey, plaintext]) => ({
       publicKey,
       payload: JSON.parse(plaintext) as Record<string, unknown>,
     }));
 
-  it('an owner teaser to two admins: each device gets its own login, the same brain', async () => {
+  it('an owner teaser to two admins: each device gets its own login, the same memory core', async () => {
     vi.mocked(listAdminSubscriptions).mockResolvedValue([
       device({ id: 'a', routingToken: 'route-a', publicKey: 'pk-a', loginId: 'admin-a' }),
       device({ id: 'b', routingToken: 'route-b', publicKey: 'pk-b', loginId: 'admin-b' }),
@@ -537,7 +537,7 @@ describe('every push names the brain and the login its device was enrolled for',
     });
   });
 
-  it('a brain id the database cannot give is left out, and the push still goes', async () => {
+  it('a memory core id the database cannot give is left out, and the push still goes', async () => {
     vi.mocked(brainIdOrNull).mockResolvedValue(null);
     dbState.queue = [[{ id: 'a1', name: 'Ada' }], [{ text: 'hi' }]];
     const res = await pushOutbound('owner', 'ada');
@@ -560,7 +560,7 @@ describe('every push names the brain and the login its device was enrolled for',
 describe('payloadForDevice', () => {
   const content = { v: 1 as const, t: 'T', b: 'B', deepLink: '/x', ts: 5 };
 
-  it('adds the brain and the login to the content, and changes nothing else', () => {
+  it('adds the memory core and the login to the content, and changes nothing else', () => {
     expect(payloadForDevice(content, BRAIN_ID, 'login-1')).toEqual({
       ...content,
       brainId: BRAIN_ID,

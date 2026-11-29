@@ -134,7 +134,7 @@ export async function searchFiles(
     if (!(await takeSlot())) {
       return {
         error:
-          'too many regex searches are running on this brain: try again in a few seconds, or search the plain text with regex false',
+          'too many regex searches are running on this memory core: try again in a few seconds, or search the plain text with regex false',
       };
     }
     try {

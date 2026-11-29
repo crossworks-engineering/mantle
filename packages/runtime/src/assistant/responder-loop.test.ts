@@ -304,7 +304,7 @@ describe('runResponderLoop', () => {
     const on = await runResponderLoop(baseOpts() as never);
     expect(on.persistedThoughts).toEqual([
       { kind: 'write', label: 'Saving “Q3 plan” to your notes…', elapsedMs: 42 },
-      { kind: 'brain', label: 'Searching your brain…', elapsedMs: 7 },
+      { kind: 'brain', label: 'Searching your memory core…', elapsedMs: 7 },
     ]);
   });
 

@@ -56,7 +56,7 @@ const note_create: BuiltinToolDef = {
   },
   name: 'Create a note',
   description:
-    "Save a markdown note into the user's Mantle (a `note` node under /notes). Title required; `content` is markdown. The note is automatically indexed into the brain — summary, embedding, facts, and entities — so it becomes searchable and is recalled in future turns. Use this to capture research findings, decisions, drafts, or anything the user asks you to remember as plain text. Include source URLs in the body when saving research. For passwords/keys use secret_create instead; for file-shaped content use file_create." +
+    "Save a markdown note into the user's Mantle (a `note` node under /notes). Title required; `content` is markdown. The note is automatically indexed into the memory core — summary, embedding, facts, and entities — so it becomes searchable and is recalled in future turns. Use this to capture research findings, decisions, drafts, or anything the user asks you to remember as plain text. Include source URLs in the body when saving research. For passwords/keys use secret_create instead; for file-shaped content use file_create." +
     EMBEDS_SHARED,
   inputSchema: {
     type: 'object',
@@ -124,7 +124,7 @@ const note_list: BuiltinToolDef = {
     'narrows to notes carrying that tag. Agent conversation digests are excluded unless `tag` is ' +
     'one of their tags (`conversation-digest`, `agent:*`, `topic:*`). ' +
     "**Use this for 'recent notes', 'notes mentioning X by literal substring', or to browse by tag.** " +
-    'For semantic/embedding search across the whole brain (notes alongside emails, files, pages, etc.) ' +
+    'For semantic/embedding search across the whole memory core (notes alongside emails, files, pages, etc.) ' +
     "use `search_nodes` — that's similarity-ranked and cross-type. For a single note's full markdown body " +
     'use `note_get`.',
   inputSchema: {
@@ -211,7 +211,7 @@ const note_update: BuiltinToolDef = {
     '`content` (REPLACES the whole markdown body — read it with `note_get` first and re-emit ' +
     'the full body), or `append` (adds a block to the END of the current body — the right mode ' +
     'for log/journal-style notes; never combine with `content`). The note re-indexes into the ' +
-    'brain on any body change. This edits in place — do NOT create a duplicate note with ' +
+    'memory core on any body change. This edits in place — do NOT create a duplicate note with ' +
     '`note_create` when the user means an existing one.' +
     EMBEDS_SHARED,
   inputSchema: {
@@ -300,7 +300,7 @@ const note_from_file: BuiltinToolDef = {
   },
   name: 'Create note from file',
   description:
-    "Import a markdown/text file's bytes into a new editable note, server-side — nothing round-trips through your output, so it scales to arbitrarily large files and the note is byte-faithful to the source. Prefer it over `file_read` + `note_create`; the note counterpart of `page_from_file`. Use for 'make this file a note' / 'import this doc as a note I can edit'. Only text-like files are accepted; binaries (PDF / docx / xlsx) are rejected — their extracted text already lives on the file node (`file_get`). The new note is auto-indexed into the brain like any note. The original file is LEFT IN PLACE (non-destructive). Returns the new note's id + title; the body is never echoed back (verify with `note_get`).",
+    "Import a markdown/text file's bytes into a new editable note, server-side — nothing round-trips through your output, so it scales to arbitrarily large files and the note is byte-faithful to the source. Prefer it over `file_read` + `note_create`; the note counterpart of `page_from_file`. Use for 'make this file a note' / 'import this doc as a note I can edit'. Only text-like files are accepted; binaries (PDF / docx / xlsx) are rejected — their extracted text already lives on the file node (`file_get`). The new note is auto-indexed into the memory core like any note. The original file is LEFT IN PLACE (non-destructive). Returns the new note's id + title; the body is never echoed back (verify with `note_get`).",
   inputSchema: {
     type: 'object',
     properties: {
@@ -412,7 +412,7 @@ const note_from_page: BuiltinToolDef = {
   },
   name: 'Create note from page',
   description:
-    "Copy an EXISTING page's body into a new editable note — the page's rich doc is serialized to markdown server-side, WITHOUT round-tripping through your output. The inverse of `page_from_note`: use it for 'save this page as a note' or 'make an editable note from this doc'. Headings, lists, tables, callouts and formatting are all preserved as markdown. The original page is LEFT IN PLACE (non-destructive) — delete it separately if the user wants it gone. The new note is auto-indexed into the brain. Returns the new note's id + title; the body is never echoed back (verify with `note_get`).",
+    "Copy an EXISTING page's body into a new editable note — the page's rich doc is serialized to markdown server-side, WITHOUT round-tripping through your output. The inverse of `page_from_note`: use it for 'save this page as a note' or 'make an editable note from this doc'. Headings, lists, tables, callouts and formatting are all preserved as markdown. The original page is LEFT IN PLACE (non-destructive) — delete it separately if the user wants it gone. The new note is auto-indexed into the memory core. Returns the new note's id + title; the body is never echoed back (verify with `note_get`).",
   inputSchema: {
     type: 'object',
     properties: {

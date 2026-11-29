@@ -146,7 +146,7 @@ async function ensureRootNow(ownerId: string): Promise<void> {
           path: JOURNAL_ROOT_LABEL,
           data: {
             description:
-              'The brain’s experience log — durable self-knowledge from the user, working notes and open questions from the agents. Indexed, embedded, and distilled into every agent turn.',
+              'The memory core’s experience log — durable self-knowledge from the user, working notes and open questions from the agents. Indexed, embedded, and distilled into every agent turn.',
           },
         })
         .onConflictDoNothing({

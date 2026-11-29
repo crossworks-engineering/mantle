@@ -2,7 +2,7 @@
 
 Rent a small Linux server, add your SSH key and connect to it. Most of it is copy and paste.
 
-A VPS (virtual private server) is a Linux machine you rent by the month from a hosting company. It is always on and has its own public IP address, so you can reach your brain from anywhere.
+A VPS (virtual private server) is a Linux machine you rent by the month from a hosting company. It is always on and has its own public IP address, so you can reach your memory core from anywhere.
 
 ## Pick a host
 
@@ -71,5 +71,5 @@ On the server, `docker compose version` prints a version number.
 
 ## Next
 
-- [Add a domain](05-domain-https.md#get-a-domain), so the brain has a name and HTTPS.
+- [Add a domain](05-domain-https.md#get-a-domain), so the memory core has a name and HTTPS.
 - [Install on a server](03-server.md), or let an AI assistant do it: [Install with an AI assistant](04-ai-assistant.md).

@@ -119,7 +119,7 @@ describe.skipIf(!URL)('reopen restores the status before done', () => {
     expect((await patch(t.id, { reopen: true })).status).toBe('in_progress');
   });
 
-  it('falls back to To do when the brain does not know the old status', async () => {
+  it('falls back to To do when the memory core does not know the old status', async () => {
     const createdDone = await create('Born done', 'done');
     expect(createdDone.statusBeforeDone).toBeNull();
     expect((await patch(createdDone.id, { reopen: true })).status).toBe('open');

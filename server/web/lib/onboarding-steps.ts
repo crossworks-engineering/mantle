@@ -350,7 +350,7 @@ export async function savePurpose(
 ): Promise<{ ok: boolean; error?: string; status?: number }> {
   const p = (purpose ?? '').trim();
   if (!p) {
-    return { ok: false, error: 'Describe what this brain is for.' };
+    return { ok: false, error: 'Describe what this memory core is for.' };
   }
   // Refuse, never trim: a silent slice once dropped 3,288 characters of a
   // pasted persona prompt and nobody knew. The wizard counts against the same
@@ -703,7 +703,7 @@ export async function finishOnboarding(userId: string): Promise<{ ok: boolean; e
     return {
       ok: false,
       error:
-        'Your brain has no assistant yet — add an OpenRouter API key and run Set up so it can answer, then finish.',
+        'Your memory core has no assistant yet — add an OpenRouter API key and run Set up so it can answer, then finish.',
     };
   }
   await markOnboarded(userId);

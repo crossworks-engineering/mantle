@@ -98,7 +98,7 @@ export async function syncFeed(
   const stored = await brain.get<{ uids: string[] }>(
     `/api/sidecar/events?feedId=${encodeURIComponent(feed.id)}`,
   );
-  if (!Array.isArray(stored?.uids)) throw new Error('the brain does not page feeds yet');
+  if (!Array.isArray(stored?.uids)) throw new Error('the memory core does not page feeds yet');
   const seen = new Set<string>();
   const pager = createPager(async (events) => {
     const r = await brain.post<{ upserted?: number; failed?: number }>(
@@ -162,7 +162,7 @@ export async function syncFeed(
 /** The status note of a run: what it could not take in, plainly. */
 export function feedNote(run: FeedRun): string | undefined {
   const parts = [...run.cuts, ...run.notes];
-  if (run.failed) parts.push(`${run.failed} event(s) the brain refused`);
+  if (run.failed) parts.push(`${run.failed} event(s) the memory core refused`);
   if (run.cuts.length) parts.push('no event was removed this run');
   return parts.length ? parts.join('; ').slice(0, 300) : undefined;
 }

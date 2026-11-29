@@ -933,7 +933,7 @@ describe.skipIf(!URL)('0330 refuses the migrate on the looser drift only (r6 DB 
     }
   }, 600_000);
 
-  it('a brain still off workspaces migrates; its switch after migrate seats the role admin logins, no drift', async () => {
+  it('a memory core still off workspaces migrates; its switch after migrate seats the role admin logins, no drift', async () => {
     const { db, sql } = await open();
     try {
       const brain = await ensureTestAnchor(sql);

@@ -18,7 +18,7 @@ import { asSuperuser } from '@mantle/db/test-support';
 
 const DB_URL = process.env.MANTLE_TEST_DATABASE_URL;
 
-describe.skipIf(!DB_URL)('a file the brain could not read says so', () => {
+describe.skipIf(!DB_URL)('a file the memory core could not read says so', () => {
   type Db = typeof import('@mantle/db');
   type Ops = typeof import('./ops');
   let m: Db;

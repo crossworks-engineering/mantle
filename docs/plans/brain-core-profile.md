@@ -1,4 +1,4 @@
-# Brain-core deploy profile (jackdaw split P4) — handover
+# Core-only deploy profile (jackdaw split P4) — handover
 
 > **Status 2026-08-14: BUILT.** Shipped as `docker-compose.core.yml`, an
 > override that gates browser + the six channel workers (email/telegram/
@@ -20,20 +20,20 @@
 > search, share link, measured RSS vs the 4 GB claim) — needs a box and
 > Jason's go-ahead.
 
-**Goal.** A SMALL deploy shape for headless memory cores: a full Mantle brain
+**Goal.** A SMALL deploy shape for headless memory cores: a full Mantle memory core
 (HTTP API + MCP + share pages + ingest) on a 2 vCPU / 4 GB box with online
-embeddings — e.g. a dedicated core for meeting recordings that a main brain
+embeddings — e.g. a dedicated core for meeting recordings that a main memory core
 queries over federation (`mantle_peer`) and any MCP agent (Claude Desktop)
 uses directly. It must not degrade the full shape, and it must not break the
 ~5 existing fleet boxes that run `docker compose up -d` with no profiles.
 
 ## Where things stand (2026-08-14)
 
-The repo split is DONE end to end (docs/plans/jackdaw-repo-split.md; dev-brain
+The repo split is DONE end to end (docs/plans/jackdaw-repo-split.md; dev-memory-core
 page `0853dd11-bac0-43c9-be0e-635578cfa1ed`, task `c978b023`). This repo is the
-brain: mantle main is at v0.230.44 (pushed), the server images build green,
+memory core: mantle main is at v0.230.44 (pushed), the server images build green,
 and the frontend lives in crossworks-engineering/jackdaw consuming
-`@crossworks/*` from npm. The brain compose has no client dependency; the
+`@crossworks/*` from npm. The memory core compose has no client dependency; the
 deploy bundle ships `docker-compose.client.yml` pulling
 `titanwest/mantle-client` (built by jackdaw, pinned by
 `MANTLE_CLIENT_IMAGE_TAG`, default `latest`).
@@ -62,6 +62,7 @@ migrate, web, caddy — plus ingest workers matched to its purpose.
   on an existing box must behave exactly as today.
 
 Design directions to weigh (pick in-session):
+
 1. `COMPOSE_PROFILES` cannot subtract, so a `core` profile cannot turn
    services OFF — only a second compose FILE can. Likely shape: a
    `docker-compose.core.yml` that lists ONLY the core services (or overrides
@@ -73,7 +74,7 @@ Design directions to weigh (pick in-session):
    ingest — likely core), tika + browser (file extraction deps — read
    docker-compose.yml comments for which ingest paths need them), api (DBOS
    assistant turns — needed if the core answers chat, not needed for pure
-   ingest+MCP-query cores?  VERIFY: the MCP query path may run through web
+   ingest+MCP-query cores? VERIFY: the MCP query path may run through web
    only), worker_events, worker_maintenance (nightly upkeep — probably keep,
    it is cheap), and the channel workers (email/telegram/microsoft/calendar/
    push/runs — off by default for a core).

@@ -58,7 +58,7 @@ export const PROVIDER_ERROR_REASONS: Record<ProviderErrorCode, string> = {
   model: 'The provider does not offer this model.',
   rate_limit: 'The provider limits the request rate.',
   server: 'The provider has a server problem.',
-  network: 'The brain cannot reach the provider.',
+  network: 'The memory core cannot reach the provider.',
   timeout: 'The provider does not answer in time.',
 };
 
@@ -466,7 +466,7 @@ export function providerFailureText(err: unknown): string | null {
 
 /** What a caller hears for an error that carries an HTTP status but is no
  *  model provider's answer: the status, never the text. */
-export const SERVICE_ERROR_PUBLIC = 'A service the brain called answered with an error.';
+export const SERVICE_ERROR_PUBLIC = 'A service the memory core called answered with an error.';
 
 /** What a caller hears for a body that did not parse (V8's SyntaxError
  *  quotes the body, so its message never goes out). */

@@ -8,7 +8,7 @@ A dashboard is an **Operate** surface: the person reads the state of something a
 
 - Write down the three to five questions the dashboard answers ("Which units are late?", "Is spend over plan?"). Each region answers one. A region that answers nothing goes.
 - The data the person reads first sits top left and largest. Order the rest by how often it is read.
-- Real data from the brain or the request. If a number is not there, say what is missing; never draw a guess.
+- Real data from the memory core or the request. If a number is not there, say what is missing; never draw a guess.
 
 ## Structure
 

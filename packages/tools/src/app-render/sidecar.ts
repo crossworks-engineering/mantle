@@ -100,7 +100,7 @@ export async function renderApp(req: AppRenderRequest): Promise<AppRenderResult>
     return {
       ok: false,
       error:
-        'No browser sidecar on this brain (BROWSER_WS_ENDPOINT is not set), so an app cannot be drawn to a picture. The app itself is saved; open it to see it.',
+        'No browser sidecar on this memory core (BROWSER_WS_ENDPOINT is not set), so an app cannot be drawn to a picture. The app itself is saved; open it to see it.',
     };
   }
   try {

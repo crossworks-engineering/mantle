@@ -357,7 +357,7 @@ export const ENV_NUMBERS = {
     default: 2,
     atLeast: 1,
     int: 'floor',
-    doc: 'parser jobs one brain process sends at once',
+    doc: 'parser jobs one memory core process sends at once',
   },
 
   // Company sign-in (docs/oidc-sign-in.md)

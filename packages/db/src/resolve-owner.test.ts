@@ -17,7 +17,7 @@ afterAll(() => {
 });
 
 describe('isBrainOwnerId', () => {
-  it('is true for the brain', async () => {
+  it('is true for the memory core', async () => {
     await expect(isBrainOwnerId(BRAIN)).resolves.toBe(true);
   });
 

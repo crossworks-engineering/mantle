@@ -11,7 +11,7 @@ Each optional part can be chosen at install time or changed later with the confi
 | Documents engine (Office to PDF, the PDF tools) | On                           | `--documents`, `--no-documents`           | `MANTLE_DOCUMENTS=0`        |
 | Owner web UI                                    | On                           | `--client`, `--no-client`                 | `MANTLE_CLIENT=0`           |
 
-Run the flags from the install directory. For example: `cd mantle && bash scripts/install.sh --no-sandboxes`. The installer keeps how the brain is reached (domain, this machine only, or the network) and every component you do not name. On a running brain, **Settings > Services** switches sandboxes, the local embedder and the doc helpers without the terminal. See [Optional services](../05-admin/04-services.md).
+Run the flags from the install directory. For example: `cd mantle && bash scripts/install.sh --no-sandboxes`. The installer keeps how the memory core is reached (domain, this machine only, or the network) and every component you do not name. On a running memory core, **Settings > Services** switches sandboxes, the local embedder and the doc helpers without the terminal. See [Optional services](../05-admin/04-services.md).
 
 ## Silent install
 
@@ -47,7 +47,7 @@ Nothing to switch on. Transcripts of uploaded video and audio, and CAD drawings 
 
 `--no-client` runs the API, MCP and share pages only. There is no sign-up screen on the server, so finish setup in one of two ways:
 
-- In the [desktop app](09-desktop-app.md): connect it to the brain's address and sign up with the setup code.
+- In the [desktop app](09-desktop-app.md): connect it to the memory core's address and sign up with the setup code.
 - On the server: run `bash scripts/onboard.sh` in the install directory and answer its prompts.
 
 ## Other flags

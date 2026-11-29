@@ -202,7 +202,7 @@ describe.skipIf(!URL)('the Team assistant outside a chat turn runs in Team (M2)'
     const res = await invokeAgent({
       ownerId,
       agentSlug: 'team-responder',
-      prompt: `what does the brain say about ${tag}?`,
+      prompt: `what does the memory core say about ${tag}?`,
       depth: 1,
       parentTraceId: null,
       surface: { kind: 'web' },

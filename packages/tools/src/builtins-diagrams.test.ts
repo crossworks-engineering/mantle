@@ -192,7 +192,7 @@ describe('diagram_guide', () => {
     expect((bad as { error: string }).error).toContain('dumbbell');
   });
 
-  it('says plainly when the brain keeps no site profile', async () => {
+  it('says plainly when the memory core keeps no site profile', async () => {
     files.profile = null;
     const res = await guideTool.handler({ type: 'pid' }, ctx);
     const out = (res as { output: { site_profile: string; guide: string } }).output;
@@ -201,7 +201,7 @@ describe('diagram_guide', () => {
     expect(out.guide).not.toContain('Site profile');
   });
 
-  it("appends the brain's site profile last, and cuts a long one", async () => {
+  it("appends the memory core's site profile last, and cuts a long one", async () => {
     files.profile = '# Site conventions\nLine numbers: AREA-SIZE-SERVICE-SEQ.';
     const res = await guideTool.handler({ type: 'pid' }, ctx);
     const out = (res as { output: { site_profile: string; guide: string } }).output;

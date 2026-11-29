@@ -34,19 +34,19 @@ meaningless spread across a sidebar. Everything that was a "scene" is a
 background.
 
 A style renders the same whichever gallery it is in, the split governs what
-each picker OFFERS, not what `renderAvatarSvg` will draw. That is why a brain
+each picker OFFERS, not what `renderAvatarSvg` will draw. That is why a memory core
 that chose `shapes` as its avatar style before the split keeps it, and why the
 avatar picker still shows that choice rather than appearing to have lost it.
 
-## How a brain picks one
+## How a memory core picks one
 
-Settings → Appearance. The choice is **brain-level**, not per user: one style
-and one tint for every generated avatar in the brain, with the per-entity SEED
+Settings → Appearance. The choice is **memory-core-level**, not per user: one style
+and one tint for every generated avatar in the memory core, with the per-entity SEED
 doing the work of telling agents apart. Six unrelated styles on one screen just
 read as noise.
 
 The default avatar style is **Thumbs**. It was `shapes` until that became a
-background; nothing was migrated, so only brains that never chose one moved.
+background; nothing was migrated, so only memory cores that never chose one moved.
 
 **Tint** decides how much of the colour theme the avatars take on:
 
@@ -64,7 +64,7 @@ of another colour, and painting them from the same five-colour ramp as the
 surface behind them is a coin-flip on whether the avatar still has a face.
 
 Style JSON is fetched on demand, one chunk per style: all 50 are 2.47 MB, and an
-avatar renders in the app shell on every screen. A brain pays for the one style
+avatar renders in the app shell on every screen. A memory core pays for the one style
 it uses; the picker is the only page that loads more.
 
 ## By licence

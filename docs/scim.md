@@ -117,7 +117,7 @@ linked peer and open pairing code of the login ends; its push devices go;
 its personal assistant is released (kept). The login, its links and
 everything it made stay.
 
-A disable comes first in every request. An attribute the brain cannot
+A disable comes first in every request. An attribute the memory core cannot
 read, a refused externalId or an operation it does not know is answered as
 a SCIM error after the disable is done, so nothing else a provider sends in
 the same request can keep a leaver in.
@@ -132,7 +132,7 @@ Every change writes the users area's own audit row (`user.create`,
 `user.update`) with `scim` as the actor and `via: 'scim'` in its detail.
 The rows a disable writes for the keys and linked peers it ended
 (`key.revoked`, `peer.unbound`, as on the Users screen) carry
-`session-end` and the brain's own id as their actor: read them beside the
+`session-end` and the memory core's own id as their actor: read them beside the
 `scim` row of the same moment.
 
 ### What SCIM never touches

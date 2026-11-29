@@ -177,7 +177,7 @@ describe.skipIf(!URL)('push targeting: who a push goes to', () => {
 
   const ADMIN_DEVICES = [rt('admin1-legacy'), rt('admin2-live')].sort();
 
-  it('the store offers no list of every device on the brain to send to', () => {
+  it('the store offers no list of every device on the memory core to send to', () => {
     expect(Object.keys(store)).not.toContain('listSubscriptions');
   });
 
@@ -374,7 +374,7 @@ describe.skipIf(!URL)('push targeting: who a push goes to', () => {
     expect(await store.deleteOwnSubscription(client, second.id)).toBe(phone);
   });
 
-  it('one phone, three logins of this brain: each Connect is its own row, each login gets its own pushes', async () => {
+  it('one phone, three logins of this memory core: each Connect is its own row, each login gets its own pushes', async () => {
     // Multi-login (contract v1.1). The relay mints a NEW routing token on
     // every /enroll (mantle-push src/lib/store.ts createDevice: 32 random
     // bytes, no lookup by OS push token), and the app enrols on every

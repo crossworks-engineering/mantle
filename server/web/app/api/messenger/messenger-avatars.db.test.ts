@@ -169,7 +169,7 @@ describe.skipIf(!URL)('the messenger faces: avatars and the photo route', () => 
     await scratch?.drop();
   }, 120_000);
 
-  it('a participant carries its avatar in the brain style and its photo version', async () => {
+  it('a participant carries its avatar in the memory core style and its photo version', async () => {
     const { conversationId } = await ms.createMessengerConversation(actor(A), {
       kind: 'direct',
       participants: [B],

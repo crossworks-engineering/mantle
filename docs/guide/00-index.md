@@ -1,6 +1,6 @@
 # Overview
 
-MantleOS is a self-hosted AI brain. It keeps your email, files, notes, pages, tables and chats on your own server, and an assistant answers from them with sources.
+MantleOS is a self-hosted AI memory core. It keeps your email, files, notes, pages, tables and chats on your own server, and an assistant answers from them with sources.
 
 ## What makes it different
 
@@ -8,18 +8,18 @@ MantleOS is a self-hosted AI brain. It keeps your email, files, notes, pages, ta
 - **It remembers by itself.** Each item that arrives is summarised, indexed by meaning and turned into facts as it lands. There is no index button. See [How MantleOS remembers](04-concepts/02-memory.md).
 - **Answers show where they came from.** The assistant cites the email, file or page it read.
 - **Agents you can shape.** The assistant hands work to specialist agents (pages, tables, research, code). You decide each agent's model and tools.
-- **Every door has the same rules.** The MantleOS app on the web, MantleOS Desktop, the phone app, Telegram, Claude over MCP and the HTTP API reach the same brain, and each login sees only what its workspaces hold. See [Ways to control MantleOS](04-concepts/01-ways-to-control.md).
-- **Built for a team.** Everyone gets their own login and reads what their workspaces hold, limited by the database itself. See [Who can use a brain](04-concepts/05-access-tiers.md).
+- **Every door has the same rules.** The MantleOS app on the web, MantleOS Desktop, the phone app, Telegram, Claude over MCP and the HTTP API reach the same memory core, and each login sees only what its workspaces hold. See [Ways to control MantleOS](04-concepts/01-ways-to-control.md).
+- **Built for a team.** Everyone gets their own login and reads what their workspaces hold, limited by the database itself. See [Who can use a memory core](04-concepts/05-access-tiers.md).
 
 ## The server and the app
 
-|                | The server                                           | The app                                                                                    |
-| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| What it is     | The engine: it stores, remembers and runs the agents | The window you open your brain in                                                          |
-| Where it runs  | Your server                                          | A browser, MantleOS Desktop or the phone app                                               |
-| You install it | Once, on the server                                  | Nothing for the web. MantleOS Desktop and the phone app connect to a brain you already run |
+|                | The server                                           | The app                                                                                          |
+| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| What it is     | The engine: it stores, remembers and runs the agents | The window you open your memory core in                                                          |
+| Where it runs  | Your server                                          | A browser, MantleOS Desktop or the phone app                                                     |
+| You install it | Once, on the server                                  | Nothing for the web. MantleOS Desktop and the phone app connect to a memory core you already run |
 
-One MantleOS server is one brain. The app talks to it only over `/api`.
+One MantleOS server is one memory core. The app talks to it only over `/api`.
 
 ## Start here
 

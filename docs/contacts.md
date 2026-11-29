@@ -10,7 +10,7 @@ people whose mail Mantle will ingest. It does **two** jobs at once:
    (`alice@example.com`) or a `@domain` wildcard (`@example.com` = all mail from
    that domain). With zero contacts, _sending_ is open (bootstrap) but _inbound_
    ingests nothing. Adding a contact unlocks mailing them AND lets their mail
-   into the brain (with a backfill back to the mailbox's first-scan reach). See §2 for the deliberate
+   into the memory core (with a backfill back to the mailbox's first-scan reach). See §2 for the deliberate
    send-vs-ingest asymmetry.
 
 Companion docs:
@@ -18,7 +18,7 @@ Companion docs:
 - [`email-send.md`](./_archive/email-send.md), the send half; its gate reads from here.
 - [`email-ingest.md`](./_archive/email-ingest.md), the inbound half; its `ContactGate`
   reads from here (`§3a`, `§6`).
-- [`memory.md`](./memory.md), the brain layers a contact node's `description`
+- [`memory.md`](./memory.md), the memory core layers a contact node's `description`
   feeds into (summary / embedding / facts / entities).
 - [`architecture.md` §6](./architecture.md#6-the-nodes-table--mantles-central-abstraction)
   , the `nodes` pattern this rides on (no new table).
@@ -55,7 +55,7 @@ nodes
 > `isPlausibleEmailOrDomain`) live in `contacts-format.ts`.
 
 **No specialized table.** Fields are small/textual and fit `data` cleanly,
-matching notes/tasks/events. The brain auto-indexes (the `nodes` INSERT
+matching notes/tasks/events. The memory core auto-indexes (the `nodes` INSERT
 trigger fires the extractor); future fields just add keys.
 
 ### 1a. Title precedence
@@ -147,10 +147,10 @@ password shares replace them.
 
 ---
 
-**Accepted risk** (logins in a brain are trusted, Jason 2026-11-07): an
+**Accepted risk** (logins in a memory core are trusted, Jason 2026-11-07): an
 open link may be made of another login's own
 (per-login) item, as of any item the sharer may share, and stays live; the
-brain does not hold per-login items apart from shares (docs/agent-ui.md,
+memory core does not hold per-login items apart from shares (docs/agent-ui.md,
 "Accepted risk").
 
 ## 3. Activity tracking: per-method counters
@@ -175,7 +175,7 @@ and the form has a small "5 emails sent · last on …" strip near the top.
 
 ---
 
-## 4. The brain pipeline
+## 4. The memory core pipeline
 
 A contact's `description` is fed to the extractor body resolver, the same
 pipeline that processes notes / pages / files. The extractor reads:

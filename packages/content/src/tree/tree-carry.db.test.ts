@@ -21,7 +21,7 @@ import { asSuperuser } from '@mantle/db/test-support';
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
-describe.skipIf(!URL)('members’ drafts follow the brain’s folders', () => {
+describe.skipIf(!URL)('members’ drafts follow the memory core’s folders', () => {
   type Db = typeof import('@mantle/db');
   let m: Db;
   let tree: typeof import('./index');

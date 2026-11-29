@@ -882,7 +882,7 @@ export function apiDocsHeader(args: {
     `- Source: ${args.sourceUrl && args.sourceUrl.trim() ? args.sourceUrl.trim() : 'supplied directly (no URL)'}`,
     `- Captured: ${captured}`,
     '',
-    'Stored on this brain — read it with api_docs_get before re-fetching the web.',
+    'Stored on this memory core — read it with api_docs_get before re-fetching the web.',
     '',
     '---',
     '',

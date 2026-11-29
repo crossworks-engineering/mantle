@@ -13,7 +13,7 @@ One OpenRouter key covers chat, search embeddings, reading images and PDFs, voic
 
 **Microsoft Foundry** (Azure AI Foundry and Azure OpenAI) is a chat provider of its own. Add a **Microsoft Foundry** key, then pick provider **Microsoft Foundry** on the agent's route, with the deployment name as the model. The endpoint is the route's **Base URL**, or `MANTLE_FOUNDRY_ENDPOINT` in `.env` for every route without one. Detail: [foundry.md](../../foundry.md).
 
-Keys are encrypted with the brain's master key. **Rotate** replaces a key's value in place, so everything that uses it keeps working.
+Keys are encrypted with the memory core's master key. **Rotate** replaces a key's value in place, so everything that uses it keeps working.
 
 ## Other kinds of key
 
@@ -39,7 +39,7 @@ Workers are the background jobs: the extractor that indexes new content, the sum
 **Settings > Embedding** sets the one model that turns text into search vectors. The default is an online model on your OpenRouter or OpenAI key.
 
 - A backup route here must use the same model, or old and new vectors do not match.
-- **Test dimensions** checks a model's output size. The brain needs 768.
+- **Test dimensions** checks a model's output size. The memory core needs 768.
 - After you change the model on purpose, click **Rebuild index** to embed everything again.
 
 Change the embedding model only for a measured reason. A rebuild re-embeds every item and costs money on an online model.

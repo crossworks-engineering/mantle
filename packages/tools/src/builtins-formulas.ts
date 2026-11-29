@@ -366,7 +366,7 @@ const formula_delete: BuiltinToolDef = {
   },
   name: 'Delete a formula',
   description:
-    'Permanently delete a stored formula and its brain index. Not reversible. Anything that cited it keeps only the text of the citation.',
+    'Permanently delete a stored formula and its memory core index. Not reversible. Anything that cited it keeps only the text of the citation.',
   inputSchema: {
     type: 'object',
     properties: {

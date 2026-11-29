@@ -413,14 +413,14 @@ describe.skipIf(!URL)('a team app writes rows to a Table its workspace holds', (
       type: 'text',
     });
     expect(column.status).toBe(403);
-    expect(column.body.error).toContain('changes data or reaches outside the brain');
+    expect(column.body.error).toContain('changes data or reaches outside the memory core');
     expect(column.body.error).toContain(t.TEAM_APP_TOOLS_ALLOWED);
     const del = await memberCall(writer, 'table_row_delete', {
       table_id: tables.own,
       row_id: rowIds.own,
     });
     expect(del.status).toBe(403);
-    expect(del.body.error).toContain('changes data or reaches outside the brain');
+    expect(del.body.error).toContain('changes data or reaches outside the memory core');
     expect(await grid(tables.own)).toBe(before);
   });
 
@@ -746,7 +746,7 @@ describe.skipIf(!URL)('a team app writes rows to a Table its workspace holds', (
     const of = (slug: string) => warnings.filter((w) => w.includes(`'${slug}'`));
     expect(of('table_row_add')[0]).toContain('runs as the user running the app');
     expect(of('table_commit')[0]).toContain('runs as the user running the app');
-    expect(of('table_column_add')[0]).toContain('changes data or reaches outside the brain');
+    expect(of('table_column_add')[0]).toContain('changes data or reaches outside the memory core');
     expect(of('table_row_delete')[0]).toContain(t.TEAM_APP_TOOLS_ALLOWED);
   });
 });

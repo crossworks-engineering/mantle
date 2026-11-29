@@ -5,21 +5,21 @@ toolGroups: [profile]
 
 ## Profile
 
-Your own settings for this brain. Change what you need and press **Save
+Your own settings for this memory core. Change what you need and press **Save
 profile**.
 
 - **Photo** and **Avatar**: the picture shown for you. A photo wins over the
   generated avatar. With neither, your initials show.
 - **Description**: who you are to the team, such as a job title or a role
   (up to 500 characters). It shows on your card next to your name, and
-  everyone on this brain can read it, agents included, so they know whom to
+  everyone on this memory core can read it, agents included, so they know whom to
   message. It saves on its own with **Save description**.
 - **Site name** and **Peer name**: the names shown in the header, so you can
-  tell brains apart.
-- **Speciality** and **What this brain is for**: the brain's purpose. The
+  tell memory cores apart.
+- **Speciality** and **What this memory core is for**: the memory core's purpose. The
   second is added at the top of every conversation.
 - **House style**: your writing rules, added to every agent's prompt.
-  Speciality, purpose and house style are the brain owner's to set. Other
+  Speciality, purpose and house style are the memory core owner's to set. Other
   logins do not see them.
 - **Timezone (IANA)**, for example `Europe/London`. **Detect from browser**
   fills it in. It decides what "tomorrow morning" means, when reminders fire

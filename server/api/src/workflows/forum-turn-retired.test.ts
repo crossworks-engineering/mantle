@@ -57,7 +57,7 @@ describe('the retired forum turn workflow', () => {
     }
   });
 
-  it('touches no forum table and no brain code (the tables are dropped, 0177)', () => {
+  it('touches no forum table and no memory core code (the tables are dropped, 0177)', () => {
     const src = readFileSync(new URL('./forum-turn-retired.ts', import.meta.url), 'utf8');
     expect(src).not.toMatch(/from '@mantle\/(content|db)'/);
     expect(src).not.toMatch(/forum-archive-boot/);

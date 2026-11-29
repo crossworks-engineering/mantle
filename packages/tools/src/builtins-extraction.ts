@@ -28,7 +28,7 @@ import { CS } from './client-sourced-rule';
 import { toolError } from './errors';
 
 const NOT_SET_UP =
-  'Set up the embedder first (Settings, Embedding): the brain has no embedder row.';
+  'Set up the embedder first (Settings, Embedding): the memory core has no embedder row.';
 
 export const extraction_get: BuiltinToolDef = {
   slug: 'extraction_get',

@@ -33,9 +33,9 @@ import { notFound } from './errors';
 export const brain_capacity: BuiltinToolDef = {
   slug: 'brain_capacity',
   policy: { effect: 'read', spends: 'none', scope: { area: 'settings' } },
-  name: 'Check brain capacity',
+  name: 'Check memory core capacity',
   description:
-    "Corpus size vs the split policy: document and passage-vector counts with a zone per axis — 'green' (no action), 'watch' (run recall checks, identify the growing category), 'split' (break the dominant category into a federated breakout brain). Use for capacity/health checks and scheduled monitoring; alert the user when the zone is not green. Read-only.",
+    "Corpus size vs the split policy: document and passage-vector counts with a zone per axis — 'green' (no action), 'watch' (run recall checks, identify the growing category), 'split' (break the dominant category into a federated breakout memory core). Use for capacity/health checks and scheduled monitoring; alert the user when the zone is not green. Read-only.",
   inputSchema: { type: 'object', properties: {} },
   handler: async (_input, ctx) => {
     // The split policy is the whole brain's: two counts on

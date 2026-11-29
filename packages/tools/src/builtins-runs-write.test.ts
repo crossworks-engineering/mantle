@@ -423,7 +423,7 @@ describe('run_append', () => {
   const children = [{ kind: 'note', text: 'more' }];
   const GROUP = { id: 'root1', runId: 'r1', kind: 'group_seq' };
 
-  it('refuses a delegated agent and a dark brain without a lookup', async () => {
+  it('refuses a delegated agent and a dark memory core without a lookup', async () => {
     expect(errorOf(await append.handler({ run_id: 'r1', children }, delegated))).toMatch(
       /responder-only/,
     );

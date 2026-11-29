@@ -36,7 +36,7 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
         error: 'forbidden',
         reason: 'item-workspace',
         message:
-          'This app was deleted by someone other than the brain owner: only the owner deletes it for good.',
+          'This app was deleted by someone other than the memory core owner: only the owner deletes it for good.',
       },
       { status: 403 },
     );

@@ -979,7 +979,7 @@ export async function restoreAppSnapshot(
       .limit(1);
     if (!still) {
       throw new AppSnapshotRefusedError(
-        'this app moved (it was accepted into the brain), so nothing was restored',
+        'this app moved (it was accepted into the memory core), so nothing was restored',
         'no-data',
       );
     }

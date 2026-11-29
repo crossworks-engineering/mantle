@@ -1,6 +1,6 @@
 # API keys
 
-An API key lets a script or an MCP client use your brain as you, with the same rights or fewer. Make one in **Settings > API access**.
+An API key lets a script or an MCP client use your memory core as you, with the same rights or fewer. Make one in **Settings > API access**.
 
 A key works on two surfaces only:
 
@@ -59,7 +59,7 @@ claude mcp add --transport http mantle https://example.com/api/mcp \
 ## Keys on MCP
 
 - Every key gets the same tools as everyone, in its login's workspaces, held to its access and areas. There is no per-login **MCP** or **Write** switch: a key writes when its access is **Read and write**, and then only what its login may change there.
-- Tools that manage the brain need a login in the Admin workspace with the matching area (settings, assistants, connectors and keys: a user of the System workspace too). Tools that spend on the owner's provider keys are not offered to a login outside the Admin workspace.
+- Tools that manage the memory core need a login in the Admin workspace with the matching area (settings, assistants, connectors and keys: a user of the System workspace too). Tools that spend on the owner's provider keys are not offered to a login outside the Admin workspace.
 - Tools that send, spend or publish stay blocked until you name them under **Risky MCP tools allowed** when you make the key. Only a login with the keys area (a System user) can name them.
 - A key may not change the content of a page or a note others read: one granted to a workspace other than Admin, or with a public link. What it embeds would become readable to them, and a key cannot confirm that. Change it in the app. This holds on `/api/v1` too, and for a peer MantleOS acting as a login.
 - **API only**: a member's key made before every login had MCP was made for `/api/v1`, so the move to one MCP for every login marked it API only (`api_only`). It keeps working on `/api/v1`, and `/api/mcp` refuses it. Make a new key for MCP. A key made since is never API only.
@@ -75,7 +75,7 @@ A plain sign-out does not end a key. When the login leaves a workspace, its keys
 
 Each time a key is made on your login, you get a notice that names the key. If it was not you, revoke the key and change your password.
 
-A System user (the keys area) sees every key on the brain. Every other login, an admin outside System too, sees its own. Any admin may revoke any key (revoke is the safe direction); every other login revokes its own.
+A System user (the keys area) sees every key on the memory core. Every other login, an admin outside System too, sees its own. Any admin may revoke any key (revoke is the safe direction); every other login revokes its own.
 
 ## Limits
 
@@ -84,7 +84,7 @@ A System user (the keys area) sees every key on the brain. Every other login, an
 - A key cannot confirm a change of who can see an item, and cannot make a page public. Do that in the app.
 - 50 live keys per login.
 
-The per-address limits rely on the reverse proxy that ships with MantleOS. Do not serve the brain to the internet without it.
+The per-address limits rely on the reverse proxy that ships with MantleOS. Do not serve the memory core to the internet without it.
 
 ## Next
 

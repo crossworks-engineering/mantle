@@ -92,7 +92,7 @@ loads every column in one call; `status=active` = every not-done state
 (the list default in the client); unknown `status`/`priority` filter
 values are a 400, not a silent widen.
 
-**Comments** are removed on 2026-10-09: the brain has no comment threads any more; user-to-user talk moves to the forum (dev-brain plan Forum v2). The `node_comments` table and its rows stay (no destructive migration), unread and unwritten. Every comment route, the agent tools
+**Comments** are removed on 2026-10-09: the memory core has no comment threads any more; user-to-user talk moves to the forum (dev-memory-core plan Forum v2). The `node_comments` table and its rows stay (no destructive migration), unread and unwritten. Every comment route, the agent tools
 `task_comments_list` / `task_comment_add` (their tool rows are disabled by
 the boot reconcile, `RETIRED_BUILTIN_TOOL_SLUGS`) and the realtime `comment`
 event are gone. Progress on a task goes in its body (`task_update`).

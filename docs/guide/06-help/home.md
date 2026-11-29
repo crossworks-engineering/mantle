@@ -30,7 +30,7 @@ Click **Customize** to open the desk's panel.
 
 A Moderator of a workspace can pick a home app on the workspace screen, under **Landing page**. The app then takes the place of the built-in Desk for that workspace, and **Desk** at the top switches between the two. If the app's build breaks, the built-in Desk shows instead.
 
-The brain health **Dashboard** is in the menu, under System, for users who manage the brain's settings.
+The memory core health **Dashboard** is in the menu, under System, for users who manage the memory core's settings.
 
 ## Assistant
 

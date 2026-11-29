@@ -99,7 +99,7 @@ describe('resolveAgentForActor', () => {
     expect(getAssignedAgent).toHaveBeenCalledWith('anchor-id', 'sam-login-id');
   });
 
-  it('falls through to the brain default when the login has no assistant', async () => {
+  it('falls through to the memory core default when the login has no assistant', async () => {
     h.assigned = null;
     h.runtimeResult = agent('saskia');
 
@@ -109,7 +109,7 @@ describe('resolveAgentForActor', () => {
     expect(runtimeResolve).toHaveBeenCalledWith('anchor-id', undefined);
   });
 
-  it('falls back to the brain default when an explicit slug does not resolve', async () => {
+  it('falls back to the memory core default when an explicit slug does not resolve', async () => {
     h.runtimeResult = null;
     expect(await resolveAgentForActor(user, 'deleted-agent')).toBeNull();
     // The runtime resolver owns that fallback internally (slug → default), so

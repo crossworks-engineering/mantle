@@ -114,7 +114,7 @@ describe('token login: what the answer names', () => {
       { path: '/api/auth/x', channel: 'mobile', defaultLabel: 'Mobile device', ...opts },
     );
 
-  it('device-login (withRole) names the role, the login and this brain', async () => {
+  it('device-login (withRole) names the role, the login and this memory core', async () => {
     state.role = 'member';
     state.adminMember = false;
     const body = (await (await signIn({ withRole: true })).json()) as Record<string, unknown>;
@@ -127,7 +127,7 @@ describe('token login: what the answer names', () => {
     });
   });
 
-  it('the frozen mobile-login (adminsOnly) and the web token answer as before: no login, no brain', async () => {
+  it('the frozen mobile-login (adminsOnly) and the web token answer as before: no login, no memory core', async () => {
     for (const opts of [{ adminsOnly: true }, {}]) {
       const body = (await (await signIn(opts)).json()) as Record<string, unknown>;
       expect(Object.keys(body).sort()).toEqual(['deviceId', 'expiresAt', 'expiresIn', 'token']);

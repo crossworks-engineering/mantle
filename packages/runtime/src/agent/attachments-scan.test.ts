@@ -110,7 +110,7 @@ describe('a scanned PDF in chat', () => {
     });
     const out = await send();
     expect(out.text).toBe('');
-    expect(out.note).toContain('this brain has no Scan reader');
+    expect(out.note).toContain('this memory core has no Scan reader');
   });
 
   it('shares its reads with the background read of the saved file', async () => {

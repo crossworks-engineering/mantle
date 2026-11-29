@@ -80,7 +80,7 @@ const INVITE_CONFLICTS: ReadonlySet<MemberInviteErrorReason> = new Set([
   'contact-was-client',
 ]);
 defineDomainError(MemberInviteError, {
-  reason: 'the admin asked for an invite the brain cannot make; the reason says which',
+  reason: 'the admin asked for an invite the memory core cannot make; the reason says which',
   status: (e) => (INVITE_CONFLICTS.has(e.reason) ? 409 : 400),
   body: (e) => ({ error: e.message, reason: e.reason }),
 });

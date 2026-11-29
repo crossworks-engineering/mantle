@@ -88,7 +88,7 @@ function pgDumpCandidates(): string[] {
   return [...block[1]!.matchAll(/'([^']+)'/g)].map((m) => m[1]!);
 }
 
-describe('brain-core override ↔ main compose', () => {
+describe('core-only override ↔ main compose', () => {
   // docker-compose.core.yml shrinks the stack by adding `profiles: ["full"]`
   // to services the main file defines. Compose treats an override entry for an
   // UNKNOWN service as a definition, not an error — so a service renamed in

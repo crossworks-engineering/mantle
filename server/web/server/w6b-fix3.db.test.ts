@@ -155,7 +155,7 @@ describe.skipIf(!URL)('W6b fix round 3', () => {
     if (dir) await rm(dir, { recursive: true, force: true });
   });
 
-  it('M-1: only the owner links a brain that acts as the owner; a peer’s app_delete is the owner’s only when the owner made it', async () => {
+  it('M-1: only the owner links a memory core that acts as the owner; a peer’s app_delete is the owner’s only when the owner made it', async () => {
     const peerBody = (n: string, extra: Json = {}) => ({
       displayName: `${tag} peer ${n}`,
       baseUrl: 'https://peer.example.invalid',

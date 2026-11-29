@@ -250,7 +250,7 @@ async function refuseBelowAdminAgent(ctx: ToolHandlerContext): Promise<ToolHandl
 }
 
 const DISABLED_ERROR =
-  'Runner queues are disabled on this brain (MANTLE_RUNS is not set). ' +
+  'Runner queues are disabled on this memory core (MANTLE_RUNS is not set). ' +
   'Do the work inline with ordinary tool calls instead.';
 
 /** run_* is a responder affordance: a delegated child agent must not open
@@ -880,7 +880,7 @@ export const RUN_TOOLS: BuiltinToolDef[] = [
     },
     name: 'Inspect runs',
     description:
-      "With run_id: return the compiled state of one run — per-item status, one-line outcomes, costs — as text plus structured data. Without run_id: list this brain's recent runs (id, title, status). The compiled state is the ground truth to re-read at resume; never rely on remembered progress.",
+      "With run_id: return the compiled state of one run — per-item status, one-line outcomes, costs — as text plus structured data. Without run_id: list this memory core's recent runs (id, title, status). The compiled state is the ground truth to re-read at resume; never rely on remembered progress.",
     inputSchema: {
       type: 'object',
       properties: {

@@ -32,7 +32,7 @@ export async function insertLoginWithWorkspaces(row: NewLoginRow): Promise<void>
       await tx.insert(authUsers).values({ ...row, role: 'member' });
       const admin = await liveAdminWorkspace(tx);
       if (!admin) {
-        throw new Error('insertLoginWithWorkspaces: the brain has no live Admin workspace');
+        throw new Error('insertLoginWithWorkspaces: the memory core has no live Admin workspace');
       }
       await tx.execute(
         sql`select "public"."mantle_ws_add_user"(${admin.owner}::uuid, ${admin.ws}::uuid, ${row.id}::uuid, true)`,

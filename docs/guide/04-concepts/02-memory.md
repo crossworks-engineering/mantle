@@ -1,10 +1,10 @@
 # How MantleOS remembers
 
-Everything you add to MantleOS becomes memory on its own: you add it, and the brain reads it, indexes it and learns from it. There is no index button.
+Everything you add to MantleOS becomes memory on its own: you add it, and the memory core reads it, indexes it and learns from it. There is no index button.
 
 ## What happens when something arrives
 
-An email lands, you write a note, you drop in a file or the assistant saves something. The brain then:
+An email lands, you write a note, you drop in a file or the assistant saves something. The memory core then:
 
 1. **Summarises it** in a line or two.
 2. **Makes it searchable by meaning**, so "church work" finds the sermon notes even when they never use the word "church".

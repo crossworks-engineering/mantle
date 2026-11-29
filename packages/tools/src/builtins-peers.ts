@@ -59,7 +59,7 @@ const peer_query: BuiltinToolDef = {
   },
   name: 'Query a federated peer',
   description:
-    "Ask another Mantle (a federated peer) for data it has shared with you. `peer` is the peer's name or id (see peer_list). `query` is ranked semantically (paraphrases work) over the nodes the peer GRANTED you — you only ever see what they chose to share, never their whole brain. Optionally narrow by `types` (e.g. ['file','note']). Returns matching node summaries; for the relevant passages *inside* shared documents use `peer_search_chunks`, and to pull one node's full content use `peer_node_get`. Example: peer_query(peer='Her Mantle', query='passport').",
+    "Ask another Mantle (a federated peer) for data it has shared with you. `peer` is the peer's name or id (see peer_list). `query` is ranked semantically (paraphrases work) over the nodes the peer GRANTED you — you only ever see what they chose to share, never their whole memory core. Optionally narrow by `types` (e.g. ['file','note']). Returns matching node summaries; for the relevant passages *inside* shared documents use `peer_search_chunks`, and to pull one node's full content use `peer_node_get`. Example: peer_query(peer='Her Mantle', query='passport').",
   inputSchema: {
     type: 'object',
     properties: {

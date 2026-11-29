@@ -45,7 +45,7 @@ const SAMPLE_TOOL: ChatToolDefinition = {
   type: 'function',
   function: {
     name: 'note_create',
-    description: 'Create a note in the brain',
+    description: 'Create a note in the memory core',
     parameters: {
       type: 'object',
       properties: {
@@ -76,7 +76,7 @@ describe('anthropic-chat tool translation', () => {
     expect(body.tools).toEqual([
       {
         name: 'note_create',
-        description: 'Create a note in the brain',
+        description: 'Create a note in the memory core',
         input_schema: SAMPLE_TOOL.function.parameters,
       },
     ]);
@@ -377,7 +377,7 @@ describe('google-chat tool translation', () => {
         functionDeclarations: [
           {
             name: 'note_create',
-            description: 'Create a note in the brain',
+            description: 'Create a note in the memory core',
             parameters: SAMPLE_TOOL.function.parameters,
           },
         ],

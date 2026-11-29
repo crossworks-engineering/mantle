@@ -84,7 +84,7 @@ async function openPeer(ownerId: string, ref: string): Promise<PeerSession | { e
     const hint = /401|unauthor/i.test(msg)
       ? ' The peer refused our token on its MCP endpoint: its owner must bind this peer to a login (Acts as) and turn remote MCP on.'
       : /404/.test(msg)
-        ? ' The peer has remote MCP turned off (Settings, MCP on that brain).'
+        ? ' The peer has remote MCP turned off (Settings, MCP on that memory core).'
         : '';
     return { error: `Could not reach ${target.peer.displayName} over MCP: ${msg}.${hint}` };
   }
@@ -157,7 +157,7 @@ const peer_tools: BuiltinToolDef = {
   },
   name: 'List the tools a peer lets us call',
   description:
-    "List the tools a federated peer lets this brain call on its MCP endpoint, as the login the peer's owner bound us to (the owner, a member or a client, read-only unless they turned write on). Returns names and one-line descriptions; pass `tool` to get one tool's full input schema before `peer_call`. For data a peer shared the older way use `peer_query`.",
+    "List the tools a federated peer lets this memory core call on its MCP endpoint, as the login the peer's owner bound us to (the owner, a member or a client, read-only unless they turned write on). Returns names and one-line descriptions; pass `tool` to get one tool's full input schema before `peer_call`. For data a peer shared the older way use `peer_query`.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -277,7 +277,7 @@ const peer_file_copy: BuiltinToolDef = {
   name: 'Copy one of our files to a peer',
   preconditions: FILE_ID_PRE,
   description:
-    "Copy a file from this brain to a federated peer. If the peer binds us to its owner (with write on) it lands in `folder_path` there (default 'files'), `overwrite` replacing a same-named file; a peer that binds us to a member or client takes no files. The peer refuses when write is off. Use `peer_tools` to see what the peer allows.",
+    "Copy a file from this memory core to a federated peer. If the peer binds us to its owner (with write on) it lands in `folder_path` there (default 'files'), `overwrite` replacing a same-named file; a peer that binds us to a member or client takes no files. The peer refuses when write is off. Use `peer_tools` to see what the peer allows.",
   inputSchema: {
     type: 'object',
     properties: {

@@ -1,8 +1,8 @@
 # Add users
 
-Give another person their own login to the brain. You need to be an admin (a user of the Admin workspace).
+Give another person their own login to the memory core. You need to be an admin (a user of the Admin workspace).
 
-A login opens nothing by itself. What the person reads and changes comes from the workspaces you add them to. See [Who can use a brain](../04-concepts/05-access-tiers.md).
+A login opens nothing by itself. What the person reads and changes comes from the workspaces you add them to. See [Who can use a memory core](../04-concepts/05-access-tiers.md).
 
 ## Invite someone
 
@@ -55,7 +55,7 @@ A new login gets only its own private workspace. Add it to the workspaces it sho
 
 ## Add another admin
 
-Open **Settings > Workspaces > Admin** and add the user. An admin manages the brain, and reads only what is shared with the workspaces they are in. No admin reads another user's private workspace or chats.
+Open **Settings > Workspaces > Admin** and add the user. An admin manages the memory core, and reads only what is shared with the workspaces they are in. No admin reads another user's private workspace or chats.
 
 An admin manages users and workspaces, branding, the pending approvals and the Inbox. The technical side (settings, models, assistants, connectors and keys) belongs to the **System** workspace, a smaller group of admins. To give an admin that too, a System user opens **Settings > Workspaces > System** and adds them. Only an admin can be added there. Removing someone from System stops the keys, connectors and model routes they set up.
 

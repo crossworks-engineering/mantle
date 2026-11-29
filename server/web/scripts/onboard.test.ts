@@ -223,7 +223,7 @@ describe('resumeIndex', () => {
 describe('run', () => {
   const yes = (extra: Partial<Options> = {}): Options => ({ ...parseArgs(['--yes']), ...extra });
 
-  it('fresh brain, defaults plus a key: owner, every step in wizard order, onboarded', async () => {
+  it('fresh memory core, defaults plus a key: owner, every step in wizard order, onboarded', async () => {
     const code = await run(
       yes({ email: 'owner@example.invalid' }),
       io({ password: 'Long-enough-7', key: 'sk-or-x' }),
@@ -297,7 +297,7 @@ describe('run', () => {
     expect(lines.some((l) => /is ignored/.test(l))).toBe(false);
   });
 
-  it('an onboarded brain is left alone', async () => {
+  it('an onboarded memory core is left alone', async () => {
     h.users = 1;
     h.state = { ...h.state, onboarded: true };
     expect(await run(yes(), io())).toBe(0);

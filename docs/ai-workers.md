@@ -233,7 +233,7 @@ Vision providers also power the **Telegram photo ingest** pipeline
 `extract_from_image` tool for on-demand OCR. The **Vision** column doubles as
 the **Document (PDF) `kind`** provider set; adapters with `extractDocument`
 (Anthropic, OpenRouter today) read PDFs natively, the rest rasterize. See
-§5b′. With only an OpenRouter key the whole text+vision brain works; TTS/STT/
+§5b′. With only an OpenRouter key the whole text+vision memory core works; TTS/STT/
 image-gen still need a direct provider (§5b″).
 
 Image-gen providers power **Saskia's `generate_image` tool**,
@@ -638,10 +638,10 @@ worker form, which badges non-native providers `— page-OCR fallback`. Add a ne
 adapter's `extractDocument` and it appears automatically, no second list to
 keep in sync. Today: `['anthropic', 'openrouter']`.
 
-## 5b″. OpenRouter coverage: "one key, the whole brain"
+## 5b″. OpenRouter coverage: "one key, the whole memory core"
 
 OpenRouter is the lowest-friction setup: with **only** an OpenRouter key, the
-entire text + vision brain is functional.
+entire text + vision memory core is functional.
 
 | Capability                                         | OpenRouter? | Notes                                                        |
 | -------------------------------------------------- | ----------- | ------------------------------------------------------------ |
@@ -680,7 +680,7 @@ book reader"):
    No local OCR (Tesseract) first: "quality is of too much importance,
    let's hit the worker always";
 3. a read the check below judges bad: the page is `unread`. No vision call;
-4. a brain with no Scan reader (no OpenRouter key, or no worker): its
+4. a memory core with no Scan reader (no OpenRouter key, or no worker): its
    scanned pages are `unread`, and the file's status says why
    (`bookPages.noScanReader`). No Tesseract fallback;
 5. a page the engine finds mostly a figure (a picture, under 40 characters
@@ -727,12 +727,12 @@ a reported one. Before the release with migration 0397 the model was
 `meta-llama/llama-3.1-8b-instruct`, which third-party hosts serve;
 migration 0397 moves a worker still on that id to the new one, and the
 Scan reader pool's template row with it (a model or a row picked or edited
-by hand is kept). `required: true`: it reaches existing brains on
-upgrade (the reconcile's required pass), for a brain with an OpenRouter key.
+by hand is kept). `required: true`: it reaches existing memory cores on
+upgrade (the reconcile's required pass), for a memory core with an OpenRouter key.
 Its model pool is `scan_reader`; its provider eligibility the vision
 capability. The worker test reads a one-page PDF (the document test).
 
-**Cost on existing brains** (for the release notes). Every scanned page of a
+**Cost on existing memory cores** (for the release notes). Every scanned page of a
 book now costs the parser's $2.00 per 1,000 pages ($2.20 in the US region)
 plus about $0.04 to $0.17 of the chat model (a light to a dense page; up
 to about $0.30 when each page has 8 cut-out pictures).
@@ -773,10 +773,10 @@ the picture shows, and over 10, counting a paragraph by its characters over
 line count: a scanned divider of a few words is read whole. The decider's
 `scan_read_check` (docs/decisions.md) asks Jev whether the read is faithful
 to the page picture where its answer can matter (no other bad reason): LIVE
-at 0.5 on fresh brains (owner decision 2026-11-19), so a read it rejects is
+at 0.5 on fresh memory cores (owner decision 2026-11-19), so a read it rejects is
 stored as unread, never as text, and an `unverified` read it calls faithful
 stands. With no answer (Jev failed, the use off) the free checks decide.
-**Existing brains without the decider worker get only the free checks**:
+**Existing memory cores without the decider worker get only the free checks**:
 the decider is optional, an upgrade never adds it, and an operator adds it
 (with `scan_read_check` live) to have Jev check their scanned pages.
 
@@ -808,7 +808,7 @@ cost per 1,000 pages, seconds a page) under a spend cap.
 ### Scanned PDFs outside a book
 
 A PDF with no text layer that is no book (a drawing set's scan, a file the
-router did not name a book, a brain with no pipelines), the maintenance
+router did not name a book, a memory core with no pipelines), the maintenance
 `ocr-rescan` and `blank-scans` that read such files again, and a scanned PDF
 attached in chat are read the book's way (owner decision 2026-11-19, "Non-book
 PDFs + chat"): the Scan reader, every page, with no page cap (the old page OCR
@@ -850,7 +850,7 @@ that read no text records the `no_text_layer` skip with the reasons (the
 stamp's `pages`), terminal only when every page is final (read, blank, read
 badly, too large, a figure not described); a page with no Scan reader yet,
 no answer or not cut leaves the file to be read again (`scanPageFinal`,
-`SCAN_RETRY_REASONS`). A brain with no Scan reader says so (an OpenRouter key and
+`SCAN_RETRY_REASONS`). A memory core with no Scan reader says so (an OpenRouter key and
 the worker); nothing falls back to vision or a native read.
 
 **Money.** One paid call a page (two only when the provider gave no answer).
@@ -899,7 +899,7 @@ turn reads the file (`chat_until`): a book's rows are its record, and a
 write per page would rewrite the whole node; while one does, its pages are
 claimed and kept too. A chat turn whose file the background read already
 read whole takes that read (its text and its `ocr` mark), with no call. The
-store is system work (`system(scan:share)`, `ocr` being a key only the brain
+store is system work (`system(scan:share)`, `ocr` being a key only the memory core
 writes) and only on the turn's own saved file, of the bytes in hand: a node
 of other bytes shares nothing. A turn with no saved file has no background
 read to share with and reads alone. A picture drawn after a paid call (a figure,
@@ -1161,7 +1161,7 @@ Owner's rules:
   words), and the prompt quotes them as names.
 - **No translator worker.** The tool runs on the summarizer worker's route
   with the translation rules (never the summarizer's own prompt or params).
-- **Required worker.** It is made on existing brains by the boot reconcile
+- **Required worker.** It is made on existing memory cores by the boot reconcile
   (an OpenRouter key needed) and costs nothing until used.
 
 Settings: the AI workers screen (the worker's model and params), and over
@@ -1171,7 +1171,7 @@ catalog checks. The Control Center's fleet `workerModel` sets the worker's
 model too, as for every shipped kind.
 
 **Search languages** (2026-11-24, [`memory.md` 4.1a](./memory.md#41a-words-in-other-languages-search-languages)):
-the Translator's model also translates a search query into the brain's
+the Translator's model also translates a search query into the memory core's
 search languages, for the word arm of search. One short call per new query
 and language, only when a person or an agent searches; the card sits under
 the Translator worker on the AI workers screen, and over MCP it is
@@ -1333,7 +1333,7 @@ MPNet, paraphrase families). The /models fetcher overrides
 A model swap can fail in two distinct ways. The form surfaces both:
 
 **(a) Dimension mismatch, column rejects the insert.** Since migration
-`0060` the brain has `vector(768)` columns (`nodes.embedding`,
+`0060` the memory core has `vector(768)` columns (`nodes.embedding`,
 `entities.embedding`, `facts.embedding`, `content_chunks.embedding`,
 `tool_result_chunks.embedding`). Switching to a model that emits
 anything other than 768 dims (e.g. `text-embedding-3-small` at 1536, or
@@ -1361,7 +1361,7 @@ Two embedding models with the same dim produce vectors in
 _completely different coordinate systems_. Cosine similarity across
 spaces is meaningless: existing vectors embedded with model A return
 random matches for queries embedded with model B. The column accepts
-the inserts; the brain just stops working semantically.
+the inserts; the memory core just stops working semantically.
 
 The form has a **"Rebuild Index" button** (edit mode only, gated on
 `!modelDirty` so the save commits first) that wraps
@@ -1650,7 +1650,7 @@ What an operator needs to do to make every capability work:
      OpenAI gpt-4o-mini-tts with voice=nova.
    - **STT**: required for voice-message transcription. Default:
      OpenAI whisper-1.
-   - **Embedding**: the brain ships configured for `local` /
+   - **Embedding**: the memory core ships configured for `local` /
      `embeddinggemma:latest` (768-dim, keyless, via Ollama). Keep this
      worker row present: without it the resolver falls through env →
      hardcoded `openai/text-embedding-3-small` (1536), which would crash

@@ -86,7 +86,7 @@ export function createScheduler(brain: Brain, state: State, lane: Lane): Schedul
         state.backfills(),
       ]);
     } catch (err) {
-      console.warn(`[sync] could not read the accounts from the brain: ${errorMessage(err)}`);
+      console.warn(`[sync] could not read the accounts from the memory core: ${errorMessage(err)}`);
       return;
     }
     for (const a of accounts) {

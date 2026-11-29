@@ -35,7 +35,7 @@ const FIXTURES = [
 ];
 
 const REFUSED: readonly [string, string][] = [
-  ['1: delete the brain owner', `delete from auth.users where is_owner`],
+  ['1: delete the memory core owner', `delete from auth.users where is_owner`],
   [
     '1: delete an Admin user',
     `delete from auth.users where id = 'a0000000-0000-4000-8000-000000000001'`,
@@ -106,7 +106,7 @@ const REFUSED: readonly [string, string][] = [
     `insert into assistant_messages (owner_id, direction, text, login_id, workspace_id) values (mantle_brain_id(), 'inbound', 'x', 'a0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001')`,
   ],
   [
-    '5: message for another brain',
+    '5: message for another memory core',
     `insert into assistant_messages (owner_id, direction, text) values (gen_random_uuid(), 'inbound', 'x')`,
   ],
   [

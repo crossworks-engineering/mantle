@@ -147,7 +147,7 @@ describe('takeRouteLimits', () => {
     ).toThrow(/counts a login/);
   });
 
-  it('counts a failure only on a failure budget of the brain', () => {
+  it('counts a failure only on a failure budget of the memory core', () => {
     expect(() => countRateFailure('authLogin')).toThrow(/not a failure budget/);
   });
 });

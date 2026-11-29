@@ -35,7 +35,7 @@ describe.skipIf(!URL)('provider alerts: store rules and the admin event', () => 
   const network = {
     code: 'network',
     permanent: false,
-    reason: 'The brain cannot reach the provider.',
+    reason: 'The memory core cannot reach the provider.',
     provider: 'local',
     model: 'embeddinggemma:latest',
   };

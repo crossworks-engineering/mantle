@@ -1090,7 +1090,7 @@ describe('runToolLoop — requires_confirm path', () => {
 
   it("refuses a call the gate refuses in its own scope, in the gate's words, and queues nothing (A5 step 5 fix round 1, M2)", async () => {
     const tool = fakeTool({ slug: 'telegram_send', requiresConfirm: true });
-    gateRefuses.set('telegram_send', 'You cannot manage this part of the brain.');
+    gateRefuses.set('telegram_send', 'You cannot manage this part of the memory core.');
     const { adapter } = makeFakeAdapter([
       {
         type: 'toolCalls',
@@ -1119,7 +1119,7 @@ describe('runToolLoop — requires_confirm path', () => {
     expect(dispatchToolCalls).toHaveLength(0);
     expect(result.pendingIds).toEqual([]);
     const toolMsg = result.messages.find((m) => m.role === 'tool');
-    expect(toolMsg!.content).toContain('You cannot manage this part of the brain.');
+    expect(toolMsg!.content).toContain('You cannot manage this part of the memory core.');
     expect(toolMsg!.content).not.toContain('queued_for_approval');
     expect(result.toolCalls[0]).toMatchObject({ slug: 'telegram_send', status: 'error' });
   });

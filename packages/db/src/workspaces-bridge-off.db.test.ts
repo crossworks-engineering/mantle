@@ -420,7 +420,7 @@ describe.skipIf(!URL)('workspaces bridge off (0261)', () => {
     expect(await derived(contact)).toEqual({ r: [admin], w: [], h: admin });
   });
 
-  it('(d) an item re-owned into the brain gets the default home', async () => {
+  it('(d) an item re-owned into the memory core gets the default home', async () => {
     const atRoot = await node('reownRoot', 'page', 'pages', 'admin', spaceA);
     const inTf = await node('reownTf', 'page', 'pages.tf', 'admin', spaceA);
     expect(await grants(atRoot)).toEqual({});
@@ -505,7 +505,7 @@ describe.skipIf(!URL)('workspaces bridge off (0261)', () => {
 // still skips it until it is set up by hand. Its members no longer read on
 // the team level role (retired in W8c: the grants are revoked after every
 // migrate).
-describe.skipIf(!URL)('0261 leaves a brain that is not on workspaces alone (H2)', () => {
+describe.skipIf(!URL)('0261 leaves a memory core that is not on workspaces alone (H2)', () => {
   let scratch: Awaited<ReturnType<typeof createScratchDatabaseBefore>>;
   let sql: ReturnType<typeof postgres>;
   const owner = randomUUID();

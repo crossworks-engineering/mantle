@@ -52,7 +52,7 @@ export const KNOWN_MCP_SERVERS: readonly KnownMcpServer[] = [
     secretService: 'firecrawl',
     docsUrl: 'https://docs.firecrawl.dev/mcp-server',
     whenToUse:
-      'Use for one-off scrape/search/extract where the page content should land IN the conversation. For crawling a site into durable, searchable brain documentation use the built-in `web_map` / `web_crawl` tools instead — they own the ingest path and return counts, not content.',
+      'Use for one-off scrape/search/extract where the page content should land IN the conversation. For crawling a site into durable, searchable memory core documentation use the built-in `web_map` / `web_crawl` tools instead — they own the ingest path and return counts, not content.',
   },
   {
     slug: 'deepwiki',
@@ -62,7 +62,7 @@ export const KNOWN_MCP_SERVERS: readonly KnownMcpServer[] = [
     url: 'https://mcp.deepwiki.com/mcp',
     docsUrl: 'https://docs.devin.ai/work-with-devin/deepwiki-mcp',
     whenToUse:
-      'Use to understand a public GitHub repository — its structure, docs, or how something in it works. For general web questions use the researcher’s `web_search`/`web_fetch` instead; for THIS product’s own code the brain’s indexed docs win.',
+      'Use to understand a public GitHub repository — its structure, docs, or how something in it works. For general web questions use the researcher’s `web_search`/`web_fetch` instead; for THIS product’s own code the memory core’s indexed docs win.',
   },
   {
     slug: 'powerbi',
@@ -75,7 +75,7 @@ export const KNOWN_MCP_SERVERS: readonly KnownMcpServer[] = [
     docsUrl:
       'https://learn.microsoft.com/en-us/power-bi/developer/mcp/remote-mcp-server-external-clients',
     whenToUse:
-      'Use to answer questions from the organisation’s Power BI semantic models (measures, KPIs, report data). Needs the semantic model id, from the model’s URL in app.powerbi.com. Read the schema, then write the DAX yourself: its Generate Query tool spends Copilot capacity. For documents and SharePoint files use the brain’s own search instead.',
+      'Use to answer questions from the organisation’s Power BI semantic models (measures, KPIs, report data). Needs the semantic model id, from the model’s URL in app.powerbi.com. Read the schema, then write the DAX yourself: its Generate Query tool spends Copilot capacity. For documents and SharePoint files use the memory core’s own search instead.',
     setup: [
       'A Power BI admin turns on the tenant setting "Users can use the Power BI Model Context Protocol server endpoint (preview)".',
       'Register an app in Azure (Entra ID) with a client secret, and enter its client id, secret and tenant authority (https://login.microsoftonline.com/<tenant>/v2.0) on this connector. On that app in Azure: API permissions → Power BI Service → delegated Dataset.Read.All, MLModel.Execute.All and Workspace.Read.All, then Grant admin consent.',

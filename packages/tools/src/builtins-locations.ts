@@ -61,7 +61,7 @@ const location_save: BuiltinToolDef = {
   },
   name: 'Save a resolved place',
   description:
-    "Persist a place (coordinates + reverse-geocoded address) as a `location` node so future turns near the same spot can reuse it without re-calling the geocoding API. Call this AFTER mapbox_reverse_geocode resolves an address for coordinates you don't already have saved (check location_nearby first). The place is indexed into the brain (searchable via search_nodes). `title` defaults to the address; pass a friendly label (e.g. 'home', 'the office') and `tags` when you know them.",
+    "Persist a place (coordinates + reverse-geocoded address) as a `location` node so future turns near the same spot can reuse it without re-calling the geocoding API. Call this AFTER mapbox_reverse_geocode resolves an address for coordinates you don't already have saved (check location_nearby first). The place is indexed into the memory core (searchable via search_nodes). `title` defaults to the address; pass a friendly label (e.g. 'home', 'the office') and `tags` when you know them.",
   inputSchema: {
     type: 'object',
     properties: {

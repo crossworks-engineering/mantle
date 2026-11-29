@@ -205,11 +205,11 @@ export function viewerRolePlan(
   if (owners.size > 0) {
     const names = [...owners].map((o) => `"${o}"`).join(', ');
     throw new Error(
-      `The viewer roles (mantle_view_*, mantle_write_user) on this Postgres cluster belong to the brain in database ${names}. ` +
-        `Migrating "${cluster.database}" would reset their passwords and lock that brain's member logins out ` +
-        `("password authentication failed for user mantle_view_user"). For a second brain on this cluster, ` +
+      `The viewer roles (mantle_view_*, mantle_write_user) on this Postgres cluster belong to the memory core in database ${names}. ` +
+        `Migrating "${cluster.database}" would reset their passwords and lock that memory core's member logins out ` +
+        `("password authentication failed for user mantle_view_user"). For a second memory core on this cluster, ` +
         `set MANTLE_VIEWER_ROLES_PER_DATABASE=1 for its migrate and its server, or give it its own Postgres. ` +
-        `If ${names} is no brain any more, drop that database and migrate again.`,
+        `If ${names} is no memory core any more, drop that database and migrate again.`,
     );
   }
   for (const level of POOL_ROLES) {
@@ -342,8 +342,8 @@ export async function ensureViewerRoles(
       console.warn(
         `[viewer-roles] ${open.length} other database(s) on this cluster let every login connect: ` +
           `${open.map((d) => `"${d.datname}"`).join(', ')}. ` +
-          `Any per-database brain's member login can enter them and SET ROLE to the shared viewer roles. ` +
-          `Migrate each brain there with MANTLE_VIEWER_ROLES_PER_DATABASE=1 (it then closes its database), or drop it if it is a leftover.`,
+          `Any per-database memory core's member login can enter them and SET ROLE to the shared viewer roles. ` +
+          `Migrate each memory core there with MANTLE_VIEWER_ROLES_PER_DATABASE=1 (it then closes its database), or drop it if it is a leftover.`,
       );
     }
   }

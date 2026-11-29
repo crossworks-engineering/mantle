@@ -1,7 +1,7 @@
 # Mobile Companion: backend additions
 
 > **Update 2026-10-09:** there are no comment pushes any more (`kind:
-'comment'` is never sent): the brain has no comments. Chat replies and review
+'comment'` is never sent): the memory core has no comments. Chat replies and review
 > results push as before.
 
 > **Update 2026-10-16 (arch A7):** every retired route this page says answers
@@ -11,7 +11,7 @@
 > caller with no credential the gate's 401. A phone build that still calls
 > one shows its generic error instead of "update".
 
-_Last updated: 2026-10-02 (contract v1.1: every push names its brain and its login, for devices that hold several logins)._
+_Last updated: 2026-10-02 (contract v1.1: every push names its memory core and its login, for devices that hold several logins)._
 
 API + schema added to Mantle to support the **Mantle Companion** mobile app
 (Flutter; repo `~/Projects/mantle-companion`). Single-user/self-hosted, so the
@@ -26,7 +26,7 @@ route works unchanged from web and mobile.
 > request 307s to /login (edge middleware), an invalid-bearer request gets a clean
 > **401** from the owner guard (then `getOwnerOr401`; the gate answers it since A4
 > exit), and `mobile-login` 401s bad creds. Pre-migration
-> brain dump taken first (`backups/mantle-20260614-172127.dump`).
+> memory core dump taken first (`backups/mantle-20260614-172127.dump`).
 >
 > Previously: smoke-tested end-to-end on local dev (2026-06-13), all four route
 > groups verified with a mobile bearer; the avatar route needed a fix (see its
@@ -72,7 +72,7 @@ url, expiresAt, ttlSeconds}` and shows `url` (`<brain>/pair#v=1&code=…`,
 
 - `GET /api/dashboard/summary` (`app/api/dashboard/summary/route.ts`), mirrors the
   web dashboard KPIs by composing existing `lib/dashboard.ts` / `lib/metrics.ts`
-  functions: `{ spend: {last7MicroUsd, prior7MicroUsd}, brain: {nodesTotal,
+  functions: `{ spend: {last7MicroUsd, prior7MicroUsd}, memory core: {nodesTotal,
 entitiesTotal, edgesTotal, factsTotal}, vectors: {vectorsTotal, …}, pendingCount }`.
   Spend is **micro-USD** (÷1e6). System vitals come from the existing `/api/health`.
 
@@ -126,7 +126,7 @@ direction}` end-to-end (fresh-eval). Note: a _running_ dev server's bridge is a
   `/api/agents/<slug>/avatar` calls work unchanged.
 - It calls the SHARED generator, `@mantle/web-ui/avatar`, the very same module
   the browser renders with, so the companion and the web app cannot drift.
-- The **style** is the brain's (Settings → Appearance), not the agent's: the
+- The **style** is the memory core's (Settings → Appearance), not the agent's: the
   per-agent `avatar.style` is legacy and ignored. The **seed** is what makes each
   agent's avatar its own.
 - Palette is the **hex** Clean-Slate chart ramp, applied to the BACKGROUND only.
@@ -306,7 +306,7 @@ server on `MANTLE_SITE_ADDRESS` and the owner UI on `MANTLE_CLIENT_SITE_ADDRESS`
 (`app.<domain>`). **The companion must point at the SERVER address** — the
 client origin carries no `/api` at all. The setup screen detects a client origin
 and recovers the right one: `jackdaw` serves `/env.js` (public) advertising
-`serverOrigin`, so the app names the brain instead of just failing.
+`serverOrigin`, so the app names the memory core instead of just failing.
 
 A **single-host** install — one hostname path-routing `/api` to the server and
 everything else to the client, which is how `dev` and `jason-prod` run — needs
@@ -334,7 +334,7 @@ companion uses it at launch for the two rules it must not re-implement:
   keeps the rich `/api/agents` rows (avatar) and intersects on these slugs.
 - **`agent`** is `resolveAgentForActor`, which since v0.224 prefers the agent
   bound to this login (`agents.assigned_user_id`, migration 0143) over the
-  brain-wide priority default. The web needs the `assigned.assignedAt`
+  memory-core-wide priority default. The web needs the `assigned.assignedAt`
   watermark because it holds a sticky `mantle_assistant_agent` cookie; the app
   holds no such cookie, so the resolved agent is simply its default — and a
   turn that omits `agentSlug` resolves the same way server-side.
@@ -352,7 +352,7 @@ is announced to the app session before it lands.
 client). v1.1 (2026-10-02, migration
 0226): `whoami` and every sign-in answer carry `brainId` (and `loginId`
 where they did not), and every push payload carries `brainId` and
-`loginId`, so a device holding several logins (on one brain or on several)
+`loginId`, so a device holding several logins (on one memory core or on several)
 opens the right one on a tap (section 2, "Push routing on a device with
 several logins"). Additive only: an app built for v1 ignores the new fields,
 and the payload's `v` stays `1`.
@@ -362,7 +362,7 @@ now answers every login with the SAME shape (`Shell` in
 `@mantle/client-types`). It names the login: `role` (`admin` or
 `member`), `loginId` and `isOwner`. It carries the login's own face
 (`displayName`, `email`, `avatar`, `avatarPhotoVersion`, `navFavorites`)
-and the brain's brand. Then `features`, `assetToken`, `maxUploadBytes`,
+and the memory core's brand. Then `features`, `assetToken`, `maxUploadBytes`,
 `workspaces` and `treeKinds`. `areas` is always `[]` outside the Admin
 workspace; for a member `onboarded` is always true and `pendingApprovals`
 always 0. The login's Desk is not in the shell: it has its own route.
@@ -376,13 +376,13 @@ save naming any other login is a 403 `{ error, code: "login-mismatch" }`,
 which a client takes as "stop saving", not as a session that ended. Both are any-login rows
 (`open: 'any'`): every login, a member as an Admin user, keeps its own desk
 on its own profile row, so the Desk follows the login across browsers and
-devices. A desk the brain would have to change to keep (an item dropped, an
+devices. A desk the memory core would have to change to keep (an item dropped, an
 id that is not printable ASCII) is a 400, never a partial save. `GET /api/member/shell` answers
 410 `{ error, code: "gone" }`, and whoami names `/api/shell` as every
 login's shell. The old `/api/client/*` routes (shell, chat, unread, push,
 bytes) answer every signed-in login 410 code gone.
 
-**Workspaces W7e (2026-10-11): the brain side of the workspace phone.**
+**Workspaces W7e (2026-10-11): the memory core side of the workspace phone.**
 
 - **The build header.** The phone build that serves every login sends
   `X-Jackdaw-Mobile: <build>` on its sign-in calls: the build number (`27`)
@@ -406,7 +406,7 @@ minBuild: 27 }`, never a vague error, in two places:
 - **whoami** (`AuthWhoami` in `@mantle/client-types`) also answers
   `workspaces` (the `/api/shell` list: `{ id, name, isAdmin, moderator,
 private? }`), `areas` (the login's Admin areas, `[]` outside the Admin
-  workspace) and `isOwner` (the brain's anchor login). The same builder as
+  workspace) and `isOwner` (the memory core's anchor login). The same builder as
   `/api/shell` (server/web/lib/login-workspaces.ts), so the drawer's switcher
   needs no second call.
 - **Bytes for every login.** `GET /api/files/files/:id?raw=1` (and
@@ -450,7 +450,7 @@ address, one bucket shared with the other token logins: `mobile-login` and
 `role` is `admin` or `member`. The token lasts 30 days and rotates through
 `POST /api/auth/token/refresh` (below). The answer is sent with `Cache-Control: no-store`.
 
-`deviceName` is a label, not a credential. The brain trims it and cuts it to
+`deviceName` is a label, not a credential. The memory core trims it and cuts it to
 80 characters. A missing, empty or wrong-type name gets a default label. It
 never fails a sign-in.
 
@@ -494,7 +494,7 @@ Rules:
 - **Reuse ends everything.** The app must keep only the newest token, and
   use it. A rotated token presented again AFTER its successor was used is a
   copy in someone else's hands. On a refresh or on any other route, the
-  brain then ends every session and device token of the login (the phone
+  memory core then ends every session and device token of the login (the phone
   and the browser), removes the login's push devices, and writes the audit
   row `auth.token_reuse`, once. The person signs in again. The same old
   token presented later is a plain 401 and ends nothing more.
@@ -531,16 +531,16 @@ For example, a member's phone token:
       "brainId": "0b7c6a1e-2f4d-4c1a-9e8b-5d3f2a1c0e9f"
     }
 
-`brainId` (v1.1) names this brain: a random uuid, made once when migration
+`brainId` (v1.1) names this memory core: a random uuid, made once when migration
 0226 ran, the same for every login and every role, unchanged by restarts and
-upgrades. It is not a secret and says nothing about the brain (not its
+upgrades. It is not a secret and says nothing about the memory core (not its
 address, not its owner). The app calls whoami right after every sign-in and
 files the session under the pair (`brainId`, `loginId`), which the sign-in
 answer already carries; it calls whoami again at launch and replaces a
-stored `brainId` that differs (a brain made from another brain's dump is
+stored `brainId` that differs (a memory core made from another memory core's dump is
 given its own id, see section 6). `loginId` is the same id the sign-in
-answers carry. `brainId` is missing only on a brain
-whose database is behind its code (migration 0226 not applied) and on brains
+answers carry. `brainId` is missing only on a memory core
+whose database is behind its code (migration 0226 not applied) and on memory cores
 older than v1.1: treat that session as having no `brainId` (below).
 
 | role   | shell        | pushBase           |
@@ -582,7 +582,7 @@ login it concerns, and only while the token that enrolled the device is live.
 | "Needs you" (provider outage, parked) | Devices of active admin logins.                                                                   |
 | Reply in a member's chat              | Devices of that ONE login.                                                                        |
 | Review result on an item              | Devices of the item's author.                                                                     |
-| Comment on an item                    | Nobody: the brain has no comments since 2026-10-09, so no comment push is sent.                   |
+| Comment on an item                    | Nobody: the memory core has no comments since 2026-10-09, so no comment push is sent.             |
 
 A member device never gets an owner teaser. A device whose token was
 revoked, expired or rotated away without the app gets nothing.
@@ -629,12 +629,12 @@ phone token when the login holds exactly one live phone token (the web
 client's token does not count). Then it goes with that token, as a new
 device does. The others stay unbound and keep getting owner pushes until a
 revoke of the login's device tokens, End sessions, a password change or a
-disable. Then the brain removes them, because it cannot tell which phone
+disable. Then the memory core removes them, because it cannot tell which phone
 they are. A sign-out does not remove them. That phone must tap Connect again
 in Settings > Push (the app enrols only on a tap of Connect, never on its
 own).
 
-**When the brain removes a device by itself.** Only when the relay says the
+**When the memory core removes a device by itself.** Only when the relay says the
 device is gone: 410, or 404 with the relay's body
 `{ "error": "unknown_device" }`. A bare 404 (a proxy, a wrong relay address)
 removes nothing. Also when the stored public key is not a key (not base64 of
@@ -645,12 +645,12 @@ skips the device for that push and is logged; the device stays.
 
     { v: 1, t, b, deepLink, ts, kind, itemId?, state?, brainId, loginId, itemLink? }
 
-`brainId` (v1.1) is this brain, the same value whoami answers. `loginId` (v1.1)
+`brainId` (v1.1) is this memory core, the same value whoami answers. `loginId` (v1.1)
 is the login the receiving device was enrolled for (the login whose bearer
 called `{pushBase}/subscriptions`). Both are on every push of every role,
 owner pushes included. The payload is sealed per device, so when one owner
 teaser goes to two admins, each admin's device reads its own `loginId` and
-never the other's. A field the brain cannot name is left out, never guessed:
+never the other's. A field the memory core cannot name is left out, never guessed:
 `brainId` while migration 0226 is not applied, `loginId` on an admin device
 row that has no login on record (from before migration 0173; no send list
 returns one).
@@ -676,10 +676,10 @@ An owner assistant reply to an admin's device:
 An approval (`/pending`) and a "needs you" notice gain the same two fields
 and nothing else.
 
-| kind     | t (title)                                                                       | b (body)                                                                         | deepLink                                            | extra                                              |
-| -------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
-| `chat`   | the agent's name; for an admin's note the brain's site name, else `New message` | the reply, pictures removed, 140 chars (`New message` when it is a picture only) | `/portal/chat`                                      |                                                    |
-| `review` | `Accepted`, `Returned`, or `With an admin`                                      | the item's title; for `Accepted`, the title it was accepted under                | `/portal/items/<id>`, or `/portal/items` when taken | `itemId`, `state`: `accepted`, `returned`, `taken` |
+| kind     | t (title)                                                                             | b (body)                                                                         | deepLink                                            | extra                                              |
+| -------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| `chat`   | the agent's name; for an admin's note the memory core's site name, else `New message` | the reply, pictures removed, 140 chars (`New message` when it is a picture only) | `/portal/chat`                                      |                                                    |
+| `review` | `Accepted`, `Returned`, or `With an admin`                                            | the item's title; for `Accepted`, the title it was accepted under                | `/portal/items/<id>`, or `/portal/items` when taken | `itemId`, `state`: `accepted`, `returned`, `taken` |
 
 The `message` kind (the messenger, migration 0335) is raised by the
 database for every live login of a chat that is not the author and not
@@ -689,7 +689,7 @@ open it. `push_login_prefs` already holds its two preferences, `messages`
 (`all`, `mentions`, `off`) and `message_preview`. See
 [messenger.md](messenger.md).
 
-The `comment` kind is no longer sent (the brain has no comments since
+The `comment` kind is no longer sent (the memory core has no comments since
 2026-10-09), and no `review` push is sent now either: review went in
 workspaces W5c (no Accept, Return or Take over since), though the kind and
 its trigger stay. Owner pushes keep their links (`/chat/<slug>`, `/pending`,
@@ -700,50 +700,50 @@ so its push is an owner reply (`deepLink: "/chat/<slug>"`) that also names the
 event: `itemLink: "/events/<id>"`. An app that knows the route opens the
 event; an older app ignores the field and opens the chat as before. Only the
 reminders worker sets it (it marks its turn `data.reminder = { kind, id }`);
-`/tasks/<id>` is reserved for a task reminder, which no brain sends yet. A teaser never holds text its reader cannot open: the
+`/tasks/<id>` is reserved for a task reminder, which no memory core sends yet. A teaser never holds text its reader cannot open: the
 chat text is the reader's own thread as their chat route returns it, and an
-item title is the author's own item. No comment push is sent: the brain has
+item title is the author's own item. No comment push is sent: the memory core has
 no comments (2026-10-09), and client logins and their threads are gone
 (W8a).
 
 **Push routing on a device with several logins (v1.1).** A phone or a
-desktop may hold several sessions (a session is a brain origin, a login and
-that login's device bearer; one is active), on one brain or on several. The
+desktop may hold several sessions (a session is a memory core origin, a login and
+that login's device bearer; one is active), on one memory core or on several. The
 device has one OS push token for all of them, so a push alone does not say
 which session it is for; `brainId` and `loginId` do. On a tap the app:
 
 1. Opens the payload with the device's key, as today.
 2. Looks for the session whose stored (`brainId`, `loginId`) equals the
    payload's pair. Both must match; a `loginId` alone is not enough (two
-   brains made from one dump share login ids).
+   memory cores made from one dump share login ids).
    **Ambiguous:** when the sessions the device holds with that `brainId`
-   are at more than one origin (two brains share an id: a copy that was not
-   given its own, or one brain reached under two addresses), the push is
+   are at more than one origin (two memory cores share an id: a copy that was not
+   given its own, or one memory core reached under two addresses), the push is
    ambiguous. The app does not switch sessions and follows no deep link: it
    opens on the active session, or offers the session list. It should also
    say so when a sign-in's `brainId` is already held under another origin.
 3. Found: makes that session the active one, if it is not already, and then
-   follows `deepLink` in it. The deep link is a path on THAT brain, under
+   follows `deepLink` in it. The deep link is a path on THAT memory core, under
    that session's role (`/portal/...` for a member, `/chat/...`,
    `/pending`, `/team-admin?...` for an admin).
 4. Not found (the login signed out on this device, or the session was
-   removed): opens that brain's sign-in screen when the app still knows the
-   brain's origin for that `brainId` (from a session it held before), with
+   removed): opens that memory core's sign-in screen when the app still knows the
+   memory core's origin for that `brainId` (from a session it held before), with
    the login's email filled in when it knows it; otherwise opens the app on
    its active session with no deep link. It never follows the deep link
    anywhere until the person has signed in as that login.
 5. Never shows, sends or follows anything of the payload in another
    session: not the text, not the item id, not the deep link. No call goes
-   to another brain or under another login's bearer because of this push.
+   to another memory core or under another login's bearer because of this push.
 
-A payload with no `brainId` comes from a brain older than v1.1 (or one whose
+A payload with no `brainId` comes from a memory core older than v1.1 (or one whose
 database is behind its code). If the device holds exactly one session, the
 app behaves as in v1. If it holds more, it does not guess: it opens on the
 active session without following the deep link (or offers the session list).
 A payload with a `brainId` but no `loginId` is matched only when the device
-holds exactly one session on that brain.
+holds exactly one session on that memory core.
 
-**Several logins of ONE brain on one phone each get their own pushes.** The
+**Several logins of ONE memory core on one phone each get their own pushes.** The
 relay mints a new routing token on every `/enroll` (32 random bytes; it does
 not look the device up by its OS push token), and the app runs the whole
 Connect (connect, enroll, subscriptions) per login. So an admin and two
@@ -752,15 +752,15 @@ one OS push token and one device key between them: each gets its own
 pushes, each payload names its own `loginId`, and a sign-out of one takes
 only its own row. A member's row never gets an owner teaser
 (the send lists name logins, not phones). The phone shows one notification
-per login an event concerns. Logins on DIFFERENT brains each enrol with that
-brain, and each brain pushes its own. App side: keep the push subscription
+per login an event concerns. Logins on DIFFERENT memory cores each enrol with that
+memory core, and each memory core pushes its own. App side: keep the push subscription
 id per session, and do not clear the shared device key when ONE session
 disconnects while others still use it.
 
-`collapseKey`: the brain names a member's push by `chat` or
+`collapseKey`: the memory core names a member's push by `chat` or
 `review:<id>`, but sends it to the relay as a keyed hash
 (32 hex characters) of the login id and that name. The key of the hash is
-derived from the brain's `SESSION_SECRET` and never leaves the brain. The
+derived from the memory core's `SESSION_SECRET` and never leaves the memory core. The
 relay and the push provider see neither the kind of event nor an item id,
 cannot compute the hash themselves, and cannot match one login's keys to
 another's. The app must not parse the collapse key; read `kind`
@@ -780,13 +780,13 @@ marks are gone. A teaser is never empty: a reply with no words reads
 are sent as they are (the "needs you" notice holds only those). The helper is
 `markdownPreview` in `packages/content-core/src/markdown-to-text.ts`
 (`@mantle/content-core/markdown-to-text`), so a client can use the same one;
-the app keeps its own strip as a fallback for older brains.
+the app keeps its own strip as a fallback for older memory cores.
 
 **Version 1 is push plus refetch.** On a `chat` push the app refetches the
 member's thread, `GET /api/assistant/thread` (since W7c a member's chat is an
 ordinary per-user thread with the assistant of one of its workspaces: with
 none named, its oldest workspace beyond Admin that has one, Team's on a
-brain switched before migration 0286; the member chat
+memory core switched before migration 0286; the member chat
 routes `GET` and `POST /api/member/chat` answer 410 `{ error, code: 'gone' }`).
 (The old client chat, `GET /api/client/chat`, answers 410 since W5c; the
 client logins themselves went in W8a.)
@@ -840,7 +840,7 @@ already removed. Two ways to load one:
 - A push when a reply fails.
 - The forum (retired) and apps on the phone.
 
-### 6. How the brain does it (server notes)
+### 6. How the memory core does it (server notes)
 
 **Migration 0213 `mobile_roles_push`.** `push_subscriptions.token_id` (the
 device token that enrolled the device), a unique index on
@@ -867,18 +867,18 @@ per event.
 uuid made by the migration itself (`gen_random_uuid()`), guarded to one row
 (the primary key is a boolean that can only be true). The code reads it and
 never changes it (`server/web/lib/brain-identity.ts`, cached per process), so
-it holds across restarts, upgrades and a restore of this brain's own backup.
+it holds across restarts, upgrades and a restore of this memory core's own backup.
 A plain `scripts/db-restore.sh` keeps the dump's id, and says which: that is
-the same brain (its own backup, the way back from a roll, a move that
-replaces the old box). A NEW brain made from another brain's dump, one that
+the same memory core (its own backup, the way back from a roll, a move that
+replaces the old box). A NEW memory core made from another memory core's dump, one that
 will run beside it (dev data seeded into a new prod box, one generated demo
 dump seeded onto several boxes), is restored with
-`scripts/db-restore.sh --new-brain <dump>`: the restored brain gets an id of
+`scripts/db-restore.sh --new-brain <dump>`: the restored memory core gets an id of
 its own before the app starts. After the fact (the app already ran):
 `update brain_identity set brain_id = gen_random_uuid()`, then restart the
 server and the push worker; phones that held a session on it re-learn the id
 at their next launch through whoami. A dump from before 0226 carries no id:
-the next migrate gives the brain a fresh one either way. If the table cannot be read, whoami
+the next migrate gives the memory core a fresh one either way. If the table cannot be read, whoami
 and every push leave `brainId` out and the process says so once in one loud
 log line; nothing else fails. No trigger, no job.
 
@@ -918,7 +918,7 @@ dropped).
   change and a disable update the login row first, so a refresh racing one
   of them cannot mint a token that outlives it. Postgres grants `for share`
   only to a role that may also UPDATE the table: the app's database role
-  needs ordinary write rights (it has them on every brain); on a read-only
+  needs ordinary write rights (it has them on every memory core); on a read-only
   database the lock is a refused write, so a refresh and an enrol fail there
   and write nothing (`lib/push/enrol-lock-roles.db.test.ts`).
 - The nightly maintenance sweep `device-tokens-reap`
@@ -928,12 +928,12 @@ dropped).
   `pnpm -C server/web device-tokens:reap` (dry run unless `--apply`).
 - Audit rows: `auth.token_refreshed`, `auth.token_refresh_failed` (with the
   reason), `auth.token_reuse`, and `push.relay_registered` when a member's
-  Connect registers the brain with the relay for the first time.
+  Connect registers the memory core with the relay for the first time.
 
 **Push targeting** (`server/web/lib/push/store.ts`, `notify.ts`,
 `login-notify.ts`, `workers/push-notify.ts`).
 
-- The store has NO list of every device of the brain for the send path.
+- The store has NO list of every device of the memory core for the send path.
   `listAdminSubscriptions` (active admin logins; an optional single login)
   serves the owner pushes. `listLoginSubscriptions` (one active member,
   live token of that same login) serves a login's own pushes.
@@ -942,14 +942,14 @@ dropped).
   pushes to every active admin. Approvals and "needs you" go to every active
   admin.
 - Decision: any login (an admin or a member) may be the first to register
-  the brain with the push relay (the first Connect). A client could not (409
+  the memory core with the push relay (the first Connect). A client could not (409
   `push_not_set_up` until an admin or a member had connected once); since
   the client logins went in W8a no caller gets that answer, though
   `connectDevice` keeps the branch.
 - Who is told and with which words is `packages/content/src/login-notices.ts`
   (chat: the text as the reader's own chat route returns it; review: the
   author's own item, by the title it had when taken; comments: none, the
-  brain has no comments and the client logins are gone). An event older than 30 minutes
+  memory core has no comments and the client logins are gone). An event older than 30 minutes
   tells nobody (a backfill must never page people).
 - A bundle (Accept and Take over changed every item in one transaction,
   until review went in W5c) is one push: the worker gathers a login's
@@ -972,7 +972,7 @@ dropped).
 **Tests.** `server/web/lib/push/push-targeting.db.test.ts` is the gate: the
 devices of two members, enrolled and live, never receive an owner
 teaser, an approval or a "needs you" notice; each device's payload names this
-brain and its own login. `packages/db/src/brain-identity-migration.db.test.ts`
+memory core and its own login. `packages/db/src/brain-identity-migration.db.test.ts`
 proves the one row and that a second run of 0226 keeps the id;
 `packages/db/src/db-restore-run.db.test.ts` that a plain restore keeps it
 and `--new-brain` gives a new one; the targeting test also enrols one phone

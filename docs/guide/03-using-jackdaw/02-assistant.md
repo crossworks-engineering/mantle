@@ -1,6 +1,6 @@
 # The assistant
 
-Talk to your brain in the app: type or speak, attach files, and keep or start chats.
+Talk to your memory core in the app: type or speak, attach files, and keep or start chats.
 
 ## Open it
 
@@ -13,7 +13,7 @@ Talk to your brain in the app: type or speak, attach files, and keep or start ch
 
 1. Type a message, or press **Record voice note** and speak. Your words are transcribed into the box for you to check.
 2. Add context if it helps:
-   - **Attach images or documents** (or paste them with Cmd+V or Ctrl+V). The assistant reads them and files them into your brain.
+   - **Attach images or documents** (or paste them with Cmd+V or Ctrl+V). The assistant reads them and files them into your memory core.
    - **Pick content to attach** points it at a file, page or note you already have.
 3. Send.
 
@@ -32,7 +32,7 @@ When a page, a table or an app is open, the assistant works on that item. On a p
 1. Click **New chat** in the header. On Telegram, send `/new`.
 2. The old chat is saved, with a short summary, under **Previous chats**.
 
-A previous chat opens read-only. **Continue from this** starts a new chat that picks up from its summary. Everything the assistant wrote to your brain (notes, tasks, journal) stays.
+A previous chat opens read-only. **Continue from this** starts a new chat that picks up from its summary. Everything the assistant wrote to your memory core (notes, tasks, journal) stays.
 
 ## Approvals
 

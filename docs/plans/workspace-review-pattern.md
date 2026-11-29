@@ -37,17 +37,17 @@ with the **normal item screen**, never on a separate Team admin review screen.
     again). The member reads "Rejected by the reviewer. Change it and
     submit it again." The route keeps its name, `send-back`.
   - Shared with the team by a member. Actions: **Unshare** (back to private,
-    nothing deleted), **Delete** (to the brain trash, restorable for 30
+    nothing deleted), **Delete** (to the memory core trash, restorable for 30
     days), **Activity** (where the kind has an activity log).
 - Team admin keeps only a small "N waiting in WORKSPACE" link per workspace
   that has something waiting. The Team admin review tabs go away.
 
 **No comments in review flows.** No thread, no note, no message, on any
-kind, now or later. People talk through their own channels; the brain does
+kind, now or later. People talk through their own channels; the memory core does
 not grow a messaging system for reviews. Reject carries no text. The old
 `space_items.returned_note` column stays in place (no destructive
 migration) but nothing writes or shows it once a workspace moves to this
-pattern. Since 2026-10-09 the brain has no comments at all (task comments
+pattern. Since 2026-10-09 the memory core has no comments at all (task comments
 included); user-to-user talk moves to the forum.
 
 ## Security lines every workspace keeps
@@ -72,7 +72,7 @@ included); user-to-user talk moves to the forum.
 
 ## Apps (built 2026-10-09)
 
-Brain (mantle):
+Memory core (mantle):
 
 - `listMemberAppsForReview()` and `getMemberAppForReview(id)` in
   `member-space-apps.ts` (removed in workspaces W8d): the two lists and the detail,
@@ -101,7 +101,7 @@ UI (jackdaw):
 
 ## Pages, notes, tables, draws and files: Waiting for approval (built 2026-10-09)
 
-Brain (mantle): no new route. The review routes stay where they are, admin
+Memory core (mantle): no new route. The review routes stay where they are, admin
 only, because older paired desktop and phone clients call them:
 `/api/team-admin/submissions` (the queue, every kind), `:id`, `bundle`,
 `bytes`, `svg`, `accept`, `return` (Reject), `take-over`, `discard`. What
@@ -131,7 +131,7 @@ UI (jackdaw):
 - Team admin > Review is gone. The strip links "N waiting in Pages" and so
   on. `/review[?item=<id>]` forwards to the item's workspace (or the first
   one with something waiting): old `/team-admin?view=review&item=` links,
-  the needs-you notice, and a push from an older brain land there.
+  the needs-you notice, and a push from an older memory core land there.
 
 ## Pages, notes, tables, draws and files: Shared by members (built 2026-10-09)
 
@@ -139,7 +139,7 @@ Jason decided (2026-10-09, option 1): admins see what the team shares.
 This widens admin reads to items active members shared with the team; see
 docs/access-levels.md section 7c.
 
-Brain (mantle), member-items-shared.ts (deleted in W5c):
+Memory core (mantle), member-items-shared.ts (deleted in W5c):
 
 - One rule in SQL picks what an admin may reach: an item kind in the
   space of an active member (role member, not deactivated), shared with
@@ -157,16 +157,16 @@ Brain (mantle), member-items-shared.ts (deleted in W5c):
   `POST :id/unshare`.
 
 UI (jackdaw): "Shared by members" below "Waiting for approval" in each
-workspace (hidden while empty, and on a brain without the route). A card
+workspace (hidden while empty, and on a memory core without the route). A card
 opens the item read only in the same pane (`?review=<id>`; the pane asks
 the review queue first, then the shared route) under the one header:
 **Unshare** in words (with a short confirm), **Info** (who shared it, last
-change) and **Focus** as icons. No Take over (the brain takes over submitted items only) and no
+change) and **Focus** as icons. No Take over (the memory core takes over submitted items only) and no
 Delete yet.
 
 ## What is reusable
 
-Brain:
+Memory core:
 
 - The two-list shape (`waiting`, `shared`) and the review author shape
   (`ReviewAppAuthor`: login, name, active) are generic. Each kind adds one
@@ -177,7 +177,7 @@ Brain:
   no-note reject for the kinds that move). The UI says Reject; routes and
   the `returned` state keep their names.
 - Unshare and Delete to trash exist for apps; pages, notes, tables, draws and
-  files need the same two admin acts (Delete moves the item into the brain
+  files need the same two admin acts (Delete moves the item into the memory core
   first, then the normal delete keeps it restorable, as
   `adminDeleteSpaceApp` does).
 
@@ -206,7 +206,7 @@ UI:
    (which folder, which level) and Reject.
 
 Waiting for approval and Shared by members moved for all five kinds at once
-(2026-10-09), and Team admin > Review went with it. Delete (to the brain
+(2026-10-09), and Team admin > Review went with it. Delete (to the memory core
 trash) for a team-shared member item is not built yet.
 
 ## Decisions

@@ -64,7 +64,7 @@ describe('readAvatarStyle', () => {
 });
 
 describe('readNeatBackground', () => {
-  it('switches the background on for a brain that never set it', () => {
+  it('switches the background on for a memory core that never set it', () => {
     expect(readNeatBackground(undefined)).toBe(FRESH_APPEARANCE.neatBackground);
     expect(readNeatBackground(null)).toBe(FRESH_APPEARANCE.neatBackground);
   });

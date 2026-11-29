@@ -67,7 +67,7 @@ const ADVISORY =
   'gate, `tool_slugs` is what the responder would be granted rather than what you can ' +
   'call, and confirm-gating, /pending parking and the loop guards all stay on the ' +
   'server. Follow the prompt because you chose to. If the rules must actually be ' +
-  'ENFORCED, use `ask_responder` instead and let the brain run the turn.';
+  'ENFORCED, use `ask_responder` instead and let the memory core run the turn.';
 
 /**
  * Resolve a responder and return its composed persona. Pure read: assembles the

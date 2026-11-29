@@ -95,7 +95,7 @@ describe.skipIf(!URL)('workspaces:check (plan 7.8)', () => {
     await scratch?.drop();
   });
 
-  it('a clean brain reports 0 everywhere, read only', async () => {
+  it('a clean memory core reports 0 everywhere, read only', async () => {
     let got: WorkspacesCheck | undefined;
     await sql.begin('read only', async (tx) => {
       got = await counts(tx);
@@ -144,7 +144,7 @@ describe.skipIf(!URL)('workspaces:check (plan 7.8)', () => {
     expect(elsewhere).toEqual({ ...CLEAN, orphanGrants: 1 });
   });
 
-  it('counts brain items without a home', async () => {
+  it('counts memory core items without a home', async () => {
     const got = await planted(async (tx) => {
       await tx`select mantle_lock_heads(array[${ids.page!}::uuid], 'update')`;
       await tx`delete from item_grants where node_id = ${ids.page!}`;

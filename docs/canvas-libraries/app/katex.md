@@ -1,6 +1,6 @@
 # KaTeX in a mini app
 
-Version: katex 0.19.1, as this brain's app runtime serves it.
+Version: katex 0.19.1, as this memory core's app runtime serves it.
 Source: the KaTeX docs (katex.org: API, options, supported functions) and
 its changelog. Written for Mantle, not copied.
 

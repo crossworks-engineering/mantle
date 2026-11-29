@@ -38,7 +38,7 @@ const STATIC_CATALOG: readonly EmbeddingModelInfo[] = [
     id: 'models/text-embedding-004',
     label: 'text-embedding-004',
     description:
-      "768-dim native — fits the brain's vector(768) column exactly (migration 0060). A cloud alternative to the local EmbeddingGemma default if you want Google retrieval.",
+      "768-dim native — fits the memory core's vector(768) column exactly (migration 0060). A cloud alternative to the local EmbeddingGemma default if you want Google retrieval.",
     contextTokens: 2048,
     dimensions: 768,
     inputPricePer1M: 0,

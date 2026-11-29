@@ -26,7 +26,7 @@ the planned Slides workspace.
    A canvas is presentation only.
 4. **Latest is latest.** No draft and commit. A save is live at once,
    including on share links, like a shared file (Jason, 2026-10-23).
-5. **Libraries come from a vendored, pinned, offline set the brain serves**,
+5. **Libraries come from a vendored, pinned, offline set the memory core serves**,
    wired in with an import map; the agent just writes `import`. Canvases
    also get the theme tokens, Tailwind classes, a shadcn look and every
    Appearance font (section 6). Mini apps should read the same set.
@@ -163,7 +163,7 @@ A tiny required head, so tools and the UI can read it without running it:
 Optional heads: `canvas:theme="fixed"` (ignore the owner's theme),
 `canvas:poster-at="2.5s"` (when to take the poster of an animation).
 Images go in as `data:` URLs or SVG in v1, because the frame cannot fetch.
-(Later: the frame route may inline brain images by id at serve time.)
+(Later: the frame route may inline memory core images by id at serve time.)
 
 ### 4.3 Indexing, without runaway cost
 
@@ -210,11 +210,11 @@ tools.
   rendered today.**
 - **Mini apps:** iframe `sandbox="allow-scripts"`, no `allow-same-origin`
   (share-ui `app-sandbox.tsx` line 496), `src` to a ticketed
-  `/api/apps/<id>/frame` route on the brain origin, header CSP from
+  `/api/apps/<id>/frame` route on the memory core origin, header CSP from
   `buildAppFrameCsp` (share-ui `app-frame-html.ts`):
   `sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' <origin>/app-runtime/ <origin>/share-runtime/; ... connect-src 'none'; base-uri 'none'; form-action 'none'`.
   The only channel out is the postMessage bridge.
-- **Email HTML:** sanitised on the brain (`packages/email`, `sanitize-html`),
+- **Email HTML:** sanitised on the memory core (`packages/email`, `sanitize-html`),
   shown in a `srcDoc` iframe with no scripts (client
   `client/web/components/reading-pane.tsx`).
 - **The sidecar:** loads only our own render routes, with a render cookie,
@@ -231,7 +231,7 @@ Reuse the app frame plumbing, minus the bridge:
   `/s/<token>/frame?t=...` for shares. Never `srcdoc` from the parent.
 - Header CSP:
   `sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' <origin>/canvas-runtime/; style-src 'unsafe-inline' <origin>/canvas-runtime/ <origin>/share-runtime/; img-src data: blob:; font-src data: <origin>/canvas-runtime/ <origin>/share-runtime/ <origin>/fonts/ <origin>/Inter/; media-src data: blob:; connect-src 'none'; frame-src 'none'; worker-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors <owner UI origins>`.
-  Unlike apps, `img-src` does **not** include the brain origin, so a canvas
+  Unlike apps, `img-src` does **not** include the memory core origin, so a canvas
   cannot even fire GETs at our own API. `'unsafe-eval'` is for Alpine.js
   (section 6.1).
 - Messages: the parent accepts `ready` and `error` from its own iframe
@@ -251,11 +251,11 @@ Reuse the app frame plumbing, minus the bridge:
   the obvious ways out, but a sandboxed frame may always navigate ITSELF
   (`location = 'https://elsewhere/?d=…'`), and no frame CSP directive
   governs that (the P1 audit, HIGH-1). What stops it is the HOST page's
-  `frame-src`: the owner UI allows only itself, `blob:` and the brain, and
+  `frame-src`: the owner UI allows only itself, `blob:` and the memory core, and
   a navigation elsewhere is blocked before its request is sent (measured in
   Chrome). Every page that frames a canvas must carry such a `frame-src`:
   the P3 share page too. A canvas can still navigate its frame to the
-  brain's own origin. CanvasSandbox also takes the frame down on a second
+  memory core's own origin. CanvasSandbox also takes the frame down on a second
   load event, and the frame takes WebRTC away (its ICE traffic is outside
   `connect-src`). On shares, a host pill labels the page as a shared
   canvas.
@@ -267,7 +267,7 @@ Reuse the app frame plumbing, minus the bridge:
   apply.
 - **Public shares (decided 2026-10-23: the live canvas, full screen, always
   the latest save).** Agent-written script runs for anonymous visitors on
-  the brain's domain, so the share path holds these rules:
+  the memory core's domain, so the share path holds these rules:
   - the same frame CSP and `sandbox`, with a short-lived ticket, exactly
     like a shared app frame;
   - no server work from a public view: the public path never starts a
@@ -281,7 +281,7 @@ Reuse the app frame plumbing, minus the bridge:
 
 ### 6.1 The set: one library per job (revised 2026-10-23 with Jason)
 
-Vendored, pinned, offline, served by the brain from `/canvas-runtime/`.
+Vendored, pinned, offline, served by the memory core from `/canvas-runtime/`.
 No CDNs: some boxes block egress, a CDN would widen the CSP to third-party
 script hosts, every view would ping a third party, and versions would
 drift. Sizes are rough, minified; a library loads only when a canvas
@@ -310,15 +310,15 @@ the audit prefers.
 
 Considered and left out:
 
-| Library         | Why not                                                                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Chart.js        | ECharts covers it                                                                                                                        |
-| anime.js        | Motion covers it                                                                                                                         |
-| lottie-web      | Plays designer-made After Effects files; agents cannot author them well                                                                  |
-| PixiJS          | Games and particles; Konva and Three cover our needs                                                                                     |
-| Mermaid         | Removed on purpose in 2026-08 for weak output ([docs/diagrams.md](../diagrams.md)); competes with Draftsman                              |
-| Slidev          | Needs a Node/Vite build                                                                                                                  |
-| Leaflet (later) | Map tiles come from the internet, which the sandbox blocks. Without a tile source the brain serves, only GeoJSON shapes with no base map |
+| Library         | Why not                                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chart.js        | ECharts covers it                                                                                                                              |
+| anime.js        | Motion covers it                                                                                                                               |
+| lottie-web      | Plays designer-made After Effects files; agents cannot author them well                                                                        |
+| PixiJS          | Games and particles; Konva and Three cover our needs                                                                                           |
+| Mermaid         | Removed on purpose in 2026-08 for weak output ([docs/diagrams.md](../diagrams.md)); competes with Draftsman                                    |
+| Slidev          | Needs a Node/Vite build                                                                                                                        |
+| Leaflet (later) | Map tiles come from the internet, which the sandbox blocks. Without a tile source the memory core serves, only GeoJSON shapes with no base map |
 
 Adding a library is a normal release change: pinned version, a line in
 `THIRD-PARTY-NOTICES.md`.
@@ -346,7 +346,7 @@ section.)
   anyone sees a blank canvas. The names found go into `meta.libs`.
 - **Always present, because small or lazy:** the theme stylesheet, the
   compiled Tailwind, the kit CSS, and the `@font-face` rules.
-- **Versions are the brain's.** The import map points at the version a
+- **Versions are the memory core's.** The import map points at the version a
   release ships; release notes list which canvases import an upgraded
   library, so `present_render` can check them first.
 
@@ -387,7 +387,7 @@ table, select, dialog, tooltip) in the mini-app change.
 - One registry, `packages/client-types/src/display-fonts.ts`, drives
   Settings → Appearance: 16 faces (Inter plus 15 library faces across sans,
   serif, mono and display), all variable fonts.
-- The files are on the brain: `server/web/public/fonts/library/` (22 woff2
+- The files are on the memory core: `server/web/public/fonts/library/` (22 woff2
   plus `licenses/`) and `server/web/public/Inter/`, served at `/fonts/*` and
   `/Inter/*` (`server/web/server/static.ts` line 52).
 - `displayFontFaceCss()` builds the `@font-face` block the share and print
@@ -398,7 +398,7 @@ The frame route injects that block plus Inter, and sets `--font-sans`,
 canvas uses `var(--font-sans)` or names any face (`"Fraunces"`). Files load
 only when text uses them. The `canvas_authoring` skill lists the 16 names,
 generated from the registry. Posters use the same fonts, because the
-sidecar loads the brain's own origin (Draftsman SVG cannot: it shows
+sidecar loads the memory core's own origin (Draftsman SVG cannot: it shows
 through `<img>`, system fonts only).
 
 ## 7. Where a canvas shows
@@ -470,7 +470,7 @@ has one).
 ### 8.1 Where it lives
 
 All in the system manifest (`server/web/lib/system-manifest/`), so new and
-existing brains get it through the normal reconcile:
+existing memory cores get it through the normal reconcile:
 
 - `MANIFEST_AGENTS`: slug `presenter`, `role: 'custom'`, `isDelegate: true`,
   `envModelVar: 'PRESENTER_MODEL'`,
@@ -526,13 +526,13 @@ Most of its cost and risk is the hands-on editing layer.
 Where that work sits today (checked 2026-10-23; do not merge or push any
 of it, and do not touch these worktrees):
 
-| Repo           | Branch                | Head                                     | Worktree                              |
-| -------------- | --------------------- | ---------------------------------------- | ------------------------------------- |
-| mantle (brain) | `feat/slides-phase1`  | `0970d223c`, 15 commits, last 2026-10-03 | none on this machine now; branch only |
-| mantle-client  | `feat/slides`         | `4706a301`                               | `.claude/worktrees/slides`            |
-| mantle-client  | `spike/slides-phase0` | `be53c2cf`                               | `.claude/worktrees/slides-phase0`     |
+| Repo                 | Branch                | Head                                     | Worktree                              |
+| -------------------- | --------------------- | ---------------------------------------- | ------------------------------------- |
+| mantle (memory core) | `feat/slides-phase1`  | `0970d223c`, 15 commits, last 2026-10-03 | none on this machine now; branch only |
+| mantle-client        | `feat/slides`         | `4706a301`                               | `.claude/worktrees/slides`            |
+| mantle-client        | `spike/slides-phase0` | `be53c2cf`                               | `.claude/worktrees/slides-phase0`     |
 
-Pieces on the brain branch worth COPYING into Present (not merging: the
+Pieces on the memory core branch worth COPYING into Present (not merging: the
 branch is three weeks behind main):
 
 - the node-type pattern: the branch's migrations 0229_node_type_deck.sql and
@@ -609,14 +609,14 @@ now (section 10).
 
 ## 11. Phased plan (rough sizes, one developer)
 
-| Phase               | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Repo  | Size         |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------ |
-| P0 Spike            | A hand-written canvas in a throwaway table; frame route with the CSP; open it in the client. Prove sandbox, theme message, import map, fonts                                                                                                                                                                                                                                                                                                                                                                                                       | both  | 2 days       |
-| P1 Workspace        | `present` node type + `presents` sidecar (migration); routes (list, get, create, update, delete, frame); folders, workspace grants, delete and cleanup, backup, search kind; `/canvas-runtime/` with the set and import map; CSS compile on save; extractor with the quiet-period ingest; client: nav entry, `/present` list, `/present/<id>` live view with Maximise, Full screen, Replay, Source; contract bump. New node type: the client-types publish and the client pin bump land in the same release, or the client's node-type icons break | both  | 8 to 10 days |
-| P2 Agent and poster | Sidecar render route (copy the Slides branch `render-slide.ts` path), `present_render` with console capture, the poster cache; `present`, `present-read`, `present-admin` groups and tools; `presenter` agent, `canvas_authoring` skill, routing edits; `eval:route` cases                                                                                                                                                                                                                                                                         | brain | 5 to 6 days  |
-| P3 Reach            | Poster embeds: `present:` in pages, `show_present` in chat, PDF, DOCX, email, page shares; share links full screen with pill and rate limit; `.canvas` export and import                                                                                                                                                                                                                                                                                                                                                                           | both  | 4 to 5 days  |
-| P4 Decks            | Deck template in the skill (reuse the Slides grid, text size and stage); PDF export of a deck                                                                                                                                                                                                                                                                                                                                                                                                                                                      | both  | 3 to 5 days  |
-| Later               | Revisions UI; slide-level embeds; Edit text mode and drag-and-drop layout, only if real use asks; brain images inside canvases                                                                                                                                                                                                                                                                                                                                                                                                                     | both  | per item     |
+| Phase               | Scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Repo        | Size         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------ |
+| P0 Spike            | A hand-written canvas in a throwaway table; frame route with the CSP; open it in the client. Prove sandbox, theme message, import map, fonts                                                                                                                                                                                                                                                                                                                                                                                                       | both        | 2 days       |
+| P1 Workspace        | `present` node type + `presents` sidecar (migration); routes (list, get, create, update, delete, frame); folders, workspace grants, delete and cleanup, backup, search kind; `/canvas-runtime/` with the set and import map; CSS compile on save; extractor with the quiet-period ingest; client: nav entry, `/present` list, `/present/<id>` live view with Maximise, Full screen, Replay, Source; contract bump. New node type: the client-types publish and the client pin bump land in the same release, or the client's node-type icons break | both        | 8 to 10 days |
+| P2 Agent and poster | Sidecar render route (copy the Slides branch `render-slide.ts` path), `present_render` with console capture, the poster cache; `present`, `present-read`, `present-admin` groups and tools; `presenter` agent, `canvas_authoring` skill, routing edits; `eval:route` cases                                                                                                                                                                                                                                                                         | memory core | 5 to 6 days  |
+| P3 Reach            | Poster embeds: `present:` in pages, `show_present` in chat, PDF, DOCX, email, page shares; share links full screen with pill and rate limit; `.canvas` export and import                                                                                                                                                                                                                                                                                                                                                                           | both        | 4 to 5 days  |
+| P4 Decks            | Deck template in the skill (reuse the Slides grid, text size and stage); PDF export of a deck                                                                                                                                                                                                                                                                                                                                                                                                                                                      | both        | 3 to 5 days  |
+| Later               | Revisions UI; slide-level embeds; Edit text mode and drag-and-drop layout, only if real use asks; memory core images inside canvases                                                                                                                                                                                                                                                                                                                                                                                                               | both        | per item     |
 
 The vendored library runtime shared with mini apps is its own change and
 should land before or with P1.
@@ -666,7 +666,7 @@ Where it differs from the sections above:
 - **A new canvas** is indexed by the extractor's drain and sweep, as a new
   drawing is; the quiet period applies to later text changes.
 
-**The P1 security audit** (independent, read only, on the brain commit
+**The P1 security audit** (independent, read only, on the memory core commit
 d26d78f5a): ship with fixes. Fixed on the branch: the doctype strip and the
 text readers were backtracking regexes a hostile canvas could stall the
 server with (now linear scans, tested on hostile input); the canvas ticket
@@ -674,7 +674,7 @@ lives 30 seconds (an app's 120) and the frame route has a per-address
 limit; the admin's frame read runs in the admin's own scope, as the
 member's does; WebRTC is removed in the frame and DNS prefetch is off; a
 canvas's own error text is labelled as such. Open for later: a canvas can
-navigate its frame to the brain's own origin, which carries the owner's
+navigate its frame to the memory core's own origin, which carries the owner's
 cookie on a one-origin box (mini-app frames share this; a gate rule that
 refuses cookie auth on a cross-site iframe navigation would close both); a
 runaway canvas can freeze the owner UI in the desktop app unless sandboxed
@@ -740,7 +740,7 @@ static SVG out).
   scripts run under Node's type stripping). Every typecheck in the repo
   runs with `--noEmit`, which the option needs.
 
-**The P2 security audit** (independent, read only, on the brain commit
+**The P2 security audit** (independent, read only, on the memory core commit
 9f0a08f7b): ship with fixes. Fixed on the branch:
 
 - The sidecar's browser could still reach the outside without passing
@@ -781,12 +781,12 @@ render's length (no per-login fairness); the canvas's text reaches the
 model with a note, not under the `untrusted` fence, which dispatch sets.
 
 **The final audit of the Present system** (five independent read-only
-audits on brain 6273c382b and client 0861657a), fix round. Security:
+audits on memory core 6273c382b and client 0861657a), fix round. Security:
 
 - The owner UI's frame could show another site: a canvas that navigates
   its frame in its head made the other page the frame's first load. Now
   the frame proves itself: the frame-ticket route returns a nonce derived
-  from the ticket under a key of this brain, the frame's prelude holds it
+  from the ticket under a key of this memory core, the frame's prelude holds it
   in a closure (the script removes itself) and posts it with `ready`, and
   `CanvasSandbox` takes the frame down on a load with no proof, on any load
   after the proof, and when no proof comes within 20 seconds (a page that
@@ -867,7 +867,7 @@ before using any of them. The theme tokens are `oklch()`, which ECharts,
 Konva and three.js cannot parse, so each chart guide carries a small
 `token()` helper that converts one to `rgb()`.
 
-**The re-audit of the fix round** (brain 19e2832b6, client 00006d6a), its
+**The re-audit of the fix round** (memory core 19e2832b6, client 00006d6a), its
 round:
 
 - The frame prelude reads `window.parent` once, first, and posts `ready`,
@@ -946,7 +946,7 @@ save with a look drew) and opens the canvas itself.
 ## 15. The data store (DWG phase 7a)
 
 A canvas runs with no network, no cookies and no storage, so it could not
-keep anything a viewer adds. Phase 7a gives it a small store, brain side,
+keep anything a viewer adds. Phase 7a gives it a small store, memory core side,
 with no SDK: the frame's prelude defines `window.mantle.data` (`get`, `set`,
 `delete`, `list`, `info`, `clear`), each a promise.
 
@@ -990,7 +990,7 @@ key, json, everyone, by}` to its parent, only after `ready` (the parent
   reader's view of it, as each opens the canvas) and navigate its frame out
   with what it read in the URL. Write already reads everything this store
   holds (it lists everyone's `mine`), and the host's `frame-src` blocks a
-  navigation off the brain; the rest (another page of the brain's own
+  navigation off the memory core; the rest (another page of the memory core's own
   origin) is the same exposure as any canvas Write can author (5.3).
 - **Agents.** `present_get` with `data: true` returns `store`: `shared`,
   the user's own `mine` and, with Write, `everyone`. Under its own key, so a

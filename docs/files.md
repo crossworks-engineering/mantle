@@ -91,7 +91,7 @@ rewrite of every descendant. Make a new folder + move files instead.
 
 **Files are renameable**, basename only; the extension is preserved.
 
-**A file name is unique per folder, not per brain.** A file node's `slug`
+**A file name is unique per folder, not per memory core.** A file node's `slug`
 is its filename, and the unique index on it is
 `(owner_id, path, slug) where type = 'file'`
 (`nodes_file_owner_path_slug_uq`, migrations 0184/0185), the same rule the
@@ -195,7 +195,7 @@ to bound spend per file (gap #1 from the previous round).
 
 ### 8a. Metadata-only indexing — store it, share it, don't embed it
 
-Some files belong in the workspace for its plumbing and not in the brain: a
+Some files belong in the workspace for its plumbing and not in the memory core: a
 photo gallery, temp files, the transcriber's audio clips. For those, flip
 `indexing` to `metadata` on the file or any ancestor folder:
 
@@ -274,7 +274,7 @@ again (an Agent's, kept with that Agent's text; the picture gate's, as the
 picture pass skips pictures it has) or the file is sketched (kept with its
 text). Then the map stays
 whole: a reindex runs in the caller's scope, where the edit check lets a write
-clear a key only the brain sets, never change it. The next read says its
+clear a key only the memory core sets, never change it. The next read says its
 cuts again, each key replacing its entry.
 
 Two cuts are details only (the owner's call, 2026-11-19): `pictures_small`
@@ -390,7 +390,7 @@ routes; the two-pane view in the client.
 
 ### 8c. Status and processing
 
-What the brain did with a file, derived live (nothing new is stored):
+What the memory core did with a file, derived live (nothing new is stored):
 
 - **Status** (`FileStatus`, `@mantle/client-types` `dto/file-status`): a
   compact `status` on every file row of `GET /api/files/files` (a folder,
@@ -460,7 +460,7 @@ read better, and a person reads them again. Nothing reads a file again by
 itself (cost safety: no trigger, no timer).
 
 - **The stamps** (`packages/files/src/read-stamp.ts`), on the file node's
-  data, written by the brain only (derived keys, migration 0385):
+  data, written by the memory core only (derived keys, migration 0385):
   `read_by` `{ reader, v }` when a read of the text completes (the extract,
   and the local read with no model: `server/api/src/agent/extractor.ts`,
   `extract/gates.ts`); `reader` is the core reader of the type (the parser
@@ -488,7 +488,7 @@ itself (cost safety: no trigger, no timer).
   the `file_reindex` tool, one function (`reindexFiles` in `@mantle/tools`).
   The tool is `mcpOnly` and `peerRisky`, as `pipeline_run`: a member runs it
   by hand or from their own MCP connection (a key or peer must have it
-  named), and no tool group of an in-brain agent holds it.
+  named), and no tool group of an in-memory-core agent holds it.
   Each file is read again through the whole pipeline on the existing extract
   queue, under its caps. First the bytes of each are looked for (one small
   read): a file whose bytes could not be read now (gone, or the object
@@ -692,7 +692,7 @@ cannot read), or a single `.eml` mailparser refuses, is
 
 Not built yet: "Extract contents" for a mail (its attachments written as
 files beside it, as an archive's). The owner chose it with Q2; it needs a
-parser job that hands the attachments to the brain, apart from this Reader.
+parser job that hands the attachments to the memory core, apart from this Reader.
 
 ### 8g. Access databases
 
@@ -752,22 +752,22 @@ read: only tables hold rows.
 
 Wired in [`server/mcp/src/server.ts`](../server/mcp/src/server.ts):
 
-| Tool                   | Purpose                                                             |
-| ---------------------- | ------------------------------------------------------------------- |
-| `folder_list`          | Children of a folder, or the whole tree                             |
-| `folder_create`        | Create folder + on-disk dir, optional description                   |
-| `folder_describe`      | Set/clear folder description                                        |
-| `folder_delete`        | Delete an empty folder (root cannot be deleted)                     |
-| `file_list`            | Files in a folder                                                   |
-| `file_upload`          | Create/overwrite a file (`content_text` or `content_base64`)        |
-| `file_get`             | File metadata only                                                  |
-| `file_processing`      | What the brain did with a file, and the items made from it (§8c)    |
-| `file_reindex`         | Read files again through the whole pipeline (§8d)                   |
-| `file_stale_list`      | The files that need attention: stale, failed, partial (§8d)         |
-| `file_extract_archive` | An archive's contents into a new folder beside it, on request (§8e) |
-| `file_read`            | The file's text; `full` for all of a large one; `bytes` for base64  |
-| `file_delete`          | Delete a file (both DB row and disk)                                |
-| `screenshots`          | The area screenshots it reads: a list, or one with its image        |
+| Tool                   | Purpose                                                                |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `folder_list`          | Children of a folder, or the whole tree                                |
+| `folder_create`        | Create folder + on-disk dir, optional description                      |
+| `folder_describe`      | Set/clear folder description                                           |
+| `folder_delete`        | Delete an empty folder (root cannot be deleted)                        |
+| `file_list`            | Files in a folder                                                      |
+| `file_upload`          | Create/overwrite a file (`content_text` or `content_base64`)           |
+| `file_get`             | File metadata only                                                     |
+| `file_processing`      | What the memory core did with a file, and the items made from it (§8c) |
+| `file_reindex`         | Read files again through the whole pipeline (§8d)                      |
+| `file_stale_list`      | The files that need attention: stale, failed, partial (§8d)            |
+| `file_extract_archive` | An archive's contents into a new folder beside it, on request (§8e)    |
+| `file_read`            | The file's text; `full` for all of a large one; `bytes` for base64     |
+| `file_delete`          | Delete a file (both DB row and disk)                                   |
+| `screenshots`          | The area screenshots it reads: a list, or one with its image           |
 
 Same auth model as the other MCP tools; every query is scoped to
 `OWNER_ID = process.env.ALLOWED_USER_ID`.
@@ -810,13 +810,13 @@ time when the client sent none), and recorded in Activity (ingest source
 `{ file: { id, filename, sizeBytes, mimeType }, landedIn }`. The client may
 then attach it to an assistant chat by its file id. The meta is what the
 client said (advisory): nothing trusts `itemId`, `workspaceId` or
-`capturedAt` for rights. The brain's image model reads the picture, as it
+`capturedAt` for rights. The memory core's image model reads the picture, as it
 reads any uploaded image, to make it searchable.
 
 External agents read them with the MCP tool `screenshots`
 (`packages/mcp-core/src/mcp-defs.ts`), a read in the Files key area (a key
 without Files does not have it) and peer-risky (an API key or a linked
-brain has it only when the owner named it on it; a login's own OAuth
+memory core has it only when the owner named it on it; a login's own OAuth
 connection has it): with no `id`, the newest first (`limit`, default 10, at
 most 50) with `id`, `filename`, `capturedAt`, `route`, `screen`,
 `itemTitle`, `note` and `sizeBytes`; with `id`, that one's metadata and the
@@ -828,9 +828,9 @@ no tool of their own for it: `extract_from_image` reads any image file.
 ### Per-login files
 
 A file sent in a login's chat or over its Telegram carries that login
-(`nodes.login_id`): row security keeps it to that login. Logins in a brain
+(`nodes.login_id`): row security keeps it to that login. Logins in a memory core
 are trusted, so nothing more is added for one login against another. What
-leaves the brain is held: a linked peer brain never reads one by any grant
+leaves the memory core is held: a linked peer memory core never reads one by any grant
 (`peerPerLoginRow`, docs/federation.md), and no login may share one with
 it.
 
@@ -859,7 +859,7 @@ is ready, the watcher compares the names on disk with the file rows
 directories and one query of folder path and name, no file opened) and
 syncs only the files with no row of their folder and name, one at a
 time. A file copied in while the worker was down becomes a node, and gets
-the normal read of a new file. A file the brain holds is not read or
+the normal read of a new file. A file the memory core holds is not read or
 hashed again, and the scan starts no other work. It deletes nothing: a
 row whose file is gone stays. A missing file still being copied at the
 start is read once it has been unchanged for 2 seconds (at most 60 seconds
@@ -900,7 +900,7 @@ recommended path for renames.
 New bytes over a file keep the bytes they replace (owner's decisions,
 2026-11-18; `packages/files/src/file-history.ts`, migration 0384).
 
-This is the brain's only version mechanism. A file's version is new bytes
+This is the memory core's only version mechanism. A file's version is new bytes
 under the SAME name in the SAME folder (one node, its old bytes kept here).
 Versions are never guessed from file names (owner, 2026-11-20): two files
 whose names differ only in their numbers (`12-62-29-sht-1.dwg`,

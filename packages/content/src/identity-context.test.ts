@@ -31,13 +31,13 @@ const bulletCount = (block: string) => block.split('\n').filter((l) => l.startsW
 
 describe('renderPurposeBlock', () => {
   it('returns an empty string for a blank purpose', () => {
-    expect(renderPurposeBlock('', 'Personal brain')).toBe('');
+    expect(renderPurposeBlock('', 'Personal memory core')).toBe('');
     expect(renderPurposeBlock('   ', null)).toBe('');
   });
 
   it('renders the header and the purpose text', () => {
     const block = renderPurposeBlock('Analyse RBI inspection reports.', null);
-    expect(block).toContain('# Purpose of this brain');
+    expect(block).toContain('# Purpose of this memory core');
     expect(block).toContain('Analyse RBI inspection reports.');
   });
 
@@ -253,7 +253,7 @@ describe('renderJournalTier1Block + planJournalTier1', () => {
 });
 
 describe('visibleToAgent and journalTiersOf', () => {
-  it("an agent sees its own and unowned rules, never another agent's; user facts and gaps are brain-wide", () => {
+  it("an agent sees its own and unowned rules, never another agent's; user facts and gaps are memory-core-wide", () => {
     const rule = (kind: string, agentSlug: string | null) => ({ kind, agentSlug, learned: true });
     expect(visibleToAgent(rule('lesson', 'a'), 'a')).toBe(true);
     expect(visibleToAgent(rule('lesson', null), 'a')).toBe(true);

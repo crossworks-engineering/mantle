@@ -20,7 +20,7 @@ Pick the mode from the surface you are asked to make, not from the product.
 - **A canvas** follows the owner's theme through the same tokens. An Operate or Read canvas stays on tokens. A Persuade or Experience canvas may set its own palette as CSS variables; then set `canvas:theme` to `fixed`, or check the dark theme with `present_render` `theme: 'dark'`.
 - **Controls in a mini app** are the kit (`@/components/ui/*`) and `lucide-react` icons. Restyle them with classes; never fake a control from a div.
 - **Look once, fix once.** A canvas save returns its picture: look at it, fix every problem in one batch, look again, stop. A mini app is the same with `app_render` after `app_build`; then leave it in draft for the person to review.
-- **Real data only.** Numbers and labels come from the request or the brain. Sample data you author is marked as sample. Never invent prices, customers or claims.
+- **Real data only.** Numbers and labels come from the request or the memory core. Sample data you author is marked as sample. Never invent prices, customers or claims.
 
 ## Reading the Impeccable text
 

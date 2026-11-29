@@ -23,7 +23,7 @@ Each user of a workspace it is shared with can reveal it. With **Writable** on,
 they can also change it. Paste a whole `.env` file into the note, kind **env**.
 Every reveal is logged with who and when, so you know what to change when
 someone leaves. A secret never gets a public link and never goes to a linked
-brain.
+memory core.
 
 ## Assistant
 
@@ -39,12 +39,12 @@ either; open the secret here for that. Use this screen for secrets with several 
 A secret is a workspace item: its home and grants say who reads it, and a
 user who reads it may reveal it. Each reveal is written to the audit log
 (`secret.reveal`) before the value is sent. Values are sealed with AES-256-GCM
-under the brain's master key
+under the memory core's master key
 (`MANTLE_MASTER_KEY`), bound to their row so they cannot be moved between rows.
 Only the title, description and tags are indexed for search; sealed values are
 left out of extraction, embedding and search. A value the assistant saves with
 `secret_create` is hidden in trace logs.
 
-Restore a brain without the same master key and every secret stays sealed and
+Restore a memory core without the same master key and every secret stays sealed and
 unreadable. Keep a safe copy of the key; see [Backups and
 restore](../05-admin/02-backups.md).

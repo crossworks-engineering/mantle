@@ -270,7 +270,7 @@ const node_unshare: BuiltinToolDef = {
   },
   name: 'Stop sharing an item',
   description:
-    "Revoke an item's share link: the existing URL stops working immediately. No-op (still succeeds) if it wasn't shared. Changes no one's access in the brain. Works for any shareable item; `page_unshare` is the same for pages.",
+    "Revoke an item's share link: the existing URL stops working immediately. No-op (still succeeds) if it wasn't shared. Changes no one's access in the memory core. Works for any shareable item; `page_unshare` is the same for pages.",
   inputSchema: {
     type: 'object',
     properties: {

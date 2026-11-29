@@ -33,7 +33,7 @@ Companion docs:
   per-screen conversion recipe is [`client-data-fetching.md`](./client-data-fetching.md).
 - [`live-turn-streaming.md`](./live-turn-streaming.md), **live turn streaming**:
   showing what an agent is doing during a turn, from a grounded status line
-  ("Searching your brain…") to token-by-token streaming of the reply, over one
+  ("Searching your memory core…") to token-by-token streaming of the reply, over one
   client-agnostic event contract (`TurnEvent`) that web AND the Flutter companion
   both consume. The durability-vs-liveness split (the DBOS journal never carries
   tokens), the Postgres-`NOTIFY` bus, Stop-mid-flight, and `Last-Event-ID` replay.
@@ -49,7 +49,7 @@ Companion docs:
   bridge build. Project diary; durable details have moved here.
 - [`pages.md`](./pages.md), the Notion-style rich-document content type:
   TipTap editor, draft/commit model, custom blocks, and how pages plug into
-  the brain (incl. `content_chunks` chunked retrieval + re-extract semantics).
+  the memory core (incl. `content_chunks` chunked retrieval + re-extract semantics).
   Also covers the **"Pages" delegate agent** + Phase 2b block-addressed
   editing (stable per-block ids, `page_blocks_list`, `page_block_*` tools)
   - the Phase 3a editor AI-assist side panel.
@@ -215,7 +215,7 @@ the object store (RustFS) from docker-compose. That's it.
 | `tg`                   | `server/web/workers/telegram-poll.ts`. Long-polls Telegram for new DMs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `files`                | `server/web/workers/files-watch.ts`. chokidar on `MANTLE_FILES_ROOT`; mirrors external edits (vim, Syncthing, host `cp`) back into the DB. Loop-safe via `syncFileFromDisk`, which never re-writes bytes.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `events`               | `server/web/workers/events-reminders.ts`. Polls every 30s for events whose `remind_at` has passed and `reminder_sent_at` is null; sends a Telegram DM via `@mantle/telegram`. A **recurring** event (`data.recur` = daily/weekly/monthly/yearly, optional `data.recur_until`) rolls its single row forward to the next occurrence and re-arms instead of marking sent, `rollForwardRecurrence` in `@mantle/content/events`. The tick also hosts two piggybacked housekeeping jobs: the tool-result spill sweep (`maybeSweep`, §9m) and the **scheduled-backup check** (`maybeRunScheduledBackups`, [`backups.md`](./backups.md), configured at /settings/backups). |
-| `docs`                 | `server/web/workers/docs-sync.ts`. Mirrors the `docs/` collection into the brain as `documentation` nodes (the disk-watcher counterpart for docs). A changed file nulls the node's embedding and fires `node_ingested`; if the agent is down at that moment (a roll), the extract sweep re-queues it, because it windows on `updated_at` (`@mantle/db` extract-exempt.ts).                                                                                                                                                                                                                                                                                         |
+| `docs`                 | `server/web/workers/docs-sync.ts`. Mirrors the `docs/` collection into the memory core as `documentation` nodes (the disk-watcher counterpart for docs). A changed file nulls the node's embedding and fires `node_ingested`; if the agent is down at that moment (a roll), the extract sweep re-queues it, because it windows on `updated_at` (`@mantle/db` extract-exempt.ts).                                                                                                                                                                                                                                                                                   |
 
 > The Telegram responder loop is **no longer a `pnpm dev` lane of its own**: it
 > moved into the `api` runner (above). It still LISTENs on
@@ -361,7 +361,7 @@ The moving parts:
   worker (its own kind, migration **0106**) restyles a _real_ status line into the
   agent's voice, fed only the grounded event, fire-and-forget off the critical
   path, with its system prompt as the verbosity dial. It auto-seeds as a required
-  baseline worker and falls back to a built-in concise label on brains without one.
+  baseline worker and falls back to a built-in concise label on memory cores without one.
 - **Token streaming on every provider.** `chatStream()` on the OpenRouter adapter
   (the common path, incl. `anthropic/claude-*`) and Anthropic-native; anything that
   won't stream degrades to a single render. A tracing **delta observer**
@@ -577,7 +577,7 @@ the message lands as a `nodes` row of type `email` and the `node_ingested`
 pg_notify trigger fires the extractor, same path as notes and files. The
 gate is computed live per sync by `loadContactGate`
 (`packages/content/src/contact-gate.ts`). The mail sync itself left the
-brain in Sync plan M4 (its old worker is described in
+memory core in Sync plan M4 (its old worker is described in
 `docs/_archive/email-ingest.md`); it is rebuilt in the Sync service.
 _(The old per-sender curation layer (`email_senders`/`/settings/senders`)
 was retired in migration 0074; discovery of new senders now lives in the
@@ -703,7 +703,7 @@ outbound is gated to allowlisted chats only.
 > `telegram_messages` per-chat; (2) digests are produced by the single
 > `summarizeAgentConversation` keyed on `agent_id` (see §9b'-digests + `conversation.md`),
 > not the old per-chat `summarizeChat`. `telegram_messages` stays for dedup,
-> delivery, file_ids, and the `type=telegram_message` brain node.
+> delivery, file_ids, and the `type=telegram_message` memory core node.
 
 `server/api/src/main.ts` is the event-driven reply loop. As of migration
 0011/0012 (May 2026) the agent is **DB-driven, multi-turn, and emits
@@ -904,7 +904,7 @@ firewall). `invoke_agent` gained `subject_node_ids` and now
 auto-attaches the user's verbatim triggering message to the child
 prompt, closing the under-packed-hand-off gap. Evidence + full
 reasoning: the "Pages delegation, is it worth it?" page on the dev
-brain (a7f3255d).
+memory core (a7f3255d).
 
 ## 9c. Encrypted API key vault
 
@@ -1158,7 +1158,7 @@ live reply via the shared `extractAttachmentForTurn` helper.
   via `parseDocumentBytes`. So a file dropped into `/files` (Files UI,
   disk-watcher, MCP) (with no inline pass) still gets fully indexed. One
   indexing path however the file lands.
-- **Who opens the file:** never the brain. `parseDocumentBytes`, the
+- **Who opens the file:** never the memory core. `parseDocumentBytes`, the
   picture pass, grids, PDF renders, thumbnails and the audio track of a
   video all go to the parser service (`server/parser`, its own container
   with a memory limit and no network) through one client; only plain text
@@ -1208,7 +1208,7 @@ Artifacts ride the `runToolLoop` result via a sidecar array, see
 [`ai-workers.md §5d`](./ai-workers.md) for the artifact convention.
 
 **Per-agent transcript model.** Each agent on `/assistant` owns its own
-forever-conversation. The shared brain (`nodes` / `facts` / `entities`,
+forever-conversation. The shared memory core (`nodes` / `facts` / `entities`,
 none of which are agent-partitioned) is what agents have in common; the
 transcripts are not. `assistant_messages.agent_id` is `NOT NULL` since
 migration 0049, the bug class where N assistant-role agents all saw the
@@ -1334,10 +1334,10 @@ Nh ago" display + stale-pending nudge), `last_question_topic`,
 only by skill instructions via `heartbeat_update_state`. See
 `heartbeats.md` §10 for the canonical list.
 
-## 9k. Re-extract is idempotent (no duplicate brain rows)
+## 9k. Re-extract is idempotent (no duplicate memory core rows)
 
 Editing content re-fires `node_ingested`, so a node is extracted many times
-over its life. Every derived brain artifact is therefore written as a
+over its life. Every derived memory core artifact is therefore written as a
 **rebuild keyed by the node, not an append**: a re-extract _replaces_ prior
 output instead of piling up:
 
@@ -1352,7 +1352,7 @@ output instead of piling up:
   transaction, so a crash mid-rebuild can't destroy the previous
   extraction's edges.
 
-Three retry-safety mechanics added 2026-06-10 (the brain audit's write-path
+Three retry-safety mechanics added 2026-06-10 (the memory core audit's write-path
 fixes) sit underneath the rebuild rules:
 
 - The **`already_extracted` skip guard** requires the end-of-pass
@@ -1374,7 +1374,7 @@ facts, vision, OCR) runs only when at least one workspace with an assistant
 reads the item. Otherwise the gate indexes it on the embedder only (its
 chunks and a vector from the title and its own text) and records
 `no_assistant_workspace`. Until grants are written (W4) an item's `read_ws`
-is empty and the brain's items keep today's rule.
+is empty and the memory core's items keep today's rule.
 
 The last two follow the same **delete-then-rebuild per node** rule. The edge
 clear was a fix (Phase 4): the extractor previously _appended_ a `mentioned_in`
@@ -1556,7 +1556,7 @@ anchors.
 ## 9m. Tool-result spill store (`read_result`)
 
 The fourth member of Mantle's store-full / index-compact / dereference family
-(brain · recall · heartbeats… and now tool output). Implemented in
+(memory core · recall · heartbeats… and now tool output). Implemented in
 [`packages/tools/src/tool-results.ts`](../packages/tools/src/tool-results.ts)
 
 - the `read_result` builtin.
@@ -1571,7 +1571,7 @@ most common reason integrated assistants "can't finish the job."
 **The fix, results become addressable artifacts.** Oversized output is stored
 once and the model gets a compact handle + preview; it dereferences on demand.
 Only the small envelope re-circulates in history, so the re-send amplification
-is gone and nothing is lost. Same principle as the brain (`content_store` ↔
+is gone and nothing is lost. Same principle as the memory core (`content_store` ↔
 `content_index`) and recall (archive ↔ digest), see the table in §9b' / §9l.
 
 **Tiers** (per-agent thresholds in `memory_config.result_handling`, KB, set in
@@ -1595,7 +1595,7 @@ the agents form; env defaults `TOOL_RESULT_INLINE_MAX` / `_EMBED_MIN` /
   chunks + embeds the content into `tool_result_chunks` (reusing
   `@mantle/embeddings`); `page`/`grep` never pay that cost. Cosine is scoped to
   one `result_id` (a handful of chunks), so no ivfflat index is needed, unlike
-  the brain's global `content_chunks`. Chunk size **adapts** so the count never
+  the memory core's global `content_chunks`. Chunk size **adapts** so the count never
   exceeds `TOOL_RESULT_MAX_CHUNKS` (env, default 200) while still covering the
   whole stored content; bounding embedding cost + latency regardless of size.
 
@@ -1617,7 +1617,7 @@ runs the middleware on every OK result and **always offers `read_result`** (auto
 injected when the agent has tools) so a handle is never a dead end. Spills open
 a `spill_result` trace step (`{handle, bytes}`); each `read_result` records
 `{mode, hits|count|page}`, so you watch it work in `/traces` exactly like
-tracing a node through the brain.
+tracing a node through the memory core.
 
 **Scope.** A spill carries the workspace and login of the turn that wrote
 it (`tool_results.workspace_id`, `login_id`; the old `viewer_level` column
@@ -1627,7 +1627,7 @@ turn reads only the spills its own turn wrote (`resultBindingFor`). The
 handle alone opens nothing (docs/workspaces.md).
 
 **Lifecycle.** `tool_results` / `tool_result_chunks` are **ephemeral working
-state**, never `nodes` rows, never seen by the extractor or brain search.
+state**, never `nodes` rows, never seen by the extractor or memory core search.
 `cleanupToolResults()` (retention `TOOL_RESULT_TTL_DAYS`, default 7; chunks
 cascade) is swept by `maybeSweep()`, an hourly-throttled, never-throwing sweep
 called both from the periodic `events-reminders` tick (so it runs even when
@@ -1873,19 +1873,19 @@ package; `pnpm-workspace.yaml` declares them.
 
 Granular escape hatches in `package.json`:
 
-| Script            | What                                                      |
-| ----------------- | --------------------------------------------------------- |
-| `pnpm start`      | Full thing (infra + migrations + pg-boss + dev servers)   |
-| `pnpm dev`        | Dev servers only (preflight refuses if infra isn't ready) |
-| `pnpm stop`       | Stop infra (keeps data)                                   |
-| `pnpm reset`      | Wipe the dev brain + rebuild from scratch (asks first)    |
-| `pnpm infra:up`   | Infra only                                                |
-| `pnpm infra:logs` | Tail postgres + object store + browser                    |
-| `pnpm infra:psql` | `docker exec -it mantle_dev_pg psql`                      |
-| `pnpm db:migrate` | Drizzle migrate                                           |
-| `pnpm db:studio`  | Drizzle Studio (DB browser at localhost:4983)             |
-| `pnpm typecheck`  | Recursive tsc across all packages/apps                    |
-| `pnpm test`       | Vitest (currently only `packages/email`)                  |
+| Script            | What                                                         |
+| ----------------- | ------------------------------------------------------------ |
+| `pnpm start`      | Full thing (infra + migrations + pg-boss + dev servers)      |
+| `pnpm dev`        | Dev servers only (preflight refuses if infra isn't ready)    |
+| `pnpm stop`       | Stop infra (keeps data)                                      |
+| `pnpm reset`      | Wipe the dev memory core + rebuild from scratch (asks first) |
+| `pnpm infra:up`   | Infra only                                                   |
+| `pnpm infra:logs` | Tail postgres + object store + browser                       |
+| `pnpm infra:psql` | `docker exec -it mantle_dev_pg psql`                         |
+| `pnpm db:migrate` | Drizzle migrate                                              |
+| `pnpm db:studio`  | Drizzle Studio (DB browser at localhost:4983)                |
+| `pnpm typecheck`  | Recursive tsc across all packages/apps                       |
+| `pnpm test`       | Vitest (currently only `packages/email`)                     |
 
 **Hot reload:** `next dev --turbo` for the web; `bun --watch` for the MCP +
 workers. Edit a source file, the relevant process respawns. `.env.local`
@@ -1985,7 +1985,7 @@ docker compose -f docker-compose.dev.yml down
 rm -rf "${MANTLE_DATA_DIR:-./data}"/{postgres,rustfs,minio}   # sudo on Linux (container-owned files)
 ```
 
-nukes the brain, note `down -v` alone does **not**: bind mounts survive
+nukes the memory core, note `down -v` alone does **not**: bind mounts survive
 volume removal. Then `pnpm start` brings up a virgin stack;
 `pg_restore --data-only` loads the latest backup; insert your `auth.users`
 row by hand. Done.

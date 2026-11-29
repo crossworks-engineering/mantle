@@ -149,7 +149,7 @@ function inSyncLive(): LiveConfig {
 const find = (entities: EntityDiff[], kind: string, slug: string) =>
   entities.find((e) => e.kind === kind && e.slug === slug)!;
 
-describe('diffConfig — in-sync brain', () => {
+describe('diffConfig — in-sync memory core', () => {
   it('reports every entity ok', () => {
     const entities = diffConfig(inSyncLive(), MANIFEST);
     expect(entities.every((e) => e.status === 'ok')).toBe(true);

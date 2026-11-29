@@ -20,7 +20,7 @@ Reading uploaded files is not optional: the parser does it on every box, with it
 
 - You need an admin login.
 - Switching on needs at least 4 GB of free disk, or it is refused with nothing changed.
-- On a small box (6 GB of memory or less, or a core box), the screen warns that a service can slow the brain down.
+- On a small box (6 GB of memory or less, or a core box), the screen warns that a service can slow the memory core down.
 
 ## Switch a service
 
@@ -47,7 +47,7 @@ The service shows as on in **Settings > Services** and in its pill on the dashbo
 
 The screen shows **The last switch did not work** with the reason. Click **Show the log** for the details. A failed switch puts `.env` back the way it was.
 
-If the screen says the brain cannot switch services yet, update the box first. See [Update MantleOS](01-update.md).
+If the screen says the memory core cannot switch services yet, update the box first. See [Update MantleOS](01-update.md).
 
 ## Next
 

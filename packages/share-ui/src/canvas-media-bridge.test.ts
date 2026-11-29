@@ -5,7 +5,7 @@ import { fetchCanvasMedia, ownerCanvasMediaSource, readTicketAssets } from './ca
 const A = '11111111-1111-4111-8111-111111111111';
 
 describe('ownerCanvasMediaSource', () => {
-  it("is the brain's file route beside the canvas API, relative or absolute", () => {
+  it("is the memory core's file route beside the canvas API, relative or absolute", () => {
     expect(ownerCanvasMediaSource(`/api/presents/${A}`)!(A)).toBe(`/api/files/files/${A}?raw=1`);
     expect(ownerCanvasMediaSource(`https://brain.example/api/presents/${A}`)!(A)).toBe(
       `https://brain.example/api/files/files/${A}?raw=1`,

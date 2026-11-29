@@ -160,7 +160,7 @@ describe('refuseCrossSiteAuthPost lets the real callers through', () => {
   const guard = async () => (await import('@/lib/auth/preflight')).refuseCrossSiteAuthPost;
   const json = { 'content-type': 'application/json; charset=utf-8' };
 
-  it('the brain itself, same-origin, and a non-browser client', async () => {
+  it('the memory core itself, same-origin, and a non-browser client', async () => {
     const refuse = await guard();
     for (const headers of [
       { ...json, origin: BRAIN, 'sec-fetch-site': 'same-origin' },

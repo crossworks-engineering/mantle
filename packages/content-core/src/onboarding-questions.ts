@@ -36,8 +36,8 @@ export type PurposeArchetype = {
 export const PURPOSE_ARCHETYPES: PurposeArchetype[] = [
   {
     key: 'personal',
-    label: 'Personal brain',
-    blurb: 'A second brain for your life — notes, journal, tasks, people, and memory.',
+    label: 'Personal memory core',
+    blurb: 'A second memory core for your life — notes, journal, tasks, people, and memory.',
   },
   {
     key: 'analytics',

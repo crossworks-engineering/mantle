@@ -6,7 +6,7 @@ toolGroups: [page-share, sharing]
 ## Shared links
 
 This screen lists every share link that works right now, so you can see at a
-glance what people outside the brain can open. Anyone with a link can view its
+glance what people outside the memory core can open. Anyone with a link can view its
 item, with no login.
 
 The list is newest first. Each card shows the item's title, the date it was

@@ -531,7 +531,7 @@ took four tries):
   an item and the tier levels are frozen, so the level bridge's drift row and
   the nightly `share-drift` repair have nothing left to keep. The check counts
   what the grants should never hold: items whose derived read, write or home
-  columns differ from their grants, orphan grants, brain items without a
+  columns differ from their grants, orphan grants, memory core items without a
   home, workspaces without a Moderator who can sign in (Admin on its own),
   assistants not in exactly one workspace, and open links with no `served`
   key. Numbers only, in one READ ONLY transaction; its first count is the
@@ -546,7 +546,7 @@ took four tries):
   404s at turn time, so it covers precisely what the other one skips.
   `pool-fit` is the third axis: not _does the model exist_ but _does it do the
   job_. It came out of 2026-09-02, when an image GENERATOR was sitting in the
-  vision ("Read images") pool on all five brains. Generators accept image input
+  vision ("Read images") pool on all five memory cores. Generators accept image input
   exactly like readers do, so nothing on the input side caught it, and it would
   have billed image-generation tokens and returned a picture where the vision
   worker parses text. It reuses `poolModelIssue` — the same rule the four write

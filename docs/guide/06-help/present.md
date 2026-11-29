@@ -40,14 +40,14 @@ Ask in chat for a schematic, a deck, a dashboard or an animated explainer, and t
 - A new canvas lands in a workspace you moderate, or else your private one. You can edit a canvas when you moderate its workspace or have Write on it.
 - Presenter looks at every canvas it saves, in a real browser, and fixes what it sees.
 - To put a canvas in a page, ask, or type `/canvas` there. The page shows its picture. Click it for the live canvas; **Back to page** or Esc returns.
-- Ask for a static copy to use outside the brain. It lands in Files, and it does not follow later changes.
+- Ask for a static copy to use outside the memory core. It lands in Files, and it does not follow later changes.
 - The assistant asks before it deletes a canvas.
 
 ## Technical
 
 - A canvas is a `present` node holding one HTML document. The last ten versions are kept; Presenter can bring one back.
-- It runs in a locked frame: no network, no database, no tools, no cookies. Only the brain's pages, the web app, MantleOS Desktop and the origins in `MANTLE_API_CORS_ORIGINS` may hold that frame. The desktop app is the safer place to open a canvas from someone else.
-- Libraries (ECharts, Plotly, D3, Three.js, reveal.js and more) come from the brain, never the internet. `canvas_library` has a guide for each.
+- It runs in a locked frame: no network, no database, no tools, no cookies. Only the memory core's pages, the web app, MantleOS Desktop and the origins in `MANTLE_API_CORS_ORIGINS` may hold that frame. The desktop app is the safer place to open a canvas from someone else.
+- Libraries (ECharts, Plotly, D3, Three.js, reveal.js and more) come from the memory core, never the internet. `canvas_library` has a guide for each.
 - Search reads its title, description, visible text and summary, five minutes after the last text change.
 - In a page a canvas is `![Title](present:<id>)` and keeps its own access. The page's **Access** panel lists it under **Grant these too**. A reader who may not read it sees a placeholder. Share links, the mobile apps and PDF and Word exports show its picture only.
 - A canvas's own link (`/s/<token>`) is checked on every frame load; a frame ticket lasts 30 seconds.

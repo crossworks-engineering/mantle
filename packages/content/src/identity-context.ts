@@ -63,7 +63,7 @@ export function renderPurposeBlock(purpose: string, archetypeLabel: string | nul
   const p =
     raw.length > MAX_PURPOSE_CHARS ? `${raw.slice(0, MAX_PURPOSE_CHARS - 1).trimEnd()}…` : raw;
   const lines: string[] = [
-    'What this brain is configured for. Treat it as the brain’s mission — what it',
+    'What this memory core is configured for. Treat it as the memory core’s mission — what it',
     'exists to help with — and let it shape what you prioritise, what you pay',
     'attention to, and the tone you take. Do not recite it back unprompted.',
   ];
@@ -170,9 +170,9 @@ export function renderWorkingNotesBlock(
   if (expectations.length + lessons.length + openQuestions.length === 0) return '';
 
   const lines: string[] = [
-    'What the agents of this brain have learned about doing their job well —',
+    'What the agents of this memory core have learned about doing their job well —',
     'standards the user holds them to, lessons from real outcomes, and open',
-    'questions the brain still needs answered. Treat it as your own working',
+    'questions the memory core still needs answered. Treat it as your own working',
     'knowledge. Do not recite it back unprompted.',
   ];
   if (expectations.length) lines.push('', '## Expectations', ...expectations);
@@ -181,7 +181,7 @@ export function renderWorkingNotesBlock(
     lines.push(
       '',
       '## Open questions',
-      'The brain is missing this knowledge. If one of these is RELEVANT to the',
+      'The memory core is missing this knowledge. If one of these is RELEVANT to the',
       'current conversation, ask the user — at most one per turn, never as an',
       'opener, and drop it if the user declines. When the user answers (asked or',
       'volunteered), record it with `journal_resolve_gap` so it is never asked',
@@ -744,7 +744,7 @@ export function renderRelevantJournalBlock(
     lines.push(
       '',
       '## Open question',
-      'The brain is missing this knowledge and it fits this conversation. You may',
+      'The memory core is missing this knowledge and it fits this conversation. You may',
       'ask the user: never as an opener, and drop it if the user declines. When',
       'the user answers, record it with `journal_resolve_gap` so it is never asked',
       'again.',

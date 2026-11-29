@@ -11,7 +11,7 @@ import { callerScope } from '../admin-gate';
 
 /** The refusal of a folder mount by a login other than the brain owner. */
 export const MOUNT_OWNER_ONLY_ERROR =
-  "Mounting a Files folder into a sandbox is for the brain owner's login only: the sandbox would see every file in it. Create the sandbox without inbox_folder_id and copy the files in with sandbox_import.";
+  "Mounting a Files folder into a sandbox is for the memory core owner's login only: the sandbox would see every file in it. Create the sandbox without inbox_folder_id and copy the files in with sandbox_import.";
 
 /** The login the current call serves in a workspace scope, or undefined
  *  outside one (system work: the surface rules decide). Null: a scope that

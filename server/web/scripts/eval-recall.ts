@@ -555,7 +555,7 @@ async function main() {
   cases = cases.filter((c) => golds.get(c.id)!.size > 0);
   if (cases.length === 0) {
     console.error(
-      `eval-recall: no case resolves on this brain (${skipped.length} stale: ${skipped.join(', ')})`,
+      `eval-recall: no case resolves on this memory core (${skipped.length} stale: ${skipped.join(', ')})`,
     );
     process.exit(1);
   }
@@ -610,7 +610,7 @@ async function main() {
   );
   if (skipped.length)
     console.log(
-      `  skipped ${skipped.length} stale case(s), no gold on this brain: ${skipped.join(', ')}`,
+      `  skipped ${skipped.length} stale case(s), no gold on this memory core: ${skipped.join(', ')}`,
     );
   console.log('');
   console.log(

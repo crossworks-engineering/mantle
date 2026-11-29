@@ -87,7 +87,7 @@ export const FEATURES = {
   viewerRolesPerDatabase: {
     env: 'MANTLE_VIEWER_ROLES_PER_DATABASE',
     default: false,
-    doc: 'viewer roles named per database (several brains on one Postgres)',
+    doc: 'viewer roles named per database (several memory cores on one Postgres)',
   },
   dbRuntimeRole: {
     env: 'MANTLE_DB_RUNTIME_ROLE',

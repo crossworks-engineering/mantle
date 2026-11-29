@@ -105,14 +105,14 @@ closed automatically.
 
 ## Approval gates (`requires_confirm`)
 
-The confirm flag holds in-brain agents; an MCP client acts at once. A
+The confirm flag holds in-memory-core agents; an MCP client acts at once. A
 connector tool with the flag is the exception: a login's MCP list drops it
 (`listLoginConnectorTools`), since nobody confirms there.
 
 Gated by default since v0.119.0: `email_send`, `email_page`, `page_share`,
 `contact_delete` (joining `telegram_send` and the whole-entity deletes).
 The seed sets the flag **on insert only** and never re-asserts it on
-existing rows; operator overrides are sacred. Existing brains keep their
+existing rows; operator overrides are sacred. Existing memory cores keep their
 current behaviour; tighten per tool in Settings → Tools if wanted.
 `run_terminal` (grant-gated power capability) and `app_publish` (the
 draft/commit ritual is the oversight) deliberately stay open.
@@ -138,7 +138,7 @@ draft/commit ritual is the oversight) deliberately stay open.
 
 ## Provenance & lineage
 
-Designed from the 2026-07-07 tool-reliability audit (dev-brain journals
+Designed from the 2026-07-07 tool-reliability audit (dev-memory-core journals
 `6d473b7f`, `e40bbc4e`) with four patterns adapted from the hermes-agent
 reference clone (coerce-then-validate, failure-aware guards, dynamic schema
 overrides, error sanitization). Post-build adversarial review fixed three

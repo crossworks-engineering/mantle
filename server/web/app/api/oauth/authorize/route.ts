@@ -153,7 +153,7 @@ async function signedIn(login: Login | null): Promise<Consenter | 'member' | nul
 }
 
 const MEMBER_REFUSED =
-  'MCP is not turned on for your login. Ask an admin of this brain to turn it on in Settings, MCP.';
+  'MCP is not turned on for your login. Ask an admin of this memory core to turn it on in Settings, MCP.';
 
 /** Bind the consent form to (user, client, redirect, challenge) so only a POST
  *  originating from the page we rendered to THIS signed-in user is honoured. */
@@ -530,16 +530,16 @@ function consentPage(
     role === 'admin'
       ? `<li>Read and write your notes, pages, tables, tasks, files, contacts and more</li>
     <li>Search your knowledge and act through your Mantle tools</li>`
-      : `<li>Read what your login may read in this brain, nothing more</li>
+      : `<li>Read what your login may read in this memory core, nothing more</li>
     <li>Create drafts in your own space, only if an admin allowed writing</li>`;
   const inner = `
   <h1>Connect ${returnHost} to Mantle</h1>
-  <p class="muted">An app is asking for access to your Mantle brain.</p>
+  <p class="muted">An app is asking for access to your Mantle memory core.</p>
   <div class="who"><span class="label">It sends you back to</span><b class="host">${returnHost}</b></div>
   <div class="name"><span class="label">The name it gave itself (anyone can choose any name)</span>&ldquo;${safeName}&rdquo;</div>
   ${
     p.foreignResource
-      ? `<div class="warn" role="alert"><span class="label">This sign-in names another server</span><b class="host">${h(resourceHost(p.foreignResource))}</b><br />The app may hand the access it gets here to that server. Allow only if you trust ${h(resourceHost(p.foreignResource))} with this brain.</div>`
+      ? `<div class="warn" role="alert"><span class="label">This sign-in names another server</span><b class="host">${h(resourceHost(p.foreignResource))}</b><br />The app may hand the access it gets here to that server. Allow only if you trust ${h(resourceHost(p.foreignResource))} with this memory core.</div>`
       : ''
   }
   <div class="who">Signed in as <b>${h(email)}</b></div>

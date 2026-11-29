@@ -192,7 +192,7 @@ describe('a tool an app calls: the member-app rule, as memberAppToolVerdict said
       "The tool 'web_search' starts paid model work on every call, so a team app can't use it.",
     );
     expect(rule(b('page_update'), false, false)).toBe(
-      `The tool 'page_update' changes data or reaches outside the brain, so a team app can't use it. ${TEAM_APP_TOOLS_ALLOWED}`,
+      `The tool 'page_update' changes data or reaches outside the memory core, so a team app can't use it. ${TEAM_APP_TOOLS_ALLOWED}`,
     );
     expect(rule({ ...b('page_get'), requiresConfirm: true }, true, false)).toBe(
       "The tool 'page_get' needs an admin's confirmation, so a team app can't use it.",

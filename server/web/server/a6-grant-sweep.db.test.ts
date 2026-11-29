@@ -102,7 +102,7 @@ const NAMED_CHANGES: ReadonlyArray<{
     reason:
       'the System workspace (a subset of the Admin users, migration 0391): every Admin user the ' +
       'switch seated is in it, so it is a workspace the owner moderates and an addable grant ' +
-      'target (the brain keeps it grantable, KISS; the client hides it from Grant Access), and ' +
+      'target (the memory core keeps it grantable, KISS; the client hides it from Grant Access), and ' +
       "its seats are in the world. Without System the answer is main's.",
     back: (now) =>
       now.startsWith('[')
@@ -133,7 +133,7 @@ const REMOVED_CELLS: ReadonlyArray<{ cells: RegExp; reason: string }> = [
   {
     cells: /^apps\.(memberApp|loginApps|deleted) /,
     reason:
-      'the member brain-app library (member-brain-apps.ts: memberApp, listLoginApps, listDeletedMemberApps) is deleted in A6 round 2: no caller outside tests since the my_app tools went in W7b',
+      'the member memory-core-app library (member-brain-apps.ts: memberApp, listLoginApps, listDeletedMemberApps) is deleted in A6 round 2: no caller outside tests since the my_app tools went in W7b',
   },
   {
     cells: /^tree\.newItem /,

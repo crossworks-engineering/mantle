@@ -1842,7 +1842,7 @@ async function runAgentWindowed(args: {
   if (skipped) return skipped;
   if (noScanReader > 0) {
     warnings.push(
-      `${noScanReader} scanned pages are not read: this brain has no Scan reader (an OpenRouter key and the Scan reader worker read them).`,
+      `${noScanReader} scanned pages are not read: this memory core has no Scan reader (an OpenRouter key and the Scan reader worker read them).`,
     );
   }
   if (stopped === undefined && !lost) await countRun(ownerId, pipeline.id, fileId);

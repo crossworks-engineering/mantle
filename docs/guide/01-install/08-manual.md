@@ -33,7 +33,7 @@ The bundle also contains the configurator. `bash scripts/install.sh` in the unpa
 
    Leave `ALLOWED_USER_ID` blank. For a this-machine-only install, also set `MANTLE_BIND_ADDR=127.0.0.1`.
 
-3. Start the brain:
+3. Start the memory core:
 
    ```bash
    docker compose pull && docker compose up -d --wait --remove-orphans

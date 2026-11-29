@@ -35,7 +35,7 @@ done"). Rows it adds land in the draft, like yours: check them, then publish.
 
 Each table is its own SQLite file under `TABLE_DB_DIR`, with a separate
 `.draft.sqlite` file while edits are unpublished. Each tab is a SQL view named
-after its columns. The table is also an ordinary item in the brain, with a
+after its columns. The table is also an ordinary item in the memory core, with a
 summary, so it turns up in search.
 
 The assistant reads with `table_schema` (every tab's columns, types and row

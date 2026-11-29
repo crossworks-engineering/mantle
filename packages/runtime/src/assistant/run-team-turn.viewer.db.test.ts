@@ -198,7 +198,7 @@ describe.skipIf(!URL)('a team turn in its Team turn scope', () => {
   it('completes, reads only what Team holds, and writes its trace', async () => {
     const { runTeamTurn } = await import('./run-team-turn');
     // No outer wrap: the agent's workspace alone puts the turn in Team's scope.
-    const result = await runTeamTurn(ownerId, `what does the brain say about ${tag}?`, {
+    const result = await runTeamTurn(ownerId, `what does the memory core say about ${tag}?`, {
       loginId: memberLoginId,
       agentSlug,
     });
@@ -272,7 +272,7 @@ describe.skipIf(!URL)('a team turn in its Team turn scope', () => {
     try {
       const { runTeamTurn } = await import('./run-team-turn');
       await expect(
-        runTeamTurn(ownerId, 'what does the brain say about itself?', {
+        runTeamTurn(ownerId, 'what does the memory core say about itself?', {
           loginId: memberLoginId,
           agentSlug: otherSlug,
         }),
@@ -297,7 +297,7 @@ describe.skipIf(!URL)('a team turn in its Team turn scope', () => {
     h.seenToolResults = [];
     try {
       const { runTeamTurn } = await import('./run-team-turn');
-      const result = await runTeamTurn(ownerId, `what does the brain say about ${tag}?`, {
+      const result = await runTeamTurn(ownerId, `what does the memory core say about ${tag}?`, {
         loginId: memberLoginId,
       });
       expect(result.reply).toBe('ok, done');

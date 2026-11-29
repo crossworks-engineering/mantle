@@ -206,7 +206,7 @@ describe('pushNeedsYou', () => {
   });
 });
 
-describe('pushReadFailed: a file the brain could not read (task 8d40932a)', () => {
+describe('pushReadFailed: a file the memory core could not read (task 8d40932a)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getPushInstance).mockResolvedValue({

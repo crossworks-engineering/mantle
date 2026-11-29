@@ -57,7 +57,7 @@ function table(rows: readonly CoverageRow[]): string {
 
 async function main(): Promise<number> {
   const ownerId = env('ALLOWED_USER_ID') || (await resolveSingleOwnerId());
-  if (!ownerId) throw new Error('no brain owner (set ALLOWED_USER_ID)');
+  if (!ownerId) throw new Error('no memory core owner (set ALLOWED_USER_ID)');
   const rows = await fileCoverage(ownerId);
   const check = coverageCheck(rows);
   if (json) {

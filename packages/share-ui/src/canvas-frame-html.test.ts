@@ -33,12 +33,12 @@ describe('buildCanvasFrameCsp', () => {
     );
   });
 
-  it('never lists the brain origin for images or media: no GET at our own API', () => {
+  it('never lists the memory core origin for images or media: no GET at our own API', () => {
     expect(directives.get('img-src')).toBe('data: blob:');
     expect(directives.get('media-src')).toBe('data: blob:');
   });
 
-  it('is framed only by the brain and the named owner UI origins', () => {
+  it('is framed only by the memory core and the named owner UI origins', () => {
     expect(directives.get('frame-ancestors')).toBe(`${ORIGIN} https://app.example.test`);
   });
 });

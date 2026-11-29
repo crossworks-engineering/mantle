@@ -172,7 +172,7 @@ export async function PUT(req: Request) {
     if (promptChanged.length > 0) {
       return NextResponse.json(
         {
-          error: `The brain's own prompt text (${promptChanged.join(', ')}) is changed by the brain owner only.`,
+          error: `The memory core's own prompt text (${promptChanged.join(', ')}) is changed by the memory core owner only.`,
         },
         { status: 403 },
       );
@@ -181,7 +181,7 @@ export async function PUT(req: Request) {
     if (brandChanged.length > 0) {
       const refused = await brandSettingsRefusal(
         user,
-        `The brain's look (${brandChanged.join(', ')})`,
+        `The memory core's look (${brandChanged.join(', ')})`,
       );
       if (refused) return refused;
     }

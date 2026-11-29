@@ -127,7 +127,7 @@ export function parseSearchLanguages(
   if (out.length > SEARCH_LANGUAGES_MAX) {
     return {
       ok: false,
-      error: `At most ${SEARCH_LANGUAGES_MAX} search languages (got ${out.length}): each one is a model call on a new query. Keep the ones the brain's documents are written in.`,
+      error: `At most ${SEARCH_LANGUAGES_MAX} search languages (got ${out.length}): each one is a model call on a new query. Keep the ones the memory core's documents are written in.`,
     };
   }
   return { ok: true, languages: out };

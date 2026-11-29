@@ -6,7 +6,7 @@ import { extractionOf, picturesStampOf } from './extraction-status';
 const T = '2026-11-18T10:00:00.000Z';
 const LATER = '2026-11-18T10:05:00.000Z';
 
-describe('extractionOf: did the brain read the content', () => {
+describe('extractionOf: did the memory core read the content', () => {
   it('a file the parser refused is failed, whatever indexing_applied says', () => {
     // The VCC case: the mode stamp says "full", the read failed.
     const x = extractionOf({

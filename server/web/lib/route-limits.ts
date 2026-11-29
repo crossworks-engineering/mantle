@@ -445,7 +445,7 @@ export function takeRouteLimits(
 export function countRateFailure(name: RateLimitName): void {
   const spec: RateLimitSpec = RATE_LIMITS[name];
   if (!spec.peek || spec.per !== 'brain') {
-    throw new Error(`countRateFailure: ${name} is not a failure budget of the brain`);
+    throw new Error(`countRateFailure: ${name} is not a failure budget of the memory core`);
   }
   rateLimit(spec.bucket, spec);
 }

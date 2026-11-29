@@ -43,7 +43,7 @@ const BASE_ASSISTANT_CHOICES: readonly ModelChoice[] = [
     id: 'openai/gpt-6.1-sol',
     name: 'GPT-6.1 Sol',
     blurb:
-      'The shipped default: strong reasoning and tool use with a 1M-token context, for an assistant that plans, writes and works across your whole brain.',
+      'The shipped default: strong reasoning and tool use with a 1M-token context, for an assistant that plans, writes and works across your whole memory core.',
     price: '$2 · $10 /M',
     recommended: true,
   },

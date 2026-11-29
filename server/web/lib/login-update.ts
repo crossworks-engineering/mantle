@@ -390,7 +390,7 @@ export async function adminMembershipChange(
 ): Promise<void> {
   const admin = await liveAdminWorkspace(tx, targetId);
   if (!admin) {
-    throw new Error('adminMembershipChange: the brain has no live Admin workspace');
+    throw new Error('adminMembershipChange: the memory core has no live Admin workspace');
   }
   if (toAdmin === admin.member) return;
   // A savepoint (drizzle's nested transaction: the driver's own, which the

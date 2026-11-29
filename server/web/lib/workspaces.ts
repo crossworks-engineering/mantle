@@ -521,7 +521,7 @@ export async function createWorkspace(
   body: { name: string; description?: string },
 ): Promise<Workspace> {
   if (!(await brainHasAdmin(caller))) {
-    throw new WsError(409, 'not_migrated', 'Workspaces are not set up on this brain yet.');
+    throw new WsError(409, 'not_migrated', 'Workspaces are not set up on this memory core yet.');
   }
   refuseReservedName(body.name);
   let id: string;

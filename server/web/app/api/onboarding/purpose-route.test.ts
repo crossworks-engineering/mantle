@@ -99,15 +99,18 @@ describe('onboarding purpose step', () => {
   it('still answers a blank purpose with ok:false (200), as before', async () => {
     const res = await post('   ');
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: false, error: 'Describe what this brain is for.' });
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: 'Describe what this memory core is for.',
+    });
     expect(h.saved).toEqual([]);
   });
 });
 
-describe("the purpose and the persona step are the brain owner's only (W7 integration fix 4)", () => {
+describe("the purpose and the persona step are the memory core owner's only (W7 integration fix 4)", () => {
   it('refuses another login the purpose with a 403 and saves nothing', async () => {
     h.actor = OTHER;
-    const res = await post('A brain for the team.');
+    const res = await post('A memory core for the team.');
     expect(res.status).toBe(403);
     const body = (await res.json()) as { ok: boolean; error: string };
     expect(body.ok).toBe(false);
@@ -124,8 +127,8 @@ describe("the purpose and the persona step are the brain owner's only (W7 integr
     expect(h.saved).toEqual([]);
   });
 
-  it('the brain owner saves both', async () => {
-    expect((await post('A brain for the team.')).status).toBe(200);
+  it('the memory core owner saves both', async () => {
+    expect((await post('A memory core for the team.')).status).toBe(200);
     const res = await send(persona);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });

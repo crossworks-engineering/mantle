@@ -1,8 +1,8 @@
 # The service gateway
 
 One small service, `gateway` (`server/gateway`), is the only internal door
-from the brain to the services of its box: a client database's query face,
-an MCP bridge, any service a box runs beside the brain. It is phase 1a of
+from the memory core to the services of its box: a client database's query face,
+an MCP bridge, any service a box runs beside the memory core. It is phase 1a of
 the Data sources plan.
 
 Without it, every box service needs a public Caddy route, because the
@@ -11,7 +11,7 @@ address, by design.
 
 ## The shape
 
-- **Two networks.** The gateway joins the default network (the brain
+- **Two networks.** The gateway joins the default network (the memory core
   reaches it at `GATEWAY_URL`, `http://gateway:8097` in compose) and the
   internal network `mantle_services` (`internal: true`: no road out).
   A box service joins `mantle_services` only. Nothing on it publishes a
@@ -21,30 +21,30 @@ address, by design.
   private address stays refused, the service's own address included.
 - **A registry.** The gateway routes `/svc/<slug>/<path>` only to a service
   in `gateway_services` (migration 0358). A model never names a host. The
-  gateway holds no database login: it reads the registry from the brain
+  gateway holds no database login: it reads the registry from the memory core
   (`GET /api/gateway/registry`, its token) and keeps it five seconds. When
-  the brain does not answer, every call is refused (503); an old copy is
+  the memory core does not answer, every call is refused (503); an old copy is
   never served. A failed read is kept a moment (1 s, doubling to 10 s while
-  it lasts) so the brain is not asked on every call, and its reason (a
+  it lasts) so the memory core is not asked on every call, and its reason (a
   token mismatch included) is said in the gateway's log at most once a
-  minute. Neither of the gateway's calls to the brain follows a redirect,
-  and both go to a checked address: the brain's name is resolved and
+  minute. Neither of the gateway's calls to the memory core follows a redirect,
+  and both go to a checked address: the memory core's name is resolved and
   refused when it answers inside a services subnet (a service there could
   take the name `web` as an alias and catch the token).
-- **A token.** The brain proves itself with `GATEWAY_TOKEN` in the
+- **A token.** The memory core proves itself with `GATEWAY_TOKEN` in the
   `x-mantle-gateway-token` header. `Authorization` stays the service's
-  own: the brain puts the service's vault key there at call time, as for
+  own: the memory core puts the service's vault key there at call time, as for
   any http tool. The gateway holds no service secret.
 - **A call log.** One `gateway_calls` row per call that carried the token,
   refusals included: slug, method, path (no query string), status, bytes
   each way, duration, the caller (an agent, a surface, a connector) and its
-  login. The gateway sends its rows to the brain in batches
+  login. The gateway sends its rows to the memory core in batches
   (`POST /api/gateway/calls`, its token), in the background: a call never
-  waits on its row, and a batch the brain does not take is lost. A call
+  waits on its row, and a batch the memory core does not take is lost. A call
   without the token leaves no row (it is counted and said in the gateway's
   log at most every ten minutes), so nothing that reaches the gateway can
-  grow the table or forge a caller. The brain removes rows past 90 days.
-- **Only the brain can reach it.** It listens on its own address on the
+  grow the table or forge a caller. The memory core removes rows past 90 days.
+- **Only the memory core can reach it.** It listens on its own address on the
   default network, and drops any request from a services subnet (in the
   request handler, before the token): a service never calls the gateway. An
   idle socket from such a subnet is an accepted risk ([agent-ui.md](agent-ui.md)). A
@@ -54,14 +54,14 @@ address, by design.
   address of its own inside it), it listens on `127.0.0.1` only, logs
   `not serving`, and every service call fails until the range is set
   right.
-- **The brain's two gateway routes take only the gateway.** Each needs the
+- **The memory core's two gateway routes take only the gateway.** Each needs the
   gateway token, and a request that came through the front door (Caddy adds
   `X-Forwarded-For` to every request it passes on) is refused before the
   token is read. They take no rate limit: a limit per address would put
   every direct caller in one bucket, so a stranger without the token could
   use it up and starve the gateway; the token is 256 bits and a refusal
-  does no work. A service on `mantle_services` cannot reach the brain at
-  all: the brain is not on that network.
+  does no work. A service on `mantle_services` cannot reach the memory core at
+  all: the memory core is not on that network.
 
 ## A service row
 
@@ -124,13 +124,13 @@ go, as a tool group's integration does.
   header. A path may carry plain printable ASCII and the percent codes of
   plain characters (`%20`, `%3A`, `%40` and the like); anything else (an
   encoded `/`, `\`, `.`, `;` or `%`, any byte past ASCII) is refused by the
-  gateway, so pass such a value in the query string. The brain sets the
+  gateway, so pass such a value in the query string. The memory core sets the
   caller and login headers itself, removing any the tool wrote.
 - **An MCP connector**: its URL is `http://gateway:8097/svc/<slug>/mcp`
   (whatever path the service serves). Every request of the connector must
   stay on that slug.
 
-The brain adds the gateway headers only on these two paths. `web_fetch`
+The memory core adds the gateway headers only on these two paths. `web_fetch`
 reaches the gateway's address (the carve is the egress guard's) but carries
 no token, so the gateway answers 401.
 
@@ -161,7 +161,7 @@ approval, so a tool an assistant writes waits for a person.
 | 405    | `method_not_allowed`   | the method is not in the row                                                                                    |
 | 403    | `path_not_allowed`     | the path is under none of the row's prefixes                                                                    |
 | 400    | `bad_path`             | a `.`, `..` or empty segment, a `\` or `;`, a byte past ASCII, a percent code of anything but a plain character |
-| 503    | `registry_unavailable` | the brain did not hand over the registry (stopped, or the token is wrong)                                       |
+| 503    | `registry_unavailable` | the memory core did not hand over the registry (stopped, or the token is wrong)                                 |
 | 502    | `gateway_error`        | any other fault of the gateway's own                                                                            |
 | 502    | `upstream_refused`     | the upstream name resolves outside `mantle_services`                                                            |
 | 502    | `upstream_unreachable` | the service did not answer                                                                                      |
@@ -203,19 +203,19 @@ methods it serves.
 
 | Variable                   | Default               | What it decides                                        |
 | -------------------------- | --------------------- | ------------------------------------------------------ |
-| `GATEWAY_URL`              | `http://gateway:8097` | where the brain reaches the gateway (the carve)        |
+| `GATEWAY_URL`              | `http://gateway:8097` | where the memory core reaches the gateway (the carve)  |
 | `GATEWAY_TOKEN`            | none                  | the bearer; install.sh writes it, a roll provisions it |
 | `GATEWAY_PORT`             | 8097                  | where the gateway listens                              |
 | `MANTLE_SERVICES_SUBNET`   | `172.31.250.0/24`     | `mantle_services`' fixed range (compose)               |
 | `GATEWAY_UPSTREAM_CIDRS`   | the range above       | the services range the gateway connects inside         |
-| `GATEWAY_BRAIN_URL`        | `http://web:3000`     | the brain it reads its registry from and logs to       |
+| `GATEWAY_BRAIN_URL`        | `http://web:3000`     | the memory core it reads its registry from and logs to |
 | `GATEWAY_MAX_BODY_BYTES`   | 64 MB                 | the largest request body                               |
 | `GATEWAY_UPSTREAM_IDLE_MS` | 120000                | an idle upstream connection is cut                     |
 | `GATEWAY_MEM_LIMIT`        | `256m`                | the container's memory (compose)                       |
 
 The gateway runs on Bun (`scripts/run-service.sh`).
 It holds no database login and no service key: its environment is its
-token, the brain's address and the services range.
+token, the memory core's address and the services range.
 
 ## Code
 
@@ -227,6 +227,6 @@ token, the brain's address and the services range.
 - `packages/db/src/service-gateway.ts` and `service-gateway-calls.ts`: the
   registry's reads and writes, and the call log.
 - `server/web/lib/gateway-internal.ts` and `app/api/gateway/*`: the
-  gateway's own two routes on the brain.
+  gateway's own two routes on the memory core.
 - `packages/tools/src/ssrf-guard.ts`: the carve and `hopGuard`.
 - `packages/tools/src/gateway.ts`: the headers and the slug binding.

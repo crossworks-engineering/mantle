@@ -8,10 +8,10 @@ toolGroups: [memory-core]
 Docs lets you read markdown documentation and choose which collections the assistant can search. A collection is a folder of `.md` files on the server.
 
 - Browse and read docs from the list on the left.
-- Turn a collection's switch on to index it, or off to remove it from the brain. **Enable all** and **Disable all** do every collection at once.
-- Click **New collection** to add one: give it a **Label**, a **Key**, a **Root path** and a **Brain depth**.
+- Turn a collection's switch on to index it, or off to remove it from the memory core. **Enable all** and **Disable all** do every collection at once.
+- Click **New collection** to add one: give it a **Label**, a **Key**, a **Root path** and a **Memory core depth**.
 
-Brain depth has two settings:
+Memory core depth has two settings:
 
 - **Retrieval-only**: the assistant can find and cite the text. Good for reference material you did not write.
 - **Full extraction**: facts and entities are pulled out too. Good for your own documentation.

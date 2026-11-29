@@ -4,15 +4,15 @@ title: Users
 
 ## Users
 
-Each user is one login, one way into this brain. A login gives no rights by itself:
+Each user is one login, one way into this memory core. A login gives no rights by itself:
 what a person reads and changes comes from the workspaces they are in
 (**Settings > Workspaces**).
 
-- **Admin**: a user of the Admin workspace. Admins manage the brain. To make
+- **Admin**: a user of the Admin workspace. Admins manage the memory core. To make
   someone an admin, add them to the Admin workspace.
 - **Member**: every other login.
 
-The first login is the anchor: the brain is keyed to it, so it cannot be
+The first login is the anchor: the memory core is keyed to it, so it cannot be
 deleted.
 
 **Open invites** come first in the list, then the logins.

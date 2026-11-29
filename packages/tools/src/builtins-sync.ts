@@ -243,7 +243,7 @@ export const sync_drive_browse: BuiltinToolDef = {
   mcpOnly: true,
   policy: {
     ...readPolicy({ area: 'connectors', systemWhole: true }),
-    matrix: { none: "a drive's ids are Microsoft's, not items of the brain" },
+    matrix: { none: "a drive's ids are Microsoft's, not items of the memory core" },
   },
   name: 'Browse a drive',
   description:
@@ -269,7 +269,7 @@ export const sync_drive_set: BuiltinToolDef = {
   }),
   name: 'Switch a drive or choose its folders',
   description:
-    'Turn a OneDrive or SharePoint drive on or off (`enabled`; off keeps every synced file), and/or choose what in it syncs (`selections`, which replace the old ones; an empty list syncs the whole drive). Each selection is a folder or a file from sync_drive_browse: its `item_id`, `path` and `is_folder`. Files land in the brain as normal files every 5 minutes; a file outside the choice leaves the brain at the next run.',
+    'Turn a OneDrive or SharePoint drive on or off (`enabled`; off keeps every synced file), and/or choose what in it syncs (`selections`, which replace the old ones; an empty list syncs the whole drive). Each selection is a folder or a file from sync_drive_browse: its `item_id`, `path` and `is_folder`. Files land in the memory core as normal files every 5 minutes; a file outside the choice leaves the memory core at the next run.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -322,7 +322,7 @@ export const sync_remove: BuiltinToolDef = {
   },
   name: 'Remove a linked account',
   description:
-    "Remove a mailbox, a calendar feed or a Microsoft account by its id. A mailbox's password and a Microsoft account's tokens are deleted; stored mail and synced files stay in the brain. A feed's events leave the calendar. It waits for a run of that account under way.",
+    "Remove a mailbox, a calendar feed or a Microsoft account by its id. A mailbox's password and a Microsoft account's tokens are deleted; stored mail and synced files stay in the memory core. A feed's events leave the calendar. It waits for a run of that account under way.",
   inputSchema: {
     type: 'object',
     properties: { id: idProp('The mailbox, feed or Microsoft account') },

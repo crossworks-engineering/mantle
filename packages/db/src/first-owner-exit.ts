@@ -52,7 +52,7 @@ export function firstOwnerSwitch(loginId: string): Promise<FirstOwnerSwitchRow[]
              and exists (select 1 from auth.users where id = ${loginId}::uuid and is_owner)
              and not exists (select 1 from "public"."workspaces") as ok`,
         refusal:
-          "the first owner's exit refused: only on a brain whose one login is this new owner, with no workspaces yet",
+          "the first owner's exit refused: only on a memory core whose one login is this new owner, with no workspaces yet",
       },
     );
     return rows.map((r) => ({ ...r, n: Number(r.n) }));

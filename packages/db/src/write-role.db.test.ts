@@ -98,7 +98,7 @@ it('the table finder finds tables and nothing else', () => {
  *  the workspace role's and PUBLIC's), and why that is safe. */
 const DEFINERS_THE_WRITE_ROLE_RUNS: Readonly<Record<string, string>> = {
   'mantle_actor_check_mode()': 'reads only the box setting (pg_db_role_setting); open to PUBLIC',
-  'mantle_brain_id()': "the workspace role's policy helper: the brain's own id",
+  'mantle_brain_id()': "the workspace role's policy helper: the memory core's own id",
   'mantle_brain_team_ws()': "the workspace role's policy helper: the Team workspace id",
   'mantle_scope_admin_facts(text[])':
     "adminFacts' one call in the login's own scope (0330, S8b): reads the scope and Admin membership, writes nothing",
@@ -134,9 +134,9 @@ const DEFINERS_THE_WRITE_ROLE_RUNS: Readonly<Record<string, string>> = {
   // the workspace role's, so the write role's too.
   'mantle_folder_grant_rows(uuid)':
     'a folder’s grant rows not excluded, only for a folder the scope reads: the confirm',
-  'mantle_ws_admin_id(uuid)': 'the brain’s Admin workspace id (an id, no name): the confirm',
+  'mantle_ws_admin_id(uuid)': 'the memory core’s Admin workspace id (an id, no name): the confirm',
   'mantle_ws_system_id(uuid)':
-    'the brain’s System workspace id (an id, no name): the workspace screens and the shell (0391)',
+    'the memory core’s System workspace id (an id, no name): the workspace screens and the shell (0391)',
   'mantle_ws_live(uuid,uuid)':
     'a workspace is live, only one the scope may see named through `via`: the confirm',
   'mantle_ws_names(uuid[],uuid)':
@@ -173,7 +173,7 @@ const DEFINERS_THE_WRITE_ROLE_RUNS: Readonly<Record<string, string>> = {
   // returns exactly that answer, held to the scope; the workspace role's,
   // so the write role's too (docs/actors.md, "Definers").
   'mantle_kind_root_id(uuid,text)':
-    'a kind root folder’s id (structure, no content), the brain’s only',
+    'a kind root folder’s id (structure, no content), the memory core’s only',
   'mantle_agent_experience(uuid,uuid[])':
     'an assistant’s level counts, for a scope that holds Admin and the assistants it reads',
   'mantle_read_cursors(uuid,uuid)': 'the scope’s own login’s chat read cursors',
@@ -184,19 +184,19 @@ const DEFINERS_THE_WRITE_ROLE_RUNS: Readonly<Record<string, string>> = {
   'mantle_connector_state(uuid,text)':
     'a connector’s id and whether it is usable, never its binding',
   'mantle_connector_rows(uuid,text,uuid[])':
-    'which live workspaces of the brain hold a connector, with their Write tick',
+    'which live workspaces of the memory core hold a connector, with their Write tick',
   'mantle_connector_beyond_admin(uuid,text)':
     'whether a live workspace beyond Admin holds a connector (its Write tick)',
   'mantle_app_holders(uuid,uuid)': 'the workspaces holding an app the scope reads',
   'mantle_login_connector_rows(uuid,uuid)':
     'the scope’s own login’s workspaces and the connectors each holds',
   'mantle_file_name_taken(uuid,text,text)':
-    'a file name taken in a folder (structure), the brain’s',
+    'a file name taken in a folder (structure), the memory core’s',
   'mantle_table_app_link(uuid)': 'whether a Table is an app’s export, and the app’s id',
   'mantle_access_log_names(uuid,uuid[])':
     'the names of the actors on the access log of an app the scope reads',
   'mantle_runs_workspaces(uuid[],uuid[])':
-    'the workspace each named run of the brain is stamped with',
+    'the workspace each named run of the memory core is stamped with',
   'mantle_lexeme_df(text,text,integer,integer,double precision)':
     'the document frequency of the caller’s own query terms: numbers, never a row',
   'mantle_deleted_apps(uuid)': 'the deleted apps the scope may manage, no code',
@@ -212,11 +212,11 @@ const DEFINERS_THE_WRITE_ROLE_RUNS: Readonly<Record<string, string>> = {
   'mantle_conversation_taint(uuid,text,integer)':
     'a conversation’s mark reason, as the system pool answered it',
   'mantle_conversation_taint_keep(uuid,text,text)':
-    'a conversation’s mark kept, the brain’s (only ever holds more back; a SELECT mid-turn, so the read role: 0293 item 16)',
+    'a conversation’s mark kept, the memory core’s (only ever holds more back; a SELECT mid-turn, so the read role: 0293 item 16)',
   'mantle_mark_created_client_sourced(uuid,uuid[],integer,text)':
-    'the nodes a marked turn just made, the brain’s, within a day (only ever holds more back; read role: 0293 item 16)',
+    'the nodes a marked turn just made, the memory core’s, within a day (only ever holds more back; read role: 0293 item 16)',
   'mantle_mark_export_client_sourced(uuid,uuid,uuid)':
-    'an export Table of the brain marked, only when a client wrote its app (read role: 0293 item 16)',
+    'an export Table of the memory core marked, only when a client wrote its app (read role: 0293 item 16)',
   'mantle_client_sourced_gate(uuid,uuid[],uuid[],text[],text[],text[],text[])':
     'a marked turn’s write rule: why it waits, or none',
   'mantle_turn_heartbeats(uuid,uuid)': 'the active heartbeats of the scope’s own login',
@@ -235,7 +235,7 @@ const DEFINERS_THE_WRITE_ROLE_RUNS: Readonly<Record<string, string>> = {
   // 0296: the mail account branches an email attachment's rule and the
   // Files key guard read (email_accounts is no table a scope reads).
   'mantle_mail_branch_holds(uuid,text,boolean)':
-    'whether a path the caller names is in one of the brain’s mail account branches: yes or no, for a path at or under an item the scope reads (NULL otherwise)',
+    'whether a path the caller names is in one of the memory core’s mail account branches: yes or no, for a path at or under an item the scope reads (NULL otherwise)',
   // 0297: whether others read an item, for the rule that a key or a peer
   // never changes shared content (a scope reads only its own workspaces).
   'mantle_item_others_read(uuid,uuid)':
@@ -243,13 +243,13 @@ const DEFINERS_THE_WRITE_ROLE_RUNS: Readonly<Record<string, string>> = {
   // 0299: the enabled mail accounts a contact's backfill is queued for
   // (email_accounts is no table a scope reads).
   'mantle_mail_backfill_accounts(uuid)':
-    'the brain’s enabled mail accounts, id and provider only, for a scope that holds Admin',
+    'the memory core’s enabled mail accounts, id and provider only, for a scope that holds Admin',
   // 0300 (F4 fix round 2): brain-wide answers a write asks after its item
   // check, yes or no or a number.
   'mantle_name_taken(text,uuid,text,uuid)':
-    'whether a folder path, a Recall map slug or a formula spec id is taken in the brain: yes or no',
+    'whether a folder path, a Recall map slug or a formula spec id is taken in the memory core: yes or no',
   'mantle_snapshot_bytes(uuid,boolean,boolean,uuid)':
-    'the bytes the brain’s history copies take, for the snapshot budget: a number',
+    'the bytes the memory core’s history copies take, for the snapshot budget: a number',
   // 0311: the folders above what a login reads, as structure (id, path,
   // name), for the tree's reads of a login's own session.
   'mantle_folder_trail(uuid,text,text[],uuid)':

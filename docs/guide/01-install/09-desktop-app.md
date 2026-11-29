@@ -1,6 +1,6 @@
 # MantleOS Desktop
 
-MantleOS Desktop, for Linux, macOS and Windows, opens a brain that is already installed. It adds desktop notifications and a tray icon, and can hold several brains.
+MantleOS Desktop, for Linux, macOS and Windows, opens a memory core that is already installed. It adds desktop notifications and a tray icon, and can hold several memory cores.
 
 ## Install
 
@@ -25,17 +25,17 @@ xattr -dr com.apple.quarantine /Applications/Jackdaw.app
 
 :::
 
-## Connect to your brain
+## Connect to your memory core
 
-1. Open MantleOS Desktop. The **Connect to your MantleOS brain** screen appears.
-2. Type your brain's address, the same one you open in a browser, and click **Connect**. A bare name such as `brain.example.com` gets `https://` added. For a brain on plain HTTP, type `http://` in front.
+1. Open MantleOS Desktop. The **Connect to your MantleOS memory core** screen appears.
+2. Type your memory core's address, the same one you open in a browser, and click **Connect**. A bare name such as `brain.example.com` gets `https://` added. For a memory core on plain HTTP, type `http://` in front.
 3. Sign in with your usual email and password.
 
-On a brain with no account yet, the sign-in screen asks you to create your login with the setup code instead. See [Create your account](../02-first-steps/01-create-account.md). This is how you set up a brain installed with no web UI.
+On a memory core with no account yet, the sign-in screen asks you to create your login with the setup code instead. See [Create your account](../02-first-steps/01-create-account.md). This is how you set up a memory core installed with no web UI.
 
-## More than one brain
+## More than one memory core
 
-Use **Brain > Add or Remove a Brain…** (Ctrl+Shift+B, or Cmd+Shift+B on a Mac). Each brain keeps its own login, and the **Brain** menu switches between them.
+Use **Memory core > Add or Remove a Memory core…** (Ctrl+Shift+B, or Cmd+Shift+B on a Mac). Each memory core keeps its own login, and the **Memory core** menu switches between them.
 
 ## Updates
 

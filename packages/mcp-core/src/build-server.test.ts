@@ -376,8 +376,8 @@ describe('responder_turn_record MCP tool', () => {
 describe('firstSentence', () => {
   it('keeps the first sentence and flattens whitespace', async () => {
     const { firstSentence } = await import('./register/responder');
-    expect(firstSentence('Search the brain for nodes.\n  Returns ids. More text.')).toBe(
-      'Search the brain for nodes.',
+    expect(firstSentence('Search the memory core for nodes.\n  Returns ids. More text.')).toBe(
+      'Search the memory core for nodes.',
     );
     // A short lead ("e.g.") is not a sentence end.
     expect(firstSentence('Run it, e.g. on a table. Then more.')).toBe('Run it, e.g. on a table.');

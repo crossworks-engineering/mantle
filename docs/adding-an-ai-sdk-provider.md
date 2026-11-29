@@ -34,7 +34,7 @@ SDK's capability table against our own is a cheap, repeatable audit, see
 "Mining the SDK without adopting it" below.
 
 The research that led here, including the case _against_ wholesale adoption, is
-dev-brain page `e75bfbe5-35eb-4ac6-9909-6ed233ac42cd`.
+dev-memory-core page `e75bfbe5-35eb-4ac6-9909-6ed233ac42cd`.
 
 ---
 
@@ -69,7 +69,7 @@ at: not crashes, but a wrong number or a stale knob that nothing contradicts.
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | `@ai-sdk/anthropic` | `temperature`/`top_p` are rejected as a property of the MODEL; we dropped them only while thinking was on, so every tool continuation put one back on the wire                                 | `anthropicRejectsSamplingParams`           |
 | `@ai-sdk/google`    | `thoughtsTokenCount` is reported separately from `candidatesTokenCount` and the response is priced on the SUM. We read only the latter, under-reporting every thinking turn                    | `googleOutputTokens`                       |
-| `@ai-sdk/google`    | Gemini 3 takes `thinkingLevel`, not `thinkingBudget`. The old field is still accepted, so this never 400'd, Google documents it as "unexpected performance" on Pro instead                    | `geminiThinkingLevel`                      |
+| `@ai-sdk/google`    | Gemini 3 takes `thinkingLevel`, not `thinkingBudget`. The old field is still accepted, so this never 400'd, Google documents it as "unexpected performance" on Pro instead                     | `geminiThinkingLevel`                      |
 | `@ai-sdk/deepseek`  | (by comparison, not from the SDK) `chat()` read DeepSeek's `prompt_cache_hit_tokens`; `chatStream()` used the shared streamer's default lookup and lost it. Streaming is the responder's path  | `OpenAICompatStreamConfig.cacheReadTokens` |
 | `@ai-sdk/xai`       | `reasoning_effort` is honoured on `grok-4.5` and `grok-4.20-multi-agent` (where it sets agent COUNT), not on the `-reasoning`/`-non-reasoning` pair. Our catalogue told operators the opposite | `catalogs/xai.ts`                          |
 
@@ -117,7 +117,7 @@ Budget for these regardless of route. They are roughly half the per-provider cos
 | Wire translation, auth                | **SDK**                                   |
 | Streaming deltas                      | **SDK**                                   |
 | Prompt-cache breakpoints              | SDK carries them; placement is still ours |
-| Per-model capability guards           | **Ours**: see below                      |
+| Per-model capability guards           | **Ours**: see below                       |
 | Static catalogue + pricing            | **Ours** (`packages/voice/src/catalogs/`) |
 | `discoverModels`                      | **Ours**                                  |
 | Registry wiring, `providers.ts` entry | **Ours**                                  |

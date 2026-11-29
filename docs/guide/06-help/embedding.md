@@ -4,7 +4,7 @@ title: Embedding
 
 ## Embedding
 
-Embedding sets the one model that turns your content into vectors, so search can find things by meaning. There is one embedding setup for the whole brain.
+Embedding sets the one model that turns your content into vectors, so search can find things by meaning. There is one embedding setup for the whole memory core.
 
 - **Model**: the embedding model name.
 - **Primary route**: the provider, base URL and API key. Click **Test dimensions** to check the model returns 768 numbers per vector.

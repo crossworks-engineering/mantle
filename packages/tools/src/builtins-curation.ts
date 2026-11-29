@@ -679,7 +679,7 @@ const model_pool_set: BuiltinToolDef = {
   ownerOnly: true,
   name: 'Add or update a curated pool entry',
   description:
-    "Upsert one model into a curated pool (matched by pool + name; existing entries are updated in place). `routes` is the model's slug per provider — always include the `openrouter` route, plus the direct-provider slug when it differs (e.g. anthropic 'claude-sonnet-5'). Copy `pricing` from `model_catalog` — it is a snapshot that keeps the $100 comparison working on direct-connected brains. Checked against the live catalog and REFUSED when the model cannot do the pool's job: read `outputModalities` first — one that outputs images is a GENERATOR, never a reader (the Read-images pool wants a capable text-out model that accepts pictures). Curation only: this changes the shortlist at /models/pools, never what any agent or worker runs.",
+    "Upsert one model into a curated pool (matched by pool + name; existing entries are updated in place). `routes` is the model's slug per provider — always include the `openrouter` route, plus the direct-provider slug when it differs (e.g. anthropic 'claude-sonnet-5'). Copy `pricing` from `model_catalog` — it is a snapshot that keeps the $100 comparison working on direct-connected memory cores. Checked against the live catalog and REFUSED when the model cannot do the pool's job: read `outputModalities` first — one that outputs images is a GENERATOR, never a reader (the Read-images pool wants a capable text-out model that accepts pictures). Curation only: this changes the shortlist at /models/pools, never what any agent or worker runs.",
   inputSchema: {
     type: 'object',
     properties: {

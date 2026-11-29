@@ -64,7 +64,7 @@ const POLICY: ToolPolicy = {
 
 /** Why a team app may not print `node_id`. */
 export const TEAM_APP_NO_NODE_PRINT =
-  "A team app can't print a page or a drawing of the brain (node_id): print HTML or markdown the app builds, or convert files with file_ids.";
+  "A team app can't print a page or a drawing of the memory core (node_id): print HTML or markdown the app builds, or convert files with file_ids.";
 
 /**
  * Why a team app's call may not save its file, or null: it saves only in a
@@ -107,7 +107,7 @@ const CHROMIUM_INPUTS = {
   node_id: {
     type: 'string',
     format: 'uuid',
-    description: 'A page or a drawing of this brain to print (page_list, draw_list, search).',
+    description: 'A page or a drawing of this memory core to print (page_list, draw_list, search).',
   },
   html: {
     type: 'string',
@@ -288,7 +288,7 @@ const pdf_render: BuiltinToolDef = {
   preconditions: NODE_ID_PRE,
   name: 'Render to PDF',
   description:
-    'Print a page or a drawing of this brain (`node_id`), or HTML or markdown you wrote, to a PDF through the documents engine and save it where an export lands (Auto-filed / Exports for an Admin user, else the top of Files). Returns the file id, name, path and landedIn. Options are the engine\'s fields: paper size and margins, `landscape`, `printBackground`, `pdfa`, `metadata`; `header_html` and `footer_html` print on every page with `<span class="pageNumber">` and `totalPages`. Use when the user wants a PDF or a report. For Word or Excel use `export_node`; for an Office file use `office_to_pdf`.',
+    'Print a page or a drawing of this memory core (`node_id`), or HTML or markdown you wrote, to a PDF through the documents engine and save it where an export lands (Auto-filed / Exports for an Admin user, else the top of Files). Returns the file id, name, path and landedIn. Options are the engine\'s fields: paper size and margins, `landscape`, `printBackground`, `pdfa`, `metadata`; `header_html` and `footer_html` print on every page with `<span class="pageNumber">` and `totalPages`. Use when the user wants a PDF or a report. For Word or Excel use `export_node`; for an Office file use `office_to_pdf`.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -325,7 +325,7 @@ const screenshot_render: BuiltinToolDef = {
   preconditions: NODE_ID_PRE,
   name: 'Render to a picture',
   description:
-    "Take a picture (PNG, JPEG or WebP) of a page or a drawing of this brain (`node_id`), or of HTML or markdown you wrote, through the documents engine, and save it where an export lands. Returns the file id, name, path and landedIn. Options are the engine's fields: `width`, `height`, `selector` (clip to one element), `deviceScaleFactor` (2 for a sharp picture), `format`, `quality`. For a PDF use `pdf_render`.",
+    "Take a picture (PNG, JPEG or WebP) of a page or a drawing of this memory core (`node_id`), or of HTML or markdown you wrote, through the documents engine, and save it where an export lands. Returns the file id, name, path and landedIn. Options are the engine's fields: `width`, `height`, `selector` (clip to one element), `deviceScaleFactor` (2 for a sharp picture), `format`, `quality`. For a PDF use `pdf_render`.",
   inputSchema: {
     type: 'object',
     properties: { ...CHROMIUM_INPUTS, ...INPUT_PROPERTIES },
@@ -350,7 +350,7 @@ const office_to_pdf: BuiltinToolDef = {
   policy: POLICY,
   name: 'Office file to PDF',
   description:
-    "Convert Office files (Word, Excel, PowerPoint, OpenDocument, RTF, text, images and more; `file_ids`) to PDF through the documents engine (LibreOffice) and save the PDF where an export lands; several files give a zip, or one PDF with `merge: true`. Returns the file id, name, path and landedIn. Options are the engine's fields: `landscape`, `nativePageRanges`, `password` (a protected source), `pdfa`, `exportFormFields`. For a page of this brain use `pdf_render`.",
+    "Convert Office files (Word, Excel, PowerPoint, OpenDocument, RTF, text, images and more; `file_ids`) to PDF through the documents engine (LibreOffice) and save the PDF where an export lands; several files give a zip, or one PDF with `merge: true`. Returns the file id, name, path and landedIn. Options are the engine's fields: `landscape`, `nativePageRanges`, `password` (a protected source), `pdfa`, `exportFormFields`. For a page of this memory core use `pdf_render`.",
   inputSchema: {
     type: 'object',
     properties: INPUT_PROPERTIES,

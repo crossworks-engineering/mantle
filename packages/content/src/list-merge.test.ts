@@ -70,7 +70,7 @@ describe('mergeSorted, newest edit first', () => {
   });
 });
 
-describe('mergeSorted with the brain lists’ sorts', () => {
+describe('mergeSorted with the memory core lists’ sorts', () => {
   const row = (id: string, title: string, created: number, updated: number) => ({
     id,
     title,

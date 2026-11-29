@@ -1,6 +1,6 @@
 # Diagram templates in a mini app
 
-Version: @mantle/diagram-templates 0.0.1, as this brain's app runtime
+Version: @mantle/diagram-templates 0.0.1, as this memory core's app runtime
 serves it (templates `flow` and `pid`).
 Source: Mantle's own diagram templates (packages/diagram-templates).
 

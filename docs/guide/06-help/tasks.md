@@ -35,7 +35,7 @@ PDFs.
 - Archiving a task keeps its files. Deleting a task deletes its files too.
 - The files sit in **Files > Auto-filed > Task files**, one folder per task,
   where Admin users can see them. They are stored by name only: Mantle does
-  not read them into the brain.
+  not read them into the memory core.
 
 **Report a bug, ask for a feature or make a request.** Make a task, put
 screenshots or logs on it, then send it.
@@ -66,7 +66,7 @@ a task.
 
 ## Technical
 
-A task is an item in the brain with status, priority and due-date fields, and
+A task is an item in the memory core with status, priority and due-date fields, and
 it is indexed like everything else, so search matches both the task text and
 the people and places it mentions. The assistant uses `task_list`,
 `task_get`, `task_create`, `task_update` and `task_delete`. Tasks have no

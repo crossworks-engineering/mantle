@@ -126,7 +126,7 @@ const SPECS: readonly Spec[] = [
     action: 'screen',
     name: "Read the person's window",
     description:
-      "Read what the person's window shows now: its route, title and an outline of its controls, each with a `ref` the other `ui_*` tools take. Call it first and after each navigation. Reads the window only; for the brain's own data use the read tools (search, `node_read`). To see how it looks, use `ui_look`.",
+      "Read what the person's window shows now: its route, title and an outline of its controls, each with a `ref` the other `ui_*` tools take. Call it first and after each navigation. Reads the window only; for the memory core's own data use the read tools (search, `node_read`). To see how it looks, use `ui_look`.",
     properties: {},
   },
   {
@@ -176,7 +176,7 @@ const SPECS: readonly Spec[] = [
     acts: true,
     name: "Type in the person's window",
     description:
-      "Type text into one field of the person's window. It is added at the end of what the field already holds; set `replace: true` only to clear the field and type in its place. A password or secret field is refused (`secret_field`): ask the person to fill it. To change the brain's data directly, use its write tools instead.",
+      "Type text into one field of the person's window. It is added at the end of what the field already holds; set `replace: true` only to clear the field and type in its place. A password or secret field is refused (`secret_field`): ask the person to fill it. To change the memory core's data directly, use its write tools instead.",
     properties: {
       target: TARGET_SCHEMA,
       text: {

@@ -60,7 +60,7 @@ path to those two transports meets the refusal. Reading and syncing mail
 keep working (IMAP and Microsoft accounts, `email_list`, `email_get`, the
 inbox routes, new contacts' backfill).
 
-- **The gate.** Sending left the brain with the old mail sync (Sync plan
+- **The gate.** Sending left the memory core with the old mail sync (Sync plan
   M4); it returns in the Sync service, where this switch gates it again.
   Until then the old gate, `assertEmailSendAllowed` in the SMTP and Graph
   send paths, is described in `docs/_archive/email-send.md`. While sending
@@ -68,7 +68,7 @@ inbox routes, new contacts' backfill).
   `EmailSendPolicyOffError` before a connection is opened or a Graph call is
   made, whichever Mantle path called it: a tool call in a turn, a
   heartbeat, a sub-agent, a run, an app's declared tool, an MCP call or a
-  linked brain's call into this box. It answers
+  linked memory core's call into this box. It answers
   `403 { error, code: 'policy_email_send_off' }` wherever an error reaches
   a route.
 - **The tools.** The send tools, `email_send` and `email_page`
@@ -89,13 +89,13 @@ inbox routes, new contacts' backfill).
   and runs: its send is refused by the gate, so no mail leaves, but the
   call is used up rather than kept pending. Nothing else queues mail:
   reminders go to Telegram or the app, and the email workers only read.
-- **No route switch.** No route of the brain sends mail itself (sending is
+- **No route switch.** No route of the memory core sends mail itself (sending is
   only ever a tool), so no route is switched off. The account settings
   stay open: an account's SMTP server can still be set and tested (the test
   signs in and sends nothing).
 - **System mail.** The box sends no mail of its own: no password reset
   mail, no sign-in code (email-code sign-in is gone; `client-code-mail.ts`
-  only keeps old code mails out of the brain), no invite mail (an invite is
+  only keeps old code mails out of the memory core), no invite mail (an invite is
   a link an Admin hands over). So the policy has no exception to make. A
   later system mail must go through the same gate unless it can reach only
   the box's own logins, and must say so here.
@@ -109,12 +109,12 @@ is outside this switch:
 - an HTTP tool (`api_tool_create`) that calls a mail API with a stored key,
   or Microsoft Graph with client credentials of its own;
 - a sandbox (`sandbox_exec`) with network access, talking SMTP itself;
-- the terminal (`run_terminal`, Admin only), a shell on the brain's own
+- the terminal (`run_terminal`, Admin only), a shell on the memory core's own
   host that can talk SMTP or run the mail code directly;
-- an outgoing `peer_call` to a linked brain whose own policy allows sending.
+- an outgoing `peer_call` to a linked memory core whose own policy allows sending.
 
 These are governed by who may add connectors, HTTP tools, sandboxes and
-linked brains or use the terminal (Admins), and by network egress control
+linked memory cores or use the terminal (Admins), and by network egress control
 at the box's edge. A
 corporate box that must send no mail at all needs both.
 
@@ -178,7 +178,7 @@ reach no other model API also needs egress control at its network edge.
 
 A refused call throws `ModelPolicyError` before any byte leaves the box. The
 person, the agent or the tool reads which setting refused it (never a host
-or the matching pattern: those are in the boot log and the Policy panel). The brain opens a
+or the matching pattern: those are in the boot log and the Policy panel). The memory core opens a
 provider alert with subject `model_policy` and code `policy`. On a chat route
 with a backup the policy allows, the turn fails over to it. An embedding or
 extraction failure also shows on its own alert, with the policy reason, and
@@ -243,12 +243,12 @@ route but sign-out:
 
 `401 { error: 'unauthorized', code: 'password_recheck_required', message }`
 
-Its sessions, API keys, MCP connectors and linked brains wait until the
+Its sessions, API keys, MCP connectors and linked memory cores wait until the
 person signs in with the password once (the sign-in routes and the token
 refresh act as no login, so they stay open; a refreshed token is still
 held). So turning the rule on makes every login sign in once,
 and that sign-in checks the password. A login used only through API keys
-or a linked brain must also sign in once. The Policy panel and the boot log
+or a linked memory core must also sign in once. The Policy panel and the boot log
 count the logins still to check.
 
 **The forced change.** When the password checked fails the rule, the
@@ -267,7 +267,7 @@ login declares one), and the public rows that act as no login:
 Every other route answers `403 { error: 'password_change_required', code:
 'password_change_required', message, min, commonList }`
 (`server/web/lib/auth/password-hold.ts`, asked once per request by the
-gate). MCP refuses the login's connectors, keys and linked brains, and a
+gate). MCP refuses the login's connectors, keys and linked memory cores, and a
 Telegram chat paired to it is refused with a short reply but stays paired,
 until the change. A new password clears the flag. With no rule set neither
 column is read (a new password and the first owner write the values a box
@@ -295,7 +295,7 @@ every hold (`passwordHold: 'sign-out'`): a held cookie in the browser does
 not stop a sign-in, and the new session meets the hold by its own kind. The Policy panel's counts leave out the logins outside the rule.
 
 A password change ends the login's other sessions and revokes its API keys,
-MCP connectors and linked brains, as every password change does; a forced
+MCP connectors and linked memory cores, as every password change does; a forced
 change too. A person held on turning the rule on makes new keys after the
 change.
 

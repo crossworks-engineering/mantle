@@ -1,6 +1,6 @@
 # Workspaces and people
 
-Give each team, site or client a workspace, put people in it, and share items with it. Talk with them in **Chats**. How the rules work: [Who can use a brain](../04-concepts/05-access-tiers.md).
+Give each team, site or client a workspace, put people in it, and share items with it. Talk with them in **Chats**. How the rules work: [Who can use a memory core](../04-concepts/05-access-tiers.md).
 
 ## Switch workspace
 
@@ -59,7 +59,7 @@ Each workspace can have one assistant, set in its **Assistant** section. It read
 
 ## Next
 
-- [Who can use a brain](../04-concepts/05-access-tiers.md)
+- [Who can use a memory core](../04-concepts/05-access-tiers.md)
 - [Add users](../05-admin/07-logins.md)
 - [Agents and AI workers](13-agents.md)
 - Screen help: [Chats](../06-help/chats.md)

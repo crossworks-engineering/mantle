@@ -233,7 +233,7 @@ const journal_create: BuiltinToolDef = {
         };
       }
       if (!(await ownerHasAgent(ctx.ownerId, forAgent))) {
-        return { ok: false, error: `no agent "${forAgent}" on this brain (see agent_list).` };
+        return { ok: false, error: `no agent "${forAgent}" on this memory core (see agent_list).` };
       }
     }
     try {

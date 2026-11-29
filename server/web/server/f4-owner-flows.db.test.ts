@@ -611,7 +611,7 @@ describe.skipIf(!DB_URL)('F4 fix round 1: the owner’s management flows on the 
       expect(note?.note).toBe(`replaced by restoring v${entry!.seq}`);
     }, 180_000);
 
-    it(`${mode}: 8 and 10, the snapshot budgets count the brain's copies`, async () => {
+    it(`${mode}: 8 and 10, the snapshot budgets count the memory core's copies`, async () => {
       await setMode(mode);
       const hidden = await makeItem('app');
       const app = await makeApp(`${mode} budget`);
@@ -706,7 +706,7 @@ describe.skipIf(!DB_URL)('F4 fix round 1: the owner’s management flows on the 
       expect(copied.status, copied.text).toBe(201);
     }, 120_000);
 
-    it(`${mode}: 3 and 4, a bulk delete checks each id and counts the brain's derived items and drawings`, async () => {
+    it(`${mode}: 3 and 4, a bulk delete checks each id and counts the memory core's derived items and drawings`, async () => {
       await setMode(mode);
       const dir = await folder(`${tag}${mode}bulk`);
       const fA = await textFile(dir, 'derived.txt', ws.admin);

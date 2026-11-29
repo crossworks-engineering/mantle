@@ -62,7 +62,7 @@ useEffect(() => setRows(initialRows), [initialRows]);
   triggers on task UPDATE/DELETE — covers deletes and rank/tags-only edits,
   which deliberately don't re-ingest; owner-id payload, broadcast typed
   `task`) and `comments_changed` (migration 0149 triggers on `node_comments`).
-  Since 2026-10-09 nothing listens on `comments_changed`: the brain has no
+  Since 2026-10-09 nothing listens on `comments_changed`: the memory core has no
   comments, so no `comment` event is broadcast (the trigger stays, unheard).
 - **The messenger** (`messenger_changed`, migration 0335): ids and a seq,
   never text, handed only to the streams of the conversation's participants
@@ -73,15 +73,15 @@ useEffect(() => setRows(initialRows), [initialRows]);
 
 ## Source of truth
 
-| Concern | File |
-|---|---|
-| The `node_ingested` trigger | `packages/db/migrations/0018_node_ingested_trigger.sql` |
-| The `tasks_changed` triggers | `packages/db/migrations/0148_tasks_changed_notify.sql` |
-| The `comments_changed` triggers | `packages/db/migrations/0149_comments_changed_notify.sql` |
-| The `node_indexed` notify (extractor) | `packages/db/src/notify.ts` (`notifyNodeIndexed`) |
-| LISTEN bridge + fan-out (both channels) | `server/web/lib/realtime.ts` |
-| The `messenger_changed` triggers | `packages/db/migrations/0335_messenger.sql`, `0336_messenger_fix_round_2.sql` |
-| Messenger SSE endpoint | `server/web/app/api/messenger/stream/route.ts` |
-| SSE endpoint | `server/web/app/api/realtime/route.ts` |
-| Client hook | `jackdaw/components/realtime/use-realtime.ts` |
-| Reference consumer | `jackdaw/app/(app)/events/events-client.tsx` |
+| Concern                                 | File                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| The `node_ingested` trigger             | `packages/db/migrations/0018_node_ingested_trigger.sql`                       |
+| The `tasks_changed` triggers            | `packages/db/migrations/0148_tasks_changed_notify.sql`                        |
+| The `comments_changed` triggers         | `packages/db/migrations/0149_comments_changed_notify.sql`                     |
+| The `node_indexed` notify (extractor)   | `packages/db/src/notify.ts` (`notifyNodeIndexed`)                             |
+| LISTEN bridge + fan-out (both channels) | `server/web/lib/realtime.ts`                                                  |
+| The `messenger_changed` triggers        | `packages/db/migrations/0335_messenger.sql`, `0336_messenger_fix_round_2.sql` |
+| Messenger SSE endpoint                  | `server/web/app/api/messenger/stream/route.ts`                                |
+| SSE endpoint                            | `server/web/app/api/realtime/route.ts`                                        |
+| Client hook                             | `jackdaw/components/realtime/use-realtime.ts`                                 |
+| Reference consumer                      | `jackdaw/app/(app)/events/events-client.tsx`                                  |

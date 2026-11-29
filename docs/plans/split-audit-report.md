@@ -4,35 +4,35 @@ Audit of the P0→P4 repo split (per `split-audit-handover.md`), run 2026-08-14
 at mantle v0.230.48 and jackdaw `main` (fresh clone). All five areas covered:
 A runtime truth, B contract surface, C repo hygiene, D deploy posture, E
 adversarial sweep. Every drift tripwire was empirically broken and confirmed
-to trip; runtime was verified in a real browser against a real brain (a local
-copy of the dev brain), which the split sessions never did.
+to trip; runtime was verified in a real browser against a real memory core (a local
+copy of the dev memory core), which the split sessions never did.
 
 **Verdict: the split is structurally sound.** Dependency direction holds, the
 published packages are correct, the fleet back-compat contract holds (proven
 by rendering `docker compose config` against pre-split tags; byte-identical
 service sets), and the whole server-owned render surface (shares, islands,
 print/PDF, fonts, avatars) plus the jackdaw owner UI work against a live
-post-split brain. The defects found were all peripheral: a red CI job left
+post-split memory core. The defects found were all peripheral: a red CI job left
 behind, a formatting break in `pnpm verify`, and stale references; every
 clear-cut one is fixed in this branch.
 
 ## Fixes landed in this branch
 
-| ID               | Was                                                                                                                                                                                                                                               | Fix                                                                                                                                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E1 (HIGH)        | `build-check.yml` still ran the moved e2e suite, **mantle CI red on every push to main since the split** (runs 31745360824 → 31747511424)                                                                                                         | e2e job + `e2e:split` root script removed                                                                                                                                                                     |
-| C1 (HIGH)        | `pnpm verify` red at v0.230.48: prettier failure in `packages/content/src/invariants.test.ts` (introduced by dfefe0bb)                                                                                                                            | reformatted; verify's format gate green again                                                                                                                                                                 |
-| B1/D1 (MED)      | `invariants.test.ts` did NOT pin the default compose service set: gating `postgres` behind a profile passed silently, the exact hazard the P4 docs claim the test guards                                                                          | two new assertions: the 22-name profile-less default set of `docker-compose.yml` is pinned, and `docker-compose.core.yml`'s gate set is pinned to tika/browser + the six channel workers. Both proven to trip |
-| E2 (MED)         | Dockerfile deps stage missing `content-core`, `share-ui`, `voice-client` manifests; its own sync-check comment failed and cited dead trees                                                                                                        | three COPY lines added; check command fixed; sync check passes                                                                                                                                                |
-| E3 (LOW)         | `scripts/fonts-import.mjs` wrote into the deleted `jackdaw` (hard ENOENT on next real run)                                                                                                                                                     | `APPS = ['server/web']`, comment updated                                                                                                                                                                      |
-| E4 (LOW)         | `pnpm-workspace.yaml` carried literal `electron: set this to true or false` placeholder junk from the cut commit                                                                                                                                  | deleted                                                                                                                                                                                                       |
-| D2/D3 (COSMETIC) | updater.sh + install.sh comments still claimed client/server tag lockstep                                                                                                                                                                         | rewritten to describe the MANTLE_CLIENT_IMAGE_TAG stream                                                                                                                                                      |
-| D4 (COSMETIC)    | `MANTLE_CLIENT_IMAGE_TAG` documented nowhere operator-facing                                                                                                                                                                                      | added to `.env.prod.example` + `docs/deploy.md` update snippet                                                                                                                                                |
+| ID               | Was                                                                                                                                                                                                                                                       | Fix                                                                                                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1 (HIGH)        | `build-check.yml` still ran the moved e2e suite, **mantle CI red on every push to main since the split** (runs 31745360824 → 31747511424)                                                                                                                 | e2e job + `e2e:split` root script removed                                                                                                                                                                     |
+| C1 (HIGH)        | `pnpm verify` red at v0.230.48: prettier failure in `packages/content/src/invariants.test.ts` (introduced by dfefe0bb)                                                                                                                                    | reformatted; verify's format gate green again                                                                                                                                                                 |
+| B1/D1 (MED)      | `invariants.test.ts` did NOT pin the default compose service set: gating `postgres` behind a profile passed silently, the exact hazard the P4 docs claim the test guards                                                                                  | two new assertions: the 22-name profile-less default set of `docker-compose.yml` is pinned, and `docker-compose.core.yml`'s gate set is pinned to tika/browser + the six channel workers. Both proven to trip |
+| E2 (MED)         | Dockerfile deps stage missing `content-core`, `share-ui`, `voice-client` manifests; its own sync-check comment failed and cited dead trees                                                                                                                | three COPY lines added; check command fixed; sync check passes                                                                                                                                                |
+| E3 (LOW)         | `scripts/fonts-import.mjs` wrote into the deleted `jackdaw` (hard ENOENT on next real run)                                                                                                                                                                | `APPS = ['server/web']`, comment updated                                                                                                                                                                      |
+| E4 (LOW)         | `pnpm-workspace.yaml` carried literal `electron: set this to true or false` placeholder junk from the cut commit                                                                                                                                          | deleted                                                                                                                                                                                                       |
+| D2/D3 (COSMETIC) | updater.sh + install.sh comments still claimed client/server tag lockstep                                                                                                                                                                                 | rewritten to describe the MANTLE_CLIENT_IMAGE_TAG stream                                                                                                                                                      |
+| D4 (COSMETIC)    | `MANTLE_CLIENT_IMAGE_TAG` documented nowhere operator-facing                                                                                                                                                                                              | added to `.env.prod.example` + `docs/deploy.md` update snippet                                                                                                                                                |
 | C5 (COSMETIC)    | `docs/themes.md`/`docs/scripts.md` pointed at `jackdaw/packages/web-ui` for the theme generator (it lives in `packages/share-ui`); `docs/versioning.md` claimed the bump touches deleted client manifests; two live links to the deleted `db-less-dev.md` | paths corrected; links now point at the jackdaw copy                                                                                                                                                          |
 
 ## A. Runtime truth: verified live (the split's untested half)
 
-Post-split server (v0.230.48, `server/web` dev) against a real brain
+Post-split server (v0.230.48, `server/web` dev) against a real memory core
 (local copy: Postgres + MinIO + browser sidecar), plus the jackdaw owner UI
 (fresh clone, packages from npm) detached against it via
 `MANTLE_SERVER_ORIGIN`. All checks in a real browser unless noted.
@@ -54,10 +54,10 @@ Post-split server (v0.230.48, `server/web` dev) against a real brain
 - `/api/help/<topic>` serves the on-disk guide topics; agent avatar route
   server-renders SVG via `@mantle/share-ui/avatar` (404 `no_avatar`
   fallback confirmed intentional). ✅
-- **jackdaw owner UI against the post-split brain**: shell + auth, Pages
+- **jackdaw owner UI against the post-split memory core**: shell + auth, Pages
   (92-page list, rich doc render), Tables (grid, sheet tabs, dates render
   correctly), Formulas detail (moved type imports fine), Events, accounts
-  screen (empty state; this brain has no email accounts, so the
+  screen (empty state; this memory core has no email accounts, so the
   ISO-string date rendering on sync rows could not be exercised; see
   follow-ups), Appearance (43 themes + font pickers + 34 avatar styles
   from the published packages), Studio (DAG canvas, composed prompt,
@@ -69,7 +69,7 @@ Post-split server (v0.230.48, `server/web` dev) against a real brain
   light/dark/system mode switch works.
 
 **Pre-existing observations (NOT split regressions; both reproduce
-identically on a v0.230.27 control server run against the same brain):**
+identically on a v0.230.27 control server run against the same memory core):**
 
 1. **Mini-app share sandbox stalls at "Loading…"** after `/bundle` and
    `/app-runtime/manifest.json` load (200): the sandboxed srcdoc iframe
@@ -152,7 +152,7 @@ identically on a v0.230.27 control server run against the same brain):**
   v0.230.8 and as the pre-P4 commit (diff empty). Core shape = 14
   services; `helpers` adds exactly tika+browser; `full` restores all 22.
 - `docker-compose.client.yml` pulls `mantle-client` pinned by
-  `MANTLE_CLIENT_IMAGE_TAG:-latest`; the brain compose has no dependency
+  `MANTLE_CLIENT_IMAGE_TAG:-latest`; the memory core compose has no dependency
   on it (a broken client only 502s its own vhost).
 - **Recommendation (decision for Jason, not taken)**: until P3's
   contractVersion banner ships, pin `MANTLE_CLIENT_IMAGE_TAG` (currently

@@ -59,7 +59,7 @@ export function mountStubs(app: Hono): void {
         { title: 'Sign in' },
         movedCard(
           'Sign in from the app',
-          'This brain serves its sign-in page from a separate app address. Ask the brain&rsquo;s admin for the current link.',
+          'This memory core serves its sign-in page from a separate app address. Ask the brain&rsquo;s admin for the current link.',
         ),
       ),
     );
@@ -87,7 +87,7 @@ export function mountStubs(app: Hono): void {
         { title: 'Item' },
         movedCard(
           'This item lives in the app',
-          'This brain serves its workspace from a separate app address. Ask the brain&rsquo;s admin for the current link.',
+          'This memory core serves its workspace from a separate app address. Ask the brain&rsquo;s admin for the current link.',
         ),
       ),
     );

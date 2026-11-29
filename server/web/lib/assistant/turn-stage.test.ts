@@ -11,10 +11,10 @@ describe('stageLabelForStep', () => {
   it('maps tool dispatch names to the right bucket', () => {
     expect(stageLabelForStep('tool: invoke_agent')).toBe('Delegating to a specialist…');
     expect(stageLabelForStep('tool: web_search')).toBe('Searching the web…');
-    expect(stageLabelForStep('tool: search_nodes')).toBe('Searching your brain…');
-    expect(stageLabelForStep('tool: find_window')).toBe('Searching your brain…');
-    expect(stageLabelForStep('tool: replay_window')).toBe('Searching your brain…');
-    expect(stageLabelForStep('tool: entity_facts')).toBe('Searching your brain…');
+    expect(stageLabelForStep('tool: search_nodes')).toBe('Searching your memory core…');
+    expect(stageLabelForStep('tool: find_window')).toBe('Searching your memory core…');
+    expect(stageLabelForStep('tool: replay_window')).toBe('Searching your memory core…');
+    expect(stageLabelForStep('tool: entity_facts')).toBe('Searching your memory core…');
   });
 
   it('names write/action tools so the trail reflects what changed', () => {
@@ -39,7 +39,7 @@ describe('stageLabelForStep', () => {
     expect(stageLabelForStep('spill_result: web_search')).toBe('Reading more results…');
   });
 
-  it('does not mistake web_search for a brain search', () => {
+  it('does not mistake web_search for a memory core search', () => {
     // web_search must win over the search* brain prefix.
     expect(stageLabelForStep('tool: web_search')).toBe('Searching the web…');
   });
@@ -55,7 +55,7 @@ describe('stageLabelForStep', () => {
       'Searching the web for “Acme SLA”…',
     );
     expect(stageLabelForStep('tool: search_nodes', { q: 'invoice' })).toBe(
-      'Searching your brain for “invoice”…',
+      'Searching your memory core for “invoice”…',
     );
     expect(stageLabelForStep('tool: invoke_agent', { agent: 'Researcher' })).toBe(
       'Delegating to Researcher…',
@@ -71,7 +71,7 @@ describe('stageLabelForStep', () => {
         slug: 'search_nodes',
         args: { q: 'streaming', limit: 20 },
       }),
-    ).toBe('Searching your brain for “streaming”…');
+    ).toBe('Searching your memory core for “streaming”…');
     expect(
       stageLabelForStep('tool: invoke_agent', {
         slug: 'invoke_agent',
@@ -86,7 +86,7 @@ describe('stageLabelForStep', () => {
       'Searching the web…',
     );
     expect(stageLabelForStep('tool: search_nodes', { authToken: 'secret' })).toBe(
-      'Searching your brain…',
+      'Searching your memory core…',
     );
   });
 

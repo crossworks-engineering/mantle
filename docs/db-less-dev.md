@@ -1,11 +1,11 @@
 # DB-less (detached) frontend development
 
 The owner UI lives in the jackdaw repo and runs **detached**: the browser app
-on your machine, the brain (this repo: server/web + server/api + Postgres +
+on your machine, the memory core (this repo: server/web + server/api + Postgres +
 the object store) on a box you can reach over HTTP. Nothing in jackdaw touches the
 database; every screen fetches over `/api/**` with a bearer token.
 
-## On the brain (this repo)
+## On the memory core (this repo)
 
 | Variable                  | Effect                                                                                                                                                                                                                                                           |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,14 +19,14 @@ Both `.env.example` (block "DB-less frontend dev") and `docker-compose.yml`
 
 ## On the client
 
-Point jackdaw's `MANTLE_SERVER_ORIGIN` at the brain and sign in; the client
+Point jackdaw's `MANTLE_SERVER_ORIGIN` at the memory core and sign in; the client
 stores the bearer and uses `apiFetch` / `apiSend` / `apiEventStream` for every
 data call. The full runbook for the Mac-against-the-workstation setup lives in
-the dev brain (Recall map `mantle-registry-start-here`, "Running it").
+the dev memory core (Recall map `mantle-registry-start-here`, "Running it").
 
 ## What this is NOT
 
 `server/web`'s own render surfaces (`/s/<token>` shares, `/print`) run on the
-brain **with** the database. There is no DB-less mode for them; the old
+memory core **with** the database. There is no DB-less mode for them; the old
 "gate DB reads behind `isDetachedDev()`" rule from the monorepo days no longer
 applies to this tier.

@@ -196,7 +196,7 @@ describe('every in-app tool reaches the MCP surface', () => {
     expect(stale).toEqual([]);
   });
 
-  it("differs between transports only by the brain's own shell", () => {
+  it("differs between transports only by the memory core's own shell", () => {
     const stdio = new Set(surface('stdio').keys());
     const http = new Set(surface('http').keys());
     const stdioOnly = [...stdio].filter((slug) => !http.has(slug)).sort();

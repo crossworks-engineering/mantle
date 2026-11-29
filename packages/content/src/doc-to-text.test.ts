@@ -64,7 +64,7 @@ describe('docToText', () => {
     expect(out).toContain('gantry diagram');
   });
 
-  it('surfaces diagram source so the brain can index/recall it', () => {
+  it('surfaces diagram source so the memory core can index/recall it', () => {
     const doc = {
       type: 'doc',
       content: [

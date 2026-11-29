@@ -39,7 +39,7 @@ The database roles and the restore checks still matter to an operator.
   and password). It restores into a pristine database (it drops the empty
   `postgres` database the init scripts made and creates a new one, and
   refuses a target that holds any item or login), then exits 2, without
-  "Restore complete", when the restored brain has no logins, no role CHECK
+  "Restore complete", when the restored memory core has no logins, no role CHECK
   (`users_role_ck`), or misses a row policy it should hold: the level
   roles' `nodes_viewer_read` (from migration 0159) and `agents_viewer_read`,
   `agents_client_read`, `tool_groups_viewer_read` and
@@ -61,7 +61,7 @@ pg_trigger where tgname = 'nodes_share_refresh_after'` (1 is right). A
   trigger itself after such a restore and does not count that error. From
   0204 on it fails the restore (exit 2) when the trigger is not there.
   `packages/db/src/dump-restore.db.test.ts` dumps and restores a migrated
-  brain and fails on any statement a restore cannot run;
+  memory core and fails on any statement a restore cannot run;
   `db-restore-run.db.test.ts` runs the script itself.
 - **The check switches after a restore.** A restore leaves
   `mantle.actor_check` and `mantle.edit_check` off (a dropped database

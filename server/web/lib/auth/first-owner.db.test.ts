@@ -15,7 +15,7 @@ const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
 type Ts = typeof import('@mantle/db/test-support');
 
-describe.skipIf(!URL)('the first owner of a brain the switch skips (arch A7)', () => {
+describe.skipIf(!URL)('the first owner of a memory core the switch skips (arch A7)', () => {
   let scratch: Awaited<ReturnType<Ts['createMigratedScratchDatabase']>> | undefined;
   let sql: ReturnType<typeof postgres> | undefined;
 
@@ -35,7 +35,7 @@ describe.skipIf(!URL)('the first owner of a brain the switch skips (arch A7)', (
     await scratch?.drop();
   }, 120_000);
 
-  it('is not-switched with the reason, and the brain is not on workspaces', async () => {
+  it('is not-switched with the reason, and the memory core is not on workspaces', async () => {
     await sql!`insert into archive_client_logins (login_id, email, created_at, session_epoch)
       values (${randomUUID()}, 'fo-c@example.invalid', now(), 0)`;
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

@@ -35,7 +35,7 @@ const batchTimeoutMin = Math.max(1, Number(flag('batch-timeout') ?? 30));
 
 async function main() {
   const ownerId = env('ALLOWED_USER_ID') || (await resolveSingleOwnerId());
-  if (!ownerId) throw new Error('no brain owner (set ALLOWED_USER_ID)');
+  if (!ownerId) throw new Error('no memory core owner (set ALLOWED_USER_ID)');
 
   const all = await findRescanCandidates();
   const chosen = limit ? all.slice(0, limit) : all;

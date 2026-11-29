@@ -30,7 +30,7 @@ export async function purgeDeletedApp(
   if (!row) return false;
   if (row.held && !opts.byOwner) {
     throw new AppTrashRefusedError(
-      `app ${appId} was deleted by someone other than the brain owner: only the owner deletes it for good`,
+      `app ${appId} was deleted by someone other than the memory core owner: only the owner deletes it for good`,
     );
   }
   await db

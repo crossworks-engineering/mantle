@@ -87,7 +87,7 @@ describe.skipIf(!URL)('workspaces W1 audit fixes (0245)', () => {
     await m.closeDb();
   });
 
-  it('fix 1: a brain item moved into a personal space needs its head; held, it moves', async () => {
+  it('fix 1: a memory core item moved into a personal space needs its head; held, it moves', async () => {
     const item = await node(owner, 'page', 'to space', `pages.${tag}`);
     const bare = await strict();
     try {

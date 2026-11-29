@@ -270,7 +270,7 @@ describe.skipIf(!URL)('search languages on a mixed English and Spanish corpus', 
       expect(r.kr, `${r.arm}: ${r.query}`).not.toBeNull();
   }, 120_000);
 
-  it('a mostly English brain: the translation’s stop words ("de", "la") find nothing', async () => {
+  it('a mostly English memory core: the translation’s stop words ("de", "la") find nothing', async () => {
     // 900 more English passages: the Spanish ones are now about 3%, so "de"
     // and "la" would count as rare. Under the Spanish stop list they are no
     // terms, and no Spanish shift log (which holds them, and no query word)

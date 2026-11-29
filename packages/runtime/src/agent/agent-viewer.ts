@@ -439,7 +439,7 @@ export async function withRunScope<T>(
   if (!wsId) {
     if (!run.ownerId) return fn();
     wsId = await adminWorkspaceOf(run.ownerId);
-    if (!wsId) throw new AgentWorkspaceError('This brain has no live Admin workspace.');
+    if (!wsId) throw new AgentWorkspaceError('This memory core has no live Admin workspace.');
   }
   return withAgentScope({ workspaceId: wsId }, fn, {
     loginId: run.loginId ?? null,

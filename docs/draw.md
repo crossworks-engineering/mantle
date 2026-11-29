@@ -2,7 +2,7 @@
 
 > One Excalidraw scene per item, at `/draw`, alongside Pages and Tables.
 > Sketch architecture, whiteboard an idea, and have the drawing land in the
-> brain like every other content type: summarized, embedded, chunked,
+> memory core like every other content type: summarized, embedded, chunked,
 > searchable, citable, shareable, embeddable in pages.
 >
 > Companion docs: [`draw-plan.md`](_archive/draw-plan.md) (the original plan and its
@@ -186,7 +186,7 @@ apply the same filter at VIEW time
 ([`jackdaw/components/draw/snapshot-theme.ts`](../jackdaw/components/draw/snapshot-theme.ts)):
 the `/draw` list and detail previews, and drawings embedded in a page. Nothing
 stored or exported changes, and the share surface, `/print` and both exports are
-deliberately excluded: they leave the brain, where there is no app theme to
+deliberately excluded: they leave the memory core, where there is no app theme to
 follow.
 
 **A drawing that places pasted images opts out.** Upstream cancels its own
@@ -245,7 +245,7 @@ Three properties worth keeping:
 It composes with focus mode (§ Pages doc): focus + viewer is a full-screen
 read-only whiteboard, which is what "preview" should have meant all along.
 
-## 6. Brain wiring + agents
+## 6. Memory core wiring + agents
 
 Commit fires `node_ingested`; the extractor reads `scene_text` via
 `readNodeBodyRaw`, writes the summary + 768-dim embedding, and chunks come

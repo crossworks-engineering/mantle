@@ -45,23 +45,23 @@ const OWNER_FREE: Record<string, string> = {
   service_set:
     "the box's optional services (Settings > Services): one switch per box, no owner's data; the settings area gates it",
   sync_status:
-    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the brain owner it resolves itself; the connectors area gates it",
+    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the memory core owner it resolves itself; the connectors area gates it",
   sync_mailbox_set:
-    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the brain owner it resolves itself; the connectors area gates it",
+    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the memory core owner it resolves itself; the connectors area gates it",
   sync_feed_set:
-    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the brain owner it resolves itself; the connectors area gates it",
+    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the memory core owner it resolves itself; the connectors area gates it",
   sync_microsoft_app_set:
-    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the brain owner it resolves itself; the connectors area gates it",
+    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the memory core owner it resolves itself; the connectors area gates it",
   sync_microsoft_set:
-    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the brain owner it resolves itself; the connectors area gates it",
+    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the memory core owner it resolves itself; the connectors area gates it",
   sync_drive_browse:
-    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the brain owner it resolves itself; the connectors area gates it",
+    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the memory core owner it resolves itself; the connectors area gates it",
   sync_drive_set:
-    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the brain owner it resolves itself; the connectors area gates it",
+    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the memory core owner it resolves itself; the connectors area gates it",
   sync_remove:
-    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the brain owner it resolves itself; the connectors area gates it",
+    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the memory core owner it resolves itself; the connectors area gates it",
   sync_run:
-    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the brain owner it resolves itself; the connectors area gates it",
+    "the Sync service's accounts (Sync plan M3): the sidecar keeps them, its data lands under the memory core owner it resolves itself; the connectors area gates it",
   diagram_types: 'a static list of diagram types, the same for every owner',
   canvas_library: 'a static library guide from the image, the same for every owner',
   design_guide: 'the design guide files from the image, the same for every owner',

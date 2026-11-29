@@ -5,7 +5,7 @@ toolGroups: [notes]
 
 ## Notes
 
-Notes are quick markdown notes: the fastest way to get something into the brain.
+Notes are quick markdown notes: the fastest way to get something into the memory core.
 
 - Click **New**, give it a title and tags, and write in markdown.
 - Save with **Create note** or **Save note**, or press Ctrl/Cmd+S. Esc cancels.

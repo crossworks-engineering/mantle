@@ -17,7 +17,7 @@ import { toolMakerFor } from '@/lib/tools';
  */
 export async function brandSettingsRefusal(
   user: SessionUser,
-  what = "The brain's look",
+  what = "The memory core's look",
   area: 'users' | 'settings' = 'users',
 ): Promise<Response | null> {
   if (!toolMakerFor(user)) return null;
@@ -25,7 +25,7 @@ export async function brandSettingsRefusal(
   if (login && (await adminFacts(login)).areas.has(area)) return null;
   const who = area === 'users' ? 'an Admin user' : 'a user with the settings area';
   return NextResponse.json(
-    { error: `${what} is changed by the brain owner or ${who}. Ask one of them.` },
+    { error: `${what} is changed by the memory core owner or ${who}. Ask one of them.` },
     { status: 403 },
   );
 }

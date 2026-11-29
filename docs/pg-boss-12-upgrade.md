@@ -10,14 +10,14 @@ workers.
 pg-boss's own migration chain is broken between v10 and v11. Measured against a
 throwaway Postgres 17:
 
-| release | schema it creates | migrates from 24? |
-| --- | ---: | --- |
-| 10.1.6 / 10.4.2 | **24** |; 24 is the end of the v10 line |
-| 11.0.0, 11.0.8 | 25 | ❌ `AssertionError: Version 24 not found.` |
-| 11.1.2 | 26 | ❌ `relation "pgboss.job_common" does not exist` |
-| 12.26.x | 37 | ❌ `oldest supported starting version is 25` |
+| release         | schema it creates | migrates from 24?                                |
+| --------------- | ----------------: | ------------------------------------------------ |
+| 10.1.6 / 10.4.2 |            **24** | ; 24 is the end of the v10 line                  |
+| 11.0.0, 11.0.8  |                25 | ❌ `AssertionError: Version 24 not found.`       |
+| 11.1.2          |                26 | ❌ `relation "pgboss.job_common" does not exist` |
+| 12.26.x         |                37 | ❌ `oldest supported starting version is 25`     |
 
-v11 *creates* schema 25 but ships no 24→25 migration, so every pg-boss 10
+v11 _creates_ schema 25 but ships no 24→25 migration, so every pg-boss 10
 install is stranded. Every 11.0.x was tested individually; none of them bridge
 it. There is no supported upgrade path, so the schema is dropped and rebuilt.
 
@@ -27,20 +27,20 @@ upgrade. That is arithmetic, not a migratability check; `migrate` then refuses.
 
 ## Why this is safe here
 
-`pgboss` holds *transient job state only*. All brain content lives in `public.*`
+`pgboss` holds _transient job state only_. All memory core content lives in `public.*`
 and is untouched.
 
 - **Queues are recreated on boot**: 12 `createQueue()` calls across the workers
   cover all live queues.
 - **Cron schedules are re-registered on boot**: 5 `boss.schedule()` calls cover
   every live schedule.
-- **Completed + archived rows are history.** On the dev brain at the time of
+- **Completed + archived rows are history.** On the dev memory core at the time of
   writing: 292 completed, 21,537 archived. No value.
 
 The one thing genuinely lost is **jobs still queued at the moment of the drop**,
 which is why the drain step below is not optional.
 
-> On the dev brain all 5,306 "pending" jobs were stale `*/2 * * * *` scheduler
+> On the dev memory core all 5,306 "pending" jobs were stale `*/2 * * * *` scheduler
 > ticks accumulated 12–17 July by a queue nobody was draining, worthless, the
 > next tick does the same work. **Do not assume that holds on every box.** Check.
 
@@ -61,7 +61,7 @@ to `pgboss` when you drop it.
 select name, state, count(*) from pgboss.job group by 1,2 order by 3 desc;
 ```
 
-Anything in `created`/`active` that is *not* a `*.scheduler` tick is real queued
+Anything in `created`/`active` that is _not_ a `*.scheduler` tick is real queued
 work. Decide deliberately: let it drain, or accept the loss and re-enqueue after.
 
 **4. Drop the schema.**
@@ -93,13 +93,13 @@ Only the 10→12 hop needs hands, and only because upstream has no 24→25
 migration. Once a box is on schema 37, pg-boss self-migrates on `start()` like
 it always did. Verified by walking a database up the v12 line:
 
-| installed | result |
-| --- | --- |
-| 12.0.0 | creates schema **26** |
-| 12.10.0 | `start()` auto-migrates 26 → **28** |
-| 12.20.0 | `start()` auto-migrates 28 → **31** |
-| 12.26.1 | `start()` auto-migrates 31 → **37** |
-| 12.26.2 | no schema change, stays 37 |
+| installed | result                              |
+| --------- | ----------------------------------- |
+| 12.0.0    | creates schema **26**               |
+| 12.10.0   | `start()` auto-migrates 26 → **28** |
+| 12.20.0   | `start()` auto-migrates 28 → **31** |
+| 12.26.1   | `start()` auto-migrates 31 → **37** |
+| 12.26.2   | no schema change, stays 37          |
 
 Nothing manual at any step. And we already have the right hook for it:
 [`server/web/scripts/pgboss-init.ts`](../server/web/scripts/pgboss-init.ts) runs
@@ -119,7 +119,7 @@ far clear of it.
 
 ## Rollout order
 
-Dev brain → run several days under real load (email sync, telegram, runs,
+Dev memory core → run several days under real load (email sync, telegram, runs,
 heartbeats, maintenance) → one production box → the rest of the fleet.
 
 **Rolling the image back does not roll the schema back.** A box on schema 37

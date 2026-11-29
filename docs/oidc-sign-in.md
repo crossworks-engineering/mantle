@@ -226,7 +226,7 @@ so a window means two full app restarts, and running turns are cut.
 > `docker compose up -d --no-deps $(docker compose ps --services --status running | grep -E '^(web|api|worker_[a-z0-9_]+)$')`.
 > A plain `docker compose up -d` on a box whose compose file is newer than its
 > infra containers also recreates Postgres, the object store and the parser.
-> The data stays (it is on the box's disk), but the brain stops for a while.
+> The data stays (it is on the box's disk), but the memory core stops for a while.
 > `scripts/sso-env.sh` does the safe form.
 
 1. Make the new secret in Entra first. Entra can hold two at once.
@@ -502,7 +502,7 @@ mark) and the session's kind and life left:
 
 The facts are kept 10 seconds per login (forgotten at once on a link, an
 unlink or an outside mark), and a failed read holds. API keys, MCP grants
-and linked brains are not judged by it: a disable ends them, and SCIM
+and linked memory cores are not judged by it: a disable ends them, and SCIM
 ([scim.md](scim.md)) is how a block in the provider becomes one.
 
 The box password rule (docs/policy.md) asks the same facts for its hold
@@ -585,7 +585,7 @@ discovered provider is kept an hour.
 Two short cookies, both signed values of their own kind, `httpOnly`,
 `__Host-` prefixed on https (Path=/, no Domain: a sibling subdomain or a
 man in the middle cannot plant one, so a flow or ticket of someone else's
-never reaches this brain), and neither a session:
+never reaches this memory core), and neither a session:
 
 - `mantle_oidc_flow` (10 minutes, `SameSite=Lax`): one flow from start to
   callback: state, nonce, PKCE verifier, the return path, and for a link the
@@ -626,7 +626,7 @@ issuer and subject when one came back.
 The web app, the desktop app and the phone all hold a bearer, and the
 provider's sign-in runs in a browser, so the callback cannot give them a
 cookie. They use one flow (`server/web/lib/oidc/handoff.ts`), PKCE between the
-client and the brain, on top of the PKCE between the brain and the provider:
+client and the memory core, on top of the PKCE between the memory core and the provider:
 
 1. The client makes a verifier and keeps it. It opens, in the system browser,
    `GET /api/auth/oidc/start?redirect=<target>&challenge=<S256>`.
@@ -634,9 +634,9 @@ client and the brain, on top of the PKCE between the brain and the provider:
 3. The callback sends the browser to the target with a one-time code, in the
    fragment: `<target>#oidc=code&code=<c>&purpose=signin&iss=<brain>`, or
    `<target>#oidc=<why it stopped>&iss=<brain>`. The client compares `iss` with
-   the origin it connected to itself, never a value a brain told it, so a code
-   from another brain is never sent here (a device can hold several). A client
-   must connect to the brain's public URL, not an alias.
+   the origin it connected to itself, never a value a memory core told it, so a code
+   from another memory core is never sent here (a device can hold several). A client
+   must connect to the memory core's public URL, not an alias.
 4. The client sends `POST /api/auth/oidc/exchange { code, verifier,
 deviceName? }` and gets what the flow was for.
 
@@ -645,7 +645,7 @@ kept (`oidc_handoff_codes`). The verifier is compared after the code is spent,
 so a wrong one burns the code. Every failure answers the same 401.
 
 Targets, the only places a flow ends. Each is one exact URL, never an origin:
-a brain serves mini apps and shared pages that run other people's script, and
+a memory core serves mini apps and shared pages that run other people's script, and
 any page that receives a code could send it on.
 
 - `mantle://oidc`, the desktop app and the phone. Any app can claim a custom
@@ -656,7 +656,7 @@ any page that receives a code could send it on.
   desktop app or the phone, and links nobody there, and each try ends with a
   bare `failed`. The first sign-in of any kind with no `auth_time` writes one
   log line, so read the log while a box is on `optional`, before `required`.
-- `<origin>/auth/oidc`, the web app's own page, on this brain's public origin
+- `<origin>/auth/oidc`, the web app's own page, on this memory core's public origin
   or `MANTLE_CLIENT_ORIGIN`. A client origin must be a named CORS entry too, or
   it cannot post the exchange.
 - `<origin>/auth/oidc` on another named `MANTLE_API_CORS_ORIGINS` entry, under
@@ -696,7 +696,7 @@ password, so it must be proven. For Entra, add it as an optional claim
   and sends `fresh: { code, verifier }` on `POST /api/access-keys`. Where the
   status says `passwordConfirms` it may offer the password too. A failure
   answers 403 with `reason: 'fresh-sign-in'`.
-- The MCP consent page is a page of this brain, so it needs no verifier: its
+- The MCP consent page is a page of this memory core, so it needs no verifier: its
   **Confirm** button runs the flow in that browser and comes back to the page
   with a code, bound to that client, redirect, challenge, scope and resource,
   and spent by the same session on Allow.
@@ -734,7 +734,7 @@ The types are in `packages/client-types/src/dto/auth.ts` (`OidcConfigDTO`,
   key or an MCP grant a person made (with the password they still know)
   lives on until an admin disables the login.
 - An invite that marks the new login outside.
-- A paired Telegram chat or a linked brain acting as a login is not ended
+- A paired Telegram chat or a linked memory core acting as a login is not ended
   by a block at the provider either (as keys and MCP grants, Phase 5); a
   company sign-in session cannot pair a chat.
 - Links made under an earlier `MANTLE_OIDC_ISSUER` stay, unseen and unused,
@@ -767,9 +767,9 @@ The types are in `packages/client-types/src/dto/auth.ts` (`OidcConfigDTO`,
 - A ticket in a token login's answer can start a link again within its 5
   minutes (held starts share the login's failure budget).
 - A flow whose flow cookie is gone (another `start` overwrote it) ends on the
-  brain's sign-in screen, not at the client.
+  memory core's sign-in screen, not at the client.
 - A consent page's fresh code rides the page's query string, so a proxy log
-  in front of the brain can see it. It works once, for 2 minutes, for that
+  in front of the memory core can see it. It works once, for 2 minutes, for that
   login, session and consent.
 - Required mode needs a client that has the company sign-in screens: keep
   `optional` until each client has shipped them (plan section 14).

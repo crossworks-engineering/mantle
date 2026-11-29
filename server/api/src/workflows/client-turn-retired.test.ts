@@ -56,7 +56,7 @@ describe('the retired client turn workflow', () => {
     }
   });
 
-  it('touches no brain code', () => {
+  it('touches no memory core code', () => {
     const src = readFileSync(new URL('./client-turn-retired.ts', import.meta.url), 'utf8');
     expect(src).not.toMatch(/from '@mantle\/(content|db|tools)'/);
   });

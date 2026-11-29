@@ -117,7 +117,7 @@ export const tool_group_ensure: BuiltinToolDef = {
   description:
     "Create a tool group if it doesn't exist, or update its tool list, name, description and integration. mode 'add' (default) merges slugs in; 'replace' overwrites the list. Every slug must be an existing http or recipe tool: make a tool before you add it. " +
     'Pass `service` (+ `base_url` / `secret_ref` or `oauth2` / `auth_template`) to make the group an INTEGRATION: auth placement and the base URL are decided ONCE here, and every tool later authored with group_slug inherits them. ' +
-    "On a group another workspace holds, an in-brain agent's change waits for approval (Pending); an MCP client acts at once. " +
+    "On a group another workspace holds, an in-memory-core agent's change waits for approval (Pending); an MCP client acts at once. " +
     'Then `api_docs_set` the API documentation onto the same group so the next authoring pass reads it instead of the web.',
   inputSchema: {
     type: 'object',
@@ -444,7 +444,7 @@ export const agent_grant_tool_group: BuiltinToolDef = {
   },
   name: 'Grant a tool group to an agent',
   description:
-    "Add a tool group to an agent's grants so its tools become callable by that agent (chat turns and heartbeat fires alike). Confirm with the user which agent should receive new capabilities before granting. An in-brain agent's grant waits for a person (Pending); an MCP client's applies at once.",
+    "Add a tool group to an agent's grants so its tools become callable by that agent (chat turns and heartbeat fires alike). Confirm with the user which agent should receive new capabilities before granting. An in-memory-core agent's grant waits for a person (Pending); an MCP client's applies at once.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -576,7 +576,7 @@ export const agent_set_thinking_effort: BuiltinToolDef = {
   },
   name: "Set an agent's thinking effort",
   description:
-    "Set how hard an agent reasons before it answers: 'inherit' (follow the owner's profile setting), 'off', or a tier from 'low' to 'max'. Higher tiers cost more per turn and are used only when the model supports reasoning effort. Confirm the agent and the tier with the user first. An in-brain agent's change waits for a person (Pending); an MCP client's applies at once.",
+    "Set how hard an agent reasons before it answers: 'inherit' (follow the owner's profile setting), 'off', or a tier from 'low' to 'max'. Higher tiers cost more per turn and are used only when the model supports reasoning effort. Confirm the agent and the tier with the user first. An in-memory-core agent's change waits for a person (Pending); an MCP client's applies at once.",
   inputSchema: {
     type: 'object',
     properties: {

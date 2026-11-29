@@ -306,7 +306,7 @@ describe('step 5: the Admin step', () => {
           error: 'forbidden',
           reason: 'area',
           area: 'keys',
-          message: 'You cannot manage this part of the brain.',
+          message: 'You cannot manage this part of the memory core.',
         },
       });
     }

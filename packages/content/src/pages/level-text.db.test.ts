@@ -177,7 +177,7 @@ describe.skipIf(!URL)('page text by its holders', () => {
     expect((await pages.commitPage(owner, id.teamPage, body())).ok).toBe(true);
   });
 
-  it('a page made in the brain folds by the holders its insert gave it', async () => {
+  it('a page made in the memory core folds by the holders its insert gave it', async () => {
     const made = await pages.createPage(owner, {
       title: 'Made here',
       doc: { type: 'doc', content: [para(mention(id.adminNote, 'MADELABEL'))] },

@@ -3,7 +3,7 @@
 Every workspace screen's left column is one tree: folders (icon, colour, name,
 count) nesting at most three levels, and items shown by title with a small
 status slot. Summaries, descriptions and tags live in the item's own view, not
-in navigation. The same tree serves every reader; the brain prunes it to what
+in navigation. The same tree serves every reader; the memory core prunes it to what
 that reader may see.
 
 Status: the tree serves **Files** (phase 1), the flat kinds **notes, draw,
@@ -34,7 +34,7 @@ older screen for the rest.
   backstop (`nodes_tree_folder_depth_ck`, NOT VALID, so older rows are left
   alone). An agent's `mkdir -p` (`ensureFolderPath`) cuts a deeper chain back
   to its third folder and writes there; a directory made on disk deeper than
-  that stays out of the brain (the watcher logs the refusal).
+  that stays out of the memory core (the watcher logs the refusal).
 - **Name and slug.** What people see (`title`, "Acme Corp") is kept apart from
   the slug (`acme-corp`), which is both the path label (`acme_corp`) and, for
   Files, the directory name on disk. A rename re-derives the slug and moves the
@@ -84,7 +84,7 @@ with the levels in W5b2.)
 caller reads, the items `ws` reads come first (each part by name; the
 cursor carries the part), the folders that match come too unless a tag
 narrows, and each item names the workspace it opens in (`workspace`, a
-`HitWorkspace`). The answer echoes `across: true`; a brain before it
+`HitWorkspace`). The answer echoes `across: true`; a memory core before it
 narrows as above, and its items carry no `workspace`. An empty `q` ignores
 `across`. What the caller reads is decided by the row rules of its scope,
 never by the route: `parseReadCover` in `server/web/lib/list-workspaces.ts`
@@ -102,7 +102,7 @@ first (at most 40), leaving out the tag every item of the kind carries by
 default (every file is tagged `file`).
 
 **Tree reads never require write rights.** A read first makes sure the kind's
-root row exists and moves in what older brains kept elsewhere
+root row exists and moves in what older memory cores kept elsewhere
 (`ensureTreeRoot` in `server/web/lib/tree-route.ts`: `ensureKindRoot`,
 `ensureFilesRootBranch`, `reconcileNotesAutoFiled`, `reconcileAppNav`,
 `reconcileAppMarks`; `GET /api/app-nav` runs the last two as well). Each of
@@ -117,7 +117,7 @@ that exists is refused; the refusal is caught with `isWriteRefused`
 (`packages/content/src/tree/refused-write.ts`, over `bestEffortWrite` in
 `@mantle/db`), which catches nothing else, so a broken query still fails
 loudly. After a refusal the tree tries no write for five minutes, so a
-read-only brain does not fill its database log with one refused statement per
+read-only memory core does not fill its database log with one refused statement per
 read. Any new step a read makes for itself must follow
 the same rule; `tree-readonly.db.test.ts` and `tree-readonly-routes.db.test.ts`
 run the reads as such a role and check that nothing was written.
@@ -193,7 +193,7 @@ login (owner decision 2026-10-26).
 `POST /api/tree/items/:id/opened` counts an open; `PUT /api/tree/items/:id/pin`
 pins or unpins (at most 12 per kind); `GET /api/tree/:kind/marks?view=` lists
 pinned, recent or most used items with their crumbs. Per login, so two admins
-of one brain keep their own.
+of one memory core keep their own.
 
 The app opens every tree on Folders, every time its screen is opened
 (Jason, 2026-10-01). Recent, Most used and A to Z are one click away and
@@ -227,7 +227,7 @@ open folders are still remembered per browser.
   (`deleteNodeFolderMerging`, `packages/content/src/tree/node-ops.ts`).
   Files go through the disk one child at a time, disk first
   (`packages/content/src/tree/files-merge.ts`), after checking everything
-  read only: a file on disk the brain does not track, in the folder or in a
+  read only: a file on disk the memory core does not track, in the folder or in a
   subfolder that merges, or a name already on disk where a subfolder would
   move up, refuses the delete before anything moves. Members' drafts and
   folders follow by the same mapping (`carrySpaceRows`). A folder rename or
@@ -249,14 +249,14 @@ per-kind ops table); path math shared with clients is
 
 ## Apps (phase 3)
 
-Apps used to keep their folders in one JSON document on the brain's profile
+Apps used to keep their folders in one JSON document on the memory core's profile
 (`preferences.appNav`) and each login's pins and open counts in its own
 preferences. They now live like every other kind: folders are rows under
 `apps`, an app's place is its `path`, pins and opens are `item_marks`.
 
 The move is lazy and runs once (`packages/content/src/tree/apps-nav.ts`):
 `reconcileAppNav` turns the document into folder rows the first time a
-brain's apps are read, keeping each folder's id, name, icon, colour and
+memory core's apps are read, keeping each folder's id, name, icon, colour and
 order; names that clash in one folder get " 2", and a name with no letters or
 digits keeps its title with the slug `folder`. `reconcileAppMarks` copies one
 login's pins (in order) and open counts the first time that login's apps are
@@ -293,7 +293,7 @@ way to them (the login's trail, 0311, as on every kind).
   of admin apps only is absent and does not open by id.
 - **Reads write little.** The first Apps read of a login copies its own
   app pins and opens into its marks, once (`backfill:app-marks`). The
-  pre-tree layout move (`backfill:app-nav`) is the brain's own
+  pre-tree layout move (`backfill:app-nav`) is the memory core's own
   housekeeping and runs on an Admin user's read only (a scope without the
   Admin workspace skips it, `packages/content/src/tree/apps-nav.ts`);
   until then a member reads the apps where their rows stand.
@@ -379,18 +379,18 @@ workspace alone.
   tag counts (`/tags?ws=`) and a move's confirm list follow the same
   scope: a confirm never names or counts an item the caller cannot open.
 
-**Accepted risk** (logins in a brain are trusted, Jason 2026-11-07): a
+**Accepted risk** (logins in a memory core are trusted, Jason 2026-11-07): a
 folder move or delete takes along every item in the folder, another
 login's own (per-login) item included, as the mover's rights allow; and a
-per-login item may be granted to a workspace as any item. The brain holds
+per-login item may be granted to a workspace as any item. The memory core holds
 neither apart (docs/agent-ui.md, "Accepted risk").
 
 ## Members' folders and drafts (history)
 
 Until workspaces W6b a member filed drafts and private folders in the
-brain's tree from its personal space (`/api/member/tree/:kind`, its
+memory core's tree from its personal space (`/api/member/tree/:kind`, its
 folders, move and search). Migration 0267 folded every personal space into
-the brain: each personal item is a brain item in its login's private
+the memory core: each personal item is a memory core item in its login's private
 workspace, read and written through the normal routes. The
 `/api/member/tree/*` routes answered 410 `{ error, code: 'gone' }` until
 arch A7 deleted them. What this
@@ -412,7 +412,7 @@ included, shares one set, told apart by `kind`
   held moves up first; a clashing subfolder merges into the one there.
 
 They sit in each kind's tool group (`tree_folders` alone in Draw's read-only
-group), so an agent that can work with a kind can organise it. The brain is
+group), so an agent that can work with a kind can organise it. The memory core is
 the trust boundary, so they are not split per kind. They run on the owner
 surface only: since workspaces W7b that is every login's own MCP connection
 and its own assistant turn, each call in the caller's workspaces (a move, a
@@ -451,7 +451,7 @@ anyone else's at the top of Files, in the home a new item takes there (its
 private workspace, or the chat's workspace it moderates). The reply names
 where it landed (`landedIn`). The export holds only what its caller reads.
 
-Brains made before Auto-filed kept these folders at the top of Files, dated by
+Memory cores made before Auto-filed kept these folders at the top of Files, dated by
 day. `reconcileAutoFiled` moves them in once (merging when both exist) and
 merges day folders into months; a file name taken in the month gets `-2`
 (then `-3`) rather than overwriting. The file watcher
@@ -463,7 +463,7 @@ conversation digests the summarizer writes (`server/api/src/agent/summarizer.ts`
 creates it with `ensureNotesAssistantFolder`). Both folders are system folders.
 Digests used to be written at the path `assistant`, outside the notes root, so
 no tree showed them; `reconcileNotesAutoFiled`
-(`packages/content/src/tree/notes-auto-filed.ts`) moves a brain's older digests
+(`packages/content/src/tree/notes-auto-filed.ts`) moves a memory core's older digests
 in once, the first time its notes tree is read. It is a path change only:
 digests are found by their `conversation-digest` tag, agent id and embedding,
 never by path.
@@ -506,7 +506,7 @@ path of `pages.<id>.<id>`) is gone:
 - **Member drafts and review (history).** The member draft's block, read
   through `/api/member/space/:id` and `/api/member/tree/pages`, and the
   reviewer's view before and after Accept went with review (W5c) and the
-  personal spaces (W6b, migration 0267). A member's page is now a brain
+  personal spaces (W6b, migration 0267). A member's page is now a memory core
   page in a workspace, and `folder:here` means its folder for every reader
   who reads it.
 - **Where a page sits.** `PageDetail.folderId` names the folder (null at

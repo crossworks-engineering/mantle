@@ -411,7 +411,7 @@ describe.skipIf(!URL)('A2b2b: the login write gateway', () => {
     expect(sys.filter((w) => WRITER.test(w))).toEqual([]);
   });
 
-  it('S3: profiles on the write role: each login writes its own row, the brain’s only with the Settings area (off, warn, on)', async () => {
+  it('S3: profiles on the write role: each login writes its own row, the memory core’s only with the Settings area (off, warn, on)', async () => {
     // Owner decision 2026-10-17. Changed in S3: before it, profiles was a
     // gap table, rerun on the system pool (warn) or as the gap writer
     // (on), so any scoped login wrote any row.
@@ -467,7 +467,7 @@ describe.skipIf(!URL)('A2b2b: the login write gateway', () => {
     }
   });
 
-  it('S3: a member’s turn calls set_timezone over its MCP: refused, the brain’s row unchanged (off, warn, on)', async () => {
+  it('S3: a member’s turn calls set_timezone over its MCP: refused, the memory core’s row unchanged (off, warn, on)', async () => {
     const ls = await import('@mantle/mcp-core');
     const { McpServer, InMemoryTransport } = await import('@modelcontextprotocol/server');
     const { Client } = await import('@modelcontextprotocol/client');
@@ -833,7 +833,7 @@ describe.skipIf(!URL)('A2b2b: the login write gateway', () => {
     m.takeActorMisses();
   });
 
-  it('S3 fix round 3: PUT /api/profile/reminder-channel writes the brain’s row for the owner and an Admin user with Settings; one without gets a 403', async () => {
+  it('S3 fix round 3: PUT /api/profile/reminder-channel writes the memory core’s row for the owner and an Admin user with Settings; one without gets a 403', async () => {
     // Owner decision 2026-10-17. Changed in fix round 3: before it, any
     // Admin user reached the brain's row (the database refused one without
     // Settings, a 500).

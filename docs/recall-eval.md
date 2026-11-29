@@ -1,6 +1,6 @@
-# Recall eval: measuring whether the brain finds the right thing
+# Recall eval: measuring whether the memory core finds the right thing
 
-The brain's killer feature is recall ("Saskia surfaces the right note when you
+The memory core's killer feature is recall ("Saskia surfaces the right note when you
 mention it vaguely"). This harness turns that from a vibe into a number. It runs
 a gold-set of `(query → expected node)` pairs through the **real** retrieval code
 and scores `recall@k` + `MRR`. Run it before and after any retrieval change; the
@@ -11,7 +11,7 @@ motivated it. Lives at [`server/web/scripts/eval-recall.ts`](../server/web/scrip
 
 > **Two case files, and only one is committed (since 2026-11-19).**
 > `server/web/scripts/eval/recall-gold.json` is in the repo: each case holds a
-> query and **hashed match keys**, never a title, a node id or any brain text.
+> query and **hashed match keys**, never a title, a node id or any memory core text.
 > `recall-cases.json`, next to it, is **gitignored**: it holds the
 > cases whose query would itself reveal private content (a personal event, a
 > client's name). The harness reads both. The repo carried a plain set until
@@ -31,7 +31,7 @@ pnpm -C server/web eval:recall --baseline=scripts/eval/last-run.json   # Δ vs a
 pnpm -C server/web eval:recall --json                        # machine-readable
 ```
 
-Read-only; it never writes to the brain, safe against prod. Needs the embedder
+Read-only; it never writes to the memory core, safe against prod. Needs the embedder
 up (local Ollama by default) and the dev/prod DB reachable via `DATABASE_URL`.
 
 ## What it measures: five retrievers, side by side
@@ -49,7 +49,7 @@ the headroom in one run:
 
 **Metrics:** `recall@{1,3,5,10}` (fraction of cases whose gold node appears in
 top-k) and `MRR` (mean reciprocal rank of the first gold hit). Before the run,
-each case's gold is resolved to the node ids that exist on THIS brain (see
+each case's gold is resolved to the node ids that exist on THIS memory core (see
 _Stable keys_ below); a node counts as gold if it is in that set. A case with
 no live gold is **skipped and named**, never scored as a miss: a stale gold set
 reads as "unmeasured", not as a recall drop. When cases carry a `group`, the
@@ -74,7 +74,7 @@ pnpm -C server/web eval:recall --keys=<nodeId>
 }
 ```
 
-Drop the `id` the tool prints: it is brain-specific and adds nothing the keys
+Drop the `id` the tool prints: it is memory-core-specific and adds nothing the keys
 do not. Put the case in `recall-gold.json` when the query names only public
 product topics, and in the gitignored `recall-cases.json` when the query
 itself would reveal private content. `expectNodeIds`,
@@ -102,7 +102,7 @@ gives it a new id, a rename (the body key still holds) or an edit to its
 start (the title key still holds). It breaks only when both change at once;
 the run then names the case as skipped. Writing a case (`--keys`) and
 resolving it at run time use the same SQL expressions
-(`packages/search/src/gold-keys.ts`, shared with the in-brain `recall_eval`
+(`packages/search/src/gold-keys.ts`, shared with the in-memory-core `recall_eval`
 tool), so the sides cannot drift. A hash of a short, guessable title can be
 recovered by guessing, which is why committed cases stay on public topics.
 
@@ -127,7 +127,7 @@ precise and more actionable:
 2. **The FTS-only `search` tool is the real villain: R@1 = 8%.** It found the gold
    node in only 1/12 cases, the one where the query happened to share words with the
    title. Since `search` is the **primary tool exposed to Claude over MCP**, the
-   upstream brain is getting ~8% recall on natural-language queries. Giving the
+   upstream memory core is getting ~8% recall on natural-language queries. Giving the
    `search` tool a vector/hybrid path is now the highest-impact, best-evidenced fix.
 3. **Naive equal-weight RRF _regresses_ vs pure vector** (MRR 0.76 < 0.90), the dead
    FTS arm and noisy chunk arm drag the fusion down. So Tier-0 #1 is **not** "fuse
@@ -339,7 +339,7 @@ unchanged.
 
 The capacity policy (watch 50k / split 100k passage vectors) came from the
 literature, not from a measurement. This section measures it on the hardest
-corpus we have: a brain of about 3,600 public-domain sermons by one preacher,
+corpus we have: a memory core of about 3,600 public-domain sermons by one preacher,
 five whole Bibles, and a few commentaries (122,224 embedded chunks). Passages
 in it are very alike: one author, one subject, the same Bible texts preached
 again and again, the same verse in five translations.
@@ -361,7 +361,7 @@ again and again, the same verse in five translations.
    tokens in, 7k out, **$0.05**), then read by hand: 2 dropped (their
    "evidence" was the ESV cross-reference apparatus, not verse text), 12
    rewritten (too vague, or the verse was not named). The set names pages of
-   one brain, so it lives outside the repo like every gold set here.
+   one memory core, so it lives outside the repo like every gold set here.
 
 2. **Retrievers.** `eval:recall` gained three passage retrievers (see the
    header of [`eval-recall.ts`](../server/web/scripts/eval-recall.ts)):
@@ -371,8 +371,8 @@ again and again, the same verse in five translations.
    its own (`arms: 'keyword'`, a diagnostic option on `searchChunks`). Each
    is scored on the exact passage and on the document. `--retrievers=` skips
    `prod`, so it runs against a bare corpus copy with no agents.
-3. **Nested sub-corpora.** A copy of the brain in a throwaway Postgres (the
-   brain itself was only read). The gold documents and the trap partners
+3. **Nested sub-corpora.** A copy of the memory core in a throwaway Postgres (the
+   memory core itself was only read). The gold documents and the trap partners
    (105 documents, 22,013 chunks) are always kept; every other document
    gets a fixed random rank and the corpus is cut at 100k, 75k, 50k and 25k
    chunks, whole documents at a time. Each cut is VACUUMed, the HNSW index
@@ -380,7 +380,7 @@ again and again, the same verse in five translations.
 4. **Past today's size.** About 2,000 English religious books from Project
    Gutenberg (public domain; Spurgeon and King James texts left out, so no
    gold passage gets an exact twin) were chunked with the extractor's own
-   `clampPieces(chunkDocText(...))` and embedded with the brain's own model
+   `clampPieces(chunkDocText(...))` and embedded with the memory core's own model
    (a stored chunk re-embedded to cosine distance 0.0003). Added in a fixed
    order, cut at 171,797 and 224,050 chunks (the load stopped at 224k).
    Embedding cost: **about $5.60** (101,826 chunks, about 43M tokens).
@@ -412,7 +412,7 @@ What it says:
    of the corpus and the slope flattens with size. Nothing in the curve
    marks 100k as special. Past today's size the slope holds: 122k to 224k
    (1.8x) costs 7 points (hybrid 34% to 27%), even though those added
-   books are less alike than the brain's own sermons. Search time grows
+   books are less alike than the memory core's own sermons. Search time grows
    mildly: p50 147 ms at 122k, 200 ms at 224k (p90 236 to 393 ms, over a
    LAN).
 2. **The absolute level is the problem, not the size.** Even at 25k only
@@ -429,17 +429,17 @@ What it says:
    the one rare word that matters ("nautilus"). This is the
    user-message-shaped query the responder's auto-context sends.
    Fixed: see "Keyword arm on a single-topic corpus" below.
-4. **A split would buy one halving.** Cutting the brain in two moves it one
+4. **A split would buy one halving.** Cutting the memory core in two moves it one
    step left on the curve: about 5 points of R@10. A single-topic corpus
    cannot be split away from its own near-duplicates (both sermons on
    John 6:37 land in the same half), so the split remedy fits a mixed
-   brain, where a category can leave, better than this one.
+   memory core, where a category can leave, better than this one.
 
 ### What changed in the policy
 
 `CAPACITY_POLICY.chunkVectors` moves from watch 50k / split 100k to
 **watch 100k / split 250k**. The rule: a split is worth its cost (a
-federated breakout brain, routing, a second index) when it recovers at least
+federated breakout memory core, routing, a second index) when it recovers at least
 **10 points of R@10**. On this curve one halving recovers about 6 points, so
 splitting at 100k bought little; 250k is where the measured loss from 100k
 reaches about 10 points (35% at 100k, 27% at 224k, the slope projects 25% to
@@ -448,9 +448,9 @@ dashboard dial now shows it (below). The document axis (10k / 20k) is
 unchanged: this corpus has about 3,700 documents, so it says nothing about
 that axis. A 250k index is about 0.8 GB of HNSW, well inside a small box.
 
-The policy is one number for every brain, but corpus character changes what
-to do at the line. A mixed brain (mail, projects, a church archive) can move
-a category out and gain the halving. A single-topic brain like this one
+The policy is one number for every memory core, but corpus character changes what
+to do at the line. A mixed memory core (mail, projects, a church archive) can move
+a category out and gain the halving. A single-topic memory core like this one
 cannot: its distractors are its own content. For it the lever is retrieval,
 not a split: the hybrid fusion and the keyword arm's term weighting (point 3
 above), and context in the chunk itself (a verse chunk that carries its book
@@ -459,7 +459,7 @@ catches both kinds.
 
 The dial: `corpusCapacity` also returns `retrieval`, the passage score
 (`chunks` arm, recall@10 and MRR) of the newest `recall_eval` run note, or
-null when a brain has never run one. Size says when to look; the score says
+null when a memory core has never run one. Size says when to look; the score says
 whether quality moved.
 
 Re-run: build the copy, then
@@ -471,7 +471,7 @@ ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall --cases=<gold.json> \
 
 ## Keyword arm on a single-topic corpus (2026-10-03)
 
-Point 3 above, fixed. Same gold set, a fresh copy of the same brain
+Point 3 above, fixed. Same gold set, a fresh copy of the same memory core
 (122,256 chunks), current code against the fix.
 
 ### Why hybrid lost
@@ -604,7 +604,7 @@ search at a time, from the Mac.
 
 The rerankers nearly reach the ceiling: almost every gold passage in the top
 50 lands in their top 10. A 100-deep pool (Voyage lite) gave 56% for twice
-the cost. The chat models do not help. Jev on the top 20 is where a brain
+the cost. The chat models do not help. Jev on the top 20 is where a memory core
 with `passage_scoring` on stands today; the gap to the rerankers is the
 pool, not the model: Jev on the top 50 matches them.
 
@@ -649,7 +649,7 @@ list: T0 small talk, T1 follow-up, T2 locate / quote (a rare literal, a code,
 a reference), T3 scoped lookup (names a source), T4 fact lookup, T5 personal
 history, T6 synthesis / explain, T7 data query, T8 action, `default`. One
 primary `type`; `flags` hold the others that apply. Gold sets name one
-brain's nodes, so they live outside the repo.
+memory core's nodes, so they live outside the repo.
 
 **Rulesets** (the first named is the reference; every other one is compared
 to it, paired by case): `vector` (vector arm alone), `hybrid`
@@ -824,7 +824,7 @@ package's own pool: 0.9 to 1.6 s). The decider adapter now uses its own
 `undici` pool (`decisionFetch` in
 `packages/voice/src/adapters/openrouter-decision.ts`). Pool 50 went from
 p50 1.39 s to 0.91 s; pool 100 from 2.5 s to 0.84 s. This touches every
-brain with the decider on, at no cost.
+memory core with the decider on, at no cost.
 
 ### 3. Passage windows: the lever
 
@@ -833,7 +833,7 @@ A chunk is about 1.6k chars; a T6 question asks about one sentence of it
 one vector carries that sentence weakly. Windows give the inside of a
 chunk its own vectors: each chunk is cut into sentence windows of about
 800 chars (`chunkWindows` in `packages/embeddings/src/chunk-windows.ts`),
-each window is embedded with the brain's model, and a window search returns
+each window is embedded with the memory core's model, and a window search returns
 its chunk. The text the model sees is the same chunk text, so the context
 size does not change.
 
@@ -877,19 +877,19 @@ every type.
 
 ### What was built
 
-- **Passage windows**, optional per brain, **off by default**
+- **Passage windows**, optional per memory core, **off by default**
   (`embedding_config.chunk_windows`, migration 0229, table
   `content_chunk_windows`, halfvec, RLS follows the node). Switch and backfill
   with `pnpm maintain chunk-windows` (dry run prints the count and the cost;
   `--apply` switches it on and embeds; `--off`; `--clear`). Once on, the
   extractor writes windows with every chunk it rebuilds. Search: the
   `windows` option of `searchChunks`, read from the switch by `search_chunks`
-  and the responder's auto-context. Cost on this brain: 314,004 windows,
+  and the responder's auto-context. Cost on this memory core: 314,004 windows,
   256,864 embedded (a one-window chunk reuses its chunk vector), about
   43M tokens, about USD 5.6 to 6.1 once; about 1.1 GB of table and index;
   new ingest embeds about twice the tokens it did; per judged search about
   USD 0.0013 more (the pool doubles); window search about 15 to 30 ms.
-- **The parallel judge fetch**, on for every brain (free).
+- **The parallel judge fetch**, on for every memory core (free).
 - **Pool up to 200**, still opt-in (`uses.passage_scoring.pool`).
 - `eval:route --windows`.
 
@@ -904,10 +904,10 @@ multi-query underperformed, and sentence-window retrieval scored best on
 retrieval precision. Our numbers agree: the rerank (the judge) and small
 windows are the gains, rewriting is not.
 
-## Real questions on a client brain (2026-10-04)
+## Real questions on a client memory core (2026-10-04)
 
 The sets above are a library corpus and a made-up firm. This run built
-typed `eval:route` sets from two client business brains' OWN past
+typed `eval:route` sets from two client business memory cores' OWN past
 questions, without any client text leaving the box.
 
 ### Method (on the box only)
@@ -929,7 +929,7 @@ questions, without any client text leaving the box.
   among the candidates. A second call per gold checks that the gold item's
   three best chunks answer the question.
 - A follow-up that is not self-contained is kept as T1 with the text the
-  brain really embedded on that turn.
+  memory core really embedded on that turn.
 - Thin types are topped up with a few synthetic questions written from the
   box's own chunks (codes, history, table rows); their gold is the source
   chunk.
@@ -941,23 +941,23 @@ favour the `auto` ruleset, and a rule that reorders is penalised. Read the
 synthetic cases (no such bias) beside them, and do not judge follow-up
 enrichment on real T1 labels.
 
-### What it showed (two business brains, 111 and 70 cases)
+### What it showed (two business memory cores, 111 and 70 cases)
 
 - `auto:slots` (keyword passages take tail slots of the cut) passed the gate
   on both (codes +4/-0 on one), where it lost 2 T3 cases on the library
   set: a profile rule, not a global one.
 - The judge's 1.5 drop hurts here: follow-up questions and table rows score
-  low (table-row gold median 1.04 on one brain). With a pool of 16 and a
-  1.0 drop, one brain gained +10/-4 passages in the 8 sent; the other
+  low (table-row gold median 1.04 on one memory core). With a pool of 16 and a
+  1.0 drop, one memory core gained +10/-4 passages in the 8 sent; the other
   passed the gate only when table-row passages keep their search slot.
 - Today's follow-up enrichment (8 words or fewer plus a pronoun) fired on
   none of the real follow-ups: they are longer.
-- Full numbers: the routing plan page, section 11 (dev brain).
+- Full numbers: the routing plan page, section 11 (dev memory core).
 
 ## Stable-key gold set: baseline (2026-11-19)
 
 The old set had gone stale: on 2026-11-19 none of its 13 cases resolved on the
-dev brain (their nodes had been made again with new ids), so only the keyword
+dev memory core (their nodes had been made again with new ids), so only the keyword
 paths could be read. It was rebuilt as `recall-gold.json`: 51 cases on public
 product topics, gold named by stable keys (see _Stable keys_), five query
 styles (`group`):
@@ -974,8 +974,8 @@ Kinds: 16 pages, 12 tasks, 9 journal entries, 7 notes and 7 files (one page
 case also accepts the file the page was made from). One more case, on a
 personal event, stays in the local file and is not in these numbers.
 
-**Method.** A copy of the dev brain database on a workstation, read only on the
-dev box (`pg_dump`, then restore). The copy holds the brain's own stored
+**Method.** A copy of the dev memory core database on a workstation, read only on the
+dev box (`pg_dump`, then restore). The copy holds the memory core's own stored
 vectors (`openai/text-embedding-3-large`, 768 dims). The 51 query vectors came
 from ONE call to the same model and dimensions (524 tokens, under USD 0.0001)
 and were put into the copy's `embedding_cache` under the key `embed()` reads
@@ -1023,12 +1023,12 @@ Regression gate from here: keep the run's snapshot beside the copy and pass it
 as `--baseline=` after a retrieval change; the number must not drop. A new
 query needs one more embed into the copy's cache, or it reaches the embedder.
 
-## Automated eval: `recall_eval` + the brain-health heartbeat (2026-07-13)
+## Automated eval: `recall_eval` + the memory-core-health heartbeat (2026-07-13)
 
 The harness above is manual (`pnpm -C server/web eval:recall`). The automated
-half runs the same idea inside the brain, on a schedule:
+half runs the same idea inside the memory core, on a schedule:
 
-- **Golden cases live in the brain**: a note tagged `recall-eval-cases` whose
+- **Golden cases live in the memory core**: a note tagged `recall-eval-cases` whose
   content is a JSON array of
   `{id, query, expect?: [{type, titleKey, bodyKey}] | expectNodeIds? | expectTitleIncludes?}`.
   `expect` holds the same stable keys as `recall-gold.json` (since 2026-11-19),
@@ -1064,8 +1064,8 @@ half runs the same idea inside the brain, on a schedule:
   the arm agents use.
 - **A gold set that matches nothing alerts on its own.** A run where every
   case scores 0 reads to drift as "no change": that state sat silent for nine
-  weekly runs on the dev brain (2026-07-20 to 2026-09-15; the set had been
-  pasted in from another brain, so none of its node ids or titles existed).
+  weekly runs on the dev memory core (2026-07-20 to 2026-09-15; the set had been
+  pasted in from another memory core, so none of its node ids or titles existed).
   Since 2026-11-19 the test is staleness, not misses: when EVERY case is
   stale, `recall_eval` returns `alert: true, reason: 'gold_set_unmatched'`
   with `staleCases` and a `detail` naming the fix, and writes no run note (a
@@ -1073,12 +1073,12 @@ half runs the same idea inside the brain, on a schedule:
   is no alert: the live ones are scored and the stale ones named. A live case
   that no retriever ranks is a real miss and stays in the scores
   (`unmatchedCases` names it).
-- **The `brain_health` heartbeat** ships in the system manifest, so every brain
+- **The `brain_health` heartbeat** ships in the system manifest, so every memory core
   gets it — new ones at onboarding, existing ones on the next boot reconcile.
   It fires weekly ±6h with quiet hours, calls `brain_capacity` + `recall_eval`
   via the `brain_health_check` skill, and messages the user **only** when a
   capacity zone left green or the eval alerted; a green week is silence.
-  A brain with no gold set is silence too: `recall_eval` returns
+  A memory core with no gold set is silence too: `recall_eval` returns
   `skipped: true` and the skill treats that as "unmeasured, not degraded".
 - **Grants** are automatic: the persona holds the `brain-health` tool group
   (`brain_capacity`, `recall_eval`) by default, and `/debug/integrity` flags a
@@ -1090,6 +1090,6 @@ half runs the same idea inside the brain, on a schedule:
 The capacity half (zones vs the split policy: watch 10k docs / 100k passage
 vectors, split 20k / 250k; the passage numbers are measured, see "Scale
 curve" above) is `corpusCapacity` in
-`packages/content/src/capacity.ts`, surfaced as the dashboard's **Brain
+`packages/content/src/capacity.ts`, surfaced as the dashboard's **Memory core
 capacity** dial and the `brain_capacity` tool, one source, so the UI and the
 alerts can never disagree.

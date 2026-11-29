@@ -2,7 +2,7 @@
 
 Mail comes in through the Sync service (`server/sync`, Sync plan M2,
 [services.md](./services.md) "Sync"). The sidecar reads the mailbox; the
-brain decides what it keeps and stores it. Before M4 the brain's own worker
+memory core decides what it keeps and stores it. Before M4 the memory core's own worker
 did both; that design is in [\_archive/email-ingest.md](./_archive/email-ingest.md).
 
 ## The one rule: contacts are the gate
@@ -10,7 +10,7 @@ did both; that design is in [\_archive/email-ingest.md](./_archive/email-ingest.
 Mail is kept only when its sender is a contact (an exact address, or an
 `@domain` wildcard on a contact) or one of the owner's own mailbox
 addresses. Mail from anyone else is never fetched: no row, no file, no
-trace. The gate is `loadContactGate` (`@mantle/content`), in the brain.
+trace. The gate is `loadContactGate` (`@mantle/content`), in the memory core.
 
 ## A run of a mailbox
 
@@ -21,14 +21,14 @@ Every 5 minutes, one mailbox at a time:
    allowed) and lists each scanned folder's new UIDs: those past the
    cursor, or, on a first scan or a uidvalidity change, the messages of the
    last `firstScanDays` (365 by default).
-2. It reads their envelopes in batches of 50 and asks the brain which to
+2. It reads their envelopes in batches of 50 and asks the memory core which to
    fetch: `POST /api/sidecar/mail/gate` (`gateEnvelopes`,
-   `packages/email/src/ingest.ts`). The brain answers the ones whose sender
+   `packages/email/src/ingest.ts`). The memory core answers the ones whose sender
    passes the gate, that are no client sign-in code mail, and that the
    mailbox does not hold yet (the same folder UID, or the same RFC
    Message-ID in any folder).
 3. It fetches those in full on the same connection, parses them, and posts
-   each: `POST /api/sidecar/mail/ingest` (`ingestWireMessage`). The brain
+   each: `POST /api/sidecar/mail/ingest` (`ingestWireMessage`). The memory core
    judges the gate again, runs the ingest rules, and writes the email node,
    the `emails` row and each attachment as a file node (content-addressed).
    A sign-in link's code is blanked in everything stored. Both dedup keys
@@ -60,7 +60,7 @@ gives the retry its turn before the run stops); one that reads is
 stored whole. Only
 after three tries over a day is it stored with what could be read and a
 note saying what could not, so an outage never turns mail into stubs. The
-brain's own failures, a token, a throttle or the network stop the run, and
+memory core's own failures, a token, a throttle or the network stop the run, and
 the cursor stays.
 
 ## A new contact

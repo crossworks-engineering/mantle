@@ -106,7 +106,7 @@ describe('risk classes', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('a tool that reaches out is a read only by its own riskClass (or a linked brain read)', () => {
+  it('a tool that reaches out is a read only by its own riskClass (or a linked memory core read)', () => {
     // tool_read may be auto-approved: a derived read never reaches the
     // web, an outside API or a shell. A policy that says read anyway sets
     // it itself, with its reason beside it.

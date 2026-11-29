@@ -228,7 +228,7 @@ describe.skipIf(!URL)('0317: the promotion and assistant delete on the narrow ro
     expect(await exitFull(() => agents.deleteAgent(brain, randomUUID()))).toBeNull();
   });
 
-  it('the assistant delete definer refuses another or no acting login, a login without the area, another brain', async () => {
+  it('the assistant delete definer refuses another or no acting login, a login without the area, another memory core', async () => {
     const a = await agentWithConversation();
     const call = (login: string | null, owner = brain) =>
       nl.begin(async (t) => {

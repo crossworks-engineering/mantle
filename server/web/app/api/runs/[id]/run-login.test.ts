@@ -90,7 +90,7 @@ describe("a run is its own login's", () => {
     expect(h.cancelled).toBe(1);
   });
 
-  it("a run naming no login: the brain owner's login only", async () => {
+  it("a run naming no login: the memory core owner's login only", async () => {
     h.run = { ownerId: BRAIN, loginId: null, title: 'An old run' };
     h.viewer = ADMIN_B;
     expect((await get()).status).toBe(404);

@@ -166,7 +166,7 @@ async function decide(p: {
     case 'lowering': {
       const policy = p.policyOf(ref);
       return policy && policyLowers(policy, p.input)
-        ? wait('it would make brain content visible to clients or the public')
+        ? wait('it would make memory core content visible to clients or the public')
         : RUN;
     }
     case 'always':

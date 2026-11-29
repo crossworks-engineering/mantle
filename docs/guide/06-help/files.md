@@ -5,7 +5,7 @@ toolGroups: [files, memory-core]
 
 ## Files
 
-Files is a folder tree for your documents, scans, photos and spreadsheets. Everything in it is read into the brain unless you say otherwise.
+Files is a folder tree for your documents, scans, photos and spreadsheets. Everything in it is read into the memory core unless you say otherwise.
 
 - Click **Upload**, or drag files in. **Upload a folder with its sub-folders** brings a whole folder. If a file of that name is already there, the upload panel offers **Replace**.
 - Use **New** to make a folder or a markdown, text or JSON file.

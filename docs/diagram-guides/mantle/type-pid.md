@@ -7,10 +7,10 @@
 > this guide.
 
 **Two layers.** This file is the base: generic rules any site can start
-from. Each brain may keep a **site profile** for its own drawings, a
-markdown file at `files/diagrams/profiles/pid.md` in that brain.
+from. Each memory core may keep a **site profile** for its own drawings, a
+markdown file at `files/diagrams/profiles/pid.md` in that memory core.
 `diagram_guide` appends it after this guide, and where the two differ the
-profile wins. The profile is the owner's data: it stays in the brain, never
+profile wins. The profile is the owner's data: it stays in the memory core, never
 in this repository. See "Growing the site profile" at the end.
 
 **Best for:** a piping and instrumentation diagram, or a simplified process
@@ -310,7 +310,7 @@ the SVG for a page. The template does the layout this guide describes
 | `legend`, `showTitle` | `false` to leave the legend strip or the title out                                                                                                                                                                                                                                   |
 | `lines[].note`        | a short mark beside a line, such as `INFERRED JOIN (GUESS)`                                                                                                                                                                                                                          |
 | `legendNames`         | `{ main, secondary }`: the legend's names for the two weights (a traced circuit's main line and branches)                                                                                                                                                                            |
-| `profile`             | the site profile; filled in for you from this brain's profile (below) when you leave it out                                                                                                                                                                                          |
+| `profile`             | the site profile; filled in for you from this memory core's profile (below) when you leave it out                                                                                                                                                                                    |
 
 Unknown fields are errors, and so are dangling ids, a tag whose letters are
 not ISA-5.1, and a line number outside the profile's format when the profile

@@ -1,7 +1,7 @@
 # The parser service
 
 One container, `mantle-parser` (`server/parser`), reads every untrusted file
-the brain receives: documents (PDF, Office, OpenDocument, Visio, markup),
+the memory core receives: documents (PDF, Office, OpenDocument, Visio, markup),
 spreadsheets and plans as grids, CAD drawings (DWG, DXF, DGN, DWF), images for
 thumbnails and vision, and the audio track of an uploaded video. The web,
 api and worker processes never open such a file themselves. They send the
@@ -30,7 +30,7 @@ operating system's:
   and always one job at a time (there is no setting to raise it), so a job
   has the whole memory and a healthy file is never killed for its
   neighbour. A document that blows the limit is killed by the kernel
-  inside the parser, never in a brain process.
+  inside the parser, never in a memory core process.
 - **CPU.** `cpus` (default `2`, `PARSER_CPUS`): every box shape can grant
   it (the smallest has 2 vCPU). A 1-vCPU box sets `PARSER_CPUS=1`; raise it
   on a box with cores to spare. `cpu_shares`
@@ -179,19 +179,19 @@ checked: the host's processes and its `/tmp` are not the parser's.
 
 ## Limits
 
-| Setting                     | Default | What it bounds                                                           |
-| --------------------------- | ------- | ------------------------------------------------------------------------ |
-| `PARSER_MEM_LIMIT`          | `3g`    | the container's memory, no swap past it (compose)                        |
-| `PARSER_CPUS`               | `2`     | the container's CPU share (compose)                                      |
-| `PARSER_CPU_SHARES`         | `512`   | its weight when the box is short of CPU; other services 1024 (compose)   |
-| `PARSER_TMP_SIZE`           | `1g`    | the scratch tmpfs, counted in the memory while full (compose)            |
-| (jobs)                      | 1       | jobs at once, always; each its own process                               |
-| `PARSER_QUEUE_MAX`          | 16      | requests that may wait for the slot; one waits at most 30 s, then `busy` |
-| (interactive)               | 10 s    | a person-facing request's wait, at the head of the queue, then `busy`    |
-| (transfer)                  | 60 s    | the body's arrival and the answer's, each, once the slot is taken        |
-| `PARSER_MAX_UPLOAD_MB`      | 512     | the largest body (the brain's streamed upload cap), while it streams     |
-| `PARSER_CLIENT_CONCURRENCY` | 2       | jobs one brain process sends at once                                     |
-| `PARSER_TOKEN`              | none    | the bearer token on every route but `GET /healthz`                       |
+| Setting                     | Default | What it bounds                                                             |
+| --------------------------- | ------- | -------------------------------------------------------------------------- |
+| `PARSER_MEM_LIMIT`          | `3g`    | the container's memory, no swap past it (compose)                          |
+| `PARSER_CPUS`               | `2`     | the container's CPU share (compose)                                        |
+| `PARSER_CPU_SHARES`         | `512`   | its weight when the box is short of CPU; other services 1024 (compose)     |
+| `PARSER_TMP_SIZE`           | `1g`    | the scratch tmpfs, counted in the memory while full (compose)              |
+| (jobs)                      | 1       | jobs at once, always; each its own process                                 |
+| `PARSER_QUEUE_MAX`          | 16      | requests that may wait for the slot; one waits at most 30 s, then `busy`   |
+| (interactive)               | 10 s    | a person-facing request's wait, at the head of the queue, then `busy`      |
+| (transfer)                  | 60 s    | the body's arrival and the answer's, each, once the slot is taken          |
+| `PARSER_MAX_UPLOAD_MB`      | 512     | the largest body (the memory core's streamed upload cap), while it streams |
+| `PARSER_CLIENT_CONCURRENCY` | 2       | jobs one memory core process sends at once                                 |
+| `PARSER_TOKEN`              | none    | the bearer token on every route but `GET /healthz`                         |
 
 An interactive request (a chat attachment, a thumbnail: the client sends
 `X-Parser-Priority: interactive`) waits at the head of the queue, behind
@@ -202,7 +202,7 @@ frees. A body that has not arrived 60 s after its slot was taken, or an
 answer not read within 60 s, has its connection cut and the slot given back.
 
 An answer is at most 96 MB (`PARSER_ANSWER_MAX_BYTES`,
-`packages/files/src/parser-wire.ts`): the brain holds an answer in memory
+`packages/files/src/parser-wire.ts`): the memory core holds an answer in memory
 while it reads it, so the parser refuses a larger one `too_large` rather
 than send it, and the client refuses one past it. The pictures of one
 answer (a document's images, a PDF's pages for OCR, a drawing's crops)
@@ -277,7 +277,7 @@ CAD reader as a package").
 
 The time limit of a `pipelineRun` job is its pipeline's `needs.timeMs` when
 that is lower than 240 s (`parserJobTimeoutMs`, `parser-wire.ts`): the
-server finds the manifest by the pipeline id of the request, in the brain's
+server finds the manifest by the pipeline id of the request, in the memory core's
 own list in the image, and kills the job's group at that time, `timeout`.
 An id with no manifest is a `bad_request`. That kill is the one place the
 time is kept: a step may be synchronous, so a timer in the job could not
@@ -1133,16 +1133,16 @@ parser's watchdog).
 Every failure is a typed `ParserError` with a `code`, and `retryable` and
 `terminal` flags the callers act on.
 
-| Code          | HTTP | Meaning                                                                    | What the brain does    |
-| ------------- | ---- | -------------------------------------------------------------------------- | ---------------------- |
-| `too_large`   | 413  | past a cap (body, zip part, cells, pixels, PDF size)                       | counted                |
-| `timeout`     | 504  | the job ran past its limit and was killed, or the client's deadline passed | counted                |
-| `crashed`     | 502  | the job process died (OOM kill, native crash), or the connection dropped   | counted                |
-| `unsupported` | 415  | no reader takes the format                                                 | a verdict              |
-| `busy`        | 429  | every slot stayed taken past the queue wait                                | retried, never counted |
-| `failed`      | 422  | the reader refused the file: corrupt, encrypted, not what its name says    | a verdict              |
-| `unavailable` | 503  | the parser could not be reached, or a wrong token                          | retried, never counted |
-| `bad_request` | 400  | the request was malformed (a client bug)                                   | a verdict              |
+| Code          | HTTP | Meaning                                                                    | What the memory core does |
+| ------------- | ---- | -------------------------------------------------------------------------- | ------------------------- |
+| `too_large`   | 413  | past a cap (body, zip part, cells, pixels, PDF size)                       | counted                   |
+| `timeout`     | 504  | the job ran past its limit and was killed, or the client's deadline passed | counted                   |
+| `crashed`     | 502  | the job process died (OOM kill, native crash), or the connection dropped   | counted                   |
+| `unsupported` | 415  | no reader takes the format                                                 | a verdict                 |
+| `busy`        | 429  | every slot stayed taken past the queue wait                                | retried, never counted    |
+| `failed`      | 422  | the reader refused the file: corrupt, encrypted, not what its name says    | a verdict                 |
+| `unavailable` | 503  | the parser could not be reached, or a wrong token                          | retried, never counted    |
+| `bad_request` | 400  | the request was malformed (a client bug)                                   | a verdict                 |
 
 **Counted** codes count against the bytes in that job: the first is
 retryable (a loaded box can be slow once, a restart can drop one
@@ -1200,10 +1200,10 @@ What each caller does with them:
   token and whether the caller's is right; a mismatch, or a parser that asks
   none while this process has one, reads as down.
 
-## What stays in the brain
+## What stays in the memory core
 
 A few reads stay in-process, because they are not parsing untrusted
-structure or the brain wrote the bytes itself:
+structure or the memory core wrote the bytes itself:
 
 - **Plain text** (`TEXT_EXTS` in `packages/files/src/slug.ts`: md, txt, csv,
   json, yaml): decoded as UTF-8. Reading a string is not parsing.
@@ -1243,14 +1243,14 @@ structure or the brain wrote the bytes itself:
   WebAssembly in a process of its own with no file system.
 - **Writing**: exceljs and jszip build workbooks and app packages. Past
   the two bounded reads above, those libraries never read an untrusted file
-  in the brain.
+  in the memory core.
 
 The rule is enforced by lint: `eslint-rules/readers-in-parser.mjs` refuses
 an import of a reader module (`@mantle/files/readers/*`, or a reader file
 inside `packages/files`) or of a parsing library (pdfjs, mammoth, anydoc,
 heic-convert) anywhere outside `server/parser`, the readers themselves and
 tests. A new format means a new reader under `@mantle/files/readers` and a
-parser route, never a reader in the brain.
+parser route, never a reader in the memory core.
 
 ### A file no reader takes
 
@@ -1270,11 +1270,11 @@ costs for any short document.
 An archive is found by its first bytes, not by its extension (a
 `Foo.tar.gz` is stored with the extension `gz`):
 
-| Archive                  | What is read                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| ZIP                      | the directory at the end of the file; no inflate                                  |
-| TAR                      | the 512-byte headers; the data is jumped over                                     |
-| `.gz`, `.tgz`, `.tar.gz` | no list: the brain does not inflate outside bytes; the type line says "gzip file" |
+| Archive                  | What is read                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| ZIP                      | the directory at the end of the file; no inflate                                                            |
+| TAR                      | the 512-byte headers; the data is jumped over                                                               |
+| `.gz`, `.tgz`, `.tar.gz` | no list: the memory core does not inflate outside bytes; the type line says "gzip file"                     |
 | `.7z`, `.rar`            | no list: the directory needs a decoder; the type line says "7z archive" or "RAR archive" by the first bytes |
 
 Nothing is unpacked and no entry's contents are read: an archive is an
@@ -1326,7 +1326,7 @@ left out. The answer is the window's bytes, with `{ pageFrom, pageTo,
 pagesTotal }` in the meta header. One window a job, not every window in one:
 the scratch tmpfs is counted in the parser's memory and holds the body and
 one window, never the body and all its parts, and one window is one answer
-under the 96 MB cap. The brain sends the file for each window (a local copy
+under the 96 MB cap. The memory core sends the file for each window (a local copy
 of about a second for 343 MB) and keeps no part longer than its step. A
 failure counts per window (its first page in the ledger key), so one bad
 window never makes the next one terminal. qpdf's exit 3 (done, with
@@ -1350,7 +1350,7 @@ A step's job handle has `pdfPageCount()`: qpdf's `--show-npages` on the body,
 for a router that must name a file past the size pdfjs opens.
 
 A single page past the 96 MB answer cap (a huge scan) is still a window: the
-answer of `pdfSplit` may be as large as the file the brain sent, which it
+answer of `pdfSplit` may be as large as the file the memory core sent, which it
 holds already, so no page is lost for its size (Jason, 2026-11-19: every
 page of an upload is known). The job `pdfInfo` (`/pdf/info`) counts the pages
 with qpdf first, so a file of any size the parser takes has a count (a
@@ -1386,12 +1386,12 @@ in the job's group, with a deadline of its own (at most 120 s) and a heap
 cap of its own (`-Xmx1024m`), so one plan cannot take the parser's memory.
 Its exit code is its answer, and every refusal says what a person can do:
 
-| Exit | What                                         | The read                                                          |
-| ---- | -------------------------------------------- | ----------------------------------------------------------------- |
-| 0    | the XML is written                           | read as a plan                                                    |
-| 3    | a read password is set                       | `failed` for good: open it in Project and save it without one, or save as XML |
+| Exit | What                                         | The read                                                                                 |
+| ---- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 0    | the XML is written                           | read as a plan                                                                           |
+| 3    | a read password is set                       | `failed` for good: open it in Project and save it without one, or save as XML            |
 | 4    | not a Project file MPXJ knows, or damaged    | `failed` for good, with the XML export (the old `needs_export` words, `MPP_EXPORT_HINT`) |
-| 1    | anything else (out of its heap: `too_large`) | `failed` for good, the converter's last line and the XML export   |
+| 1    | anything else (out of its heap: `too_large`) | `failed` for good, the converter's last line and the XML export                          |
 
 A file with only a write password is read: Project opens it read-only with
 no password too. A read password is never bypassed.
@@ -1611,7 +1611,7 @@ alone.
 ## Running it in development
 
 `pnpm dev` starts the parser natively next to everything else, bound to
-127.0.0.1:8095 (`pnpm dev:parser` runs it alone). The brain finds it at
+127.0.0.1:8095 (`pnpm dev:parser` runs it alone). The memory core finds it at
 `PARSER_URL` (`.env.example`: `http://127.0.0.1:8095`); a token is
 optional. Documents, images and PDFs read with the workspace's packages alone, on Bun. The
 CAD and audio jobs start child programs: python3 with ezdxf, ezdwf, ezdwg, ezdgn

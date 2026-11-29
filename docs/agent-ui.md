@@ -4,7 +4,7 @@ An in-app agent can show a person around their own window: read what it
 shows, open a page, click, type, choose an option, point at a control, wait
 for something to load. The person turns it on for their login, and the
 window asks before the agent acts (see "Consent"). This page is the
-brain's half; the window's half (the hands, the consent prompt, the header
+memory core's half; the window's half (the hands, the consent prompt, the header
 below) lives in the mantle-client repo.
 
 ## Who gets it
@@ -31,7 +31,7 @@ field: `turn-<loginId>.<key>` on the owner engine (an Admin user's turn),
 `ws-<loginId>.<key>` on the workspace engine (every login's, an Admin
 user's included). The id is the turn's workflow id and its stream id. The
 202 always says it: `{ turnId, stream }` (`stream: true` when the turn
-streams; a brain before this sent no `stream`, and streamed an Admin user's
+streams; a memory core before this sent no `stream`, and streamed an Admin user's
 turn on its raw Idempotency-Key). The client subscribes, stops and answers
 ui calls with the 202's turnId, never the raw key; a re-attach after a
 dropped POST re-POSTs with the same key and takes the turnId from that 202
@@ -144,7 +144,7 @@ Consent to act is per turn (the window's, mantle-client):
   same delay as the window's other prompts, and the call waits for the
   answer.
 - **Allow**: that turn's later click, type and select calls run without
-  asking, within the person's own rights; the brain's own rules for that
+  asking, within the person's own rights; the memory core's own rules for that
   login still apply to every request it causes. A member's turn is the
   same.
 - **Not now**: the call answers `needs_user` ("The user said Not now to
@@ -170,7 +170,7 @@ takes the person's yes on that very turn.
 
 ### The ui budget of a member's turn
 
-A member's turn holds a slot of the member turn queue (a few per brain)
+A member's turn holds a slot of the member turn queue (a few per memory core)
 while each ui call waits. So a workspace turn makes at most 12 ui calls and
 waits on its window 3 minutes in all (`packages/runtime/src/agent-ui/budget.ts`);
 a wait is cut to what is left. Past either, every ui tool answers at once
@@ -184,7 +184,7 @@ shares it. An owner turn has no ui budget.
 (`^[A-Za-z0-9_-]{8,64}$`, JSON body field or multipart field; a bad one is
 400). The client sends it only while the login's setting is on. The runner
 offers the eight tools only when the turn named a window, streams, serves a
-signed-in login, and that login's setting is on, read on the brain when the
+signed-in login, and that login's setting is on, read on the memory core when the
 turn starts (`agentUiWindowFor`, `packages/runtime/src/agent-ui/offer.ts`),
 on either engine (`run-turn.ts`, `run-team-turn.ts`; a member's tools act
 with that member's rights, in its own window and session).
@@ -230,7 +230,7 @@ returns the window's JSON result; a refusal is a tool failure whose text
 starts with its code (`no_session`, `stopped`, `user_took_over`,
 `not_found`, `ambiguous`, `stale_ref`, `needs_user`, `secret_field`,
 `host_control`, `bad_route`, `unsafe_route`, `unsupported`, `timeout`,
-`needs_consent`, `window_gone`, `bad_target` and `too_long` (the brain's
+`needs_consent`, `window_gone`, `bad_target` and `too_long` (the memory core's
 own checks of the arguments), and on a member's turn `ui_budget`). Every result reaches the
 model fenced as untrusted data. The wire constants are `packages/client-types/src/agent-ui.ts`.
 
@@ -242,7 +242,7 @@ on the screen and what to press; `ui_look` is for how it looks.
 
 - Scope: `work` (default, the `<main>` work area without the sidebar),
   `window`, or `ref` (one element from the last `ui_screen`; a `ref` wins).
-  The brain always sends the window `{scope}` or `{scope: 'ref', ref}`.
+  The memory core always sends the window `{scope}` or `{scope: 'ref', ref}`.
 - The window (client `lib/agent-ui/look.ts`) takes the pixels (desktop:
   Electron `capturePage`; web: the page redrawn by modern-screenshot), paints
   a box over every secret field (`data-secret`, passwords, one-time codes),
@@ -332,7 +332,7 @@ a target, a caption, an option, a path or typed text is never recorded.
 
 ## The agent acts with the person's rights
 
-The brain holds no agent-driven request apart: a request the window makes
+The memory core holds no agent-driven request apart: a request the window makes
 for an action is the person's own request, answered by the same rules as
 if the person had clicked (the login's scope, its Write switches, the
 item rights, the Admin areas). There is no refusal or hold system for it,
@@ -340,7 +340,7 @@ and no header marks it. What stands between the agent and an action is the
 person: the window asks before the first click, type or select of each
 turn ("Consent").
 
-Two of the brain's own rules meet the ui tools on the way:
+Two of the memory core's own rules meet the ui tools on the way:
 
 - **The client-sourced rule.** On a turn that has read text a client
   wrote (client-sourced, tainted), the acting ui tools (`ui_click`,
@@ -355,13 +355,13 @@ Two of the brain's own rules meet the ui tools on the way:
 ## Lessons
 
 A lesson is read from the top-level "Lessons" folder of the pages tree.
-The brain adds no rule of its own for lessons: who may edit a lesson page
+The memory core adds no rule of its own for lessons: who may edit a lesson page
 is who may edit any page there, and a lesson run starts with the person's
 Start (its consent).
 
 ## Accepted risk
 
-Logins in a brain are trusted (Jason 2026-11-07). The brain does not hold
+Logins in a memory core are trusted (Jason 2026-11-07). The memory core does not hold
 these apart, and they are accepted as they are:
 
 - **Shares and grants of per-login items.** An Admin user, or a Moderator
@@ -376,7 +376,7 @@ these apart, and they are accepted as they are:
 - **Folder moves carrying another login's private item.** A move or
   delete of a folder that holds another login's own item takes it along,
   as it does any item in the folder.
-- **Peers acting as a member.** A peer brain bound to a member login acts
+- **Peers acting as a member.** A peer memory core bound to a member login acts
   with that member's rights, per-login items included.
 - **Entity links built from per-login rows.** The entity graph may link
   facts taken from one login's own items, and those links are read as any
@@ -415,9 +415,9 @@ these apart, and they are accepted as they are:
   sandboxes are the settings area, a System user's since 2026-11-19). Any
   System user may run commands in, export from, publish and remove another
   login's sandbox, and read its command history on the Sandboxes screen.
-  So a System user can read, inside a sandbox the brain owner made with a
+  So a System user can read, inside a sandbox the memory core owner made with a
   mounted folder, files of that folder they could not read in Files. Only
-  the brain owner mounts a folder.
+  the memory core owner mounts a folder.
 - **A System user reads the whole box through its terminal** (System
   workspace, owner 2026-11-19). The terminal, sandboxes and MCP settings
   are the settings area, which only System users hold; the terminal is a

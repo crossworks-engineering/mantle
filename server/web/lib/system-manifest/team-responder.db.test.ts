@@ -47,7 +47,7 @@ vi.mock('@/lib/auth', async (importOriginal) => {
 
 type Row = Record<string, unknown>;
 
-describe.skipIf(!URL)('team-responder opens in one step on every brain', () => {
+describe.skipIf(!URL)('team-responder opens in one step on every memory core', () => {
   let m: typeof import('@mantle/db');
   let admin: Parameters<typeof m.ensureViewerRoles>[0];
   /** Fixture writes to the workspace tables, as the superuser: the app pools

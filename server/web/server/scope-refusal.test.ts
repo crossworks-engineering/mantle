@@ -77,7 +77,7 @@ describe('a refusal of the gate (AccessError) on /api', () => {
           error: 'forbidden',
           reason: 'area',
           area: 'users',
-          message: 'You cannot manage this part of the brain.',
+          message: 'You cannot manage this part of the memory core.',
         },
       ],
       [

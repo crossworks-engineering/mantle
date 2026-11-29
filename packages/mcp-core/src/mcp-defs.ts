@@ -308,7 +308,7 @@ const FILE_READ = mcpTool({
   slug: 'file_read',
   group: 'files',
   description:
-    "Read a file's text by id: a text file's body, or the text the brain read from a PDF, Word or Excel file (`content: null` when no text could be read). A large indexed document gives its opening and a section outline, not the whole text: read a part with `search_chunks` then `read_section`, or pass `full: true` when you need every word. A file with a database gives file_database (its tabs): read its rows with `file_sql`. `bytes: true` gives the raw bytes as base64 in place of the text, to copy or save the file itself (small files only).",
+    "Read a file's text by id: a text file's body, or the text the memory core read from a PDF, Word or Excel file (`content: null` when no text could be read). A large indexed document gives its opening and a section outline, not the whole text: read a part with `search_chunks` then `read_section`, or pass `full: true` when you need every word. A file with a database gives file_database (its tabs): read its rows with `file_sql`. `bytes: true` gives the raw bytes as base64 in place of the text, to copy or save the file itself (small files only).",
   shape: {
     file_id: z.string().uuid(),
     full: z.boolean().optional().describe('The whole text of a large document, not its outline.'),
@@ -768,7 +768,7 @@ const ASK_AS_RESPONDER = mcpTool({
     '`delegate_to` is a list rather than a gate, `tool_slugs` is what the responder would be ' +
     'granted rather than what you can call, and confirm-gating, /pending parking and the loop ' +
     'guards stay on the server. When the rules must actually be enforced, use `ask_responder` ' +
-    'and let the brain run the turn. Pass `read_only` to see the narrowed tool list a ' +
+    'and let the memory core run the turn. Pass `read_only` to see the narrowed tool list a ' +
     'read-only probe would get.',
   shape: {
     agent_slug: z.string().optional(),

@@ -338,7 +338,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     slug: 'chunk-windows',
     title: 'Passage windows (build, switch off, clear)',
     description:
-      'Builds the vectors INSIDE each passage (~800-char sentence windows) so a question about one sentence of a long passage can find it; switches embedding_config.chunk_windows on first, so the extractor keeps new passages covered. Dry run prints the chunks without windows, the windows to embed and the estimated cost. Measured on a 122k-chunk library brain: paraphrased questions found their passage far more often (docs/recall-eval.md, "Passage windows"); about USD 6 and 314k windows there.',
+      'Builds the vectors INSIDE each passage (~800-char sentence windows) so a question about one sentence of a long passage can find it; switches embedding_config.chunk_windows on first, so the extractor keeps new passages covered. Dry run prints the chunks without windows, the windows to embed and the estimated cost. Measured on a 122k-chunk library memory core: paraphrased questions found their passage far more often (docs/recall-eval.md, "Passage windows"); about USD 6 and 314k windows there.',
     kind: 'ops',
     status: 'live',
     cost: 'embedding',
@@ -349,7 +349,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     extraFlags: ['--off', '--clear', '--parallel=N'],
     requiresEnv: ['ALLOWED_USER_ID'],
     notes:
-      'Optional per brain, default off. Resumable. --off switches the window arm off (rows kept); --clear also deletes the rows. A re-embed of content_chunks drops the windows (old space): run this again after one. --parallel=N (1 to 32, default 4) sets the embed calls in flight (about 100 windows each; memory stays under 2 x parallel x 100 vectors); a 429 backs off and retries. On a box, run it in its own container: scripts/box-maintain.sh <box> chunk-windows --apply --yes (docs/maintenance-runner.md).',
+      'Optional per memory core, default off. Resumable. --off switches the window arm off (rows kept); --clear also deletes the rows. A re-embed of content_chunks drops the windows (old space): run this again after one. --parallel=N (1 to 32, default 4) sets the embed calls in flight (about 100 windows each; memory stays under 2 x parallel x 100 vectors); a 429 backs off and retries. On a box, run it in its own container: scripts/box-maintain.sh <box> chunk-windows --apply --yes (docs/maintenance-runner.md).',
   },
   {
     slug: 'snapshot-copies',
@@ -364,7 +364,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     cwd: 'server/web',
     applyFlag: '--go',
     notes:
-      'Also runs at every boot after the workspaces migration; idempotent (a copy that exists is skipped). No summary, no facts, no extractor notify, no queue job: each copy is stamped data.extract_skipped (snapshot_copy). A file the brain changed since its accept gets no copy (counted).',
+      'Also runs at every boot after the workspaces migration; idempotent (a copy that exists is skipped). No summary, no facts, no extractor notify, no queue job: each copy is stamped data.extract_skipped (snapshot_copy). A file the memory core changed since its accept gets no copy (counted).',
   },
   {
     slug: 'refold-embeds',
@@ -387,7 +387,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     slug: 'extract-skip-stamp',
     title: 'Stop extractor loops on nodes with nothing to read',
     description:
-      'Stamps data.extract_skipped on brain nodes with no embedding whose last extractor run was a content verdict (no parser, body too short, unsupported media, needs export, encrypted PDF, bytes missing, type not extracted, conversation digest; a telegram turn under 2 chars). Without the stamp the boot drain and every provider recovery re-queued them. Prints counts by type and reason, and up to 10 ids.',
+      'Stamps data.extract_skipped on memory core nodes with no embedding whose last extractor run was a content verdict (no parser, body too short, unsupported media, needs export, encrypted PDF, bytes missing, type not extracted, conversation digest; a telegram turn under 2 chars). Without the stamp the boot drain and every provider recovery re-queued them. Prints counts by type and reason, and up to 10 ids.',
     kind: 'remedy',
     status: 'live',
     cost: 'sql',
@@ -635,7 +635,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     extraFlags: ['--agent=<slug>', '--page=<review page id>'],
     requiresEnv: ['ALLOWED_USER_ID'],
     notes:
-      "Spike 13 (dev-brain page 9f57fa46). The dry run spends the agent's model (measured 2026-09-23: $0.79 for 503 notes on Sonnet 5, $0.12 for 119 on grok) plus embeddings; applying creates one Journal entry per kept note, each indexed like any Journal write. Inside a box's container pass the owner: docker exec -e ALLOWED_USER_ID=<owner id>. The agent keeps reading its persona notes until memory_config.notes_target = journal, which also switches its Journal tiers live.",
+      "Spike 13 (dev-memory-core page 9f57fa46). The dry run spends the agent's model (measured 2026-09-23: $0.79 for 503 notes on Sonnet 5, $0.12 for 119 on grok) plus embeddings; applying creates one Journal entry per kept note, each indexed like any Journal write. Inside a box's container pass the owner: docker exec -e ALLOWED_USER_ID=<owner id>. The agent keeps reading its persona notes until memory_config.notes_target = journal, which also switches its Journal tiers live.",
   },
   {
     slug: 'journal-rules-reconcile',
@@ -659,7 +659,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     extraFlags: ['--agent=<slug>', '--page=<review page id>'],
     requiresEnv: ['ALLOWED_USER_ID'],
     notes:
-      "Spike 14 (dev-brain page d58e4ed3). Needs the decider's rule_reconcile use enabled (shadow or live). Jev cost is tiny (spike: $0.01 for 387 pairs); embeddings are cached by content. Inside a box's container pass the owner: docker exec -e ALLOWED_USER_ID=<owner id>.",
+      "Spike 14 (dev-memory-core page d58e4ed3). Needs the decider's rule_reconcile use enabled (shadow or live). Jev cost is tiny (spike: $0.01 for 387 pairs); embeddings are cached by content. Inside a box's container pass the owner: docker exec -e ALLOWED_USER_ID=<owner id>.",
   },
   {
     slug: 'draws-re-render',
@@ -872,7 +872,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     slug: 'workspaces-check',
     title: 'Workspaces check',
     description:
-      "Counts what the workspace grants should never hold now that they are the only truth (migration 0261, plan 7.8): items whose derived read, write or home columns differ from their grants, orphan grants (a missing item or workspace, or a folder row whose folder is not the item's folder or no longer grants that workspace), brain items without a home, workspaces without a Moderator who can sign in (Admin counted on its own), assistants not in exactly one workspace, and open links whose settings carry no served key. Numbers only, never titles. Replaced the level bridge drift row.",
+      "Counts what the workspace grants should never hold now that they are the only truth (migration 0261, plan 7.8): items whose derived read, write or home columns differ from their grants, orphan grants (a missing item or workspace, or a folder row whose folder is not the item's folder or no longer grants that workspace), memory core items without a home, workspaces without a Moderator who can sign in (Admin counted on its own), assistants not in exactly one workspace, and open links whose settings carry no served key. Numbers only, never titles. Replaced the level bridge drift row.",
     kind: 'recurring',
     status: 'live',
     cost: 'sql',
@@ -906,7 +906,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     slug: 'pinned-model-drift',
     title: 'Pinned-model drift report',
     description:
-      "Checks the models this brain's enabled agents and workers actually point at against each provider's live list, and reports pins that no longer exist plus newer versions of the same family. A pinned model is a decision, not a subscription — it was right the day it was chosen and nothing ages it. Complements models-drift, which asks whether our onboarding CATALOGUE is current and skips OpenRouter as un-driftable: true of a catalogue, false of a pin, since a delisted slug 404s at turn time. Report-only — never rewrites a model, which stays a cost decision.",
+      "Checks the models this memory core's enabled agents and workers actually point at against each provider's live list, and reports pins that no longer exist plus newer versions of the same family. A pinned model is a decision, not a subscription — it was right the day it was chosen and nothing ages it. Complements models-drift, which asks whether our onboarding CATALOGUE is current and skips OpenRouter as un-driftable: true of a catalogue, false of a pin, since a delisted slug 404s at turn time. Report-only — never rewrites a model, which stays a cost decision.",
     kind: 'recurring',
     status: 'live',
     cost: 'io',

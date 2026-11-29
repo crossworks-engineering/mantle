@@ -60,7 +60,7 @@ vX.Y.Z`. The **tag push is the publish trigger**: nothing ships until it lands.
    (gated), then web/api/workers recreate on the new image.
 4. **manifest reconcile** (automatic, in the web image). On boot the web server
    runs `reconcileManifestOnBoot` (server/web `instrumentation.ts`): once per
-   APP_VERSION, on an already-provisioned brain, it syncs new seeded HTTP tools,
+   APP_VERSION, on an already-provisioned memory core, it syncs new seeded HTTP tools,
    new skills, and **tool-GROUP membership** to the manifest, and unions the
    persona's default groups onto enabled responders. So a release that adds a tool
    to an existing group (e.g. 0.28.0 added `route_map`/`mapbox_directions` to
@@ -188,7 +188,7 @@ when it failed before step 4), 2 usage, 3 counts dropped.
 - **No roll to the workspaces switch on a box with clients that is not on
   workspaces yet.** A request for v0.239.90 or later (`latest` and tags that
   are not a release version count as later) is **refused with nothing
-  changed** (no backup, no pull, no `.env` write) while the brain has an
+  changed** (no backup, no pull, no `.env` write) while the memory core has an
   owner, no Admin workspace, and client logins or client-level items (plan
   21.9), and also when the database cannot be read. No `.env` knob: set the
   box up by hand first (below). `scripts/roll.sh` runs the same check (step
@@ -216,11 +216,11 @@ notice that cannot be closed while the box updates, instead of errors.
   switch it off over MCP, or wait for it to clear.
 - **It never locks a box out:** an "on" counts only while the box runs the
   version it was switched on under, and for an hour at most (a new version
-  clears it the moment the new brain answers). An updater run counts for an
+  clears it the moment the new memory core answers). An updater run counts for an
   hour at most too.
 - The client polls the public `GET /api/update-notice` (`{ on, version }`)
-  every 15 s, every 5 s while it shows. While the brain cannot be reached the
-  client holds the notice on its last answer; when the brain answers "off" on
+  every 15 s, every 5 s while it shows. While the memory core cannot be reached the
+  client holds the notice on its last answer; when the memory core answers "off" on
   another version, the page reloads.
 
 ## Manual roll over ssh (no updater)
@@ -459,7 +459,7 @@ jason-prod has one test map (`recall-test-page`), for the owner to decide.
 (tagged pages). Before main with R5 is merged into `demo`, the demo seeder
 must create its map through `POST /api/recall/maps` and the card routes, or
 0209 deletes the seeded map there and the public demo's Recall is empty
-(dev-brain task 64c99b44).
+(dev-memory-core task 64c99b44).
 
 **The migrate log** shows `recall R5: deleting N page-built map(s): ...`.
 With the checks above done it says 0 on every box; anything else, read the
@@ -489,7 +489,7 @@ guard (`mantle_ws_switch_guard()`, 23514 on any read, fact or write gained;
 nothing is written then). Open links are checked once, by 0262, right after
 it fills each link's served list from the levels.
 
-**A box with clients.** A brain that is not on workspaces because it has
+**A box with clients.** A memory core that is not on workspaces because it has
 client logins or client-level items (plan 21.9) is not switched by 0261 and
 keeps its levels, but the code of this release reads no level: its members,
 clients and assistants would read nothing. (Since W8a such a box has only
@@ -533,18 +533,18 @@ days before:
    the copy before 0261 lists it): take that grant back (or give the item
    the level that explains it) on the box first, and repeat from step 1.
 
-**The switch at a later start.** A brain switched after the roll (a fresh
+**The switch at a later start.** A memory core switched after the roll (a fresh
 install whose owner signed up later, or a client box set up by hand, then
 `select * from mantle_ws_migrate_locked()`) runs the same switch at boot.
-The head wait (the lock on the head of every brain item, taken first)
+The head wait (the lock on the head of every memory core item, taken first)
 takes at most 10 s, or the budget when that is shorter, and is not counted
 in the budget. The switch's DDL has a time budget of 30 s that starts at
-the switch, not before it (0263: the grant work of a fresh brain does not
-spend it). So a switch at boot holds the brain for at most about 10 s, plus
+the switch, not before it (0263: the grant work of a fresh memory core does not
+spend it). So a switch at boot holds the memory core for at most about 10 s, plus
 the grant work, plus the budget. Under a budget only the deadline ends the
 retries (a budget of 10 minutes gets its 10 minutes); a plain migration
 still stops after 12 tries. When the switch runs past its budget (55P03)
-or the guard refuses (23514), the whole transaction rolls back: the brain
+or the guard refuses (23514), the whole transaction rolls back: the memory core
 stays on the old model, the integrity row "workspaces: not migrated"
 stays, the server log says why, and the next start tries again. A manual
 run may give it more time: `SET mantle.ws_switch_budget = '10 minutes';`
@@ -555,7 +555,7 @@ in its own session. What limits who runs the switch is only that EXECUTE
 on `mantle_ws_migrate_locked()` is revoked from PUBLIC. Set it with `SET`
 in the session of the manual run and nowhere else. Do not use `ALTER
 DATABASE ... SET mantle.ws_switch_budget` or `ALTER ROLE ... SET`: either
-would also apply at every boot, so the boot switch would hold the brain for
+would also apply at every boot, so the boot switch would hold the memory core for
 that long. The same goes for `mantle.ws_ddl_retry_pause` (the pause between
 busy tries, which tests shorten): never `ALTER DATABASE ... SET` or `ALTER
 ROLE ... SET` it either, or every migration retries busy tables with that
@@ -570,10 +570,10 @@ rows go. Personal items stay in their spaces until W6b, so no grant is
 written: `space_item_homes` records each item's home (its login's private
 workspace, "Name (only you)", or a "Former user" workspace with no users,
 one per former user, when the login is gone; an accepted item whose author
-was erased before 0264 keeps its brain home) and the Admin and Team grants
+was erased before 0264 keeps its memory core home) and the Admin and Team grants
 W6b writes. Its `snapshot` flag says where W6b makes the author's snapshot
 copy of an accepted item: only into a private or Former user workspace,
-never into Admin, Team or another brain workspace. Those grants and homes
+never into Admin, Team or another memory core workspace. Those grants and homes
 follow what is live (sharing, the trash, the logins): a member can still
 share or trash an app until W6b, and a login deleted after 0264 leaves its
 private workspace behind, so each run of `select * from
@@ -595,31 +595,31 @@ team Write until an admin turns Write on in the app's Grant Access panel.
 workspace it was homed in: its last snapshot (taken at the delete) stores
 that workspace, and only a Moderator of it may purge or restore the app. A
 snapshot taken before W6a stores none and so does not say where the app
-lived: only the brain's owner may purge or restore that app. Any other
+lived: only the memory core's owner may purge or restore that app. Any other
 Admin user gets 403 (reason `item-workspace`).
 
 ## Rolling to the spaces fold (W6b, migration 0267)
 
-0267 folds every personal space into the brain, in one transaction that
+0267 folds every personal space into the memory core, in one transaction that
 ends in its own proof (23514 rolls it all back; nothing is written then).
 It runs `mantle_ws_review_off()` first, so the homes and the Admin and Team
 grants it writes come from live sharing, the live trash and the live
 logins. Then every row a personal space owns (except its kind roots, which
-stay in the space, empty) becomes a brain item: `owner_id` = the brain,
+stay in the space, empty) becomes a memory core item: `owner_id` = the memory core,
 homed in the workspace 0264 recorded (the login's private workspace, or a
 Former user workspace), with exactly the grants that home names, Write off.
 
 - **Rows change, bytes do not.** A member's file keeps its bytes in its
-  space's directory (`data.space_file` names it; the brain's file readers,
+  space's directory (`data.space_file` names it; the memory core's file readers,
   rename and move honour it) and moves from `space_files` to `files`. An app
   keeps its app row, its data, its app-db file and its history (every table
   that names the space as owner moves with it; storage paths are kept).
-- **Names.** A folder path or slug the brain already has gets a short
+- **Names.** A folder path or slug the memory core already has gets a short
   suffix, never an overwrite; `space_fold_items` records every move (old
   and new path and slug, the grants, the sharing and trash at the move).
-  A file's name (`data.filename`, which the brain's readers, the files
+  A file's name (`data.filename`, which the memory core's readers, the files
   watcher and a delete build the tree path from) is made unique in its
-  folder ignoring case: a member's `report.pdf` beside a brain
+  folder ignoring case: a member's `report.pdf` beside a memory core
   `Report.pdf` becomes `report-<6 hex>.pdf`, its slug with it. A folded
   file's delete never unlinks a tree file, and the files watcher ignores
   folded rows; an overwrite of one puts its new bytes in the tree.
@@ -656,7 +656,7 @@ Former user workspace), with exactly the grants that home names, Write off.
   extractor notify. It runs at every boot after the workspaces migration
   (idempotent) and by hand: `pnpm maintain snapshot-copies` (dry run), then
   `--go`. When every wanted copy exists, the accepted `space_items` rows
-  (archived by 0267) go. A file the brain changed since its accept has no
+  (archived by 0267) go. A file the memory core changed since its accept has no
   accepted bytes left and gets no copy (counted). A copy is **read only
   for everyone, its author included** (CEO decision): the database refuses
   any change to it, a move out of its private workspace and any new grant
@@ -664,7 +664,7 @@ Former user workspace), with exactly the grants that home names, Write off.
   `readOnly: true`. One run at a time (an advisory lock), and each copy is
   stamped in its own insert.
 - **Member app deletes wait for the owner** (CEO decision). A delete by any
-  login other than the brain's owner is recorded in its `pre_delete`
+  login other than the memory core's owner is recorded in its `pre_delete`
   snapshot (`meta.keepForOwner`): the nightly `app-trash-purge` skips it,
   and only the owner deletes it for good (403 for anyone else).
 - **Admin-only app switches.** `PATCH /api/apps/:id` refuses `trustTools`,
@@ -672,10 +672,10 @@ Former user workspace), with exactly the grants that home names, Write off.
   `admin-only`); an app a member makes there starts at team rules with its
   author named.
 
-**A brain that skips the switch** (clients present, or no anchor yet;
+**A memory core that skips the switch** (clients present, or no anchor yet;
 21.9): 0267 moves nothing there, yet the personal-space routes answer 410
 all the same. Its members **cannot reach their own personal items** (the
-space routes are gone and nothing is folded) until the brain is switched
+space routes are gone and nothing is folded) until the memory core is switched
 onto workspaces by hand (`select * from mantle_ws_migrate()`, which runs the
 fold at its end). Do not roll W6b to such a box without planning that
 switch; say so to its owner first. W9 (the final switch for the remaining
@@ -697,13 +697,13 @@ the counted skips.
 No migration. The Admin assistant (web chat, owner Telegram bots, runs,
 heartbeats and the agents it calls) and the owner MCP surface (OAuth, API
 keys, peers bound to an Admin login, stdio as the owner) stop reading the
-whole brain on the system pool:
+whole memory core on the system pool:
 
 - **The Admin assistant** runs its turns in a scope of the Admin workspace.
   It reads what Admin holds (the Journal, About the user, entity names and
   its own history too), never another user's private workspace. It writes
   as an Admin user does, checked against Admin. A turn that answers no
-  login (a heartbeat, a run, an owner Telegram bot) acts for the brain
+  login (a heartbeat, a run, an owner Telegram bot) acts for the memory core
   owner.
 - **The owner MCP surface** runs every call in the calling login's
   workspaces, as that user's own screens do.
@@ -728,7 +728,7 @@ RESTRICT, and a second run changes nothing. The whole model:
 [workspaces.md](./workspaces.md); the operator detail:
 [client-logins.md](./client-logins.md).
 
-A brain not on workspaces yet that ever had a client login reports
+A memory core not on workspaces yet that ever had a client login reports
 "clients present" and is never switched at boot. `scripts/roll.sh` and the
 updater refuse to roll such a box to v0.239.90 or later ("Rolling to the
 workspaces switch", above), so this path is only for a box that did not
@@ -748,8 +748,8 @@ COMMIT;
 The setting covers former client logins only. Client level items (on
 `nodes`, an `audience`, `inherited_level` or `embedded_level` of `client`)
 still block the switch: clear them first. Before COMMIT, check that the
-result has no `skip` row; one names why the brain was not switched. Time
-the switch on a copy first and give a large brain a budget, as "The switch
+result has no `skip` row; one names why the memory core was not switched. Time
+the switch on a copy first and give a large memory core a budget, as "The switch
 at a later start" above says.
 
 ## Switching a box to the runtime role (arch A9)
@@ -892,7 +892,7 @@ The check has three steps, set per box in the database (the box setting
 wins; a session can only make it stricter). Change it only with
 `mantle_set_actor_check`, as the superuser that runs the migrations (a
 custom setting set with ALTER DATABASE needs a superuser; the database
-owner is not enough), connected to the brain's database:
+owner is not enough), connected to the memory core's database:
 
 ```sql
 select mantle_set_actor_check('on');    -- off, warn, on (on since 0301)
@@ -934,7 +934,7 @@ trip). A read runs
 plain. Measure the cost on the box before and after you turn warn on:
 record the p95 latency of the hot routes (tree, item open, search, chat turn
 start, MCP call, page save) and the pool wait (`pg_stat_activity` rows of
-the brain waiting on `ClientRead` versus active, and the app's slow-request
+the memory core waiting on `ClientRead` versus active, and the app's slow-request
 log) for the same load, before and after. With the check off nothing
 changes: no new query and no new round trip.
 
@@ -1008,7 +1008,7 @@ every other item table).
 
 The check only bites where the actor check is `warn` or `on`: set that
 first. Then, as the superuser that runs the migrations, connected to the
-brain's database:
+memory core's database:
 
 ```sql
 select mantle_set_edit_check('on');    -- off, warn, on (on since 0301)
@@ -1053,7 +1053,7 @@ it is restarted.
 
 ## Store brokers (arch A3b, migration 0283)
 
-Nothing to switch: the roll changes how the brain writes table workbooks and
+Nothing to switch: the roll changes how the memory core writes table workbooks and
 app database restores ([store-brokers.md](./store-brokers.md)). Migration
 0283 adds `tables.draft_path` (it points every unsaved draft at its file)
 and `app_databases.write_seq`, with no table rewrite.
@@ -1085,7 +1085,7 @@ and `app_databases.write_seq`, with no table rewrite.
   `pnpm -C server/web store:sweep` shows what is due and what is kept;
   `--apply` removes it.
 - **Backups and restores.** The backup runs `pg_dump` first, then the app
-  databases, then the table workbooks, while the brain keeps writing. A
+  databases, then the table workbooks, while the memory core keeps writing. A
   write that lands in between moves a row to a NEW file after the dump
   recorded the old one, so each archive holds, besides the files the rows
   name, every revision the sweep had not yet marked unreferenced when the
@@ -1116,7 +1116,7 @@ box rolls, whatever `MANTLE_ACTOR_CHECK` and `MANTLE_EDIT_CHECK` say, so the
 boxes running both checks off get it in full. Do not roll the showcase box
 until after the showcase, and only with the owner's go.
 
-What migration 0286 does on a box (one statement per brain, under a 30 s
+What migration 0286 does on a box (one statement per memory core, under a 30 s
 lock wait, re-runnable):
 
 - **Team stays as it is**: its name, items, homes, grants, users, Moderator
@@ -1244,19 +1244,19 @@ hand.
 For a box on workspaces nothing a user sees changes. Before the roll:
 
 - **The box must be on workspaces.** roll.sh's preflight says "workspaces:
-  nothing stops the switch here" on such a box. A brain that is not (a box
+  nothing stops the switch here" on such a box. A memory core that is not (a box
   that reports "clients present") no longer starts: the web process logs
   the reason and exits. Switch it by hand first
   ([workspaces.md](./workspaces.md), "Operator notes"), then roll.
 - **`MANTLE_ADMIN_READS` is gone.** A box that still sets it in `.env` is
   scoped as every box is (the value is not read); remove the line.
 - **Migration 0297** adds one definer (`mantle_item_others_read`), with no
-  lock on a table and no row change: over MCP an API key or a linked brain
+  lock on a table and no row change: over MCP an API key or a linked memory core
   could change the content of an item a workspace outside its login's
   workspaces holds until it.
 - **Migration 0296** adds one definer (`mantle_mail_branch_holds`), with no
   lock on a table and no row change: an area-limited API key's lists of
-  pages, notes and tables answered 500 on a brain on workspaces until it.
+  pages, notes and tables answered 500 on a memory core on workspaces until it.
 - **Migration 0295** takes the `nodes` table's ACCESS EXCLUSIVE lock once
   (a 3 s wait, 20 tries) to make the three level CHECKs again, NOT VALID
   (no scan of `nodes` under the lock: the old CHECKs, the same rule, proved
@@ -1471,7 +1471,7 @@ nothing). Nothing to do before the roll.
 ## Going up to 0335 and 0336 (Messenger V1 Phase 1)
 
 Migration 0335 adds the Messenger's core store: direct chats and groups
-between the logins of one brain (`messenger_conversations`,
+between the logins of one memory core (`messenger_conversations`,
 `messenger_participants`, `messenger_messages`), `login_presence`, two
 columns on `push_login_prefs` (`messages`, `message_preview`) and two
 NOTIFY triggers that carry ids only. Who reads what is row security keyed
@@ -1527,7 +1527,7 @@ Nothing to do before the roll.
 
 This release replaces two sidecars with one core service: the parser
 (`mantle-parser`, container `mantle_parser`, [parser.md](parser.md)) reads
-every file the brain receives, in its own container with a memory limit and
+every file the memory core receives, in its own container with a memory limit and
 no route out. Apache Tika (`mantle_tika`) and the media sidecar
 (`mantle_media`, yt-dlp) are gone. One migration, 0339: the extractor keeps
 the parser's failure count on a file node (`data.parser_failures`), so a
@@ -1598,7 +1598,7 @@ rolls; its rollback is `packages/db/rollback/0339_parser_failures_key.revert.sql
   then roll. Who stops it differs by roll:
   - **The first roll to this release** is run by the box's current updater,
     from a release before the parser. It does not know the parser: on such
-    a compose it would roll on, bring up a brain with no parser, and report
+    a compose it would roll on, bring up a memory core with no parser, and report
     success. `scripts/roll.sh` (run from the operator's checkout, so it is
     this release's copy) refuses that roll at step 2f, before the backup and
     the request, unless the box's compose already defines
@@ -1656,13 +1656,13 @@ rolls; its rollback is `packages/db/rollback/0339_parser_failures_key.revert.sql
 Migration 0340 takes the "no Admin workspace" branches out of
 `mantle_login_area` (now the area rule alone) and
 `mantle_tg_moderated_chats`. Before the roll: `scripts/arch-scoreboard-box.sh`
-reads `brains_without_admin_workspace 0` on the box (on a brain with no
+reads `brains_without_admin_workspace 0` on the box (on a memory core with no
 Admin workspace no login holds an area after it). The image's own fences
 refuse what the fail-open counts counted ([fail-open.md](fail-open.md)), so those
 counts must read 0 on the box first, read with the previous release's box
 script (this release's script only prints `gone`).
 
-- **What it changes for readers:** nothing on a brain with an Admin
+- **What it changes for readers:** nothing on a memory core with an Admin
   workspace. The box script prints `fail_open_branches gone`.
 - **Rolling back below it:** optional; the older image only counts the
   branches. The revert (`packages/db/rollback/0340_s4b_fail_closed.revert.sql`)
@@ -1831,7 +1831,7 @@ the settings, assistants, connectors and keys areas are held only by
 System users; an Admin user removed from System keeps the users area
 (users and workspaces, branding, pending approvals, the Inbox).
 
-- **Roll the brain and the client as a pair.** An older client keys the
+- **Roll the memory core and the client as a pair.** An older client keys the
   journal, Inbox, pending and appearance screens to the settings area and
   hides them from an Admin user outside System.
 - **After the roll:** a System user takes out of System the Admin users
@@ -1841,12 +1841,12 @@ System users; an Admin user removed from System keeps the users area
 - **Locked out of System:** `docker exec mantle_web pnpm -C server/web
 system:add --email <address>` adds that login to Admin (when needed) and
   to System. Numbers only; exit 2 names why it refused.
-- **A brain that already has a workspace called "System":** the migration
-  leaves it as it is and makes the built-in one beside it, so the brain
+- **A memory core that already has a workspace called "System":** the migration
+  leaves it as it is and makes the built-in one beside it, so the memory core
   shows two workspaces with that name (the built-in one is marked by its
   `bridge_key`, never by its name). It logs the NOTICE "N other
   workspace(s) already called System, left as they are; the name index
-  stays Admin only": on that brain the database's reserved-name index
+  stays Admin only": on that memory core the database's reserved-name index
   covers "Admin" only, while the code and its definer still refuse the
   name "System" to every other workspace. The operator, or a Moderator of
   the old workspace, renames the old one (say "System (old)") on its

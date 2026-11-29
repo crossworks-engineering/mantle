@@ -91,7 +91,7 @@ upload's read (`auto-table.ts`), the build and the patch
 (`file-database.ts`), the list and the set, `pipeline_test`,
 `pipeline_run`, `pipeline_reread`, the sketch read, `file_sql` and the Data
 view, and the tasks `pipeline-reread`, `pipeline-compare` and `dwg-reindex`
-(whose scripts ask it for the brain's own account and give it to the task).
+(whose scripts ask it for the memory core's own account and give it to the task).
 A consumer with no owner in hand gets the answer, or the part it needs
 (`dbExts`, `readerFor`), from its caller as a parameter. It has no second
 way to the list.
@@ -662,7 +662,7 @@ of the table. Nothing else reads it.
 - `setPipelineState(ownerId, loginId, manifest, change)` checks the options
   with `checkOptions`, then writes one upsert. The options merge into the
   stored ones, so a change of one keeps the others. It refuses `offIn` for
-  a router, and a workspace that is not a workspace of this brain or is
+  a router, and a workspace that is not a workspace of this memory core or is
   archived. Ids are kept lower case.
 
 ### Where a pipeline runs
@@ -786,7 +786,7 @@ the field that was sent.
   sentence, and nothing is stored.
 - `offIn` (the tool's `off_in`) replaces the list of the workspaces the
   pipeline is off in. `[]` switches it on everywhere. A router refuses it.
-  The ids are checked: a uuid, a workspace of this brain, not archived, at
+  The ids are checked: a uuid, a workspace of this memory core, not archived, at
   most 200.
 - `workspaces`, the allow list before milestone WO, is refused with one
   sentence that names `offIn`: sent as it was, an old list would switch the
@@ -814,7 +814,7 @@ tool's scope is the same area, and it is `systemWhole`: it reads and writes
 The tool is MCP only: no tool group holds it in phase 2. An API key acts as
 its login as the login is now. It reaches the tool only with every area, a
 login that has the settings area, and the tool named on the key
-(`peerRisky`). A linked brain acts as its login in the same way.
+(`peerRisky`). A linked memory core acts as its login in the same way.
 
 It is not a person-only act: it spends nothing, starts nothing, and loosens
 no gate. An Admin who sets a bad option changes the box's own tabs, not
@@ -861,7 +861,7 @@ calls no writer of a file's database and does not set the state.
   is `not_mine`.
 - A file `file_sql` refuses (`fileDataRefusal`, one of four: not a table
   type, no checksum, an email attachment seen below Admin, or a private
-  file, set to stay out of the brain) is `not_mine` with the refusal's word
+  file, set to stay out of the memory core) is `not_mine` with the refusal's word
   (`not-table-type`, `no-sha`, `email-attachment`, `private`), and nothing
   of it is read, as a real build skips it.
 - The parser has one slot. A test waits for it as an interactive call and
@@ -1004,7 +1004,7 @@ instrument code: `SCH`, the pipe schedule (`SCH160`), on every material
 list. The options stay the second lever: `not_tags` for a site's own
 words.
 
-**Bounds.** A drawing's texts are outside input. The brain reads at most
+**Bounds.** A drawing's texts are outside input. The memory core reads at most
 500,000 rows of `Texts` from the database, one page of rows at a time, into
 the body of the job, up to 64 MB, and then sends it; a text is cut at 4,096
 characters. The step reads the body line by line: the texts of one run hold
@@ -1017,7 +1017,7 @@ parser job `pipelineRun` for each run, with `needs.timeMs` 120,000 (the time
 of the light parser jobs). Its body is the rows of `Texts`, which the core
 reads from the database (`afterBodyOf`). A drawing with no `Texts` tab, or
 one with no row, costs no job. The cost: before the move a run took
-milliseconds in the brain's process; now it is one parser job for each
+milliseconds in the memory core's process; now it is one parser job for each
 drawing in a workspace it is not off in, and it waits for a parser slot as
 any job. Measured on a
 workstation, the median of 7: a small drawing went from 1 to 3 ms to about
@@ -1256,7 +1256,7 @@ read at the time of the spend:
 
 Each "no" stops the run with a word: `off`, `no_llm_work`, `day_cap`,
 `no_worker`. Two of the stops are waits, not ends (owner decision
-2026-11-19: the provider is the cap, no limit of the brain's own drops
+2026-11-19: the provider is the cap, no limit of the memory core's own drops
 work):
 
 - **The provider's "not now"**: a rate limit (429), no credit (402, or a 429
@@ -1666,7 +1666,7 @@ too:
 | `no-database`  | a Transformer or an Agent needs the file's database, and there is none |
 | `not-attached` | the pipeline is off in the file's home workspace                       |
 | `no-sha`       | the file's row has no checksum                                         |
-| `private`      | the file stays out of the brain                                        |
+| `private`      | the file stays out of the memory core                                  |
 
 The word `pdf` stays in the type `PipelineRunSkip` of the published contract,
 and `refused` stays in a choice, always null since MV5.
@@ -1755,7 +1755,7 @@ did not.
 It is not a person-only act, an Agent's run too (the owner's word): the
 dry run comes first and says the most a run can ask, and the day cap bounds
 what all runs of a day can spend. The tool is MCP
-only: no tool group holds it in phase 2, so a member's in-brain assistant
+only: no tool group holds it in phase 2, so a member's in-memory-core assistant
 cannot run a pipeline yet. The Run button works for the person. An older
 server has no run route (404).
 
@@ -1871,7 +1871,7 @@ time a package that does not load is a `failed` job, counted as below.
 of the largest reader job. A pipeline with a lower `needs.timeMs` is killed
 by the parser SERVER at that time, `timeout`, counted as any timeout: the
 server finds the manifest by the pipeline id of the request
-(`parserJobTimeoutMs`, `server/parser/src/main.ts`). The brain does not keep
+(`parserJobTimeoutMs`, `server/parser/src/main.ts`). The memory core does not keep
 the number: it waits what the 240 s job waits (420 s), a backstop only. Every moved pipeline sets `needs.timeMs` to the deadline of
 the job it ran in before (`plan-mspdi`: 120 s, the `grid` job's). `needs` is
 not in the version pin. A note on the move-over design: it said the job
@@ -1957,7 +1957,7 @@ the warning "Only the first N texts were read." when it cuts (or "The tab X
 was not read: the input was full."). A cut body ends in one more line,
 `{"cut":[...]}`, with those warnings (`bodyCutLine`), so the step can say
 what it did not get; it is past the budget, as it is a few lines. It builds the
-body from Buffer chunks, so the brain holds it about once. The step reads it with
+body from Buffer chunks, so the memory core holds it about once. The step reads it with
 `job.tabRows(tab)`, line by line.
 
 **The test-only package.** `pkg/test-echo/` is not in the index of the
@@ -2048,7 +2048,7 @@ the tabs, the description, the digest (`text`) and the model space picture
 (`pictures`, `model.png` in the job's folder) in one write call, with the
 facts the readings of `dwg-reindex` ask (`dgn`, `dgn_data_reader`,
 `dgn_data_error`, `dgn_v7`, `dwg`, `symbols`, each 1 or 0) in `counts`, and
-a render that failed as its one warning. The brain keeps that one result in
+a render that failed as its one warning. The memory core keeps that one result in
 the one memo of a Reader's run (`packages/files/src/reader-memo.ts`, through
 `cadRun` in `packages/files/src/dwg.ts`; two runs in a queue of CAD's own,
 and a failure kept for the rest of the extract's scope), the memo every
@@ -2058,7 +2058,7 @@ its passes. The database pass (`parseFileSheets`), the text
 pass (`parseCadFile`), the picture pass (`extractCadFileImages`), the
 explanation of a missing picture and the readings all take it from there,
 so a drawing still costs one heavy job. The render dial `DWG_RENDER_DPI` is
-read by the brain and sent as the option `dpi`; it is no manifest option.
+read by the memory core and sent as the option `dpi`; it is no manifest option.
 
 Bytes that are not the format their extension names are no read: the core
 answers them in `parseFileSheets` (no tabs, as the old adapter gave), and
@@ -2250,7 +2250,7 @@ call it as before, and the parser's `grid` job stays for them. The step calls
 `needs.timeMs` is 120 s, the deadline the `grid` job has.
 
 One change of path: a CSV's database read is a parser job now, as for every
-package. Before the move it was read in the brain's process. The rows are
+package. Before the move it was read in the memory core's process. The rows are
 the same (both ways use `parseDelimited`), and a CSV the engine cannot read
 (a stray quote) is a failed job, the word `unreadable` at once, as before.
 So a CSV's database read depends on the parser now, as a workbook's always
@@ -2274,7 +2274,7 @@ it with the workbook part first (`streamWorkbookRows`); under it the
 whole-workbook reader stays, as it fills merged cells and the stream does
 not. A by-hand import gives no keeper: it reads whole or refuses, as before.
 The budget is for the parser job's memory and answer (96 MB) and the
-brain's one write: a 55 MB CSV took about 2 GB in the parser job when the
+memory core's one write: a 55 MB CSV took about 2 GB in the parser job when the
 whole grid was kept. `.xlsm` is not in the reader's match list. The golden
 files of the old path (`pkg/sheet/golden/`) hold the rows and the stamp;
 `over-cap.csv` has no golden file now, its case says the head and the cut.
@@ -2499,7 +2499,7 @@ A difference is a stop. Do not change a golden file to make a test pass.
 
 The kit check is a guard against accidents by our own developers, not a
 border: packages are our own code in our own image. The border against a
-hostile file is the parser jail and `checkStepResult` on the brain side.
+hostile file is the parser jail and `checkStepResult` on the memory core side.
 Accepted, with no rule in the check: a symlink under `pkg/`, a native or
 extensionless file, `createRequire`, an aliased `require`, `eval`.
 
@@ -2854,7 +2854,7 @@ kept as given up, with its warning.
 
 ## The book reader
 
-The built-ins on the page windows (M3 of the large-PDF plan, dev-brain page
+The built-ins on the page windows (M3 of the large-PDF plan, dev-memory-core page
 4ff4d4e5): the router's kind `book`, the Reader `pdf-pages` and the Agent
 `pdf-page-read`. None of them asks a model but the Agent, and the Agent asks
 only for the pages OCR could not read well.
@@ -2952,7 +2952,7 @@ Agent's run does three things in one job, with no hand-over to another:
   good is the page's text; a read judged bad is a row with no text (the page
   stays unread, and a run again pays nothing for it); a page the engine
   finds mostly a figure (a picture and under 40 characters) goes on to one
-  vision call, its description; with no Scan reader on the brain the page
+  vision call, its description; with no Scan reader on the memory core the page
   is skipped with no stop, unread, and the run is not done. No local OCR
   and no vision backup. The row's `Model` says which:
   `scan_reader:mistral-ocr` or the vision model. Any other marked page
@@ -3059,10 +3059,10 @@ picture is not read.
 How each page of a book was read is counted live from its database
 (`bookPageMethodsOf`, packages/content/src/book-pages.ts): `text`, `ocr`,
 `blank`, `scanReader`, `vision` and `unread` (marked for the Agent, with no
-text: its run has not read it, the brain has no Scan reader, or the Scan
+text: its run has not read it, the memory core has no Scan reader, or the Scan
 reader's read was judged bad). The file's processing details carry it
 (`bookPages`, `file_processing`), with `noScanReader` when pages are
-unread and the brain has no Scan reader: the reason.
+unread and the memory core has no Scan reader: the reason.
 
 **Tests** (made-up PDFs only). `server/parser/cad/tests/test_pdf_pages.py`
 draws a book (`tests/book_pdfs.py`): prose, a table over three pages with

@@ -394,7 +394,7 @@ export const telegram_pair: BuiltinToolDef = {
     spends: 'none',
     scope: 'any',
     peerRisky: true,
-    clientSourced: CS.always('it names a chat outside the brain (MCP only)'),
+    clientSourced: CS.always('it names a chat outside the memory core (MCP only)'),
   },
   mcpOnly: true,
   name: 'Look up a Telegram pairing code',

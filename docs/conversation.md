@@ -27,14 +27,14 @@ Companion docs:
 Before unification, every chat channel forked the entire stack. The two channels
 duplicated four things each:
 
-| Concern                | Telegram                                                                                                                           | Web `/assistant`                                                                                                                      |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Conversation store     | `telegram_messages` (keyed per **chat**)                                                                                           | `assistant_messages` (keyed per **owner+agent**)                                                                                      |
-| History load           | `loadContext` reads `telegram_messages` by `chat_id` ([main.ts:327](../server/api/src/main.ts))                                    | `loadContext` reads `assistant_messages` by `agent_id` ([assistant.ts:218](../server/web/lib/assistant.ts))                           |
-| Digests                | `summarizeChat(chatPk)` → notes keyed `data.chat_id`                                                                               | `summarizeWebConversation(ownerId)` → notes `source:web`                                                                              |
-| Summarize trigger      | `summarize_due` on `telegram_messages` INSERT, payload `chat_id` ([0013](../packages/db/migrations/0013_conversation_digests.sql)) | `summarize_web_due` on `assistant_messages` INSERT, payload `owner_id` ([0044](../packages/db/migrations/0044_web_summarize_due.sql)) |
-| Brain node per message | yes (`type=telegram_message`)                                                                                                      | no                                                                                                                                    |
-| Attachments            | `telegram_messages.attachments` (file_ids)                                                                                         | ephemeral artifacts only, not persisted                                                                                               |
+| Concern                      | Telegram                                                                                                                           | Web `/assistant`                                                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Conversation store           | `telegram_messages` (keyed per **chat**)                                                                                           | `assistant_messages` (keyed per **owner+agent**)                                                                                      |
+| History load                 | `loadContext` reads `telegram_messages` by `chat_id` ([main.ts:327](../server/api/src/main.ts))                                    | `loadContext` reads `assistant_messages` by `agent_id` ([assistant.ts:218](../server/web/lib/assistant.ts))                           |
+| Digests                      | `summarizeChat(chatPk)` → notes keyed `data.chat_id`                                                                               | `summarizeWebConversation(ownerId)` → notes `source:web`                                                                              |
+| Summarize trigger            | `summarize_due` on `telegram_messages` INSERT, payload `chat_id` ([0013](../packages/db/migrations/0013_conversation_digests.sql)) | `summarize_web_due` on `assistant_messages` INSERT, payload `owner_id` ([0044](../packages/db/migrations/0044_web_summarize_due.sql)) |
+| Memory core node per message | yes (`type=telegram_message`)                                                                                                      | no                                                                                                                                    |
+| Attachments                  | `telegram_messages.attachments` (file_ids)                                                                                         | ephemeral artifacts only, not persisted                                                                                               |
 
 Adding WhatsApp means a _fifth_ copy of all of that. Three things make this worse
 than it looks:
@@ -82,9 +82,9 @@ responder, the summarizer, and the UI never know which channel a turn came from.
 
 - **Conversation + memory axis**: `assistant_messages`. Cross-channel, per agent.
   Owns history, digests, and display. This is the source of truth.
-- **Transport + brain axis**: `telegram_messages` (and a future `whatsapp_messages`).
+- **Transport + memory core axis**: `telegram_messages` (and a future `whatsapp_messages`).
   Owns dedup (`update_id`), threading (`message_id`), delivery state, attachment
-  `file_id`s, and the `type=telegram_message` brain node. Stays channel-specific.
+  `file_id`s, and the `type=telegram_message` memory core node. Stays channel-specific.
 
 The two are linked by a back-reference (`assistant_messages.external_ref`), but the
 responder/summarizer/UI only ever touch `assistant_messages`.
@@ -93,8 +93,8 @@ responder/summarizer/UI only ever touch `assistant_messages`.
 
 Because it does jobs the conversation stream shouldn't: Telegram-specific dedup,
 delivery retries, the `file_id`s needed to download a voice clip, and the per-message
-brain node that makes an individual Telegram line findable by search. Per the design
-decision (2026-06-03), raw-message **node-backing stays as-is**: the brain axis is
+memory core node that makes an individual Telegram line findable by search. Per the design
+decision (2026-06-03), raw-message **node-backing stays as-is**: the memory core axis is
 unchanged. The conversation stream is a _separate, additional_ write, not a
 replacement. This is a deliberate dual-write (see §7 Risks).
 
@@ -179,7 +179,7 @@ History is reply text plus, on outbound turns whose persisted `toolStats` ledger
 says something the prose may not, a one-line `[tool record: …]` suffix: failures,
 approval-queued calls, and the artifacts written (id + title, captured from
 write-style tools' own success output). This is the tool-outcome read-back from
-the 2026-08 context-transfer audit (dev-brain task `64170cb0`): without it, "did
+the 2026-08 context-transfer audit (dev-memory-core task `64170cb0`): without it, "did
 that work?" and "where did you update it?" were unanswerable once the reply
 prose didn't restate the outcome. All-success read-only turns get no suffix, so
 chat-only history is byte-identical to before.
@@ -298,7 +298,7 @@ an agent to one login. Moving parts:
   It does NOT copy persona notes (they're about a different human) and cannot
   copy a Telegram binding (`channels` rows key off `agent_id`). Priority lands
   one BELOW the source, so `pickWebDefaultAgent`'s slug tiebreak can never let a
-  clone become the brain-wide default for headless callers (reminders,
+  clone become the memory-core-wide default for headless callers (reminders,
   heartbeats).
 - **Identity, the `{{name}}` token.** A copied prompt named its SOURCE: an
   assistant called Tommy opened with _"You are Mira, an RBI specialist"_
@@ -318,12 +318,12 @@ an agent to one login. Moving parts:
     against drift.
   - Cloning rewrites whole-word occurrences of the source's name to the token,
     NOT to the new name, baking "Tommy" in would re-break on the next rename.
-  - A prompt with no token is byte-identical, so existing brains' cached
+  - A prompt with no token is byte-identical, so existing memory cores' cached
     prefixes are untouched. `{{secret:service/label}}` is a different mechanism
     resolved in the HTTP dispatcher and is never matched.
 - **Resolution**: `resolveAgentForActor` (`server/web/lib/assistant.ts`) at the
   HTTP boundary: explicit slug → the login's assigned agent → the runtime's
-  brain default. `resolveAssistantAgent` in `@mantle/runtime` is
+  memory core default. `resolveAssistantAgent` in `@mantle/runtime` is
   unchanged; it runs outside the request and must not learn about logins.
 - **Cookie handshake**: `mantle_assistant_agent` is per-browser and sticky, so
   a co-admin already chatting to the shared agent would keep landing there. The
@@ -353,7 +353,7 @@ gone no UI can open its thread; the owner decides what happens to it.
   agent. Nothing agent-less is left for replay or search to return.
 - Either way, read cursors and `channels` rows CASCADE, and traces stay (the
   audit log). Telegram transport rows (`telegram_messages` and their
-  `telegram_message` nodes) are ingested brain content, like emails, and are
+  `telegram_message` nodes) are ingested memory core content, like emails, and are
   not touched; `replay_window` with `surface='telegram'` still reads them.
 - The response is `{ ok, conversation, deletedMessages, deletedDigests }`. An
   unknown `conversation` value is a 400 and deletes nothing.
@@ -376,16 +376,16 @@ until someone presses New chat.
 **What the fresh chat reads** (`loadConversationContext`, lower bound = the open
 thread's `started_at`):
 
-| Path | Archived turns |
-|---|---|
-| History window (`history_limit`, default 20) | out |
-| Digests (3 newest) | out (`period_start >= started_at`) |
-| `history_recall` (Jev over older rows and the recent part) | out |
-| Follow-up query enrich | out |
-| Content hits | the archive summary note comes back **by relevance**, like any note |
-| Journal, pages, tasks, notes the agent wrote | in, as before |
-| `find_window` | in: digests plus one result per archived thread (`kind: 'thread'`, `thread_id`) |
-| `replay_window`, search | in |
+| Path                                                       | Archived turns                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| History window (`history_limit`, default 20)               | out                                                                             |
+| Digests (3 newest)                                         | out (`period_start >= started_at`)                                              |
+| `history_recall` (Jev over older rows and the recent part) | out                                                                             |
+| Follow-up query enrich                                     | out                                                                             |
+| Content hits                                               | the archive summary note comes back **by relevance**, like any note             |
+| Journal, pages, tasks, notes the agent wrote               | in, as before                                                                   |
+| `find_window`                                              | in: digests plus one result per archived thread (`kind: 'thread'`, `thread_id`) |
+| `replay_window`, search                                    | in                                                                              |
 
 `snapshot.history.since` (and `continuedFrom`) on the context trace show the
 bound.
@@ -397,7 +397,7 @@ writes a `note` (`data.kind = 'chat_archive'`, tag `chat-archive`, embedded with
 `digestEmbedText`, path Notes / Auto-filed / Assistant) and stores its id and
 the title on the thread. The extractor refuses it (terminal skip
 `chat_archive`): no facts and no entities, because it blends the user's words
-with the brain's own answers. Cost: about 0.002 to 0.005 USD per archive on a
+with the memory core's own answers. Cost: about 0.002 to 0.005 USD per archive on a
 flash-lite summarizer. No trigger, no timer and no retry loop run it: if the
 call fails (or there is no summarizer worker), the thread keeps a plain title
 (its first user line) and `POST /api/assistant/threads/<id>/summarize` retries
@@ -493,7 +493,7 @@ owner's history with the Admin assistant).
 - **Multiple Telegram chats on one agent interleave** in the single stream. For the
   single-user setup (one bot per responder, DMs only) this is correct and desired,
   noted, not partitioned.
-- **Reminders and heartbeats stay brain-wide**: they resolve one agent (the
+- **Reminders and heartbeats stay memory-core-wide**: they resolve one agent (the
   pinned `reminderAgentSlug`, or `heartbeats.agent_slug`), so a per-login
   assistant does not get its own reminders. Deliberate; per-login routing is
   separate work.

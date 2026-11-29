@@ -1491,7 +1491,7 @@ const model_call: BuiltinToolDef = {
   },
   name: 'Call a chat model',
   description:
-    "Send one prompt, or a list of chat messages with pictures, to a chat model on the brain's own provider key and return its answer, with the call's cost recorded on the cost screen. Use when an app or an agent needs a model's answer (classify, extract, rewrite, judge) and no other tool fits. To read a file's text, tags or line numbers, use `file_sql` first; vision is for what the file database does not hold. For a summary use `summarize_text`. An http tool may not carry a model provider's key: call the model here instead. The text and pictures go to the provider.",
+    "Send one prompt, or a list of chat messages with pictures, to a chat model on the memory core's own provider key and return its answer, with the call's cost recorded on the cost screen. Use when an app or an agent needs a model's answer (classify, extract, rewrite, judge) and no other tool fits. To read a file's text, tags or line numbers, use `file_sql` first; vision is for what the file database does not hold. For a summary use `summarize_text`. An http tool may not carry a model provider's key: call the model here instead. The text and pictures go to the provider.",
   inputSchema: {
     type: 'object',
     required: ['model'],
@@ -1605,7 +1605,7 @@ const model_call: BuiltinToolDef = {
     if (!adapter) {
       return {
         ok: false,
-        error: `provider '${provider}' has no chat adapter on this brain. Use 'openrouter', or another chat provider such as 'anthropic', 'google' or 'xai'.`,
+        error: `provider '${provider}' has no chat adapter on this memory core. Use 'openrouter', or another chat provider such as 'anthropic', 'google' or 'xai'.`,
       };
     }
     const credential = await resolveProviderKey(ctx.ownerId, provider);

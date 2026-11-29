@@ -14,15 +14,15 @@ else it unlocks.
 
 ## Core vs. app layer
 
-| | What it is | Where it runs |
-|---|---|---|
-| **Core (the brain)** | Postgres (the graph + vault) · object store (RustFS or any S3, the file bytes) · always-on workers (extractor, summarizer, reflector, document) + agent | The server, one durable home for the data + indexing |
-| **App / UI layer** | The Next app and its tool loop (web `/assistant`, settings, pages, tables), stateless over the core | Anywhere on the tailnet: a laptop dev server today, an Electron desktop build tomorrow, multiple devices |
+|                            | What it is                                                                                                                                              | Where it runs                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Core (the memory core)** | Postgres (the graph + vault) · object store (RustFS or any S3, the file bytes) · always-on workers (extractor, summarizer, reflector, document) + agent | The server, one durable home for the data + indexing                                                     |
+| **App / UI layer**         | The Next app and its tool loop (web `/assistant`, settings, pages, tables), stateless over the core                                                     | Anywhere on the tailnet: a laptop dev server today, an Electron desktop build tomorrow, multiple devices |
 
 The app layer holds no durable state of its own; it reads and writes the core.
 So you can run **N app clients against one core** without coordination: the
 server's workers keep indexing in the background while a laptop or desktop client
-drives conversations and edits against the same brain.
+drives conversations and edits against the same memory core.
 
 ## What makes it possible: Tailscale, both directions
 
@@ -42,9 +42,9 @@ your machines. Mantle uses it **two ways**:
                                    core = Postgres + RustFS + workers (on the server)
 ```
 
-- **Outbound** (already shipped): the core proxies *out* to a model box you own,
+- **Outbound** (already shipped): the core proxies _out_ to a model box you own,
   so capable local models stay on your hardware, see [tailscale.md](./tailscale.md).
-- **Inbound** (this): the core *serves* its data plane onto the tailnet with
+- **Inbound** (this): the core _serves_ its data plane onto the tailnet with
   `tailscale serve --tcp`, so app clients reach Postgres + the object store by
   MagicDNS. No port-forwarding, no public exposure, encrypted end to end.
 
@@ -60,10 +60,10 @@ Two ports, published tailnet-only:
 - **Object store `:9000`**: the file/image bytes (S3 API).
 
 **Serve both or neither.** A file node's row lives in Postgres but its bytes live
-in the object store. Point a client at the remote DB but a *local* object store
+in the object store. Point a client at the remote DB but a _local_ object store
 and every upload writes a row that references bytes nobody else has, a dangling
 file node in the core, and remote files that 404 on the client. Splitting at the
-data layer means splitting the *whole* data layer.
+data layer means splitting the _whole_ data layer.
 
 The encryption master key (`MANTLE_MASTER_KEY`) must match the core's on every
 client, so the encrypted vault rows decrypt. Nothing else is shared.
@@ -76,8 +76,8 @@ client, so the encrypted vault rows decrypt. Nothing else is shared.
 2. **A native desktop app**: an Electron build is just another app-layer client:
    it talks to `mantle.<tailnet>.ts.net` for DB + object store and renders a native
    UI, while the server keeps doing the heavy, always-on indexing.
-3. **Many devices, one brain**: a laptop and a desktop can both run the app layer
-   against the same core; the brain is shared, the UI is wherever you are.
+3. **Many devices, one memory core**: a laptop and a desktop can both run the app layer
+   against the same core; the memory core is shared, the UI is wherever you are.
 
 ## Setup (summary)
 
@@ -97,7 +97,7 @@ Full steps + the SSH-tunnel fallback: [remote-db-dev.md](./remote-db-dev.md).
 
 - **Tailnet-only.** `serve` (not `funnel`) exposes the ports to your tailnet, never
   the public internet. Traffic is WireGuard-encrypted device-to-device.
-- **Standing exposure.** Once served, the DB + object store are reachable by *every*
+- **Standing exposure.** Once served, the DB + object store are reachable by _every_
   device on your tailnet, scope with [tailnet ACLs](https://tailscale.com/kb/1018/acls)
   if it's more than your own machines. Remove the exposure with
   `scripts/prod-tailscale-serve.sh reset`.
@@ -112,17 +112,17 @@ This is a big part of the appeal: the tailnet path opens **no inbound ports** on
 the core's host.
 
 - **Postgres `:5432` and object store `:9000` are never bound to the host's public
-  interface**; they live on the docker bridge and are reached *only* over the
+  interface**; they live on the docker bridge and are reached _only_ over the
   tailnet (WireGuard). On the reference deployment the host's only public
   listeners are **80/443** (the web app via Caddy) and **22** (SSH); `5432`/`9000`
   publish no host ports at all.
-- **Tailscale needs only *outbound* connectivity**, UDP **41641** for direct
+- **Tailscale needs only _outbound_ connectivity**, UDP **41641** for direct
   peer-to-peer, falling back to **DERP relays over TCP 443** if that's blocked. So
   it traverses strict NAT/firewalls with nothing forwarded (we've seen the core
   reachable "via DERP" with zero host ports opened).
 - **SSH-tunnel fallback** uses TCP **22**, already open for admin, no new ports.
 
-Contrast with the naïve alternative: exposing the data plane *without* Tailscale
+Contrast with the naïve alternative: exposing the data plane _without_ Tailscale
 would mean publishing `5432`/`9000` on the public internet, which you should never
 do for a database. Tailscale gives you the remote reach without the open port.
 

@@ -93,9 +93,9 @@ beforeEach(() => {
 });
 
 describe('loadConversationContext runs in the agent scope', () => {
-  it('the Team workspace’s assistant: every brain read runs in its workspace scope', async () => {
+  it('the Team workspace’s assistant: every memory core read runs in its workspace scope', async () => {
     await load('ws-team');
-    expect(h.levels.length, 'the loader read the brain').toBeGreaterThan(0);
+    expect(h.levels.length, 'the loader read the memory core').toBeGreaterThan(0);
     expect(h.levels.filter((l) => !l.endsWith(':assistant(ws-team)'))).toEqual([]);
     expect(where()).toBe('admin'); // the scope ends with the call
   });

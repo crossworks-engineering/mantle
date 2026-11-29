@@ -1,6 +1,6 @@
 # Files
 
-Upload documents into a folder tree that the brain reads, then ask about what is inside them.
+Upload documents into a folder tree that the memory core reads, then ask about what is inside them.
 
 **Files** is a real folder tree on the server's disk. A file you upload here is a normal file on disk, and a file placed in that folder on disk shows up here.
 

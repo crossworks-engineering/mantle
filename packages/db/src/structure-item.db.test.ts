@@ -319,7 +319,7 @@ describe.skipIf(!URL)('0316: the structure items on the narrow route', () => {
        '${owner}'::uuid, ${op === 'insert' ? 'null' : `'{${randomUUID()}}'::uuid[]`},
        '{"title": "x", "path": "${path}", "data": {}}'::jsonb)`;
 
-  it('refused: an unlisted kind or operation, another place, another brain', async () => {
+  it('refused: an unlisted kind or operation, another place, another memory core', async () => {
     const pre = [acting(admin)];
     expect(await call(su, def('secrets-root', 'insert', admin), pre)).toBe('ok');
     expect(await call(su, def('note', 'insert', admin, 'notes'), pre)).toMatch(

@@ -1,6 +1,6 @@
 # ECharts in a mini app
 
-Version: echarts 6.1.0, as this brain's app runtime serves it.
+Version: echarts 6.1.0, as this memory core's app runtime serves it.
 Source: the Apache ECharts handbook (echarts.apache.org) and its 5 to 6
 upgrade guide. Written for Mantle, not copied.
 

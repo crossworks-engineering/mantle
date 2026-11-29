@@ -485,7 +485,7 @@ describe.skipIf(!URL)('grant tools over MCP agree with the Grant Access routes',
     expect((await toolAnswer(t.access_get, { node_id: it1 })).code).toBe('not_found');
   });
 
-  it("an in-brain call's folder confirm never counts; a person's own connection's does", async () => {
+  it("an in-memory-core call's folder confirm never counts; a person's own connection's does", async () => {
     const path = `notes.h${randomUUID().slice(0, 8).replace(/-/g, '')}`;
     const f = await node('branch', 'Held', path);
     await node('note', 'inside', path);

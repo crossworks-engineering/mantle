@@ -8,7 +8,7 @@ gateway that is the one door to the box's own services
 always-on Tailscale sidecar (idle until you
 activate it from Settings → Network), and opt-in profiles for the local
 embedder (Ollama) and CLI sandboxes. This runbook covers the **build → push → deploy**
-loop and the **one-time data migration** from your dev brain.
+loop and the **one-time data migration** from your dev memory core.
 
 Companion: [`docker-compose.yml`](../docker-compose.yml) header comments,
 [`.env.prod.example`](../.env.prod.example), and the scripts under
@@ -19,9 +19,9 @@ Companion: [`docker-compose.yml`](../docker-compose.yml) header comments,
 > installer (`install.sh`), updating (`docker compose pull` or the in-app
 > **Settings → Updates** button), and rollback. This file is the **builder /
 > operator** reference: building your own image, the CI release pipeline, and
-> the one-time data migration from a dev brain.
+> the one-time data migration from a dev memory core.
 
-> **Golden rule.** Prod is your source-of-truth brain, not a test bench.
+> **Golden rule.** Prod is your source-of-truth memory core, not a test bench.
 > Develop on the local dev stack (`pnpm start` + host hot-reload), validate, then
 > promote a built image. The integrity **probe** belongs on dev; only the
 > read-only **audit** is safe to run against prod. See the bottom of this file.
@@ -63,19 +63,19 @@ box is not steady state; it's two specific events:
 | Profile                                                                             | vCPU | RAM   | Disk  | Notes                                                                                                                                                                                                              |
 | ----------------------------------------------------------------------------------- | ---- | ----- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Minimum** (registry-pull deploys)                                                 | 2    | 4 GB  | 40 GB | Steady state fits with room for embedding spikes; add 2 GB swap as insurance. Ingest is slower, never wrong.                                                                                                       |
-| **Brain-core** (`install.sh --core`, online embeddings)                             | 2    | 4 GB  | 40 GB | The small headless shape for dedicated memory cores: sheds the channel workers + the PDF browser (7 of the 25 defined services; `--helpers` re-adds the PDF browser). See docs/self-hosting.md "Brain-core shape". |
+| **Core-only** (`install.sh --core`, online embeddings)                              | 2    | 4 GB  | 40 GB | The small headless shape for dedicated memory cores: sheds the channel workers + the PDF browser (7 of the 25 defined services; `--helpers` re-adds the PDF browser). See docs/self-hosting.md "Brain-core shape". |
 | **Recommended** (build-on-VPS, only if you build your own image on the box; see §2) | 4    | 8 GB  | 80 GB | Headroom for `next build`; each build leaves ~3–6 GB of Docker build cache, run `docker builder prune` after deploy bursts (a 5×-in-a-day burst once accumulated 35 GB).                                           |
-| **Reference** (author's prod)                                                       | 6    | 12 GB | 96 GB | Comfortable; ~27 GB disk in use including images, brain data itself is tiny (~170 MB at ~700 nodes).                                                                                                               |
+| **Reference** (author's prod)                                                       | 6    | 12 GB | 96 GB | Comfortable; ~27 GB disk in use including images, memory core data itself is tiny (~170 MB at ~700 nodes).                                                                                                         |
 
 **Container memory caps.** Every service carries a `mem_limit`: a cap, not a
 reservation, so the caps may add up to more than the box has. The two that
 matter are per-box settings in the stack's `.env`:
 
-| Variable           | Service         | Default | Raise it when                                                                                                                                                                                                                                                                                                            |
-| ------------------ | --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `WEB_MEM_LIMIT`    | `mantle_web`    | `3g`    | the box has RAM to spare (16 GB: `6g`); every `pnpm maintain` run executes inside this container                                                                                                                                                                                                                         |
-| `API_MEM_LIMIT`    | `mantle_api`    | `3g`    | large Tables workbooks next to heavy extraction (16 GB: `4g`)                                                                                                                                                                                                                                                            |
-| `PARSER_MEM_LIMIT` | `mantle_parser` | `3g`    | big drawing sets or very large documents; a document past it is killed inside the parser and recorded, never a brain process (`PARSER_CPUS`, default 2, 1 on a 1-vCPU box, sets its CPU share, and `PARSER_CPU_SHARES`, default 512, its weight when the box is short of CPU; one job at a time, no swap past the limit) |
+| Variable           | Service         | Default | Raise it when                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `WEB_MEM_LIMIT`    | `mantle_web`    | `3g`    | the box has RAM to spare (16 GB: `6g`); every `pnpm maintain` run executes inside this container                                                                                                                                                                                                                               |
+| `API_MEM_LIMIT`    | `mantle_api`    | `3g`    | large Tables workbooks next to heavy extraction (16 GB: `4g`)                                                                                                                                                                                                                                                                  |
+| `PARSER_MEM_LIMIT` | `mantle_parser` | `3g`    | big drawing sets or very large documents; a document past it is killed inside the parser and recorded, never a memory core process (`PARSER_CPUS`, default 2, 1 on a 1-vCPU box, sets its CPU share, and `PARSER_CPU_SHARES`, default 512, its weight when the box is short of CPU; one job at a time, no swap past the limit) |
 
 Until 2026-09-24 the web cap was a fixed 1.5g: four maintenance runs at once
 OOM-restarted a pilot's web tier. On a 4 GB box the higher defaults move a
@@ -102,7 +102,7 @@ of it, and fails when a new pool would pass that). Real use is much lower:
   resets all its connections: a few seconds of errors, no data loss.
 
 Disk grows with: email/attachment volume (the object store + Postgres), the nightly
-backup rotation (~40 MB × keep-count at a ~700-node brain), and, dominantly
+backup rotation (~40 MB × keep-count at a ~700-node memory core), and, dominantly
 on build-on-VPS boxes, Docker build cache, which is reclaimable.
 
 ---
@@ -223,7 +223,7 @@ MANTLE_IMAGE_NAMESPACE=youruser MANTLE_IMAGE_TAG=v1 scripts/docker-build-push.sh
 ```
 
 Builds + pushes the **server image**, `<youruser>/mantle-server:v1`. Every
-brain service (web, api, sandboxd, the workers, migrate) runs from that same
+memory core service (web, api, sandboxd, the workers, migrate) runs from that same
 image, differing only in the compose `command:`. The parser service is a
 second image (`<ns>/mantle-parser`, the root Dockerfile's `parser` stage; the
 script builds and pushes both), and the owner
@@ -390,7 +390,7 @@ for c in mantle_web mantle_client_web; do \
 > not just the prod one in its title.
 
 **Always `scripts/db-dump.sh` before a deploy that includes a migration**: a
-backup is cheap insurance for a brain. Migrations are the one thing you never
+backup is cheap insurance for a memory core. Migrations are the one thing you never
 test in prod first; run them against dev (or a throwaway staging project) first.
 An updater roll (Settings > Updates, or `scripts/roll.sh`) takes a strict
 four-part backup into `backups/pre-roll/` itself and refuses to roll without

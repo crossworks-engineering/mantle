@@ -169,7 +169,7 @@ describe.skipIf(!URL)('a Team assistant turn in its workspace scope (W4b)', () =
     );
     expect(agent!.ws).toBe(team);
     const { runTeamTurn } = await import('./run-team-turn');
-    const result = await runTeamTurn(ownerId, `what does the brain say about ${tag}?`, {
+    const result = await runTeamTurn(ownerId, `what does the memory core say about ${tag}?`, {
       loginId: memberLoginId,
       agentSlug: 'team-responder',
     });

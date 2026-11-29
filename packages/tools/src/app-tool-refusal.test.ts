@@ -37,7 +37,10 @@ const REFUSED: Array<[AppCallRules, string]> = [
     'admin',
     "This app isn't allowed to use the tool 'x'. It must be declared in the app's tools before it can run.",
   ],
-  ['team', "The tool 'x' changes data or reaches outside the brain, so a team app can't use it."],
+  [
+    'team',
+    "The tool 'x' changes data or reaches outside the memory core, so a team app can't use it.",
+  ],
   ['none', APP_NO_TOOLS],
 ];
 

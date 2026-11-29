@@ -47,7 +47,7 @@ export async function brainIdOrNull(): Promise<string | null> {
     if (!warned) {
       warned = true;
       console.error(
-        `[brain-identity] cannot read the brain id; whoami and pushes go out without it. ` +
+        `[memory-core-identity] cannot read the memory core id; whoami and pushes go out without it. ` +
           `Is migration 0226_brain_identity applied? ${errorMessage(err)}`,
       );
     }

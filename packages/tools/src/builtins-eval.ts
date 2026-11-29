@@ -144,7 +144,7 @@ const recall_eval: BuiltinToolDef = {
   },
   name: 'Run the retrieval-quality eval',
   description:
-    "Run the brain's retrieval self-check: every golden case (a note tagged `recall-eval-cases`: a JSON array of {id, query} with gold by `expect` keys, `expectNodeIds` or `expectTitleIncludes`) runs through the retrievers agents use (hybrid node and passage search; with passage_scoring's pool set, also the Jev-scored path, about USD 0.0007 per 25 passages per case), is scored (recall@k, MRR), saved as one run note and compared to the previous run. A case with no live gold is skipped, named in `staleCases`. `alert: true` with `reason: 'quality_dropped'` when quality fell, or `reason: 'gold_set_unmatched'` when EVERY case is stale (repair the gold set). `skipped: true, alert: false` when no gold set exists: unmeasured, not degraded, say nothing. Capacity is `brain_capacity`; this measures QUALITY.",
+    "Run the memory core's retrieval self-check: every golden case (a note tagged `recall-eval-cases`: a JSON array of {id, query} with gold by `expect` keys, `expectNodeIds` or `expectTitleIncludes`) runs through the retrievers agents use (hybrid node and passage search; with passage_scoring's pool set, also the Jev-scored path, about USD 0.0007 per 25 passages per case), is scored (recall@k, MRR), saved as one run note and compared to the previous run. A case with no live gold is skipped, named in `staleCases`. `alert: true` with `reason: 'quality_dropped'` when quality fell, or `reason: 'gold_set_unmatched'` when EVERY case is stale (repair the gold set). `skipped: true, alert: false` when no gold set exists: unmeasured, not degraded, say nothing. Capacity is `brain_capacity`; this measures QUALITY.",
   inputSchema: { type: 'object', properties: {} },
   handler: async (_input, ctx) => {
     const casesNote = await latestTaggedNoteJson(ctx.ownerId, CASES_TAG);
@@ -198,7 +198,7 @@ const recall_eval: BuiltinToolDef = {
           reason: 'gold_set_unmatched' satisfies AlertReason,
           staleCases,
           detail:
-            `no gold of any case (${cases.length}) lives on this brain, so retrieval is not measured. ` +
+            `no gold of any case (${cases.length}) lives on this memory core, so retrieval is not measured. ` +
             `Repair the note tagged '${CASES_TAG}': prefer stable keys (expect: [{type, titleKey, bodyKey}], ` +
             `from eval-recall --keys=<nodeId>), which survive an item being made again with a new id, then re-run recall_eval.`,
         },
@@ -333,7 +333,7 @@ const recall_eval: BuiltinToolDef = {
     const alert = qualityDropped;
     const reason: AlertReason = qualityDropped ? 'quality_dropped' : null;
     const detail = staleCases.length
-      ? `${staleCases.length} stale case(s) skipped (no gold lives on this brain): ${staleCases.join(', ')}. ` +
+      ? `${staleCases.length} stale case(s) skipped (no gold lives on this memory core): ${staleCases.join(', ')}. ` +
         `Repair them in the note tagged '${CASES_TAG}'.`
       : null;
 

@@ -1262,7 +1262,7 @@ async function runTableMode(argv: readonly string[], print: Print): Promise<numb
  *  or run on a box with no brain account yet. */
 export async function boxPipelinesOfTask(): Promise<BoxPipelines> {
   const anchor = await loadAnchorId();
-  if (!anchor) throw new Error('this box has no brain account yet');
+  if (!anchor) throw new Error('this box has no memory core account yet');
   return boxPipelines(anchor);
 }
 

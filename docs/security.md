@@ -1,11 +1,11 @@
 # Security & safety nets: an overview
 
-> **Update 2026-10-09:** the brain has no comment threads any more (review
+> **Update 2026-10-09:** the memory core has no comment threads any more (review
 > talk, team talk, client threads and task comments are removed, routes, tools
 > and UI); the comment rows and their row security stay in the database,
 > unread and unwritten. Lines below that describe comments are history.
 
-> How a Mantle brain protects its data, what each external surface can and
+> How a Mantle memory core protects its data, what each external surface can and
 > cannot reach, and the safety nets that keep an install honest over time.
 > Written to be readable by a security reviewer during a corporate pilot; each
 > section links to the deeper doc. The surfaces team members and outside
@@ -17,7 +17,7 @@
 
 ## 1. Posture in one page
 
-- **Self-hosted, one owner.** A brain runs on infrastructure you control. Its
+- **Self-hosted, one owner.** A memory core runs on infrastructure you control. Its
   data anchors to one owner; every login acts as itself and reads only
   what its workspaces hold (section 2).
   All state lives under `${MANTLE_DATA_DIR}` on that host (Postgres, the object
@@ -37,14 +37,14 @@
   never the key; the CC keeps the prints in its own database, see
   [`control-center.md`](./control-center.md), "Key status on the fleet").
   That's the list.
-- **Workspaces inside the brain, brains between boundaries.** An item is
+- **Workspaces inside the memory core, memory cores between boundaries.** An item is
   read only through a grant to a workspace, and Postgres row level security
   enforces it: every login, and every workspace assistant, runs on a
   limited database role and reads only what its workspaces hold, whatever
   the code asks for ([workspaces.md](./workspaces.md)). Admin users manage
-  the brain but read only what their own workspaces hold, and nobody reads
+  the memory core but read only what their own workspaces hold, and nobody reads
   another user's private workspace or chats. Groups that must not share
-  admins at all still get **separate brains**, one per boundary. Features
+  admins at all still get **separate memory cores**, one per boundary. Features
   are permissive _within_ a workspace and strict _at_ its edge.
 - **Robustness over seamlessness.** Standing engineering rule: gates
   (approvals, allowlists, shown-once tokens) are not eroded for convenience,
@@ -68,11 +68,11 @@ stubs until arch A7).
 Notes that matter to a reviewer:
 
 - **Multi-admin** uses an actor/anchor split: every admin acts as themselves
-  (auditable), the brain's data anchors to one owner. Revoking an admin =
+  (auditable), the memory core's data anchors to one owner. Revoking an admin =
   deleting their user.
 - The team-code portal (`/team`, `/hub`, the Team Forum, `/api/team/*`)
   was retired in member logins Phase 6: its pages redirect to `/login`, its
-  API is gone, and the brain-level team-chat credential (cookie or bearer)
+  API is gone, and the memory-core-level team-chat credential (cookie or bearer)
   opens nothing. Team members sign in with member logins
   ([member-logins.md](./member-logins.md)).
 - Team codes, the portal's credential, are gone (migration 0178 dropped
@@ -81,7 +81,7 @@ Notes that matter to a reviewer:
   return a **uniform 401** for wrong-vs-unknown codes
   (no oracle) and are **rate-limited** per-IP (hardened client-IP derivation
   honouring `MANTLE_TRUSTED_PROXIES`, so the bucket can't be reset by spoofed
-  headers) and per-brain on failed codes only, so a few addresses cannot
+  headers) and per-memory-core on failed codes only, so a few addresses cannot
   lock real invitees out.
 - **Sessions can be ended (migration 0181).** The session cookie is
   stateless (one year), so it carries the login's `session_epoch`, signed,
@@ -124,7 +124,7 @@ Notes that matter to a reviewer:
   cross-site HTML form can send neither JSON nor our `Origin`. Logout checks
   the origin only; the bearer routes, which set no cookie, are untouched
   (`server/web/lib/auth/preflight.ts`).
-- **Old sign-in codes stay out of the brain.** Mail sync skips an old
+- **Old sign-in codes stay out of the memory core.** Mail sync skips an old
   client code mail (a marker in its Message-ID, its `X-Mantle-Client-Code`
   header) and any reply or forward of one (the marker in In-Reply-To or
   References), before anything is stored. A sign-in link code (`/client-signin` or
@@ -161,23 +161,23 @@ Notes that matter to a reviewer:
 ## 3. The external surfaces: what each can reach
 
 Everything an outside person can touch, in one table. "Write path" is the
-complete list of ways that surface can change the brain.
+complete list of ways that surface can change the memory core.
 
 | Surface                                       | Auth                                                             | Reads                                                                                                        | Write path                                                                                                                  | Audit                             |
 | --------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | `/s/<token>` shared page/note/task/event/file | link token                                                       | that one item + its own embedded assets only                                                                 | none                                                                                                                        | view count                        |
-| `/s/<token>` **public app**                   | link token                                                       | the app's own SQLite, read-only                                                                              | none (no brain tools, no DB writes)                                                                                         | app access log                    |
+| `/s/<token>` **public app**                   | link token                                                       | the app's own SQLite, read-only                                                                              | none (no memory core tools, no DB writes)                                                                                   | app access log                    |
 | **A login** (web, phone, `/api/*`)            | any login (cookie or device token)                               | what its workspaces hold (row security on the workspace role); its own threads with each workspace assistant | what it may edit there: items whose home it moderates or whose grant has Write on, app data on the same rule                | access log + full per-turn traces |
 | **Client routes** (`/api/client/*`)           | none: client logins are gone (W8a)                               | nothing: every route answers any login 410 code gone                                                         | nothing                                                                                                                     | none                              |
 | Telegram                                      | the user pairs their own chat with a code, then confirms         | the paired user, in the workspace of the bot's assistant                                                     | what that user may change there, through the assistant's tools                                                              | traces                            |
-| MCP and `/api/v1` (Claude Desktop, scripts)   | OAuth sign-in, an API key or a peer token, as one login          | what that login's workspaces hold; tools that manage the brain only for an Admin user with the area          | what that login may change there, narrowed by the key's or peer's access ([mcp-as-a-login.md](./mcp-as-a-login.md))         | traces + audit                    |
+| MCP and `/api/v1` (Claude Desktop, scripts)   | OAuth sign-in, an API key or a peer token, as one login          | what that login's workspaces hold; tools that manage the memory core only for an Admin user with the area    | what that login may change there, narrowed by the key's or peer's access ([mcp-as-a-login.md](./mcp-as-a-login.md))         | traces + audit                    |
 | MCP connectors (outbound)                     | owner connects a server explicitly; key/OAuth creds vault-sealed | the external server sees only the arguments of calls to ITS tools                                            | agents granted the connector's `mcp-*` group call the remote tools; results return fenced as untrusted                      | traces                            |
 | OpenAPI connectors (outbound)                 | owner connects a spec explicitly; key stays a vault ref          | the service sees only the arguments of calls compiled from ITS spec, sent to the one owner-set base URL      | agents granted the connector's `openapi-*` group call the compiled http tools; results return fenced like every http result | traces                            |
 
 Two structural points:
 
-- **Public means self-contained.** A public link never reaches brain tools,
-  there is no "safe slice" of a private brain to expose to anonymous visitors,
+- **Public means self-contained.** A public link never reaches memory core tools,
+  there is no "safe slice" of a private memory core to expose to anonymous visitors,
   so the answer is none (enforced by a hard server-side gate, not convention).
 - **Identified beats anonymous.** Everything with real capability requires a
   login, and every action is logged against that name. (Team-mode
@@ -313,7 +313,7 @@ even when _you_ wrote them:
   (`APP_SQL_MAX_DB_MB`) and a WAL cap, and one statement at a time per
   login or share link.
 - **A share link bounds external capability** (§3): own data, read-only,
-  zero brain tools. Users run apps from their own logins (declared builtin
+  zero memory core tools. Users run apps from their own logins (declared builtin
   tools, and data writes where the app's grant has Write on, everything
   audited to the person on the app's **Activity** tab); a shared app can never hand a visitor server-side
   HTTP or shell execution under the owner's account.
@@ -373,7 +373,7 @@ The nets that catch drift and breakage before they become incidents:
 
 1. External exposure is **opt-in, enumerable, and small** (§3's table is the
    complete list), with anonymous surfaces structurally incapable of reaching
-   brain data.
+   memory core data.
 2. People are **named, audited, and instantly revocable**; each reads only
    what is granted to their workspaces and changes only what they may edit
    there. Outsiders without a login reach one item at a time, through a
@@ -384,5 +384,5 @@ The nets that catch drift and breakage before they become incidents:
    their workspaces hold) and the residual risks of any LLM system
    (injection can steer _reads_ within a workspace; model providers see
    what's sent to them unless you run local models). Both have a clear
-   mitigation: **brain per boundary**, and local models where content must
+   mitigation: **memory core per boundary**, and local models where content must
    not leave the site.

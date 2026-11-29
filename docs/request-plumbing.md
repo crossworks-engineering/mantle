@@ -1,6 +1,6 @@
 # Request plumbing: one body reader, one error answer, rate limits on the row, one app tool broker
 
-A10 part 2 (the gateway survey's folds 1 and 2; the survey is a dev-brain
+A10 part 2 (the gateway survey's folds 1 and 2; the survey is a dev-memory-core
 page), and A10 #8 (the survey's finding 8, rate limits). Jobs every route of
 the HTTP tier did for itself, each folded behind one gateway, proved by
 recording every answer before the move and holding every answer to it
@@ -858,7 +858,7 @@ address), the rows that share a bucket (the three token sign-ins, the four
 push enrol rows), and the order: what the handler checked before its limit
 on main still comes first and spends nothing (a cross-site browser
 request, no login, an Admin user where only members count, a query with
-no limit), and the invite routes' brain-wide failure caps. 246 probes,
+no limit), and the invite routes' memory-core-wide failure caps. 246 probes,
 recorded on v0.300.44 before the move
 (`server/web/server/__snapshots__/a10-rate-sweep.txt`, written once with
 `A10_RATE_SWEEP_RECORD=1`). After the move every probe answers as recorded
@@ -936,14 +936,14 @@ A third config, `'contact'` for a contact link, went with contact shares
 (migration 0378): the link's tool broker now answers 403 (an open link runs
 no tool) or 404 and hands nothing over.
 
-| Field      | owner                                                   | member                                                     |
-| ---------- | ------------------------------------------------------- | ---------------------------------------------------------- |
-| `via`      | `'owner'`                                               | `'member'`                                                 |
-| `ownerId`  | the anchor                                              | the anchor                                                 |
-| who        | `runner`: the admin login                               | `runner`: the member login                                 |
-| `maxBytes` | none (the `/api/apps` ceiling)                          | `JSON_BODY_CEILING_BYTES`                                  |
-| `app`      | `getAppRuntime`                                         | `memberAppOr404` (its own 404)                             |
-| rules      | `appToolLevel('admin', holders, author)`                | team rules                                                 |
+| Field      | owner                                                                 | member                                                                   |
+| ---------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `via`      | `'owner'`                                                             | `'member'`                                                               |
+| `ownerId`  | the anchor                                                            | the anchor                                                               |
+| who        | `runner`: the admin login                                             | `runner`: the member login                                               |
+| `maxBytes` | none (the `/api/apps` ceiling)                                        | `JSON_BODY_CEILING_BYTES`                                                |
+| `app`      | `getAppRuntime`                                                       | `memberAppOr404` (its own 404)                                           |
+| rules      | `appToolLevel('admin', holders, author)`                              | team rules                                                               |
 | scope      | web as system work at admin rules, else the runner's own (an app run) | the runner's own (an app run), inside `system` (`asSystem` `'app-data'`) |
 
 Rate limits stay on the rows (`memberToolBroker`, `shareToolBroker` in
@@ -1035,7 +1035,7 @@ changes files.
   `/api/events/[id]`, `/api/journal/[id]`, `/api/contacts/[id]`,
   `/api/heartbeats/[id]`, `/api/tables/[id]` and `/api/formulas/[id]`; an
   `/api/v1` alias re-exports its base's `routeParams` with its handlers
-  (pinned by `route-params.test.ts`). An item write route on a brain on
+  (pinned by `route-params.test.ts`). An item write route on a memory core on
   workspaces still answers the item write gate's own 404 first
   (`{ "ok": false, "error": "not found" }`, `lib/auth/session.ts`), as on
   main. Named: 25 cells 500 to 404, and `POST /api/formulas/:id/evaluate`

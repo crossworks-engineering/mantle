@@ -141,7 +141,7 @@ export async function noDatabaseWords(
     }
   }
   if (extractorRefusesFile(row)) {
-    return 'This file was not read into the brain, so it has no database.';
+    return 'This file was not read into the memory core, so it has no database.';
   }
   return NO_DATABASE_YET;
 }

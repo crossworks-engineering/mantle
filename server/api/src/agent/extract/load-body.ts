@@ -1041,7 +1041,7 @@ export async function loadExtractableBody(
           ...(ocr.pagesTotal !== undefined ? { pages_total: ocr.pagesTotal } : {}),
           ...(ocr.unread ? { unread: ocr.unread } : {}),
           hint: noScanReader
-            ? 'PDF has no text layer, and this brain has no Scan reader to read its scanned pages: add an OpenRouter key and the Scan reader worker at /settings/ai-workers, then re-extract.'
+            ? 'PDF has no text layer, and this memory core has no Scan reader to read its scanned pages: add an OpenRouter key and the Scan reader worker at /settings/ai-workers, then re-extract.'
             : `PDF has no extractable text layer and the Scan reader read no text${unreadSaid ? ` (pages: ${unreadSaid})` : ''}. A blank or illegible scan lands here. (A PDF that failed to open is recorded as pdf_unreadable instead.)`,
         },
       };
@@ -1099,7 +1099,7 @@ export async function loadExtractableBody(
           filename: existingData.filename,
           extension: fileExt,
           sha256: typeof existingData.sha256 === 'string' ? existingData.sha256 : undefined,
-          hint: "The file's bytes are not at its path on disk nor in object storage (moved or removed outside the brain?). Put the file back, or upload it again, then read it again.",
+          hint: "The file's bytes are not at its path on disk nor in object storage (moved or removed outside the memory core?). Put the file back, or upload it again, then read it again.",
         },
       },
       node,

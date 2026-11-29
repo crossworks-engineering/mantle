@@ -28,7 +28,7 @@ Building and changing apps is handed to the app specialist. It writes the code, 
 
 - An app is real code: TSX files (up to 50, 256 KB each) compiled on the server. The entry file default-exports an `App` component.
 - It runs in a sandboxed frame with no access to your session or cookies, and no network. It reaches your data only through the tools you allow for that app.
-- It may import React, the built-in UI kit, Lucide icons, the host bridge, its own files and the libraries the brain serves: charts, 3D, maths and units, dates, form checks, big grids, drag and drop, fuzzy search, CSV, PDF, QR codes and markdown. The app specialist reads a short guide for each (`canvas_library`).
+- It may import React, the built-in UI kit, Lucide icons, the host bridge, its own files and the libraries the memory core serves: charts, 3D, maths and units, dates, form checks, big grids, drag and drop, fuzzy search, CSV, PDF, QR codes and markdown. The app specialist reads a short guide for each (`canvas_library`).
 - An app can run WebAssembly. With no network, the module ships inside the app's code as base64. `eval` and `new Function` stay blocked.
 - An app can show a stored picture or drawing: `file_read` and `dwg_render` with `bytes: true` hand the file to the app, at most 16 MB a call. With `bytes: true` the documents tools (`pdf_render`, `screenshot_render`, `office_to_pdf`, `pdf_tools`) give the app a PDF or a picture and save nothing.
 - An app can have its own SQLite database. `app_db_list` and `app_db_query` let the assistant read it.

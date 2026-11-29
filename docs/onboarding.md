@@ -1,17 +1,17 @@
-# Onboarding: from a clean brain to a working assistant
+# Onboarding: from a clean memory core to a working assistant
 
-> A fresh Mantle install boots into a working brain with **no SQL and no env
-> editing**: install (or `pnpm start` the brain and `pnpm dev:fe` the UI from a
+> A fresh Mantle install boots into a working memory core with **no SQL and no env
+> editing**: install (or `pnpm start` the memory core and `pnpm dev:fe` the UI from a
 > [mantle-client](https://github.com/crossworks-engineering/mantle-client) checkout) → open
 > the browser → create an account → walk a resumable wizard that adds model
-> keys, provisions the assistant + specialists + AI workers, runs a sanity check, captures the brain's **purpose**, and shapes
+> keys, provisions the assistant + specialists + AI workers, runs a sanity check, captures the memory core's **purpose**, and shapes
 > the assistant's personality. Everything it sets up is editable later under
 > Settings.
 
 Shipped 2026-06. Route `/onboarding`; signup at `/login` (first-run mode). Both
 screens live in the jackdaw repo (`app/onboarding`, `app/login`) since the
 2026-08-13 split; this repo keeps the API side (`/api/auth/signup`, the
-provisioning and the onboarding-state helpers). A brain with no owner UI of its
+provisioning and the onboarding-state helpers). A memory core with no owner UI of its
 own (a headless box) is onboarded from the Jackdaw desktop app or with the
 terminal wizard: see section 8.
 
@@ -22,7 +22,7 @@ terminal wizard: see section 8.
 Before this, a new install was author-only: you hand-inserted a row into
 `auth.users` with `psql`, filled `ALLOWED_USER_ID` in `.env`, restarted, then
 hand-built every agent and AI worker at `/settings/*`. The onboarding system
-removes all of that so an open-source user can go from clone to a brain that
+removes all of that so an open-source user can go from clone to a memory core that
 remembers, in minutes.
 
 ---
@@ -76,7 +76,7 @@ terminal wizard calls directly, so the two cannot drift; the stepper is
 | 5   | **Memory**              | embeddings (semantic search). Default: the **online** embedder, `text-embedding-3-large` (or the budget `text-embedding-3-small`), MRL-reduced to **768 dims** to fit the `vector(768)` columns, via **OpenRouter** (default; reuses the chat key, slug `openai/text-embedding-3-large`) or OpenAI direct. **Local EmbeddingGemma** (keyless, via Ollama) is the advanced opt-in, see the callout below                                                             |
 | 6   | **Set up**              | `provisionDefaults(ownerId)`, creates the assistant + AI workers + the specialist stack (Pages/Ledger/Remy/Researcher/Coder, wired into Saskia's `delegate_to`) from the keys present                                                                                                                                                                                                                                                                               |
 | 7   | **Check**               | `runSanityChecks()`, green/red list of the **vitals**: OpenRouter probe, xAI probe if added, embeddings, the assistant, **assistant capabilities** (tools + can-delegate + grounding/voice skills), **memory workers** (extractor/summarizer/reflector/document), **specialists & delegation** (Pages/Ledger/Remy/Researcher seeded + wired into `delegate_to` + their skills), **editor assistants** (`resolveAssistAgentSlug` for /pages + /tables), voice/images |
-| 8   | **Purpose**             | what this brain is for: an archetype + free-text description → `savePurpose` writes `preferences.purpose`/`purposeArchetype`; injected into the always-on identity block (`buildIdentityContext`)                                                                                                                                                                                                                                                                   |
+| 8   | **Purpose**             | what this memory core is for: an archetype + free-text description → `savePurpose` writes `preferences.purpose`/`purposeArchetype`; injected into the always-on identity block (`buildIdentityContext`)                                                                                                                                                                                                                                                             |
 | 9   | **Personality**         | preset bank × gender (voice) + name + creativity slider → `savePersonaAgent`                                                                                                                                                                                                                                                                                                                                                                                        |
 | 10  | **Telegram**            | optional/skippable, BotFather instructions + token via the shared `<TelegramBotSection>` (`connectAgentTelegram`) bound to the assistant agent. **Identical to the `/settings/agents` flow** (same component), so it can be done here or any time later in Settings → Agents. Needs the assistant to exist (step 6) first                                                                                                                                           |
 | 11  | **Done**                | marks `preferences.onboardedAt` and drops you into the app. Leads with the governing principle; ingestion is automatic, there is no "remember this" to issue, then a three-item orientation: add files (indexed on arrival), email needs contacts first (the gate in [`email-ingest.md`](./_archive/email-ingest.md); no contacts means an empty inbox), then just ask. Deliberately three and no more; it's the last screen before the assistant                   |
@@ -215,12 +215,12 @@ as the agent editor.
 
 ## 6. The purpose step (`packages/content-core/src/onboarding-questions.ts`)
 
-Onboarding captures **what the brain is for**, not a personal interview. The user
+Onboarding captures **what the memory core is for**, not a personal interview. The user
 picks a `PURPOSE_ARCHETYPE` (e.g. personal / analytics / research / robotics /
 team / custom) and writes a free-text description; `savePurpose` stores them as
 `preferences.purpose` / `preferences.purposeArchetype`. They feed
 `buildIdentityContext` → the `# Purpose of this brain` section of the always-on
-identity block injected into every agent turn, so every agent knows the brain's
+identity block injected into every agent turn, so every agent knows the memory core's
 mission from the first message. The user's preferred name is captured separately
 on the Welcome step (`preferences.displayName`).
 
@@ -243,7 +243,7 @@ on the Welcome step (`preferences.displayName`).
 
 ---
 
-## 8. Headless brains
+## 8. Headless memory cores
 
 A box installed with `scripts/install.sh --no-client` (or "no" to "Run the
 owner web UI?") runs the API, MCP and share pages only. Signup and the wizard
@@ -260,8 +260,8 @@ between `docker compose up` and the operator opening the browser. So:
 
 - `scripts/install.sh` generates `MANTLE_SETUP_CODE` into `.env` (4 groups of
   5 from an alphabet with no look-alikes, about 99 bits; never rotated, like
-  the other secrets) and prints it at the end while the brain has no account.
-  `scripts/install.sh --setup-code` prints it again, or says the brain is
+  the other secrets) and prints it at the end while the memory core has no account.
+  `scripts/install.sh --setup-code` prints it again, or says the memory core is
   already claimed. Every install the installer makes gets one, not only
   headless ones.
 - Compose passes it to the `web` service only.
@@ -277,10 +277,10 @@ between `docker compose up` and the operator opening the browser. So:
 
 ### From the Jackdaw desktop app
 
-The desktop app embeds the whole owner UI, so connect it to the brain's
+The desktop app embeds the whole owner UI, so connect it to the memory core's
 address, sign up with the setup code, and the wizard runs as it does in a
 browser. The shell drops `Origin` and `Sec-Fetch-*` on requests to the
-configured brain (`client/desktop/src/main/brain-fence.ts` in jackdaw): its
+configured memory core (`client/desktop/src/main/brain-fence.ts` in jackdaw): its
 renderer runs on a loopback origin, and a `Sec-Fetch-Site: cross-site` signup
 was refused by the login-CSRF guard. The guard itself is unchanged for
 browsers.
@@ -322,7 +322,7 @@ checkout the same wizard is `pnpm -C server/web onboard`.
 
 The **Document parser** row asks the parser service's `/healthz`
 (`server/web/lib/onboarding-steps.ts`) and shows the anydoc and ezdxf
-versions it reports. The parser is core on every deploy shape, a brain-core
+versions it reports. The parser is core on every deploy shape, a core-only
 box included, so a parser that does not answer fails the check: no uploaded
 file can be read until it runs ([parser.md](parser.md)). (Tika, which a core
 box used to shed, is gone, and with it the shape-dependent rule.)

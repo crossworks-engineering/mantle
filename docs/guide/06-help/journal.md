@@ -5,13 +5,13 @@ toolGroups: [journal]
 
 ## Journal
 
-The Journal holds short entries that tell the brain who you are and what you want. Agents carry them into every conversation.
+The Journal holds short entries that tell the memory core who you are and what you want. Agents carry them into every conversation.
 
 It has three views:
 
 - **You**: your own entries. Each has a kind: Identity, Context, Preference or Goal.
 - **Agent notes**: what agents have learned while working (lessons and expectations).
-- **Questions**: open questions the brain wants you to answer. Answer one and it becomes part of what the brain knows about you.
+- **Questions**: open questions the memory core wants you to answer. Answer one and it becomes part of what the memory core knows about you.
 
 Click **New** to write an entry. Title, date and tags are optional. Search and filter by kind or tag.
 

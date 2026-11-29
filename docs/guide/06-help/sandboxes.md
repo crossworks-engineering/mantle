@@ -6,7 +6,7 @@ toolGroups: [sandboxes]
 ## Sandboxes
 
 Sandboxes are Linux containers where agents run commands, convert files, test
-code and build apps, away from the brain's own host. A sandbox keeps its files
+code and build apps, away from the memory core's own host. A sandbox keeps its files
 between commands, so a job can install something and then use it.
 
 The left side lists your sandboxes. Select one to see its **Image**, its
@@ -33,7 +33,7 @@ what a mistake can cost, so grant them to other agents with care.
 ## Technical
 
 Each sandbox is a container with no route to your data, and it holds no
-database password or master key. A brain runs up to 100 sandboxes at once by default
+database password or master key. A memory core runs up to 100 sandboxes at once by default
 (`SANDBOX_MAX_COUNT`); a stopped one does not count. A sandbox idle for an hour is stopped
 (`SANDBOX_IDLE_STOP_MINUTES`); its files and installed packages survive, and
 the next command starts it again.

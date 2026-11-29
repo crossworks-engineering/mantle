@@ -1074,7 +1074,7 @@ const present_export: BuiltinToolDef = {
   preconditions: PRESENT_ID_PRE,
   name: 'Export a canvas for a page',
   description:
-    "Write a static copy of a canvas into Files for outside Mantle (an email, a file to send): a template canvas exports the SVG its data draws (a drawing set: every page stacked), any other canvas a PNG. It goes where every export goes unless `parent_path` names a folder; a taken name gets a `-2` suffix. Returns the file id, its name, landedIn and `embed`, the markdown of that copy. For a page of this brain use the canvas's `page_embed` from `present_get` instead: it follows the canvas. To update an export, pass the same `filename` with `overwrite: true`: the file id stays, so every embed updates.",
+    "Write a static copy of a canvas into Files for outside Mantle (an email, a file to send): a template canvas exports the SVG its data draws (a drawing set: every page stacked), any other canvas a PNG. It goes where every export goes unless `parent_path` names a folder; a taken name gets a `-2` suffix. Returns the file id, its name, landedIn and `embed`, the markdown of that copy. For a page of this memory core use the canvas's `page_embed` from `present_get` instead: it follows the canvas. To update an export, pass the same `filename` with `overwrite: true`: the file id stays, so every embed updates.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -1215,7 +1215,7 @@ function exportEmbed(p: { title: string }, fileId: string): string {
 }
 
 const EXPORT_NEXT =
-  "Use `embed` where the copy goes. After a later present_update, export again with the same filename and overwrite: true. For a page in this brain, the canvas's page_embed follows it instead.";
+  "Use `embed` where the copy goes. After a later present_update, export again with the same filename and overwrite: true. For a page in this memory core, the canvas's page_embed follows it instead.";
 
 /**
  * An export that names no folder goes where every export of the caller
@@ -1308,7 +1308,7 @@ const present_delete: BuiltinToolDef = {
   preconditions: PRESENT_ID_PRE,
   name: 'Delete a canvas',
   description:
-    'Permanently delete a canvas with its kept versions and its brain index. Not reversible. Files exported from it stay in Files.',
+    'Permanently delete a canvas with its kept versions and its memory core index. Not reversible. Files exported from it stay in Files.',
   inputSchema: {
     type: 'object',
     properties: {

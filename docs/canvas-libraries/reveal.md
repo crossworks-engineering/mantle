@@ -1,6 +1,6 @@
 # reveal.js in a canvas
 
-Version: reveal.js 6.0.2, as this brain's canvas runtime pins it.
+Version: reveal.js 6.0.2, as this memory core's canvas runtime pins it.
 Source: the reveal.js docs (revealjs.com: installation, initialization,
 config, API and the upgrading notes). Written for Mantle, not copied.
 
@@ -14,7 +14,7 @@ config, API and the upgrading notes). Written for Mantle, not copied.
 </script>
 ```
 
-The two stylesheets are served from the brain at those exact paths (themes:
+The two stylesheets are served from the memory core at those exact paths (themes:
 `white`, `black`, `simple`, `serif`, `league`, `beige`, `sky`, `night`,
 `moon`, `solarized`, `blood`, `dracula`, and the `-contrast` pair). No
 plugin is in the canvas runtime: no Markdown, highlight, notes or math
@@ -70,7 +70,10 @@ plugin. Write slides as HTML; use KaTeX for formulas.
   <body>
     <div class="reveal">
       <div class="slides">
-        <section><h2>Shutdown plan</h2><p>Unit 3, two weeks</p></section>
+        <section>
+          <h2>Shutdown plan</h2>
+          <p>Unit 3, two weeks</p>
+        </section>
         <section>
           <h3>Dates</h3>
           <ul>
@@ -79,13 +82,21 @@ plugin. Write slides as HTML; use KaTeX for formulas.
             <li class="fragment">Restart: day 14</li>
           </ul>
         </section>
-        <section><h3>The one risk</h3><p style="color: var(--chart-1)">The exchanger bundle may need a spare.</p></section>
+        <section>
+          <h3>The one risk</h3>
+          <p style="color: var(--chart-1)">The exchanger bundle may need a spare.</p>
+        </section>
       </div>
     </div>
     <script type="module">
       import Reveal from 'reveal.js';
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const deck = new Reveal({ width: 1920, height: 1080, hash: false, transition: still ? 'none' : 'slide' });
+      const deck = new Reveal({
+        width: 1920,
+        height: 1080,
+        hash: false,
+        transition: still ? 'none' : 'slide',
+      });
       await deck.initialize();
     </script>
   </body>

@@ -12,7 +12,7 @@ web
 email, files, journal, tasks, contacts and secrets. When the three audiences
 below conflict, this one wins.
 
-One brain per install, one owner. Additional logins are *ways in*, not tenants:
+One memory core per install, one owner. Additional logins are _ways in_, not tenants:
 every login sees the same data and is a full admin, distinguished only by the
 audit trail.
 
@@ -24,14 +24,14 @@ Confirmed but secondary:
   internal know-how, queried by MCP clients over ~30 tools.
 
 **How the owner uses configuration** (confirmed, and load-bearing for
-navigation): the owner revisits a *small handful* of configuration screens and
+navigation): the owner revisits a _small handful_ of configuration screens and
 opens the remaining ~20 rarely or never. Configuration is not one population
 with one frequency; it is a short head and a long tail, and design should treat
 them differently rather than as a single block.
 
 ## Product Purpose
 
-A self-hosted AI brain where **the memory substrate is the product** and chat is
+A self-hosted AI memory core where **the memory substrate is the product** and chat is
 one doorway into it. Everything ingested (email, files, notes, conversations,
 contacts, calendar) flows through one pipeline into a typed, owned data model
 with layered memory: persona, recent turns, digests, profile facts, a content
@@ -51,7 +51,7 @@ Autonomous **and** safe to leave running, on hardware the owner controls. The
 combination is the claim a neighbouring product cannot truthfully copy:
 
 - Ingested content is treated as **data, never instructions**, so an autonomous
-  brain reading an inbox is not a prompt-injection lever.
+  memory core reading an inbox is not a prompt-injection lever.
 - Self-hosted with no SaaS in the runtime path; the database on the owner's
   server is the single source of truth.
 - **One Postgres, no zoo** — vector search, knowledge graph, full-text, job
@@ -60,9 +60,9 @@ combination is the claim a neighbouring product cannot truthfully copy:
 
 ## Operating Context
 
-The owner UI is a web app. The same brain is also reached through a desktop
+The owner UI is a web app. The same memory core is also reached through a desktop
 wrapper, through Telegram by text or voice note, and by MCP clients. All of them
-address one brain and one memory.
+address one memory core and one memory.
 
 The owner UI is a **zero-secret client**: it holds no session secret and no
 database access, and fetches every screen over HTTP from the server origin.
@@ -130,9 +130,9 @@ repository. Future work must not fabricate them.
 
 ## Product Principles
 
-1. **Memory is the product.** Any surface earns its place by making the brain's
+1. **Memory is the product.** Any surface earns its place by making the memory core's
    contents easier to reach, trust, or act on.
-2. **One owner, one brain.** Do not introduce tenancy, permission tiers, or
+2. **One owner, one memory core.** Do not introduce tenancy, permission tiers, or
    private areas by implication. Accountability comes from the audit trail, not
    from access control.
 3. **Autonomous, but bounded.** Capability that acts on the owner's behalf ships

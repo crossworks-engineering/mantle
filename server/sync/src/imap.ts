@@ -571,7 +571,7 @@ export async function fullMessage(
     if (!stage) {
       return {
         ...base,
-        bodyText: `(This message is past the ${MAIL_MESSAGE_MAX_BYTES / 1024 / 1024} MB the brain fetches in one piece. Read it in your mail client.)`,
+        bodyText: `(This message is past the ${MAIL_MESSAGE_MAX_BYTES / 1024 / 1024} MB the memory core fetches in one piece. Read it in your mail client.)`,
       };
     }
     // A body text past the inline bound (a huge inline log or HTML) would

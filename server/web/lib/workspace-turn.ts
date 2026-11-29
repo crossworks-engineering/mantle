@@ -193,7 +193,8 @@ export async function queueWorkspaceTurn(o: {
     return {
       status: 500,
       body: {
-        error: 'something went wrong handling that message. The brain admin can see the details.',
+        error:
+          'something went wrong handling that message. The memory core admin can see the details.',
       },
     };
   }

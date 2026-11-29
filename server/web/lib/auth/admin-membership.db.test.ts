@@ -154,7 +154,7 @@ describe.skipIf(!URL)('S8a: an Admin login is role AND membership', () => {
     await scratch?.drop();
   }, 120_000);
 
-  it('the box count: brains without an Admin workspace is 0 (the S8a precondition)', async () => {
+  it('the box count: memory cores without an Admin workspace is 0 (the S8a precondition)', async () => {
     // The SQL of scripts/arch-scoreboard-box.sh (no_admin), as the fleet reads it.
     const [r] = await sql<Row[]>`
       select count(*)::int as n from auth.users o
