@@ -208,7 +208,7 @@ describe('memory cores sharing one Postgres cluster (viewerRolePlan)', () => {
 
   it('a second memory core on the cluster is refused before any change (the incident)', () => {
     expect(() => viewerRolePlan(cluster('brain_b', 'brain_a'), 'key-b', false)).toThrow(
-      /belong to the brain in database "brain_a".*MANTLE_VIEWER_ROLES_PER_DATABASE=1/s,
+      /belong to the memory core in database "brain_a".*MANTLE_VIEWER_ROLES_PER_DATABASE=1/s,
     );
     // With no key it would have taken the logins away: refused too.
     expect(() => viewerRolePlan(cluster('brain_b', 'brain_a'), null, false)).toThrow(/brain_a/);

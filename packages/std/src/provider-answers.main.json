@@ -181,9 +181,9 @@
   },
   "prose embeddings failed 502": {
     "provider": "The provider has a server problem. (HTTP 502)",
-    "thrown": "OpenAI embeddings failed: 502 Bad Gateway \u2014 sk-or-v1-0123456789abcdef org=acme-private",
+    "thrown": "OpenAI embeddings failed: 502 Bad Gateway — sk-or-v1-0123456789abcdef org=acme-private",
     "domain": null,
-    "reply": "OpenAI embeddings failed: 502 Bad Gateway \u2014 sk-or-v1-0123456789abcdef org=acme-private"
+    "reply": "OpenAI embeddings failed: 502 Bad Gateway — sk-or-v1-0123456789abcdef org=acme-private"
   },
   "prose stream error 429": {
     "provider": "The provider limits the request rate. (HTTP 429)",
@@ -216,7 +216,7 @@
     "reply": "page not found: abc"
   },
   "typeerror fetch failed": {
-    "provider": "The brain cannot reach the provider.",
+    "provider": "The memory core cannot reach the provider.",
     "thrown": "fetch failed",
     "domain": null,
     "reply": "fetch failed"
@@ -228,19 +228,19 @@
     "reply": "fetch failed"
   },
   "typeerror terminated": {
-    "provider": "The brain cannot reach the provider.",
+    "provider": "The memory core cannot reach the provider.",
     "thrown": "terminated",
     "domain": null,
     "reply": "terminated"
   },
   "typeerror own bug": {
-    "provider": "The brain cannot reach the provider.",
+    "provider": "The memory core cannot reach the provider.",
     "thrown": "Cannot read properties of undefined (reading 'x')",
     "domain": null,
     "reply": "Cannot read properties of undefined (reading 'x')"
   },
   "typeerror header value": {
-    "provider": "The brain cannot reach the provider.",
+    "provider": "The memory core cannot reach the provider.",
     "thrown": "Headers.append: \"Bearer sk-or-v1-0123456789abcdef org=acme-private\n\" is an invalid header value.",
     "domain": null,
     "reply": "Headers.append: \"Bearer sk-or-v1-0123456789abcdef org=acme-private\n\" is an invalid header value."
@@ -258,7 +258,7 @@
     "reply": "This operation was aborted"
   },
   "sdk connection error": {
-    "provider": "The brain cannot reach the provider.",
+    "provider": "The memory core cannot reach the provider.",
     "thrown": "Unable to make request: TypeError: fetch failed",
     "domain": null,
     "reply": "Unable to make request: TypeError: fetch failed"

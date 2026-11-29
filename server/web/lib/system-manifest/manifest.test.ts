@@ -623,19 +623,19 @@ describe('system manifest integrity', () => {
       ]),
     );
     expect(counts).toMatchObject({
-      pages: 15,
-      tables: 5,
-      diagrammer: 3,
-      presenter: 0,
+      pages: 16,
+      tables: 6,
+      diagrammer: 4,
+      presenter: 1,
       remy: 3,
       researcher: 3,
       curator: 2,
-      mathematician: 0,
+      mathematician: 1,
       reader: 0,
-      toolsmith: 7,
-      coder: 2,
+      toolsmith: 9,
+      coder: 3,
       appsmith: 4,
-      'team-responder': 6,
+      'team-responder': 7,
       [DEFAULT_WORKER_SLUG]: 0,
     });
   });

@@ -62,10 +62,7 @@ For a static drawing, plain SVG or D3 is lighter.
 <html>
   <head>
     <title>Plot plan sketch</title>
-    <meta
-      name="description"
-      content="Three units on a plot you can drag around, joined by a pipe rack line."
-    />
+    <meta name="description" content="Three units on a plot you can drag around, joined by a pipe rack line." />
     <meta name="canvas:size" content="1280x720" />
   </head>
   <body class="bg-background">
@@ -74,8 +71,7 @@ For a static drawing, plain SVG or D3 is lighter.
       import Konva from 'konva';
       function token(name) {
         const c = document.createElement('canvas').getContext('2d');
-        c.fillStyle =
-          getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
+        c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
         c.fillRect(0, 0, 1, 1);
         const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
         return `rgb(${r}, ${g}, ${b})`;
@@ -83,21 +79,8 @@ For a static drawing, plain SVG or D3 is lighter.
       const stage = new Konva.Stage({ container: 'stage', width: 1280, height: 720 });
       const layer = new Konva.Layer();
       stage.add(layer);
-      layer.add(
-        new Konva.Text({
-          x: 40,
-          y: 30,
-          text: 'Plot plan sketch: drag the units',
-          fontSize: 32,
-          fill: token('--foreground'),
-        }),
-      );
-      const rack = new Konva.Line({
-        points: [200, 360, 1080, 360],
-        stroke: token('--muted-foreground'),
-        strokeWidth: 6,
-        dash: [16, 8],
-      });
+      layer.add(new Konva.Text({ x: 40, y: 30, text: 'Plot plan sketch: drag the units', fontSize: 32, fill: token('--foreground') }));
+      const rack = new Konva.Line({ points: [200, 360, 1080, 360], stroke: token('--muted-foreground'), strokeWidth: 6, dash: [16, 8] });
       layer.add(rack);
       const units = [
         { name: 'Unit 1', x: 160, colour: '--chart-1' },
@@ -107,16 +90,7 @@ For a static drawing, plain SVG or D3 is lighter.
       for (const u of units) {
         const g = new Konva.Group({ x: u.x, y: 260, draggable: true });
         g.add(new Konva.Rect({ width: 200, height: 200, cornerRadius: 8, fill: token(u.colour) }));
-        g.add(
-          new Konva.Text({
-            width: 200,
-            y: 86,
-            align: 'center',
-            text: u.name,
-            fontSize: 28,
-            fill: token('--background'),
-          }),
-        );
+        g.add(new Konva.Text({ width: 200, y: 86, align: 'center', text: u.name, fontSize: 28, fill: token('--background') }));
         g.on('mouseenter', () => (stage.container().style.cursor = 'grab'));
         g.on('mouseleave', () => (stage.container().style.cursor = 'default'));
         layer.add(g);

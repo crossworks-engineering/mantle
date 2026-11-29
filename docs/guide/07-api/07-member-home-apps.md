@@ -29,7 +29,7 @@ const hub = await host.hub.get();
 
 | Field        | What it is                                                                                |
 | ------------ | ----------------------------------------------------------------------------------------- |
-| `siteName`   | Your memory core's site name                                                              |
+| `siteName`   | Your memory core's site name                                                                    |
 | `memberName` | The signed-in user's name                                                                 |
 | `sections`   | The newest pages the workspace reads: `token`, `title`, `icon`, `summary`, `updatedAt`    |
 | `counts`     | How many items of each kind the workspace reads (`page`, `note`, `draw`, `table`, `file`) |

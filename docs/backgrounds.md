@@ -4,12 +4,12 @@ Four areas of the shell can carry a generated backdrop, drawn from the same
 DiceBear catalogue as the avatars and coloured from the live theme ramp.
 **Experimental.**
 
-| Area     | Surface                                 |
-| -------- | --------------------------------------- |
-| Menu     | The left navigation column              |
-| Header   | The bar across the top                  |
-| Chat     | Behind the conversation on `/assistant` |
-| Activity | The right-hand live column              |
+| Area | Surface |
+| --- | --- |
+| Menu | The left navigation column |
+| Header | The bar across the top |
+| Chat | Behind the conversation on `/assistant` |
+| Activity | The right-hand live column |
 
 Each area is set independently in **Settings → Appearance → Backgrounds**, from
 the 16 styles in the `backgrounds` category (see
@@ -25,14 +25,14 @@ a default would silently switch it back on.
 
 ## Where it lives
 
-| Concern                      | Module                                                        |
-| ---------------------------- | ------------------------------------------------------------- |
-| Which styles qualify         | `jackdaw/packages/web-ui/src/avatar.ts` (`BACKGROUND_STYLES`) |
-| Rendering one at panel size  | `jackdaw/packages/web-ui/src/backdrop.ts`                     |
-| Areas, defaults, wire format | `jackdaw/packages/web-ui/src/backgrounds.ts`                  |
-| Per-area presets + the seed  | `jackdaw/packages/web-ui/src/area-backdrop.tsx`               |
-| Live state                   | `jackdaw/packages/web-ui/src/background-provider.tsx`         |
-| The picker                   | `jackdaw/components/appearance/background-gallery.tsx`        |
+| Concern | Module |
+| --- | --- |
+| Which styles qualify | `jackdaw/packages/web-ui/src/avatar.ts` (`BACKGROUND_STYLES`) |
+| Rendering one at panel size | `jackdaw/packages/web-ui/src/backdrop.ts` |
+| Areas, defaults, wire format | `jackdaw/packages/web-ui/src/backgrounds.ts` |
+| Per-area presets + the seed | `jackdaw/packages/web-ui/src/area-backdrop.tsx` |
+| Live state | `jackdaw/packages/web-ui/src/background-provider.tsx` |
+| The picker | `jackdaw/components/appearance/background-gallery.tsx` |
 
 Storage and delivery mirror the colour theme and the avatar style exactly: a
 memory-core-level preference (`backgrounds`, on the anchor owner's row), written by

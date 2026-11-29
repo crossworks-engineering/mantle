@@ -36,11 +36,11 @@ text, no segments), and the reply says the text is machine-transcribed.
 
 ## Caps
 
-| env                               | default | what it bounds                                                                                                                                                                                                                                            |
-| --------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VIDEO_INGEST_MAX_STT_DURATION_S` | 3600    | the recording's length. Deliberately NOT the voice path's 180 s: that cap refuses long mic clips; paying for a 40-minute recording is this feature's job. 60 min at 32 kbps mono is about 14.4 MB, inside Google's 20 MB inline and Whisper's 25 MB caps. |
-| `VIDEO_INGEST_MAX_AUDIO_BYTES`    | 20 MB   | the extracted clip's size                                                                                                                                                                                                                                 |
-| `VIDEO_INGEST_MAX_FILE_BYTES`     | 1 GiB   | the uploaded recording the tool reads                                                                                                                                                                                                                     |
+| env | default | what it bounds |
+|---|---|---|
+| `VIDEO_INGEST_MAX_STT_DURATION_S` | 3600 | the recording's length. Deliberately NOT the voice path's 180 s: that cap refuses long mic clips; paying for a 40-minute recording is this feature's job. 60 min at 32 kbps mono is about 14.4 MB, inside Google's 20 MB inline and Whisper's 25 MB caps. |
+| `VIDEO_INGEST_MAX_AUDIO_BYTES` | 20 MB | the extracted clip's size |
+| `VIDEO_INGEST_MAX_FILE_BYTES` | 1 GiB | the uploaded recording the tool reads |
 
 The old names (`MEDIA_MAX_STT_DURATION_S`, `MEDIA_MAX_AUDIO_BYTES`,
 `MEDIA_MAX_VIDEO_BYTES`) are still read on a box that sets them and not the
@@ -51,7 +51,7 @@ bounds what it accepts.
 
 Every dead end is a structured error naming the recovery move, and a
 half-completed run is an explicit **partial success**, never a silent one:
-the audio clip is saved _before_ transcription, so a failed STT returns the
+the audio clip is saved *before* transcription, so a failed STT returns the
 audio file id and "Re-run later." A transcript whose page
 creation failed comes back with a preview so the text isn't lost to the turn.
 

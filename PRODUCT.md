@@ -12,7 +12,7 @@ web
 email, files, journal, tasks, contacts and secrets. When the three audiences
 below conflict, this one wins.
 
-One memory core per install, one owner. Additional logins are _ways in_, not tenants:
+One memory core per install, one owner. Additional logins are *ways in*, not tenants:
 every login sees the same data and is a full admin, distinguished only by the
 audit trail.
 
@@ -24,7 +24,7 @@ Confirmed but secondary:
   internal know-how, queried by MCP clients over ~30 tools.
 
 **How the owner uses configuration** (confirmed, and load-bearing for
-navigation): the owner revisits a _small handful_ of configuration screens and
+navigation): the owner revisits a *small handful* of configuration screens and
 opens the remaining ~20 rarely or never. Configuration is not one population
 with one frequency; it is a short head and a long tail, and design should treat
 them differently rather than as a single block.

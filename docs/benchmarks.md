@@ -65,7 +65,7 @@ pnpm bench:memory --dataset=locomo --download --haystacks=1 --questions=20 --max
 | `--only=id,id`                              | Only these haystacks.                                                                                                                                |
 | `--max-usd=N`                               | Hard spend cap (default 1). Checked during ingest and per question.                                                                                  |
 | `--answer-model` `--judge-model`            | Default: AMB's published pair (Gemini 3.1 Pro, Gemini 2.5 Flash Lite).                                                                               |
-| `--extractor-model` `--embedding-model`     | Default: the memory core's shipped defaults.                                                                                                         |
+| `--extractor-model` `--embedding-model`     | Default: the memory core's shipped defaults.                                                                                                               |
 | `--concurrency=N` `--extract-concurrency=N` | Haystacks in parallel (2); notes extracted in parallel (4).                                                                                          |
 | `--out=DIR` / `--resume=DIR`                | Where results go; resume skips haystacks already written there.                                                                                      |
 | `--keep-db`                                 | Keep the scratch databases for inspection.                                                                                                           |
@@ -343,15 +343,15 @@ F7, `oneIdPerText` in `packages/search/src/rrf.ts`).
 Retrieval only, on two ingests of the same corpus (the title change needs
 its own ingest):
 
-| Group       | R@1 before | R@1 after | R@3 before | R@3 after | R@8 before | R@8 after | Repeats, search |
-| ----------- | ---------- | --------- | ---------- | --------- | ---------- | --------- | --------------- |
-| `exact`     | 6/6        | 6/6       | 6/6        | 6/6       | 6/6        | 6/6       | 1 to 0          |
-| `title`     | 0/4        | 1/4       | 0/4        | 3/4       | 3/4        | 4/4       | 2 to 0          |
-| `duplicate` | 2/2        | 2/2       | 2/2        | 2/2       | 2/2        | 2/2       | 3 to 0          |
-| `rows`      | 2/4        | 3/4       | 3/4        | 3/4       | 4/4        | 4/4       | 0 to 0          |
-| `multi`     | 3/5        | 3/5       | 4/5        | 3/5       | 5/5        | 5/5       | 2 to 0          |
-| `followup`  | 0/2        | 0/2       | 0/2        | 0/2       | 1/2        | 1/2       | 0 to 0          |
-| **all**     | 18/30      | 20/30     | 22/30      | 24/30     | 28/30      | 29/30     | 11 to 0         |
+| Group        | R@1 before | R@1 after | R@3 before | R@3 after | R@8 before | R@8 after | Repeats, search |
+| ------------ | ---------- | --------- | ---------- | --------- | ---------- | --------- | --------------- |
+| `exact`      | 6/6        | 6/6       | 6/6        | 6/6       | 6/6        | 6/6       | 1 to 0          |
+| `title`      | 0/4        | 1/4       | 0/4        | 3/4       | 3/4        | 4/4       | 2 to 0          |
+| `duplicate`  | 2/2        | 2/2       | 2/2        | 2/2       | 2/2        | 2/2       | 3 to 0          |
+| `rows`       | 2/4        | 3/4       | 3/4        | 3/4       | 4/4        | 4/4       | 0 to 0          |
+| `multi`      | 3/5        | 3/5       | 4/5        | 3/5       | 5/5        | 5/5       | 2 to 0          |
+| `followup`   | 0/2        | 0/2       | 0/2        | 0/2       | 1/2        | 1/2       | 0 to 0          |
+| **all**      | 18/30      | 20/30     | 22/30      | 24/30     | 28/30      | 29/30     | 11 to 0         |
 
 The groups not listed (`long`, `access`, `none`, `paraphrase`) kept their
 recall; their repeats in the search went to 0 too (`none` had 1,
@@ -402,14 +402,14 @@ Code: [`history-cases.ts`](../server/api/src/bench/plant/history-cases.ts)
 (the measures), [`run-history.ts`](../server/api/src/bench/plant/run-history.ts)
 (the run).
 
-| Group      | Cases | What it shows                                                 |
-| ---------- | ----- | ------------------------------------------------------------- |
-| `switch`   | 2     | the chat moved to another subject and the message stays there |
-| `return`   | 3     | the message goes back to a subject left earlier               |
-| `followup` | 2     | "yes, do it" or "the other one", needing an older exchange    |
-| `same`     | 1     | one subject from start to end: nothing is off topic           |
-| `meta`     | 1     | a summary of the chat: every exchange is needed               |
-| `short`    | 1     | three exchanges: nothing to score                             |
+| Group      | Cases | What it shows                                                   |
+| ---------- | ----- | --------------------------------------------------------------- |
+| `switch`   | 2     | the chat moved to another subject and the message stays there   |
+| `return`   | 3     | the message goes back to a subject left earlier                 |
+| `followup` | 2     | "yes, do it" or "the other one", needing an older exchange      |
+| `same`     | 1     | one subject from start to end: nothing is off topic             |
+| `meta`     | 1     | a summary of the chat: every exchange is needed                 |
+| `short`    | 1     | three exchanges: nothing to score                               |
 
 Each case runs as a login of the Admin workspace, with its chat recorded as
 turns of the Admin assistant, and the decider seeded as a fresh memory core ships

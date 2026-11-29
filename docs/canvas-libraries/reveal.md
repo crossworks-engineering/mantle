@@ -70,10 +70,7 @@ plugin. Write slides as HTML; use KaTeX for formulas.
   <body>
     <div class="reveal">
       <div class="slides">
-        <section>
-          <h2>Shutdown plan</h2>
-          <p>Unit 3, two weeks</p>
-        </section>
+        <section><h2>Shutdown plan</h2><p>Unit 3, two weeks</p></section>
         <section>
           <h3>Dates</h3>
           <ul>
@@ -82,21 +79,13 @@ plugin. Write slides as HTML; use KaTeX for formulas.
             <li class="fragment">Restart: day 14</li>
           </ul>
         </section>
-        <section>
-          <h3>The one risk</h3>
-          <p style="color: var(--chart-1)">The exchanger bundle may need a spare.</p>
-        </section>
+        <section><h3>The one risk</h3><p style="color: var(--chart-1)">The exchanger bundle may need a spare.</p></section>
       </div>
     </div>
     <script type="module">
       import Reveal from 'reveal.js';
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const deck = new Reveal({
-        width: 1920,
-        height: 1080,
-        hash: false,
-        transition: still ? 'none' : 'slide',
-      });
+      const deck = new Reveal({ width: 1920, height: 1080, hash: false, transition: still ? 'none' : 'slide' });
       await deck.initialize();
     </script>
   </body>

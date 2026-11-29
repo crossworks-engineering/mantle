@@ -219,7 +219,7 @@ describe('the URL the app pools use', () => {
     expect(() => systemDatabaseUrl()).toThrow(/MANTLE_MASTER_KEY/);
     process.env.MANTLE_MASTER_KEY = 'k';
     process.env.MANTLE_VIEWER_ROLES_PER_DATABASE = '1';
-    expect(() => systemDatabaseUrl()).toThrow(/one brain per Postgres cluster/);
+    expect(() => systemDatabaseUrl()).toThrow(/one memory core per Postgres cluster/);
   });
 
   it('the password is derived, stable and base64url, and not a viewer role password', () => {

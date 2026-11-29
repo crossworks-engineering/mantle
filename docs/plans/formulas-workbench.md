@@ -17,27 +17,27 @@ models and share them, with team members who ask for formulas, publicly by
 link, and with agents that can execute them mid-chat. Today the backend does
 all of this and the UI does almost none of it: `/formulas` is read-and-evaluate
 only, `dimensionIssues`/`specErrors`/`unverified` are computed but never
-rendered, `formula` is not a shareable type, and no agent is _responsible_ for
+rendered, `formula` is not a shareable type, and no agent is *responsible* for
 formulas.
 
 ## What already exists (don't rebuild)
 
-| Layer             | State                                                                                                                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Spec + validator  | `packages/content-core/src/formula-spec.ts`, 4-part model, all-errors-at-once validation                                                                                                |
-| Evaluation        | `formula-eval.ts`, pure, loud, case-sensitive, full derivation trace                                                                                                                    |
-| Dimensional check | `formula-dimensions.ts` (mathjs), `unit` is a constraint                                                                                                                                |
-| Coverage check    | `checkLookupCoverage`, enumerated key domains vs rows                                                                                                                                   |
-| Storage           | `nodes` row, `type='formula'`, spec in `nodes.data.spec`, no sidecar; FTS over `data`; extractor summary + 768-dim embedding via `formulaToText`                                        |
-| Agent tools       | `builtins-formulas.ts`: list/get/evaluate/create/update/delete; groups `formulas` (no delete), `formulas-admin` (delete), `calculator`, persona already holds `formulas` + `calculator` |
-| API               | `GET/POST /api/formulas`, `GET/PATCH/DELETE /api/formulas/[id]`, `POST …/evaluate`                                                                                                      |
-| UI                | Read-only master-detail + evaluator (`jackdaw/app/(app)/formulas/`)                                                                                                                     |
+| Layer | State |
+|---|---|
+| Spec + validator | `packages/content-core/src/formula-spec.ts`, 4-part model, all-errors-at-once validation |
+| Evaluation | `formula-eval.ts`, pure, loud, case-sensitive, full derivation trace |
+| Dimensional check | `formula-dimensions.ts` (mathjs), `unit` is a constraint |
+| Coverage check | `checkLookupCoverage`, enumerated key domains vs rows |
+| Storage | `nodes` row, `type='formula'`, spec in `nodes.data.spec`, no sidecar; FTS over `data`; extractor summary + 768-dim embedding via `formulaToText` |
+| Agent tools | `builtins-formulas.ts`: list/get/evaluate/create/update/delete; groups `formulas` (no delete), `formulas-admin` (delete), `calculator`, persona already holds `formulas` + `calculator` |
+| API | `GET/POST /api/formulas`, `GET/PATCH/DELETE /api/formulas/[id]`, `POST …/evaluate` |
+| UI | Read-only master-detail + evaluator (`jackdaw/app/(app)/formulas/`) |
 
 **Storage verdict: keep it.** Specs are a few KB of JSON; `nodes.data` +
 generated `search_tsv` + the extractor pipeline is the right shape. Do NOT add a
 sidecar table, and do NOT persist any derived rendering (the drift argument in
 `docs/formulas.md` §1, two copies of a safety calculation is the failure mode).
-"Most effective storage" is delivered by improving the _retrieval surface_
+"Most effective storage" is delivered by improving the *retrieval surface*
 (Phase 1), not the schema.
 
 ## Decisions for Jason (defaults chosen so work can proceed)
@@ -61,14 +61,14 @@ sidecar table, and do NOT persist any derived rendering (the drift argument in
 
 ## Phase 1: The calling contract (backend, `packages/content` + tools)
 
-Goal: an agent (or the share-page calculator) can answer _"what does this
-formula compute, and what must I supply?"_ without reading the whole spec.
+Goal: an agent (or the share-page calculator) can answer *"what does this
+formula compute, and what must I supply?"* without reading the whole spec.
 
 1. **`formula-signature.ts` (new, in `packages/content`)**,
    `signatureOf(spec)` → per evaluable target:
    `{ id, kind, produces, unit, inputs: [{ symbol, name, unit, kind: 'number'|'enum', domain? }] }`.
    Static analysis mirroring the eval resolution order (input → constant →
-   default → derived → producing target): a symbol is _required_ iff it cannot
+   default → derived → producing target): a symbol is *required* iff it cannot
    resolve without being supplied. Lookup keys are `enum` inputs carrying their
    declared `domains`; classification symbols referenced by lookups carry the
    classification `domain`. Piecewise unions its cases' needs (conservative,
@@ -84,7 +84,7 @@ formula compute, and what must I supply?"_ without reading the whole spec.
      calculator both consume it instead of re-deriving fields ad hoc.
 3. **`formulaToText`**: append a `Callable:` section per target
    (`vapor-release-rate(Ps [psia], MW, Ts [R], …) → W_v [lb/s]`), so the
-   summary + embedding capture _capability_, and "can it compute release rate
+   summary + embedding capture *capability*, and "can it compute release rate
    from pressure and temperature?" retrieves on meaning. Existing formulas
    re-embed on next update; add a note to the plan's rollout step to bump-touch
    seeded/imported formulas rather than building a backfill job.
@@ -102,7 +102,6 @@ Follow `jackdaw/docs/ui-style-guide.md` + `server/web/CLAUDE.md` non-negotiables
 URL-driven list state, `min-h-0`).
 
 **2a. Close the read-path gaps (small, do first):**
-
 - Render `dimensionIssues` on the detail pane (the API already returns it),
   same visual weight as the coverage-gap card; these are "the arithmetic
   disagrees with the declared unit" warnings.
@@ -119,7 +118,6 @@ URL-driven list state, `min-h-0`).
   `TagPill`s and a standard dropdown, URL-driven via `useListNav`.
 
 **2b. The formula editor (the centerpiece):**
-
 - `formula-editor.tsx`, full-pane editor reached from "New formula" and an
   Edit button on the detail header. Two synced views:
   - **Guided form**: sections mirroring the spec: Source & citation (standard/
@@ -134,14 +132,14 @@ URL-driven list state, `min-h-0`).
     only) with parse errors inline. Round-trips with the form.
 - **Live validation rail**: on every change run `parseFormulaSpec` +
   `checkLookupCoverage` + `checkDimensions` client-side (all three are pure and
-  browser-safe, that's why they're dependency-free) and show the _complete_
+  browser-safe, that's why they're dependency-free) and show the *complete*
   problem list, never one-at-a-time. Save via POST/PATCH; surface the server's
   `errors` array on rejection identically.
 - Delete via `AlertDialog` (destructive, names the consequence: citations keep
   only their text).
 - `<ShareControl nodeId>` on the detail header (Phase 3 makes it work).
-- **Showcase**: the "New formula" dialog offers templates, _blank_, _single
-  equation_, _piecewise_, _lookup table_, _full model_, plus one **annotated
+- **Showcase**: the "New formula" dialog offers templates, *blank*, *single
+  equation*, *piecewise*, *lookup table*, *full model*, plus one **annotated
   showcase spec** (use the ideal-gas or orifice-flow bank entry) whose YAML
   carries teaching comments on every field: this is the "how to write what,
   how" example. Store templates as constants beside the editor.
@@ -168,7 +166,7 @@ URL-driven list state, `min-h-0`).
   compute surface, but say so in a route comment and keep the caps.
 - The public calculator uses the Phase 1 signature (embed it in the rendered
   page payload) for typed inputs + enum selects, and renders the derivation
-  trace, a shared link that _shows its work_ is the point.
+  trace, a shared link that *shows its work* is the point.
 - Team mode rides existing mechanics (`teamMode` on ShareControl, hub cookie /
   visitor cookie on `/s`). Hub listing of team formulas: defer.
 
@@ -214,7 +212,7 @@ memory core's next upgrade; that's the entire reason this goes through the manif
 
 The bank is **owner-derived**: memory cores fill with the formulas their owner's
 work needs. What we ship is exactly **five** widely-known formulas whose job is
-to _teach the spec format by example_: each is a living instance of "how to
+to *teach the spec format by example*: each is a living instance of "how to
 write what, how", and together they exercise every part of the model.
 
 - **Location**: `packages/content/formula-seed/*.yaml` + a loader exporting
@@ -232,8 +230,8 @@ write what, how", and together they exercise every part of the model.
   with laminar/turbulent piecewise, orifice flow with a discharge-coefficient
   lookup, pump hydraulic power / NPSH_a. All textbook, public-domain, fully
   cited. The annotated showcase template in Phase 2b reuses one of these.
-- **⚠ Copyright**: this repo is public. Equations are facts; _standards' tables
-  and prose are not_. Nothing transcribed from API/ASME/ISO documents ships,
+- **⚠ Copyright**: this repo is public. Equations are facts; *standards' tables
+  and prose are not*. Nothing transcribed from API/ASME/ISO documents ships,
   those stay per-memory-core, authored on-site by the mathematician from the
   operator's own licensed copy. The five cite open textbooks.
 - **Delivery**: seeded on **fresh onboarding** (tagged e.g. `instructional`,
@@ -246,7 +244,7 @@ write what, how", and together they exercise every part of the model.
   proves the manifest rule, so keep the seed OUT of the boot reconcile).
 - **Export/import**: Download-as-YAML on the detail header; "Import YAML" in
   the New-formula dialog (parse → validate → POST). This is memory core to memory core
-  formula sharing _today_; federation over `peer_query` is future work.
+  formula sharing *today*; federation over `peer_query` is future work.
 
 ## Phase 6: Verification & rollout
 

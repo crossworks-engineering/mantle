@@ -44,13 +44,13 @@ completed v0.66.x; release machinery v0.200.0) delivered:
 
 What still couples the two, and is therefore the actual work of a repo split:
 
-| Coupling               | Detail                                                                                                                                                                                                                                                                                        |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workspace deps         | `jackdaw` depends on `@mantle/{agent-runtime,content,email,microsoft,voice}` for **types and browser-safe subpaths only** (~20 `@mantle/content/*` modules such as `markdown`, `table-model`, `formula-eval`, `page-diff`; `@mantle/voice/client`).                                           |
+| Coupling | Detail |
+|---|---|
+| Workspace deps | `jackdaw` depends on `@mantle/{agent-runtime,content,email,microsoft,voice}` for **types and browser-safe subpaths only** (~20 `@mantle/content/*` modules such as `markdown`, `table-model`, `formula-eval`, `page-diff`; `@mantle/voice/client`). |
 | `web-ui` is two things | `jackdaw/packages/web-ui` holds the UI kit (client-only) **plus** shared contract modules that `server/web` imports (`version`, `types/integrity`, `types/maintenance`, `turn-streaming`, `traces-format`, `model-choices`, `slugify`, `runners-types`, `assistant-limits`, `safe-download`). |
-| Lockstep releases      | `docker-compose.client.yml` pins the **same** `MANTLE_IMAGE_TAG` as the server: "never roll one without the other". A split repo cannot keep that.                                                                                                                                            |
-| One version stream     | Both apps share the root `package.json` version and one changelog.                                                                                                                                                                                                                            |
-| Shared tooling         | eslint rules, e2e suite, theme generator (`jackdaw/packages/web-ui` themes), `pnpm verify`.                                                                                                                                                                                                   |
+| Lockstep releases | `docker-compose.client.yml` pins the **same** `MANTLE_IMAGE_TAG` as the server: "never roll one without the other". A split repo cannot keep that. |
+| One version stream | Both apps share the root `package.json` version and one changelog. |
+| Shared tooling | eslint rules, e2e suite, theme generator (`jackdaw/packages/web-ui` themes), `pnpm verify`. |
 
 ## 2. Target shape
 
@@ -100,7 +100,7 @@ split mechanical instead of aspirational, and CI holds the line.
 Four commits on `main`, all green under `pnpm verify`:
 
 1. **`@mantle/content-core`** extracted: 22 browser-safe modules (markdown,
-   blocks, page-_, table-model/formula-_, journal-options, persona-bank,
+   blocks, page-*, table-model/formula-*, journal-options, persona-bank,
    onboarding-questions, thinking-tiers, contacts-format; deps: marked +
    mathjs only). `@mantle/content` keeps same-named one-line shims, so zero
    server import paths changed.

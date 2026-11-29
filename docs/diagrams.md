@@ -48,15 +48,15 @@ system font stacks.
 
 ## The pieces
 
-| Piece                  | Where                                        | What                                                                                                                                            |
-| ---------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Piece                  | Where                                        | What                                                                                                                                          |
+| ---------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Agent `diagrammer`     | `server/web/lib/system-manifest/manifest.ts` | Delegate specialist; groups `diagram` + `present` + `pages` + `files` + `memory-core`; skills `diagram_design`, `page_editing`, `writing_style` |
-| Skill `diagram_design` | `server/web/lib/system-manifest/prompts.ts`  | The page contract, the medium rules, the workflow (`diagram_types`, then `diagram_guide`, then draw), the connector rules and the final check   |
-| Tool group `diagram`   | `packages/tools/src/builtins-diagrams.ts`    | `diagram_types` + `diagram_guide`: read-only, no model call, no database; also on the MCP surface. Plus `diagram_render` (below)                |
-| Templates              | `packages/diagram-templates/`                | `flow` and `pid`: the agent writes data, the template lays it out and exports a static SVG (below)                                              |
-| Vendored guides        | `docs/diagram-guides/`                       | Upstream's per-type references and shared rules, verbatim                                                                                       |
-| Mantle's own guides    | `docs/diagram-guides/mantle/`                | The medium rules (`medium.md`) and Mantle's own types (`type-pid.md`)                                                                           |
-| Routing                | `specialist_routing` + `rich_writing` skills | The main assistant hands ALL diagram + chart work to the Draftsman; no agent hand-writes diagram source                                         |
+| Skill `diagram_design` | `server/web/lib/system-manifest/prompts.ts`  | The page contract, the medium rules, the workflow (`diagram_types`, then `diagram_guide`, then draw), the connector rules and the final check |
+| Tool group `diagram`   | `packages/tools/src/builtins-diagrams.ts`    | `diagram_types` + `diagram_guide`: read-only, no model call, no database; also on the MCP surface. Plus `diagram_render` (below)             |
+| Templates              | `packages/diagram-templates/`                | `flow` and `pid`: the agent writes data, the template lays it out and exports a static SVG (below)                                          |
+| Vendored guides        | `docs/diagram-guides/`                       | Upstream's per-type references and shared rules, verbatim                                                                                     |
+| Mantle's own guides    | `docs/diagram-guides/mantle/`                | The medium rules (`medium.md`) and Mantle's own types (`type-pid.md`)                                                                         |
+| Routing                | `specialist_routing` + `rich_writing` skills | The main assistant hands ALL diagram + chart work to the Draftsman; no agent hand-writes diagram source                                       |
 
 ## The guide tools
 
@@ -217,6 +217,6 @@ part, and the medium rules tell the agent to read the source itself
 
 Mantle types so far:
 
-| Type  | Guide                                                                                              | State                                                                    |
-| ----- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Type  | Guide                                                                                        | State                                                                    |
+| ----- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `pid` | `docs/diagram-guides/mantle/type-pid.md` (base; site conventions go in each memory core's profile) | First draft (2026-10-23), for review by a process or instrument engineer |

@@ -5,7 +5,7 @@ describe('prettifyDocLabel', () => {
   it('strips ordering prefixes and title-cases', () => {
     expect(prettifyDocLabel('00-index.md')).toBe('Index');
     expect(prettifyDocLabel('02-concepts')).toBe('Concepts');
-    expect(prettifyDocLabel('the-brain.md')).toBe('The Memory core');
+    expect(prettifyDocLabel('the-brain.md')).toBe('The Brain');
   });
 
   it('keeps a version number whole (changelog entries)', () => {

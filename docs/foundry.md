@@ -38,11 +38,11 @@ POST <endpoint>/openai/deployments/<deployment>/chat/completions?api-version=202
 
 **Auth.** Three schemes, from the OpenAPI file:
 
-| Scheme            | Header                          | Notes                                                                                                                                                                          |
-| ----------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| API key           | `api-key: <key>`                | The documented key header. Mantle sends this one.                                                                                                                              |
-| API key as bearer | `Authorization: Bearer <key>`   | What the stock OpenAI client sends on v1. Works, not used.                                                                                                                     |
-| Entra ID          | `Authorization: Bearer <token>` | Scope `https://ai.azure.com/.default` (older docs: `https://cognitiveservices.azure.com/.default`). The token lasts about an hour and needs a refresh flow. Not supported yet. |
+| Scheme | Header | Notes |
+| --- | --- | --- |
+| API key | `api-key: <key>` | The documented key header. Mantle sends this one. |
+| API key as bearer | `Authorization: Bearer <key>` | What the stock OpenAI client sends on v1. Works, not used. |
+| Entra ID | `Authorization: Bearer <token>` | Scope `https://ai.azure.com/.default` (older docs: `https://cognitiveservices.azure.com/.default`). The token lasts about an hour and needs a refresh flow. Not supported yet. |
 
 **Deployments and model names.** The `model` field in a v1 request is the
 DEPLOYMENT name the owner chose in the Foundry portal, not the base model
@@ -94,14 +94,14 @@ service capacity. Both are transient.
 
 **Errors.** The body is `{"error":{"code","message","param","type","inner_error"}}`.
 
-| Status                   | Meaning                                                                                               | Mantle                                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 400 `content_filter`     | Prompt or answer blocked by the content filter. `inner_error.code` is `ResponsibleAIPolicyViolation`. | Request refused (the "refused" sentence). No retry, no failover.                             |
-| 400 other                | Bad request: a parameter the model does not take, too long.                                           | No retry. One automatic resend for the known parameter swaps (see "Quirks").                 |
-| 401                      | Wrong key, or the key of another resource or region.                                                  | Auth error. No retry, fail over, alert at once.                                              |
-| 403                      | The key has no access, or a network rule blocks the caller.                                           | Auth error, same as 401.                                                                     |
-| 404 `DeploymentNotFound` | No deployment of that name on this resource, or it is still being created.                            | Model error. TERMINAL: no retry, fail over, alert at once.                                   |
-| 408, 429, 5xx            | Timeout, rate limit, service trouble.                                                                 | Retried with backoff (2 retries, `retry-after-ms` honoured, capped at 30 s), then fail over. |
+| Status | Meaning | Mantle |
+| --- | --- | --- |
+| 400 `content_filter` | Prompt or answer blocked by the content filter. `inner_error.code` is `ResponsibleAIPolicyViolation`. | Request refused (the "refused" sentence). No retry, no failover. |
+| 400 other | Bad request: a parameter the model does not take, too long. | No retry. One automatic resend for the known parameter swaps (see "Quirks"). |
+| 401 | Wrong key, or the key of another resource or region. | Auth error. No retry, fail over, alert at once. |
+| 403 | The key has no access, or a network rule blocks the caller. | Auth error, same as 401. |
+| 404 `DeploymentNotFound` | No deployment of that name on this resource, or it is still being created. | Model error. TERMINAL: no retry, fail over, alert at once. |
+| 408, 429, 5xx | Timeout, rate limit, service trouble. | Retried with backoff (2 retries, `retry-after-ms` honoured, capped at 30 s), then fail over. |
 
 The exact 404 and 401 bodies were not seen live from this machine (no
 resource). The handling keys on the status, not on the text.
@@ -188,7 +188,6 @@ route and the `provider_alerts` circuit (migration 0230) treat it like any
 other provider. No Foundry code lives in any of them.
 
 ## Not done
-
 - A missing or invalid endpoint, or a bad API version, is a plain error: it
   does not fail over to the backup route and raises no provider alert. The
   message names the fix.

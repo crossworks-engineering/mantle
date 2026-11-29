@@ -55,10 +55,7 @@ beside a chart).
 <html>
   <head>
     <title>Pressure drop</title>
-    <meta
-      name="description"
-      content="The Darcy-Weisbach equation for pressure drop in a pipe, with its terms."
-    />
+    <meta name="description" content="The Darcy-Weisbach equation for pressure drop in a pipe, with its terms." />
     <meta name="canvas:size" content="1280x720" />
   </head>
   <body class="flex flex-col justify-center gap-8 bg-background p-16 text-foreground">
@@ -71,14 +68,10 @@ beside a chart).
     </ul>
     <script type="module">
       import katex from 'katex';
-      katex.render(
-        String.raw`\Delta p = f_D \, \frac{L}{D} \, \frac{\rho v^2}{2}`,
-        document.getElementById('eq'),
-        {
-          displayMode: true,
-          throwOnError: false,
-        },
-      );
+      katex.render(String.raw`\Delta p = f_D \, \frac{L}{D} \, \frac{\rho v^2}{2}`, document.getElementById('eq'), {
+        displayMode: true,
+        throwOnError: false,
+      });
       for (const el of document.querySelectorAll('.tex')) {
         katex.render(el.textContent, el, { throwOnError: false });
       }

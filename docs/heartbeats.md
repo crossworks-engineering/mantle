@@ -99,29 +99,29 @@ Migration `0030_heartbeats.sql` adds two tables and one enum value.
 
 ### `heartbeats`
 
-| column              | type                                     | notes                                                     |
-| ------------------- | ---------------------------------------- | --------------------------------------------------------- |
-| `id`                | uuid                                     | PK                                                        |
-| `owner_id`          | uuid → auth.users                        | scoping                                                   |
-| `slug`              | text (unique per owner)                  | stable handle e.g. `get_to_know_user`                     |
-| `name`              | text                                     | human label                                               |
-| `description`       | text                                     | optional                                                  |
-| `agent_slug`        | text                                     | resolved to `agents.slug` at fire time                    |
-| `skill_slug`        | text                                     | resolved to `skills.slug` at fire time                    |
-| `schedule_kind`     | enum (once/interval/cron/manual)         | `cron` reserved for v1.1; not implemented yet             |
-| `schedule`          | jsonb                                    | shape varies by kind, see §2                              |
-| `next_fire_at`      | timestamptz                              | computed; null when status ≠ active                       |
-| `last_fired_at`     | timestamptz                              | populated after every fire (including errors)             |
-| `fire_count`        | integer                                  | only successful fires bump this                           |
-| `max_fires`         | integer                                  | null = unbounded                                          |
-| `surface`           | jsonb                                    | `{kind:'telegram',chat_id:...}` or `{kind:'web'}`         |
-| `min_idle_minutes`  | integer NULL                             | gate: skip if user just messaged                          |
-| `quiet_hours`       | jsonb NULL                               | `{from:'HH:MM',to:'HH:MM',tz:?}`; tz null = profile       |
-| `earliest_at`       | timestamptz NULL                         | hard floor before any fire                                |
-| `cooldown_minutes`  | integer NULL                             | gate: min wait between fires of THIS heartbeat            |
-| `state`             | jsonb                                    | the skill's running memory; see §10 + §11                 |
-| `status`            | enum (active/paused/completed/cancelled) |                                                           |
-| `completion_reason` | text                                     | free-text, e.g. `tool_call:all_topics_covered`            |
+| column              | type                                     | notes                                               |
+| ------------------- | ---------------------------------------- | --------------------------------------------------- |
+| `id`                | uuid                                     | PK                                                  |
+| `owner_id`          | uuid → auth.users                        | scoping                                             |
+| `slug`              | text (unique per owner)                  | stable handle e.g. `get_to_know_user`               |
+| `name`              | text                                     | human label                                         |
+| `description`       | text                                     | optional                                            |
+| `agent_slug`        | text                                     | resolved to `agents.slug` at fire time              |
+| `skill_slug`        | text                                     | resolved to `skills.slug` at fire time              |
+| `schedule_kind`     | enum (once/interval/cron/manual)         | `cron` reserved for v1.1; not implemented yet       |
+| `schedule`          | jsonb                                    | shape varies by kind, see §2                        |
+| `next_fire_at`      | timestamptz                              | computed; null when status ≠ active                 |
+| `last_fired_at`     | timestamptz                              | populated after every fire (including errors)       |
+| `fire_count`        | integer                                  | only successful fires bump this                     |
+| `max_fires`         | integer                                  | null = unbounded                                    |
+| `surface`           | jsonb                                    | `{kind:'telegram',chat_id:...}` or `{kind:'web'}`   |
+| `min_idle_minutes`  | integer NULL                             | gate: skip if user just messaged                    |
+| `quiet_hours`       | jsonb NULL                               | `{from:'HH:MM',to:'HH:MM',tz:?}`; tz null = profile |
+| `earliest_at`       | timestamptz NULL                         | hard floor before any fire                          |
+| `cooldown_minutes`  | integer NULL                             | gate: min wait between fires of THIS heartbeat      |
+| `state`             | jsonb                                    | the skill's running memory; see §10 + §11           |
+| `status`            | enum (active/paused/completed/cancelled) |                                                     |
+| `completion_reason` | text                                     | free-text, e.g. `tool_call:all_topics_covered`      |
 | `created_by`        | uuid NULL                                | the maker login; null = the memory core owner (see below) |
 
 **The maker** (`created_by`, workspaces W7a): the tick fires a heartbeat in

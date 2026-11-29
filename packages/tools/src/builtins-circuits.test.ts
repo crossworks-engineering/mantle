@@ -238,7 +238,7 @@ describe('circuit_trace reads only what the caller may read', () => {
     expect(surfaces.opened).not.toContain('refused');
     expect(surfaces.opened).not.toContain('table-refused');
     expect(out.limits.join(' ')).toMatch(
-      /PID-PRIVATE: left out of this trace\. This file is set to stay out of the brain\./,
+      /PID-PRIVATE: left out of this trace\. This file is set to stay out of the memory core\./,
     );
   });
 

@@ -14,18 +14,18 @@
 
 ## Audit: what exists to reuse (it is most of the machine)
 
-| Piece                      | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The connector pattern      | Fully shipped for MCP (v0.232.70-73): connector = extended `tool_groups` row, explicit sync, disable-on-vanish with a handler marker, membership = enabled remote-present rows, reserved namespace, ownership guards on every generic surface, catalog, settings screen, help page, security.md row. `packages/tools/src/mcp-{catalog,client,sync,oauth}.ts`                                                                                                               |
-| `http` handler + dispatch  | `ToolHandler` `http` kind (`packages/db/src/schema/tools.ts:31`): url/method/headers/query/body templates, `{param}` from input, `{{secret:service/label}}` from the vault at dispatch. Engine: `packages/tools/src/http-template.ts` (spillover rules, secret tokenisation, `scrubSecrets`). Egress: `safe-fetch.ts` (per-hop SSRF guard, cross-origin secret stripping). Results are fenced as untrusted by the tool loop. **The dispatcher needs no new handler kind.** |
-| Integration binding        | `tool_groups.integration` jsonb already carries `service`, `baseUrl`, `secretRef`, `authTemplate`, `docsNodeId`, `skillSlug`, and the `mcp` block. Validation: `parseIntegrationMeta` / `parseMcpBinding` (`packages/tools/src/integration-meta.ts`).                                                                                                                                                                                                                      |
-| Authoring-time inheritance | `applyIntegrationInheritance` + `joinBaseUrl` (`integration-meta.ts:482`): folds group `baseUrl` + `authTemplate` into a tool's stored templates at authoring time; the tool wins on conflict. Exactly what a spec-driven author needs.                                                                                                                                                                                                                                    |
-| Sync shape                 | `mcp-sync.ts` is the template: pure `planMcpSync` (insert/update/disable from plain data) + impure apply; identity by remote name, `handler.vanishedAt` marker so owner-disables are never overridden; group `toolSlugs` rewritten to the live enabled set; never a cron.                                                                                                                                                                                                  |
-| Guards to mirror           | `tool_group_ensure` refuses the `mcp-` namespace and binding-carrying groups (`builtins-toolsmith.ts:1604`); generic `PATCH/DELETE /api/tool-groups/[id]` delegates/refuses; tool crud refuses create/re-kind/delete of connector rows; recipe envelope refuses mcp steps.                                                                                                                                                                                                 |
-| Group → skill travel       | `resolveAgentSkills` (`packages/runtime/src/agent/skills.ts`) already unions granted groups' `integration.skillSlug` into an agent's effective skills. `apiSkillSlugForGroup(groupSlug)` = `api-<groupSlug>` is the naming convention.                                                                                                                                                                                                                                     |
-| Catalog pattern            | `KNOWN_MCP_SERVERS` (`mcp-catalog.ts`), server-driven placeholder rows; `whenToUse` prose lands in the generated group description.                                                                                                                                                                                                                                                                                                                                        |
-| Test pattern               | `mcp-client.test.ts`: an in-process HTTP server on 127.0.0.1, SSRF guard stubbed, vault mocked; plus pure plan tests in `mcp-sync.test.ts`.                                                                                                                                                                                                                                                                                                                                |
-| Surfaces                   | `/settings/connectors` (jackdaw, master-detail, catalog prefill), `docs/guide/06-help/connectors.md` + `help-topics.ts` (two-edit convention), `docs/security.md` surface table, delegate roster (group-level, live).                                                                                                                                                                                                                                                      |
+| Piece | State |
+|---|---|
+| The connector pattern | Fully shipped for MCP (v0.232.70-73): connector = extended `tool_groups` row, explicit sync, disable-on-vanish with a handler marker, membership = enabled remote-present rows, reserved namespace, ownership guards on every generic surface, catalog, settings screen, help page, security.md row. `packages/tools/src/mcp-{catalog,client,sync,oauth}.ts` |
+| `http` handler + dispatch | `ToolHandler` `http` kind (`packages/db/src/schema/tools.ts:31`): url/method/headers/query/body templates, `{param}` from input, `{{secret:service/label}}` from the vault at dispatch. Engine: `packages/tools/src/http-template.ts` (spillover rules, secret tokenisation, `scrubSecrets`). Egress: `safe-fetch.ts` (per-hop SSRF guard, cross-origin secret stripping). Results are fenced as untrusted by the tool loop. **The dispatcher needs no new handler kind.** |
+| Integration binding | `tool_groups.integration` jsonb already carries `service`, `baseUrl`, `secretRef`, `authTemplate`, `docsNodeId`, `skillSlug`, and the `mcp` block. Validation: `parseIntegrationMeta` / `parseMcpBinding` (`packages/tools/src/integration-meta.ts`). |
+| Authoring-time inheritance | `applyIntegrationInheritance` + `joinBaseUrl` (`integration-meta.ts:482`): folds group `baseUrl` + `authTemplate` into a tool's stored templates at authoring time; the tool wins on conflict. Exactly what a spec-driven author needs. |
+| Sync shape | `mcp-sync.ts` is the template: pure `planMcpSync` (insert/update/disable from plain data) + impure apply; identity by remote name, `handler.vanishedAt` marker so owner-disables are never overridden; group `toolSlugs` rewritten to the live enabled set; never a cron. |
+| Guards to mirror | `tool_group_ensure` refuses the `mcp-` namespace and binding-carrying groups (`builtins-toolsmith.ts:1604`); generic `PATCH/DELETE /api/tool-groups/[id]` delegates/refuses; tool crud refuses create/re-kind/delete of connector rows; recipe envelope refuses mcp steps. |
+| Group → skill travel | `resolveAgentSkills` (`packages/runtime/src/agent/skills.ts`) already unions granted groups' `integration.skillSlug` into an agent's effective skills. `apiSkillSlugForGroup(groupSlug)` = `api-<groupSlug>` is the naming convention. |
+| Catalog pattern | `KNOWN_MCP_SERVERS` (`mcp-catalog.ts`), server-driven placeholder rows; `whenToUse` prose lands in the generated group description. |
+| Test pattern | `mcp-client.test.ts`: an in-process HTTP server on 127.0.0.1, SSRF guard stubbed, vault mocked; plus pure plan tests in `mcp-sync.test.ts`. |
+| Surfaces | `/settings/connectors` (jackdaw, master-detail, catalog prefill), `docs/guide/06-help/connectors.md` + `help-topics.ts` (two-edit convention), `docs/security.md` surface table, delegate roster (group-level, live). |
 
 Non-gaps (do not rebuild): the dispatcher, templating, vault, fencing, SSRF
 guard, grant model, sync philosophy, the settings screen skeleton. This plan
@@ -203,7 +203,7 @@ adds a **spec parser and a second sync source**, not a second tool system.
       entry, no onboarding step.
     - **Catalog: `KNOWN_OPENAPI_APIS`** (`openapi-catalog.ts`), the same
       server-driven twin: `{ slug, label, description, specUrl,
-secretService?, docsUrl, whenToUse }`. Ship only entries verified
+      secretService?, docsUrl, whenToUse }`. Ship only entries verified
       LIVE during implementation; candidates: Open-Meteo (no key, the
       acceptance demo) and GitHub REST (the selection-mechanism showcase,
       hundreds of operations). Never auto-provisioned.
@@ -229,7 +229,6 @@ secretService?, docsUrl, whenToUse }`. Ship only entries verified
 ## Phases
 
 **Phase 1 (this worktree): core, end to end via API.**
-
 1. Types: `ToolGroupIntegration.openapi` + the http handler's optional
    `openapi` provenance field (`packages/db/src/schema/tool-groups.ts`,
    `tools.ts`; jsonb, no migration). DTO in `packages/client-types`.
@@ -249,11 +248,11 @@ secretService?, docsUrl, whenToUse }`. Ship only entries verified
 6. Guards: `builtins-toolsmith.ts` (`tool_group_ensure` namespace/binding
    refusal, crud create/delete/re-kind refusals, `editedAt` stamping in
    `api_tool_update`, bundling refusal), `server/web/app/api/tool-groups/
-[id]/route.ts` (PATCH refusal + DELETE delegation),
+   [id]/route.ts` (PATCH refusal + DELETE delegation),
    `config-diff.ts` + `group-checks.ts` labels.
 7. Routes: `server/web/app/api/openapi-connectors/{route.ts, preview/
-route.ts, [slug]/route.ts, [slug]/sync/route.ts}` + `server/web/lib/
-openapi-connectors.ts` (list helper), all `getOwnerOr401()`.
+   route.ts, [slug]/route.ts, [slug]/sync/route.ts}` + `server/web/lib/
+   openapi-connectors.ts` (list helper), all `getOwnerOr401()`.
 8. `packages/tools/src/openapi-catalog.ts` with live-verified entries.
 9. Dependency: `yaml` in `packages/tools/package.json`.
 10. Docs: `docs/openapi-connectors.md` (the `mcp-connectors.md` sibling),

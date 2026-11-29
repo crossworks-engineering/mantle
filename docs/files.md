@@ -752,22 +752,22 @@ read: only tables hold rows.
 
 Wired in [`server/mcp/src/server.ts`](../server/mcp/src/server.ts):
 
-| Tool                   | Purpose                                                                |
-| ---------------------- | ---------------------------------------------------------------------- |
-| `folder_list`          | Children of a folder, or the whole tree                                |
-| `folder_create`        | Create folder + on-disk dir, optional description                      |
-| `folder_describe`      | Set/clear folder description                                           |
-| `folder_delete`        | Delete an empty folder (root cannot be deleted)                        |
-| `file_list`            | Files in a folder                                                      |
-| `file_upload`          | Create/overwrite a file (`content_text` or `content_base64`)           |
-| `file_get`             | File metadata only                                                     |
-| `file_processing`      | What the memory core did with a file, and the items made from it (§8c) |
-| `file_reindex`         | Read files again through the whole pipeline (§8d)                      |
-| `file_stale_list`      | The files that need attention: stale, failed, partial (§8d)            |
-| `file_extract_archive` | An archive's contents into a new folder beside it, on request (§8e)    |
-| `file_read`            | The file's text; `full` for all of a large one; `bytes` for base64     |
-| `file_delete`          | Delete a file (both DB row and disk)                                   |
-| `screenshots`          | The area screenshots it reads: a list, or one with its image           |
+| Tool                   | Purpose                                                             |
+| ---------------------- | ------------------------------------------------------------------- |
+| `folder_list`          | Children of a folder, or the whole tree                             |
+| `folder_create`        | Create folder + on-disk dir, optional description                   |
+| `folder_describe`      | Set/clear folder description                                        |
+| `folder_delete`        | Delete an empty folder (root cannot be deleted)                     |
+| `file_list`            | Files in a folder                                                   |
+| `file_upload`          | Create/overwrite a file (`content_text` or `content_base64`)        |
+| `file_get`             | File metadata only                                                  |
+| `file_processing`      | What the memory core did with a file, and the items made from it (§8c)    |
+| `file_reindex`         | Read files again through the whole pipeline (§8d)                   |
+| `file_stale_list`      | The files that need attention: stale, failed, partial (§8d)         |
+| `file_extract_archive` | An archive's contents into a new folder beside it, on request (§8e) |
+| `file_read`            | The file's text; `full` for all of a large one; `bytes` for base64  |
+| `file_delete`          | Delete a file (both DB row and disk)                                |
+| `screenshots`          | The area screenshots it reads: a list, or one with its image        |
 
 Same auth model as the other MCP tools; every query is scoped to
 `OWNER_ID = process.env.ALLOWED_USER_ID`.

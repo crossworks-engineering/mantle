@@ -563,48 +563,48 @@
   "prose fetch failed 404": [
     {
       "reader": "provider",
-      "now": "A service the brain called answered with an error. (HTTP 404)",
+      "now": "A service the memory core called answered with an error. (HTTP 404)",
       "why": "A10 lows item 1: a status that is no model provider answer (no body, not an adapter message) no longer reads as a provider class; a neutral fixed sentence with the status"
     },
     {
       "reader": "member",
-      "now": "A service the brain called answered with an error. (HTTP 404)",
+      "now": "A service the memory core called answered with an error. (HTTP 404)",
       "why": "the member reader (a failed team turn) says what the provider reader says here: A10 lows item 1: a status that is no model provider answer (no body, not an adapter message) no longer reads as a provider class; a neutral fixed sentence with the status"
     }
   ],
   "prose download failed http 500": [
     {
       "reader": "provider",
-      "now": "A service the brain called answered with an error. (HTTP 500)",
+      "now": "A service the memory core called answered with an error. (HTTP 500)",
       "why": "A10 lows item 1: a status that is no model provider answer (no body, not an adapter message) no longer reads as a provider class; a neutral fixed sentence with the status"
     },
     {
       "reader": "member",
-      "now": "A service the brain called answered with an error. (HTTP 500)",
+      "now": "A service the memory core called answered with an error. (HTTP 500)",
       "why": "the member reader (a failed team turn) says what the provider reader says here: A10 lows item 1: a status that is no model provider answer (no body, not an adapter message) no longer reads as a provider class; a neutral fixed sentence with the status"
     }
   ],
   "own status 401 no body": [
     {
       "reader": "provider",
-      "now": "A service the brain called answered with an error. (HTTP 401)",
+      "now": "A service the memory core called answered with an error. (HTTP 401)",
       "why": "A10 lows item 1: a status that is no model provider answer (no body, not an adapter message) no longer reads as a provider class; a neutral fixed sentence with the status"
     },
     {
       "reader": "member",
-      "now": "A service the brain called answered with an error. (HTTP 401)",
+      "now": "A service the memory core called answered with an error. (HTTP 401)",
       "why": "the member reader (a failed team turn) says what the provider reader says here: A10 lows item 1: a status that is no model provider answer (no body, not an adapter message) no longer reads as a provider class; a neutral fixed sentence with the status"
     }
   ],
   "own status 404 no body": [
     {
       "reader": "provider",
-      "now": "A service the brain called answered with an error. (HTTP 404)",
+      "now": "A service the memory core called answered with an error. (HTTP 404)",
       "why": "A10 lows item 1: a status that is no model provider answer (no body, not an adapter message) no longer reads as a provider class; a neutral fixed sentence with the status"
     },
     {
       "reader": "member",
-      "now": "A service the brain called answered with an error. (HTTP 404)",
+      "now": "A service the memory core called answered with an error. (HTTP 404)",
       "why": "the member reader (a failed team turn) says what the provider reader says here: A10 lows item 1: a status that is no model provider answer (no body, not an adapter message) no longer reads as a provider class; a neutral fixed sentence with the status"
     }
   ],

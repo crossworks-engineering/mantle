@@ -5,7 +5,7 @@ reference for the memory layer; companion to
 [`architecture.md`](./architecture.md) which covers the system as a whole.
 
 > **June 2026, retrieval overhaul.** The six layers (below) were always live,
-> but the _read path_ that assembles them was simpler than this doc implied
+> but the *read path* that assembles them was simpler than this doc implied
 > (raw-cosine top-K, no kind-weighting, no graph, no chunks). It's now been
 > rebuilt: hybrid ranking, bulk-email salience, kind-aware recency, auto-chunk
 > passages, entity-graph expansion, always-injected preferences, and zero-LLM
@@ -18,14 +18,14 @@ Status (2026-05-19): **all six layers live end-to-end.** Every memory
 tier in [§2](#2-the-six-layers) has its writer wired, its reader
 wired, and tests for the load-bearing pure helpers. Specifically:
 
-| Layer                 | Writer                                                                             | Reader                                   | Notes                                                           |
-| --------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
-| `persona`             | `reflector` (live, with 10m→1h failure backoff) + hand-edits at `/settings/agents` | `responder`, `assistant`                 | Persona notes append-only; seed prompt editable                 |
-| `recent_turns`        | telegram-poll + assistant route                                                    | responder, assistant                     | Live                                                            |
-| `conversation_digest` | summarizer (live, fires on `summarize_due`)                                        | responder, assistant                     | Live                                                            |
-| `profile` (facts)     | extractor (live, ADD/UPDATE/DELETE/NOOP classifier)                                | responder, assistant via vector search   | Live                                                            |
-| `content_index`       | extractor (summary + entities + embedding per node)                                | responder, assistant, MCP `search_nodes` | Live                                                            |
-| `content_store`       | telegram, email, files watcher, web UI, MCP                                        | by-id lookup only                        | Live for emails, telegram, files, notes, tasks, events, secrets |
+| Layer | Writer | Reader | Notes |
+|---|---|---|---|
+| `persona` | `reflector` (live, with 10m→1h failure backoff) + hand-edits at `/settings/agents` | `responder`, `assistant` | Persona notes append-only; seed prompt editable |
+| `recent_turns` | telegram-poll + assistant route | responder, assistant | Live |
+| `conversation_digest` | summarizer (live, fires on `summarize_due`) | responder, assistant | Live |
+| `profile` (facts) | extractor (live, ADD/UPDATE/DELETE/NOOP classifier) | responder, assistant via vector search | Live |
+| `content_index` | extractor (summary + entities + embedding per node) | responder, assistant, MCP `search_nodes` | Live |
+| `content_store` | telegram, email, files watcher, web UI, MCP | by-id lookup only | Live for emails, telegram, files, notes, tasks, events, secrets |
 
 A seventh capability, **agent delegation** via the `invoke_agent`
 builtin, sits beside memory rather than in it: it lets a responder
@@ -33,8 +33,8 @@ hand a one-shot prompt to a specialised peer (see [architecture.md
 §9b'](./architecture.md#9b-agent-delegation-invoke_agent)).
 
 **Time-windowed recall** is the memory-facing use of that delegation:
-where the layers above answer "what do I know about X" by _summary_,
-recall replays "what was _actually said_" from the raw message archive
+where the layers above answer "what do I know about X" by *summary*,
+recall replays "what was *actually said*" from the raw message archive
 on demand, lossless paging vs. the lossy `conversation_digest`. The
 "Remy" agent does it via two builtins (`find_window` locates the window
 through digests, `replay_window` pulls the raw turns). See
@@ -48,7 +48,7 @@ through digests, `replay_window` pulls the raw turns). See
 > OpenAI direct); local **EmbeddingGemma-300m** via Ollama (768 native,
 > keyless) is the opt-in path and the pre-onboarding fallback. This doc
 > predates those changes in places: where the prose, SQL sketches, or §6.3
-> still say `1536` / an old _current default_, read **768** and the default
+> still say `1536` / an old *current default*, read **768** and the default
 > above. The 1536 mentions that remain are either historical "migrated from"
 > context or native dims of cloud models in the comparison table.
 > [`embeddings.md`](./embeddings.md) is the canonical, up-to-date operator
@@ -116,7 +116,7 @@ flowchart TD
 **Key invariants the diagram glosses over:**
 
 - The `secret` type takes a special path. `readNodeBodyRaw` returns
-  _only_ title + description + tags, the sealed ciphertext in the
+  *only* title + description + tags, the sealed ciphertext in the
   `secrets` table is never read by the extractor. See
   [docs/secrets.md](./secrets.md) for the threat model.
 - The `nodes.embedding` write makes the row findable; clearing it (on
@@ -198,7 +198,7 @@ flowchart TD
   preferences, in-jokes, corrections. Appends to `agent.persona_notes`
   jsonb (which is read on every turn as Layer 1).
 
-Both are _reactive_ agents; they're not invoked by the responder, they
+Both are *reactive* agents; they're not invoked by the responder, they
 react to `pg_notify` and `setInterval` independently. The responder
 doesn't know they exist; they don't know the responder exists.
 
@@ -213,14 +213,13 @@ close the thread. You speak to Sarah; she remembers everything she's been
 told; you pick up wherever you left off.
 
 This frames everything else in this doc:
-
 - **No conversation sessions.** The conversation never ends. (The
   `session_id` Mantle sends OpenRouter is a per-agent cache-affinity key,
   `mantle-agent-<agentId>`, not a conversation boundary: §7 "Prefix
   stability".)
 - **The agent has identity.** Sarah has a stable persona that grows
   through use, not a per-call system prompt.
-- **Memory is the product.** The killer feature is _recall_, Sarah
+- **Memory is the product.** The killer feature is *recall*, Sarah
   surfacing the right note, fact, or email when you mention it vaguely.
 - **Same Sarah everywhere.** Telegram, web, voice, future surfaces, one
   identity, one memory, multiple inputs.
@@ -236,14 +235,14 @@ Memory in Mantle is six storage layers, each with a fixed role and its
 own retrieval pattern. The keyword in the first column is the canonical
 identifier used in code, schemas, and config jsonb keys.
 
-| #   | Keyword               | Display name             | What it holds                                                                                                                                                                          | Lifetime                               | Always in prompt?                               |
-| --- | --------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------- |
-| 1   | `persona`             | **Persona**              | The agent's stable identity, voice, style, and the relationship notes it has accumulated about _this_ user (preferences observed, in-jokes, corrections).                              | Indefinite; slowly evolves.            | Yes, verbatim.                                  |
-| 2   | `recent_turns`        | **Recent Turns**         | The last N raw exchanges between user and agent (`telegram_messages` direction-tagged).                                                                                                | Sliding window (default 20).           | Yes, chronological.                             |
-| 3   | `conversation_digest` | **Conversation Digests** | Compressed summaries of older conversations, rolled up in batches by the summarizer agent.                                                                                             | Permanent once written.                | Top-K most relevant prepended.                  |
-| 4   | `profile`             | **Profile**              | Durable, dedup'd facts about the user and their world, identity, relationships, projects, preferences. Each fact is declarative and can be updated, contradicted, or retired.          | Indefinite; mutable.                   | Top-K most relevant retrieved.                  |
-| 5   | `content_index`       | **Content Index**        | Searchable catalogue over every stored item. Per item: title, tags, 1-2 sentence summary, entities mentioned, embedding. The _spine_ of the books, cheap to scan, never the full body. | Refreshed when source content changes. | Top match prepended as link + summary.          |
-| 6   | `content_store`       | **Content Store**        | The source content itself, emails, files, notes, sermons, attachments. Append-only, immutable, citable.                                                                                | Permanent.                             | Fetched by id only when full body is requested. |
+| # | Keyword | Display name | What it holds | Lifetime | Always in prompt? |
+|---|---|---|---|---|---|
+| 1 | `persona` | **Persona** | The agent's stable identity, voice, style, and the relationship notes it has accumulated about *this* user (preferences observed, in-jokes, corrections). | Indefinite; slowly evolves. | Yes, verbatim. |
+| 2 | `recent_turns` | **Recent Turns** | The last N raw exchanges between user and agent (`telegram_messages` direction-tagged). | Sliding window (default 20). | Yes, chronological. |
+| 3 | `conversation_digest` | **Conversation Digests** | Compressed summaries of older conversations, rolled up in batches by the summarizer agent. | Permanent once written. | Top-K most relevant prepended. |
+| 4 | `profile` | **Profile** | Durable, dedup'd facts about the user and their world, identity, relationships, projects, preferences. Each fact is declarative and can be updated, contradicted, or retired. | Indefinite; mutable. | Top-K most relevant retrieved. |
+| 5 | `content_index` | **Content Index** | Searchable catalogue over every stored item. Per item: title, tags, 1-2 sentence summary, entities mentioned, embedding. The *spine* of the books, cheap to scan, never the full body. | Refreshed when source content changes. | Top match prepended as link + summary. |
+| 6 | `content_store` | **Content Store** | The source content itself, emails, files, notes, sermons, attachments. Append-only, immutable, citable. | Permanent. | Fetched by id only when full body is requested. |
 
 These six layers organise naturally around three concerns:
 
@@ -265,17 +264,17 @@ This grouping isn't a 7th layer; it's the mental model behind the six.
 `content_store` (Layer 6) is a single `nodes` table polymorphic on
 `type`. As of 2026-05 the live writers populate:
 
-| Type                     | Surface           | Specialised table                           | Extractor body source                                                                  |
-| ------------------------ | ----------------- | ------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `note`                   | `/notes`          | ,                                           | `data.content` (markdown)                                                              |
-| `page`                   | `/pages`          | `pages` (TipTap doc)                        | `pages.doc_text` (derived plaintext), see [pages.md](./pages.md)                       |
-| `file`                   | `/files`          | , (bytes on disk under `MANTLE_FILES_ROOT`) | text files inline; `.pdf` via pdf-parse                                                |
-| `task`                   | `/tasks`          | ,                                           | title + status + priority + due_at + body                                              |
-| `event`                  | `/events`         | ,                                           | title + starts_at + ends_at + location + body (IANA tz preserved for reminder display) |
-| `secret`                 | `/secrets`        | `secrets` (sealed bytea)                    | title + description + tags **only**: sealed payload never reaches the LLM              |
-| `email` / `email_thread` | inbox / IMAP sync | `emails` + `email_attachments`              | subject + bodyText (head+tail truncation at 24K chars)                                 |
-| `telegram_message`       | Telegram          | `telegram_messages`                         | message text                                                                           |
-| `branch`                 | folder nodes      | ,                                           | **never**: `HARD_SKIP_TYPES`                                                           |
+| Type | Surface | Specialised table | Extractor body source |
+|---|---|---|---|
+| `note` | `/notes` |, | `data.content` (markdown) |
+| `page` | `/pages` | `pages` (TipTap doc) | `pages.doc_text` (derived plaintext), see [pages.md](./pages.md) |
+| `file` | `/files` |, (bytes on disk under `MANTLE_FILES_ROOT`) | text files inline; `.pdf` via pdf-parse |
+| `task` | `/tasks` |, | title + status + priority + due_at + body |
+| `event` | `/events` |, | title + starts_at + ends_at + location + body (IANA tz preserved for reminder display) |
+| `secret` | `/secrets` | `secrets` (sealed bytea) | title + description + tags **only**: sealed payload never reaches the LLM |
+| `email` / `email_thread` | inbox / IMAP sync | `emails` + `email_attachments` | subject + bodyText (head+tail truncation at 24K chars) |
+| `telegram_message` | Telegram | `telegram_messages` | message text |
+| `branch` | folder nodes |, | **never**: `HARD_SKIP_TYPES` |
 
 The enum also declares `sermon`, `contact`, `printer_project` for
 future surfaces; none have writers today and they're hidden from the
@@ -302,17 +301,17 @@ re-extract semantics in [pages.md](./pages.md) §5–6.
 The `profile` layer carries facts of three shapes, distinguished by the
 `kind` column on `facts`:
 
-- **Factual**: a verifiable claim about a specific thing. _"Sarah's
-  passport expires 2030-06-12."_ Has a value; can be wrong; can be
+- **Factual**: a verifiable claim about a specific thing. *"Sarah's
+  passport expires 2030-06-12."* Has a value; can be wrong; can be
   updated.
-- **Episodic**: a record of something that happened. _"On 2026-05-17
-  Alex said he was preaching Romans 8."_ Anchored in time. Doesn't get
+- **Episodic**: a record of something that happened. *"On 2026-05-17
+  Alex said he was preaching Romans 8."* Anchored in time. Doesn't get
   "updated", superseded by newer episodes.
-- **Semantic**: an abstraction inferred from many episodes. _"Alex is a
-  pastor."_ Stable identity; rarely changes; can be contradicted but
+- **Semantic**: an abstraction inferred from many episodes. *"Alex is a
+  pastor."* Stable identity; rarely changes; can be contradicted but
   only by weight of evidence.
 - **Preference**: a stable statement about how the user prefers things.
-  _"Alex prefers terse replies, no bullet lists."_ Drives style.
+  *"Alex prefers terse replies, no bullet lists."* Drives style.
 
 Each subtype gets different weight at retrieval time. Preferences are
 usually always-injected (small, high signal); episodes are
@@ -355,8 +354,8 @@ table (digests × turns × first/last seen) and on individual digest cards.
 
 ## 3. The retrieval flow
 
-The killer query for Sarah: _"I made a note on my Lister 3D printer
-gantry."_ Sarah must walk the memory stack from cheapest scan to deepest
+The killer query for Sarah: *"I made a note on my Lister 3D printer
+gantry."* Sarah must walk the memory stack from cheapest scan to deepest
 fetch and surface the right file. Here's how the layers compose:
 
 ```
@@ -438,13 +437,13 @@ Each step narrows. Cheapest first.
 
 ## 4. Two retrieval axes: vector and graph
 
-Memory retrieval needs to answer two different _shapes_ of question. They
+Memory retrieval needs to answer two different *shapes* of question. They
 demand different indexing strategies, and a good system uses both.
 
 ### 4.1 Vector retrieval: "what's like this?"
 
 A **vector database** stores high-dimensional numeric representations
-(_embeddings_) of text. An embedding model converts a piece of text into
+(*embeddings*) of text. An embedding model converts a piece of text into
 a fixed-length array of floats:
 
 ```
@@ -452,15 +451,15 @@ a fixed-length array of floats:
 "I'm giving the sermon this weekend"        →  [0.221, -0.030, 0.085, …, 0.398]   (length 768)
 ```
 
-Two texts with similar _meaning_ produce vectors that are close to each
+Two texts with similar *meaning* produce vectors that are close to each
 other in the 768-dimensional space, even with zero shared words. The
 core query a vector DB answers:
 
 > Given this query vector, return the N stored items whose vectors are
 > closest (usually by cosine similarity).
 
-**Use cases:** "fuzzy" semantic recall, _"what do I know about church
-work?"_ hits items that don't say "church" if they're semantically related
+**Use cases:** "fuzzy" semantic recall, *"what do I know about church
+work?"* hits items that don't say "church" if they're semantically related
 (sermon, congregation, pastoral, preaching).
 
 **Examples:** Pinecone, Weaviate, Qdrant, Chroma, Milvus, and, the one
@@ -586,14 +585,14 @@ Visually:
      PREACHES_AT_ON──▶(Sunday 2026-05-17)──TOPIC──▶(Romans 8)
 ```
 
-**Use cases:** "precise" relational traversal. _"Who is Sarah related
-to?"_, start at Sarah, follow edges. _"What did Alex and Sarah do
-together this month?"_, find paths between them, filter by date.
-_"When was Sarah's passport last mentioned?"_, start at Sarah, follow
+**Use cases:** "precise" relational traversal. *"Who is Sarah related
+to?"*, start at Sarah, follow edges. *"What did Alex and Sarah do
+together this month?"*, find paths between them, filter by date.
+*"When was Sarah's passport last mentioned?"*, start at Sarah, follow
 `HAS_PASSPORT`, then `MENTIONED_IN`.
 
-Vector search can't answer these. It returns _similar_ things, not
-_connected_ things. A vector query for "Sarah's passport" might return
+Vector search can't answer these. It returns *similar* things, not
+*connected* things. A vector query for "Sarah's passport" might return
 items mentioning "Sarah" or items mentioning "passport"; it cannot tell
 you they refer to the same object; only an explicit relationship can.
 
@@ -613,16 +612,16 @@ internet scale. None of those apply here.
 > entity once and skip retired edges), entity-resolution integrity, and near-dup consolidation. At
 > 2,200 edges / 1,365 documents Postgres traverses instantly, and the remaining
 > hard problems (entity resolution, verb consistency) turned out to be
-> _modelling_ problems a graph engine wouldn't solve, so the "no Neo4j" call
+> *modelling* problems a graph engine wouldn't solve, so the "no Neo4j" call
 > held under real load. Full design: [`knowledge-graph.md`](./knowledge-graph.md).
 
 ### 4.3 Why both together
 
-| Query shape        | Best tool | Example                                       |
-| ------------------ | --------- | --------------------------------------------- |
-| Fuzzy, theme-based | Vector    | "What do I know about church work?"           |
-| Entity-anchored    | Graph     | "What did Sarah and I discuss this month?"    |
-| Both               | Hybrid    | "Recent things related to Sarah about travel" |
+| Query shape | Best tool | Example |
+|---|---|---|
+| Fuzzy, theme-based | Vector | "What do I know about church work?" |
+| Entity-anchored | Graph | "What did Sarah and I discuss this month?" |
+| Both | Hybrid | "Recent things related to Sarah about travel" |
 
 The killer pattern is **filter, then rank**: use the graph to restrict
 the candidate set ("facts that mention Sarah"), then use vectors to rank
@@ -636,14 +635,14 @@ rank first, then expand each result's entity neighbourhood for context.
 All in one Postgres. Where each layer lives today, what storage tech
 sits behind it, and what's planned:
 
-| Layer                 | Storage location                                                                                                                                              | Storage tech in play                                                                                                                                                                                               | Status                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| `persona`             | `agents.system_prompt` (seed) + planned `agents.persona_notes` jsonb (or sibling `agent_notes` table if it grows)                                             | **Relational** + **jsonb**                                                                                                                                                                                         | Seed live; evolution unbuilt                             |
-| `recent_turns`        | `telegram_messages` rows, direction-tagged. Schema in `packages/db/src/schema/telegram.ts`                                                                    | **Relational** + **btree** index `(chat_id, sent_at desc)`                                                                                                                                                         | ✓ Live                                                   |
-| `conversation_digest` | `nodes` rows of `type='note'` with `tags @> ['conversation-digest']`. jsonb data carries summary, period, source turn ids                                     | **Relational** + **jsonb** + **FTS** (tsvector) + **pgvector** (embedded at insert since 2026-06-10, `find_window` cosine-ranks digests; backfill older ones with `pnpm -C server/web backfill:digest-embeddings`) | ✓ Live (migration 0013)                                  |
-| `profile`             | `facts` table + `entities` + `entity_edges` for the graph axis (entity↔entity relations, traversed via `graph_path`)                                          | **Relational** + **jsonb** + **pgvector** (every fact embedded) + **Graph** via tables + recursive CTEs (no Neo4j)                                                                                                 | ✓ Live, see [`knowledge-graph.md`](./knowledge-graph.md) |
-| `content_index`       | Columns on existing `nodes`: `title`, `tags`, `data.summary`, `data.entities`, `embedding`, `search_tsv`                                                      | **Relational** + **jsonb** + **FTS** (tsvector + GIN) + **pgvector** (IVFFlat) + **ltree** + **GIN** on tags array                                                                                                 | Columns exist; population unbuilt                        |
-| `content_store`       | Existing `nodes` + specialised tables (`emails`, `email_attachments`, `telegram_messages`, `secrets`, future `files`) + the object store for attachment bytes | **Relational** + **jsonb** + **ltree** (hierarchical paths) + **S3** (object bytes via RustFS or any S3)                                                                                                           | ✓ Live                                                   |
+| Layer | Storage location | Storage tech in play | Status |
+|---|---|---|---|
+| `persona` | `agents.system_prompt` (seed) + planned `agents.persona_notes` jsonb (or sibling `agent_notes` table if it grows) | **Relational** + **jsonb** | Seed live; evolution unbuilt |
+| `recent_turns` | `telegram_messages` rows, direction-tagged. Schema in `packages/db/src/schema/telegram.ts` | **Relational** + **btree** index `(chat_id, sent_at desc)` | ✓ Live |
+| `conversation_digest` | `nodes` rows of `type='note'` with `tags @> ['conversation-digest']`. jsonb data carries summary, period, source turn ids | **Relational** + **jsonb** + **FTS** (tsvector) + **pgvector** (embedded at insert since 2026-06-10, `find_window` cosine-ranks digests; backfill older ones with `pnpm -C server/web backfill:digest-embeddings`) | ✓ Live (migration 0013) |
+| `profile` | `facts` table + `entities` + `entity_edges` for the graph axis (entity↔entity relations, traversed via `graph_path`) | **Relational** + **jsonb** + **pgvector** (every fact embedded) + **Graph** via tables + recursive CTEs (no Neo4j) | ✓ Live, see [`knowledge-graph.md`](./knowledge-graph.md) |
+| `content_index` | Columns on existing `nodes`: `title`, `tags`, `data.summary`, `data.entities`, `embedding`, `search_tsv` | **Relational** + **jsonb** + **FTS** (tsvector + GIN) + **pgvector** (IVFFlat) + **ltree** + **GIN** on tags array | Columns exist; population unbuilt |
+| `content_store` | Existing `nodes` + specialised tables (`emails`, `email_attachments`, `telegram_messages`, `secrets`, future `files`) + the object store for attachment bytes | **Relational** + **jsonb** + **ltree** (hierarchical paths) + **S3** (object bytes via RustFS or any S3) | ✓ Live |
 
 ### 5.1 Storage tech axes: what each one is for
 
@@ -666,7 +665,7 @@ A glossary so the column above reads cleanly:
   approximate nearest-neighbour search. Used wherever semantic similarity
   matters: `content_index.embedding`, `facts.embedding`,
   `entities.embedding`, digest embeddings (insert-time since 2026-06-10).
-- **Graph**: _not_ a separate database. Modeled as `entities` +
+- **Graph**: *not* a separate database. Modeled as `entities` +
   `entity_edges` tables in Postgres. Multi-hop traversal is
   `mantle_graph_walk` / `mantle_graph_path` (migration 0396): breadth first,
   level by level, each entity visited once, retired edges (`valid_to` set)
@@ -751,7 +750,7 @@ CREATE INDEX entity_edges_target_idx ON entity_edges(target_id, relation);
 Temporal edges (`valid_from`, `valid_to`) borrow from Zep's Graphiti
 design and let memory reason about facts that change over time.
 "Alex worked at X from 2023 to 2025, now works at Y" stays queryable
-as "where does Alex work _currently_?" via `WHERE valid_to IS NULL`.
+as "where does Alex work *currently*?" via `WHERE valid_to IS NULL`.
 
 ### Entity reconciliation refinements
 
@@ -760,7 +759,7 @@ matches in four steps: (1) exact name/alias, (2) trigram similarity ≥ 0.7,
 (3) embedding cosine < threshold, (4) new entity. Steps 2-3 are the merge
 paths; they collapse "Mr J Carter", "Carter", "Don Carter", "Jonathan
 Carter" into one entity, which is great for spelling variations of the
-_same person_ and disastrous for _different people_ who share a surname.
+*same person* and disastrous for *different people* who share a surname.
 
 **Same-surname-different-given guard** (added 2026-05-26). When the candidate
 is `kind='person'`, the helper `isLikelyDifferentPerson`
@@ -770,14 +769,14 @@ like a full given-name + surname pair, share a surname, and have clearly
 distinct given names. Conservative, anything ambiguous returns false so the
 normal merge still wins:
 
-| Candidate vs existing             | Decision                                    |
-| --------------------------------- | ------------------------------------------- |
-| `Don Carter` vs `Alex Carter`     | distinct → **new entity**                   |
-| `Don Carter` vs `Donald Carter`   | prefix overlap → merge (nickname/long-form) |
-| `Don Carter` vs `D. Carter`       | initial → merge (could be the same)         |
-| `Don Carter` vs `Mr J Carter`     | title + initial → merge (could be the same) |
-| `Don Carter` vs `Don Smith`       | different surname → not this rule's concern |
-| `Don Co` (org) vs `Alex Co` (org) | non-person → not this rule's concern        |
+| Candidate vs existing | Decision |
+|---|---|
+| `Don Carter` vs `Alex Carter` | distinct → **new entity** |
+| `Don Carter` vs `Donald Carter` | prefix overlap → merge (nickname/long-form) |
+| `Don Carter` vs `D. Carter` | initial → merge (could be the same) |
+| `Don Carter` vs `Mr J Carter` | title + initial → merge (could be the same) |
+| `Don Carter` vs `Don Smith` | different surname → not this rule's concern |
+| `Don Co` (org) vs `Alex Co` (org) | non-person → not this rule's concern |
 
 Org / place / event reconciliation is untouched. The guard cares about every
 known name on the existing entity (primary + aliases): the merge is refused
@@ -794,23 +793,23 @@ guard does the right thing on the re-extract.
 
 ## 6. Agents and models that build memory
 
-Every layer is either _populated_ (writes happen) or _consulted_ (reads
+Every layer is either *populated* (writes happen) or *consulted* (reads
 happen) by specific agents or by a small embedding subsystem. The
 `agents` table holds the chat-style LLM agents with their model, system
 prompt, and API key (already live, configurable at `/settings/agents`).
-The embedding subsystem is _not_ an agent; it's a stateless utility
+The embedding subsystem is *not* an agent; it's a stateless utility
 called by agents and at retrieval time.
 
 ### 6.1 Producers and consumers, layer by layer
 
-| Layer                               | Who writes it                                                                                                        | Who reads it                                                                             | Cadence                                                          |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `persona`                           | `reflector` agent (planned) appends notes; the seed `system_prompt` is hand-written or edited via `/settings/agents` | `responder` (every turn)                                                                 | Reflector: periodic / on signal. Seed: rarely.                   |
-| `recent_turns`                      | The ingestion path (telegram-poll worker writes inbound; `responder` writes outbound)                                | `responder` (every turn); `summarizer` (when rolling up)                                 | Continuous                                                       |
-| `conversation_digest`               | `summarizer` agent                                                                                                   | `responder` (top-K most relevant prepended each turn)                                    | When undigested-turn count crosses threshold (default 30)        |
-| `profile` (`facts` table)           | `extractor` agent                                                                                                    | `responder` (top-K relevant prepended each turn); MCP `search` tool for external clients | On every new `content_store` row; on edits via `dirty=true` flag |
-| `content_index` (fields on `nodes`) | `extractor` agent (or a dedicated `indexer` role, for v1 the extractor produces both summary and facts in one pass)  | `responder` (when user mentions content); MCP `search` tool                              | On every new `content_store` row                                 |
-| `content_store`                     | Ingestion workers (email-sync, telegram-poll, future file/note ingest)                                               | Fetched by id only when full body is needed                                              | Append-only on ingest                                            |
+| Layer | Who writes it | Who reads it | Cadence |
+|---|---|---|---|
+| `persona` | `reflector` agent (planned) appends notes; the seed `system_prompt` is hand-written or edited via `/settings/agents` | `responder` (every turn) | Reflector: periodic / on signal. Seed: rarely. |
+| `recent_turns` | The ingestion path (telegram-poll worker writes inbound; `responder` writes outbound) | `responder` (every turn); `summarizer` (when rolling up) | Continuous |
+| `conversation_digest` | `summarizer` agent | `responder` (top-K most relevant prepended each turn) | When undigested-turn count crosses threshold (default 30) |
+| `profile` (`facts` table) | `extractor` agent | `responder` (top-K relevant prepended each turn); MCP `search` tool for external clients | On every new `content_store` row; on edits via `dirty=true` flag |
+| `content_index` (fields on `nodes`) | `extractor` agent (or a dedicated `indexer` role, for v1 the extractor produces both summary and facts in one pass) | `responder` (when user mentions content); MCP `search` tool | On every new `content_store` row |
+| `content_store` | Ingestion workers (email-sync, telegram-poll, future file/note ingest) | Fetched by id only when full body is needed | Append-only on ingest |
 
 ### 6.2 The agent roles and worker kinds
 
@@ -821,25 +820,25 @@ they live in two tables now, after the `0027_ai_workers.sql` split:
 enum: `agent_role`). These reason, take turns, have persona notes,
 memory, and tool loops:
 
-| Role        | Status | Default model               | What it does                                                                                                                                                                             |
-| ----------- | ------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `responder` | ✓ Live | `anthropic/claude-sonnet-5` | The user-facing chat agent (Saskia for Telegram). Reads from every layer, composes replies. Heavy reasoning. Supports voice in/out via the TTS/STT workers below.                        |
+| Role | Status | Default model | What it does |
+|---|---|---|---|
+| `responder` | ✓ Live | `anthropic/claude-sonnet-5` | The user-facing chat agent (Saskia for Telegram). Reads from every layer, composes replies. Heavy reasoning. Supports voice in/out via the TTS/STT workers below. |
 | `assistant` | ✓ Live | `anthropic/claude-sonnet-5` | The web-chat counterpart at `/assistant`. Same code path as `responder` via `@mantle/runtime`; same memory, different transport. Falls back to `responder` if no `assistant` row exists. |
-| `custom`    | ✓ Live | Whatever you pick           | Catch-all for anything else, e.g. `invoke_agent` delegation targets (specialists Saskia hands off to).                                                                                   |
+| `custom` | ✓ Live | Whatever you pick | Catch-all for anything else, e.g. `invoke_agent` delegation targets (specialists Saskia hands off to). |
 
 **One-shot AI workers** (table: `ai_workers`, UI: `/settings/ai-workers`,
 enum: `ai_worker_kind`). These don't have personalities; they do one
 job per invocation, triggered by system events:
 
-| Kind         | Status               | Default                                       | What it does                                                                                                                                                                                                                                                                                                    |
-| ------------ | -------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `summarizer` | ✓ Live               | `anthropic/claude-haiku-4.5` (via OpenRouter) | Produces `conversation_digest` rows. Cheap, runs on a debounced LISTEN.                                                                                                                                                                                                                                         |
-| `extractor`  | ✓ Live               | `anthropic/claude-haiku-4.5` (via OpenRouter) | At content ingest: writes per-item summary + entities into `content_index`, extracts facts + runs the ADD/UPDATE/DELETE classifier into `profile`. Per-node-type body resolution in `readNodeBodyRaw` (markdown, PDFs via pdf-parse, email subject+body, structured task/event metadata, secret metadata-only). |
-| `reflector`  | ✓ Live               | `anthropic/claude-haiku-4.5` (via OpenRouter) | Reads new outbound activity (Telegram + web `/assistant`) every 10 min; appends to the responder's `persona_notes` when something notable surfaces. Never overwrites the seed `system_prompt`.                                                                                                                  |
-| `tts`        | ✓ Live               | OpenAI `gpt-4o-mini-tts`, voice `nova`        | Synthesises voice replies. Triggered when the user voice-messaged us OR the LLM emitted a `[VOICE]` marker. Adapter-driven; OpenAI + ElevenLabs wired.                                                                                                                                                          |
-| `stt`        | ✓ Live               | OpenAI `whisper-1`                            | Transcribes inbound Telegram voice notes before the responder sees anything. Adapter-driven; OpenAI wired today.                                                                                                                                                                                                |
-| `vision`     | (defined, not wired) | ,                                             | Image → text. Whiteboards / receipts / document scans, when wired.                                                                                                                                                                                                                                              |
-| `image_gen`  | (defined, not wired) | ,                                             | Text → image. Reserved for tool-call use by Saskia.                                                                                                                                                                                                                                                             |
+| Kind | Status | Default | What it does |
+|---|---|---|---|
+| `summarizer` | ✓ Live | `anthropic/claude-haiku-4.5` (via OpenRouter) | Produces `conversation_digest` rows. Cheap, runs on a debounced LISTEN. |
+| `extractor` | ✓ Live | `anthropic/claude-haiku-4.5` (via OpenRouter) | At content ingest: writes per-item summary + entities into `content_index`, extracts facts + runs the ADD/UPDATE/DELETE classifier into `profile`. Per-node-type body resolution in `readNodeBodyRaw` (markdown, PDFs via pdf-parse, email subject+body, structured task/event metadata, secret metadata-only). |
+| `reflector` | ✓ Live | `anthropic/claude-haiku-4.5` (via OpenRouter) | Reads new outbound activity (Telegram + web `/assistant`) every 10 min; appends to the responder's `persona_notes` when something notable surfaces. Never overwrites the seed `system_prompt`. |
+| `tts` | ✓ Live | OpenAI `gpt-4o-mini-tts`, voice `nova` | Synthesises voice replies. Triggered when the user voice-messaged us OR the LLM emitted a `[VOICE]` marker. Adapter-driven; OpenAI + ElevenLabs wired. |
+| `stt` | ✓ Live | OpenAI `whisper-1` | Transcribes inbound Telegram voice notes before the responder sees anything. Adapter-driven; OpenAI wired today. |
+| `vision` | (defined, not wired) |, | Image → text. Whiteboards / receipts / document scans, when wired. |
+| `image_gen` | (defined, not wired) |, | Text → image. Reserved for tool-call use by Saskia. |
 
 **Why Sonnet for `responder` / `assistant`:** these agents do real
 reasoning across all six memory layers in the same prompt. Cheaping out
@@ -890,7 +889,7 @@ agents. Different model type, different endpoint, different scale.
   `POST https://openrouter.ai/api/v1/embeddings` using the existing
   `openrouter` key in `/settings/keys` (or an OpenAI key direct). The `local`
   provider calls Ollama's embeddings endpoint directly (`POST
-/api/embeddings` on the Ollama host), no OpenRouter, no API key.
+  /api/embeddings` on the Ollama host), no OpenRouter, no API key.
 - **Alternatives**: the full side-by-side (which models fit 768 natively
   vs. need MRL truncation vs. need a schema migration, with benchmark
   numbers and prices) lives in [`embeddings.md`](./embeddings.md). Short
@@ -910,8 +909,8 @@ agents. Different model type, different endpoint, different scale.
      model. Reuses the cached summary + fact + entity text, skips
      the chat-model extraction entirely; only pays the embedding API.
   3. Use `--dry-run` first to see row count + cost estimate.
-     Idempotent: re-running with the same model hits the embedding_cache
-     for every row and is free.
+  Idempotent: re-running with the same model hits the embedding_cache
+  for every row and is free.
 
 - **Where it's called.**
   - **At write time** by the `extractor` (per content_store item +
@@ -929,7 +928,7 @@ agents. Different model type, different endpoint, different scale.
   `{ type: 'text' | 'image' | 'audio' | 'file', … }` items. Reads the
   OpenRouter key from the vault via `getApiKey(userId, 'openrouter')`.
   Cache key is `sha256(model || ':' || canonical(input))`, so identical
-  strings _and_ identical image URLs collapse to one row.
+  strings *and* identical image URLs collapse to one row.
 - **Switching models.** Set `MANTLE_EMBEDDING_MODEL` in `.env.local` to
   globally swap the default (e.g. `google/gemini-embedding-2-preview`),
   or pass `opts.model` per call. The package whitelists multimodal
@@ -939,21 +938,21 @@ agents. Different model type, different endpoint, different scale.
   response always fits the pgvector column without a schema change.
 
 - **One model, configured in N+1 places, keep them equal.** A common
-  question: _why is the embedding model set on the agent (Saskia) and not
-  on an ai_worker?_ The answer is that it's on **both**, because there are
+  question: *why is the embedding model set on the agent (Saskia) and not
+  on an ai_worker?* The answer is that it's on **both**, because there are
   two distinct `embed()` call sites:
   - **Write side**: the `extractor` ai_worker embeds stored content
     (`nodes`/`facts`/`entities`/`content_chunks`). Configured via
     `ai_workers.params.embedding_model` (`server/api/src/agent/extractor.ts`).
   - **Read side**: the responder (Saskia) and web assistant embed the
-    _incoming user message_ to do similarity search at query time.
+    *incoming user message* to do similarity search at query time.
     Configured via `agents.memory_config.embedding_model`
     (`server/api/src/main.ts`, `server/web/lib/assistant.ts`). It lives on
     the agent because the agent is what does the retrieving.
 
   So it's **not** "on the agent instead of the worker"; it's one model
   per call site. And it is a **memory-core-wide invariant, not a per-component
-  preference**: the writer and _every_ reader (responder, assistant, and
+  preference**: the writer and *every* reader (responder, assistant, and
   any future agent that does vector retrieval) must use the **same** model,
   or query vectors and stored vectors fall in incompatible spaces and
   similarity search silently returns garbage. The 768-dim `vector` column
@@ -961,7 +960,7 @@ agents. Different model type, different endpoint, different scale.
 
   `MANTLE_EMBEDDING_MODEL` (env) is the single source of truth that keeps
   every side aligned by default; the per-row `embedding_model` fields are
-  _overrides_ that all fall back to it. **Today the whole system uses the
+  *overrides* that all fall back to it. **Today the whole system uses the
   one configured embedder (default `openai/text-embedding-3-large`,
   MRL-reduced to 768 dims) uniformly; write and read are aligned.**
 
@@ -1105,7 +1104,7 @@ Visual map of who writes what, who reads what:
 > between turns** or every turn pays a full prefix re-write. Two per-turn
 > ingredients used to live inside breakpoint 1 and silently broke this: the
 > `Current time: …` line (millisecond ISO timestamp) and the query-ranked
-> top-K facts. Both now render _below_ the breakpoints, the time line +
+> top-K facts. Both now render *below* the breakpoints, the time line +
 > heartbeat awareness via `buildChatMessages`'s `volatileContext` arg, facts
 > as their own uncached block. Never fold per-turn text into the agent's
 > system prompt at a call site; pass it through `volatileContext`.
@@ -1149,14 +1148,14 @@ Visual map of who writes what, who reads what:
 - **Recency**: `+ λ(kind)·(1 − e^(−age/τ))`. **Kind-aware**: episodic facts decay,
   semantic/preference don't, factual mildly; content mildly (anchored on the
   content's own date, an email's send date, not its sync time).
-- **Kind-weighting is real now**: preferences are _always-injected_ (not left to a
+- **Kind-weighting is real now**: preferences are *always-injected* (not left to a
   vector match); episodic/semantic/factual rank differently via recency. (Earlier
   this doc described kind-weighting that wasn't yet implemented; it is now.)
 - **Graph axis**: `entityRelationsFor` injects the 1-hop relations of the turn's
   entities. The "filter by graph, rank by vector" pattern of [§4.3](#43-why-both-together),
   finally in the read path. See [`knowledge-graph.md` §6a](./knowledge-graph.md).
-- **Chunks**: `searchChunks` pulls the closest _passages_ into context, so the
-  model answers _from_ a document, not just knowing it exists.
+- **Chunks**: `searchChunks` pulls the closest *passages* into context, so the
+  model answers *from* a document, not just knowing it exists.
 
 Persona first (durable identity), then dialog memory, then per-query content +
 graph + passages, then raw recent turns. Early blocks durable, late blocks live.
@@ -1245,7 +1244,7 @@ Each step delivers value standalone.
    Single-hop at first; the multi-hop walker shipped later as `graph_path`
    (since 0396 the `mantle_graph_walk` / `mantle_graph_path` functions).
 8. **Web assistant surface**: DONE (MVP). `/assistant` page + `POST
-/api/assistant/turn` route; new `assistant_messages` table (migration
+   /api/assistant/turn` route; new `assistant_messages` table (migration
    0021); shared `packages/runtime/src/agent` exports `buildChatMessages` +
    `captureLlmUsage` for both surfaces. Memory layers wired: persona +
    facts + content_index + recent assistant turns. Deferred: streaming
@@ -1284,7 +1283,7 @@ summarize-before-embed ingest design keeps that axis flat.
 - **No separate graph DB.** Neo4j is right when traversal is the
   application's bottleneck. For one user's life, a level-by-level walk in
   plpgsql on a few thousand edges is fast and free.
-- **No Mem0 / Letta / Zep as infrastructure.** We borrow the _patterns_
+- **No Mem0 / Letta / Zep as infrastructure.** We borrow the *patterns*
   (taxonomy, retrieval ordering, ADD/UPDATE/DELETE classifier, temporal
   edges) and implement them inside Mantle's Postgres. One store, one
   operational story, full ownership of every prompt and every schema.
@@ -1305,8 +1304,8 @@ Live today, in order of first read:
 1. [`packages/db/src/schema/facts.ts`](../packages/db/src/schema/facts.ts),
    shape of a fact (factual / episodic / semantic / preference).
 2. [`packages/db/src/schema/entities.ts`](../packages/db/src/schema/entities.ts)
-   - [`entity-edges.ts`](../packages/db/src/schema/entity-edges.ts),
-     the graph axis.
+   + [`entity-edges.ts`](../packages/db/src/schema/entity-edges.ts),
+   the graph axis.
 3. [`packages/embeddings/src/index.ts`](../packages/embeddings/src/index.ts),
    shared `embed`/`embedBatch` via OpenRouter, with hash-keyed cache.
 4. [`server/api/src/agent/extractor.ts`](../server/api/src/agent/extractor.ts),

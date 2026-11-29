@@ -61,28 +61,19 @@ library a canvas has; never GSAP.
 <html>
   <head>
     <title>Three steps to commissioning</title>
-    <meta
-      name="description"
-      content="Three steps appear one after another, then the last one is marked."
-    />
+    <meta name="description" content="Three steps appear one after another, then the last one is marked." />
     <meta name="canvas:size" content="1280x720" />
   </head>
   <body class="flex flex-col justify-center gap-6 bg-background p-16 text-foreground">
     <h1 class="text-5xl font-semibold">Three steps to commissioning</h1>
     <div class="step rounded-lg border border-border bg-card p-6 text-3xl">1. Flush the lines</div>
     <div class="step rounded-lg border border-border bg-card p-6 text-3xl">2. Pressure test</div>
-    <div class="step rounded-lg border border-border bg-card p-6 text-3xl" id="last">
-      3. Hand over
-    </div>
+    <div class="step rounded-lg border border-border bg-card p-6 text-3xl" id="last">3. Hand over</div>
     <script type="module">
       import { animate, stagger } from 'motion';
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!still) {
-        await animate(
-          '.step',
-          { opacity: [0, 1], x: [-40, 0] },
-          { duration: 0.5, delay: stagger(0.2) },
-        );
+        await animate('.step', { opacity: [0, 1], x: [-40, 0] }, { duration: 0.5, delay: stagger(0.2) });
         animate('#last', { scale: [1, 1.04, 1] }, { duration: 0.6, ease: 'easeInOut' });
       }
       document.getElementById('last').style.borderColor = 'var(--chart-1)';

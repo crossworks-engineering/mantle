@@ -83,11 +83,11 @@ module, which reads three `NEXT_PUBLIC_*` env values and exposes `VERSION_LABEL`
 (`v0.19.0-alpha`) for the wordmark and `versionDetail()`
 (`v0.19.0-alpha · 5a96bcd · 2026-06-05`) for the hover tooltip:
 
-| value                     | source                                                  |
-| ------------------------- | ------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_VERSION` | root `package.json` `version`                           |
-| `NEXT_PUBLIC_GIT_SHA`     | `MANTLE_GIT_SHA` env, else `git rev-parse --short HEAD` |
-| `NEXT_PUBLIC_BUILD_TIME`  | `MANTLE_BUILD_TIME` env, else wall-clock (UTC ISO)      |
+| value | source |
+| --- | --- |
+| `NEXT_PUBLIC_APP_VERSION` | root `package.json` `version` |
+| `NEXT_PUBLIC_GIT_SHA` | `MANTLE_GIT_SHA` env, else `git rev-parse --short HEAD` |
+| `NEXT_PUBLIC_BUILD_TIME` | `MANTLE_BUILD_TIME` env, else wall-clock (UTC ISO) |
 
 Where those vars come from differs by tier:
 
@@ -114,13 +114,12 @@ needs one, write entries for releases worth announcing.
 
 `.git` is excluded from the build context ([`.dockerignore`](../.dockerignore)),
 so the build can't run `git` inside the image. The build script resolves the SHA
++ time on the host and passes them in as build args:
 
-- time on the host and passes them in as build args:
-
-* [`scripts/docker-build-push.sh`](../scripts/docker-build-push.sh) stamps
+- [`scripts/docker-build-push.sh`](../scripts/docker-build-push.sh) stamps
   `MANTLE_GIT_SHA` (short HEAD) and `MANTLE_BUILD_TIME` (UTC ISO).
-* [`docker-compose.yml`](../docker-compose.yml) forwards them as `build.args`.
-* The [`Dockerfile`](../Dockerfile) turns those ARGs into ENV in each app
+- [`docker-compose.yml`](../docker-compose.yml) forwards them as `build.args`.
+- The [`Dockerfile`](../Dockerfile) turns those ARGs into ENV in each app
   target. The **client** target picks them up during `next build` (inlined into
   the bundle); the **server** target has no build step, so they stay as ENV and
   `server/web/server/main.ts` reads them at boot.

@@ -59,41 +59,20 @@ through, a slider that filters a chart.
 <html>
   <head>
     <title>Feed section at a glance</title>
-    <meta
-      name="description"
-      content="Two tabs: what the feed section does, and its three main numbers."
-    />
+    <meta name="description" content="Two tabs: what the feed section does, and its three main numbers." />
     <meta name="canvas:size" content="1280x720" />
   </head>
   <body class="bg-background p-16 text-foreground">
     <div x-data="{ tab: 'what' }" class="flex flex-col gap-6">
       <h1 class="text-5xl font-semibold">Feed section at a glance</h1>
       <div class="flex gap-3">
-        <button
-          class="rounded-md border border-border px-5 py-2 text-2xl"
-          :class="tab === 'what' && 'bg-primary text-primary-foreground'"
-          @click="tab = 'what'"
-        >
-          What it does
-        </button>
-        <button
-          class="rounded-md border border-border px-5 py-2 text-2xl"
-          :class="tab === 'numbers' && 'bg-primary text-primary-foreground'"
-          @click="tab = 'numbers'"
-        >
-          Numbers
-        </button>
+        <button class="rounded-md border border-border px-5 py-2 text-2xl" :class="tab === 'what' && 'bg-primary text-primary-foreground'" @click="tab = 'what'">What it does</button>
+        <button class="rounded-md border border-border px-5 py-2 text-2xl" :class="tab === 'numbers' && 'bg-primary text-primary-foreground'" @click="tab = 'numbers'">Numbers</button>
       </div>
-      <p x-show="tab === 'what'" class="max-w-4xl text-3xl text-muted-foreground">
-        Feed enters the surge drum, and two pumps send it on at a steady level.
-      </p>
+      <p x-show="tab === 'what'" class="max-w-4xl text-3xl text-muted-foreground">Feed enters the surge drum, and two pumps send it on at a steady level.</p>
       <ul x-show="tab === 'numbers'" class="space-y-2 text-3xl">
-        <template
-          x-for="row in [['Flow', '120 m³/h'], ['Level set point', '50 %'], ['Pumps', '1 duty, 1 standby']]"
-        >
-          <li>
-            <span class="font-semibold" x-text="row[0]"></span>: <span x-text="row[1]"></span>
-          </li>
+        <template x-for="row in [['Flow', '120 m³/h'], ['Level set point', '50 %'], ['Pumps', '1 duty, 1 standby']]">
+          <li><span class="font-semibold" x-text="row[0]"></span>: <span x-text="row[1]"></span></li>
         </template>
       </ul>
     </div>

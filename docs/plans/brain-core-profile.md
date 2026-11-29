@@ -62,7 +62,6 @@ migrate, web, caddy — plus ingest workers matched to its purpose.
   on an existing box must behave exactly as today.
 
 Design directions to weigh (pick in-session):
-
 1. `COMPOSE_PROFILES` cannot subtract, so a `core` profile cannot turn
    services OFF — only a second compose FILE can. Likely shape: a
    `docker-compose.core.yml` that lists ONLY the core services (or overrides
@@ -74,7 +73,7 @@ Design directions to weigh (pick in-session):
    ingest — likely core), tika + browser (file extraction deps — read
    docker-compose.yml comments for which ingest paths need them), api (DBOS
    assistant turns — needed if the core answers chat, not needed for pure
-   ingest+MCP-query cores? VERIFY: the MCP query path may run through web
+   ingest+MCP-query cores?  VERIFY: the MCP query path may run through web
    only), worker_events, worker_maintenance (nightly upkeep — probably keep,
    it is cheap), and the channel workers (email/telegram/microsoft/calendar/
    push/runs — off by default for a core).

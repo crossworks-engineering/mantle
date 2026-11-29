@@ -15,7 +15,7 @@
 
 ## What it is
 
-A **separate, overview-first editor** that sits _beside_ the per-node settings
+A **separate, overview-first editor** that sits *beside* the per-node settings
 pages (`/settings/agents`, `/settings/skills`, `/settings/ai-workers`); it does
 not replace them. Where the settings pages let you dive into one node and edit it
 deeply, the Studio lets you stand back and see (and tune) the **wiring**: which
@@ -27,12 +27,12 @@ It is the visual, editable twin of the system-integrity spine
 factory default, the **DB rows** are the live graph the Studio edits, and
 `checkSystemIntegrity` is the live linter that lights every node/edge.
 
-### The governing principle: _no hidden prompts_
+### The governing principle: *no hidden prompts*
 
 The quality of any agent or worker is set by the quality of its prompts. So the
 non-negotiable rule: **wherever an instruction is given as human-written prose,
-it must be visible and editable here, including its _composition_.** Today the
-_assembled_ prompt an agent actually runs (system prompt + each attached skill's
+it must be visible and editable here, including its *composition*.** Today the
+*assembled* prompt an agent actually runs (system prompt + each attached skill's
 instructions, stitched in order) is surfaced nowhere; you have to concatenate it
 in your head. The Studio makes the assembled artifact a first-class screen.
 
@@ -40,26 +40,26 @@ in your head. The Studio makes the assembled artifact a first-class screen.
 
 The design splits cleanly along a line you draw by hand:
 
-| Layer         | What it is                                              | How you edit it                                                                   | Backing                             |
-| ------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------- |
-| **Prose**     | every human→AI instruction field (the _registry_ below) | Fine-tune the text, **with version history + diffs + revert** ("git for prompts") | new `prompt_versions` table         |
-| **Structure** | model, attached skills, tools, delegates, params        | **Wire** it, connect/disconnect edges, swap a model                               | live `checkSystemIntegrity` linting |
+| Layer | What it is | How you edit it | Backing |
+|---|---|---|---|
+| **Prose** | every human→AI instruction field (the *registry* below) | Fine-tune the text, **with version history + diffs + revert** ("git for prompts") | new `prompt_versions` table |
+| **Structure** | model, attached skills, tools, delegates, params | **Wire** it, connect/disconnect edges, swap a model | live `checkSystemIntegrity` linting |
 
 You never prose-diff a model swap, and you never "wire" a paragraph. Prose gets
 history+diff; structure gets the graph+health.
 
-### The prose registry: _all human prompts that instruct an AI_
+### The prose registry: *all human prompts that instruct an AI*
 
 The rule is **not** a hardcoded list; it's "every owner-editable field that holds
 human-written instructions to an AI." Today that resolves to:
 
-| Field                                | Entity                                           | Shape                                                                                                                                |
-| ------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `system_prompt`                      | agent                                            | text blob                                                                                                                            |
-| `instructions`                       | skill                                            | text blob                                                                                                                            |
-| `system_prompt`                      | worker (extractor/summarizer/reflector/document) | text blob                                                                                                                            |
-| `extraction_prompt` + `instructions` | worker config (vision, document)                 | text blob                                                                                                                            |
-| `persona_notes`                      | agent                                            | **structured** (jsonb `PersonaNote[]`): `style`/`relationship` calibrations; has its own editor; versioned per-note, not as one blob |
+| Field | Entity | Shape |
+|---|---|---|
+| `system_prompt` | agent | text blob |
+| `instructions` | skill | text blob |
+| `system_prompt` | worker (extractor/summarizer/reflector/document) | text blob |
+| `extraction_prompt` + `instructions` | worker config (vision, document) | text blob |
+| `persona_notes` | agent | **structured** (jsonb `PersonaNote[]`): `style`/`relationship` calibrations; has its own editor; versioned per-note, not as one blob |
 
 The `*.description` fields (tool / skill / agent / heartbeat) are **catalog
 metadata** (labels, not instructions) and stay out of prose versioning.
@@ -72,10 +72,10 @@ can hide.
 ## What it reuses (most of the hard parts already exist)
 
 - **Graph canvas:** `@xyflow/react` v12 + `dagre`, already in `server/web` deps,
-  already used by [`traces`](<../jackdaw/app/(app)/traces/trace-detail-view.tsx>).
+  already used by [`traces`](../jackdaw/app/(app)/traces/trace-detail-view.tsx).
 - **Live linter:** `checkSystemIntegrity` (`server/web/lib/system-manifest/`).
 - **Prompt composition:** `resolveAgentSkills` + `composeSystemPromptWithSkills`
-  ([`server/web/lib/assistant.ts:227`](../server/web/lib/assistant.ts)), the _exact_
+  ([`server/web/lib/assistant.ts:227`](../server/web/lib/assistant.ts)), the *exact*
   path a real turn runs, so the composed-prompt preview is true to runtime.
 - **Per-node editors + tests:** `/settings/agents` (incl. `AgentChatTestButton`,
   a one-shot test through the real path), `/settings/ai-workers` (per-kind test
@@ -128,7 +128,7 @@ Pure assembly of existing functions; ships fast, near-zero risk.
    `— skill: tool_grounding —`, …). Clicking a skill/worker node shows its prose
    body (read-only here). **This is the headline, the "no hidden prompts" cure.**
 
-_Deliverable:_ open the Studio, see the entire graph, its health, and the exact
+*Deliverable:* open the Studio, see the entire graph, its health, and the exact
 assembled prompt, without editing anything.
 
 ### Phase 2: Prose editing with version history ("fine-tune what's written")
@@ -136,22 +136,22 @@ assembled prompt, without editing anything.
 The heart of the tool. Editing is restricted to **human-readable prose only**.
 
 - **`prompt_versions` table**: polymorphic: `(entity_type, entity_id, field,
-version, body, note, author, created_at, trace_id?)`. `entity_type ∈ {agent,
-skill, worker}`, `field` distinguishes `system_prompt` vs `extraction_prompt`
+  version, body, note, author, created_at, trace_id?)`. `entity_type ∈ {agent,
+  skill, worker}`, `field` distinguishes `system_prompt` vs `extraction_prompt`
   on a worker. `trace_id` nullable now, leaves the door open for Phase 4
   outcome-correlation; cheap to add, expensive to retrofit.
 - Make the prose panels editable (agent/skill/worker). **Saving creates a new
-  version**; the prior text becomes history. The version timeline _is_ the safety
+  version**; the prior text becomes history. The version timeline *is* the safety
   net, editing a live responder's prompt is always one revert away (this
   supersedes a plain draft/commit).
 - **Diff any two versions** (human-readable text diff, rendered). Revert =
   restore a snapshot as a new version.
-- **"Why I changed this" note** per version (free text, _what worked / what
-  didn't_; outcome links land in Phase 4).
+- **"Why I changed this" note** per version (free text, *what worked / what
+  didn't*; outcome links land in Phase 4).
 - **Live re-compose**: after an edit, the Phase-1 composed-prompt preview updates
   so you see the new assembled result immediately.
 
-_Deliverable:_ fine-tune any prompt (agent, skill, or worker) with full
+*Deliverable:* fine-tune any prompt (agent, skill, or worker) with full
 history, diffs, and revert, seeing the composed result update live.
 
 ### Phase 3: Structure editing ("rewire the graph")
@@ -166,12 +166,12 @@ history, diffs, and revert, seeing the composed result update live.
 - **Diff-vs-manifest + "reset to canonical default"** per node, the manifest
   payoff: see how far a node has drifted from factory default, one-click revert.
 
-_Deliverable:_ wire the whole graph from one screen, with live linting and
+*Deliverable:* wire the whole graph from one screen, with live linting and
 drift-vs-default.
 
-### Phase 4: Sandbox testing ("does it actually work?"): _parked until stable_
+### Phase 4: Sandbox testing ("does it actually work?"): *parked until stable*
 
-- A **no-persist** multi-turn runner: converse against the _current_ (possibly
+- A **no-persist** multi-turn runner: converse against the *current* (possibly
   uncommitted) agent config **without writing to the memory core or conversation
   store**; attach the trace. This no-persist execution mode is the only piece
   with no existing primitive; it's the real engineering problem and is

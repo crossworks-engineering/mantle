@@ -27,14 +27,14 @@ Companion docs:
 Before unification, every chat channel forked the entire stack. The two channels
 duplicated four things each:
 
-| Concern                      | Telegram                                                                                                                           | Web `/assistant`                                                                                                                      |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Conversation store           | `telegram_messages` (keyed per **chat**)                                                                                           | `assistant_messages` (keyed per **owner+agent**)                                                                                      |
-| History load                 | `loadContext` reads `telegram_messages` by `chat_id` ([main.ts:327](../server/api/src/main.ts))                                    | `loadContext` reads `assistant_messages` by `agent_id` ([assistant.ts:218](../server/web/lib/assistant.ts))                           |
-| Digests                      | `summarizeChat(chatPk)` → notes keyed `data.chat_id`                                                                               | `summarizeWebConversation(ownerId)` → notes `source:web`                                                                              |
-| Summarize trigger            | `summarize_due` on `telegram_messages` INSERT, payload `chat_id` ([0013](../packages/db/migrations/0013_conversation_digests.sql)) | `summarize_web_due` on `assistant_messages` INSERT, payload `owner_id` ([0044](../packages/db/migrations/0044_web_summarize_due.sql)) |
+| Concern                | Telegram                                                                                                                           | Web `/assistant`                                                                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Conversation store     | `telegram_messages` (keyed per **chat**)                                                                                           | `assistant_messages` (keyed per **owner+agent**)                                                                                      |
+| History load           | `loadContext` reads `telegram_messages` by `chat_id` ([main.ts:327](../server/api/src/main.ts))                                    | `loadContext` reads `assistant_messages` by `agent_id` ([assistant.ts:218](../server/web/lib/assistant.ts))                           |
+| Digests                | `summarizeChat(chatPk)` → notes keyed `data.chat_id`                                                                               | `summarizeWebConversation(ownerId)` → notes `source:web`                                                                              |
+| Summarize trigger      | `summarize_due` on `telegram_messages` INSERT, payload `chat_id` ([0013](../packages/db/migrations/0013_conversation_digests.sql)) | `summarize_web_due` on `assistant_messages` INSERT, payload `owner_id` ([0044](../packages/db/migrations/0044_web_summarize_due.sql)) |
 | Memory core node per message | yes (`type=telegram_message`)                                                                                                      | no                                                                                                                                    |
-| Attachments                  | `telegram_messages.attachments` (file_ids)                                                                                         | ephemeral artifacts only, not persisted                                                                                               |
+| Attachments            | `telegram_messages.attachments` (file_ids)                                                                                         | ephemeral artifacts only, not persisted                                                                                               |
 
 Adding WhatsApp means a _fifth_ copy of all of that. Three things make this worse
 than it looks:
@@ -376,16 +376,16 @@ until someone presses New chat.
 **What the fresh chat reads** (`loadConversationContext`, lower bound = the open
 thread's `started_at`):
 
-| Path                                                       | Archived turns                                                                  |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| History window (`history_limit`, default 20)               | out                                                                             |
-| Digests (3 newest)                                         | out (`period_start >= started_at`)                                              |
-| `history_recall` (Jev over older rows and the recent part) | out                                                                             |
-| Follow-up query enrich                                     | out                                                                             |
-| Content hits                                               | the archive summary note comes back **by relevance**, like any note             |
-| Journal, pages, tasks, notes the agent wrote               | in, as before                                                                   |
-| `find_window`                                              | in: digests plus one result per archived thread (`kind: 'thread'`, `thread_id`) |
-| `replay_window`, search                                    | in                                                                              |
+| Path | Archived turns |
+|---|---|
+| History window (`history_limit`, default 20) | out |
+| Digests (3 newest) | out (`period_start >= started_at`) |
+| `history_recall` (Jev over older rows and the recent part) | out |
+| Follow-up query enrich | out |
+| Content hits | the archive summary note comes back **by relevance**, like any note |
+| Journal, pages, tasks, notes the agent wrote | in, as before |
+| `find_window` | in: digests plus one result per archived thread (`kind: 'thread'`, `thread_id`) |
+| `replay_window`, search | in |
 
 `snapshot.history.since` (and `continuedFrom`) on the context trace show the
 bound.

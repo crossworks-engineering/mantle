@@ -17,7 +17,7 @@ sidebar **"Journal"**. Design page: dev-memory-core `a28faa36`.
 ## 1. Why this exists
 
 Notes are quick-capture; Pages are rich docs; Tables are structured data;
-facts are extracted world knowledge. None of them are _about the user_, and
+facts are extracted world knowledge. None of them are *about the user*, and
 none of them are a place for an agent to deliberately record what it has
 learned about doing its job. The journal is both:
 
@@ -60,10 +60,10 @@ data = {
 browser-safe leaf with no `@mantle/db` import — the client editor/filters
 import it without dragging `postgres` into the bundle):
 
-| lane  | kinds                                       | renders in         |
-| ----- | ------------------------------------------- | ------------------ |
-| user  | `identity`, `context`, `preference`, `goal` | `# About the user` |
-| agent | `lesson`, `expectation`, `gap`              | `# Working notes`  |
+| lane | kinds | renders in |
+|---|---|---|
+| user | `identity`, `context`, `preference`, `goal` | `# About the user` |
+| agent | `lesson`, `expectation`, `gap` | `# Working notes` |
 
 **Legacy rows** (pre-v2) carry `mood`/`category` in jsonb. `category` maps to
 a kind at read time (`legacyCategoryToKind`, mirrored in `journalKindSql`):
@@ -149,11 +149,11 @@ dropped), every Journal write re-billed the whole cached prefix (it sits in
 front of the persona prompt), and relevance played no part. The tiers replace
 them, per agent:
 
-| `journal_tiers` | What the prompt gets                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `off`           | the two blocks above; no per-turn lookup                                                                           |
-| `shadow`        | the two blocks above; tiers 2 + 3 are picked and recorded in the `load_context` snapshot (`snapshot.journal`) only |
-| `live`          | the tiers below; the two blocks above are gone                                                                     |
+| `journal_tiers` | What the prompt gets |
+|---|---|
+| `off` | the two blocks above; no per-turn lookup |
+| `shadow` | the two blocks above; tiers 2 + 3 are picked and recorded in the `load_context` snapshot (`snapshot.journal`) only |
+| `live` | the tiers below; the two blocks above are gone |
 
 `journal_tiers` is only read for an agent that opted back into persona notes
 (`notes_target = 'persona'`; there `shadow` is the default). Every other agent
@@ -231,7 +231,7 @@ plain entry (no agent). The scope SQL has a real-Postgres test,
 - Lanes stay gated: `inject_journal` (user lane, and with it tier 1) and
   `inject_working_notes` (agent lane). Team and forum turns never render the
   Journal, so they call `loadConversationContext` with `includeJournal:
-false`: the tiers do not run there, spend no decider call and drop nothing.
+  false`: the tiers do not run there, spend no decider call and drop nothing.
 - The legacy mapping (a family / relationships / faith / health row with no
   mood reads as identity) applies to the old blocks too, so with `off` or
   `shadow` such rows moved from "Other" into the identity group.

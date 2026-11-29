@@ -69,7 +69,7 @@ export function renderPurposeBlock(purpose: string, archetypeLabel: string | nul
   ];
   if (archetypeLabel) lines.push('', `**Speciality:** ${archetypeLabel}`);
   lines.push('', p);
-  return `# Purpose of this brain\n\n${lines.join('\n')}`;
+  return `# Purpose of this memory core\n\n${lines.join('\n')}`;
 }
 
 function cleanBody(body: string): string {

@@ -12,7 +12,7 @@ settings UI extension is the remaining (jackdaw) phase.
 A connector **IS** a `tool_groups` row (slug `openapi-<connector>`), extended:
 
 - `integration.openapi` carries the binding: `{ specUrl, specHash, selection,
-apiTitle, apiVersion, lastSyncAt, toolCount }`. It COMPOSES with the
+  apiTitle, apiVersion, lastSyncAt, toolCount }`. It COMPOSES with the
   existing integration fields: the group's `baseUrl`, `secretRef` and
   `authTemplate` feed the same authoring-time inheritance hand-authored http
   tools use, so **auth is owner-set and never comes from the spec**.
@@ -107,19 +107,19 @@ rows cannot be bundled into other groups, re-homed, hand-created, or deleted
 
 ## API (owner-gated)
 
-| Route                                             | Does                                                                                                                                                                          |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/openapi-connectors`                     | Connected specs + the `KNOWN_OPENAPI_APIS` catalog (placeholder rows, `connected` flags)                                                                                      |
+| Route                                             | Does                                                                                                        |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `GET /api/openapi-connectors`                     | Connected specs + the `KNOWN_OPENAPI_APIS` catalog (placeholder rows, `connected` flags)                    |
 | `POST /api/openapi-connectors`                    | `{ slug, specUrl, baseUrl?, secretRef?, authTemplate?, selection?, name? }` → creates `openapi-<slug>` + first sync (a failed first sync keeps the group; fix config, resync) |
-| `POST /api/openapi-connectors/preview`            | `{ specUrl }` → the spec inventory, nothing created                                                                                                                           |
-| `GET/PATCH/DELETE /api/openapi-connectors/<slug>` | Inspect / edit binding, base URL, auth, selection / delete (rows + group + grants)                                                                                            |
-| `POST /api/openapi-connectors/<slug>/sync`        | Re-fetch + reconcile; `{ overwriteEdited: true }` reclaims hand-edited rows                                                                                                   |
+| `POST /api/openapi-connectors/preview`            | `{ specUrl }` → the spec inventory, nothing created                                                          |
+| `GET/PATCH/DELETE /api/openapi-connectors/<slug>` | Inspect / edit binding, base URL, auth, selection / delete (rows + group + grants)                           |
+| `POST /api/openapi-connectors/<slug>/sync`        | Re-fetch + reconcile; `{ overwriteEdited: true }` reclaims hand-edited rows                                  |
 
 ## Quick start (Open-Meteo, no key)
 
 1. `POST /api/openapi-connectors` with
    `{ "slug": "open-meteo", "specUrl":
-"https://raw.githubusercontent.com/open-meteo/open-meteo/main/openapi/forecast.yml" }`
+   "https://raw.githubusercontent.com/open-meteo/open-meteo/main/openapi/forecast.yml" }`
    (the catalog supplies `baseUrl` `https://api.open-meteo.com`).
 2. Grant `openapi-open-meteo` to the researcher (or another no-write
    specialist).

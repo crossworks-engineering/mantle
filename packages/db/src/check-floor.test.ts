@@ -17,7 +17,7 @@ describe('checkFloorWarning', () => {
       edit: 'warn',
       lowered: '2026-10-16T10:00:00Z mantle.edit_check on to warn by postgres: an import',
     });
-    expect(line).toMatch(/^\[db\] SECURITY: the edit check is warn on this brain\./);
+    expect(line).toMatch(/^\[db\] SECURITY: the edit check is warn on this memory core\./);
     expect(line).toContain(
       'Lowered by an operator: 2026-10-16T10:00:00Z mantle.edit_check on to warn by postgres: an import.',
     );

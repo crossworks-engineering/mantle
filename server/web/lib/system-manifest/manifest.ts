@@ -1893,9 +1893,7 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
   {
     slug: 'presenter',
     // The default before T15 named an install a memory core (a8f94acc1 2026-10-24).
-    retiredPromptSha256: [
-      'ca71138469b14d215af40d7549209a1ef91df23fdab8378c5efa6a539cb411ac',
-    ],
+    retiredPromptSha256: ['ca71138469b14d215af40d7549209a1ef91df23fdab8378c5efa6a539cb411ac'],
     name: 'Presenter',
     description:
       'Canvas specialist: schematics, animated explainers, decks, dashboards and posters as live HTML canvases in Present, drawn and checked before it reports.',
@@ -1989,9 +1987,7 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
   {
     slug: 'mathematician',
     // The default before T15 named an install a memory core (af128c2d9 2026-07-25).
-    retiredPromptSha256: [
-      '32dc0388cc44a9e1e95dbf33ef459432151a5b5632281af631d41722e63888c3',
-    ],
+    retiredPromptSha256: ['32dc0388cc44a9e1e95dbf33ef459432151a5b5632281af631d41722e63888c3'],
     // ⚠ DISPLAY NAME IS JASON'S CALL — "Euler" is the plan's placeholder,
     // chosen to sit alongside Remy / Ledger / Reader. Confirm before release.
     name: 'Euler',

@@ -419,7 +419,7 @@ describe('the trace shows the checks', () => {
     expect(pid.offpage.map((o) => o.text)).toContain('NEAR V-201 (GUESS)');
     expect(pid.lines.map((l) => l.note)).toContain('INFERRED JOIN (GUESS)');
     expect(limits.join(' ')).toMatch(
-      /no circuit_verify seal under this brain's current or staged master key/,
+      /no circuit_verify seal under this memory core's current or staged master key/,
     );
   });
 

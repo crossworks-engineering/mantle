@@ -65,10 +65,8 @@ claimed but never verified. The full narrative lives in
 ## Audit areas, highest value first
 
 ### A. Runtime truth (nothing here was browser-verified during the split)
-
 All split-session proof was typecheck/tests/builds. Verify against a REAL
 memory core (dev box, or bring one up):
-
 - /s share links for each kind: page, note, table (interactive island),
   formula (+ live calculator island), event, file, draw, app (mini-app
   sandbox iframe), folder. Styles, themes, fonts, dark mode must all render
@@ -84,7 +82,6 @@ memory core (dev box, or bring one up):
   (metrics/journey/studio — ~70 moved view DTOs).
 
 ### B. Contract surface correctness
-
 - For each of the five npm packages at the published pin: unpack the tarball
   (`npm pack`), check the name rename applied, `src/` present, and that every
   `@mantle/*` name in its `dependencies` is covered by jackdaw's overrides
@@ -104,7 +101,6 @@ memory core (dev box, or bring one up):
   error. Confirm `@server/*` is banned in jackdaw.
 
 ### C. Repo hygiene (both sides)
-
 - mantle: zero tracked files under client/, jackdaw/packages/web-ui, e2e, brand;
   no non-comment `@mantle/web-ui` or `@server/` references; Dockerfile,
   release.yml, bump-version.mjs, merge-branch.sh, eslint, vitest configs all
@@ -118,7 +114,6 @@ memory core (dev box, or bring one up):
   nothing in mantle still points at the deleted copy.
 
 ### D. Deploy posture
-
 - Deploy bundle (release.yml "Assemble deploy bundle" step + install.sh
   fetch list): contains docker-compose.yml, docker-compose.client.yml,
   docker-compose.core.yml; bootstrap + updater paths agree with P4's
@@ -134,7 +129,6 @@ memory core (dev box, or bring one up):
   interim guard — this is a recommendation to make, not a decision taken.
 
 ### E. The share of the split nobody watched
-
 Adversarial sweep for anything the split sessions may have missed: files that
 reference moved modules through unusual paths (raw strings, dynamic imports,
 scripts, compose commands, .github workflows, docs code fences), server code

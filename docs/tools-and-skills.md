@@ -116,27 +116,27 @@ The seed taxonomy is pre-drawn: the `*_TOOLS` arrays in
 [`packages/tools/src`](../packages/tools/src) ARE the bundles. Each becomes a
 `MANIFEST_TOOL_GROUPS` entry:
 
-| Group slug      | Source array                                 | Notes                                                                                                                    |
-| --------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `memory-core`   | the loose head of `BUILTIN_TOOLS`            | `search_nodes`, `search_chunks`, `node_read`, `tree_list`, entity/graph reads, the read primitives every responder needs |
-| `files`         | `file_*` + `folder_*`                        | source-file read/list/get                                                                                                |
-| `notes`         | `NOTE_TOOLS`                                 |                                                                                                                          |
-| `events`        | `EVENT_TOOLS`                                | calendar CRUD                                                                                                            |
-| `tasks`         | `TASK_TOOLS`                                 |                                                                                                                          |
-| `pages`         | `PAGE_TOOLS`                                 | authoring subset (no `page_delete`), decision 3; delete rides the escape hatch where intended                            |
-| `tables`        | `TABLE_TOOLS`                                |                                                                                                                          |
-| `spreadsheets`  | `SHEET_TOOLS`                                | `sheet_build` — compose a formatted .xlsx as the deliverable, as opposed to a table the user keeps querying              |
-| `contacts`      | `CONTACT_TOOLS`                              | the email gate ([contacts.md](contacts.md))                                                                              |
-| `journal`       | `JOURNAL_TOOLS`                              | identity                                                                                                                 |
-| `recall`        | `RECALL_TOOLS`                               | `find_window`, `replay_window`                                                                                           |
-| `research`      | `RESEARCH_TOOLS`                             | `web_search`                                                                                                             |
-| `email`         | `EMAIL_TOOLS`                                | send/list/get                                                                                                            |
-| `persona`       | `PERSONA_TOOLS`                              | `update_persona`                                                                                                         |
-| `media-workers` | `WORKER_DELEGATION_TOOLS`, `TRANSLATE_TOOLS` | TTS/vision/summarize/translate/image                                                                                     |
-| `delegation`    | `invoke_agent`                               |                                                                                                                          |
-| `terminal`      | `TERMINAL_TOOLS`                             | `run_terminal`, coder only                                                                                               |
-| `tool-results`  | `TOOL_RESULT_TOOLS`                          | `read_result`, always offered by the loop anyway                                                                         |
-| `federation`    | `PEER_TOOLS`                                 | opt-in                                                                                                                   |
+| Group slug      | Source array                      | Notes                                                                                                                    |
+| --------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `memory-core`   | the loose head of `BUILTIN_TOOLS` | `search_nodes`, `search_chunks`, `node_read`, `tree_list`, entity/graph reads, the read primitives every responder needs |
+| `files`         | `file_*` + `folder_*`             | source-file read/list/get                                                                                                |
+| `notes`         | `NOTE_TOOLS`                      |                                                                                                                          |
+| `events`        | `EVENT_TOOLS`                     | calendar CRUD                                                                                                            |
+| `tasks`         | `TASK_TOOLS`                      |                                                                                                                          |
+| `pages`         | `PAGE_TOOLS`                      | authoring subset (no `page_delete`), decision 3; delete rides the escape hatch where intended                            |
+| `tables`        | `TABLE_TOOLS`                     |                                                                                                                          |
+| `spreadsheets`  | `SHEET_TOOLS`                     | `sheet_build` — compose a formatted .xlsx as the deliverable, as opposed to a table the user keeps querying              |
+| `contacts`      | `CONTACT_TOOLS`                   | the email gate ([contacts.md](contacts.md))                                                                              |
+| `journal`       | `JOURNAL_TOOLS`                   | identity                                                                                                                 |
+| `recall`        | `RECALL_TOOLS`                    | `find_window`, `replay_window`                                                                                           |
+| `research`      | `RESEARCH_TOOLS`                  | `web_search`                                                                                                             |
+| `email`         | `EMAIL_TOOLS`                     | send/list/get                                                                                                            |
+| `persona`       | `PERSONA_TOOLS`                   | `update_persona`                                                                                                         |
+| `media-workers` | `WORKER_DELEGATION_TOOLS`, `TRANSLATE_TOOLS` | TTS/vision/summarize/translate/image                                                                          |
+| `delegation`    | `invoke_agent`                    |                                                                                                                          |
+| `terminal`      | `TERMINAL_TOOLS`                  | `run_terminal`, coder only                                                                                               |
+| `tool-results`  | `TOOL_RESULT_TOOLS`               | `read_result`, always offered by the loop anyway                                                                         |
+| `federation`    | `PEER_TOOLS`                      | opt-in                                                                                                                   |
 
 `DEFAULT_ASSISTANT_TOOL_SLUGS` is then re-expressible as a set of these groups
 (everything minus terminal/federation/the specialist-delegated bits), but that

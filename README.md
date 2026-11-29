@@ -33,7 +33,7 @@ MantleOS reads your email, files, notes, chats and calendar, and remembers
 what they say. Ask it a question and it answers with the place it found the
 answer. It runs on your own computer or server, so your data stays yours.
 
-Ask _"What did the electrician quote in March?"_ and it shows you the email
+Ask *"What did the electrician quote in March?"* and it shows you the email
 the quote came in.
 
 It also keeps working when you are not looking. Overnight it can read your
@@ -100,8 +100,8 @@ order to follow:
 ## Who it is for
 
 - **One person.** Your inbox, files, journal, tasks and contacts in one place
-  that answers questions. _"When does Sarah's passport expire?" "What did we
-  decide about the kitchen?"_ It knows, and shows you where it read it.
+  that answers questions. *"When does Sarah's passport expire?" "What did we
+  decide about the kitchen?"* It knows, and shows you where it read it.
 - **A team.** Shared notes, pages, tables and files, all searchable, with
   share links for anything worth publishing.
 - **A company.** Point it at your manuals and documents. Any AI tool that
@@ -120,11 +120,11 @@ flowchart LR
     brain --> ai["Claude and other<br/>AI tools, over MCP"]
 ```
 
-| Repo                                                                         | What it is                                                                  |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| **mantle** (this one)                                                        | The memory core: memory, agents, API, workers                               |
+| Repo | What it is |
+|---|---|
+| **mantle** (this one) | The memory core: memory, agents, API, workers |
 | [**mantle-client**](https://github.com/crossworks-engineering/mantle-client) | MantleOS Desktop and the web app. One app can connect to many memory cores. |
-| [**mantle-mobile**](https://github.com/crossworks-engineering/mantle-mobile) | The iOS and Android app                                                     |
+| [**mantle-mobile**](https://github.com/crossworks-engineering/mantle-mobile) | The iOS and Android app |
 
 Memory cores can also share data you choose with other memory cores (federation).
 
@@ -194,7 +194,7 @@ the tour of how it is built is [docs/architecture.md](./docs/architecture.md).
 ![docs](https://img.shields.io/badge/docs-128%20guides-4c8eda)
 ![releases](https://img.shields.io/badge/releases-746-blue)
 
-Counted from this tree on every release. A fresh memory core ships with 15 agents, 22 skills, 411 built-in tools and 15 background AI workers, all on one Postgres database. Test counts are cases _declared_; table-driven tests expand to more when they run.
+Counted from this tree on every release. A fresh memory core ships with 15 agents, 22 skills, 411 built-in tools and 15 background AI workers, all on one Postgres database. Test counts are cases *declared*; table-driven tests expand to more when they run.
 
 Version 0.712.54: 9,896 commits and 746 releases since 2026-05-14, about 50 commits a day.
 

@@ -87,13 +87,13 @@ new tool/skill gets kept honest**, a typo fails the build, not production.
 
 The single seeding path. Seeds: builtin tool rows (`seedBuiltinTools`) → skills →
 specialist agents → delegation wiring → the persona's skill attach. The persona
-_agent_ is NOT created here (onboarding-provision creates it with the persona-bank
+*agent* is NOT created here (onboarding-provision creates it with the persona-bank
 prompt + the chosen voice/key); `applyManifest` only attaches its skills + wires
 delegation to it.
 
 Two modes:
 
-- **`gap-fill`** (default, onboarding): create what's absent; on an _existing_
+- **`gap-fill`** (default, onboarding): create what's absent; on an *existing*
   agent NEVER overwrite `systemPrompt`/`model`/`params` (operator customisations),
   only union `skillSlugs`, set `toolSlugs` if empty, ensure `enabled`. Existing
   skills are left untouched. Re-running the wizard can't clobber edits.
@@ -105,15 +105,14 @@ appended to every enabled responder/assistant's `delegate_to` (so it works wheth
 the persona is the manifest `assistant` or an operator persona like Saskia).
 
 Consumers:
-
 - `onboarding-provision.ts` `seedSpecialistStack` → `applyManifest(ownerId)` (gap-fill).
 - The 8 CLI scripts (`pnpm -C server/web seed:{pages,tables,remy,researcher,coder,
-rich-writing,tables-skill,shared-skills}`) are **thin wrappers** →
+  rich-writing,tables-skill,shared-skills}`) are **thin wrappers** →
   `applyManifest(o, { only/onlySkills, mode: 'overwrite' })`. `seed:shared-skills`
   additionally keeps its operator-persona wiring (`telegram-default`/`apostle-paul`
-  - `SASKIA_PROMPT`) inline. **The scripts import the seed module by RELATIVE path**
-    (`../lib/system-manifest/seed`), so a script does not depend on the `@/` tsconfig alias,
-    and the barrel pulls `integrity.ts`'s `@/` chain.
+  + `SASKIA_PROMPT`) inline. **The scripts import the seed module by RELATIVE path**
+  (`../lib/system-manifest/seed`), so a script does not depend on the `@/` tsconfig alias,
+  and the barrel pulls `integrity.ts`'s `@/` chain.
 
 ### c. The live checker: `integrity.ts` `checkSystemIntegrity(ownerId)`
 
@@ -121,24 +120,23 @@ Loads the real DB rows and compares them to the manifest + validates referential
 integrity, catching the silent-drop cases. Returns severity-tagged
 `SystemCheck[]` (the types in `server/web/lib/integrity/`, reuses `AuditSeverity`):
 
-| check                 | what it asserts                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Persona agent         | the persona exists + enabled + has tools + `invoke_agent` + the grounding skills. **Slug-flexible** (`persona.ts` `resolveEffectivePersona`): anchors on slug `assistant`, but on a memory core with no `assistant` slug falls back to the highest-priority enabled responder (role `assistant` before `responder`, mirroring `resolveAssistantAgent`), so a hand-built/operator persona is measured against the persona it actually has. The label shows the resolved slug. |
-| Specialist agents     | each manifest specialist exists + enabled                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Delegation wiring     | the persona's `delegate_to` includes every available specialist                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Agent ↔ skill links   | each agent carries its manifest `skillSlugs`                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Dangling tool refs    | EVERY agent's `tool_slugs` resolve to an enabled tool row (incl. operator agents)                                                                                                                                                                                                                                                                                                                                                                                            |
-| Dangling skill refs   | EVERY agent's `skill_slugs` resolve to an enabled skill                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Skill ↔ tool links    | each manifest skill's bundled tools resolve                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Memory workers        | a default+enabled worker for each `required` kind                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Editor Assist binding | `resolveAssistAgentSlug` resolves for /pages + /tables                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| check | what it asserts |
+|---|---|
+| Persona agent | the persona exists + enabled + has tools + `invoke_agent` + the grounding skills. **Slug-flexible** (`persona.ts` `resolveEffectivePersona`): anchors on slug `assistant`, but on a memory core with no `assistant` slug falls back to the highest-priority enabled responder (role `assistant` before `responder`, mirroring `resolveAssistantAgent`), so a hand-built/operator persona is measured against the persona it actually has. The label shows the resolved slug. |
+| Specialist agents | each manifest specialist exists + enabled |
+| Delegation wiring | the persona's `delegate_to` includes every available specialist |
+| Agent ↔ skill links | each agent carries its manifest `skillSlugs` |
+| Dangling tool refs | EVERY agent's `tool_slugs` resolve to an enabled tool row (incl. operator agents) |
+| Dangling skill refs | EVERY agent's `skill_slugs` resolve to an enabled skill |
+| Skill ↔ tool links | each manifest skill's bundled tools resolve |
+| Memory workers | a default+enabled worker for each `required` kind |
+| Editor Assist binding | `resolveAssistAgentSlug` resolves for /pages + /tables |
 
 Surfaced two ways:
-
 - **`/debug/integrity` → "System config" tab**: runs `checkSystemIntegrity` on
   open (once, on mount), re-runnable, with expandable per-finding samples.
   (`GET /api/debug/integrity/system`.)
-- **Onboarding's "Check" step**: `runSanityChecks` calls the _same_ checker, so
+- **Onboarding's "Check" step**: `runSanityChecks` calls the *same* checker, so
   the wizard and the debug surface can't drift.
 
 ---
@@ -166,7 +164,7 @@ The **Persona agent** + **Delegation wiring** checks are **slug-flexible**: they
 anchor on the canonical slug `assistant`, but a memory core hand-built before
 onboarding existed (e.g. the dev memory core, whose persona is `telegram-default`/
 Saskia) has no `assistant` slug, so the checker falls back to the
-highest-priority enabled responder and measures _that_ persona, the label shows
+highest-priority enabled responder and measures *that* persona, the label shows
 the resolved slug. Such a memory core now reads green when its real persona is wired
 correctly (tools + `invoke_agent` + grounding skills + delegation), instead of
 showing two reds for a slug it never had. A genuinely missing/broken persona

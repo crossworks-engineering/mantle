@@ -1,13 +1,12 @@
 # Reader: "Reader", the web-page reader agent
 
 The **Reader** is handed a specific URL and reads it. Where the
-[Researcher](./research.md) goes out to the live web to _find_ answers (planning
+[Researcher](./research.md) goes out to the live web to *find* answers (planning
 queries against Perplexity Sonar), the Reader is given a page, an article, a
 doc, release notes, a pricing page, and pulls its content back as context for
 the responder. It doesn't search; it reads the pages it's told to.
 
 Companion docs:
-
 - [`research.md`](./research.md), the search twin (find pages on the open web).
 - [`toolsmith.md`](./toolsmith.md), the other holder of `web_fetch` (reads API docs).
 - [`architecture.md` §9b](./architecture.md#9b-agent-delegation-invoke_agent),
@@ -40,11 +39,11 @@ excerpts). Saskia orchestrates and decides whether to keep the result.
 [`packages/tools/src/builtins-toolsmith.ts`](../packages/tools/src/builtins-toolsmith.ts)
 (shared with the Toolsmith, which uses it to read API docs).
 
-| Arg         | Required | Notes                                                |
-| ----------- | -------- | ---------------------------------------------------- |
-| `url`       | ✅       | `http(s)` URL to fetch                               |
-| `offset`    | ,        | character offset to continue a long page (default 0) |
-| `max_chars` | ,        | characters to return (default 40 000, max 80 000)    |
+| Arg | Required | Notes |
+|---|---|---|
+| `url` | ✅ | `http(s)` URL to fetch |
+| `offset` |, | character offset to continue a long page (default 0) |
+| `max_chars` |, | characters to return (default 40 000, max 80 000) |
 
 How it reads and extracts a page, end to end:
 
@@ -64,7 +63,7 @@ How it reads and extracts a page, end to end:
      cannot be reached the call fails with its typed error.
    - **JSON / markdown / plain text** → returned as-is (no parsing).
 3. **Slice + page**: returns `{ url, status, contentType, text, totalChars,
-offset, truncated }`. Long pages are read by calling again with a higher
+   offset, truncated }`. Long pages are read by calling again with a higher
    `offset`.
 
 Returns `ok:false` (not a guess) when the fetch fails, blocked host, timeout,
@@ -78,13 +77,13 @@ Defined in the [system manifest](../server/web/lib/system-manifest/manifest.ts)
 (prompt in [`prompts.ts`](../server/web/lib/system-manifest/prompts.ts)); seed it
 onto an existing memory core with `pnpm -C server/web seed:reader`.
 
-| Field           | Value                                                                                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `slug` / `role` | `reader` / `custom`                                                                                                                                                 |
-| `model`         | `anthropic/claude-sonnet-4.6` (`READER_MODEL` to override)                                                                                                          |
-| tool groups     | **`web-read`** (just `web_fetch`)                                                                                                                                   |
-| `params`        | `temperature: 0.3`                                                                                                                                                  |
-| persona         | given a URL → `web_fetch` → page through long docs → return a faithful summary / facts / verbatim excerpts; report failures honestly; never fabricate page contents |
+| Field | Value |
+|---|---|
+| `slug` / `role` | `reader` / `custom` |
+| `model` | `anthropic/claude-sonnet-4.6` (`READER_MODEL` to override) |
+| tool groups | **`web-read`** (just `web_fetch`) |
+| `params` | `temperature: 0.3` |
+| persona | given a URL → `web_fetch` → page through long docs → return a faithful summary / facts / verbatim excerpts; report failures honestly; never fabricate page contents |
 
 Deliberately **not** granted the search tiers (`web_search`/`web_search_pro`,
 that's the Researcher) or `memory-core`; it works from the URL it's handed, the
@@ -145,12 +144,12 @@ Then ask Saskia to read a page and watch `/traces`: her `responder_turn` with an
 
 ## 7. Files
 
-| Concern                                | File                                                                                          |
-| -------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `web_fetch` primitive                  | [`packages/tools/src/builtins-toolsmith.ts`](../packages/tools/src/builtins-toolsmith.ts)     |
-| HTML→text (the parser's markup reader) | [`packages/files/src/markup.ts`](../packages/files/src/markup.ts)                             |
-| SSRF guard                             | [`packages/tools/src/ssrf-guard.ts`](../packages/tools/src/ssrf-guard.ts)                     |
-| Agent + `web-read` group               | [`server/web/lib/system-manifest/manifest.ts`](../server/web/lib/system-manifest/manifest.ts) |
-| Reader prompt                          | [`server/web/lib/system-manifest/prompts.ts`](../server/web/lib/system-manifest/prompts.ts)   |
-| Seed wrapper                           | [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts)                     |
-| Delegation bridge                      | [`packages/runtime/src/agent/invoke-agent.ts`](../packages/runtime/src/agent/invoke-agent.ts) |
+| Concern | File |
+|---|---|
+| `web_fetch` primitive | [`packages/tools/src/builtins-toolsmith.ts`](../packages/tools/src/builtins-toolsmith.ts) |
+| HTML→text (the parser's markup reader) | [`packages/files/src/markup.ts`](../packages/files/src/markup.ts) |
+| SSRF guard | [`packages/tools/src/ssrf-guard.ts`](../packages/tools/src/ssrf-guard.ts) |
+| Agent + `web-read` group | [`server/web/lib/system-manifest/manifest.ts`](../server/web/lib/system-manifest/manifest.ts) |
+| Reader prompt | [`server/web/lib/system-manifest/prompts.ts`](../server/web/lib/system-manifest/prompts.ts) |
+| Seed wrapper | [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts) |
+| Delegation bridge | [`packages/runtime/src/agent/invoke-agent.ts`](../packages/runtime/src/agent/invoke-agent.ts) |

@@ -31,15 +31,15 @@ it so **both the web client and the Flutter companion** consume the same contrac
 A turn runs on a **durable DBOS workflow** on `server/api`. Durability and liveness are two
 separate concerns and must travel on two separate paths:
 
-| Concern           | Carries                                                    | Path                                                | Crash behaviour                |
-| ----------------- | ---------------------------------------------------------- | --------------------------------------------------- | ------------------------------ |
-| **Correctness**   | the final assembled `ChatResult` (text, tool calls, usage) | DBOS journal → `assistant_messages`                 | exactly-once, survives crash   |
-| **Liveness (UX)** | a stream of deltas (status, tokens, reasoning)             | an **ephemeral** side channel, _around_ the journal | allowed to be lost / restarted |
+| Concern | Carries | Path | Crash behaviour |
+| --- | --- | --- | --- |
+| **Correctness** | the final assembled `ChatResult` (text, tool calls, usage) | DBOS journal → `assistant_messages` | exactly-once, survives crash |
+| **Liveness (UX)** | a stream of deltas (status, tokens, reasoning) | an **ephemeral** side channel, *around* the journal | allowed to be lost / restarted |
 
 **Rule: never make the journal carry tokens.** Streamed deltas are decoration. The source of
-truth for the _answer_ is always the DB. If the runner crashes mid-stream we throw the partial
+truth for the *answer* is always the DB. If the runner crashes mid-stream we throw the partial
 tokens away, DBOS re-runs the step, it re-streams, and the user never loses the answer because
-the answer was never _in_ the stream. That asymmetry is the whole design.
+the answer was never *in* the stream. That asymmetry is the whole design.
 
 ---
 
@@ -54,7 +54,7 @@ substrate. Incorporated here:
   bounces to `/login` on 401. The streaming consumer rides this, which makes it Electron/detached-
   ready for free. It already has exponential backoff + jitter and "throwing `onMessage` → `onError`
   (no reconnect storm)."
-- **The new `GET /turn/:id/stream` is bearer-auth'd from day one.** The _existing_
+- **The new `GET /turn/:id/stream` is bearer-auth'd from day one.** The *existing*
   `assistant/turn/stream` is a documented same-origin-only exception (deferred Electron gap, §3.2 of
   the handover, "transport not on the bearer"). Building the new endpoint on the bearer transport
   **closes that gap** rather than inheriting it.
@@ -71,7 +71,7 @@ substrate. Incorporated here:
   An earlier draft of §2 assumed a single instance could bridge the producer and the SSE socket
   with an in-process emitter. It can't: **`server/api` (the DBOS runner, no HTTP) and `server/web` (which
   serves every `/api/**` route incl. SSE) are ALWAYS separate processes**, in dev and prod alike. The
-  turn executes in `server/api`; the browser's socket is held by `server/web`. The FE/BE split _causes_
+  turn executes in `server/api`; the browser's socket is held by `server/web`. The FE/BE split *causes*
   this separation rather than removing it. So the bus is Postgres `LISTEN/NOTIFY` (the existing
   `lib/realtime` bridge) from the very first commit, not a scale-out concern. See the corrected §2.
 
@@ -102,24 +102,23 @@ and Flutter are both just subscribers. Every event:
 
 Event `type`s (one stream unifies all three phases):
 
-| type              | payload                         | phase | meaning                                                            |
-| ----------------- | ------------------------------- | ----- | ------------------------------------------------------------------ |
-| `turn-start`      | `{ agentSlug, model }`          | 1     | a pending outbound message now exists; attach UI to `turnId`       |
-| `status`          | `{ label, kind }`               | 1–2   | "Searching your memory core…", grounded, optionally persona-styled |
-| `tool-start`      | `{ name, summary }`             | 1     | a tool round began                                                 |
-| `tool-end`        | `{ name, ok }`                  | 1     | tool round finished                                                |
-| `reasoning-delta` | `{ text }`                      | 3     | a chunk of the model's reasoning (raw)                             |
-| `text-delta`      | `{ text }`                      | 3     | a chunk of the visible reply                                       |
-| `done`            | `{ status: "complete" }`        | 1–3   | terminal, client now reconciles against the DB row                 |
-| `error`           | `{ status: "failed", message }` | 1–3   | terminal failure                                                   |
+| type | payload | phase | meaning |
+| --- | --- | --- | --- |
+| `turn-start` | `{ agentSlug, model }` | 1 | a pending outbound message now exists; attach UI to `turnId` |
+| `status` | `{ label, kind }` | 1–2 | "Searching your memory core…", grounded, optionally persona-styled |
+| `tool-start` | `{ name, summary }` | 1 | a tool round began |
+| `tool-end` | `{ name, ok }` | 1 | tool round finished |
+| `reasoning-delta` | `{ text }` | 3 | a chunk of the model's reasoning (raw) |
+| `text-delta` | `{ text }` | 3 | a chunk of the visible reply |
+| `done` | `{ status: "complete" }` | 1–3 | terminal, client now reconciles against the DB row |
+| `error` | `{ status: "failed", message }` | 1–3 | terminal failure |
 
 Design rules that protect both clients:
-
 - **`seq` is the resume cursor.** SSE `id:` field carries it; a reconnecting client sends
   `Last-Event-ID` to resume. Mobile networks drop; this is not optional for the companion.
 - **Terminal events are advisory, not authoritative.** On `done`/`error` the client replaces its
-  accumulated buffer with the **DB row's** final text (see §6). A client that _missed the whole
-  stream_ still renders correctly from the DB. Streaming never becomes a correctness dependency.
+  accumulated buffer with the **DB row's** final text (see §6). A client that *missed the whole
+  stream* still renders correctly from the DB. Streaming never becomes a correctness dependency.
 - **Additive evolution only.** New `type`s and new `data` fields are non-breaking; clients ignore
   unknown `type`s. Breaking changes bump `v`.
 - **`TurnEvent` is a DTO in `@mantle/client-types`** (the web client imports it; the Dart companion
@@ -203,7 +202,7 @@ Already 80 % built. Today [`turn-stage.ts`](../server/web/lib/assistant/turn-sta
 running `trace_steps.name` → a label via 900 ms polling. Phase 1:
 
 1. **Enrich** `stageLabelForStep()` to read `trace_steps.input` (tool args) → "Searching your memory core
-   for _Acme SLA_", "Reading note _Q3 plan_", "Delegating to _Researcher_".
+   for *Acme SLA*", "Reading note *Q3 plan*", "Delegating to *Researcher*".
 2. **Push, don't poll.** Emit `status` / `tool-start` / `tool-end` events onto the bus as steps
    open/close, replacing the 900 ms poll. The web client keeps polling as a fallback until the
    stream is proven.
@@ -214,14 +213,14 @@ No model, no schema change, ~1 day. Biggest perceived win per unit effort.
 
 ## 4. Phase 2: narrator worker (source vs stylist)
 
-A cheap model makes status conversational, but it is a **stylist, not a source**. The _source_ of
+A cheap model makes status conversational, but it is a **stylist, not a source**. The *source* of
 truth stays the agent's real activity (tool calls + args, and in Phase 3 its reasoning stream). A
-second model that _guesses_ what the agent is doing will confabulate ("Looking up the contract"
+second model that *guesses* what the agent is doing will confabulate ("Looking up the contract"
 while the agent actually delegated). So:
 
 - Feed the narrator **only the grounded event** (`tool: search_chunks, args:{q:"SLA"}` or a
-  reasoning chunk). Prompt: _"describe this action in ≤6 words, present tense, do not speculate,
-  never predict next steps."_ That rule kills confabulation.
+  reasoning chunk). Prompt: *"describe this action in ≤6 words, present tense, do not speculate,
+  never predict next steps."* That rule kills confabulation.
 - Run it on **local Ollama**: free, private (tool args / reasoning stay in-boundary), latency-
   tolerant. Fits the existing worker pattern ([`summarizer.ts`](../server/api/src/agent/summarizer.ts) /
   [`extractor.ts`](../server/api/src/agent/extractor.ts)).
@@ -229,7 +228,7 @@ while the agent actually delegated). So:
   stream proceed untouched. Tag each `status` with `round`/`seq`; a late narration for round 1 is
   dropped if round 2 already started (no overwrite of fresher truth).
 
-After Phase 3 its job _narrows_ to "compress the real `reasoning-delta` stream into one line", a
+After Phase 3 its job *narrows* to "compress the real `reasoning-delta` stream into one line", a
 summarizer fed by ground truth, emitting `status` events on the same bus. Not a parallel guesser.
 
 > **Implementation status (Step 2 + narrator worker, done):** the narrator is a CONFIGURABLE AI
@@ -260,7 +259,6 @@ summarizer fed by ground truth, emitting `status` events on the same bus. Not a 
 > non-blocking route). The DBOS durability/liveness split (§5b) worked as designed, no new dependency.
 
 ### 5a. Adapter: add `chatStream()`
-
 Non-breaking expansion of `ChatDispatcher` (the interface already anticipates this). Each adapter
 gains a streaming path that **returns the final `ChatResult` AND publishes deltas**:
 
@@ -276,10 +274,9 @@ gains a streaming path that **returns the final `ChatResult` AND publishes delta
   `text-delta` + `done`. Both clients render identically.
 
 ### 5b. Inside the DBOS step
-
-The streaming happens _inside_ a journaled step; DBOS doesn't care what a step does internally,
+The streaming happens *inside* a journaled step; DBOS doesn't care what a step does internally,
 only what it returns. The publish is a **non-journaled side effect**: safe to partially execute or
-skip on crash (exactly what we want for ephemeral tokens). The step's _return value_, the fully
+skip on crash (exactly what we want for ephemeral tokens). The step's *return value*, the fully
 assembled `ChatResult`, is what gets journaled.
 
 ---
@@ -287,16 +284,16 @@ assembled `ChatResult`, is what gets journaled.
 ## 6. Message lifecycle & reconciliation
 
 The reserved `assistant_messages.status` column (`pending | complete | failed`) finally earns its
-keep, and it's what lets _any_ client re-attach after a drop:
+keep, and it's what lets *any* client re-attach after a drop:
 
 1. **Turn start:** runner inserts the outbound row as `pending`. This gives every client a **stable
-   `turnId`** to bind the stream to _before any text exists_.
+   `turnId`** to bind the stream to *before any text exists*.
 2. **Streaming:** deltas carry that `turnId` + `seq`.
 3. **Done:** row flips to `complete` with the authoritative final text (or `failed`).
 4. **Client reconciles:** on `done`/`error`, replace the accumulated partial buffer with the **DB
    row's** text. This makes "partial ≠ final", crash-restart, and missed-stream all invisible.
 
-A client that connects _late_ or _missed the stream entirely_ just reads the `complete` row via the
+A client that connects *late* or *missed the stream entirely* just reads the `complete` row via the
 existing `conversation_changed` realtime ping, no special case.
 
 ---
@@ -306,8 +303,8 @@ existing `conversation_changed` realtime ping, no special case.
 - **Best-effort (ship first):** on reconnect, nothing new until the next delta; the final answer is
   always recoverable from the DB. Simplest; consistent with "tokens may be lost." **This is exactly
   where `apiEventStream` is today**, `LISTEN/NOTIFY` has no backlog, so reconnect-gap deltas are
-  lost (a documented split gap). Durable-row reconciliation (§6) makes that invisible for the _final
-  answer_; pair with `refetchInterval` only on a screen that must not miss an intermediate event.
+  lost (a documented split gap). Durable-row reconciliation (§6) makes that invisible for the *final
+  answer*; pair with `refetchInterval` only on a screen that must not miss an intermediate event.
 - **Replayable (mobile-grade), ✅ BUILT (v0.77.0):** the §2 buffer + `seq`/`Last-Event-ID` lets a
   reconnecting client replay missed deltas from its last cursor, the concrete fix for the documented
   replay gap. The web client exercises it (its `apiEventStream` resends the header on reconnect);
@@ -323,7 +320,7 @@ The contract above is deliberately client-neutral. For the companion
 - **Consume SSE in Dart** off the same `GET /turn/:id/stream`. Parse the JSON events from §1; no
   browser-only assumptions (no reliance on `EventSource` quirks, plain `data:`/`id:` framing).
 - **Auth = the mobile bearer in the `Authorization` header**, not a cookie. The split hardened this:
-  the cookie path now _rejects_ kinded tokens (`k:'m'`/`k:'a'`), so the companion's `k:'m'` token
+  the cookie path now *rejects* kinded tokens (`k:'m'`/`k:'a'`), so the companion's `k:'m'` token
   must ride the header, which is exactly what a bearer SSE endpoint expects. No cookie games.
 - **Background/foreground is the hard case.** iOS suspends the app mid-turn → the socket dies. On
   resume: (a) read the durable row (it may already be `complete`), and (b) if still `pending`,

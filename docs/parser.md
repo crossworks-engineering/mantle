@@ -179,19 +179,19 @@ checked: the host's processes and its `/tmp` are not the parser's.
 
 ## Limits
 
-| Setting                     | Default | What it bounds                                                             |
-| --------------------------- | ------- | -------------------------------------------------------------------------- |
-| `PARSER_MEM_LIMIT`          | `3g`    | the container's memory, no swap past it (compose)                          |
-| `PARSER_CPUS`               | `2`     | the container's CPU share (compose)                                        |
-| `PARSER_CPU_SHARES`         | `512`   | its weight when the box is short of CPU; other services 1024 (compose)     |
-| `PARSER_TMP_SIZE`           | `1g`    | the scratch tmpfs, counted in the memory while full (compose)              |
-| (jobs)                      | 1       | jobs at once, always; each its own process                                 |
-| `PARSER_QUEUE_MAX`          | 16      | requests that may wait for the slot; one waits at most 30 s, then `busy`   |
-| (interactive)               | 10 s    | a person-facing request's wait, at the head of the queue, then `busy`      |
-| (transfer)                  | 60 s    | the body's arrival and the answer's, each, once the slot is taken          |
-| `PARSER_MAX_UPLOAD_MB`      | 512     | the largest body (the memory core's streamed upload cap), while it streams |
-| `PARSER_CLIENT_CONCURRENCY` | 2       | jobs one memory core process sends at once                                 |
-| `PARSER_TOKEN`              | none    | the bearer token on every route but `GET /healthz`                         |
+| Setting                     | Default | What it bounds                                                           |
+| --------------------------- | ------- | ------------------------------------------------------------------------ |
+| `PARSER_MEM_LIMIT`          | `3g`    | the container's memory, no swap past it (compose)                        |
+| `PARSER_CPUS`               | `2`     | the container's CPU share (compose)                                      |
+| `PARSER_CPU_SHARES`         | `512`   | its weight when the box is short of CPU; other services 1024 (compose)   |
+| `PARSER_TMP_SIZE`           | `1g`    | the scratch tmpfs, counted in the memory while full (compose)            |
+| (jobs)                      | 1       | jobs at once, always; each its own process                               |
+| `PARSER_QUEUE_MAX`          | 16      | requests that may wait for the slot; one waits at most 30 s, then `busy` |
+| (interactive)               | 10 s    | a person-facing request's wait, at the head of the queue, then `busy`    |
+| (transfer)                  | 60 s    | the body's arrival and the answer's, each, once the slot is taken        |
+| `PARSER_MAX_UPLOAD_MB`      | 512     | the largest body (the memory core's streamed upload cap), while it streams     |
+| `PARSER_CLIENT_CONCURRENCY` | 2       | jobs one memory core process sends at once                                     |
+| `PARSER_TOKEN`              | none    | the bearer token on every route but `GET /healthz`                       |
 
 An interactive request (a chat attachment, a thumbnail: the client sends
 `X-Parser-Priority: interactive`) waits at the head of the queue, behind
@@ -1133,16 +1133,16 @@ parser's watchdog).
 Every failure is a typed `ParserError` with a `code`, and `retryable` and
 `terminal` flags the callers act on.
 
-| Code          | HTTP | Meaning                                                                    | What the memory core does |
-| ------------- | ---- | -------------------------------------------------------------------------- | ------------------------- |
-| `too_large`   | 413  | past a cap (body, zip part, cells, pixels, PDF size)                       | counted                   |
-| `timeout`     | 504  | the job ran past its limit and was killed, or the client's deadline passed | counted                   |
-| `crashed`     | 502  | the job process died (OOM kill, native crash), or the connection dropped   | counted                   |
-| `unsupported` | 415  | no reader takes the format                                                 | a verdict                 |
-| `busy`        | 429  | every slot stayed taken past the queue wait                                | retried, never counted    |
-| `failed`      | 422  | the reader refused the file: corrupt, encrypted, not what its name says    | a verdict                 |
-| `unavailable` | 503  | the parser could not be reached, or a wrong token                          | retried, never counted    |
-| `bad_request` | 400  | the request was malformed (a client bug)                                   | a verdict                 |
+| Code          | HTTP | Meaning                                                                    | What the memory core does    |
+| ------------- | ---- | -------------------------------------------------------------------------- | ---------------------- |
+| `too_large`   | 413  | past a cap (body, zip part, cells, pixels, PDF size)                       | counted                |
+| `timeout`     | 504  | the job ran past its limit and was killed, or the client's deadline passed | counted                |
+| `crashed`     | 502  | the job process died (OOM kill, native crash), or the connection dropped   | counted                |
+| `unsupported` | 415  | no reader takes the format                                                 | a verdict              |
+| `busy`        | 429  | every slot stayed taken past the queue wait                                | retried, never counted |
+| `failed`      | 422  | the reader refused the file: corrupt, encrypted, not what its name says    | a verdict              |
+| `unavailable` | 503  | the parser could not be reached, or a wrong token                          | retried, never counted |
+| `bad_request` | 400  | the request was malformed (a client bug)                                   | a verdict              |
 
 **Counted** codes count against the bytes in that job: the first is
 retryable (a loaded box can be slow once, a restart can drop one
@@ -1270,11 +1270,11 @@ costs for any short document.
 An archive is found by its first bytes, not by its extension (a
 `Foo.tar.gz` is stored with the extension `gz`):
 
-| Archive                  | What is read                                                                                                |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| ZIP                      | the directory at the end of the file; no inflate                                                            |
-| TAR                      | the 512-byte headers; the data is jumped over                                                               |
-| `.gz`, `.tgz`, `.tar.gz` | no list: the memory core does not inflate outside bytes; the type line says "gzip file"                     |
+| Archive                  | What is read                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| ZIP                      | the directory at the end of the file; no inflate                                  |
+| TAR                      | the 512-byte headers; the data is jumped over                                     |
+| `.gz`, `.tgz`, `.tar.gz` | no list: the memory core does not inflate outside bytes; the type line says "gzip file" |
 | `.7z`, `.rar`            | no list: the directory needs a decoder; the type line says "7z archive" or "RAR archive" by the first bytes |
 
 Nothing is unpacked and no entry's contents are read: an archive is an
@@ -1386,12 +1386,12 @@ in the job's group, with a deadline of its own (at most 120 s) and a heap
 cap of its own (`-Xmx1024m`), so one plan cannot take the parser's memory.
 Its exit code is its answer, and every refusal says what a person can do:
 
-| Exit | What                                         | The read                                                                                 |
-| ---- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 0    | the XML is written                           | read as a plan                                                                           |
-| 3    | a read password is set                       | `failed` for good: open it in Project and save it without one, or save as XML            |
+| Exit | What                                         | The read                                                          |
+| ---- | -------------------------------------------- | ----------------------------------------------------------------- |
+| 0    | the XML is written                           | read as a plan                                                    |
+| 3    | a read password is set                       | `failed` for good: open it in Project and save it without one, or save as XML |
 | 4    | not a Project file MPXJ knows, or damaged    | `failed` for good, with the XML export (the old `needs_export` words, `MPP_EXPORT_HINT`) |
-| 1    | anything else (out of its heap: `too_large`) | `failed` for good, the converter's last line and the XML export                          |
+| 1    | anything else (out of its heap: `too_large`) | `failed` for good, the converter's last line and the XML export   |
 
 A file with only a write password is read: Project opens it read-only with
 no password too. A read password is never bypassed.

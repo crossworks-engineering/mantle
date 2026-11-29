@@ -936,14 +936,14 @@ A third config, `'contact'` for a contact link, went with contact shares
 (migration 0378): the link's tool broker now answers 403 (an open link runs
 no tool) or 404 and hands nothing over.
 
-| Field      | owner                                                                 | member                                                                   |
-| ---------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `via`      | `'owner'`                                                             | `'member'`                                                               |
-| `ownerId`  | the anchor                                                            | the anchor                                                               |
-| who        | `runner`: the admin login                                             | `runner`: the member login                                               |
-| `maxBytes` | none (the `/api/apps` ceiling)                                        | `JSON_BODY_CEILING_BYTES`                                                |
-| `app`      | `getAppRuntime`                                                       | `memberAppOr404` (its own 404)                                           |
-| rules      | `appToolLevel('admin', holders, author)`                              | team rules                                                               |
+| Field      | owner                                                   | member                                                     |
+| ---------- | ------------------------------------------------------- | ---------------------------------------------------------- |
+| `via`      | `'owner'`                                               | `'member'`                                                 |
+| `ownerId`  | the anchor                                              | the anchor                                                 |
+| who        | `runner`: the admin login                               | `runner`: the member login                                 |
+| `maxBytes` | none (the `/api/apps` ceiling)                          | `JSON_BODY_CEILING_BYTES`                                  |
+| `app`      | `getAppRuntime`                                         | `memberAppOr404` (its own 404)                             |
+| rules      | `appToolLevel('admin', holders, author)`                | team rules                                                 |
 | scope      | web as system work at admin rules, else the runner's own (an app run) | the runner's own (an app run), inside `system` (`asSystem` `'app-data'`) |
 
 Rate limits stay on the rows (`memberToolBroker`, `shareToolBroker` in

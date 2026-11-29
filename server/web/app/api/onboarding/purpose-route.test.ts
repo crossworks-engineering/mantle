@@ -114,7 +114,7 @@ describe("the purpose and the persona step are the memory core owner's only (W7 
     expect(res.status).toBe(403);
     const body = (await res.json()) as { ok: boolean; error: string };
     expect(body.ok).toBe(false);
-    expect(body.error).toMatch(/brain owner only/);
+    expect(body.error).toMatch(/memory core owner only/);
     expect(h.saved).toEqual([]);
   });
 
@@ -122,7 +122,7 @@ describe("the purpose and the persona step are the memory core owner's only (W7 
     h.actor = OTHER;
     const res = await send(persona);
     expect(res.status).toBe(403);
-    expect(((await res.json()) as { error: string }).error).toMatch(/brain owner only/);
+    expect(((await res.json()) as { error: string }).error).toMatch(/memory core owner only/);
     expect(h.personas).toEqual([]);
     expect(h.saved).toEqual([]);
   });

@@ -4,7 +4,7 @@ import { RECALL_BODY_CHAR_BUDGET, RECALL_MAX_MAP_NODES, recallSlug } from './rec
 
 describe('recallSlug', () => {
   it('kebab-cases titles', () => {
-    expect(recallSlug('Fleet, access & the MCP memory cores')).toBe('fleet-access-the-mcp-brains');
+    expect(recallSlug('Fleet, access & the MCP brains')).toBe('fleet-access-the-mcp-brains');
     expect(recallSlug('  ')).toBe('node');
   });
 
