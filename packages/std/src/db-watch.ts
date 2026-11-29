@@ -39,7 +39,7 @@ export async function watchDatabaseErrors<T>(
     const at = texts.texts.findIndex((t) => text.includes(t));
     if (!isDatabaseError(err) && at >= 0 && isWatchedProviderFailure(texts.errors[at])) {
       // A provider's HTTP failure: one thrown as itself goes on
-      // to its own mappers (toolThrowText, the domain row); a message of
+      // to its own mappers (toolError, the domain row); a message of
       // our own that repeats its text goes on as its fixed sentence.
       if (isProviderHttpFailure(err)) throw err;
       throw new Error(publicProviderErrorMessage(texts.errors[at], 'watchDatabaseErrors'), {

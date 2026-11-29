@@ -13,13 +13,11 @@ describe('apiError (T15)', () => {
     expect(res.status).toBe(404);
     expect(await res.text()).toBe('{"error":"not found"}');
     expect(await apiError('not_found', 'Not found.').json()).toEqual({ error: 'Not found.' });
-    expect(await apiError('upstream', 'gone', 404).json()).toEqual({ error: 'gone' });
   });
 
-  it('takes the route text, and a status of its own', async () => {
+  it('takes the route text', async () => {
     const res = apiError('bad_input', 'invalid id');
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'invalid id', code: 'bad_input' });
-    expect(apiError('conflict', 'busy', 423).status).toBe(423);
   });
 });

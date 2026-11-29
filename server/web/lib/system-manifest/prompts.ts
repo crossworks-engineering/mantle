@@ -969,10 +969,10 @@ title: Ingest pipeline
 nodes:
   - capture: Telegram + web chat [input]
   - extractor: local LLM
-  - memory core: Postgres + pgvector [focal]
+  - core: memory core, Postgres + pgvector [focal]
 edges:
   - capture -> extractor: RAW TEXT
-  - extractor -> memory core: TYPED FACTS
+  - extractor -> core: TYPED FACTS
 \`\`\`
 ![Ingest pipeline](media:<file-id>)
 

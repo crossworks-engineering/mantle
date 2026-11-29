@@ -37,7 +37,7 @@ export const PURPOSE_ARCHETYPES: PurposeArchetype[] = [
   {
     key: 'personal',
     label: 'Personal memory core',
-    blurb: 'A second memory core for your life — notes, journal, tasks, people, and memory.',
+    blurb: 'A second brain for your life — notes, journal, tasks, people, and memory.',
   },
   {
     key: 'analytics',

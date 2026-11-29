@@ -10,7 +10,6 @@ import {
   publicErrorText,
   publicProviderErrorMessage,
   publicToolError,
-  toolThrowText,
 } from './index';
 import {
   PROVIDER_REQUEST_REASONS,
@@ -221,8 +220,8 @@ describe('a refused key is logged by provider and status only (model picker fix 
   });
 });
 
-describe('toolThrowText: a builtin that throws (A10 #10 fix round 2)', () => {
-  const text = (e: unknown, where = 't') => toolThrowText(e, where) ?? errorMessage(e);
+describe('publicErrorText: a builtin that throws (A10 #10 fix round 2)', () => {
+  const text = (e: unknown, where = 't') => publicErrorText(e, where);
   const SECRET = 'sk-or-v1-0123456789abcdef org=acme-private';
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -275,9 +274,8 @@ describe('toolThrowText: a builtin that throws (A10 #10 fix round 2)', () => {
   });
 
   it('our own errors keep their text, as on main', () => {
-    // Null for anything not a provider's or a domain error: the dispatcher
-    // keeps its own errorMessage (which collects a database error).
-    expect(toolThrowText(new Error('page not found: abc'), 't')).toBeNull();
+    // Anything not a provider's or a domain error keeps errorMessage's text
+    // (which collects a database error).
     expect(text(new InputError('entry_date must be a valid date'), 't')).toBe(
       'entry_date must be a valid date',
     );

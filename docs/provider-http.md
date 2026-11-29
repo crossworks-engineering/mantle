@@ -472,9 +472,9 @@ provider answered without a usable result. (assemblyai)`, no HTTP 200.
     in one call: a provider's HTTP failure is its sentence, a domain error
     its row, anything else `errorMessage` as before. It is the helper a
     pinned catch converts to; no production catch calls it yet. Dispatch's
-    catch spells out the same two steps (`toolThrowText`, then the
-    exported `errorMessage`, which the read-only sweep observes), and the
-    provider tools call `publicProviderErrorMessage` themselves. Its pair
+    catch uses `toolError` (@mantle/tools, T15: the same provider sentence
+    and domain row, with a code), and the provider tools call
+    `publicProviderErrorMessage` themselves. Its pair
     `errorDetail(err)` is the detail for the log and the owner's trace:
     the message with key looking literals masked (`maskKeyLiterals`: the
     providers' key prefixes, ElevenLabs `sk_` and GitHub `gh?_` among
@@ -514,7 +514,7 @@ errorMessage(err)` (their work calls no provider directly; the masking
     and a Hugging Face 2xx that is no image throw `ProviderHttpError`; the
     message is unchanged (log scrapers, the owner's trace).
   - Model-facing: a builtin that throws (the dispatcher's catch, every
-    surface: `toolThrowText` maps only a provider's HTTP failure, a
+    surface: `toolError` maps only a provider's HTTP failure, a
     `ProviderHttpError` or an SDK error with its `statusCode` and `body`,
     so a validation message, a domain refusal or a non-provider fetch's
     404 reads as on main); the worker tools (`synthesize_speech`,

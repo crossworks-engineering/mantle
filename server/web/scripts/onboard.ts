@@ -574,7 +574,7 @@ export async function run(o: Options, io: Io): Promise<number> {
       const archetype = await io.ask('Speciality:', o.archetype ?? 'personal');
       const purpose = await io.ask(
         'What is this memory core for? (one line)',
-        o.purpose ?? 'My second memory core: notes, journal, tasks, people and memory.',
+        o.purpose ?? 'My second brain: notes, journal, tasks, people and memory.',
       );
       const r = await savePurpose(owner.id, archetype, purpose);
       if (r.ok) {

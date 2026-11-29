@@ -203,7 +203,6 @@ export {
   faultRef,
   faultText,
   isBusyShaped,
-  isErrorCode,
   isFault,
   type ErrorCode,
 } from './error-codes';
@@ -303,8 +302,7 @@ function hasTypeError(err: unknown): boolean {
  * still collected for the surface's own check). Its pair for the log and
  * the trace is {@link errorDetail}. The helper a pinned catch converts to
  * (provider-error-gap.test.ts); no production catch calls it yet:
- * dispatch's catch spells out the same two steps (toolThrowText, then the
- * exported errorMessage, which the read-only sweep observes), so it is one
+ * dispatch's catch uses toolError (@mantle/tools errors.ts), so it is one
  * way among the masking and the provider tools' own calls, not the one
  * gateway.
  */
@@ -337,20 +335,6 @@ export function errorDetail(err: unknown): string {
  *  watch, for errorDetail. */
 function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
-}
-
-/**
- * A tool's text for an error a builtin threw (the dispatcher's catch), or
- * null for the caller's errorMessage. A provider's HTTP
- * failure ({@link isProviderHttpFailure}) says its fixed sentence
- * (publicProviderErrorMessage, detail logged under `where`); a domain error
- * says its row's text (the message, for every row but the provider's).
- * Anything else is null: the caller keeps errorMessage, so a
- * database error is still collected for the surface's own check.
- */
-export function toolThrowText(err: unknown, where: string, step?: StepMeta): string | null {
-  if (isProviderHttpFailure(err)) return publicProviderErrorMessage(err, where, step);
-  return domainErrorAnswer(err)?.toolText ?? null;
 }
 
 /**

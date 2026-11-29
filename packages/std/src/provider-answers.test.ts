@@ -14,7 +14,7 @@
  *    a failed team turn; fix round 1, L1). Not recorded on main, where a
  *    team turn said the `provider` reader's answer: main's `provider` cell
  *    is its baseline;
- *  - `thrown`: a builtin that throws (the dispatcher: toolThrowText, else
+ *  - `thrown`: a builtin that throws (the dispatcher: publicErrorText, else
  *    errorMessage);
  *  - `domain`: the domain row's tool text (an HTTP answer's text), or null;
  *  - `reply`: a tool that catches and replies errorMessage(err), as the one
@@ -34,10 +34,10 @@ import {
   InputError,
   TimeoutError,
   errorMessage,
+  publicErrorText,
   personProviderErrorMessage,
   publicProviderErrorMessage,
   publicToolError,
-  toolThrowText,
 } from './index';
 import { ProviderHttpError } from './provider-error';
 
@@ -216,7 +216,7 @@ async function answer(make: () => unknown): Promise<Row> {
   const provider = publicProviderErrorMessage(make(), 't');
   const member = personProviderErrorMessage(make(), 't');
   const t = make();
-  const thrown = toolThrowText(t, 't') ?? errorMessage(t);
+  const thrown = publicErrorText(t, 't');
   const domain = domainErrorAnswer(make())?.toolText ?? null;
   const r = make();
   const watched = await watchDatabaseErrors(async () => errorMessage(r));
