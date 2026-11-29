@@ -636,6 +636,10 @@ export const RETIRED_BUILTIN_TOOL_SLUGS: readonly string[] = [
   'my_app_snapshot_delete',
   'my_app_delete',
   'my_app_undelete',
+  // Items, agents and tool groups have no level since the workspaces switch: it
+  // only answered which tool to use (the product audit, 2026-11-29). Grants
+  // are access_grant_add and access_grant_remove.
+  'access_set',
 ];
 
 /**
@@ -1538,8 +1542,8 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     slug: 'access',
     name: 'Access levels',
     description:
-      "Who reads a memory core item, and its grants changed by the Grant Access panel's rules: read them (access_get, owner-side), share an item with a workspace or switch Write on (access_grant_add: an agent's call waits in Pending for a person), take it from a workspace or switch Write off (access_grant_remove). access_set is retired. ⚠ ATTACHED TO NO AGENT: people use it through MCP / the API.",
-    toolSlugs: ['access_get', 'access_set', 'access_grant_add', 'access_grant_remove'],
+      "Who reads a memory core item, and its grants changed by the Grant Access panel's rules: read them (access_get, owner-side), share an item with a workspace or switch Write on (access_grant_add: an agent's call waits in Pending for a person), take it from a workspace or switch Write off (access_grant_remove). ⚠ ATTACHED TO NO AGENT: people use it through MCP / the API.",
+    toolSlugs: ['access_get', 'access_grant_add', 'access_grant_remove'],
   },
   {
     slug: 'runs',

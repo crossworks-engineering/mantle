@@ -73,7 +73,6 @@
   "web_"
  ],
  "PEER_RISKY_TOOL_SLUGS": [
-  "access_set",
   "agent_grant_tool_group",
   "agent_set_thinking_effort",
   "api_docs_set",

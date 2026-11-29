@@ -418,7 +418,7 @@ describe.skipIf(!URL)('W7a: the Admin assistant and the Admin MCP run in a scope
   /** The item type a write tool's id argument names, for the other user's
    *  items (null: a kind no other user holds here). */
   const otherTypeFor = (slug: string): string | null => {
-    if (/^(content_supersede|access_set|process_extraction|node_share|node_unshare)$/.test(slug)) {
+    if (/^(content_supersede|process_extraction|node_share|node_unshare)$/.test(slug)) {
       return 'page';
     }
     for (const [re, type] of FAMILY_TYPE) if (re.test(slug)) return type;

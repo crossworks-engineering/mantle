@@ -299,7 +299,7 @@ const LISTS: Record<string, readonly string[]> = {
     'translate',
     'tree_folder_create',
   ],
-  LOWERING_TOOL_SLUGS: ['access_set', 'email_page', 'node_share', 'page_share'],
+  LOWERING_TOOL_SLUGS: ['email_page', 'node_share', 'page_share'],
   RECIPE_FORBIDDEN_SLUGS: [
     'access_grant_add',
     'access_grant_remove',
@@ -601,10 +601,8 @@ describe('every @mantle/tools access list equals its literal (A5 step 1)', () =>
   }, 60_000);
 
   it('isLoweringCall: which calls lower an item to client or public', () => {
-    expect(isLoweringCall('access_set', { level: ' Client ' })).toBe(true);
-    expect(isLoweringCall('access_set', { level: 'public' })).toBe(true);
-    expect(isLoweringCall('access_set', { level: 'team' })).toBe(false);
-    expect(isLoweringCall('access_set', {})).toBe(false);
+    // access_set went (the product audit): no policy, no lowering.
+    expect(isLoweringCall('access_set', { level: 'public' })).toBe(false);
     expect(isLoweringCall('node_share', {})).toBe(true);
     expect(isLoweringCall('page_share', {})).toBe(true);
     expect(isLoweringCall('email_page', { includeLink: true })).toBe(true);

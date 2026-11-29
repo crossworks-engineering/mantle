@@ -198,7 +198,7 @@ const node_share: BuiltinToolDef = {
 /**
  * What the public level on one item did to CLIENT items it embeds: they
  * went down to public with it and left client logins' view. Said out loud
- * in access_set's answer, never silently. Null when no client item moved.
+ * in the answer, never silently. Null when no client item moved.
  * (A link lowers nothing: only setting the level uses this.)
  */
 export function clientLeftWarning(alsoLowered: readonly LoweredItem[]): string | null {

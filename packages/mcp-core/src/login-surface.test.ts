@@ -98,7 +98,6 @@ describe('owner surface for a peer', () => {
       'web_search',
       'invoke_agent',
       'secret_create',
-      'access_set',
       'pending_reject',
       'agent_grant_tool_group',
       // audit 2026-10-03: runs, mail by page, the allowlist, confirm-gated
@@ -175,7 +174,6 @@ describe('one surface for every login (W7b): what a scope lists', () => {
     'pending_reject',
     'set_timezone',
     'responder_turn_record',
-    'access_set',
     'content_supersede',
   ];
   const AREA = [

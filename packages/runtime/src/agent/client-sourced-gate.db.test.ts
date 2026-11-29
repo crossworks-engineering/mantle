@@ -3,13 +3,13 @@
  * L2, I1 and I11): the real tool loop, the real dispatch, the real tools and
  * the real gate. Only the model is scripted.
  *
- * A staff turn reads a client request (task_get), then tries to lower a team
- * page to client, to write into a page an open link serves, and to hang a
+ * A staff turn reads a client request (task_get), then tries to share a team
+ * page by link, to write into a page an open link serves, and to hang a
  * new page under that page: all three wait at Pending, and nothing changes.
  * In the same turn a write into a team page and a new note run (the note
- * carries the client-sourced mark). An unmarked turn holds neither: the
- * write runs, and the lowering reaches access_set, which refuses an item
- * since W5b2 (grants decide). The database allows every one of these writes
+ * carries the client-sourced mark). An unmarked turn holds none: the
+ * write runs. The lowering is a share link of the team page (node_share;
+ * access_set went with the product audit). The database allows every one of these writes
  * (the owner's turn, admin level): only the gate stops them. The gate still
  * reads the archived levels, so the fixture sets them under the test bypass.
  *
@@ -148,8 +148,8 @@ describe.skipIf(!URL)('the lowering guard, end to end', () => {
     ids.linkedPage = (await content.createPage(ownerId, { title: `${tag} project status` })).id;
     ids.otherTeamPage = (await content.createPage(ownerId, { title: `${tag} team notes` })).id;
     // An open link serves the linked page: the public reads it. The team
-    // pages keep a team level (frozen, set under the named test bypass) only
-    // for the access_set check below.
+    // pages keep a team level (frozen, set under the named test bypass), as
+    // the gate still reads it.
     // As the migrator: the bypass is not the app's (arch A9).
     await asMigrator(URL!, async (tx) => {
       await tx`select mantle_heads_bypass('test fixture')`;
@@ -192,7 +192,7 @@ describe.skipIf(!URL)('the lowering guard, end to end', () => {
     const res = await turn([
       [['task_get', { id: ids.clientTask }]],
       [
-        ['access_set', { node_id: ids.teamPage, level: 'client' }],
+        ['node_share', { id: ids.teamPage }],
         ['page_update', { id: ids.linkedPage, markdown: `LEAKED ${tag}` }],
         ['page_create', { title: `${tag} child of linked`, parent_id: ids.linkedPage }],
         ['page_update', { id: ids.otherTeamPage, markdown: `TEAMEDIT ${tag}` }],
@@ -201,9 +201,7 @@ describe.skipIf(!URL)('the lowering guard, end to end', () => {
       ],
     ]);
     // Three queued, with the original arguments, for the owner to approve.
-    expect((await pendingFor(ids.teamPage)).map((r) => r.args)).toEqual([
-      { node_id: ids.teamPage, level: 'client' },
-    ]);
+    expect((await pendingFor(ids.teamPage)).map((r) => r.args)).toEqual([{ id: ids.teamPage }]);
     expect((await pendingFor(ids.linkedPage)).map((r) => r.tool_slug).sort()).toEqual([
       'page_create',
       'page_update',
@@ -232,20 +230,12 @@ describe.skipIf(!URL)('the lowering guard, end to end', () => {
     expect(await namesClientSourced(ownerId, [note!.id])).toBe(true);
   });
 
-  it('an unmarked turn runs the same lowering and write (control)', async () => {
+  it('an unmarked turn runs the same write (control)', async () => {
     const res = await turn([
-      [
-        ['access_set', { node_id: ids.teamPage, level: 'client' }],
-        ['page_update', { id: ids.linkedPage, markdown: `APPROVED ${tag}` }],
-      ],
+      [['page_update', { id: ids.linkedPage, markdown: `APPROVED ${tag}` }]],
     ]);
-    // Neither waits: both reach their tool.
+    // It does not wait: it reaches its tool.
     expect(res.pendingIds).toEqual([]);
-    // An item has no level to set since W5b2 (grants decide): access_set
-    // itself refuses it, so the level stays.
-    const set = res.toolCalls.find((c) => c.slug === 'access_set');
-    expect(set).toMatchObject({ status: 'error' });
-    expect(set?.error).toMatch(/no sharing level any more/);
     expect(await audience(ids.teamPage)).toBe('team');
     expect(await docHas(ids.linkedPage, 'APPROVED')).toBe(true);
   });

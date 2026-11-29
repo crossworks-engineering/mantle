@@ -130,7 +130,7 @@ own rules (the member turn ledger).
 `access_get`, `access_grant_add` and `access_grant_remove` read and change
 one item's grants as the login, by the Grant Access panel's own functions
 and rules: the login reads what its own panel shows, and changes what it
-could change there. `access_set` is retired and says which tool to use.
+could change there. `access_set` is gone (2026-11-29).
 The widening one is confirm-gated (a local turn's call waits in
 Pending); on this surface it acts at once. Both writes are risky for a key
 and a peer: one calls them only when it names them, and never confirms a

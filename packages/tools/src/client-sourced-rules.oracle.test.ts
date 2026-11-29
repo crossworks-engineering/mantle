@@ -118,7 +118,6 @@ const RECALL_GUIDANCE =
  */
 const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   // ── Levels and links ──────────────────────────────────────────────────────
-  access_set: lowering,
   node_share: lowering,
   page_share: lowering,
   email_page: lowering,

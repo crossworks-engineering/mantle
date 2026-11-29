@@ -347,8 +347,7 @@ export function registerMantleTools(
   // The documents engine (Gotenberg): listed only while the service is on
   // (registerBuiltinTools skips a tool whose service is off).
   registerBuiltinTools(DOCUMENT_TOOLS);
-  // Who reads an item (its grants); access_set only explains that nothing
-  // has a level any more.
+  // Who reads an item (its grants), and the grant changes.
   registerBuiltinTools(ACCESS_TOOLS);
 
   // ─── Spreadsheet authoring ───────────────────────────────────────────────────

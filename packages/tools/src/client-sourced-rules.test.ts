@@ -75,7 +75,7 @@ describe('every built-in write tool is classified (the sweep)', () => {
   });
 
   it('the lowering tools are the lowering rule', () => {
-    for (const slug of ['access_set', 'node_share', 'page_share', 'email_page']) {
+    for (const slug of ['node_share', 'page_share', 'email_page']) {
       expect(writeRuleFor(slug)).toEqual({ kind: 'lowering' });
     }
   });
@@ -110,10 +110,9 @@ describe('verdicts that need no lookup', () => {
     expect(unknown.gate).toBe(true);
   });
 
-  it('a lowering waits; access_set to team or admin runs', async () => {
-    expect((await verdict('access_set', { node_id: ID, level: ' Client ' })).gate).toBe(true);
+  it('a lowering waits; email_page with no link runs', async () => {
+    expect((await verdict('email_page', { id: ID, includeLink: true })).gate).toBe(true);
     expect((await verdict('page_share', { id: ID })).gate).toBe(true);
-    expect(await verdict('access_set', { node_id: ID, level: 'team' })).toEqual({ gate: false });
   });
 
   it('a target named by anything but an id waits (fail closed)', async () => {

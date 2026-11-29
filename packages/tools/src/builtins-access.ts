@@ -4,8 +4,8 @@
  *
  * access_get: an item's grants as the calling login's panel shows them
  * (getGrants): no row, home or folder name that login could not see there.
- * access_set (retired): items, agents and tool groups have no level any
- * more; it answers which tool makes the change instead.
+ * access_set went (the product audit, 2026-11-29): items, agents and tool
+ * groups have no level, and it only answered which tool to use instead.
  *
  * access_grant_add and access_grant_remove change one item's grants: the
  * same rules, the same refusals in the same words, the same
@@ -36,21 +36,8 @@ import type { GrantErrorCode, GrantsWriteResponse } from '@mantle/client-types';
 import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from './types';
 import { strOpt } from './coerce';
 import { NODE_ID_PRE } from './builtins-common';
-import { isOwnerSurface } from './surface';
-import { lowersAccessSet } from './client-sourced';
 import { CS } from './client-sourced-rule';
 import { toolError } from './errors';
-
-/** access_set's answer for a brain item. */
-export const ITEM_LEVEL_GONE =
-  'Memory core items have no sharing level any more: the workspaces that read an item are its grants. ' +
-  'Add a workspace or switch its Write on with `access_grant_add`; switch Write off or take a ' +
-  "workspace away with `access_grant_remove` (or use the item's Grant Access panel).";
-
-/** access_set's answer for an agent or a tool group. */
-export const AGENT_LEVEL_GONE =
-  'Agents and tool groups have no level any more: an assistant reads the workspace it answers in, ' +
-  'and a tool group is either system-wide or Admin only. Change who uses an assistant on its workspace screen.';
 
 // ── The Grant Access panel over MCP ─────────────────────────────────────────
 
@@ -221,51 +208,6 @@ export const access_get: BuiltinToolDef = {
   },
 };
 
-/** access_set is the owner's, as it was: it changes nothing. */
-function ownerOnly(ctx: ToolHandlerContext): ToolHandlerResult | null {
-  if (!isOwnerSurface(ctx.surface)) {
-    return {
-      ok: false,
-      error:
-        'access_set is retired and owner-side only. Change grants with `access_grant_add` and `access_grant_remove`.',
-    };
-  }
-  return null;
-}
-
-export const access_set: BuiltinToolDef = {
-  slug: 'access_set',
-  policy: {
-    matrix: {
-      none: 'the Admin access panel: its grant rules are the grants panel cells (a8-surfaces web)',
-    },
-    effect: 'write',
-    spends: 'none',
-    scope: 'admin',
-    // Retired: every call answers its retirement, so the queue asks nothing.
-    itemArgs: [{ param: 'node_id', least: 'none' }],
-    peerRisky: true,
-    lowering: lowersAccessSet,
-  },
-  ownerOnly: true,
-  preconditions: NODE_ID_PRE,
-  name: 'Set an access level (retired)',
-  description:
-    "Retired: nothing has a level any more. A memory core item's readers are its grants: change them with `access_grant_add` and `access_grant_remove` (see `access_get`). An assistant reads the workspace it answers in, and a tool group is system-wide or Admin only. Answers how to make the change instead.",
-  inputSchema: {
-    type: 'object',
-    properties: {
-      node_id: { type: 'string', format: 'uuid', description: 'a memory core item id (refused)' },
-    },
-  },
-  handler: async (input, ctx) => {
-    const refused = ownerOnly(ctx);
-    if (refused) return refused;
-    if (strOpt(input.node_id)) return { ok: false, error: ITEM_LEVEL_GONE };
-    return { ok: false, error: AGENT_LEVEL_GONE };
-  },
-};
-
 export const access_grant_add: BuiltinToolDef = {
   slug: 'access_grant_add',
   policy: {
@@ -382,7 +324,6 @@ export const access_grant_remove: BuiltinToolDef = {
 /** An item's access: who reads it, and the grant changes. */
 export const ACCESS_TOOLS: readonly BuiltinToolDef[] = [
   access_get,
-  access_set,
   access_grant_add,
   access_grant_remove,
 ];

@@ -1,7 +1,7 @@
 /**
- * access_get / access_set: owner-side only, and a brain item refused by
- * access_set (workspaces W5b2: items have no level, their grants are set in
- * Grant Access); agents and tool groups have none either since W7b.
+ * access_get: any login's read. access_set went (the product audit,
+ * 2026-11-29): items, agents and tool groups have no level any more, and
+ * it only answered which tool to use.
  *
  * access_grant_add / access_grant_remove: who may call them (their policy,
  * the classes the gate and the turn loop read), and the refusals they give
@@ -13,12 +13,9 @@ import {
   access_get,
   access_grant_add,
   access_grant_remove,
-  access_set,
   ACCESS_TOOLS,
-  AGENT_LEVEL_GONE,
   GRANT_NEEDS_LOGIN,
   grantConfirmCounts,
-  ITEM_LEVEL_GONE,
 } from './builtins-access';
 import type { ToolHandlerContext } from './types';
 
@@ -26,34 +23,18 @@ const OWNER: ToolHandlerContext = { ownerId: 'o1', surface: { kind: 'web' } };
 const TEAM: ToolHandlerContext = { ownerId: 'o1', surface: { kind: 'team', contactId: 'c1' } };
 
 describe('access tools', () => {
-  it('refuse on a team surface', async () => {
-    for (const tool of [access_get, access_set]) {
-      const res = await tool.handler({ node_id: 'n1', level: 'team' }, TEAM);
-      expect(res.ok).toBe(false);
-    }
-  });
-
-  it('agents and tool groups have no level (W7b): access_set answers how instead', async () => {
-    for (const input of [
-      { agent_slug: 'a1', level: 'team' },
-      { tool_group_slug: 'g1', level: 'admin' },
-      {},
-    ]) {
-      expect(await access_set.handler(input, OWNER)).toEqual({
-        ok: false,
-        error: AGENT_LEVEL_GONE,
-      });
-    }
+  it('access_get refuses on a team surface', async () => {
+    const res = await access_get.handler({ node_id: 'n1' }, TEAM);
+    expect(res.ok).toBe(false);
     expect(Object.keys(access_get.inputSchema.properties as object)).toEqual(['node_id']);
-    expect(Object.keys(access_set.inputSchema.properties as object)).toEqual(['node_id']);
   });
 
-  it('refuse to set a level on a memory core item, pointing at Grant Access', async () => {
-    for (const level of ['admin', 'team', 'public', 'everyone']) {
-      const res = await access_set.handler({ node_id: 'n1', level }, OWNER);
-      expect(res).toEqual({ ok: false, error: ITEM_LEVEL_GONE });
-    }
-    expect(ITEM_LEVEL_GONE).toMatch(/Grant Access/);
+  it('the retired access_set is gone (product audit T9)', () => {
+    expect(ACCESS_TOOLS.map((t) => t.slug)).toEqual([
+      'access_get',
+      'access_grant_add',
+      'access_grant_remove',
+    ]);
   });
 });
 
@@ -85,7 +66,6 @@ describe('grant tools: who may call them', () => {
     expect(access_grant_remove.policy.clientSourced).toEqual({ kind: 'write', nodes: ['node_id'] });
     expect(ACCESS_TOOLS.map((t) => t.slug)).toEqual([
       'access_get',
-      'access_set',
       'access_grant_add',
       'access_grant_remove',
     ]);
@@ -108,12 +88,9 @@ describe('grant tools: who may call them', () => {
     }
   });
 
-  it('the retired tools point at the new ones', () => {
-    expect(ITEM_LEVEL_GONE).toMatch(/access_grant_add/);
-    expect(ITEM_LEVEL_GONE).toMatch(/access_grant_remove/);
+  it('access_get points at the grant tools', () => {
     expect(access_get.description).toMatch(/access_grant_add/);
     expect(access_get.description).not.toMatch(/changed in the item's Grant Access panel/);
-    expect(access_set.description).toMatch(/access_grant_remove/);
   });
 });
 
@@ -147,7 +124,6 @@ describe('access_get reads as the login, the confirm counts on its own connectio
     expect(access_get.ownerOnly).toBeUndefined();
     expect(access_get.policy.scope).toBe('any');
     expect(access_get.policy.effect).toBe('read');
-    expect(access_set.ownerOnly).toBe(true);
   });
 
   it("a folder's confirm counts on a person's own MCP connection or the dev console only", () => {

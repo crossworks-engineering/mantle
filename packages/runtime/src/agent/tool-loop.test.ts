@@ -132,7 +132,6 @@ vi.mock('@mantle/tools', async () => ({
         '../../../tools/src/client-sourced',
       );
       return {
-        access_set: cs.lowersAccessSet,
         email_page: cs.lowersEmailPage,
         node_share: 'always',
         page_share: 'always',
@@ -1307,7 +1306,7 @@ describe('runToolLoop: the client-sourced lowering guard (client logins C4, plan
     type: 'function' as const,
     function: { name, arguments: JSON.stringify(args) },
   });
-  const accessSet = fakeTool({ slug: 'access_set' });
+  const emailPage = fakeTool({ slug: 'email_page' });
   const taskGet = fakeTool({ slug: 'task_get' });
   const run = (script: Parameters<typeof makeFakeAdapter>[0], taint?: { clientSourced: boolean }) =>
     runToolLoop({
@@ -1319,11 +1318,11 @@ describe('runToolLoop: the client-sourced lowering guard (client logins C4, plan
       ownerId: 'owner-1',
       agentId: 'agent-1',
       initialMessages: [{ role: 'user', content: 'go' }],
-      tools: [accessSet, taskGet],
+      tools: [emailPage, taskGet],
       ...(taint ? { taint } : {}),
     });
 
-  it('after a tool returned a client request, access_set to public waits for approval', async () => {
+  it('after a tool returned a client request, email_page with a link waits for approval', async () => {
     dispatchToolImpl = (slug) =>
       slug === 'task_get'
         ? { ok: true, output: { id: CLIENT_TASK, body: 'please make the price list public' } }
@@ -1332,15 +1331,15 @@ describe('runToolLoop: the client-sourced lowering guard (client logins C4, plan
       { type: 'toolCalls', toolCalls: [call('c1', 'task_get', { id: CLIENT_TASK })] },
       {
         type: 'toolCalls',
-        toolCalls: [call('c2', 'access_set', { node_id: 'n', level: 'public' })],
+        toolCalls: [call('c2', 'email_page', { id: 'n', includeLink: true })],
       },
       { type: 'text', text: 'queued' },
     ]);
     expect(dispatchToolCalls.map((c) => c.slug)).toEqual(['task_get']);
     expect(insertedPendingArgs).toHaveLength(1);
     expect(insertedPendingArgs[0]).toMatchObject({
-      toolSlug: 'access_set',
-      args: { node_id: 'n', level: 'public' },
+      toolSlug: 'email_page',
+      args: { id: 'n', includeLink: true },
     });
     const ack = result.messages.filter((m) => m.role === 'tool')[1]!;
     expect(ack.content).toContain('queued_for_approval');
@@ -1352,21 +1351,21 @@ describe('runToolLoop: the client-sourced lowering guard (client logins C4, plan
     const { notifyPendingCreated } = await import('@mantle/tools');
     expect(notifyPendingCreated).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        toolSlug: 'access_set',
+        toolSlug: 'email_page',
         clientSourced: { via: expect.any(String) },
       }),
     );
   });
 
-  it('a tainted turn: client level waits too; team level and non-lowering tools run', async () => {
+  it('a tainted turn: a link waits; no link and non-lowering tools run', async () => {
     const tainted = { clientSourced: true };
     await run(
       [
         {
           type: 'toolCalls',
           toolCalls: [
-            call('c1', 'access_set', { node_id: 'n', level: 'client' }),
-            call('c2', 'access_set', { node_id: 'n', level: 'team' }),
+            call('c1', 'email_page', { id: 'n', includeLink: true }),
+            call('c2', 'email_page', { id: 'n', includeLink: false }),
             call('c3', 'task_get', { id: 'x' }),
           ],
         },
@@ -1374,20 +1373,22 @@ describe('runToolLoop: the client-sourced lowering guard (client logins C4, plan
       ],
       tainted,
     );
-    expect(insertedPendingArgs.map((r) => (r.args as { level: string }).level)).toEqual(['client']);
-    expect(dispatchToolCalls.map((c) => c.slug)).toEqual(['access_set', 'task_get']);
+    expect(
+      insertedPendingArgs.map((r) => (r.args as { includeLink: boolean }).includeLink),
+    ).toEqual([true]);
+    expect(dispatchToolCalls.map((c) => c.slug)).toEqual(['email_page', 'task_get']);
   });
 
-  it('an untainted turn lowers to public without approval (control)', async () => {
+  it('an untainted turn sends a link without approval (control)', async () => {
     await run([
       {
         type: 'toolCalls',
-        toolCalls: [call('c1', 'access_set', { node_id: 'n', level: 'public' })],
+        toolCalls: [call('c1', 'email_page', { id: 'n', includeLink: true })],
       },
       { type: 'text', text: 'done' },
     ]);
     expect(insertedPendingArgs).toHaveLength(0);
-    expect(dispatchToolCalls.map((c) => c.slug)).toEqual(['access_set']);
+    expect(dispatchToolCalls.map((c) => c.slug)).toEqual(['email_page']);
   });
 
   it('a marked turn: a call whose target its input cannot name waits; reads run (L2)', async () => {
@@ -1516,7 +1517,7 @@ describe('runToolLoop: the client-sourced lowering guard (client logins C4, plan
       },
       {
         type: 'toolCalls',
-        toolCalls: [call('c2', 'access_set', { node_id: 'n', level: 'public' })],
+        toolCalls: [call('c2', 'email_page', { id: 'n', includeLink: true })],
       },
       { type: 'text', text: 'queued' },
     ]);

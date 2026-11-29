@@ -43,7 +43,7 @@ describe('importAppPackage', () => {
   it('installs with an empty allowlist and reports the declared tools', async () => {
     vi.mocked(openAppPackage).mockResolvedValueOnce({
       pkg: {
-        manifest: { toolSlugs: ['access_set', 'web_fetch', 'nope', 'web_fetch'] },
+        manifest: { toolSlugs: ['access_get', 'web_fetch', 'nope', 'web_fetch'] },
         code: { published: { files: {} }, draft: null },
         data: null,
       },
@@ -54,7 +54,7 @@ describe('importAppPackage', () => {
     const res = await importAppPackage('o1', Buffer.from('zip'));
 
     expect(vi.mocked(installAppPackage).mock.calls[0]![2]).toMatchObject({ toolSlugs: [] });
-    expect(res.requestedToolSlugs).toEqual(['access_set', 'web_fetch']);
+    expect(res.requestedToolSlugs).toEqual(['access_get', 'web_fetch']);
     expect(res.droppedToolSlugs).toEqual(['nope']);
     // Still published: the code runs, but with no tools.
     expect(publishApp).toHaveBeenCalledOnce();

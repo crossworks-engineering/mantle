@@ -53,24 +53,6 @@
    "peerRisky": true
   }
  },
- "access_set": {
-  "readOnly": false,
-  "peerRisky": true,
-  "spendsOwnerKeys": false,
-  "keyArea": null,
-  "keySharedContent": false,
-  "keyEmailList": false,
-  "adminKindCreate": false,
-  "adminOnly": true,
-  "gate": {
-   "effect": "write",
-   "scope": "admin",
-   "spends": "none",
-   "creates": false,
-   "keyArea": null,
-   "peerRisky": true
-  }
- },
  "agent_grant_tool_group": {
   "readOnly": false,
   "peerRisky": true,

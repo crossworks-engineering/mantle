@@ -9,7 +9,7 @@
  * from; the draft goes back on top as the draft, with a preview build.
  *
  * The app gets NO tools. A package is a file from anywhere: its declared
- * tools (access_set, web_fetch, app_source_set ...) would run as the owner
+ * tools (access_grant_add, web_fetch, app_source_set ...) would run as the owner
  * the moment the published app opens. So the allowlist starts empty, and
  * the declared tools come back as `requestedToolSlugs` (this brain has them;
  * the owner grants them with app_tools_set after a look at the code) and

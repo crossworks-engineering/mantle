@@ -62,18 +62,8 @@ function isLoweringCall(slug: string, input: Record<string, unknown>): boolean {
 const ID = '99999999-9999-4999-8999-999999999999';
 
 describe('a lowering call (the policy)', () => {
-  it('access_set to client or public; not to team or admin', () => {
-    expect(isLoweringCall('access_set', { level: 'public' })).toBe(true);
-    expect(isLoweringCall('access_set', { level: 'client' })).toBe(true);
-    expect(isLoweringCall('access_set', { level: 'team' })).toBe(false);
-    expect(isLoweringCall('access_set', { level: 'admin' })).toBe(false);
-  });
-  it('reads the level as access_set does, trimmed, and lower-cased on top (L9)', () => {
-    expect(isLoweringCall('access_set', { level: ' client ' })).toBe(true);
-    expect(isLoweringCall('access_set', { level: 'PUBLIC' })).toBe(true);
-    expect(isLoweringCall('access_set', { level: '\tPublic\n' })).toBe(true);
-    expect(isLoweringCall('access_set', { level: ' team ' })).toBe(false);
-    expect(isLoweringCall('access_set', { level: 3 })).toBe(false);
+  it('access_set is gone (product audit T9): no policy, so no lowering', () => {
+    expect(isLoweringCall('access_set', { level: 'public' })).toBe(false);
   });
   it('every share link; email_page only with a link', () => {
     expect(isLoweringCall('node_share', {})).toBe(true);

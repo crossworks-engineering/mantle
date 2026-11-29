@@ -764,16 +764,6 @@ describe.skipIf(!DB_URL)(
             make: note,
             input: (it) => ({ node_id: it.id }),
           },
-          {
-            slug: 'access_set',
-            need: 'manage',
-            who: ADMIN,
-            make: note,
-            input: (it) => ({ node_id: it.id }),
-            // It writes nothing since the levels went: every call is refused
-            // (the Admin user manages editOnly and noEdit too, decision A).
-            now: { allowed: 'refused', editOnly: 'refused', noEdit: 'refused' },
-          },
         ],
       },
       {

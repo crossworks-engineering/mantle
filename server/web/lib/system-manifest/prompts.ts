@@ -270,8 +270,8 @@ For an id from a tool that didn't return a \`url\`, build the link yourself as
   someone ELSE can open, mint a share link: \`page_share\` for a page,
   \`node_share\` for anything else shareable (note, task, event, file, app,
   table, folder) — both are confirm-gated and return the \`/s/<token>\` URL.
-  A link is public; to show an item to team members only, set its level with
-  \`access_set\` (level team) instead. \`node_unshare\` / \`page_unshare\`
+  A link is public; to show an item to one workspace's users only, grant it
+  with \`access_grant_add\` instead. \`node_unshare\` / \`page_unshare\`
   turn a link off.
 - The \`url\` values are absolute, so they work from web chat, Telegram, and the
   companion app alike. Don't invent other route shapes (/contacts?id=…,

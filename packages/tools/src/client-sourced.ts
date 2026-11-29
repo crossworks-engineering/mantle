@@ -284,19 +284,6 @@ export async function markCreatedClientSourced(
   return marked;
 }
 
-/** A level as `access_set` reads it: trimmed, and lower-cased on top, so
- *  no spelling the tool might accept slips past the check. */
-function normalLevel(v: unknown): string {
-  return typeof v === 'string' ? v.trim().toLowerCase() : '';
-}
-
-/** access_set's lowering: to client or public (an item, an agent or a tool
- *  group). Its policy's `lowering`. */
-export function lowersAccessSet(input: Record<string, unknown>): boolean {
-  const level = normalLevel(input.level);
-  return level === 'client' || level === 'public';
-}
-
 /** email_page's lowering: with a link. Its policy's `lowering`. */
 export function lowersEmailPage(input: Record<string, unknown>): boolean {
   return input.includeLink === true || input.includeLink === 'true';

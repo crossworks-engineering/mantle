@@ -11,8 +11,9 @@ and in the item's Grant Access panel. Read
   switch (migration 0261, workspaces W5b2). The agent and tool group
   levels were frozen by migration 0268 (W7b). Nothing reads them for
   access.
-- `GET|PATCH /api/access/nodes/:id`, folder shares and `access_set` on an
-  item are gone (410 `gone` until arch A7, no route since; or refused). The shadow report and the
+- `GET|PATCH /api/access/nodes/:id` and folder shares are gone (410 `gone`
+  until arch A7, no route since). The `access_set` tool went with the
+  product audit T9 (2026-11-29). The shadow report and the
   nightly `share-drift` sweep are gone.
 - A public link serves its item and its served list
   (`shares.settings.served`, migration 0262): [sharing.md](./sharing.md).

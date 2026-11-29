@@ -34,7 +34,6 @@ import { registerMantleTools } from '../build-server';
  */
 const HTTP_SURFACE = [
   'access_grant_add',
-  'access_set',
   'agent_grant_tool_group',
   'agent_set_thinking_effort',
   'ai_worker_set',
