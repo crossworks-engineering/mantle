@@ -84,13 +84,13 @@ describe('row tools mask a database error thrown by applyTableOps', () => {
     const tool = TABLE_TOOLS.find((t) => t.slug === slug)!;
     const res = await tool.handler(input, ctx);
     expect(applyTableOps).toHaveBeenCalledTimes(1);
-    expect(res).toEqual({ ok: false, error: DATABASE_ERROR_PUBLIC });
+    expect(res).toEqual({ ok: false, code: 'busy', error: DATABASE_ERROR_PUBLIC });
   });
 
   it.each(CALLS)('%s keeps the text of an error that is not the database', async (slug, input) => {
     vi.mocked(applyTableOps).mockRejectedValue(new Error('cell value is too long'));
     const tool = TABLE_TOOLS.find((t) => t.slug === slug)!;
     const res = await tool.handler(input, ctx);
-    expect(res).toEqual({ ok: false, error: 'cell value is too long' });
+    expect(res).toEqual({ ok: false, code: 'failed', error: 'cell value is too long' });
   });
 });

@@ -75,6 +75,7 @@ vi.mock('./app-timers/store', () => ({
 
 import './registry';
 import { APP_TIMER_TOOLS } from './builtins-app-timers';
+import { notFound } from './errors';
 
 const APP = '11111111-1111-4111-8111-111111111111';
 const LOGIN = '22222222-2222-4222-8222-222222222222';
@@ -144,10 +145,9 @@ describe('app_timer_delete', () => {
       (await def('app_timer_delete').handler({ app_id: APP, name: 'calc' }, asTeamHeartbeat)).ok,
     ).toBe(false);
     h.app = null;
-    expect(await def('app_timer_delete').handler({ app_id: APP, name: 'calc' }, asLogin)).toEqual({
-      ok: false,
-      error: `app ${APP} not found`,
-    });
+    expect(await def('app_timer_delete').handler({ app_id: APP, name: 'calc' }, asLogin)).toEqual(
+      notFound('app', APP, 'app_list'),
+    );
     h.app = { id: APP, manifest: {} };
     h.manageRefused = true;
     await expect(

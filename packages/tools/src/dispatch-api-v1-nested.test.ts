@@ -103,7 +103,7 @@ describe('a call nested in a /api/v1 route call', () => {
     );
     expect(seen).toHaveLength(1);
     expect(seen[0]!.nestedCaller?.entry).toBe('api-v1-nested');
-    expect(seen[0]!.inner).toEqual({ ok: false, error: 'inner broke' });
+    expect(seen[0]!.inner).toEqual({ ok: false, code: 'failed', error: 'inner broke' });
     expect(res).toEqual({ ok: true, output: { inner: { ok: false, error: 'inner broke' } } });
   });
 
@@ -123,6 +123,6 @@ describe('a call nested in a /api/v1 route call', () => {
       {},
       { ownerId: 'o', surface: { kind: 'owner', via: 'api' }, caller: apiV1Caller() },
     );
-    expect(res).toEqual({ ok: false, error: DATABASE_ERROR_PUBLIC });
+    expect(res).toEqual({ ok: false, code: 'busy', error: DATABASE_ERROR_PUBLIC });
   });
 });

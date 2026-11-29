@@ -624,7 +624,7 @@ async function doEmbed(
     const apiKey = await routeApiKey(ownerId, r);
     if (!apiKey) {
       throw new Error(
-        `embed: no api key for provider '${r.provider}'. Add one under Settings → Provider keys ` +
+        `embed: no api key for provider '${r.provider}'. Add one under Settings → Provider keys (/settings/keys) ` +
           `and assign it to the route at /settings/embedding.`,
       );
     }

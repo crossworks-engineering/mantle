@@ -84,7 +84,7 @@ describe('an app broker call never answers a database error’s text off the own
         {},
         { ownerId: 'o', surface, caller: appBrokerCaller(surface, allowed('broker_probe_plain')) },
       );
-      expect(res).toEqual({ ok: false, error: 'the sheet has no tab named X' });
+      expect(res).toEqual({ ok: false, code: 'failed', error: 'the sheet has no tab named X' });
     });
   }
 

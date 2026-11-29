@@ -202,6 +202,7 @@ export {
   errorBody,
   faultRef,
   faultText,
+  isBusyShaped,
   isErrorCode,
   isFault,
   type ErrorCode,

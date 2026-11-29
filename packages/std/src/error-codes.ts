@@ -124,3 +124,20 @@ export function faultText(err: unknown, where: string): string {
   console.error(`[${where}] internal error (ref ${ref}):`, err);
   return `internal error (ref ${ref}); the details are in the server log`;
 }
+
+/**
+ * Whether another write held the rows: a BusyError (or PoolBusyError) of
+ * @mantle/db, or a Postgres deadlock or lock timeout (40P01, 55P03), on the
+ * error or up to three causes below it. The same test as @mantle/db
+ * isBusy, by name and code, as this package cannot import that one.
+ */
+export function isBusyShaped(err: unknown): boolean {
+  let e: unknown = err;
+  for (let depth = 0; depth < 4 && e && typeof e === 'object'; depth += 1) {
+    const x = e as { name?: unknown; code?: unknown };
+    if (x.name === 'BusyError' || x.name === 'PoolBusyError') return true;
+    if (x.code === '40P01' || x.code === '55P03') return true;
+    e = (e as { cause?: unknown }).cause;
+  }
+  return false;
+}

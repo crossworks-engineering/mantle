@@ -104,7 +104,7 @@ async function resolveOpenRouterKeyId(ownerId: string): Promise<string> {
   const id = await findProviderKeyId(ownerId, 'openrouter');
   if (!id) {
     throw new InputError(
-      "No 'openrouter' API key found. Add one under Settings → Provider keys first.",
+      "No 'openrouter' API key found. Add one under Settings → Provider keys (/settings/keys) first.",
     );
   }
   return id;
@@ -847,7 +847,7 @@ async function adoptWorker(ownerId: string, kind: AiWorkerKind): Promise<void> {
   const route = resolveWorkerRoute(w, new Set(Object.keys(keys)));
   if (!route) {
     throw new InputError(
-      `Can't adopt the '${kind}' worker — no API key for ${w.provider}. Add one under Settings → Provider keys.`,
+      `Can't adopt the '${kind}' worker — no API key for ${w.provider}. Add one under Settings → Provider keys (/settings/keys).`,
     );
   }
   const existing = (await listAiWorkers(ownerId)).find((x) => x.kind === kind);

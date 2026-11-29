@@ -38,7 +38,7 @@ import { CS } from './client-sourced-rule';
 import { toolError } from './errors';
 
 const KEY_HINT =
-  'no firecrawl API key configured — add one under Settings → Provider keys (service `firecrawl`; keys at https://www.firecrawl.dev). The free tier covers ~1,000 pages/month.';
+  'no firecrawl API key configured — add one under Settings → Provider keys (/settings/keys) (service `firecrawl`; keys at https://www.firecrawl.dev). The free tier covers ~1,000 pages/month.';
 
 /** A Firecrawl key for this owner: the one key lookup by service
  *  (resolveProviderKey: the 'default' label first, else the oldest
@@ -141,7 +141,7 @@ const web_map: BuiltinToolDef = {
   ownerOnly: true,
   name: 'Map a website',
   description:
-    "List a website's URLs (sitemap-style discovery) WITHOUT fetching page content. Returns `links` found on the site at `url`, optionally filtered by `search`. Use it to scope a site before `web_crawl` — find how big it is and which subpath holds the content you want. For reading one page into the turn use `web_fetch`; for a synthesised answer use `web_search`. Needs a `firecrawl` API key (Settings → Provider keys) and spends a small amount of Firecrawl credit per call.",
+    "List a website's URLs (sitemap-style discovery) WITHOUT fetching page content. Returns `links` found on the site at `url`, optionally filtered by `search`. Use it to scope a site before `web_crawl` — find how big it is and which subpath holds the content you want. For reading one page into the turn use `web_fetch`; for a synthesised answer use `web_search`. Needs a `firecrawl` API key (Settings → Provider keys, /settings/keys) and spends a small amount of Firecrawl credit per call.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -213,7 +213,7 @@ const web_crawl: BuiltinToolDef = {
   ownerOnly: true,
   name: 'Crawl a website into the brain',
   description:
-    'Crawl a website and store its pages as searchable documentation. Fetches up to `limit` pages under `url` as clean markdown (JS-rendered, via the Firecrawl cloud) and upserts each into a per-site documentation collection; on a re-crawl, unchanged pages are skipped free. Returns the collection key plus inserted/updated/skipped counts. **Spends Firecrawl credits — roughly one per page — so start small and scope tightly**: run `web_map` first, crawl the deepest `url` that covers the need, and use `include_paths`. For one page use `web_fetch`. Long-running — up to minutes. Needs a `firecrawl` API key (Settings → Provider keys).',
+    'Crawl a website and store its pages as searchable documentation. Fetches up to `limit` pages under `url` as clean markdown (JS-rendered, via the Firecrawl cloud) and upserts each into a per-site documentation collection; on a re-crawl, unchanged pages are skipped free. Returns the collection key plus inserted/updated/skipped counts. **Spends Firecrawl credits — roughly one per page — so start small and scope tightly**: run `web_map` first, crawl the deepest `url` that covers the need, and use `include_paths`. For one page use `web_fetch`. Long-running — up to minutes. Needs a `firecrawl` API key (Settings → Provider keys, /settings/keys).',
   inputSchema: {
     type: 'object',
     properties: {

@@ -17,12 +17,12 @@
  *     tag, or a wall of junk via a crafted error body.
  */
 
-import { isBusy } from '@mantle/db';
 import {
   codeOfStatus,
   domainErrorAnswer,
   errorMessage,
   faultText,
+  isBusyShaped,
   isDatabaseError,
   isFault,
   isProviderHttpFailure,
@@ -63,12 +63,13 @@ export function notFound(kind: string, id: string | null, lookup: string): NotFo
  * (the call's trace step) takes a provider failure's detail. By kind,
  * checked in this order:
  *
- *  - a refusal (the gate's or the database's): its own code and text;
- *  - a domain error: its row's text, the code of its status;
- *  - a database error, a runtime fault: `internal`, the fixed public text
- *    (the detail is logged);
  *  - a provider's HTTP failure: `upstream`, its fixed sentence;
- *  - another write held the rows: `busy`, its text;
+ *  - a refusal: its code; the gate's text, or the database's own words,
+ *    which the surface maps per caller (tool-error-mask.ts);
+ *  - a domain error: its row's text, the code of its status;
+ *  - a database error, a runtime fault: `internal` (`busy` for a deadlock),
+ *    the fixed public text (the detail is logged);
+ *  - another write held the rows (BusyError): `busy`, its text;
  *  - a fault (a JavaScript bug, a failed file or network call): `internal`
  *    with a ref; the raw text goes to the log under that ref only;
  *  - anything else is an error our code threw on purpose: `failed`, its
@@ -92,17 +93,22 @@ export function toolError(
   // database watch (db-watch.ts) and the read-only sweep
   // (a5-read-tools-ro.db.test.ts) see each caught error there.
   const raw = errorMessage(err);
-  const refusal = mapAccessError(err);
-  if (refusal) return out(refusal.code, refusal.toolText);
-  const domain = domainErrorAnswer(err);
-  if (domain) return out(codeOfStatus(domain.status), domain.toolText);
-  if (isBusy(err)) return out('busy', raw);
-  if (isDatabaseError(err) || isRuntimeFault(err)) {
-    return out('internal', publicErrorMessage(err, where));
-  }
+  // A provider's HTTP failure first: its fixed sentence, the detail logged
+  // (a ProviderHttpError is a domain error too, which would skip the log).
   if (isProviderHttpFailure(err)) {
     return out('upstream', publicProviderErrorMessage(err, where, step));
   }
+  const refusal = mapAccessError(err);
+  // The database's refusal keeps its words: the surface maps them per
+  // caller (tool-error-mask.ts; a hidden item is "not found" to a member).
+  if (refusal) return out(refusal.code, refusal.kind === 'database' ? raw : refusal.toolText);
+  const domain = domainErrorAnswer(err);
+  if (domain) return out(codeOfStatus(domain.status), domain.toolText);
+  if (isDatabaseError(err) || isRuntimeFault(err)) {
+    return out(isBusyShaped(err) ? 'busy' : 'internal', publicErrorMessage(err, where));
+  }
+  // BusyError's own text is written for the reader (a pool wait says so).
+  if (isBusyShaped(err)) return out('busy', raw);
   if (isFault(err)) return out('internal', faultText(err, where));
   return out('failed', raw);
 }

@@ -142,7 +142,8 @@ async function runWebSearch(
   if (!apiKey) {
     return {
       ok: false,
-      error: 'no openrouter API key configured — add one under Settings → Provider keys',
+      error:
+        'no openrouter API key configured — add one under Settings → Provider keys (/settings/keys)',
     };
   }
 

@@ -68,7 +68,11 @@ describe('task_file_add', () => {
       { id: TASK, filename: 'a.png', content_base64: 'eA==' },
       ctx,
     );
-    expect(res).toEqual({ ok: false, error: 'task_file_add: A task holds at most 5 files.' });
+    expect(res).toEqual({
+      ok: false,
+      code: 'failed',
+      error: 'task_file_add: A task holds at most 5 files.',
+    });
   });
 });
 

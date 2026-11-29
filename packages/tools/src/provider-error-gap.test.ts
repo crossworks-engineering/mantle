@@ -25,8 +25,10 @@ const DIRS = ['packages/tools/src', 'packages/runtime/src'];
 
 /** Tool replies that still carry errorMessage(err), as of the A10 lows.
  *  Lowered 108 to 107 (grants over MCP): access_get's reply goes through
- *  the panel's refusal (publicErrorText), no errorMessage(err) now. */
-const PIN = 107;
+ *  the panel's refusal (publicErrorText), no errorMessage(err) now.
+ *  Lowered 107 to 1 (T15): the tool catches say toolError (errors.ts), a
+ *  code and a safe text; the one left is a heartbeat's (runtime). */
+const PIN = 1;
 
 function sources(dir: string): string[] {
   const out: string[] = [];

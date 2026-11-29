@@ -9,6 +9,7 @@ import {
   codeOfStatus,
   errorBody,
   faultText,
+  isBusyShaped,
   isErrorCode,
   isFault,
 } from './error-codes';
@@ -92,5 +93,17 @@ describe('faultText', () => {
     const ref = /ref ([0-9a-f]{8})/.exec(text)![1]!;
     expect(String(log.mock.calls[0]![0])).toContain(`ref ${ref}`);
     expect(String(log.mock.calls[0]![0])).toContain('[tool x]');
+  });
+});
+
+describe('isBusyShaped', () => {
+  it('knows a held write by its class name or its Postgres code, also as a cause', () => {
+    class BusyError extends Error {
+      name = 'BusyError';
+    }
+    expect(isBusyShaped(new BusyError('x'))).toBe(true);
+    const deadlock = Object.assign(new Error('deadlock detected'), { code: '40P01' });
+    expect(isBusyShaped(new Error('Failed query: ...', { cause: deadlock }))).toBe(true);
+    expect(isBusyShaped(Object.assign(new Error('x'), { code: '23505' }))).toBe(false);
   });
 });
