@@ -269,7 +269,7 @@ describe.skipIf(!URL)('a person can do each act an agent may not', () => {
         select requires_confirm, description from tools where id = ${id}`)
       )[0]!;
 
-    it("the anchor's MCP client edits it at once: only in-memory-core agents wait", async () => {
+    it("the anchor's MCP client edits it at once: only local agents wait", async () => {
       const { id, slug } = await insertHeld();
       const answer = await anchorMcp('api_tool_update', { slug, description: 'By MCP' });
       expect(answer).toMatch(/"updated":\s*true/);

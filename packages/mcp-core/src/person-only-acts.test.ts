@@ -218,7 +218,7 @@ describe.each(NARROWED)('over MCP: an Admin login by %s', (_name, register) => {
 describe('the one check', () => {
   const row = { slug: 'api_tool_update', handler: { kind: 'builtin', ref: 'api_tool_update' } };
 
-  it('dispatch refuses an in-memory-core turn before the tool runs', async () => {
+  it('dispatch refuses a local turn before the tool runs', async () => {
     const res = await dispatchTool(
       row as never,
       { slug: 'x', enabled: true },
@@ -337,12 +337,11 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'tool_group_ensure.tool_slugs': GROUP_DOOR,
   'api_tool_create.group_slug': GROUP_DOOR,
   'api_tool_update.group_slug': GROUP_DOOR,
-  'agent_grant_tool_group.group_slug':
-    'a grant of a whole group, parked for an in-memory-core agent',
+  'agent_grant_tool_group.group_slug': 'a grant of a whole group, parked for a local agent',
   'api_docs_get.group_slug': NAMES_A_GROUP,
   'api_docs_set.group_slug': NAMES_A_GROUP,
   'api_skill_set.group_slug':
-    "adds no tool; an in-memory-core agent's text on a group another workspace holds waits for a person (heldGroupDoor)",
+    "adds no tool; a local agent's text on a group another workspace holds waits for a person (heldGroupDoor)",
   'sandbox_publish.group_slug': NAMES_A_GROUP,
   'app_tools_set.tool_slugs': "an app's declared tools, no tool group",
   // The Grant Access panel's folder confirm (how many items a folder's

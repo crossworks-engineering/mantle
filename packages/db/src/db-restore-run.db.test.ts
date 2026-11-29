@@ -271,7 +271,7 @@ describe.skipIf(!DB_URL || (!source && (!isCi() || noDocker)))(
       expect(r.out).toContain(`Memory core id ${sourceBrainId} kept`);
     }, 120_000);
 
-    it("--new-memory-core gives a memory core made from another memory core's dump an id of its own, and changes nothing else", () => {
+    it("--new-brain gives a memory core made from another memory core's dump an id of its own, and changes nothing else", () => {
       const r = restore('new', ['--new-brain']);
       expect(r.status, r.out).toBe(0);
       expect(r.out).toMatch(/✔ Restore complete: public\.nodes has \d+ rows, auth\.users 1\./);

@@ -168,7 +168,7 @@ If instead you see `No account yet`, sign up in the web app first. If
 
 ## What you get
 
-**Full parity with the in-memory-core agents.** Every tool a Mantle agent can be
+**Full parity with the local agents.** Every tool a Mantle agent can be
 granted is on this surface. An admin client runs with the owner's rights,
 so it is not given a smaller catalog than an agent running inside the box.
 Two exceptions, both named below. It is still the person's agent, not the
@@ -176,13 +176,13 @@ person: an agent may tighten a gate, never loosen one
 (`packages/tools/src/person-only-acts.ts`). A person approves a held call,
 confirms a pairing, clears a tool's confirm, turns a disabled tool back on,
 switches External access on, confirms a Recall prompt, publishes a Recall map
-and restores a Recall revision, in the app. The confirm flag holds in-memory-core
+and restores a Recall revision, in the app. The confirm flag holds local
 agents; an MCP client acts at once. (Since
 workspaces W7b every login gets this one surface over the remote connector,
 each call in its own workspaces, with the Admin tools listed only where it
 is in the Admin workspace; see [`mcp-as-a-login.md`](./mcp-as-a-login.md).)
 
-The off switch on a built-in tool (Settings > Tools) holds in-memory-core agents and
+The off switch on a built-in tool (Settings > Tools) holds local agents and
 does not bind an MCP client. A person who wants a tool out of a client's reach
 uses the login's access settings ([`mcp-as-a-login.md`](./mcp-as-a-login.md)):
 its workspaces, its areas, a read-only connection or key. These narrow by

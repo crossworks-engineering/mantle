@@ -1755,7 +1755,7 @@ did not.
 It is not a person-only act, an Agent's run too (the owner's word): the
 dry run comes first and says the most a run can ask, and the day cap bounds
 what all runs of a day can spend. The tool is MCP
-only: no tool group holds it in phase 2, so a member's in-memory-core assistant
+only: no tool group holds it in phase 2, so a member's local assistant
 cannot run a pipeline yet. The Run button works for the person. An older
 server has no run route (404).
 

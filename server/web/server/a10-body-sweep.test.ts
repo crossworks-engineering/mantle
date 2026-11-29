@@ -372,8 +372,13 @@ const OPAQUE = '500 application/json {"error":"internal error"}';
 
 function changeKind(cell: string, main: string, nowAsIs: string): string | null {
   if (isT15Change(main, nowAsIs)) return T15_CHANGE;
-  // Read the other kinds on the answer without the T15 change.
-  const now = t15Back(main, nowAsIs);
+  // The older named kinds, on the answer as it is or with the T15 change undone.
+  return (
+    changeKindBefore(cell, main, nowAsIs) ?? changeKindBefore(cell, main, t15Back(main, nowAsIs))
+  );
+}
+
+function changeKindBefore(cell: string, main: string, now: string): string | null {
   const variant = cell.slice(cell.lastIndexOf(' ') + 1);
   const moved = FOLD2_PATTERNS.has(cell.split(' ')[1] ?? '');
   // host.db.batch: the db broker takes a third op, and its 400 says so.

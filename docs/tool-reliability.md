@@ -105,7 +105,7 @@ closed automatically.
 
 ## Approval gates (`requires_confirm`)
 
-The confirm flag holds in-memory-core agents; an MCP client acts at once. A
+The confirm flag holds local agents; an MCP client acts at once. A
 connector tool with the flag is the exception: a login's MCP list drops it
 (`listLoginConnectorTools`), since nobody confirms there.
 

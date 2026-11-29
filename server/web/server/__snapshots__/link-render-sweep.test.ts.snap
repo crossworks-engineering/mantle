@@ -840,7 +840,7 @@ exports[`the /s and /print sweep (A4 step 2: the same answers) > answers every /
   },
   "page: retired team link": {
     "actors": [],
-    "body": "html 5403 sha256:b0a8db0b8a61b54f",
+    "body": "html 5415 sha256:3d9963f6fbdba785",
     "headers": {
       "content-type": "text/html; charset=UTF-8",
     },

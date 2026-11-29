@@ -576,8 +576,19 @@ function changeKindOf(
   steady: boolean,
 ): string | null {
   if (isT15Change(before, nowAsIs)) return T15_CHANGE;
-  // Read the other kinds on the answer without the T15 change.
-  const now = t15Back(before, nowAsIs);
+  // The older named kinds, on the answer as it is or with the T15 change undone.
+  return (
+    changeKindOfBefore(cell, before, nowAsIs, steady) ??
+    changeKindOfBefore(cell, before, t15Back(before, nowAsIs), steady)
+  );
+}
+
+function changeKindOfBefore(
+  cell: string,
+  before: string,
+  now: string,
+  steady: boolean,
+): string | null {
   const fault = cell.slice(cell.lastIndexOf(' ') + 1);
   const table = TABLE_ANSWER[fault];
   if (table && now.startsWith(table[0]) && now.includes(table[1])) return 'domain-by-table';

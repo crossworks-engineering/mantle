@@ -278,7 +278,7 @@ export const sandbox_publish: BuiltinToolDef = {
     'supervisor proxy and creates/updates an integration tool group bound to it. Returns the ' +
     'group slug and base URL. The service must already be listening (bind 0.0.0.0, background ' +
     'it with `nohup … &` via `sandbox_exec`). Changing a group another workspace holds waits for ' +
-    'approval (Pending) for an in-memory-core agent. Next steps: author endpoints into the group with ' +
+    'approval (Pending) for a local agent. Next steps: author endpoints into the group with ' +
     '`api_tool_create` (relative paths join the base URL), grant with `agent_grant_tool_group`. ' +
     'For one-off reads of files use `sandbox_export` instead.',
   inputSchema: {

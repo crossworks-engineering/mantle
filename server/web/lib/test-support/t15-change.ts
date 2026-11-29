@@ -5,6 +5,11 @@
  * where it said "brain" (docs/glossary.md). Anything else in the answer must
  * be as recorded.
  */
+import { ERROR_CODES } from '@mantle/std';
+
+/** An added code of the T15 table, never a route's own older code. */
+const ADDED_CODE = new RegExp(`,"code":"(?:${Object.keys(ERROR_CODES).join('|')})"(?=[,}])`, 'g');
+
 export const T15_CHANGE = 't15 (an error code added, or "memory core" for "brain")';
 
 export function isT15Change(before: string, now: string): boolean {
@@ -15,7 +20,7 @@ export function isT15Change(before: string, now: string): boolean {
  *  back), for the sweep's other named kinds to read. */
 export function t15Back(before: string, now: string): string {
   return now
-    .replace(/,"code":"[a-z_]+"(?=[,}])/g, (m) => (before.includes(m) ? m : ''))
+    .replace(ADDED_CODE, (m) => (before.includes(m) ? m : ''))
     .replace(/memory-core/g, 'brain')
     .replace(/Memory cores/g, 'Brains')
     .replace(/memory cores/g, 'brains')

@@ -102,7 +102,7 @@ gives it a new id, a rename (the body key still holds) or an edit to its
 start (the title key still holds). It breaks only when both change at once;
 the run then names the case as skipped. Writing a case (`--keys`) and
 resolving it at run time use the same SQL expressions
-(`packages/search/src/gold-keys.ts`, shared with the in-memory-core `recall_eval`
+(`packages/search/src/gold-keys.ts`, shared with the local `recall_eval`
 tool), so the sides cannot drift. A hash of a short, guessable title can be
 recovered by guessing, which is why committed cases stay on public topics.
 

@@ -198,7 +198,7 @@ describe('db-restore.sh', () => {
     expect(script).toMatch(/SELECT count\(\*\) FROM auth\.users\) > 0/);
   });
 
-  it('keeps the memory core id on a plain restore, and gives a new memory core its own only with --new-memory-core', () => {
+  it('keeps the memory core id on a plain restore, and gives a new memory core its own only with --new-brain', () => {
     // The flag is parsed, and the dump is still the one positional argument.
     expect(script).toMatch(/--new-brain\) NEW_BRAIN=1 ;;/);
     expect(script).not.toMatch(/DUMP="\$\{1:\?/);

@@ -117,7 +117,7 @@ export const recipe_tool_create: BuiltinToolDef = {
     'Example: "turn a note into a page" = `note_get` → `page_create`. ' +
     'Steps may only call what `tool_catalog` lists. ' +
     'Always `recipe_tool_test` after creating, then `tool_group_ensure` + `agent_grant_tool_group` to grant it. ' +
-    "On a slug a group another workspace holds already lists, an in-memory-core agent's create waits for approval (Pending); an MCP client acts at once.",
+    "On a slug a group another workspace holds already lists, a local agent's create waits for approval (Pending); an MCP client acts at once.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -278,7 +278,7 @@ export const recipe_tool_test: BuiltinToolDef = {
   },
   name: 'Test a recipe tool',
   description:
-    "Run a recipe tool with the given input and return its real output — use after recipe_tool_create to prove the chain works before granting it. Runs the exact dispatcher agents use, so side effects ARE real (a recipe that creates a page will create one). Refuses non-recipe tools (use api_tool_test for http). On a recipe with requires_confirm on, an in-memory-core agent's test waits for approval (Pending); a person and an MCP client run it at once.",
+    "Run a recipe tool with the given input and return its real output — use after recipe_tool_create to prove the chain works before granting it. Runs the exact dispatcher agents use, so side effects ARE real (a recipe that creates a page will create one). Refuses non-recipe tools (use api_tool_test for http). On a recipe with requires_confirm on, a local agent's test waits for approval (Pending); a person and an MCP client run it at once.",
   inputSchema: {
     type: 'object',
     properties: {

@@ -276,7 +276,7 @@ export const api_skill_set: BuiltinToolDef = {
   },
   name: "Write an integration's usage skill",
   description:
-    "Write (or replace) the short USAGE skill that travels with an integration group: distilled judgment — which endpoint answers which question, unit and date conventions, how to chain two calls, how to read the response. Every agent granted the group gets this in its context on every turn, so keep it tight and never paste the reference docs in (those live in `api_docs_set`; this is what you learned USING them). Do it last, after the calls test green. Creates/updates one skill per group and links it, so calling twice revises rather than forking. On a group an assistant of another workspace than Admin holds, an in-memory-core agent's write waits for the operator's approval (Pending); an MCP client acts at once.",
+    "Write (or replace) the short USAGE skill that travels with an integration group: distilled judgment — which endpoint answers which question, unit and date conventions, how to chain two calls, how to read the response. Every agent granted the group gets this in its context on every turn, so keep it tight and never paste the reference docs in (those live in `api_docs_set`; this is what you learned USING them). Do it last, after the calls test green. Creates/updates one skill per group and links it, so calling twice revises rather than forking. On a group an assistant of another workspace than Admin holds, a local agent's write waits for the operator's approval (Pending); an MCP client acts at once.",
   inputSchema: {
     type: 'object',
     properties: {

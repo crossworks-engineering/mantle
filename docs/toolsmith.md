@@ -179,7 +179,7 @@ client browse and test the registry.
   `dispatchTool` (templating + vault secrets + timeouts). Refuses
   non-http targets: "testing" a shell tool would otherwise be an
   unconfirmed execution side-channel. On a tool with `requires_confirm` on,
-  an in-memory-core agent's `api_tool_test` or `recipe_tool_test` waits in /pending
+  a local agent's `api_tool_test` or `recipe_tool_test` waits in /pending
   and runs once on approval; a person in the console and an MCP client run it
   at once; an app is refused. A tool with no flag runs at once.
 - On a memory core on workspaces, a template that sends a vault key (a
@@ -260,7 +260,7 @@ the Toolsmith agent by default. Granting that group to a heartbeat-
 driven agent would let unattended runs change the capability surface;
 don't, unless that's explicitly what you want. Destructive remote
 endpoints should be authored with `requires_confirm: true` (the prompt
-says so), which parks an in-memory-core agent's calls in /pending for operator
+says so), which parks a local agent's calls in /pending for operator
 approval; an MCP client acts at once. An agent may tighten a gate, never loosen
 one: on `api_tool_update` an agent may send only `requires_confirm: true`,
 `enabled: false` and `external_access: false`, and any other value is a

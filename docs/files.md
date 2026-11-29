@@ -488,7 +488,7 @@ itself (cost safety: no trigger, no timer).
   the `file_reindex` tool, one function (`reindexFiles` in `@mantle/tools`).
   The tool is `mcpOnly` and `peerRisky`, as `pipeline_run`: a member runs it
   by hand or from their own MCP connection (a key or peer must have it
-  named), and no tool group of an in-memory-core agent holds it.
+  named), and no tool group of a local agent holds it.
   Each file is read again through the whole pipeline on the existing extract
   queue, under its caps. First the bytes of each are looked for (one small
   read): a file whose bytes could not be read now (gone, or the object

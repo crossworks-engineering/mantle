@@ -63,7 +63,7 @@ built-in, 37 ms pooled.
 One request takes the same time either way, so chat first-token latency does
 not change. Parallel requests now finish in about one request time.
 
-Earlier in-memory-core numbers with a pool (the decisions judge, v0.237.10): 8 judge
+Earlier local numbers with a pool (the decisions judge, v0.237.10): 8 judge
 requests 4.6 s to 1.6 s; a `passage_scoring` pool of 50, p50 1.39 s to 0.91 s.
 In a lab run, embedding throughput went from about 2,300 to 57,000 texts per
 minute.

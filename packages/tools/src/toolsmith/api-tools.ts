@@ -185,7 +185,7 @@ export const api_tool_create: BuiltinToolDef = {
       group_slug: {
         type: 'string',
         description:
-          "integration group this tool joins, e.g. weather-tools — the tool is added to the group and inherits its base URL + credential placement. Must already exist (`tool_group_ensure`). An in-memory-core agent joining a group an assistant of another workspace than Admin holds waits for the operator's approval (Pending); an MCP client acts at once",
+          "integration group this tool joins, e.g. weather-tools — the tool is added to the group and inherits its base URL + credential placement. Must already exist (`tool_group_ensure`). A local agent joining a group an assistant of another workspace than Admin holds waits for the operator's approval (Pending); an MCP client acts at once",
       },
       method: {
         type: 'string',
@@ -322,7 +322,7 @@ export const api_tool_update: BuiltinToolDef = {
   },
   name: 'Update an HTTP API tool',
   description:
-    "Update a user-defined HTTP tool by slug, with only the fields to change; headers/query replace the whole map; body: null clears the template. Pass group_slug to join a group; its auth placement folds into the stored templates only when the same call changes a definition field, and its base URL only with a relative `url`. Built-ins allow only enabled/requires_confirm changes; agents cannot edit shell tools. An agent may tighten a gate, never loosen one: `requires_confirm: false`, `enabled: true` and `external_access: true` are a person's, in Settings > Tools. A group holds only http and recipe tools. On a group another workspace holds, an in-memory-core agent's join or definition edit waits for approval (Pending); an MCP client acts at once.",
+    "Update a user-defined HTTP tool by slug, with only the fields to change; headers/query replace the whole map; body: null clears the template. Pass group_slug to join a group; its auth placement folds into the stored templates only when the same call changes a definition field, and its base URL only with a relative `url`. Built-ins allow only enabled/requires_confirm changes; agents cannot edit shell tools. An agent may tighten a gate, never loosen one: `requires_confirm: false`, `enabled: true` and `external_access: true` are a person's, in Settings > Tools. A group holds only http and recipe tools. On a group another workspace holds, a local agent's join or definition edit waits for approval (Pending); an MCP client acts at once.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -592,7 +592,7 @@ export const api_tool_delete: BuiltinToolDef = {
   },
   name: 'Delete a user-defined tool',
   description:
-    "Delete a user-defined (http, recipe or shell) tool by slug and take its name out of every group list; a tool made again under that slug joins a group only through `tool_group_ensure` or group_slug. Built-ins cannot be deleted. Check tool_group_list first: deleting a tool other agents use breaks them silently. In a group another workspace holds, an in-memory-core agent's delete waits for approval (Pending); an MCP client acts at once.",
+    "Delete a user-defined (http, recipe or shell) tool by slug and take its name out of every group list; a tool made again under that slug joins a group only through `tool_group_ensure` or group_slug. Built-ins cannot be deleted. Check tool_group_list first: deleting a tool other agents use breaks them silently. In a group another workspace holds, a local agent's delete waits for approval (Pending); an MCP client acts at once.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -638,7 +638,7 @@ export const api_tool_test: BuiltinToolDef = {
   },
   name: 'Test an HTTP API tool',
   description:
-    "Execute an HTTP tool with the given input and return the real response — use after api_tool_create/update to prove the tool works before handing it to agents. Runs the exact dispatcher agents use (templating + vault secrets). Refuses builtin/shell tools. On a tool with requires_confirm on, an in-memory-core agent's test waits for approval (Pending); a person and an MCP client run it at once.",
+    "Execute an HTTP tool with the given input and return the real response — use after api_tool_create/update to prove the tool works before handing it to agents. Runs the exact dispatcher agents use (templating + vault secrets). Refuses builtin/shell tools. On a tool with requires_confirm on, a local agent's test waits for approval (Pending); a person and an MCP client run it at once.",
   inputSchema: {
     type: 'object',
     properties: {

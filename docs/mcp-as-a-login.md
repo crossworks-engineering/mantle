@@ -131,7 +131,7 @@ own rules (the member turn ledger).
 one item's grants as the login, by the Grant Access panel's own functions
 and rules: the login reads what its own panel shows, and changes what it
 could change there. `access_set` is retired and says which tool to use.
-The widening one is confirm-gated (an in-memory-core turn's call waits in
+The widening one is confirm-gated (a local turn's call waits in
 Pending); on this surface it acts at once. Both writes are risky for a key
 and a peer: one calls them only when it names them, and never confirms a
 folder's change. The table of callers: [workspaces.md](./workspaces.md),

@@ -171,22 +171,22 @@ An exit leaves the caller's scope for the system pool; each is named, on its rou
 request scope `asSystem(fn, reason)` takes only a reason of `AS_SYSTEM_TURN_REASONS`
 (`packages/db/src/viewer.ts`); each calling file is pinned (`eslint-rules/as-system-allowlist.mjs`).
 
-| Reason                  | Route  | Why the scope cannot do it                                |
-| ----------------------- | ------ | --------------------------------------------------------- |
-| agent-workspace         | narrow | the workspace an assistant runs in, read before its scope |
-| connector-binding       | narrow | a connector's binding and OAuth config                    |
-| connector-call          | narrow | the remote call reads and refreshes its own credentials   |
-| heartbeat-own-row       | narrow | the firing heartbeat changes its own row                  |
-| app-data                | full   | an app's SQLite work after the scope found the app        |
-| rule-in-query           | full   | any-login routes holding the rule in their own SQL        |
-| admin-area              | narrow | an Admin area tool's system tables, after the area check  |
-| keyword-candidates      | narrow | ranked ids of a text match, re-read in the scope by id    |
-| app-trash               | full   | a deleted app's snapshots, after the manage check         |
-| login-telegram          | narrow | a login's own Telegram chats (no role holds those tables) |
-| audit-log               | narrow | a connector call's audit row                              |
-| pending-approval        | narrow | an approved call re-enters the scope it was asked in      |
-| page-refold             | full   | the pages a grant change reaches                          |
-| memory-core-bookkeeping | full   | `systemStep`'s memory-core-wide counts and reaps          |
+| Reason             | Route  | Why the scope cannot do it                                |
+| ------------------ | ------ | --------------------------------------------------------- |
+| agent-workspace    | narrow | the workspace an assistant runs in, read before its scope |
+| connector-binding  | narrow | a connector's binding and OAuth config                    |
+| connector-call     | narrow | the remote call reads and refreshes its own credentials   |
+| heartbeat-own-row  | narrow | the firing heartbeat changes its own row                  |
+| app-data           | full   | an app's SQLite work after the scope found the app        |
+| rule-in-query      | full   | any-login routes holding the rule in their own SQL        |
+| admin-area         | narrow | an Admin area tool's system tables, after the area check  |
+| keyword-candidates | narrow | ranked ids of a text match, re-read in the scope by id    |
+| app-trash          | full   | a deleted app's snapshots, after the manage check         |
+| login-telegram     | narrow | a login's own Telegram chats (no role holds those tables) |
+| audit-log          | narrow | a connector call's audit row                              |
+| pending-approval   | narrow | an approved call re-enters the scope it was asked in      |
+| page-refold        | full   | the pages a grant change reaches                          |
+| brain-bookkeeping  | full   | `systemStep`'s memory-core-wide counts and reaps          |
 
 - **Request exits** (`noteRequestSystem`, called by the session guard): `area` (an Admin area route,
   after the area check) and `login-self` (a login's own things), both narrow; an Admin user's other

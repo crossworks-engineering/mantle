@@ -153,7 +153,7 @@ RustFS console: http://localhost:9001 (user `minio` / pass `minio12345`, kept fr
 ## Connecting an email account
 
 Not available for now. Linking a mailbox (IMAP, Microsoft, Google) moves into
-the optional **Sync** service (`docs/services.md`); the old in-memory-core mail sync
+the optional **Sync** service (`docs/services.md`); the old local mail sync
 was removed in Sync plan M4. Mail already in a memory core stays readable in
 **Email** while Sync is on, and searchable either way.
 

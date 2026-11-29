@@ -301,13 +301,13 @@ every workspace it is granted to, each with a Write switch.
   a person makes system-wide with them reaches other workspaces' turns too.
 
   Widening who reads an item is what an injected instruction would ask an
-  assistant to do, so `access_grant_add` is confirm-gated: an in-memory-core
+  assistant to do, so `access_grant_add` is confirm-gated: a local
   turn's call waits under Pending until a person approves it, and then
   runs in the scope it was asked in, as the login that asked, once. A
   person's own MCP client is that person's agent and acts at once (the
   owner's rule: what a person may do by hand, their agent may do). A
   folder's `confirm` counts only on a person's own MCP connection: a key's
-  and a peer's is stripped, and an in-memory-core call's (approved or not) is
+  and a peer's is stripped, and a local call's (approved or not) is
   ignored, since an approval shows the call, not how many items the folder
   holds. A folder's change an assistant asks for is the person's own, in
   the panel, which shows the count.
