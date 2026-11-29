@@ -215,7 +215,7 @@ export const ai_worker_set: BuiltinToolDef = {
           typeof kind !== 'string' ||
           !(aiWorkerKind.enumValues as readonly string[]).includes(kind)
         ) {
-          return refusal(`\`kind\` is one of: ${aiWorkerKind.enumValues.join(', ')}.`);
+          return refusal(`\`kind\` must be one of: ${aiWorkerKind.enumValues.join(', ')}.`);
         }
         for (const need of ['name', 'provider', 'model'] as const) {
           if (fields[need] === undefined) {

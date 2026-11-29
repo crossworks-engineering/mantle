@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { asSuperuser } from '@mantle/db/test-support';
+import { domainErrorAnswer } from '@mantle/std';
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 const h = vi.hoisted(() => ({ owner: '' }));
@@ -46,6 +47,17 @@ describe.skipIf(!URL)('the AI workers: one save behind the routes and the tools'
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
   const params = (id: string) => ({ params: Promise.resolve({ id }) });
+  // A route throws a domain error, and app.onError answers it by the one
+  // table; called direct here, the test reads the same table.
+  const answer = (p: Promise<Response>) =>
+    p.then(
+      async (r) => ({ status: r.status, body: (await r.json()) as { error?: string } }),
+      (err: unknown) => {
+        const a = domainErrorAnswer(err);
+        if (!a) throw err;
+        return { status: a.status, body: a.body as { error?: string } };
+      },
+    );
   const tool = (slug: string) => tools.AI_WORKER_TOOLS.find((t) => t.slug === slug)!;
   const call = async (slug: string, input: Record<string, unknown>) =>
     (await tool(slug).handler(input, ctx)) as Out;
@@ -110,9 +122,11 @@ describe.skipIf(!URL)('the AI workers: one save behind the routes and the tools'
   });
 
   it('a slug taken and a key id that names no key answer the same text at both doors', async () => {
-    const taken = await list.POST(req('POST', { ...base, name: 'Again', slug: `r-${tag}` }));
+    const taken = await answer(
+      list.POST(req('POST', { ...base, name: 'Again', slug: `r-${tag}` })),
+    );
     expect(taken.status).toBe(409);
-    const takenText = (await taken.json()).error;
+    const takenText = taken.body.error;
     expect(takenText).toBe('A worker with that slug already exists.');
     expect(await call('ai_worker_set', { ...base, name: 'Again', slug: `r-${tag}` })).toEqual({
       ok: false,
@@ -120,9 +134,9 @@ describe.skipIf(!URL)('the AI workers: one save behind the routes and the tools'
     });
 
     const noKey = randomUUID();
-    const missing = await one.PATCH(req('PATCH', { apiKeyId: noKey }), params(byRoute.id));
+    const missing = await answer(one.PATCH(req('PATCH', { apiKeyId: noKey }), params(byRoute.id)));
     expect(missing.status).toBe(400);
-    const missingText = (await missing.json()).error;
+    const missingText = missing.body.error;
     expect(missingText).toBe('apiKeyId names no key in the vault.');
     expect(await call('ai_worker_set', { id: byRoute.id, api_key_id: noKey })).toEqual({
       ok: false,

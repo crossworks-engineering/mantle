@@ -127,7 +127,7 @@ describe('ai_worker_set: a new worker', () => {
   it('needs a kind, a name, a provider and a model', async () => {
     expect(await set({ name: 'x', provider: 'p', model: 'm' })).toMatchObject({
       ok: false,
-      error: expect.stringMatching(/`kind` is one of: .*summarizer/),
+      error: expect.stringMatching(/`kind` must be one of: .*summarizer/),
     });
     expect(await set({ kind: 'vision', provider: 'p', model: 'm' })).toMatchObject({
       ok: false,
