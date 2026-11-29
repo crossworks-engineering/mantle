@@ -17,6 +17,7 @@ import { guardFolderTo } from '@mantle/content/tree';
 import { readJson } from '@/lib/read-body';
 import type { RouteParams } from '@/lib/route-params';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 /** The [id] is a uuid: any other names nothing, the one 404 before the
  *  handler (lib/route-params.ts); the item gate does not answer a bad id
@@ -46,7 +47,7 @@ export const policy = routePolicy({
  *  row has), before the body is read or anything is written. */
 async function folderOr404(ownerId: string, folderId: string): Promise<Response | null> {
   if (await folderById({ ownerId, folderId })) return null;
-  return NextResponse.json({ error: 'not found' }, { status: 404 });
+  return apiError('not_found');
 }
 
 const IdParams = z.object({ id: z.string().uuid() });
@@ -80,10 +81,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
   if (!idParsed.success) {
-    return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+    return apiError('bad_input', 'invalid id');
   }
   const folder = await folderById({ ownerId: user.id, folderId: idParsed.data.id });
-  if (!folder) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!folder) return apiError('not_found');
   return NextResponse.json({ folder });
 }
 
@@ -91,14 +92,14 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
   if (!idParsed.success) {
-    return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+    return apiError('bad_input', 'invalid id');
   }
   const missing = await folderOr404(user.id, idParsed.data.id);
   if (missing) return missing;
   const raw = await readJson(req);
   const parsed = PatchBody.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(parsed.error));
   }
   if ('move' in parsed.data) {
     // The move check (manage, or a Moderator of a workspace that holds the
@@ -123,7 +124,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       mode: parsed.data.indexing,
     });
     const folder = await folderById({ ownerId: user.id, folderId: idParsed.data.id });
-    if (!folder) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    if (!folder) return apiError('not_found');
     return NextResponse.json({ folder, requeued });
   }
   if ('look' in parsed.data) {
@@ -132,7 +133,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       folderId: idParsed.data.id,
       ...parsed.data.look,
     });
-    if (!folder) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    if (!folder) return apiError('not_found');
     return NextResponse.json({ folder });
   }
   if ('rename' in parsed.data) {
@@ -144,7 +145,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       folderId: idParsed.data.id,
       newSlug: parsed.data.rename,
     });
-    if (!folder) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    if (!folder) return apiError('not_found');
     return NextResponse.json({ folder });
   }
   const folder = await updateFolderDescription({
@@ -152,7 +153,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     folderId: idParsed.data.id,
     description: parsed.data.description,
   });
-  if (!folder) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!folder) return apiError('not_found');
   return NextResponse.json({ folder });
 }
 
@@ -161,7 +162,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   const missing = await folderOr404(user.id, idParsed.data.id);
   if (missing) return missing;
   const raw = await readJson(req);
@@ -175,7 +176,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     })
     .safeParse(raw);
   if (!body.success) {
-    return NextResponse.json({ error: firstIssue(body.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(body.error));
   }
   // A copy asks the folder's edit, as the item gate did, before anything is
   // copied.
@@ -192,13 +193,13 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
   if (!idParsed.success) {
-    return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+    return apiError('bad_input', 'invalid id');
   }
   const missing = await folderOr404(user.id, idParsed.data.id);
   if (missing) return missing;
   const res = await deleteFolder({ ownerId: user.id, folderId: idParsed.data.id });
   if (!res.ok) {
-    return NextResponse.json({ error: res.reason }, { status: 400 });
+    return apiError('bad_input', res.reason);
   }
   return NextResponse.json({ ok: true });
 }

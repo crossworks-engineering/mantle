@@ -27,6 +27,7 @@ import {
 } from '@mantle/client-types/person-description';
 import { routePolicy } from '@/lib/auth/route-declaration';
 import { systemUserTarget } from '@/lib/system-workspace';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   PATCH: {
@@ -84,10 +85,10 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const user = ownerCaller();
 
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'Invalid user id.' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'Invalid user id.');
   const parsed = PatchBody.safeParse(await readJson(req));
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Nothing to update.' }, { status: 400 });
+    return apiError('bad_input', 'Nothing to update.');
   }
   const targetId = idParsed.data.id;
   const { description, ...body } = parsed.data;
@@ -107,7 +108,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const loginChange = Object.values(body).some((v) => v !== undefined);
 
   const target = await loadLoginTarget(targetId);
-  if (!target) return NextResponse.json({ error: 'User not found.' }, { status: 404 });
+  if (!target) return apiError('not_found', 'User not found.');
   // A change of a System user's login (a disable or enable, a session end,
   // a role change, its name or contact) is a System user's only, or its
   // own. The description alone is the person card's, not the login's.
@@ -187,7 +188,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const user = ownerCaller();
 
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'Invalid user id.' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'Invalid user id.');
   const targetId = idParsed.data.id;
 
   const [target] = await db
@@ -199,7 +200,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
     .from(authUsers)
     .where(eq(authUsers.id, targetId))
     .limit(1);
-  if (!target) return NextResponse.json({ error: 'User not found.' }, { status: 404 });
+  if (!target) return apiError('not_found', 'User not found.');
   // A System user's login is deleted by a System user only.
   const notSystem = await systemUserTarget(user.actor.id, target.id);
   if (notSystem) return NextResponse.json(notSystem, { status: 403 });
@@ -248,7 +249,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
       );
     }
     if (isLastAdminRefusal(err)) {
-      return NextResponse.json({ error: LAST_ADMIN_MESSAGE }, { status: 409 });
+      return apiError('conflict', LAST_ADMIN_MESSAGE);
     }
     throw err;
   }

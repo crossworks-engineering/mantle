@@ -7,6 +7,7 @@ import { deleteTable, getTable, updateTable } from '@/lib/tables';
 import { readBody } from '@/lib/read-body';
 import type { RouteParams } from '@/lib/route-params';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 /** The [id] is a uuid: any other names nothing, the one 404 before the
  *  handler (lib/route-params.ts). */
@@ -38,14 +39,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const { id } = await ctx.params;
   // An email attachment's table is not found for a key without Search (T4).
   if ((await hiddenFromKey(user.id, [id])).size > 0) {
-    return NextResponse.json({ error: 'not found' }, { status: 404 });
+    return apiError('not_found');
   }
   const tabId = new URL(req.url).searchParams.get('tab') ?? undefined;
   const row = await getTable(user.id, id, tabId ? { tabId } : {}).catch((err) => {
     if (err instanceof Error && /no tab/.test(err.message)) return null;
     throw err;
   });
-  if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!row) return apiError('not_found');
   return NextResponse.json({ table: await cappedOne(row) });
 }
 
@@ -55,11 +56,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // An item made from an email attachment is not found for a key without
   // Search, its writes too (access matrix T4).
   if ((await hiddenFromKey(user.id, [id])).size > 0) {
-    return NextResponse.json({ error: 'not found' }, { status: 404 });
+    return apiError('not_found');
   }
   const body = await readBody(req, PatchBody);
   const row = await updateTable(user.id, id, body);
-  if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!row) return apiError('not_found');
   return NextResponse.json({ table: row });
 }
 
@@ -69,9 +70,9 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   // An item made from an email attachment is not found for a key without
   // Search, its writes too (access matrix T4).
   if ((await hiddenFromKey(user.id, [id])).size > 0) {
-    return NextResponse.json({ error: 'not found' }, { status: 404 });
+    return apiError('not_found');
   }
   const ok = await deleteTable(user.id, id);
-  if (!ok) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!ok) return apiError('not_found');
   return NextResponse.json({ ok: true });
 }

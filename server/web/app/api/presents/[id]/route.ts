@@ -13,6 +13,7 @@ import { firstIssue } from '@/lib/zod-issue';
 import { readJson } from '@/lib/read-body';
 import type { RouteParams } from '@/lib/route-params';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 /** The [id] is a uuid: any other names nothing (lib/route-params.ts). */
 export const routeParams = { id: 'uuid' } as const satisfies RouteParams;
@@ -48,7 +49,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const user = ownerCaller();
   const { id } = await ctx.params;
   const row = await getPresent(user.id, id);
-  if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!row) return apiError('not_found');
   return NextResponse.json({ present: await cappedOne(row) });
 }
 
@@ -57,7 +58,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const { id } = await ctx.params;
   const parsed = PatchBody.safeParse(await readJson(req));
   if (!parsed.success) {
-    return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(parsed.error));
   }
   const { source, ifRev, ...meta } = parsed.data;
   let assetProblems: string[] | undefined;
@@ -71,16 +72,16 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     if (!saved.ok) {
       return 'conflict' in saved
         ? NextResponse.json({ error: 'stale rev', rev: saved.rev }, { status: 409 })
-        : NextResponse.json({ error: 'not found' }, { status: 404 });
+        : apiError('not_found');
     }
     assetProblems = saved.present.assetProblems;
   }
   if (Object.keys(meta).length > 0) {
     const row = await updatePresent(user.id, id, meta);
-    if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    if (!row) return apiError('not_found');
   }
   const row = await getPresent(user.id, id);
-  if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!row) return apiError('not_found');
   // A source save says what it found about the files the canvas declares
   // for mantle.media (the content layer's read check).
   return NextResponse.json({ present: row, ...(assetProblems ? { assetProblems } : {}) });
@@ -90,6 +91,6 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   const user = ownerCaller();
   const { id } = await ctx.params;
   const ok = await deletePresent(user.id, id);
-  if (!ok) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!ok) return apiError('not_found');
   return NextResponse.json({ ok: true });
 }

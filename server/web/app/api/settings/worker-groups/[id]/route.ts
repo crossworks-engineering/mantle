@@ -12,6 +12,7 @@ import {
 import { firstIssue } from '@/lib/zod-issue';
 import { readJson } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   PATCH: {
@@ -39,31 +40,31 @@ const PatchBody = z
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   const raw = await readJson(req);
   const parsed = PatchBody.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(parsed.error));
   }
   // Member validation mirrors worker_group_ensure exactly (enabled workers,
   // 1..10). Only run it when members are being set.
   if (parsed.data.memberSlugs) {
     const enabled = new Set((await listEnabledWorkerAgents(user.id)).map((w) => w.slug));
     const err = validateWorkerGroupMembers(parsed.data.memberSlugs, enabled);
-    if (err) return NextResponse.json({ error: err }, { status: 400 });
+    if (err) return apiError('bad_input', err);
   }
   const row = await updateWorkerGroup(user.id, idParsed.data.id, parsed.data);
-  if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!row) return apiError('not_found');
   return NextResponse.json({ group: row });
 }
 
 export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   const group = await getWorkerGroup(user.id, idParsed.data.id);
-  if (!group) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!group) return apiError('not_found');
   const ok = await deleteWorkerGroup(user.id, idParsed.data.id);
-  if (!ok) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!ok) return apiError('not_found');
   return NextResponse.json({ ok: true });
 }

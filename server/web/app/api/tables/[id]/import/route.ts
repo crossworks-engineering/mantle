@@ -7,6 +7,7 @@ import { tableDocFromGrid } from '@mantle/content-core/table-model';
 import { errorMessage } from '@mantle/std';
 import type { RouteParams } from '@/lib/route-params';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 /** The [id] is a uuid: any other names nothing, the one 404 before the
  *  handler (lib/route-params.ts). */
@@ -29,7 +30,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
 
   const table = await getTable(user.id, id);
-  if (!table) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!table) return apiError('not_found');
   // The import replaces the draft: the caller's edit first (pre-check
   // removal part 2), after the scoped read above (a table it does not read
   // is the 404 of none), before the upload is read or parsed.
@@ -38,10 +39,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const form = await req.formData().catch(() => null);
   const file = form?.get('file');
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: 'no file uploaded' }, { status: 400 });
+    return apiError('bad_input', 'no file uploaded');
   }
   if (!/\.(xlsx|xls|csv)$/i.test(file.name)) {
-    return NextResponse.json({ error: 'expected a .xlsx / .xls / .csv file' }, { status: 400 });
+    return apiError('bad_input', 'expected a .xlsx / .xls / .csv file');
   }
 
   const buf = Buffer.from(await file.arrayBuffer());
@@ -50,10 +51,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   try {
     sheets = await parseSpreadsheetToGrid(buf, ext);
   } catch (err) {
-    return NextResponse.json({ error: `parse failed: ${errorMessage(err)}` }, { status: 400 });
+    return apiError('bad_input', `parse failed: ${errorMessage(err)}`);
   }
   if (sheets.length === 0) {
-    return NextResponse.json({ error: 'no tabular data found' }, { status: 400 });
+    return apiError('bad_input', 'no tabular data found');
   }
 
   // One workbook per spreadsheet (v2.1 P2): every sheet becomes a TAB of this
@@ -70,7 +71,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   // Over the import cap (TableTooLargeError) answers 400, an app table 409,
   // by the one table; a fault the opaque 500.
   const result = await saveTableDraft(user.id, id, { tabs }, { replace: true });
-  if (!result) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!result) return apiError('not_found');
 
   return NextResponse.json({
     ok: true,

@@ -41,6 +41,7 @@ import type {
   UploadSkippedResponse,
 } from '@mantle/client-types';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   GET: { class: 'content', open: 'owner' },
@@ -92,7 +93,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const parsed = ListQuery.safeParse(Object.fromEntries(url.searchParams));
   if (!parsed.success) {
-    return NextResponse.json({ error: 'invalid query' }, { status: 400 });
+    return apiError('bad_input', 'invalid query');
   }
   // `?state=brain|private|all` (lib/admin-private-rows):
   // the caller's own private files join the ROOT folder (by name) and Recent
@@ -247,11 +248,11 @@ export async function POST(req: Request) {
       const upload = parsed.file;
       if (!parentPath || !upload) {
         if (upload) await discardSpooled(upload.spooled);
-        return NextResponse.json({ error: 'parentPath and file required' }, { status: 400 });
+        return apiError('bad_input', 'parentPath and file required');
       }
       if (upload.spooled.size === 0) {
         await discardSpooled(upload.spooled);
-        return NextResponse.json({ error: 'empty file' }, { status: 400 });
+        return apiError('bad_input', 'empty file');
       }
       const mail = await mailFolderRefusal(user.id, parentPath);
       if (mail) {
@@ -316,7 +317,7 @@ export async function POST(req: Request) {
     });
     const parsed = TextBody.safeParse(raw);
     if (!parsed.success) {
-      return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+      return apiError('bad_input', firstIssue(parsed.error));
     }
     const mail = await mailFolderRefusal(user.id, parsed.data.parentPath);
     if (mail) return mail;
@@ -404,7 +405,7 @@ export async function DELETE(req: Request) {
   const raw = await readJson(req, { maxBytes: JSON_BODY_CEILING_BYTES });
   const parsed = BulkDeleteBody.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(parsed.error));
   }
   if (parsed.data.cascade) {
     const { deleteFileWithDerived } = await import('@mantle/content');

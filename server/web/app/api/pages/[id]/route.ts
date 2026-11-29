@@ -8,6 +8,7 @@ import { firstIssue } from '@/lib/zod-issue';
 import { readJson } from '@/lib/read-body';
 import type { RouteParams } from '@/lib/route-params';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 /** The [id] is a uuid: any other names nothing, the one 404 before the
  *  handler (lib/route-params.ts). The item gate does not answer a bad id
@@ -49,10 +50,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   // A page made from an email attachment is not found for a key without
   // Search (access matrix T4).
   if ((await hiddenFromKey(user.id, [id])).size > 0) {
-    return NextResponse.json({ error: 'not found' }, { status: 404 });
+    return apiError('not_found');
   }
   const row = await getPage(user.id, id);
-  if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!row) return apiError('not_found');
   return NextResponse.json({ page: await cappedOne(row) });
 }
 
@@ -68,16 +69,16 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // An item made from an email attachment is not found for a key without
   // Search, its writes too (access matrix T4).
   if ((await hiddenFromKey(user.id, [id])).size > 0) {
-    return NextResponse.json({ error: 'not found' }, { status: 404 });
+    return apiError('not_found');
   }
   const raw = await readJson(req);
   const parsed = PatchBody.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(parsed.error));
   }
   const { reindex: _ignored, ...fields } = parsed.data;
   const row = await updatePage(user.id, id, fields);
-  if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!row) return apiError('not_found');
   return NextResponse.json({ page: row });
 }
 
@@ -87,9 +88,9 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   // An item made from an email attachment is not found for a key without
   // Search, its writes too (access matrix T4).
   if ((await hiddenFromKey(user.id, [id])).size > 0) {
-    return NextResponse.json({ error: 'not found' }, { status: 404 });
+    return apiError('not_found');
   }
   const ok = await deletePage(user.id, id);
-  if (!ok) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!ok) return apiError('not_found');
   return NextResponse.json({ ok: true });
 }

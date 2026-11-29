@@ -6,6 +6,7 @@ import { toolMakerFor } from '@/lib/tools';
 import { firstIssue } from '@/lib/zod-issue';
 import { readJson } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   GET: { class: 'area', area: 'assistants' },
@@ -36,31 +37,31 @@ const PatchBody = z
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   const skill = await getSkill(user.id, idParsed.data.id);
-  if (!skill) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!skill) return apiError('not_found');
   return NextResponse.json({ skill });
 }
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   const raw = await readJson(req);
   const parsed = PatchBody.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(parsed.error));
   }
   const row = await updateSkill(user.id, idParsed.data.id, parsed.data, toolMakerFor(user));
-  if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!row) return apiError('not_found');
   return NextResponse.json({ skill: row });
 }
 
 export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   const ok = await deleteSkill(user.id, idParsed.data.id);
-  if (!ok) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!ok) return apiError('not_found');
   return NextResponse.json({ ok: true });
 }

@@ -20,6 +20,7 @@ import { readJson } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
 import { modelPolicyBody, modelRoutesPolicyIssue } from '@/lib/model-policy-save';
 import { modelPolicySet } from '@mantle/config';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   PATCH: {
@@ -100,13 +101,13 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
   if (!idParsed.success) {
-    return NextResponse.json({ error: 'Invalid id.' }, { status: 400 });
+    return apiError('bad_input', 'Invalid id.');
   }
   const raw = await readJson(req);
   const parsed = PatchBody.safeParse(raw);
   if (!parsed.success) {
     const message = firstIssue(parsed.error, 'Invalid input.');
-    return NextResponse.json({ error: message }, { status: 400 });
+    return apiError('bad_input', message);
   }
   // The box policy's model block (lib/model-policy-save.ts) on the routes
   // as they will be after the patch: no blocked model is saved by hand.
@@ -174,7 +175,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       .limit(1);
     if (stored && modelRoutesRepaired(stored, parsed.data, AGENT_ROUTES)) {
       const refused = await vaultPairRefusalFor(user);
-      if (refused) return NextResponse.json({ error: refused }, { status: 403 });
+      if (refused) return apiError('forbidden', refused);
       configuredBy = { configuredBy: toolMakerFor(user) };
     }
   }
@@ -182,7 +183,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const row = await inputOnMissingRef(ROUTE_KEY_REFS.agents, () =>
     updateAgent(user.id, idParsed.data.id, { ...parsed.data, ...configuredBy }),
   );
-  if (!row) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  if (!row) return apiError('not_found', 'Not found.');
   // The agent's prompt (system prompt and its skills) and its granted
   // groups (their tools and usage skills) are what its heartbeats run: a
   // login other than the anchor editing them makes them its own
@@ -206,14 +207,14 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
   if (!idParsed.success) {
-    return NextResponse.json({ error: 'Invalid id.' }, { status: 400 });
+    return apiError('bad_input', 'Invalid id.');
   }
   const modeRaw = new URL(req.url).searchParams.get('conversation') ?? undefined;
   const mode = ConversationParam.safeParse(modeRaw);
   if (!mode.success) {
-    return NextResponse.json({ error: 'conversation must be keep or delete.' }, { status: 400 });
+    return apiError('bad_input', 'conversation must be keep or delete.');
   }
   const result = await deleteAgent(user.id, idParsed.data.id, { conversation: mode.data });
-  if (!result) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  if (!result) return apiError('not_found', 'Not found.');
   return NextResponse.json({ ok: true, ...result });
 }

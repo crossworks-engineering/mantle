@@ -8,6 +8,7 @@ import { resolveAgentSkills, composeSystemPromptWithSkills } from '@mantle/runti
 import { loadProfilePreferences } from '@mantle/content';
 import { readJson } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   POST: {
@@ -46,9 +47,8 @@ export async function POST(req: Request) {
   };
   const agentId = payload.agentId ?? '';
   const messages = Array.isArray(payload.messages) ? payload.messages : [];
-  if (!agentId) return NextResponse.json({ error: 'agentId required' }, { status: 400 });
-  if (messages.length === 0)
-    return NextResponse.json({ error: 'messages required' }, { status: 400 });
+  if (!agentId) return apiError('bad_input', 'agentId required');
+  if (messages.length === 0) return apiError('bad_input', 'messages required');
   if (messages.length > MAX_MESSAGES) {
     return NextResponse.json(
       { error: `too many turns (max ${MAX_MESSAGES}) — reset the sandbox` },
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
 
   try {
     const agent = await getAgent(user.id, agentId);
-    if (!agent) return NextResponse.json({ error: 'agent not found' }, { status: 404 });
+    if (!agent) return apiError('not_found', 'agent not found');
     if (!agent.apiKeyId)
       return NextResponse.json(
         { error: `${agent.name} has no API key — set one in Settings → Agents` },
@@ -84,8 +84,8 @@ export async function POST(req: Request) {
     // The agent's own host, as a real turn sends it, under the same key
     // pairing gate.
     const host = await agentChatHost(user.id, agentId, credential);
-    if (!host) return NextResponse.json({ error: 'agent not found' }, { status: 404 });
-    if (!host.ok) return NextResponse.json({ error: host.refusal }, { status: 400 });
+    if (!host) return apiError('not_found', 'agent not found');
+    if (!host.ok) return apiError('bad_input', host.refusal);
 
     // Compose the same prompt a real turn assembles: base + attached skills.
     const skills = await resolveAgentSkills(user.id, agent.skillSlugs ?? [], {
@@ -118,6 +118,6 @@ export async function POST(req: Request) {
       tokensOut: result.tokensOut ?? null,
     });
   } catch (err) {
-    return NextResponse.json({ error: (err as Error).message }, { status: 400 });
+    return apiError('bad_input', (err as Error).message);
   }
 }

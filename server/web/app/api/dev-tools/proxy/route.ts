@@ -128,7 +128,7 @@ export async function POST(req: Request) {
     if (plaintext === null) {
       return NextResponse.json(
         {
-          error: `secret '${refKey(ref)}' not found in the API-key vault — add it under Settings → API keys`,
+          error: `key '${refKey(ref)}' not found in Provider keys — add it under Settings → Provider keys`,
         },
         { status: 400 },
       );

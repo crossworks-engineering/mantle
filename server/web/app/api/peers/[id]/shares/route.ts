@@ -13,6 +13,7 @@ import {
 } from '@mantle/content';
 import { readJson } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   GET: { class: 'area', area: 'connectors' },
@@ -63,11 +64,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
   if ('nodeType' in parsed.data) {
     const row = await grantPeerTypeShare(user.id, id, parsed.data.nodeType);
-    if (!row) return NextResponse.json({ error: 'peer not found' }, { status: 404 });
+    if (!row) return apiError('not_found', 'peer not found');
     return NextResponse.json({ typeShare: row }, { status: 201 });
   }
   const row = await grantPeerShare(user.id, id, parsed.data.nodeId);
-  if (!row) return NextResponse.json({ error: 'peer or node not found' }, { status: 404 });
+  if (!row) return apiError('not_found', 'peer or node not found');
   return NextResponse.json({ share: row }, { status: 201 });
 }
 
@@ -79,12 +80,12 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const nodeType = params.get('nodeType');
   if (nodeType) {
     const ok = await revokePeerTypeShare(user.id, id, nodeType);
-    if (!ok) return NextResponse.json({ error: 'grant not found' }, { status: 404 });
+    if (!ok) return apiError('not_found', 'grant not found');
     return NextResponse.json({ ok: true });
   }
   const nodeId = params.get('nodeId') ?? '';
-  if (!nodeId) return NextResponse.json({ error: 'nodeId or nodeType required' }, { status: 400 });
+  if (!nodeId) return apiError('bad_input', 'nodeId or nodeType required');
   const ok = await revokePeerShare(user.id, id, nodeId);
-  if (!ok) return NextResponse.json({ error: 'grant not found' }, { status: 404 });
+  if (!ok) return apiError('not_found', 'grant not found');
   return NextResponse.json({ ok: true });
 }

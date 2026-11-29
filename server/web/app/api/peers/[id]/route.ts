@@ -11,6 +11,7 @@ import {
 } from '@/lib/peer-access';
 import { readBody } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   PATCH: {
@@ -45,7 +46,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // Checked before anything changes: a brain that acts as the owner is the
   // owner's to bind, arm and keep armed.
   if (!user.actor.isOwner && peerChangeNeedsOwner(change, await peerBoundToOwner(user.id, id))) {
-    return NextResponse.json({ error: PEER_OWNER_ONLY }, { status: 403 });
+    return apiError('forbidden', PEER_OWNER_ONLY);
   }
   // The check above read the peer before the write: the owner may bind it
   // in between. A change the owner alone makes on a peer bound to it lands
@@ -58,7 +59,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (actsAs !== undefined || writeEnabled !== undefined || allowedRiskyTools !== undefined) {
     const bound = actsAs === undefined ? undefined : await resolvePeerActsAs(user.id, actsAs);
     if (bound && 'error' in bound) {
-      return NextResponse.json({ error: bound.error }, { status: 400 });
+      return apiError('bad_input', bound.error);
     }
     const res = await setPeerAccess(user.id, id, {
       ...(bound !== undefined ? { actsAs: bound } : {}),
@@ -72,9 +73,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     });
     if (!res) {
       if (guard && (await peerBoundToOwner(user.id, id))) {
-        return NextResponse.json({ error: PEER_OWNER_ONLY }, { status: 403 });
+        return apiError('forbidden', PEER_OWNER_ONLY);
       }
-      return NextResponse.json({ error: 'not found' }, { status: 404 });
+      return apiError('not_found');
     }
     inboundToken = res.inboundToken;
     touched = true;
@@ -91,18 +92,18 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     );
     if (!ok) {
       if (enableGuard && (await peerBoundToOwner(user.id, id))) {
-        return NextResponse.json({ error: PEER_OWNER_ONLY }, { status: 403 });
+        return apiError('forbidden', PEER_OWNER_ONLY);
       }
-      return NextResponse.json({ error: 'not found' }, { status: 404 });
+      return apiError('not_found');
     }
     touched = true;
   }
   if (input.outboundToken !== undefined) {
     const ok = await setOutboundToken(user.id, id, input.outboundToken);
-    if (!ok) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    if (!ok) return apiError('not_found');
     touched = true;
   }
-  if (!touched) return NextResponse.json({ error: 'nothing to update' }, { status: 400 });
+  if (!touched) return apiError('bad_input', 'nothing to update');
   // A new inbound token is shown here once: the peer must be re-issued it.
   return NextResponse.json(inboundToken ? { ok: true, inboundToken } : { ok: true });
 }
@@ -111,6 +112,6 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   const user = ownerCaller();
   const { id } = await ctx.params;
   const ok = await deletePeer(user.id, id);
-  if (!ok) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!ok) return apiError('not_found');
   return NextResponse.json({ ok: true });
 }

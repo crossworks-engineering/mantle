@@ -8,6 +8,7 @@ import { poolRoutesIssue } from '@/lib/model-pool-routes';
 import { firstIssue } from '@/lib/zod-issue';
 import { readJson } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   PATCH: {
@@ -58,11 +59,11 @@ const PatchBody = z.object({
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'Invalid id.' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'Invalid id.');
   const parsed = PatchBody.safeParse(await readJson(req));
   if (!parsed.success) {
     const message = firstIssue(parsed.error, 'Invalid input.');
-    return NextResponse.json({ error: message }, { status: 400 });
+    return apiError('bad_input', message);
   }
   const b = parsed.data;
   // A new route or a move to another pool is checked as an add is: against
@@ -72,7 +73,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       .select({ name: curatedModels.name, pool: curatedModels.pool, routes: curatedModels.routes })
       .from(curatedModels)
       .where(and(eq(curatedModels.id, idParsed.data.id), eq(curatedModels.ownerId, user.id)));
-    if (!stored) return NextResponse.json({ error: 'Entry not found.' }, { status: 404 });
+    if (!stored) return apiError('not_found', 'Entry not found.');
     const storedRoutes = Array.isArray(stored.routes)
       ? (stored.routes as { provider: string; model: string }[])
       : [];
@@ -106,14 +107,14 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // the insert and the delete: access-matrix.ts NARROW_WRITES): the
   // full-route spot model-route.
   const [row] = await onNarrowSpots(curatedModels, 'update', set, write);
-  if (!row) return NextResponse.json({ error: 'Entry not found.' }, { status: 404 });
+  if (!row) return apiError('not_found', 'Entry not found.');
   return NextResponse.json({ entry: row });
 }
 
 export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'Invalid id.' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'Invalid id.');
   // An entry removed: model-route, as its add and edit.
   const deleted = await onFullSystemRoute('model-route', () =>
     db
@@ -121,7 +122,6 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
       .where(and(eq(curatedModels.id, idParsed.data.id), eq(curatedModels.ownerId, user.id)))
       .returning({ id: curatedModels.id }),
   );
-  if (deleted.length === 0)
-    return NextResponse.json({ error: 'Entry not found.' }, { status: 404 });
+  if (deleted.length === 0) return apiError('not_found', 'Entry not found.');
   return NextResponse.json({ ok: true });
 }

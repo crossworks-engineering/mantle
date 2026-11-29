@@ -20,6 +20,7 @@ import {
   sealState,
   sidecarRequestRefusal,
 } from '@/lib/sidecar';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   // No rate limit, as the gateway's routes (gateway/registry/route.ts says
@@ -46,9 +47,9 @@ export async function GET(req: Request, ctx: Ctx) {
   const refused = sidecarRequestRefusal(req);
   if (refused) return refused;
   const key = await keyOf(ctx);
-  if (!key) return NextResponse.json({ error: 'bad key' }, { status: 400 });
+  if (!key) return apiError('bad_input', 'bad key');
   const sealed = await asSidecar(() => getServiceState(SIDECAR_SERVICE, key));
-  if (!sealed) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!sealed) return apiError('not_found');
   return NextResponse.json({ key, value: openState(key, sealed) });
 }
 
@@ -56,14 +57,14 @@ export async function PUT(req: Request, ctx: Ctx) {
   const refused = sidecarRequestRefusal(req);
   if (refused) return refused;
   const key = await keyOf(ctx);
-  if (!key) return NextResponse.json({ error: 'bad key' }, { status: 400 });
+  if (!key) return apiError('bad_input', 'bad key');
   const body = (await readJson(req, { refuseEmpty: true })) as { value?: unknown } | null;
   if (!body || typeof body !== 'object' || !('value' in body)) {
-    return NextResponse.json({ error: 'send { value }' }, { status: 400 });
+    return apiError('bad_input', 'send { value }');
   }
   const sealed = sealState(key, body.value);
   if (sealed.byteLength > SERVICE_STATE_MAX_BYTES) {
-    return NextResponse.json({ error: 'value too large' }, { status: 413 });
+    return apiError('too_large', 'value too large');
   }
   await asSidecar(() => putServiceState(SIDECAR_SERVICE, key, sealed));
   return NextResponse.json({ ok: true });
@@ -73,7 +74,7 @@ export async function DELETE(req: Request, ctx: Ctx) {
   const refused = sidecarRequestRefusal(req);
   if (refused) return refused;
   const key = await keyOf(ctx);
-  if (!key) return NextResponse.json({ error: 'bad key' }, { status: 400 });
+  if (!key) return apiError('bad_input', 'bad key');
   const removed = await asSidecar(() => deleteServiceState(SIDECAR_SERVICE, key));
   return NextResponse.json({ removed });
 }

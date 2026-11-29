@@ -12,6 +12,7 @@ import { applyShareMode, getLiveShare, revokeShare, SERVE_MAX, setShareServed } 
 import { readJson } from '@/lib/read-body';
 import { itemNotFound, shareItemRefusal } from '@/lib/auth/item-answers';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   PATCH: {
@@ -77,7 +78,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const parsed = PatchBody.safeParse(await readJson(req));
   const refused = await shareItemRefusal(id);
   if (refused) return refused;
-  if (!parsed.success) return NextResponse.json({ error: 'invalid mode' }, { status: 400 });
+  if (!parsed.success) return apiError('bad_input', 'invalid mode');
   if ('serve' in parsed.data) {
     const share = await getLiveShare(user.id, id);
     if (!share) {
@@ -102,8 +103,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const err = new TeamLinkRetiredError();
     return NextResponse.json({ error: err.message, reason: err.reason }, { status: 400 });
   }
-  if (mode !== 'public') return NextResponse.json({ error: 'invalid mode' }, { status: 400 });
+  if (mode !== 'public') return apiError('bad_input', 'invalid mode');
   const ok = await applyShareMode(user.id, id, mode);
-  if (!ok) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!ok) return apiError('not_found');
   return NextResponse.json({ ok: true });
 }

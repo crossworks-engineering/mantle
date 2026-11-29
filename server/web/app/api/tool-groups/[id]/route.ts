@@ -12,6 +12,7 @@ import { firstIssue } from '@/lib/zod-issue';
 import { toolMakerFor, vaultPairRefusalFor } from '@/lib/tools';
 import { readJson } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   GET: { class: 'area', area: 'assistants' },
@@ -46,20 +47,20 @@ const PatchBody = z
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   const group = await getToolGroup(user.id, idParsed.data.id);
-  if (!group) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!group) return apiError('not_found');
   return NextResponse.json({ group });
 }
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   const raw = await readJson(req);
   const parsed = PatchBody.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(parsed.error));
   }
   const { integration, ...rest } = parsed.data;
 
@@ -69,7 +70,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // enabled edits stay allowed. The mcp binding also can't be ATTACHED here —
   // POST /api/mcp-connectors is the one creation path.
   const current = await getToolGroup(user.id, idParsed.data.id);
-  if (!current) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!current) return apiError('not_found');
   if (current.integration?.mcp && (integration !== undefined || rest.toolSlugs !== undefined)) {
     return NextResponse.json(
       {
@@ -119,7 +120,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
           ? { ...integration, oauth2: storedOauth2 }
           : integration;
       const meta = parseIntegrationMeta(withOauth2);
-      if (!meta.ok) return NextResponse.json({ error: meta.error }, { status: 400 });
+      if (!meta.ok) return apiError('bad_input', meta.error);
       integrationPatch = meta.value;
       warnings.push(...meta.warnings);
     }
@@ -135,7 +136,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const after = integrationPairing(integrationPatch);
     if (vaultPairingChanged(before, after)) {
       const refused = await vaultPairRefusalFor(user);
-      if (refused) return NextResponse.json({ error: refused }, { status: 403 });
+      if (refused) return apiError('forbidden', refused);
     }
     if (before.key !== after.key || before.dest !== after.dest) {
       configuredBy = toolMakerFor(user);
@@ -146,7 +147,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     ...(integration !== undefined ? { integration: integrationPatch } : {}),
     ...(configuredBy !== undefined ? { configuredBy } : {}),
   });
-  if (!row) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!row) return apiError('not_found');
   // A new usage skill on the group is what its grantees' heartbeats now run:
   // they become the writer's (@mantle/tools heartbeat-maker.ts). So does a
   // changed tool list: the tools those turns may call.
@@ -168,8 +169,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   const ok = await deleteToolGroup(user.id, idParsed.data.id);
-  if (!ok) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!ok) return apiError('not_found');
   return NextResponse.json({ ok: true });
 }

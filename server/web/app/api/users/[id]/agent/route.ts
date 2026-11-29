@@ -14,6 +14,7 @@ import { auditFireAndForget, requestMetaFrom } from '@/lib/audit';
 import { readJson } from '@/lib/read-body';
 import { systemUserTarget } from '@/lib/system-workspace';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 export const policy = routePolicy({
   PUT: {
@@ -65,15 +66,15 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   const user = ownerCaller();
 
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'Invalid user id.' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'Invalid user id.');
   const parsed = PutBody.safeParse(await readJson(req));
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Enter a name for the assistant.' }, { status: 400 });
+    return apiError('bad_input', 'Enter a name for the assistant.');
   }
   const targetId = idParsed.data.id;
 
   const target = await targetUser(targetId);
-  if (!target) return NextResponse.json({ error: 'User not found.' }, { status: 404 });
+  if (!target) return apiError('not_found', 'User not found.');
   // A System user's assistant is set by a System user only (or by itself).
   const notSystem = await systemUserTarget(user.actor.id, target.id);
   if (notSystem) return NextResponse.json(notSystem, { status: 403 });
@@ -102,7 +103,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!sourceAgentId) {
     const renamed = await renameAssignedAgent(user.id, targetId, name);
     if (!renamed) {
-      return NextResponse.json({ error: 'Choose an agent to copy.' }, { status: 400 });
+      return apiError('bad_input', 'Choose an agent to copy.');
     }
     auditFireAndForget({
       actorId: user.actor.id,
@@ -157,17 +158,17 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   const user = ownerCaller();
 
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'Invalid user id.' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'Invalid user id.');
   const targetId = idParsed.data.id;
 
   const target = await targetUser(targetId);
-  if (!target) return NextResponse.json({ error: 'User not found.' }, { status: 404 });
+  if (!target) return apiError('not_found', 'User not found.');
   const notSystem = await systemUserTarget(user.actor.id, target.id);
   if (notSystem) return NextResponse.json(notSystem, { status: 403 });
 
   const released = await releaseAssignedAgent(user.id, targetId);
   if (!released) {
-    return NextResponse.json({ error: 'That login has no assistant.' }, { status: 404 });
+    return apiError('not_found', 'That login has no assistant.');
   }
 
   auditFireAndForget({

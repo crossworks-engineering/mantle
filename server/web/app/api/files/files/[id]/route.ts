@@ -24,6 +24,7 @@ import { CACHE_CONTROL } from '@/lib/cache-control';
 import type { FileCascadeDeleteResponse } from '@mantle/client-types';
 import type { RouteParams } from '@/lib/route-params';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { apiError } from '@/lib/api-error';
 
 /** The [id] is a uuid: any other names nothing, the one 404 before the
  *  handler (lib/route-params.ts); the item gate does not answer a bad id
@@ -54,7 +55,7 @@ export const policy = routePolicy({
 async function fileOr404(ownerId: string, fileId: string) {
   return (await fileById({ ownerId, fileId })) ?? null;
 }
-const NOT_FOUND = () => NextResponse.json({ error: 'not found' }, { status: 404 });
+const NOT_FOUND = () => apiError('not_found');
 
 const IdParams = z.object({ id: z.string().uuid() });
 /** A file's raw bytes are read in the login's scope: never stored. */
@@ -90,7 +91,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const user = reader.user;
   const idParsed = IdParams.safeParse(await ctx.params);
   if (!idParsed.success) {
-    return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+    return apiError('bad_input', 'invalid id');
   }
   // An API key without the Search area does not reach an email attachment
   // (access matrix M4): not found, its metadata and its bytes alike.
@@ -98,7 +99,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     !callerMayReadEmail() &&
     (await emailAttachmentIds(user.id, [idParsed.data.id])).has(idParsed.data.id)
   ) {
-    return NextResponse.json({ error: 'not found' }, { status: 404 });
+    return apiError('not_found');
   }
   const url = new URL(_req.url);
   if (url.searchParams.get('thumb') === '1') {
@@ -107,9 +108,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     // type icon; it must never treat this as an error state. Metadata first:
     // a cache hit (disk or browser) must never read the original bytes.
     const meta = await fileById({ ownerId: user.id, fileId: idParsed.data.id });
-    if (!meta) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    if (!meta) return apiError('not_found');
     const sha = meta.sha256;
-    if (!sha) return NextResponse.json({ error: 'no thumbnail' }, { status: 404 });
+    if (!sha) return apiError('not_found', 'no thumbnail');
     const etag = `"${sha}.thumb"`;
     if (_req.headers.get('if-none-match') === etag) {
       return new Response(null, { status: 304, headers: { etag, 'cache-control': THUMB_CACHE } });
@@ -122,7 +123,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
         return res ? res.bytes : null;
       },
     });
-    if (!thumb) return NextResponse.json({ error: 'no thumbnail' }, { status: 404 });
+    if (!thumb) return apiError('not_found', 'no thumbnail');
     return new Response(new Uint8Array(thumb), {
       status: 200,
       headers: {
@@ -139,7 +140,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   }
   if (url.searchParams.get('raw') === '1') {
     const res = await readFileById({ ownerId: user.id, fileId: idParsed.data.id });
-    if (!res) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    if (!res) return apiError('not_found');
     return new Response(new Uint8Array(res.bytes), {
       status: 200,
       headers: {
@@ -151,7 +152,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     });
   }
   const found = await fileById({ ownerId: user.id, fileId: idParsed.data.id });
-  if (!found) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!found) return apiError('not_found');
   // `dataView`: whether this kind of file has a Data view (withDataView); the
   // view itself gives the answer or the refusal. `status`: its compact state
   // (withFileStatus); the full answer is GET .../processing.
@@ -173,14 +174,14 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
   if (!idParsed.success) {
-    return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+    return apiError('bad_input', 'invalid id');
   }
   const existing = await fileOr404(user.id, idParsed.data.id);
   if (!existing) return NOT_FOUND();
   const raw = await readJson(req);
   const parsed = PatchBody.safeParse(raw);
   if (!parsed.success) {
-    return NextResponse.json({ error: firstIssue(parsed.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(parsed.error));
   }
 
   if ('move' in parsed.data) {
@@ -206,7 +207,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       mode: parsed.data.indexing,
     });
     const file = await fileById({ ownerId: user.id, fileId: idParsed.data.id });
-    if (!file) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    if (!file) return apiError('not_found');
     return NextResponse.json({ file });
   }
   if ('rename' in parsed.data) {
@@ -215,7 +216,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       fileId: idParsed.data.id,
       newStem: parsed.data.rename,
     });
-    if (!file) return NextResponse.json({ error: 'not found' }, { status: 404 });
+    if (!file) return apiError('not_found');
     return NextResponse.json({ file });
   }
   // Content edit: load the existing row to get the filename + parent, then
@@ -264,7 +265,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
-  if (!idParsed.success) return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+  if (!idParsed.success) return apiError('bad_input', 'invalid id');
   if (!(await fileOr404(user.id, idParsed.data.id))) return NOT_FOUND();
   const raw = await readJson(req);
   const body = z
@@ -278,7 +279,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     })
     .safeParse(raw);
   if (!body.success) {
-    return NextResponse.json({ error: firstIssue(body.error) }, { status: 400 });
+    return apiError('bad_input', firstIssue(body.error));
   }
   // A copy asks the file's edit, as the item gate did, before any byte is
   // copied.
@@ -296,7 +297,7 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   const user = ownerCaller();
   const idParsed = IdParams.safeParse(await ctx.params);
   if (!idParsed.success) {
-    return NextResponse.json({ error: 'invalid id' }, { status: 400 });
+    return apiError('bad_input', 'invalid id');
   }
   // A delete manages the file: the 404 of none for one the scope does not
   // read, the edit check's refusal (403) for one it reads and may not
@@ -329,7 +330,7 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
           { status: 409 },
         );
       }
-      return NextResponse.json({ error: 'not found' }, { status: 404 });
+      return apiError('not_found');
     }
     // `kept`: derived items the caller may not delete, left in place: a
     // count, never a name.
@@ -371,7 +372,7 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
         { status: 409 },
       );
     }
-    return NextResponse.json({ error: 'not found' }, { status: 404 });
+    return apiError('not_found');
   }
   return NextResponse.json({ ok: true });
 }
