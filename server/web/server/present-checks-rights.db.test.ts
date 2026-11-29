@@ -465,6 +465,6 @@ describe.skipIf(!URL)('the image check overview reads drawing files as the viewe
     expect(await m.asSystem(() => dwgSheetsByIds(owner, [t.hidden]), 'test')).toEqual([]);
     expect(
       await m.asSystem(() => store.storeRefusal(owner, sheetOf(t.hidden, title.hidden)), 'test'),
-    ).toMatch(/set to stay out of the brain/);
+    ).toMatch(/set to stay out of the memory core/);
   });
 });

@@ -416,7 +416,7 @@ export function expectedWrite(
         ? { allow: true }
         : deny('Informational: nobody outside Admin writes its data');
     case 'derived':
-      return deny('only the memory core sets that value');
+      return deny('only the brain sets that value');
     case 'delete':
       // "Delete it: Moderator of its home" (an app too: a delete is an
       // archive), or an Admin user (owner's word, 2026-11-18).

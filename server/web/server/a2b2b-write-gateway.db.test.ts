@@ -871,7 +871,7 @@ describe.skipIf(!URL)('A2b2b: the login write gateway', () => {
       const r = await put(noS, 'mobile');
       expect(r.status, `${mode} no settings`).toBe(403);
       expect(String(r.json.error)).toMatch(
-        /^The brain's reminder delivery is changed by the brain owner or a user with the settings area/,
+        /^The memory core's reminder delivery is changed by the memory core owner or a user with the settings area/,
       );
       expect(await channelOf()).toBe('telegram');
     }

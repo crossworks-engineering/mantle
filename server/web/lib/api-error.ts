@@ -7,6 +7,10 @@
  *   return apiError('not_found');
  *   return apiError('bad_input', firstIssue(parsed.error));
  *
+ * A 404 sends no code: its status is the code. Every 404 must be the same
+ * bytes (a missing id, a hidden item, an id that is no uuid), so that no
+ * answer tells a hidden item from a missing one.
+ *
  * A thrown error still goes to the one answer (server/app-error.ts); this
  * is for the replies a route sends itself.
  */
@@ -14,5 +18,7 @@ import { ERROR_CODES, errorBody, type ErrorCode } from '@mantle/std';
 import { NextResponse } from '@/server/http-compat';
 
 export function apiError(code: ErrorCode, text?: string, status?: number) {
-  return NextResponse.json(errorBody(code, text), { status: status ?? ERROR_CODES[code].status });
+  const s = status ?? ERROR_CODES[code].status;
+  const body = s === 404 ? { error: text ?? ERROR_CODES[code].text } : errorBody(code, text);
+  return NextResponse.json(body, { status: s });
 }

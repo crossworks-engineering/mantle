@@ -138,7 +138,7 @@ export async function unmigratedBrainReason(): Promise<string | null> {
     sql`select "public"."mantle_ws_skip_reason"() as why`,
   )) as unknown as { why: string | null }[];
   const why = r?.why ?? null;
-  return why === null || why === 'no memory core anchor yet' ? null : why;
+  return why === null || why === 'no brain anchor yet' ? null : why;
 }
 
 /** The boot's refusal of an unmigrated brain: what it logs before it

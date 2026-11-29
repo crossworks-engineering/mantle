@@ -60,11 +60,9 @@ const PINNED: Readonly<Record<(typeof ORACLES)[number], { inputs: number; sha256
   // (checked with --against). An Admin user who does not read the item gets
   // nothing more (the a8 grid's admin seat on H's items).
   // Secrets (0400): 2,208 inputs added, no earlier answer moved (--against).
-  // T15 (2026-11-29): a denial says "memory core" for "brain"; no other
-  // answer moved.
   a3a: {
     inputs: 35_328,
-    sha256: 'e070655737cbe2418a90ed3e5c95d8380987aa18e4347e01a7c8bad4d4ce784c',
+    sha256: 'e84160a3fd0541ad5dac2169ea5c3d165d77f460767e110eb0a07cf152954722',
   },
   'a3a-detail': {
     inputs: 1_104,

@@ -86,7 +86,7 @@ async function makeSnapshotCopiesLocked(opts: { dryRun?: boolean }): Promise<Sna
     acceptedRowsCleared: 0,
   };
   const [b] = (await db.execute(
-    sql`select "public"."mantle_brain_id"()::text as memory core,
+    sql`select "public"."mantle_brain_id"()::text as brain,
                to_regclass('public.space_fold_items') is not null
                  and "public"."mantle_ws_skip_reason"() is null
                  and exists (select 1 from workspaces w

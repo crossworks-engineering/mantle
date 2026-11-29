@@ -508,7 +508,7 @@ describe.skipIf(!URL)('W7a: the Admin assistant and the Admin MCP read in their 
     });
     const keyTool = (seen as { keyTool: { ok: boolean; error?: string } }).keyTool;
     expect(keyTool.ok).toBe(false);
-    expect(keyTool.error).toMatch(/manages the brain's keys/);
+    expect(keyTool.error).toMatch(/manages the memory core's keys/);
     // Naming another login inside L's scope is refused (never widened).
     await expect(
       m.runInRequestSlot(() =>
@@ -573,12 +573,12 @@ describe.skipIf(!URL)('W7a: the Admin assistant and the Admin MCP read in their 
         (err: unknown) => ({ isError: true, text: String(err) }),
       );
       expect(res.isError, res.text).toBe(true);
-      expect(res.text).toMatch(/manages the brain's settings|Tool run_terminal not found/);
+      expect(res.text).toMatch(/manages the memory core's settings|Tool run_terminal not found/);
       const ls = await import('@mantle/mcp-core');
       const gated = (await ls.runMcpCall(second, 'run_terminal', async () => ({
         content: [{ type: 'text' as const, text: 'ran' }],
       }))) as { content?: { text?: string }[] };
-      expect(gated.content?.map((p) => p.text).join('')).toMatch(/manages the brain's settings/);
+      expect(gated.content?.map((p) => p.text).join('')).toMatch(/manages the memory core's settings/);
       expect(t.policyArea(t.builtinPolicy('run_terminal')!)).toBe('settings');
       expect(t.policyAdminOnly(t.builtinPolicy('run_terminal')!)).toBe(true);
     } finally {

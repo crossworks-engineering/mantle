@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { asSuperuser } from '@mantle/db/test-support';
+import { t15Back } from '../lib/test-support/t15-change';
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 const MODE = (process.env.MANTLE_ACTOR_CHECK ?? 'warn').trim() || 'warn';
@@ -871,13 +872,20 @@ describe.skipIf(!URL)('the A6b exit sweep', () => {
       }> = [...(NAMED_CHANGES[name] ?? []), ...F4_CHANGES, ...S3_CHANGES].filter((c) =>
         c.cells.test(k),
       );
-      const holds = named.some((c) => {
-        const wasOk = !('was' in c) || !c.was || c.was.test(line);
-        if (!wasOk) return false;
-        if ('back' in c && c.back && `${k} => ${c.back(value)}` === line) return true;
-        if ('now' in c && c.now !== undefined && value === c.now) return true;
-        return !!c.nowTest && c.nowTest(value, k, wasValue);
-      });
+      // T15 (docs/glossary.md): "memory core" for "brain", an error code
+      // added. The named changes read the answer as it is, then with that
+      // undone.
+      const back15 = t15Back(wasValue, value);
+      if (back15 === wasValue) continue;
+      const holds = [value, back15].some((v) =>
+        named.some((c) => {
+          const wasOk = !('was' in c) || !c.was || c.was.test(line);
+          if (!wasOk) return false;
+          if ('back' in c && c.back && `${k} => ${c.back(v)}` === line) return true;
+          if ('now' in c && c.now !== undefined && v === c.now) return true;
+          return !!c.nowTest && c.nowTest(v, k, wasValue);
+        }),
+      );
       if (holds) continue;
       problems.push(`changed: ${line}\n     now: ${cur}`);
     }
@@ -965,7 +973,7 @@ describe.skipIf(!URL)('the A6b exit sweep', () => {
   // ── owner-preferences: loadProfilePreferences, the landing's site name ──
   it('owner-preferences', async () => {
     await x(sql`insert into profiles (user_id, preferences) values
-      (${L.owner}, ${JSON.stringify({ timezone: 'Europe/Berlin', siteName: 'Sweep Memory core', locale: 'de-DE' })}::jsonb),
+      (${L.owner}, ${JSON.stringify({ timezone: 'Europe/Berlin', siteName: 'Sweep Brain', locale: 'de-DE' })}::jsonb),
       (${L.adminAll}, ${JSON.stringify({ timezone: 'Pacific/Auckland' })}::jsonb),
       (${L.modP}, ${JSON.stringify({ timezone: 'Asia/Tokyo', siteName: 'not the brand' })}::jsonb),
       (${L.userQ}, ${JSON.stringify({ timezone: 'America/Lima' })}::jsonb)
@@ -1009,7 +1017,7 @@ describe.skipIf(!URL)('the A6b exit sweep', () => {
         await x(sql`select preferences from profiles where user_id = ${L.owner}`),
       );
       await x(sql`insert into profiles (user_id, preferences) values
-        (${L.owner}, ${JSON.stringify({ timezone: 'Europe/Berlin', siteName: 'Sweep Memory core', locale: 'de-DE' })}::jsonb)
+        (${L.owner}, ${JSON.stringify({ timezone: 'Europe/Berlin', siteName: 'Sweep Brain', locale: 'de-DE' })}::jsonb)
         on conflict (user_id) do update set preferences = excluded.preferences`);
     });
   });
@@ -1810,7 +1818,7 @@ describe.skipIf(!URL)('the A6b exit sweep', () => {
         for (const [k, v] of IDS) {
           await a(`namesClientSourced ${k}`, () => cs.namesClientSourced(L.owner, [v]));
         }
-        await a('namesClientSourced other memory core', () =>
+        await a('namesClientSourced other brain', () =>
           cs.namesClientSourced(OTHER, [N.otherClientTask]),
         );
         await a('clientSourcedAmong all', async () =>
@@ -1832,7 +1840,7 @@ describe.skipIf(!URL)('the A6b exit sweep', () => {
         for (const key of ['a6b:marked', 'a6b:stale', 'a6b:none']) {
           await a(`loadConversationTaint ${key}`, () => cs.loadConversationTaint(L.owner, key));
         }
-        await a('loadConversationTaint other memory core', () =>
+        await a('loadConversationTaint other brain', () =>
           cs.loadConversationTaint(OTHER, 'a6b:marked'),
         );
         // The conversation's mark kept by a read (taintFromText), then read

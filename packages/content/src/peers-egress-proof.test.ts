@@ -87,11 +87,12 @@ describe('egress proof table: the federation client', () => {
         },
       );
       const table: EgressTable = { [ROW]: row };
+      // T15: a peer is a Linked memory core now (docs/glossary.md).
       const before = JSON.parse(
         readFileSync(
           new URL('./__snapshots__/peers-egress-proof.before.json', import.meta.url),
           'utf8',
-        ),
+        ).replaceAll('Linked brain', 'Linked memory core'),
       ) as EgressTable;
       expect(table).toEqual(withNamedChanges(before, NAMED));
       await expect(JSON.stringify(table, null, 1) + '\n').toMatchFileSnapshot(

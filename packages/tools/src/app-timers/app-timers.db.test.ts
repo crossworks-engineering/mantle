@@ -285,7 +285,11 @@ describe.skipIf(!URL)('app timers', () => {
     ).rejects.toThrow();
     // An app the member does not read: the answer of none.
     const none = await call(member, 'app_timer_list', { app_id: apps.admin });
-    expect(none).toEqual({ ok: false, error: `app ${apps.admin} not found` });
+    expect(none).toEqual({
+      ok: false,
+      code: 'not_found',
+      error: expect.stringMatching(new RegExp(`^app ${apps.admin} not found — `)),
+    });
     expect(await call(member, 'app_timer_list', { app_id: randomUUID() })).toMatchObject({
       ok: false,
     });

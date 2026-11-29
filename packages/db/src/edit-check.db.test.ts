@@ -540,7 +540,7 @@ describe.skipIf(!URL)('the edit check (arch A3a)', () => {
     ] as const) {
       expect(await attempt(m, run, [n.note]), what).toMatchObject({
         code: '42501',
-        message: 'not allowed to change this item: only the memory core sets that value',
+        message: 'not allowed to change this item: only the brain sets that value',
       });
     }
     // The brain sets them.

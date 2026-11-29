@@ -118,7 +118,7 @@ describe.skipIf(!URL)('api_tool_update writes its own system tables through area
     expect(outside.ok ? '' : String(outside.error)).toMatch(/belongs to the Admin workspace/);
     const off = await update(limited, { enabled: false, group_slug: group });
     expect(off.ok).toBe(false);
-    expect(off.ok ? '' : String(off.error)).toMatch(/manages the brain's connectors/);
+    expect(off.ok ? '' : String(off.error)).toMatch(/manages the memory core's connectors/);
     expect(await toolRow()).toEqual({ enabled: true, in_group: false });
   });
 

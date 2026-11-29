@@ -43,7 +43,7 @@ SELECT count(*) AS n
 
 /** One row of counts. */
 export const WORKSPACES_CHECK_SQL = `
-WITH b AS (SELECT "public"."mantle_brain_id"() AS memory core),
+WITH b AS (SELECT "public"."mantle_brain_id"() AS brain),
 admin_ws AS (
   SELECT w."id" FROM "public"."workspaces" w, b WHERE w."owner_id" = b.brain AND w."is_admin"
 ),

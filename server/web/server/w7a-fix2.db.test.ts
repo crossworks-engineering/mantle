@@ -555,7 +555,7 @@ describe.skipIf(!URL)('W7a fix round 2', () => {
       }),
     );
     expect(refused.ok).toBe(false);
-    expect(errorOf(refused)).toMatch(/brain owner's login only/);
+    expect(errorOf(refused)).toMatch(/memory core owner's login only/);
     expect(outbound.filter((u) => u.includes('sandboxd'))).toEqual([]);
     const made = await inAdminTurn(owner, () =>
       dispatchAs(owner, 'sandbox_create', {

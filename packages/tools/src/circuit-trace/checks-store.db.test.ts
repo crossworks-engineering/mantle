@@ -473,9 +473,9 @@ describe.skipIf(!URL)('the image check store', () => {
   it('refuses a private file and a running extract, each before any spend', async () => {
     const d = await drawing('states');
     await setData(d.id, { indexing: 'metadata' });
-    expect(await s.storeRefusal(anchor, sheetOf(d))).toMatch(/set to stay out of the brain/);
+    expect(await s.storeRefusal(anchor, sheetOf(d))).toMatch(/set to stay out of the memory core/);
     await setData(d.id, { indexing: 'full', index_work: 'extract' });
-    expect(await s.storeRefusal(anchor, sheetOf(d))).toMatch(/being read into the brain/);
+    expect(await s.storeRefusal(anchor, sheetOf(d))).toMatch(/being read into the memory core/);
     await admin`update nodes set data = data - 'index_work' where id = ${d.id}`;
     expect(await s.storeRefusal(anchor, sheetOf(d))).toBeNull();
   });
@@ -673,7 +673,7 @@ describe.skipIf(!URL)('the image check store', () => {
     };
     try {
       const r = await s.storeChecks(anchor, sheetOf(d), 'C-L', [answerOf('k')], null, AT);
-      expect(r).toEqual({ error: expect.stringMatching(/set to stay out of the brain during/) });
+      expect(r).toEqual({ error: expect.stringMatching(/set to stay out of the memory core during/) });
     } finally {
       midStore.hook = null;
     }
@@ -681,7 +681,7 @@ describe.skipIf(!URL)('the image check store', () => {
     expect(await cropsOf(d.id)).toEqual([]);
     // The claim refuses a private file too: nothing is filed on it, nothing spent.
     expect(await s.claimVerifyRun(anchor, claimOf('C-L', 'login:a', AT, [d]), () => null)).toMatch(
-      /stay out of the brain/,
+      /stay out of the memory core/,
     );
 
     const folder = await files.createFolder({
@@ -707,7 +707,7 @@ describe.skipIf(!URL)('the image check store', () => {
     };
     try {
       const r = await s.storeChecks(anchor, sheetOf(e), 'C-L', [answerOf('k')], null, AT);
-      expect(r).toEqual({ error: expect.stringMatching(/set to stay out of the brain during/) });
+      expect(r).toEqual({ error: expect.stringMatching(/set to stay out of the memory core during/) });
     } finally {
       midStore.hook = null;
     }
@@ -740,7 +740,7 @@ describe.skipIf(!URL)('the image check store', () => {
     expect(gaps).toMatch(new RegExp(`${d.title}: gives no sheet.*No database yet`));
     // A replace stamps the extract: circuit_verify waits for it.
     const next: Drawing = { ...d, bytes: newBytes, sha, rev: sha.slice(0, 16) };
-    expect(await s.storeRefusal(anchor, sheetOf(next))).toMatch(/being read into the brain/);
+    expect(await s.storeRefusal(anchor, sheetOf(next))).toMatch(/being read into the memory core/);
     await admin`update nodes set data = data - 'index_work' where id = ${d.id}`;
 
     await withDatabase(next, circuit);

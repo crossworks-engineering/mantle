@@ -78,7 +78,7 @@ describe.skipIf(!URL)('the checks floor at migrate (0301)', () => {
     expect(await raiseCheckFloor(sql, log)).toBe('kept');
     expect(await floor()).toMatchObject({ actor: 'on', edit: 'warn' });
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toMatch(/WARNING \[db\] SECURITY: the edit check is warn on this brain/);
+    expect(lines[0]).toMatch(/WARNING \[db\] SECURITY: the edit check is warn on this memory core/);
     expect(lines[0]).toMatch(/Lowered by an operator: .* an import, ticket 9\./);
     // A bare ALTER DATABASE leaves no record: raised again.
     await sql`select mantle_set_edit_check('on')`;

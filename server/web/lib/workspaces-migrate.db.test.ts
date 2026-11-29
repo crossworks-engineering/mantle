@@ -51,7 +51,7 @@ describe.skipIf(!URL)('workspaces for a fresh install (W5b1 audit M1)', () => {
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     process.env.SESSION_SECRET ??= 'workspaces-migrate-db-test-secret-32-chars';
     expect((await sql`select mantle_ws_skip_reason() as r`)[0]!.r).toBe(
-      'no memory core anchor yet',
+      'no brain anchor yet',
     );
 
     const { createFirstOwner } = await import('./auth/first-owner');

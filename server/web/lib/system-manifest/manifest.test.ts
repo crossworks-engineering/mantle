@@ -659,6 +659,8 @@ describe('system manifest integrity', () => {
       ['e600bec62', 'server/web'],
       // 2026-10-26, with the hand-off, before it named file_sql
       ['81dd5b1d0', 'server/web'],
+      // v0.712.53, before T15 said memory core for brain
+      ['c24f72406', 'server/web'],
     ];
     const src = ([sha, dir]: [string, string]): string | null => {
       try {

@@ -466,7 +466,7 @@ describe.skipIf(!URL)('file_sql', () => {
       );
       await setData(id, { indexing: 'metadata' });
       const res = await m.withScope(scope, () => handler(id));
-      expect((res as { error: string }).error).toMatch(/stay out of the brain/);
+      expect((res as { error: string }).error).toMatch(/stay out of the memory core/);
     });
 
     it('the list form takes one step over many rows', async () => {
@@ -508,8 +508,8 @@ describe.skipIf(!URL)('file_sql', () => {
       const id = await uploadWithDb(`${tag}-flip.csv`);
       expect((await asViewer(member, id)).ok).toBe(true);
       await setData(id, { indexing: 'metadata' });
-      expect(await errorAs(member, id)).toMatch(/stay out of the brain/);
-      expect(await errorOf(id)).toMatch(/stay out of the brain/);
+      expect(await errorAs(member, id)).toMatch(/stay out of the memory core/);
+      expect(await errorOf(id)).toMatch(/stay out of the memory core/);
       await setData(id, { indexing: 'full' });
       expect((await asViewer(member, id)).ok).toBe(true);
     });

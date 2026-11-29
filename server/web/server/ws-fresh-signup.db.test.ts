@@ -123,7 +123,7 @@ describe.skipIf(!URL)('the first sign-up on a fresh memory core, actor check on'
 
   it('the box is a fresh install with the check on: no owner, no workspaces', async () => {
     expect((await su`select mantle_actor_check_mode() as m`)[0]!.m).toBe('on');
-    expect((await su`select mantle_ws_skip_reason() as r`)[0]!.r).toBe('no memory core anchor yet');
+    expect((await su`select mantle_ws_skip_reason() as r`)[0]!.r).toBe('no brain anchor yet');
     expect(Number((await su`select count(*) as n from auth.users`)[0]!.n)).toBe(0);
     expect(Number((await su`select count(*) as n from workspaces`)[0]!.n)).toBe(0);
   });
