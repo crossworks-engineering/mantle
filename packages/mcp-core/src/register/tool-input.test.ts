@@ -42,9 +42,30 @@ describe('unknownArgumentsError', () => {
 
 describe('toolInputSchema', () => {
   it('refuses an unknown argument and never runs the call with it dropped', () => {
-    const r = validate(toolInputSchema(SEARCH), { query: 'P-101A' });
+    const r = validate(toolInputSchema(SEARCH), { qq: 'P-101A' });
     expect(r.value).toBeUndefined();
     expect(r.issues?.[0]?.message).toContain("(did you mean 'q'?)");
+  });
+
+  it('takes a common alias as the declared name (product audit T9)', () => {
+    // `query` for `q`, as in the brain's check (validate-args.ts applyArgAliases).
+    expect(validate(toolInputSchema(SEARCH), { query: 'P-101A' })).toEqual({
+      value: { q: 'P-101A' },
+    });
+    const page = { page_id: z.string(), title: z.string().optional() };
+    expect(validate(toolInputSchema(page), { id: 'p1' })).toEqual({ value: { page_id: 'p1' } });
+    expect(validate(toolInputSchema(page), { pageId: 'p1' })).toEqual({
+      value: { page_id: 'p1' },
+    });
+    const byId = { id: z.string() };
+    expect(validate(toolInputSchema(byId), { table_id: 't1' })).toEqual({ value: { id: 't1' } });
+  });
+
+  it('never overwrites a given name, and an open tool gets no alias', () => {
+    const r = validate(toolInputSchema(SEARCH), { q: 'a', query: 'b' });
+    expect(r.issues?.[0]?.message).toContain("'query' is not a parameter");
+    const open = validate(toolInputSchema(SEARCH, { open: true }), { query: 'x' });
+    expect(open.value).toEqual({});
   });
 
   it('takes the declared arguments as before', () => {

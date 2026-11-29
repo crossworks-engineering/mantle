@@ -17,7 +17,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { closestMatch, validateToolArgs } from './validate-args';
+import { applyArgAliases, closestMatch, validateToolArgs } from './validate-args';
 
 const SCHEMA = {
   type: 'object',
@@ -221,5 +221,69 @@ describe('closestMatch', () => {
   });
   it('returns null for empty candidates', () => {
     expect(closestMatch('x', [])).toBeNull();
+  });
+});
+
+describe('applyArgAliases (product audit T9)', () => {
+  it('renames a common alias to the one declared name it fits', () => {
+    expect(applyArgAliases({ id: 'p1' }, ['page_id', 'title']).input).toEqual({ page_id: 'p1' });
+    expect(applyArgAliases({ table_id: 't1' }, ['id', 'limit']).input).toEqual({ id: 't1' });
+    expect(applyArgAliases({ q: 'pumps' }, ['query']).input).toEqual({ query: 'pumps' });
+    expect(applyArgAliases({ query: 'pumps' }, ['q']).input).toEqual({ q: 'pumps' });
+    expect(applyArgAliases({ pageId: 'p1' }, ['page_id']).input).toEqual({ page_id: 'p1' });
+    expect(applyArgAliases({ folder_id: 'f' }, ['folderId']).input).toEqual({ folderId: 'f' });
+    expect(applyArgAliases({ id: 'p1' }, ['page_id']).renamed).toEqual([
+      { from: 'id', to: 'page_id' },
+    ]);
+  });
+
+  it('renames nothing when two declared names fit, or one is already given', () => {
+    // Two declared ids: `id` could be either.
+    expect(applyArgAliases({ id: 'x' }, ['page_id', 'block_id']).renamed).toEqual([]);
+    // Two undeclared ids given: which one is `id` is a guess.
+    expect(applyArgAliases({ page_id: 'a', row_id: 'b' }, ['id']).renamed).toEqual([]);
+    // Never overwrite: the declared name wins, the alias stays unknown.
+    expect(applyArgAliases({ q: 'a', query: 'b' }, ['query']).input).toEqual({
+      q: 'a',
+      query: 'b',
+    });
+    expect(applyArgAliases({ id: 'a', page_id: 'b' }, ['page_id']).renamed).toEqual([]);
+  });
+
+  it('leaves a declared key and the input object as they are', () => {
+    const raw = { id: 'p1', title: 'T' };
+    const out = applyArgAliases(raw, ['id', 'title', 'page_id']);
+    expect(out.input).toBe(raw);
+    expect(out.renamed).toEqual([]);
+    const raw2 = { id: 'p1' };
+    applyArgAliases(raw2, ['page_id']);
+    expect(raw2).toEqual({ id: 'p1' });
+  });
+});
+
+describe('validateToolArgs: aliases', () => {
+  const PAGE = {
+    type: 'object',
+    properties: { page_id: { type: 'string' }, title: { type: 'string' } },
+    required: ['page_id'],
+    additionalProperties: false,
+  };
+
+  it('a call with `id` runs as `page_id`, recorded as a repair', () => {
+    const r = validateToolArgs(PAGE, { id: 'p1' }, 'page_get');
+    expect(r.error).toBeNull();
+    expect(r.input).toEqual({ page_id: 'p1' });
+    expect(r.unknownKeys).toEqual([]);
+    expect(r.repairs).toContainEqual({ key: 'page_id', kind: 'alias', note: 'id → page_id' });
+  });
+
+  it('`q` runs as `query`', () => {
+    const SEARCHQ = { type: 'object', properties: { query: { type: 'string' } } };
+    expect(validateToolArgs(SEARCHQ, { q: 'pumps' }, 'search').input).toEqual({ query: 'pumps' });
+  });
+
+  it('a schema that takes any key gets no alias', () => {
+    const OPEN = { ...PAGE, required: [], additionalProperties: true };
+    expect(validateToolArgs(OPEN, { id: 'p1' }, 'api_x').input).toEqual({ id: 'p1' });
   });
 });

@@ -53,7 +53,9 @@ export {
 
 export {
   validateToolArgs,
+  applyArgAliases,
   closestMatch,
+  type ArgAlias,
   type ValidateArgsResult,
   type ArgRepair,
   type ArgViolation,

@@ -16,12 +16,15 @@
  * ran with no query and answered the 20 newest items as if they were the
  * hits. The error names the argument, the nearest real one (the in-brain
  * validator's closestMatch, @mantle/tools validate-args.ts) and the whole
- * list. The advertised schema does not change.
+ * list. The advertised schema does not change. A common alias of a
+ * declared name is renamed before that check (applyArgAliases,
+ * validate-args.ts: `id` for the one `*_id`, `q` for `query`, `pageId` for
+ * `page_id`), so the guess an agent makes on the tool map runs.
  */
 
 import { z } from 'zod';
 import type { StandardSchemaWithJSON } from '@modelcontextprotocol/server';
-import { closestMatch } from '@mantle/tools';
+import { applyArgAliases, closestMatch } from '@mantle/tools';
 
 export type ShapeSchema<S extends z.ZodRawShape> = StandardSchemaWithJSON<
   z.input<z.ZodObject<S>>,
@@ -68,7 +71,13 @@ export function toolInputSchema<S extends z.ZodRawShape>(
     '~standard': {
       version: 1,
       vendor: 'zod',
-      validate: (value) => {
+      validate: (raw) => {
+        // A common alias of a declared name (`id` for `page_id`, `q` for
+        // `query`) is renamed first, as in the brain (validate-args.ts).
+        const value =
+          opts.open || !raw || typeof raw !== 'object' || Array.isArray(raw)
+            ? raw
+            : applyArgAliases(raw as Record<string, unknown>, declared).input;
         const unknown = opts.open ? null : unknownArgumentsError(value, declared, taken);
         return unknown ? { issues: [{ message: unknown }] } : obj['~standard'].validate(value);
       },

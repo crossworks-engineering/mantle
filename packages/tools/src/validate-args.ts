@@ -42,7 +42,7 @@ import { truncate } from '@mantle/std';
 
 export type ArgRepair = {
   key: string;
-  kind: 'number' | 'boolean' | 'string' | 'array-wrap' | 'json-parse' | 'null-drop';
+  kind: 'number' | 'boolean' | 'string' | 'array-wrap' | 'json-parse' | 'null-drop' | 'alias';
   /** Compact before→after note for trace meta, e.g. `"42" → 42`. */
   note: string;
 };
@@ -106,10 +106,19 @@ export function validateToolArgs(
   const repairs: ArgRepair[] = [];
   const violations: ArgViolation[] = [];
   const unknownKeys: UnknownKey[] = [];
-  const input: Record<string, unknown> = { ...rawInput };
+  // A common alias of a declared name (`id` for `page_id`, `q` for
+  // `query`), unless the schema says it takes any key.
+  const aliased =
+    schema.additionalProperties === true
+      ? { input: rawInput, renamed: [] }
+      : applyArgAliases(rawInput, declaredKeys);
+  for (const r of aliased.renamed) {
+    repairs.push({ key: r.to, kind: 'alias', note: `${r.from} → ${r.to}` });
+  }
+  const input: Record<string, unknown> = { ...aliased.input };
 
   // ── Unknown keys ──
-  for (const key of Object.keys(rawInput)) {
+  for (const key of Object.keys(aliased.input)) {
     if (Object.prototype.hasOwnProperty.call(properties, key)) continue;
     const suggestion = closestMatch(key, declaredKeys);
     unknownKeys.push({ key, suggestion });
@@ -271,6 +280,64 @@ export function validateToolArgs(
       : null;
 
   return { input, repairs, violations, unknownKeys, error };
+}
+
+// ── Aliases ──
+
+/** One key renamed by applyArgAliases. */
+export type ArgAlias = { from: string; to: string };
+
+const ID_KEY = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*_id$/;
+
+/** The same name in another spelling: case and underscores aside
+ *  (`pageId`, `PAGE_ID` and `page_id`). */
+function spelling(key: string): string {
+  return key.replace(/_/g, '').toLowerCase();
+}
+
+/**
+ * The common names an agent guesses for a declared argument, renamed to it
+ * (the product audit): the same idea has different names across the tools
+ * (`id` in some page tools, `page_id` in others; `q` and `query`), and on the
+ * tool map an agent calls before it reads the schema. A key is renamed only
+ * when the tool does not take it, the name it maps to is declared and not
+ * already given, and only one declared name fits:
+ *   · another spelling of a declared name (`pageId` → `page_id`);
+ *   · `q` → `query`, and `query` → `q`;
+ *   · `id` → the one declared `*_id`;
+ *   · the one undeclared `*_id` given → a declared `id`.
+ * Nothing else: a key that fits none stays as it came, for the unknown-key
+ * check. Pure, and the input is never mutated. The tool names do not change.
+ * The one alias step: the in-brain check (validateToolArgs) and the MCP
+ * check (@mantle/mcp-core register/tool-input.ts) both call it.
+ */
+export function applyArgAliases(
+  rawInput: Record<string, unknown>,
+  declared: readonly string[],
+): { input: Record<string, unknown>; renamed: ArgAlias[] } {
+  const taken = new Set(declared);
+  const given = Object.keys(rawInput);
+  const unknown = given.filter((k) => !taken.has(k));
+  if (unknown.length === 0) return { input: rawInput, renamed: [] };
+  const input: Record<string, unknown> = { ...rawInput };
+  const renamed: ArgAlias[] = [];
+  const rename = (from: string, to: string | undefined) => {
+    if (!to || !taken.has(to) || Object.prototype.hasOwnProperty.call(input, to)) return;
+    input[to] = input[from];
+    delete input[from];
+    renamed.push({ from, to });
+  };
+  const idKeys = declared.filter((k) => ID_KEY.test(k));
+  const idGiven = unknown.filter((k) => ID_KEY.test(k));
+  for (const key of unknown) {
+    const same = declared.filter((d) => spelling(d) === spelling(key));
+    if (same.length === 1) rename(key, same[0]);
+    else if (key === 'q') rename(key, 'query');
+    else if (key === 'query') rename(key, 'q');
+    else if (key === 'id' && idKeys.length === 1) rename(key, idKeys[0]);
+    else if (idGiven.length === 1 && key === idGiven[0]) rename(key, 'id');
+  }
+  return { input, renamed };
 }
 
 // ── Coercion ──
