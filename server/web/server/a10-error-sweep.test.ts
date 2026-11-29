@@ -210,7 +210,7 @@ vi.mock('../lib/workspaces', async (importOriginal) => ({
 beforeAll(warmWorkspacesMock);
 
 import { SESSION_COOKIE_NAME } from '../lib/auth-constants';
-import { isT15Change, T15_CHANGE } from '../lib/test-support/t15-change';
+import { isT15Change, T15_CHANGE, t15Back } from '../lib/test-support/t15-change';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hasManifest = existsSync(join(here, 'route-manifest.gen.ts'));
@@ -569,8 +569,15 @@ const TABLE_ANSWER: Readonly<Partial<Record<string, [string, string]>>> = {
  *    a database error's fixed text instead of its SQL, a domain error's
  *    own text; the status and the shape are as before.
  */
-function changeKindOf(cell: string, before: string, now: string, steady: boolean): string | null {
-  if (isT15Change(before, now)) return T15_CHANGE;
+function changeKindOf(
+  cell: string,
+  before: string,
+  nowAsIs: string,
+  steady: boolean,
+): string | null {
+  if (isT15Change(before, nowAsIs)) return T15_CHANGE;
+  // Read the other kinds on the answer without the T15 change.
+  const now = t15Back(before, nowAsIs);
   const fault = cell.slice(cell.lastIndexOf(' ') + 1);
   const table = TABLE_ANSWER[fault];
   if (table && now.startsWith(table[0]) && now.includes(table[1])) return 'domain-by-table';

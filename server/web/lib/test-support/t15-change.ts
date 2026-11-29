@@ -8,13 +8,17 @@
 export const T15_CHANGE = 't15 (an error code added, or "memory core" for "brain")';
 
 export function isT15Change(before: string, now: string): boolean {
-  if (before === now) return false;
-  const back = now
+  return before !== now && t15Back(before, now) === before;
+}
+
+/** `now` with the T15 change undone (an added code dropped, the old word
+ *  back), for the sweep's other named kinds to read. */
+export function t15Back(before: string, now: string): string {
+  return now
     .replace(/,"code":"[a-z_]+"(?=[,}])/g, (m) => (before.includes(m) ? m : ''))
     .replace(/memory-core/g, 'brain')
     .replace(/Memory cores/g, 'Brains')
     .replace(/memory cores/g, 'brains')
     .replace(/Memory core/g, 'Brain')
     .replace(/memory core/g, 'brain');
-  return back === before;
 }

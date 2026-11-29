@@ -242,7 +242,7 @@ import {
   takeMet,
   withNul,
 } from './a10-body-sweep.samples';
-import { isT15Change, T15_CHANGE } from '../lib/test-support/t15-change';
+import { isT15Change, T15_CHANGE, t15Back } from '../lib/test-support/t15-change';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hasManifest = existsSync(join(here, 'route-manifest.gen.ts'));
@@ -370,8 +370,10 @@ const FOLD2_PATTERNS: ReadonlySet<string> = new Set(
 
 const OPAQUE = '500 application/json {"error":"internal error"}';
 
-function changeKind(cell: string, main: string, now: string): string | null {
-  if (isT15Change(main, now)) return T15_CHANGE;
+function changeKind(cell: string, main: string, nowAsIs: string): string | null {
+  if (isT15Change(main, nowAsIs)) return T15_CHANGE;
+  // Read the other kinds on the answer without the T15 change.
+  const now = t15Back(main, nowAsIs);
   const variant = cell.slice(cell.lastIndexOf(' ') + 1);
   const moved = FOLD2_PATTERNS.has(cell.split(' ')[1] ?? '');
   // host.db.batch: the db broker takes a third op, and its 400 says so.
