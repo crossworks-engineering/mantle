@@ -1,94 +1,34 @@
 /**
- * A model route's vault key and host: an
- * agent's, an AI worker's or the embedder's route sends a vault key to its
- * base URL. The key is the one its key id names, or, with no key id, the
- * provider's own vault key (the resolvers fall back to it: @mantle/runtime
- * chat-failover.ts resolveChatKey, @mantle/embeddings). A base URL left
- * empty is the provider's own host, which no login picks; a base URL set is
- * a host of the writer's choosing, so a route with a base URL always pairs a
- * key with it.
- *
- * The one rule (@mantle/tools secret-ref-gate.ts): setting a key or a
- * provider while a base URL is set, or setting or changing the base URL,
- * needs the keys area. The anchor login always may. The row records the
- * login that last paired it (configured_by, null for the anchor), and at run
- * time the key resolves only while that login holds the keys area.
+ * A model route's vault key and host, for a route's signed-in caller. The
+ * rule and the route fields live in @mantle/tools (model-routes.ts), so a
+ * route and a tool ask the same code; this module answers the caller's own
+ * part from its session: may this login pair a key with a host, and which
+ * login the row records (configured_by, null for the anchor).
  */
-import { vaultPairingChanged, type VaultPairing } from '@mantle/tools';
+import {
+  modelRoutesRepaired,
+  type RouteFields,
+  type RouteWriter,
+} from '@mantle/tools/model-routes';
 import type { SessionUser } from '@/lib/auth/session';
 import { toolMakerFor, vaultPairRefusalFor } from '@/lib/tools';
 
+export {
+  AGENT_ROUTES,
+  EMBEDDING_ROUTES,
+  ROUTE_KEY_REFS,
+  modelRoutePairing,
+  modelRoutesRepaired,
+  modelRoutesTouched,
+  type RouteFields,
+} from '@mantle/tools/model-routes';
+
 type Row = Record<string, unknown>;
 
-/** The key field, the base URL field and the provider field of one route,
- *  e.g. the primary route's ['apiKeyId', 'baseUrl', 'provider']. */
-export type RouteFields = readonly [keyField: string, urlField: string, providerField: string];
-
-export const AGENT_ROUTES: readonly RouteFields[] = [
-  ['apiKeyId', 'baseUrl', 'provider'],
-  ['backupApiKeyId', 'backupBaseUrl', 'backupProvider'],
-];
-
-export const EMBEDDING_ROUTES: readonly RouteFields[] = [
-  ['primaryApiKeyId', 'primaryBaseUrl', 'primaryProvider'],
-  ['backupApiKeyId', 'backupBaseUrl', 'backupProvider'],
-];
-
-/** The rows a model route's row names, by their foreign keys (the names
- *  the migrations gave them), each with what the caller hears when it is
- *  not there (inputOnMissingRef, @mantle/db). */
-export const ROUTE_KEY_REFS = {
-  agents: {
-    agents_api_key_id_fkey: 'apiKeyId names no key in the vault.',
-    agents_backup_api_key_id_api_keys_id_fk: 'backupApiKeyId names no key in the vault.',
-    agents_tts_worker_id_fkey: 'ttsWorkerId names no AI worker.',
-  },
-  aiWorkers: {
-    ai_workers_api_key_id_fkey: 'apiKeyId names no key in the vault.',
-    ai_workers_backup_api_key_id_api_keys_id_fk: 'backupApiKeyId names no key in the vault.',
-  },
-} as const;
-
-const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
-
-/** One route's pairing: with a base URL, its key id or else the provider's
- *  vault key, sent to that host; with none, no pairing (the provider's own
- *  host). The provider is part of a keyed pairing too: the adapter (and so
- *  the header the key travels in) follows it, so a provider change on a
- *  keyed route with a base URL is a new pairing. */
-export function modelRoutePairing(
-  apiKeyId: unknown,
-  baseUrl: unknown,
-  provider: unknown,
-): VaultPairing {
-  const dest = text(baseUrl);
-  if (!dest) return { key: '', dest };
-  const keyId = text(apiKeyId);
-  const via = `provider:${text(provider)}`;
-  return { key: keyId ? `${keyId}|${via}` : via, dest };
-}
-
-/** Whether `patch` names any field of `routes`. */
-export function modelRoutesTouched(patch: Row, routes: readonly RouteFields[]): boolean {
-  return routes.some((fields) => fields.some((f) => f in patch));
-}
-
-/** Whether `patch` over `before` (null: a new row) sets or changes the
- *  pairing of any of `routes`. A field absent from the patch keeps the
- *  stored value. */
-export function modelRoutesRepaired(
-  before: Row | null,
-  patch: Row,
-  routes: readonly RouteFields[],
-): boolean {
-  return routes.some(([keyField, urlField, providerField]) => {
-    const pick = (f: string) => (patch[f] !== undefined ? patch[f] : before?.[f]);
-    const prev = before
-      ? modelRoutePairing(before[keyField], before[urlField], before[providerField])
-      : null;
-    const next = modelRoutePairing(pick(keyField), pick(urlField), pick(providerField));
-    return vaultPairingChanged(prev, next);
-  });
+/** The signed-in login as a route's writer (the saves in @mantle/tools
+ *  ask it only when a save pairs a key with a host). */
+export function routeWriterFor(user: SessionUser): RouteWriter {
+  return { maker: toolMakerFor(user), vaultPairRefusal: () => vaultPairRefusalFor(user) };
 }
 
 /** Why the signed-in login may not write `patch` over `before`, or null. */

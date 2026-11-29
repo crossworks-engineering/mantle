@@ -144,6 +144,7 @@ const NAMED_READ_PATH: readonly { tools: readonly string[]; name: string }[] = [
 const NO_WRITE_FOUND: readonly string[] = [
   'access_get',
   'agent_list',
+  'ai_worker_list',
   'api_docs_get',
   'api_key_refs',
   'api_tool_get',

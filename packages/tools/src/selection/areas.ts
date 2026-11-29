@@ -16,6 +16,7 @@ import { feature } from '@mantle/config';
 export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   access: 'who reads a memory core item: its grants and workspaces',
   agent: 'agents: list them, grant tool groups, set thinking effort',
+  ai: 'AI workers: the background models that summarize, read, speak and embed',
   api: 'HTTP tools, their docs and usage skills, the key vault',
   app: 'mini apps: source, build, publish, snapshots, git bundles, own databases, timers',
   circuit: 'piping circuits traced from uploaded drawings',

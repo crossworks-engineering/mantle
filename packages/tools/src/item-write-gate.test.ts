@@ -85,6 +85,12 @@ const NOT_AN_ITEM_WRITE: ReadonlyMap<string, string> = new Map([
     slug,
     "an outside account in the Sync service's state, not an item",
   ]),
+  // The AI workers (docs/route-tool-bridge.md): the id names an ai_workers
+  // row, an admin setting of the settings area, not an item.
+  ...['ai_worker_set', 'ai_worker_delete'].map((slug): [string, string] => [
+    slug,
+    'an AI worker row of the settings area, not an item',
+  ]),
   ['app_data_write', "the app's MCP access switch and the login's Write switch, in the handler"],
   ['app_import', 'reads the file it imports; the new app is a create'],
   ['app_undelete', "a deleted app: its home's Moderators only, in the handler (app-trash)"],

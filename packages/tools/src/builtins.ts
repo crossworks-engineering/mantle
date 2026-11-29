@@ -64,6 +64,7 @@ import { VAULT_KEY_TOOLS } from './toolsmith/vault-keys';
 import { GATEWAY_SERVICE_TOOLS } from './toolsmith/gateway-services';
 import { SERVICE_TOOLS } from './builtins-services';
 import { EXTRACTION_TOOLS } from './builtins-extraction';
+import { AI_WORKER_TOOLS } from './builtins-ai-workers';
 import { MODEL_CHECK_TOOLS } from './builtins-model-check';
 import { SYNC_TOOLS } from './builtins-sync';
 import { PIPELINE_TOOLS } from './pipelines';
@@ -326,6 +327,9 @@ export const BUILTIN_TOOLS: BuiltinToolDef[] = [
   // The extractor's lane settings (extraction_get / extraction_set): an
   // Admin user's client reads and sets them as the settings screen does.
   ...EXTRACTION_TOOLS,
+  // The AI workers (ai_worker_list / ai_worker_set / ai_worker_delete): an
+  // Admin user's client runs the AI workers screen's saves (mcpOnly).
+  ...AI_WORKER_TOOLS,
   ...MODEL_CHECK_TOOLS,
   // The Translator's models, set over MCP (mcpOnly).
   ...TRANSLATOR_SETTINGS_TOOLS,

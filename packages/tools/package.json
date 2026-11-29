@@ -23,7 +23,9 @@
     "./tool-loading": "./src/selection/loading.ts",
     "./trace-shape": "./src/trace-shape.ts",
     "./box-status": "./src/box-status-bridge.ts",
-    "./fleet-default-model": "./src/fleet-default-model.ts"
+    "./fleet-default-model": "./src/fleet-default-model.ts",
+    "./ai-workers": "./src/ai-workers.ts",
+    "./model-routes": "./src/model-routes.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

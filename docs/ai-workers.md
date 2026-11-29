@@ -1663,6 +1663,15 @@ What an operator needs to do to make every capability work:
 Each worker has its own model, API key, params. Multiple workers per
 kind are allowed (priority + is_default flag picks the winner).
 
+**Over MCP** (2026-11-29): an Admin user's client with the settings area
+reads, makes, changes, defaults and deletes workers with `ai_worker_list`,
+`ai_worker_set` and `ai_worker_delete` (MCP only, no in-brain agent is
+granted them). They call the same saves as the screen's routes
+(`packages/tools/src/ai-workers.ts`), so the box policy's model block, the
+live catalog check and the keys area for a key paired with a host answer the
+same at both doors. None runs a model; a worker's test stays on the screen.
+How the next area moves the same way: [route-tool-bridge.md](./route-tool-bridge.md).
+
 ### 8.1 Provider routing today: what goes through what
 
 Every kind dispatches the same way: through the adapter registry, with
@@ -1696,7 +1705,8 @@ If you're reading the code, the canonical files to start with are:
 
 1. `packages/db/src/schema/ai-workers.ts`, schema + param types
 2. `packages/db/src/ai-workers-resolve.ts`, `getDefaultWorker`,
-   `bumpWorkerUsage` (shared between server/web and server/api)
+   `bumpWorkerUsage` (shared between server/web and server/api); the rows
+   and the saves the routes and tools share are `packages/tools/src/ai-workers.ts`
 3. `packages/voice/src/providers.ts`, provider catalogue
 4. `packages/voice/src/adapters/types.ts`, dispatcher interfaces
 5. `packages/voice/src/adapters/registry.ts`, registry + lookups

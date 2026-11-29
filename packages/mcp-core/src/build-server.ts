@@ -64,6 +64,7 @@ import {
   GATEWAY_SERVICE_TOOLS,
   SERVICE_TOOLS,
   EXTRACTION_TOOLS,
+  AI_WORKER_TOOLS,
   MODEL_CHECK_TOOLS,
   SYNC_TOOLS,
   PIPELINE_TOOLS,
@@ -590,6 +591,14 @@ export function registerMantleTools(
   // time budget, as GET and PATCH /api/embedding/extraction do. `mcpOnly`,
   // the settings area.
   registerBuiltinTools(EXTRACTION_TOOLS);
+
+  // ─── The AI workers ──────────────────────────────────────────────────────────
+  // ai_worker_list / ai_worker_set / ai_worker_delete (docs/route-tool-bridge.md):
+  // an Admin user's client reads, makes, changes, defaults and deletes a
+  // worker through the same saves GET, POST, PATCH and DELETE
+  // /api/ai-workers and POST /api/ai-workers/:id/default call. `mcpOnly`,
+  // the settings area. None runs a model.
+  registerBuiltinTools(AI_WORKER_TOOLS);
 
   // ─── The model check ─────────────────────────────────────────────────────────
   // config_models_check: does this box run the shipped default model on

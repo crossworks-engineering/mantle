@@ -6,7 +6,7 @@
     },
     "DELETE /api/agents/:id": { "planned": "agent_delete" },
     "DELETE /api/agents/:id/telegram": { "planned": "agent_telegram_set" },
-    "DELETE /api/ai-workers/:id": { "planned": "ai_worker_delete" },
+    "DELETE /api/ai-workers/:id": "ai_worker_delete",
     "DELETE /api/apps/:id": "app_delete",
     "DELETE /api/apps/:id/draft": { "planned": "app_discard_draft" },
     "DELETE /api/apps/:id/snapshots/:sid": "app_snapshot_delete",
@@ -117,9 +117,9 @@
     "GET /api/agents/options": {
       "none": "Screen data: it only draws a screen, and other tools hold the facts"
     },
-    "GET /api/ai-workers": { "planned": "ai_worker_list" },
-    "GET /api/ai-workers/:id": { "planned": "ai_worker_list" },
-    "GET /api/ai-workers/config": { "planned": "ai_worker_list" },
+    "GET /api/ai-workers": "ai_worker_list",
+    "GET /api/ai-workers/:id": "ai_worker_list",
+    "GET /api/ai-workers/config": { "planned": "ai_worker_config" },
     "GET /api/app-nav": { "none": "machinery: the app menu of a window" },
     "GET /api/appearance": {
       "none": "the look of the whole box and its public links: a person picks it"
@@ -539,7 +539,7 @@
     "GET /scim/v2/Users": { "none": "outside: the identity provider calls this" },
     "GET /scim/v2/Users/:id": { "none": "outside: the identity provider calls this" },
     "PATCH /api/agents/:id": { "planned": "agent_update" },
-    "PATCH /api/ai-workers/:id": { "planned": "ai_worker_set" },
+    "PATCH /api/ai-workers/:id": "ai_worker_set",
     "PATCH /api/apps/:id": {
       "tool": "app_update",
       "gap": "on purpose: dataReadOnly, mcpAccess and trustTools stay with a person, because they lift the author ceiling"
@@ -645,8 +645,8 @@
       "note": "blocks or unpairs only; pairing stays with a code"
     },
     "POST /api/agents/:id/test/chat": { "planned": "agent_test" },
-    "POST /api/ai-workers": { "planned": "ai_worker_set" },
-    "POST /api/ai-workers/:id/default": { "planned": "ai_worker_set" },
+    "POST /api/ai-workers": "ai_worker_set",
+    "POST /api/ai-workers/:id/default": "ai_worker_set",
     "POST /api/ai-workers/:id/test/chat": { "planned": "ai_worker_test" },
     "POST /api/ai-workers/:id/test/decision": { "planned": "ai_worker_test" },
     "POST /api/ai-workers/:id/test/document": { "planned": "ai_worker_test" },

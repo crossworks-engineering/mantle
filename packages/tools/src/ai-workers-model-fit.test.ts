@@ -14,18 +14,12 @@ const catalog: Record<string, { input: string[]; output: string[] }> = {
   'deepseek/deepseek-chat': { input: ['text'], output: ['text'] },
 };
 
-vi.mock('@mantle/tracing', () => ({
+vi.mock('@mantle/tracing', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   refreshModelCatalog: async () => {},
   catalogHasModel: (id: string) => id in catalog,
   catalogModalities: (id: string) => catalog[id] ?? null,
   catalogSuggestions: () => [],
-}));
-
-vi.mock('@mantle/db', () => ({
-  db: {},
-  aiWorkers: {},
-  getDefaultWorker: () => null,
-  bumpWorkerUsage: () => null,
 }));
 
 const { openRouterModelIssue } = await import('./ai-workers');

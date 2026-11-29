@@ -1,24 +1,15 @@
 import { NextResponse } from '@/server/http-compat';
 import { z } from 'zod';
-import type { AiWorkerParams } from '@mantle/db';
-import { clearEmbeddingModelCache } from '@mantle/embeddings';
 import { ownerCaller } from '@/lib/auth';
+import { routeWriterFor } from '@/lib/model-route-pair';
 import {
-  AGENT_ROUTES,
-  ROUTE_KEY_REFS,
-  modelRoutesRefusal,
-  modelRoutesStamp,
-} from '@/lib/model-route-pair';
-import {
-  createAiWorker,
+  aiWorkerRefused,
   listAiWorkers,
-  openRouterModelIssue,
+  saveNewAiWorker,
   toAiWorkerDTO,
 } from '@/lib/ai-workers';
-import { conflictOnUnique, inputOnMissingRef } from '@mantle/db';
 import { readBody } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
-import { modelPolicyBody, modelRoutesPolicyIssue } from '@/lib/model-policy-save';
 
 export const policy = routePolicy({
   GET: { class: 'area', area: 'settings' },
@@ -85,45 +76,12 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = ownerCaller();
   const body = await readBody(req, CreateBody);
-  // A key with a base URL of the writer's choosing is the keys area's
-  // (lib/model-route-pair.ts).
-  // The box policy's model block (lib/model-policy-save.ts), with each
-  // route's own base URL: no blocked model or endpoint is saved by hand. A
-  // backup that is off runs nothing: not checked.
-  const blocked = modelRoutesPolicyIssue([
-    [body.provider, body.model, body.baseUrl],
-    [body.backupEnabled ? body.backupProvider : null, body.backupModel, body.backupBaseUrl],
-  ]);
-  if (blocked) return NextResponse.json(modelPolicyBody(blocked), { status: 403 });
-  const keysRefused = await modelRoutesRefusal(user, null, body, AGENT_ROUTES);
-  if (keysRefused) return NextResponse.json({ error: keysRefused }, { status: 403 });
-  // Save-time catalog check: a bad OpenRouter id fails SILENTLY at call time,
-  // so the save is where it must be caught.
-  // Fail-open when the catalog is unreachable.
-  for (const [provider, model] of [
-    [body.provider, body.model],
-    [body.backupProvider, body.backupModel],
-  ] as const) {
-    const issue = await openRouterModelIssue({ kind: body.kind, provider, model });
-    if (issue) return NextResponse.json({ error: issue }, { status: 400 });
-  }
-  // A slug or name taken answers 409 with this route's own text
-  // (conflictOnUnique, a ConflictError); a key id that names no key 400
-  // (inputOnMissingRef); anything else answers by the one table: a domain error its status, a fault the opaque 500.
-  return conflictOnUnique('A worker with that slug already exists.', async () => {
-    const { params, ...rest } = body;
-    // createAiWorker honours isDefault atomically in its own transaction.
-    const worker = await inputOnMissingRef(ROUTE_KEY_REFS.aiWorkers, () =>
-      createAiWorker({
-        ownerId: user.id,
-        ...rest,
-        ...modelRoutesStamp(user, null, body, AGENT_ROUTES),
-        ...(params !== undefined ? { params: params as AiWorkerParams } : {}),
-      }),
-    );
-    // Embedding model changes must drop the resolver cache NOW (next ingest/recall
-    // would otherwise hit the old model for ~60s).
-    if (worker.kind === 'embedding') clearEmbeddingModelCache(user.id);
-    return NextResponse.json({ worker: toAiWorkerDTO(worker) });
-  });
+  // Every save rule is in the save (@mantle/tools ai-workers.ts), the one
+  // the ai_worker_set tool runs: the box policy's model block, the keys area
+  // for a key paired with a host, the live catalog, the row. A slug taken
+  // throws a ConflictError (409) and a key id that names no key an
+  // InputError (400): the one table answers them.
+  const saved = await saveNewAiWorker(user.id, routeWriterFor(user), body);
+  if (!saved.ok) return aiWorkerRefused(saved);
+  return NextResponse.json({ worker: toAiWorkerDTO(saved.worker) });
 }

@@ -5,7 +5,7 @@
  *
  * Just two functions: pick the right worker for a (owner, kind), and
  * bump telemetry after it runs. Everything else (create/update/delete)
- * lives in server/web/lib/ai-workers.ts since only the UI needs it.
+ * lives in packages/tools/src/ai-workers.ts (the routes and the tools share it).
  */
 
 import { and, desc, eq, sql } from 'drizzle-orm';

@@ -125,6 +125,150 @@
   }
  },
  {
+  "name": "ai_worker_set",
+  "description": "Make an AI worker, or change one (Settings, AI workers). Without `id` it makes one: `kind`, `name`, `provider` and `model` are needed. With `id` it changes only the fields given; `kind` and `slug` never change. `is_default: true` makes the worker the one that answers its kind (the prior default steps down). Checked as the screen checks a save: the box policy's model block, the live catalog (a model id that does not exist or does the wrong job is refused), and a base URL paired with a vault key needs the keys area. Takes effect on the next call the worker answers; it runs no model now. To remove one use `ai_worker_delete`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "The worker to change. Omit to make a new one."
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "reflector",
+      "extractor",
+      "summarizer",
+      "tts",
+      "stt",
+      "vision",
+      "document",
+      "image_gen",
+      "embedding",
+      "search",
+      "search_advanced",
+      "narrator",
+      "suggester",
+      "decider",
+      "translator",
+      "scan_reader"
+     ],
+     "description": "What the new worker does, e.g. `summarizer` or `vision`."
+    },
+    "slug": {
+     "type": "string",
+     "description": "A new worker's slug; omit for `<kind>-<name>`."
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "e.g. \"Fast summarizer\"."
+    },
+    "provider": {
+     "type": "string",
+     "description": "The route's provider, e.g. 'openrouter'."
+    },
+    "model": {
+     "type": "string",
+     "description": "That provider's model id, e.g. 'openai/gpt-5-mini'."
+    },
+    "api_key_id": {
+     "description": "A vault key id, as a listed worker shows it; null for the provider's own key.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "system_prompt": {
+     "description": "The worker's instructions.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "params": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {},
+     "description": "The kind's settings, e.g. a voice or a limit."
+    },
+    "enabled": {
+     "type": "boolean",
+     "description": "false: the worker answers nothing."
+    },
+    "priority": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991,
+     "description": "Higher answers first when no default is set."
+    },
+    "backup_provider": {
+     "description": "The backup route's provider.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "backup_model": {
+     "description": "The backup route's model id.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "backup_api_key_id": {
+     "description": "The backup route's vault key id, or null.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "backup_enabled": {
+     "type": "boolean",
+     "description": "true: a failed call tries the backup."
+    },
+    "base_url": {
+     "description": "A host of your own for the route; null for the provider's.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "via_tailnet": {
+     "type": "boolean",
+     "description": "true: reach base_url over the tailnet."
+    },
+    "backup_base_url": {
+     "description": "The backup route's host.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "backup_via_tailnet": {
+     "type": "boolean",
+     "description": "true: reach backup_base_url over the tailnet."
+    },
+    "is_default": {
+     "type": "boolean",
+     "description": "true: this worker answers its kind. To change the default, set it on another."
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "ai_worker_set",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "api_docs_set",
   "description": "Store (or REPLACE) an integration group's API documentation as a markdown file on this memory core and point the group at it. Returns the stored size. Do this right after `web_fetch`ing a service's docs, before authoring: the next pass — any agent, months later — then reads `api_docs_get` instead of re-fetching a page that may have moved or gone behind auth. The stored copy is indexed, so every agent's `search_nodes` can find it. Keep the endpoint reference, auth scheme, parameters, and an example response; drop the marketing pages. Pass source_url so provenance is recorded.",
   "inputSchema": {
@@ -8730,6 +8874,30 @@
   }
  },
  {
+  "name": "ai_worker_delete",
+  "description": "Delete one AI worker (Settings, AI workers), by `id` from `ai_worker_list`. It cannot be undone: make it again with `ai_worker_set`. To stop a worker for now, set `enabled: false` with `ai_worker_set` instead.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "The worker to delete."
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "ai_worker_delete",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "api_key_delete",
   "description": "Ask to delete a vault key by name: it **waits for the owner** to approve it in the app (the reply says queued for approval), then the key is gone, not reversible: agents, workers and tools that use it are left with no key. Check the name with `api_key_refs` first. Never returns the value. To change a value use `api_key_set` instead.",
   "inputSchema": {
@@ -10722,6 +10890,27 @@
   },
   "annotations": {
    "title": "agent_list",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "ai_worker_list",
+  "description": "Read this brain's AI workers (Settings, AI workers): the background models that summarize, extract, read images and scans, speak, transcribe, embed, search the web, translate and decide. Each gives its `id`, `kind`, `provider`, `model`, `isDefault` (the one that answers its kind), `enabled`, `priority`, backup route, base URL, vault key ids (never the key) and usage. With `id`, the one worker. Read-only. To change one use `ai_worker_set`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "One worker id, e.g. from an earlier list. Omit for all."
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "ai_worker_list",
    "readOnlyHint": true,
    "destructiveHint": false,
    "idempotentHint": true,

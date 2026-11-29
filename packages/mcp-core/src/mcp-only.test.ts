@@ -40,6 +40,11 @@ describe('mcpOnly builtins', () => {
   it('is exactly the owner-operator set — a new entry is a deliberate act', () => {
     expect(MCP_ONLY).toEqual(
       [
+        // The AI workers (docs/route-tool-bridge.md): an Admin user's client
+        // reads and saves them through the routes' own saves.
+        'ai_worker_delete',
+        'ai_worker_list',
+        'ai_worker_set',
         // The vault's writes (vault v2 part 1): an owner's client puts a
         // secret in; no agent is granted a vault write.
         'api_key_delete',

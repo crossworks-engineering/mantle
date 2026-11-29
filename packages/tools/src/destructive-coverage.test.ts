@@ -85,6 +85,11 @@ const DESTRUCTIVE_WITHOUT_CONFIRM: Record<string, { reason: string; mcpOnly?: tr
   page_unshare: { reason: 'revokes a link; the gated half is page_share' },
   page_block_delete: { reason: 'writes to DRAFT; page_discard_draft reverts it' },
   model_pool_remove: { reason: 'pool entry; model_pool_set restores it' },
+  ai_worker_delete: {
+    reason:
+      'an admin setting, as the AI workers screen deletes it; ai_worker_set makes it again, and its traces stay',
+    mcpOnly: true,
+  },
   app_table_export_remove: { reason: 'dissolves a mirror link; deletes no data' },
   app_timer_delete: {
     reason:
