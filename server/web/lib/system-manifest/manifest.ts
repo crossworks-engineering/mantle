@@ -1783,6 +1783,8 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
       'ea7c81224fddfc487d5d6ecf2c8fbd24c7554b26c6fdbf1ab274dd930ed7185c',
       // v0.210 to v0.232.364
       '56a905636ca0534b1f407d165f37a69a24bff10f632c027fcdeb6ef2eabc7271',
+      // e19948f2e 2026-09-30, before T15 named an install a memory core
+      '4fe4845b88b514ac8e9aa1118e91e057e5cdfa55c6c9821ec50a9b8bd6e4c461',
     ],
     // P6: full page capability via groups — `pages` (authoring) + `page-admin`
     // (delete/overwrite) + `page-share` reassemble the complete PAGE_TOOL_SLUGS
@@ -1828,6 +1830,8 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
       'eda278d0a73e48bf442f0135e06f1890720ec2c3a9e5c53e248450271ff7f037',
       // v0.20.43 to v0.234.3
       'a61eeb003046ba0e8c4657bba5420d1c5bdd4a6d6b65fb3d5e360ecda7a1f1fa',
+      // bae6543c4 2026-10-02, before T15 named an install a memory core
+      'ea3cc073c46064717787a9afdccbb8769f32637dab36c9fd3e6ec3345ffe74de',
     ],
     // P6: `tables` is the authoring subset (no `table-admin`/table_delete);
     // `files`/`memory-core` cover source reads + cross-context lookups. Page
@@ -1863,6 +1867,8 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
       '84a33b9bf10ca5997428f8f397a3227d2aab65258900f734bbe18bb055538b35',
       // 2026-10-23, a draft on the way to v0.400.0
       '083f490d655511e03364a8f3a2f365831c69a75599a8bd59c2ca4541df351641',
+      // a8f94acc1 2026-10-24, before T15 named an install a memory core
+      '45e5fd78768ebc8e6b3e47297b6fa1f58edfdfb910cf5b6c02696a3c078fa2ad',
     ],
     // `diagram` for the type list + per-type drawing guides (read from the
     // guide files in the image, never the docs collection), `pages` for the
@@ -1886,6 +1892,10 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
   },
   {
     slug: 'presenter',
+    // The default before T15 named an install a memory core (a8f94acc1 2026-10-24).
+    retiredPromptSha256: [
+      'ca71138469b14d215af40d7549209a1ef91df23fdab8378c5efa6a539cb411ac',
+    ],
     name: 'Presenter',
     description:
       'Canvas specialist: schematics, animated explainers, decks, dashboards and posters as live HTML canvases in Present, drawn and checked before it reports.',
@@ -1978,6 +1988,10 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
   },
   {
     slug: 'mathematician',
+    // The default before T15 named an install a memory core (af128c2d9 2026-07-25).
+    retiredPromptSha256: [
+      '32dc0388cc44a9e1e95dbf33ef459432151a5b5632281af631d41722e63888c3',
+    ],
     // ⚠ DISPLAY NAME IS JASON'S CALL — "Euler" is the plan's placeholder,
     // chosen to sit alongside Remy / Ledger / Reader. Confirm before release.
     name: 'Euler',
@@ -2044,6 +2058,8 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
       '2e34ab382d8f2f48b9ae3af6046f0245d2e78ea308ae1b88751f8e4299d5c070',
       // d1491e480 2026-11-07, before T15 named the keys screen Provider keys
       '2d67efcbfe294afd5aa83940f97aa0f804e64654932e1cefe34f6483b5249866',
+      // 2947b399f 2026-11-29, before T15 named an install a memory core
+      '8b588a64d241deaf6ad3092d5d49dfa8d814d41c254a94100bb42ccfcca0f24b',
     ],
     // `toolsmith` (the api_tool_*/group/grant/web_fetch kit) + `research` so it
     // can locate a service's docs when given only a name. Deliberately NOT
@@ -2069,6 +2085,8 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
       '78d600152edf3c98671b93ea277f96ee0ed2860632bc85ba48f98d57c757f544',
       // v0.20.43 to v0.206.2
       '3ca4c0c7002207978d729050129ef8294436c87a71f5159c6f231a1286ebd745',
+      // c7fb8d823 2026-07-27, before T15 named an install a memory core
+      '2aaaf2b3e88b326aa7a89f39c0f9fa4c5b6ca41c69dcc71da68b0f8f251324a0',
     ],
     // P6: `terminal` (unrestricted shell) + `sandboxes` (contained shell) +
     // `files` + `memory-core`.
@@ -2147,6 +2165,8 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
       '46d7a49616d0cf4539668cd2305f8b97d050a9c1e833482b82f4a6d00973ca03',
       // 2026-10-26 to file_sql: read what it finds, with no file's rows named.
       'b9f8898727be77b8b311b1bccf5f3c6a1c5f21a93184ea08cb8ea3ec1d44b871',
+      // 74e9823e5 2026-11-04, before T15 named an install a memory core
+      '829c0e9447ed3f23b4bd53c040e5664ebc88ad30d596a00d5dd119e1ba71eaf5',
     ],
     // `team-read` is the bulk of its surface (see that group's description for
     // the exclusion rationale). `formulas-eval` is the one addition, and it
