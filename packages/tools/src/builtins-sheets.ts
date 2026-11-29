@@ -20,6 +20,7 @@ import type { BuiltinToolDef } from './types';
 import { str } from './coerce';
 import { errorMessage } from '@mantle/std';
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 const sheet_build: BuiltinToolDef = {
   slug: 'sheet_build',
@@ -217,7 +218,7 @@ const sheet_build: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'sheet_build');
     }
   },
 };

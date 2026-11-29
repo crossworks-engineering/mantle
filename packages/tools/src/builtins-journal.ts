@@ -35,8 +35,8 @@ import {
 } from '@mantle/content';
 import type { BuiltinToolDef, ToolPrecondition } from './types';
 import { str, strOptTrim as strOpt, numOr as num } from './coerce';
-import { notFound } from './errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from './errors';
+
 import { CS } from './client-sourced-rule';
 
 // Shared referential precondition (checked centrally in dispatch — see
@@ -252,7 +252,7 @@ const journal_create: BuiltinToolDef = {
       ctx.step?.setOutput({ id: row.id, title: row.title, kind: row.kind });
       return { ok: true, output: compact(row) };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'journal_create');
     }
   },
 };
@@ -317,7 +317,7 @@ const journal_update: BuiltinToolDef = {
       ctx.step?.setOutput({ id: row.id, title: row.title });
       return { ok: true, output: compact(row) };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'journal_update');
     }
   },
 };
@@ -374,6 +374,7 @@ const journal_resolve_gap: BuiltinToolDef = {
       if (!result) {
         return {
           ok: false,
+          code: 'not_found',
           error: `journal entry ${id} is not a gap entry (or not found) — list open questions with journal_list (kind='gap', status='open'), then re-issue`,
         };
       }
@@ -383,7 +384,7 @@ const journal_resolve_gap: BuiltinToolDef = {
         output: { resolved: compact(result.gap), answer: compact(result.answer) },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'journal_resolve_gap');
     }
   },
 };

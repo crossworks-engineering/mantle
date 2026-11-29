@@ -31,8 +31,8 @@ import {
 } from '@mantle/content';
 import type { BuiltinToolDef, ToolPrecondition } from './types';
 import { str, strOptTrim as strOpt, numOr as num } from './coerce';
-import { notFound } from './errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from './errors';
+
 import { CS } from './client-sourced-rule';
 
 const FORMULA_ID_PRE: readonly ToolPrecondition[] = [
@@ -210,7 +210,7 @@ const formula_evaluate: BuiltinToolDef = {
     try {
       spec = await readFormulaSpec(ctx.ownerId, id);
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'formula_evaluate');
     }
     const inputs = (
       typeof input.inputs === 'object' && input.inputs !== null ? input.inputs : {}
@@ -294,7 +294,7 @@ const formula_create: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'formula_create');
     }
   },
 };
@@ -347,7 +347,7 @@ const formula_update: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'formula_update');
     }
   },
 };

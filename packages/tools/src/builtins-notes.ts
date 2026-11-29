@@ -24,8 +24,8 @@ import { fileById, readFileById } from '@mantle/files';
 import { recordIngest } from '@mantle/tracing';
 import type { BuiltinToolDef, ToolPrecondition } from './types';
 import { str, strArr, strOptTrim as strOpt } from './coerce';
-import { notFound } from './errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from './errors';
+
 import { CS } from './client-sourced-rule';
 
 // Shared referential preconditions (checked centrally in dispatch — see
@@ -107,7 +107,7 @@ const note_create: BuiltinToolDef = {
 
       return { ok: true, output: row };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'note_create');
     }
   },
 };
@@ -142,7 +142,7 @@ const note_list: BuiltinToolDef = {
       ctx.step?.setOutput({ count: rows.length });
       return { ok: true, output: rows };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'note_list');
     }
   },
 };
@@ -183,7 +183,7 @@ const note_get: BuiltinToolDef = {
       ctx.step?.setOutput({ id: row.id, title: row.title });
       return { ok: true, output: { ...row, url: nodeUrl(row.id) } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'note_get');
     }
   },
 };
@@ -281,7 +281,7 @@ const note_update: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'note_update');
     }
   },
 };
@@ -393,7 +393,7 @@ const note_from_file: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'note_from_file');
     }
   },
 };
@@ -469,7 +469,7 @@ const note_from_page: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'note_from_page');
     }
   },
 };
@@ -502,7 +502,7 @@ export const note_delete: BuiltinToolDef = {
     const id = str(input.id);
     if (!id) return { ok: false, error: 'id required' };
     const ok = await deleteNote(ctx.ownerId, id);
-    if (!ok) return { ok: false, error: 'not found' };
+    if (!ok) return notFound('note', id, 'note_list / search_nodes');
     return { ok: true, output: 'deleted' };
   },
 };

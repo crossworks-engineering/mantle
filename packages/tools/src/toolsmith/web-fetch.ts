@@ -6,9 +6,10 @@ import { parserText } from '@mantle/files';
 import { guardedFetch } from '../ssrf-guard';
 import { type BuiltinToolDef, type ToolHandlerResult } from '../types';
 import { str } from '../coerce';
-import { errorMessage, NET_TIMEOUTS, timeoutSignal } from '@mantle/std';
+import { NET_TIMEOUTS, timeoutSignal } from '@mantle/std';
 import { URL_RE } from './common';
 import { CS } from '../client-sourced-rule';
+import { toolError } from '../errors';
 
 const FETCH_TIMEOUT_MS = NET_TIMEOUTS.webFetch;
 
@@ -97,7 +98,7 @@ export const web_fetch: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'web_fetch');
     }
   },
 };

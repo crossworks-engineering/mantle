@@ -21,10 +21,11 @@ import { readFileById, saveExport } from '@mantle/files';
 import { recordIngest } from '@mantle/tracing';
 import type { BuiltinToolDef, ToolPrecondition } from './types';
 import { str } from './coerce';
-import { errorMessage } from '@mantle/std';
+
 import { CS } from './client-sourced-rule';
 import { EXPORT_FORMAT_BY_KIND } from '@mantle/client-types/kind-lists';
 import type { ItemKind } from '@mantle/client-types/kinds';
+import { toolError } from './errors';
 
 /** The kinds an export makes a file of (the registry's). */
 const EXPORT_KINDS = Object.keys(EXPORT_FORMAT_BY_KIND) as ItemKind[];
@@ -120,12 +121,13 @@ const export_node: BuiltinToolDef = {
     } catch (err) {
       return {
         ok: false,
-        error: `export failed: ${errorMessage(err)}`,
+        error: toolError(err, 'export_node', 'export failed: ').error,
       };
     }
     if (!result) {
       return {
         ok: false,
+        code: 'not_found',
         error: `node ${nodeId} not found, or it isn't an exportable page/note/table`,
       };
     }
@@ -168,7 +170,7 @@ const export_node: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'export_node');
     }
   },
 };

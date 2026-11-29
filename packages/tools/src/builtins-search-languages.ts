@@ -11,9 +11,10 @@
  */
 import { saveSearchLanguages } from '@mantle/content';
 import { loadSearchLanguages, SEARCH_LANGUAGES_MAX } from '@mantle/search';
-import { publicErrorText } from '@mantle/std';
+
 import { CS } from './client-sourced-rule';
 import type { BuiltinToolDef, ToolHandlerResult } from './types';
+import { toolError } from './errors';
 
 export const search_languages: BuiltinToolDef = {
   slug: 'search_languages',
@@ -50,7 +51,7 @@ export const search_languages: BuiltinToolDef = {
         : await loadSearchLanguages(ctx.ownerId);
       return { ok: true, output: { languages, max: SEARCH_LANGUAGES_MAX, changed } };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'search_languages') };
+      return toolError(err, 'search_languages');
     }
   },
 };

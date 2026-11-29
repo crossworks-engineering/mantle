@@ -13,13 +13,14 @@ import {
   setIndexingMode,
 } from '@mantle/files';
 import { recordIngest } from '@mantle/tracing';
-import { NEW_ITEM_CONFIRM_INPUT, visibilityRefusal } from '../visibility-refusal';
+import { NEW_ITEM_CONFIRM_INPUT, visibilityOrToolError } from '../visibility-refusal';
 import { fileWriteOutput } from './app-output';
 import { type BuiltinToolDef } from '../types';
 import { str, boolOpt as bool } from '../coerce';
-import { errorMessage } from '@mantle/std';
+
 import { FILE_ID_PRE, FOLDER_ID_PRE } from '../builtins-common';
 import { CS } from '../client-sourced-rule';
+import { toolError, notFound } from '../errors';
 
 export const file_create: BuiltinToolDef = {
   slug: 'file_create',
@@ -105,7 +106,7 @@ export const file_create: BuiltinToolDef = {
       });
       return { ok: true, output: row };
     } catch (err) {
-      return { ok: false, error: visibilityRefusal(err) ?? errorMessage(err) };
+      return visibilityOrToolError(err, 'file_create');
     }
   },
 };
@@ -145,15 +146,11 @@ export const file_rename: BuiltinToolDef = {
     if (!fileId || !newStem) return { ok: false, error: 'file_id + new_stem required' };
     try {
       const row = await renameFileById({ ownerId: ctx.ownerId, fileId, newStem });
-      if (!row)
-        return {
-          ok: false,
-          error: 'file not found — find the right id with file_list / search_nodes, then re-issue.',
-        };
+      if (!row) return notFound('file', null, 'file_list / search_nodes');
       ctx.step?.setOutput({ fileId: row.id, filename: row.filename });
       return { ok: true, output: fileWriteOutput(row) };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'file_rename');
     }
   },
 };
@@ -204,7 +201,7 @@ export const folder_rename: BuiltinToolDef = {
       ctx.step?.setOutput({ folderId: row.id, path: row.path });
       return { ok: true, output: row };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'folder_rename');
     }
   },
 };
@@ -255,7 +252,7 @@ export const folder_describe: BuiltinToolDef = {
       ctx.step?.setOutput({ folderId: row.id });
       return { ok: true, output: row };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'folder_describe');
     }
   },
 };
@@ -314,7 +311,7 @@ export const file_set_indexing: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'file_set_indexing');
     }
   },
 };
@@ -374,7 +371,7 @@ export const folder_set_indexing: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'folder_set_indexing');
     }
   },
 };

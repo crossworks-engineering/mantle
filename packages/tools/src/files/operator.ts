@@ -20,11 +20,12 @@ import { deleteFileWithDerived, describeDerivedCounts } from '@mantle/content';
 import { inAppRunWrite } from '@mantle/db';
 import { type BuiltinToolDef } from '../types';
 import { str, strOpt, boolOpt as bool } from '../coerce';
-import { errorMessage } from '@mantle/std';
+
 import { FILE_ID_PRE, FOLDER_ID_PRE } from '../builtins-common';
 import { NEW_ITEM_CONFIRM_INPUT, visibilityRefusal } from '../visibility-refusal';
 import { fileWriteOutput } from './app-output';
 import { CS } from '../client-sourced-rule';
+import { toolError } from '../errors';
 
 export const folder_create: BuiltinToolDef = {
   slug: 'folder_create',
@@ -93,7 +94,7 @@ export const folder_create: BuiltinToolDef = {
       });
       return { ok: true, output: indexing ? { ...folder, indexing } : folder };
     } catch (err) {
-      return { ok: false, error: `folder_create failed: ${errorMessage(err)}` };
+      return toolError(err, 'folder_create', `folder_create failed: `);
     }
   },
 };
@@ -253,7 +254,7 @@ export const file_upload: BuiltinToolDef = {
     } catch (err) {
       const refusal = visibilityRefusal(err);
       if (refusal) return { ok: false, error: refusal };
-      return { ok: false, error: `file_upload failed: ${errorMessage(err)}` };
+      return toolError(err, 'file_upload', `file_upload failed: `);
     }
   },
 };

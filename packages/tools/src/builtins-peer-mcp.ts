@@ -23,6 +23,7 @@ import { FILE_ID_PRE } from './builtins-common';
 import { areaSystem } from './admin-gate';
 import { peerToolPolicy } from './runtime-policy';
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 const CALL_TIMEOUT_MS = 120_000;
 const RESULT_TEXT_CAP = 80_000;
@@ -110,7 +111,7 @@ async function withPeer(
   try {
     return await fn(s);
   } catch (err) {
-    return { ok: false, error: `${s.peerName}: ${errorMessage(err).slice(0, 2000)}` };
+    return toolError(err, 'peer_call', `${s.peerName}: `);
   } finally {
     await s.close();
   }

@@ -25,6 +25,7 @@ import {
   type ListPendingOptions,
 } from './pending';
 import { CS } from './client-sourced-rule';
+import { notFound } from './errors';
 
 const PENDING_STATUSES = ['pending', 'approved', 'rejected', 'expired'] as const;
 
@@ -76,7 +77,7 @@ export const pending_get: BuiltinToolDef = {
     const id = str(input.id);
     if (!id) return { ok: false, error: 'id required' };
     const row = await getPendingCall(ctx.ownerId, id);
-    if (!row) return { ok: false, error: 'not found' };
+    if (!row) return notFound('pending call', id, 'pending_list');
     return { ok: true, output: row };
   },
 };
@@ -105,7 +106,12 @@ export const pending_reject: BuiltinToolDef = {
     if (!id) return { ok: false, error: 'id required' };
     const decider = ownerSurfaceLoginId(ctx.surface) ?? currentWorkspaceScope()?.loginId ?? null;
     const row = await rejectPendingCall(ctx.ownerId, id, decider ?? undefined);
-    if (!row) return { ok: false, error: 'not found or already decided' };
+    if (!row)
+      return {
+        ok: false,
+        code: 'not_found',
+        error: `pending call ${id} not found or already decided: list the open ones with pending_list`,
+      };
     return { ok: true, output: row };
   },
 };

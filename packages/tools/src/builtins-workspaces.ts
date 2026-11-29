@@ -11,9 +11,10 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db, workspaces, workspaceUsers, liveWorkspace } from '@mantle/db';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
-import { errorMessage } from '@mantle/std';
+
 import type { BuiltinToolDef } from './types';
 import { ownerSurfaceLoginId } from './surface';
+import { toolError } from './errors';
 
 /** One workspace as workspaces_list answers it. */
 export type WorkspaceListRow = {
@@ -77,7 +78,7 @@ export const workspaces_list: BuiltinToolDef = {
       }
       return { ok: true, output: { workspaces: rows } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'workspaces_list');
     }
   },
 };

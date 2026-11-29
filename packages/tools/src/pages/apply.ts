@@ -17,7 +17,7 @@ import {
 } from '@mantle/content';
 import type { BuiltinToolDef } from '../types';
 import { str } from '../coerce';
-import { notFound } from '../errors';
+import { notFound, toolError } from '../errors';
 import { errorMessage } from '@mantle/std';
 import { DRAFT_REVIEW_HINT, PAGE_ID_PRE, draftConflict, pickEditingBaseline } from './common';
 import { CS } from '../client-sourced-rule';
@@ -283,10 +283,10 @@ export const page_blocks_apply: BuiltinToolDef = {
       const res = await saveDraft(ctx.ownerId, pageId, doc, { baseRev });
       if (!res.ok) {
         if ('conflict' in res) return draftConflict(pageId);
-        return { ok: false, error: `page ${pageId} not found (race?)` };
+        return notFound('page', pageId, 'page_list / search_nodes');
       }
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_blocks_apply');
     }
 
     ctx.step?.setOutput({ ops: opsIn.length, ...counts });

@@ -18,8 +18,8 @@ import {
 } from '@mantle/content';
 import type { BuiltinToolDef } from '../types';
 import { str } from '../coerce';
-import { notFound } from '../errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from '../errors';
+
 import {
   DRAFT_REVIEW_HINT,
   MARKDOWN_HINT,
@@ -230,7 +230,7 @@ export const page_block_update: BuiltinToolDef = {
     } catch (err) {
       return {
         ok: false,
-        error: `markdown parse failed: ${errorMessage(err)}`,
+        error: toolError(err, 'page_blocks', 'markdown parse failed: ').error,
       };
     }
     if (parsedBlocks.length === 0) {
@@ -243,19 +243,16 @@ export const page_block_update: BuiltinToolDef = {
     const baseRev = page.draftRev ?? 0;
     const result = replaceBlock(baseline, blockId, parsedBlocks as PMBlockNode[]);
     if (!result.found) {
-      return {
-        ok: false,
-        error: `block ${blockId} not found in page ${pageId}. Re-run page_blocks_list for current ids.`,
-      };
+      return notFound('block', `${blockId} in page ${pageId}`, 'page_blocks_list');
     }
     try {
       const res = await saveDraft(ctx.ownerId, pageId, result.doc, { baseRev });
       if (!res.ok) {
         if ('conflict' in res) return draftConflict(pageId);
-        return { ok: false, error: `page ${pageId} not found (race?)` };
+        return notFound('page', pageId, 'page_list / search_nodes');
       }
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_block_update');
     }
 
     ctx.step?.setOutput({
@@ -321,7 +318,7 @@ export const page_block_insert_after: BuiltinToolDef = {
     } catch (err) {
       return {
         ok: false,
-        error: `markdown parse failed: ${errorMessage(err)}`,
+        error: toolError(err, 'page_blocks', 'markdown parse failed: ').error,
       };
     }
     if (parsedBlocks.length === 0) {
@@ -334,19 +331,16 @@ export const page_block_insert_after: BuiltinToolDef = {
     const baseRev = page.draftRev ?? 0;
     const result = insertAfterBlock(baseline, afterId, parsedBlocks as PMBlockNode[]);
     if (!result.found) {
-      return {
-        ok: false,
-        error: `block ${afterId} not found in page ${pageId}. Re-run page_blocks_list for current ids.`,
-      };
+      return notFound('block', `${afterId} in page ${pageId}`, 'page_blocks_list');
     }
     try {
       const res = await saveDraft(ctx.ownerId, pageId, result.doc, { baseRev });
       if (!res.ok) {
         if ('conflict' in res) return draftConflict(pageId);
-        return { ok: false, error: `page ${pageId} not found (race?)` };
+        return notFound('page', pageId, 'page_list / search_nodes');
       }
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_block_insert_after');
     }
 
     ctx.step?.setOutput({ after: afterId, inserted_count: parsedBlocks.length });
@@ -410,7 +404,7 @@ export const page_block_insert_before: BuiltinToolDef = {
     } catch (err) {
       return {
         ok: false,
-        error: `markdown parse failed: ${errorMessage(err)}`,
+        error: toolError(err, 'page_blocks', 'markdown parse failed: ').error,
       };
     }
     if (parsedBlocks.length === 0) {
@@ -423,19 +417,16 @@ export const page_block_insert_before: BuiltinToolDef = {
     const baseRev = page.draftRev ?? 0;
     const result = insertBeforeBlock(baseline, beforeId, parsedBlocks as PMBlockNode[]);
     if (!result.found) {
-      return {
-        ok: false,
-        error: `block ${beforeId} not found in page ${pageId}. Re-run page_blocks_list for current ids.`,
-      };
+      return notFound('block', `${beforeId} in page ${pageId}`, 'page_blocks_list');
     }
     try {
       const res = await saveDraft(ctx.ownerId, pageId, result.doc, { baseRev });
       if (!res.ok) {
         if ('conflict' in res) return draftConflict(pageId);
-        return { ok: false, error: `page ${pageId} not found (race?)` };
+        return notFound('page', pageId, 'page_list / search_nodes');
       }
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_block_insert_before');
     }
 
     ctx.step?.setOutput({ before: beforeId, inserted_count: parsedBlocks.length });
@@ -503,7 +494,7 @@ export const page_block_append: BuiltinToolDef = {
     } catch (err) {
       return {
         ok: false,
-        error: `markdown parse failed: ${errorMessage(err)}`,
+        error: toolError(err, 'page_blocks', 'markdown parse failed: ').error,
       };
     }
     if (parsedBlocks.length === 0) {
@@ -519,10 +510,10 @@ export const page_block_append: BuiltinToolDef = {
       const res = await saveDraft(ctx.ownerId, pageId, result.doc, { baseRev });
       if (!res.ok) {
         if ('conflict' in res) return draftConflict(pageId);
-        return { ok: false, error: `page ${pageId} not found (race?)` };
+        return notFound('page', pageId, 'page_list / search_nodes');
       }
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_block_append');
     }
 
     ctx.step?.setOutput({ position, inserted_count: parsedBlocks.length });
@@ -577,10 +568,7 @@ export const page_block_delete: BuiltinToolDef = {
     const baseRev = page.draftRev ?? 0;
     const result = deleteBlock(baseline, blockId);
     if (!result.found) {
-      return {
-        ok: false,
-        error: `block ${blockId} not found in page ${pageId}. Re-run page_blocks_list for current ids.`,
-      };
+      return notFound('block', `${blockId} in page ${pageId}`, 'page_blocks_list');
     }
     if (result.refused) {
       return { ok: false, error: result.reason ?? 'delete refused' };
@@ -589,10 +577,10 @@ export const page_block_delete: BuiltinToolDef = {
       const res = await saveDraft(ctx.ownerId, pageId, result.doc, { baseRev });
       if (!res.ok) {
         if ('conflict' in res) return draftConflict(pageId);
-        return { ok: false, error: `page ${pageId} not found (race?)` };
+        return notFound('page', pageId, 'page_list / search_nodes');
       }
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_block_delete');
     }
 
     ctx.step?.setOutput({ id: blockId, deleted: true });

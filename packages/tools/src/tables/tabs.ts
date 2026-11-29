@@ -5,8 +5,8 @@
 import { applyTableOps } from '@mantle/content';
 import type { BuiltinToolDef } from '../types';
 import { str } from '../coerce';
-import { notFound } from '../errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from '../errors';
+
 import { DRAFT_REVIEW_HINT, TABLE_ID_PRE, loadTab } from './common';
 import { CS } from '../client-sourced-rule';
 
@@ -65,7 +65,7 @@ export const table_tab_add: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_tab_add');
     }
   },
 };
@@ -121,7 +121,7 @@ export const table_tab_rename: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_tab_rename');
     }
   },
 };
@@ -175,7 +175,7 @@ export const table_tab_delete: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_tab_delete');
     }
   },
 };

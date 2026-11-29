@@ -22,6 +22,7 @@ import { APP_BYTES_MAX, appBytesRefusal, appBytesTooLarge } from './app-bytes';
 import { FILE_ID_PRE } from './builtins-common';
 import { boolOpt as bool, str } from './coerce';
 import type { BuiltinToolDef } from './types';
+import { notFound } from './errors';
 
 /** A view's long edge, in pixels: dwg_crop.py's MIN_EDGE and MAX_VIEW_EDGE. */
 const EDGE = { min: 480, max: 4000, default: 2000 } as const;
@@ -146,10 +147,7 @@ export const dwg_render: BuiltinToolDef = {
 
     const row = await fileById({ ownerId: ctx.ownerId, fileId });
     if (!row) {
-      return {
-        ok: false,
-        error: 'file not found: find the right id with file_list or search_nodes, then call again.',
-      };
+      return notFound('file', fileId, 'file_list / search_nodes');
     }
     if (!isCadExt(row.extension.toLowerCase())) {
       return {

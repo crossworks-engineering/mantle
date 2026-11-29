@@ -50,9 +50,10 @@ import { refuseNonOwner } from './builtins-crawl';
 import { resolveOpenRouterKey } from './builtins-research';
 import { str } from './coerce';
 import { modelPolicyRefusal } from '@mantle/config';
-import { errorMessage, NET_TIMEOUTS, timeoutSignal } from '@mantle/std';
+import { NET_TIMEOUTS, timeoutSignal } from '@mantle/std';
 import { openRouterCatalogRows } from '@mantle/tracing';
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 const OR_BASE = 'https://openrouter.ai/api/v1';
 const DATA_TIMEOUT_MS = NET_TIMEOUTS.openRouterData;
@@ -75,7 +76,7 @@ async function orGet(
     }
     return { ok: true, json: await res.json() };
   } catch (err) {
-    return { ok: false, error: errorMessage(err) };
+    return toolError(err, 'builtins-curation');
   }
 }
 

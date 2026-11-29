@@ -6,8 +6,8 @@ import { coerceCell, applyTableOps, type CellValue, type Column } from '@mantle/
 import { queryRowsWindow, readRowById, type TableOp } from '@mantle/tabledb';
 import type { BuiltinToolDef } from '../types';
 import { str } from '../coerce';
-import { notFound } from '../errors';
-import { publicErrorMessage } from '@mantle/std';
+import { notFound, toolError } from '../errors';
+
 import {
   CELLS_HINT,
   DRAFT_REVIEW_HINT,
@@ -90,7 +90,7 @@ export const table_row_add: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorMessage(err, 'table_row_add') };
+      return toolError(err, 'table_row_add');
     }
   },
 };
@@ -182,7 +182,7 @@ export const table_rows_add: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorMessage(err, 'table_rows_add') };
+      return toolError(err, 'table_rows_add');
     }
   },
 };
@@ -499,7 +499,7 @@ export const table_rows_upsert: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorMessage(err, 'table_rows_upsert') };
+      return toolError(err, 'table_rows_upsert');
     }
   },
 };
@@ -553,7 +553,7 @@ export const table_row_update: BuiltinToolDef = {
     if ('error' in loaded) return { ok: false, error: loaded.error };
     const { doc, tabId } = loaded;
     if (!(await rowExists(ctx.ownerId, tableId, doc, rowId, tabId))) {
-      return { ok: false, error: `row ${rowId} not found (re-run table_rows_list)` };
+      return notFound('row', rowId, 'table_rows_list');
     }
     const { cells, unknown } = resolveCells(doc, cellsIn);
     try {
@@ -574,7 +574,7 @@ export const table_row_update: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorMessage(err, 'table_row_update') };
+      return toolError(err, 'table_row_update');
     }
   },
 };
@@ -615,7 +615,7 @@ export const table_row_delete: BuiltinToolDef = {
     const loaded = await loadTab(ctx.ownerId, tableId, input.tab);
     if ('error' in loaded) return { ok: false, error: loaded.error };
     if (!(await rowExists(ctx.ownerId, tableId, loaded.doc, rowId, loaded.tabId))) {
-      return { ok: false, error: `row ${rowId} not found` };
+      return notFound('row', rowId, 'table_rows_list');
     }
     try {
       const applied = await applyTableOps(ctx.ownerId, tableId, [
@@ -635,7 +635,7 @@ export const table_row_delete: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorMessage(err, 'table_row_delete') };
+      return toolError(err, 'table_row_delete');
     }
   },
 };
@@ -686,7 +686,7 @@ export const table_cell_set: BuiltinToolDef = {
     if ('error' in loaded) return { ok: false, error: loaded.error };
     const { doc, tabId } = loaded;
     if (!(await rowExists(ctx.ownerId, tableId, doc, rowId, tabId))) {
-      return { ok: false, error: `row ${rowId} not found` };
+      return notFound('row', rowId, 'table_rows_list');
     }
     const col = resolveColumn(doc, columnRef);
     if (!col) return { ok: false, error: `column '${columnRef}' not found` };
@@ -714,7 +714,7 @@ export const table_cell_set: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorMessage(err, 'table_cell_set') };
+      return toolError(err, 'table_cell_set');
     }
   },
 };

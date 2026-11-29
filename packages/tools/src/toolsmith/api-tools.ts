@@ -43,6 +43,7 @@ import {
   waitForPerson,
 } from './common';
 import { CS } from '../client-sourced-rule';
+import { toolError } from '../errors';
 
 const TEMPLATE_DOC =
   'Templating: {param} placeholders in url/query/headers/body fill from the tool-call input ' +
@@ -569,7 +570,7 @@ export const api_tool_update: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'api_tool_update');
     }
   },
 };
@@ -617,7 +618,7 @@ export const api_tool_delete: BuiltinToolDef = {
       ctx.step?.setOutput({ slug });
       return { ok: true, output: { slug, deleted: true } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'api_tool_delete');
     }
   },
 };

@@ -32,11 +32,12 @@ import { APP_TINTS, isAppTint, type AppTint } from '@mantle/client-types/app-nav
 import { projectAppIcon } from '@mantle/content-core/app-nav';
 import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from './types';
 import { str, strArr } from './coerce';
-import { errorMessage } from '@mantle/std';
+
 import { isOwnerSurface, OWNER_ONLY_ERROR } from './surface';
 import { CONFIRM_INPUT, visibilityRefusal } from './visibility-refusal';
 import { movedAppToolWarnings } from './app-tool-level';
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 /** The kinds these tools serve: every tree kind the brain serves (the kind
  *  registry's `tree.liveOrder`, as TREE_LIVE_KINDS) but Files, which use the
@@ -111,7 +112,7 @@ async function run(
     if (err instanceof TreeError) return { ok: false, error: err.message };
     const refusal = visibilityRefusal(err);
     if (refusal) return { ok: false, error: refusal };
-    return { ok: false, error: errorMessage(err) };
+    return toolError(err, 'tree');
   }
 }
 

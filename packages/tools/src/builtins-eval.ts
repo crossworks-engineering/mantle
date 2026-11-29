@@ -32,8 +32,9 @@ import {
   scorePassages,
 } from '@mantle/decisions';
 import type { BuiltinToolDef } from './types';
-import { errorMessage } from '@mantle/std';
+
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 const CASES_TAG = 'recall-eval-cases';
 const RUN_TAG = 'recall-eval-run';
@@ -174,7 +175,12 @@ const recall_eval: BuiltinToolDef = {
     } catch (err) {
       return {
         ok: false,
-        error: `golden-case note is invalid: ${errorMessage(err)} — fix the '${CASES_TAG}' note's JSON and re-run recall_eval`,
+        error: toolError(
+          err,
+          'recall_eval',
+          'golden-case note is invalid: ',
+          ` — fix the '${CASES_TAG}' note's JSON and re-run recall_eval`,
+        ).error,
       };
     }
 

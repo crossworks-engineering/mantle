@@ -25,11 +25,12 @@ import {
 import { nodeUrl } from '@mantle/content';
 import { type BuiltinToolDef } from './types';
 import { str, strOpt, numOpt as num } from './coerce';
-import { publicErrorMessage } from '@mantle/std';
+
 import { NODE_ID_PRE } from './builtins-common';
 import { surfaceHiddenNodeTypes } from './team-visibility';
 import { SEARCH_TOOL_KINDS } from '@mantle/client-types/kind-lists';
 import { keyOrPeerVia, ownerKeysOff } from './surface';
+import { toolError } from './errors';
 
 export const search_nodes: BuiltinToolDef = {
   slug: 'search_nodes',
@@ -153,7 +154,7 @@ export const search_nodes: BuiltinToolDef = {
         }),
       };
     } catch (err) {
-      return { ok: false, error: publicErrorMessage(err, 'search_nodes') };
+      return toolError(err, 'search_nodes');
     }
   },
 };
@@ -328,7 +329,7 @@ export const search_chunks: BuiltinToolDef = {
         }),
       };
     } catch (err) {
-      return { ok: false, error: publicErrorMessage(err, 'search_chunks') };
+      return toolError(err, 'search_chunks');
     }
   },
 };

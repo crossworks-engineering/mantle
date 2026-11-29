@@ -12,6 +12,7 @@
  */
 import { TreeVisibilityError } from '@mantle/content/tree';
 import { busyMessage, inAppRunWrite, isBusy } from '@mantle/db';
+import { toolError, type ToolFailure } from './errors';
 
 /** The `confirm` input every such tool declares (an undeclared key is
  *  dropped by the MCP bridge's schema, so the tool could never go ahead). */
@@ -61,3 +62,11 @@ export function visibilityRefusal(err: unknown): string | null {
  *  (migration 0208): an embed is shared with the item. */
 export const EMBEDS_SHARED =
   " What it embeds (images, files, drawings, child pages, any item by id) is readable by whoever reads it, a shared folder's readers included, whatever kind it is, for as long as it stays shared.";
+
+/** The reply for an error a visibility-checked write caught: the confirm
+ *  text (code `confirm`; `busy` for a held write), else toolError. */
+export function visibilityOrToolError(err: unknown, where: string): ToolFailure {
+  const refused = visibilityRefusal(err);
+  if (refused) return { ok: false, code: isBusy(err) ? 'busy' : 'confirm', error: refused };
+  return toolError(err, where);
+}

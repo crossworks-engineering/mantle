@@ -40,8 +40,9 @@ import {
   sendMessage,
   type PairedChat,
 } from '@mantle/telegram';
-import { errorMessage } from '@mantle/std';
+
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 /**
  * The bot and chat rows the Telegram tools need, read on the system pool by
@@ -164,7 +165,7 @@ export const telegram_send: BuiltinToolDef = {
       ctx.step?.setOutput({ messageIds: ids });
       return { ok: true, output: { messageIds: ids } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'telegram_send');
     }
   },
 };
@@ -267,7 +268,7 @@ export const telegram_react: BuiltinToolDef = {
       await reactToMessage(gate.account, chatId, messageId, emoji);
       return { ok: true, output: 'reacted' };
     } catch (err) {
-      return { ok: false, error: `react failed: ${errorMessage(err)}` };
+      return toolError(err, 'telegram_react', `react failed: `);
     }
   },
 };
@@ -315,7 +316,7 @@ export const telegram_edit: BuiltinToolDef = {
       await editMessage(gate.account, chatId, messageId, text, { markdown: bool(input.markdown) });
       return { ok: true, output: 'edited' };
     } catch (err) {
-      return { ok: false, error: `edit failed: ${errorMessage(err)}` };
+      return toolError(err, 'telegram_edit', `edit failed: `);
     }
   },
 };

@@ -14,10 +14,10 @@
 import { getApp, type AppDetail } from '@mantle/content';
 import { appHistorySource } from '@mantle/content/app-snapshots';
 import type { AppSource } from '@mantle/db';
-import { publicErrorText } from '@mantle/std';
+
 import { ownerOnlyRefusal } from '../builtins-apps';
 import { str } from '../coerce';
-import { notFound } from '../errors';
+import { notFound, toolError } from '../errors';
 import type { ToolPolicy } from '../tool-policy';
 import type { BuiltinToolDef } from '../types';
 import { appIdOfCodeTarget, APP_TARGET_PREFIX, codeFileKey, normCodePath } from './target-ref';
@@ -268,7 +268,7 @@ const code_diff: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'code tools') };
+      return toolError(err, 'code tools');
     }
   },
 };

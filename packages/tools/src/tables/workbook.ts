@@ -17,8 +17,8 @@ import { parseSpreadsheetToGrid, parseTextToGrid } from '@mantle/files/sheet-to-
 import { recordIngest } from '@mantle/tracing';
 import type { BuiltinToolDef } from '../types';
 import { str, strArr } from '../coerce';
-import { notFound } from '../errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from '../errors';
+
 import { FILE_ID_PRE, TABLE_NODE_ID_PRE, colSummary } from './common';
 import { tableHistoryActor } from './history';
 import { CS } from '../client-sourced-rule';
@@ -106,7 +106,7 @@ export const table_create: BuiltinToolDef = {
         output: { id: table.id, title: table.title, columns: table.data.columns.map(colSummary) },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_create');
     }
   },
 };
@@ -168,7 +168,7 @@ export const table_from_file: BuiltinToolDef = {
     } catch (err) {
       return {
         ok: false,
-        error: `spreadsheet parse failed: ${errorMessage(err)}`,
+        error: toolError(err, 'table_from_file', 'spreadsheet parse failed: ').error,
       };
     }
     if (sheets.length === 0) return { ok: false, error: 'no tabular data found in the file' };
@@ -217,7 +217,7 @@ export const table_from_file: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_from_file');
     }
   },
 };
@@ -266,7 +266,7 @@ export const table_from_text: BuiltinToolDef = {
     } catch (err) {
       return {
         ok: false,
-        error: `parse failed: ${errorMessage(err)}`,
+        error: toolError(err, 'table_from_file', 'parse failed: ').error,
       };
     }
     if (sheets.length === 0 || sheets[0]!.columns.length === 0) {
@@ -307,7 +307,7 @@ export const table_from_text: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_from_text');
     }
   },
 };
@@ -358,7 +358,7 @@ export const table_update: BuiltinToolDef = {
       ctx.step?.setOutput({ id: table.id, title: table.title });
       return { ok: true, output: { id: table.id, title: table.title, tags: table.tags } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_update');
     }
   },
 };
@@ -399,7 +399,7 @@ export const table_delete: BuiltinToolDef = {
       ctx.step?.setOutput({ id, deleted: true });
       return { ok: true, output: { id, deleted: true } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_delete');
     }
   },
 };
@@ -454,7 +454,7 @@ export const table_commit: BuiltinToolDef = {
         output: { id, committed: true, rows: published.rowCount, columns: published.columnCount },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_commit');
     }
   },
 };

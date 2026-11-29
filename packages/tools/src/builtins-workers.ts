@@ -375,7 +375,7 @@ const extract_from_image: BuiltinToolDef = {
     let mimeType: string;
     if (nodeId) {
       const file = await fileById({ ownerId: ctx.ownerId, fileId: nodeId });
-      if (!file) return { ok: false, error: `Node ${nodeId} not found or not owned by you.` };
+      if (!file) return notFound('node', nodeId, 'search_nodes');
       const mime = file.mimeType ?? 'application/octet-stream';
       if (!mime.startsWith('image/')) {
         return { ok: false, error: `Node ${nodeId} is ${mime}, not an image.` };
@@ -534,7 +534,7 @@ const summarize_text: BuiltinToolDef = {
         .from(nodes)
         .where(and(eq(nodes.id, nodeId), eq(nodes.ownerId, ctx.ownerId)))
         .limit(1);
-      if (!row) return { ok: false, error: `Node ${nodeId} not found or not owned by you.` };
+      if (!row) return notFound('node', nodeId, 'search_nodes');
       const content = (row.data as { content?: string } | null)?.content ?? '';
       if (!content.trim()) {
         return { ok: false, error: `Node ${nodeId} has no content to summarize.` };

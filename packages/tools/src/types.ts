@@ -293,7 +293,13 @@ export type ToolHandlerResult =
        *  handler's. */
       untrusted?: boolean;
     }
-  | { ok: false; error: string };
+  | {
+      ok: false;
+      error: string;
+      /** The error code (@mantle/std error-codes.ts, or a gate refusal's);
+       *  the tool loop passes it to the model beside the text. */
+      code?: string;
+    };
 
 /** A built-in handler: pure TS function. Lives in this package or in apps
  *  that import the registry to register their own. */

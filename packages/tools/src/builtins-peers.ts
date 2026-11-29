@@ -9,8 +9,9 @@
 import { getPeerNode, listPeers, queryPeer, searchPeerChunks } from '@mantle/content';
 import type { BuiltinToolDef, ToolHandlerResult } from './types';
 import { str, strArrOpt, strOpt, numOpt } from './coerce';
-import { errorMessage } from '@mantle/std';
+
 import { PEER_MCP_TOOLS } from './builtins-peer-mcp';
+import { toolError } from './errors';
 
 const peer_list: BuiltinToolDef = {
   slug: 'peer_list',
@@ -39,7 +40,7 @@ const peer_list: BuiltinToolDef = {
       ctx.step?.setMeta({ count: rows.length });
       return { ok: true, output: { peers: rows, count: rows.length } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'peer_list');
     }
   },
 };

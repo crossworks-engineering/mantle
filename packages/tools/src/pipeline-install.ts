@@ -35,7 +35,7 @@
  * act: a rights act that spends nothing and starts no run.
  */
 import { CURATED_ONLY, ownPipelinesAllowed } from '@mantle/config';
-import { errorMessage } from '@mantle/std';
+
 import {
   BUILTIN_PIPELINES,
   PIPELINE_ID,
@@ -60,6 +60,7 @@ import { CS } from './client-sourced-rule';
 import { rowOf } from './pipeline-row';
 import { actingLoginId } from './surface';
 import type { BuiltinToolDef } from './types';
+import { toolError } from './errors';
 
 /** The one line of an install (text, not a confirm). */
 export const INSTALL_NOTE =
@@ -132,7 +133,12 @@ async function writeFolder(
   } catch (err) {
     return {
       ok: false,
-      error: `The package could not be written to the pipelines folder (${errorMessage(err).slice(0, 200)}). Nothing was installed.`,
+      error: toolError(
+        err,
+        'pipeline_install',
+        'The package could not be written to the pipelines folder (',
+        '). Nothing was installed.',
+      ).error,
     };
   }
 }

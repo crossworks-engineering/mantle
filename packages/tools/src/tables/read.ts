@@ -24,8 +24,8 @@ import {
 } from '@mantle/tabledb';
 import type { BuiltinToolDef } from '../types';
 import { str, strArr } from '../coerce';
-import { notFound } from '../errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from '../errors';
+
 import {
   TABLE_ID_PRE,
   TABLE_NODE_ID_PRE,
@@ -81,7 +81,7 @@ export const table_list: BuiltinToolDef = {
         })),
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_list');
     }
   },
 };
@@ -366,7 +366,7 @@ export const table_sql: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'table_sql');
     }
   },
 };
@@ -515,7 +515,7 @@ export const table_row_get: BuiltinToolDef = {
       const file = await windowFile(ctx.ownerId, tableId);
       row = file ? readRowById(file, rowId, tabId ? { tabId } : {}) : null;
     }
-    if (!row) return { ok: false, error: `row ${rowId} not found (re-run table_rows_list)` };
+    if (!row) return notFound('row', rowId, 'table_rows_list');
     const byName: Record<string, CellValue> = {};
     for (const col of doc.columns) byName[col.name] = row.cells[col.id] ?? null;
     return {

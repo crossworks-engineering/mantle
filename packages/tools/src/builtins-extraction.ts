@@ -22,9 +22,10 @@ import {
 // mocks @mantle/embeddings leaves this one as it is.
 import { LANE_SETTING_RANGES } from '@mantle/embeddings/extraction-concurrency';
 import { extractionQueueCountsOrNull } from '@mantle/db';
-import { publicErrorText } from '@mantle/std';
+
 import type { BuiltinToolDef, ToolHandlerResult } from './types';
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 const NOT_SET_UP =
   'Set up the embedder first (Settings, Embedding): the brain has no embedder row.';
@@ -50,7 +51,7 @@ export const extraction_get: BuiltinToolDef = {
       ]);
       return { ok: true, output: { ...settings, queue } };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'extraction_get') };
+      return toolError(err, 'extraction_get');
     }
   },
 };
@@ -123,7 +124,7 @@ export const extraction_set: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'extraction_set') };
+      return toolError(err, 'extraction_set');
     }
   },
 };

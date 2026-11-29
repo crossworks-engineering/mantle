@@ -51,6 +51,7 @@ import { resolveTool } from './resolve';
 import { str } from './coerce';
 import { actingLoginId, isOwnerSurface, loginTurnSurfaceId, OWNER_ONLY_ERROR } from './surface';
 import type { BuiltinToolDef, ToolHandlerResult, ToolPrecondition } from './types';
+import { notFound } from './errors';
 
 type Ctx = Parameters<BuiltinToolDef['handler']>[1];
 
@@ -102,10 +103,7 @@ async function readApp(ctx: Ctx, appId: string) {
   return getAppRuntime(ctx.ownerId, appId);
 }
 
-const notFound = (appId: string): ToolHandlerResult => ({
-  ok: false,
-  error: `app ${appId} not found`,
-});
+const appNotFound = (appId: string): ToolHandlerResult => notFound('app', appId, 'app_list');
 
 /** What a tool answers of one timer. */
 function summary(t: AppTimerRow) {
@@ -226,7 +224,7 @@ const app_timer_set: BuiltinToolDef = {
     }
     const enabled = input.enabled !== false;
     const app = await readApp(ctx, appId);
-    if (!app) return notFound(appId);
+    if (!app) return appNotFound(appId);
     // The app's manage first: a clear answer before any change (the write
     // check on app_timers asks the same).
     await assertItemRight(app.id, 'manage', { changes: true });
@@ -305,7 +303,7 @@ const app_timer_list: BuiltinToolDef = {
   handler: async (input, ctx) => {
     const appId = str(input.app_id).trim();
     const app = await readApp(ctx, appId);
-    if (!app) return notFound(appId);
+    if (!app) return appNotFound(appId);
     const rows = await listAppTimers(app.id);
     return {
       ok: true,
@@ -350,7 +348,7 @@ const app_timer_delete: BuiltinToolDef = {
     const appId = str(input.app_id).trim();
     const name = str(input.name).trim();
     const app = await readApp(ctx, appId);
-    if (!app) return notFound(appId);
+    if (!app) return appNotFound(appId);
     await assertItemRight(app.id, 'manage', { changes: true });
     const gone = await deleteAppTimer(app.id, name);
     if (!gone) {
@@ -402,7 +400,7 @@ const app_timer_run: BuiltinToolDef = {
     const appId = str(input.app_id).trim();
     const name = str(input.name).trim();
     const app = await readApp(ctx, appId);
-    if (!app) return notFound(appId);
+    if (!app) return appNotFound(appId);
     await assertItemRight(app.id, 'manage', { changes: true });
     const timer = await getAppTimer(app.id, name);
     if (!timer)

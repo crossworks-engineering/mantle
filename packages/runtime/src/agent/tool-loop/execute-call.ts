@@ -336,6 +336,11 @@ export async function toolResultPayload(p: {
     const error = sanitizeToolError(outcome.error);
     return JSON.stringify({
       error: policyUntrusted(builtinPolicy(slug)) ? fenceRetrieved(error) : error,
+      // The error code (T15), from a fixed set: what kind of failure, for
+      // the model to act on. Only a short word goes out, never free text.
+      ...(typeof outcome.code === 'string' && /^[a-z][a-z_-]{0,39}$/.test(outcome.code)
+        ? { code: outcome.code }
+        : {}),
       ...(failures >= 2
         ? {
             loop_guard:

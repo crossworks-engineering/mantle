@@ -33,8 +33,9 @@ import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from './ty
 import { isOwnerSurface, OWNER_ONLY_ERROR } from './surface';
 import { assertPublicUrl } from './ssrf-guard';
 import { str } from './coerce';
-import { errorMessage } from '@mantle/std';
+
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 const KEY_HINT =
   'no firecrawl API key configured — add one at /settings/keys (service `firecrawl`; keys at https://www.firecrawl.dev). The free tier covers ~1,000 pages/month.';
@@ -69,7 +70,7 @@ async function vetUrl(raw: string): Promise<{ ok: true; url: URL } | ToolHandler
   try {
     await assertPublicUrl(url.toString());
   } catch (err) {
-    return { ok: false, error: errorMessage(err) };
+    return toolError(err, 'builtins-crawl');
   }
   return { ok: true, url };
 }
@@ -189,7 +190,7 @@ const web_map: BuiltinToolDef = {
       );
       return { ok: true, output: { url: vetted.url.toString(), count: links.length, links } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'web_map');
     }
   },
 };
@@ -283,7 +284,7 @@ const web_crawl: BuiltinToolDef = {
       docs = job.data ?? [];
       crawlStatus = typeof job.status === 'string' ? job.status : 'unknown';
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'web_crawl');
     }
     if (docs.length === 0) {
       return {

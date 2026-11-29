@@ -17,9 +17,27 @@
  *     tag, or a wall of junk via a crafted error body.
  */
 
-import { stripFenceMarkers } from '@mantle/std';
+import { isBusy } from '@mantle/db';
+import {
+  codeOfStatus,
+  domainErrorAnswer,
+  errorMessage,
+  faultText,
+  isDatabaseError,
+  isFault,
+  isProviderHttpFailure,
+  isRuntimeFault,
+  mapAccessError,
+  publicErrorMessage,
+  publicProviderErrorMessage,
+  stripFenceMarkers,
+  type StepMeta,
+} from '@mantle/std';
 
-export type NotFoundResult = { ok: false; error: string };
+/** A failed tool reply with its code (@mantle/std error-codes.ts). */
+export type ToolFailure = { ok: false; error: string; code: string };
+
+export type NotFoundResult = { ok: false; error: string; code: 'not_found' };
 
 /**
  * Standard teaching error for an id that resolved to nothing.
@@ -28,13 +46,65 @@ export type NotFoundResult = { ok: false; error: string };
  *   → "page 1a2b… not found — it may have been deleted or the id mistyped.
  *      Find the right id with page_list / search_nodes, then re-issue."
  */
-export function notFound(kind: string, id: string, lookup: string): NotFoundResult {
+export function notFound(kind: string, id: string | null, lookup: string): NotFoundResult {
   return {
     ok: false,
+    code: 'not_found',
     error:
-      `${kind} ${id} not found — it may have been deleted or the id mistyped. ` +
+      `${id ? `${kind} ${id}` : kind} not found — it may have been deleted or the id mistyped. ` +
       `Find the right id with ${lookup}, then re-issue.`,
   };
+}
+
+/**
+ * The reply of a tool for an error it caught, with its code (T15). `where`
+ * names the tool in the log; `lead` goes before the text (a step name, "the
+ * page was not created: ") and `tail` after it (what to do next); `step`
+ * (the call's trace step) takes a provider failure's detail. By kind,
+ * checked in this order:
+ *
+ *  - a refusal (the gate's or the database's): its own code and text;
+ *  - a domain error: its row's text, the code of its status;
+ *  - a database error, a runtime fault: `internal`, the fixed public text
+ *    (the detail is logged);
+ *  - a provider's HTTP failure: `upstream`, its fixed sentence;
+ *  - another write held the rows: `busy`, its text;
+ *  - a fault (a JavaScript bug, a failed file or network call): `internal`
+ *    with a ref; the raw text goes to the log under that ref only;
+ *  - anything else is an error our code threw on purpose: `failed`, its
+ *    own text, which was written for the reader.
+ *
+ * A raw caught text never goes to the model unless our own code wrote it.
+ */
+export function toolError(
+  err: unknown,
+  where: string,
+  lead = '',
+  tail = '',
+  step?: StepMeta,
+): ToolFailure {
+  const out = (code: string, text: string): ToolFailure => ({
+    ok: false,
+    code,
+    error: `${lead}${text}${tail}`,
+  });
+  // Read once through errorMessage, as every catch did: the surface's
+  // database watch (db-watch.ts) and the read-only sweep
+  // (a5-read-tools-ro.db.test.ts) see each caught error there.
+  const raw = errorMessage(err);
+  const refusal = mapAccessError(err);
+  if (refusal) return out(refusal.code, refusal.toolText);
+  const domain = domainErrorAnswer(err);
+  if (domain) return out(codeOfStatus(domain.status), domain.toolText);
+  if (isBusy(err)) return out('busy', raw);
+  if (isDatabaseError(err) || isRuntimeFault(err)) {
+    return out('internal', publicErrorMessage(err, where));
+  }
+  if (isProviderHttpFailure(err)) {
+    return out('upstream', publicProviderErrorMessage(err, where, step));
+  }
+  if (isFault(err)) return out('internal', faultText(err, where));
+  return out('failed', raw);
 }
 
 /** Cap for a single error string reaching the model. Long enough for a recipe

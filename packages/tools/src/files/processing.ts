@@ -40,6 +40,7 @@ import { str } from '../coerce';
 import { FILE_ID_PRE } from '../builtins-common';
 import { fileSqlAnswer } from '../builtins-file-sql';
 import { scopeOutsideAdmin } from '../outside-admin';
+import { notFound } from '../errors';
 
 type StatsRow = {
   embedded: boolean;
@@ -293,10 +294,7 @@ export const file_processing: BuiltinToolDef = {
       app: ctx.caller?.entry === 'app',
     });
     if (!answer) {
-      return {
-        ok: false,
-        error: 'file not found: find the right id with file_list or search_nodes, then re-issue.',
-      };
+      return notFound('file', null, 'file_list / search_nodes');
     }
     return { ok: true, output: answer };
   },

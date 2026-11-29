@@ -31,9 +31,9 @@ import {
 } from '@mantle/content';
 import { enqueueBackfills } from '@mantle/email';
 import type { BuiltinToolDef, ToolPrecondition } from './types';
-import { notFound } from './errors';
+import { notFound, toolError } from './errors';
 import { str, strOptTrim as strOpt, numOr as num } from './coerce';
-import { errorMessage } from '@mantle/std';
+
 import { CS } from './client-sourced-rule';
 
 const CONTACT_ID_PRE: readonly ToolPrecondition[] = [
@@ -262,7 +262,7 @@ const contact_create: BuiltinToolDef = {
       ctx.step?.setOutput({ id: contact.id, title: contact.title });
       return { ok: true, output: compact(contact) };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'contact_create');
     }
   },
 };
@@ -350,7 +350,7 @@ const contact_update: BuiltinToolDef = {
       ctx.step?.setOutput({ id: result.contact.id, title: result.contact.title });
       return { ok: true, output: compact(result.contact) };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'contact_update');
     }
   },
 };

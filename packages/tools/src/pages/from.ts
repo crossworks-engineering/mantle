@@ -263,6 +263,7 @@ export const page_from_note: BuiltinToolDef = {
     if (!note) {
       return {
         ok: false,
+        code: 'not_found',
         error: `note ${noteId} not found — pass the id of an existing note (see note_list / search_nodes).`,
       };
     }
@@ -430,6 +431,7 @@ export const page_from_notes: BuiltinToolDef = {
     if (missing.length) {
       return {
         ok: false,
+        code: 'not_found',
         error: `note(s) not found: ${missing.join(', ')} — pass ids of existing notes (see note_list / search_nodes).`,
       };
     }
@@ -597,6 +599,7 @@ export const page_from_journal: BuiltinToolDef = {
     if (missing.length) {
       return {
         ok: false,
+        code: 'not_found',
         error: `journal entry(ies) not found: ${missing.join(', ')} — pass ids of existing entries (see journal_list / search_nodes).`,
       };
     }

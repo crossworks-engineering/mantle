@@ -43,11 +43,12 @@ import {
 } from '@mantle/db';
 import type { SQL } from 'drizzle-orm';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
-import { isUuid, publicErrorText } from '@mantle/std';
+import { isUuid } from '@mantle/std';
 import { areaSystem } from './admin-gate';
 import { CS } from './client-sourced-rule';
 import { ownerSurfaceLoginId } from './surface';
 import type { BuiltinToolDef, ToolHandlerContext } from './types';
+import { toolError } from './errors';
 
 /** The most logins one users_list page holds. A page also stops at
  *  USERS_ANSWER_BUDGET characters of JSON, whichever comes first. */
@@ -385,7 +386,7 @@ export const users_list: BuiltinToolDef = {
         ),
       }));
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'users_list') };
+      return toolError(err, 'users_list');
     }
   },
 };
@@ -465,7 +466,7 @@ export const workspace_user_set: BuiltinToolDef = {
       for (const c of changes) results.push(await setWorkspaceUser(ctx.ownerId, acting, c));
       return { ok: true, output: { results } };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'workspace_user_set') };
+      return toolError(err, 'workspace_user_set');
     }
   },
 };

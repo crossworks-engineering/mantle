@@ -36,7 +36,7 @@ import {
   type DocumentsCall,
   type DocumentsResult,
 } from '@mantle/documents';
-import { errorMessage } from '@mantle/std';
+
 import { recordIngest } from '@mantle/tracing';
 import {
   APP_BYTES_BUSY,
@@ -50,6 +50,7 @@ import { boolOpt as bool } from './coerce';
 import { currentToolCaller } from './gate-callers';
 import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from './types';
 import type { ToolPolicy } from './tool-policy';
+import { toolError } from './errors';
 
 const POLICY: ToolPolicy = {
   matrix: { none: 'a create naming no folder: it lands by the export rule (saveExport)' },
@@ -197,7 +198,7 @@ async function run(
         ? await runDocuments({ ...call, indexing: 'metadata' }, caller)
         : await runDocuments(call, caller);
     } catch (err) {
-      return { error: errorMessage(err) };
+      return { error: toolError(err, 'documents').error };
     }
   };
   if (wantsBytes) {

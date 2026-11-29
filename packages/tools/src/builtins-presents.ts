@@ -65,7 +65,7 @@ import {
   TEMPLATES,
 } from '@mantle/diagram-templates';
 import type { PresentMeta } from '@mantle/db';
-import { ConflictError, publicErrorText } from '@mantle/std';
+import { ConflictError } from '@mantle/std';
 import type {
   BuiltinToolDef,
   ToolHandlerContext,
@@ -73,10 +73,10 @@ import type {
   ToolPrecondition,
 } from './types';
 import { str, strOptTrim, numOpt } from './coerce';
-import { notFound } from './errors';
+import { notFound, toolError } from './errors';
 import { CS } from './client-sourced-rule';
 import { readProfileJson } from './builtins-diagrams';
-import { NEW_ITEM_CONFIRM_INPUT, visibilityRefusal } from './visibility-refusal';
+import { NEW_ITEM_CONFIRM_INPUT, visibilityOrToolError } from './visibility-refusal';
 import {
   CANVAS_RENDER_UNAVAILABLE,
   getCanvasRenderer,
@@ -487,7 +487,7 @@ const present_list: BuiltinToolDef = {
       ctx.step?.setOutput({ count: rows.length });
       return { ok: true, output: rows.map(compact) };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'present_list') };
+      return toolError(err, 'present_list');
     }
   },
 };
@@ -809,7 +809,7 @@ const present_create: BuiltinToolDef = {
       const seen = lookWanted(input) ? await lookAndPoster(ctx, p, css) : null;
       return saved(p, seen);
     } catch (err) {
-      return { ok: false, error: visibilityRefusal(err) ?? publicErrorText(err, 'present') };
+      return visibilityOrToolError(err, 'present');
     }
   },
 };
@@ -862,7 +862,7 @@ export async function saveBuiltCanvas(
     const seen = canvas.look ? await lookAndPoster(ctx, detail, css) : null;
     return saved(detail, seen, await openLinkNote(ctx.ownerId, id));
   } catch (err) {
-    return { ok: false, error: visibilityRefusal(err) ?? publicErrorText(err, 'present') };
+    return visibilityOrToolError(err, 'present');
   }
 }
 
@@ -997,7 +997,7 @@ const present_update: BuiltinToolDef = {
       const seen = lookWanted(input) ? await lookAndPoster(ctx, detail, css) : null;
       return saved(detail, seen, await openLinkNote(ctx.ownerId, id));
     } catch (err) {
-      return { ok: false, error: visibilityRefusal(err) ?? publicErrorText(err, 'present') };
+      return visibilityOrToolError(err, 'present');
     }
   },
 };
@@ -1050,7 +1050,7 @@ const present_restore: BuiltinToolDef = {
         ...(await openLinkNote(ctx.ownerId, res.present.id)),
       });
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'present_restore') };
+      return toolError(err, 'present_restore');
     }
   },
 };
@@ -1204,7 +1204,7 @@ const present_export: BuiltinToolDef = {
           error: `A file named ${filename} is already in that folder. If it is an earlier export of this canvas, call again with overwrite: true; otherwise pick another filename.`,
         };
       }
-      return { ok: false, error: visibilityRefusal(err) ?? publicErrorText(err, 'present') };
+      return visibilityOrToolError(err, 'present');
     }
   },
 };
@@ -1263,7 +1263,7 @@ async function exportHome(
       },
     };
   } catch (err) {
-    return { ok: false, error: visibilityRefusal(err) ?? publicErrorText(err, 'present') };
+    return visibilityOrToolError(err, 'present');
   }
 }
 

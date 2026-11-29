@@ -38,6 +38,7 @@ import { dwg_render } from './builtins-dwg-render';
 import { CS } from './client-sourced-rule';
 import { traceCircuit, type RegisterInput, type SheetInput } from './circuit-trace/walk';
 import { CIRCUIT_DRAWING_STEPS, VERIFY_ONCE } from './circuit-trace/workflow';
+import { toolError } from './errors';
 
 /** The register's size, held both in the schema and here (a schema in
  *  warn mode lets more through): lines and sheets read, and the longest
@@ -267,7 +268,7 @@ export async function circuitTraceHandler(
       },
     };
   } catch (err) {
-    return { ok: false, error: `circuit_trace failed: ${errorMessage(err)}` };
+    return toolError(err, 'circuit_trace', `circuit_trace failed: `);
   }
 }
 
@@ -497,7 +498,7 @@ export async function circuitVerifyHandler(
     if (r.ok && cut.length) (r.output.limits as string[] | undefined)?.push(...cut);
     return r;
   } catch (err) {
-    return { ok: false, error: `circuit_verify failed: ${errorMessage(err)}` };
+    return toolError(err, 'circuit_verify', `circuit_verify failed: `);
   }
 }
 

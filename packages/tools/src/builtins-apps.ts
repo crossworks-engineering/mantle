@@ -94,8 +94,8 @@ import { APP_TIMER_TOOLS } from './builtins-app-timers';
 import { app_render } from './app-render/tool';
 import type { BuiltinToolDef, ToolHandlerResult, ToolPrecondition } from './types';
 import { str, strArr } from './coerce';
-import { notFound } from './errors';
-import { errorMessage, publicErrorText, UUID_RE } from '@mantle/std';
+import { notFound, toolError } from './errors';
+import { publicErrorText, UUID_RE } from '@mantle/std';
 import { actingLoginId, isOwnerSurface, loginTurnSurfaceId, OWNER_ONLY_ERROR } from './surface';
 import { currentWorkspaceScope, currentScope } from '@mantle/db/viewer';
 import { and as andWhere, eq as eqWhere, sql as sqlTag } from 'drizzle-orm';
@@ -264,7 +264,7 @@ const app_create: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_create');
     }
   },
 };
@@ -334,7 +334,7 @@ const app_update: BuiltinToolDef = {
     }
     try {
       const app = await updateAppMeta(ctx.ownerId, id, patch);
-      if (!app) return { ok: false, error: `app ${id} not found` };
+      if (!app) return notFound('app', id, 'app_list');
       void notifyAppNavChanged(ctx.ownerId);
       ctx.step?.setOutput({ id, changed: Object.keys(patch) });
       return {
@@ -349,7 +349,7 @@ const app_update: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_update');
     }
   },
 };
@@ -380,7 +380,7 @@ const app_get: BuiltinToolDef = {
     const id = str(input.id).trim();
     if (!id) return { ok: false, error: 'id is required' };
     const app = await getApp(ctx.ownerId, id);
-    if (!app) return { ok: false, error: `app ${id} not found` };
+    if (!app) return notFound('app', id, 'app_list');
     const src = workingSource(app);
     return {
       ok: true,
@@ -464,7 +464,7 @@ const app_file_write: BuiltinToolDef = {
           note: `app_file_write ${path}`,
         },
       );
-      if (!res) return { ok: false, error: `app ${id} not found` };
+      if (!res) return notFound('app', id, 'app_list');
       ctx.step?.setOutput({ id, path, bytes: Buffer.byteLength(content, 'utf8') });
       return {
         ok: true,
@@ -480,7 +480,7 @@ const app_file_write: BuiltinToolDef = {
       };
     } catch (err) {
       if (err instanceof AppSourceLimitError) return { ok: false, error: err.message };
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_file_write');
     }
   },
 };
@@ -538,7 +538,7 @@ const app_file_delete: BuiltinToolDef = {
           note: `app_file_delete ${path}`,
         },
       );
-      if (!res) return { ok: false, error: `app ${id} not found` };
+      if (!res) return notFound('app', id, 'app_list');
       ctx.step?.setOutput({ id, path, deleted: true });
       return {
         ok: true,
@@ -553,7 +553,7 @@ const app_file_delete: BuiltinToolDef = {
       };
     } catch (err) {
       if (err instanceof CannotDeleteEntryError) return { ok: false, error: err.message };
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_file_delete');
     }
   },
 };
@@ -633,7 +633,7 @@ const app_source_set: BuiltinToolDef = {
         note: 'app_source_set',
         baseRev: str(input.base_rev).trim() || null,
       });
-      if (!res) return { ok: false, error: `app ${id} not found` };
+      if (!res) return notFound('app', id, 'app_list');
       ctx.step?.setOutput({ id, entry, file_count: Object.keys(files).length });
       return {
         ok: true,
@@ -651,7 +651,7 @@ const app_source_set: BuiltinToolDef = {
       if (err instanceof AppSourceLimitError || err instanceof AppDraftRevError) {
         return { ok: false, error: err.message };
       }
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_source_set');
     }
   },
 };
@@ -687,7 +687,7 @@ const app_build: BuiltinToolDef = {
     if (!id) return { ok: false, error: 'id is required' };
     try {
       const res = await buildAndStageApp(ctx.ownerId, id);
-      if (!res) return { ok: false, error: `app ${id} not found` };
+      if (!res) return notFound('app', id, 'app_list');
       ctx.step?.setMeta({
         ok: res.buildOk,
         errors: res.errors.length,
@@ -721,7 +721,7 @@ const app_build: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_build');
     }
   },
 };
@@ -793,7 +793,7 @@ const app_tools_set: BuiltinToolDef = {
       };
     }
     const manifest = await setManifest(ctx.ownerId, id, { toolSlugs: slugs });
-    if (!manifest) return { ok: false, error: `app ${id} not found` };
+    if (!manifest) return notFound('app', id, 'app_list');
     const warnings = await appToolWarnings(ctx.ownerId, id);
     // Such a tool never runs on the app's word alone.
     for (const slug of confirmGated) {
@@ -852,10 +852,10 @@ const app_db_schema_set: BuiltinToolDef = {
     try {
       assertSafeScript(schemaSql);
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_db_schema_set');
     }
     const app = await getApp(ctx.ownerId, id);
-    if (!app) return { ok: false, error: `app ${id} not found` };
+    if (!app) return notFound('app', id, 'app_list');
     // The app's manage first: the schema is on the manifest, part of the
     // app's code, which takes manage, and the trial copy and the pre_schema
     // snapshot below come before the declare's checked write (lockAppRow).
@@ -866,7 +866,7 @@ const app_db_schema_set: BuiltinToolDef = {
     try {
       await checkAppSchemaScript(ctx.ownerId, id, schemaSql);
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_db_schema_set');
     }
     // The data as it was, one restore away (apps snapshots): only when the
     // app has a database to protect.
@@ -880,11 +880,15 @@ const app_db_schema_set: BuiltinToolDef = {
     } catch (err) {
       return {
         ok: false,
-        error: `could not take the safety snapshot before the schema change, so nothing changed: ${errorMessage(err)}`,
+        error: toolError(
+          err,
+          'app_db_schema_set',
+          'could not take the safety snapshot before the schema change, so nothing changed: ',
+        ).error,
       };
     }
     const nextVersion = await declareAppSchema(ctx.ownerId, id, schemaSql);
-    if (nextVersion === null) return { ok: false, error: `app ${id} not found` };
+    if (nextVersion === null) return notFound('app', id, 'app_list');
     ctx.step?.setOutput({ id, schema_version: nextVersion });
     return {
       ok: true,
@@ -958,7 +962,7 @@ const app_db_seed: BuiltinToolDef = {
       rows.push(r as Record<string, unknown>);
     }
     const app = await getApp(ctx.ownerId, id);
-    if (!app) return { ok: false, error: `app ${id} not found` };
+    if (!app) return notFound('app', id, 'app_list');
     try {
       // The one write path: a seed may feed a linked app-table export too.
       const res = await appDbSeed(
@@ -981,7 +985,7 @@ const app_db_seed: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_db_seed');
     }
   },
 };
@@ -1080,7 +1084,7 @@ const app_publish: BuiltinToolDef = {
         // app's extract job writes it (extract/app-summary.ts in server/api).
         summary: await appAuthorSummary(ctx.ownerId, id, str(input.summary)),
       });
-      if (!app) return { ok: false, error: `app ${id} not found` };
+      if (!app) return notFound('app', id, 'app_list');
       const warnings = await appToolWarnings(ctx.ownerId, id);
       ctx.step?.setOutput({ id, published: true, warnings: warnings.length });
       return {
@@ -1095,7 +1099,7 @@ const app_publish: BuiltinToolDef = {
       };
     } catch (err) {
       if (err instanceof NoGreenBuildError) return { ok: false, error: err.message };
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_publish');
     }
   },
 };
@@ -1141,12 +1145,12 @@ const app_delete: BuiltinToolDef = {
         actor: historyActor(ctx),
         deletedBy: { loginId: by, owner: by !== null && by === ctx.ownerId },
       });
-      if (!ok) return { ok: false, error: `app ${id} not found` };
+      if (!ok) return notFound('app', id, 'app_list');
       ctx.step?.setOutput({ id, deleted: true });
       void notifyAppNavChanged(ctx.ownerId);
       return { ok: true, output: { id, deleted: true } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_delete');
     }
   },
 };
@@ -1210,14 +1214,14 @@ const app_db_list: BuiltinToolDef = {
             app_id: a.appNodeId,
             title: a.title,
             size_bytes: a.sizeBytes,
-            error: errorMessage(err),
+            error: toolError(err, 'app_db_list').error,
           });
         }
       }
       ctx.step?.setOutput({ count: out.length });
       return { ok: true, output: { apps: out } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_db_list');
     }
   },
 };
@@ -1293,7 +1297,7 @@ const app_db_query: BuiltinToolDef = {
       }
       return { ok: true, output: { rows, row_count: rows.length } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_db_query');
     }
   },
 };
@@ -1357,7 +1361,7 @@ const app_table_export_set: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_table_export_set');
     }
   },
 };
@@ -1456,12 +1460,12 @@ const app_snapshot_create: BuiltinToolDef = {
         note: str(input.note) || null,
         actor: historyActor(ctx),
       });
-      if (!snap) return { ok: false, error: `app ${id} not found` };
+      if (!snap) return notFound('app', id, 'app_list');
       ctx.step?.setOutput({ id, seq: snap.seq, has_data: snap.hasData });
       return { ok: true, output: { id, snapshot: snap } };
     } catch (err) {
       if (err instanceof AppSnapshotBudgetError) return { ok: false, error: err.message };
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_snapshot_create');
     }
   },
 };
@@ -1506,7 +1510,7 @@ const app_snapshot_list: BuiltinToolDef = {
       ctx.step?.setOutput({ id, count: entries.length });
       return { ok: true, output: { id, entries } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_snapshot_list');
     }
   },
 };
@@ -1601,7 +1605,7 @@ const app_log: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'app_log') };
+      return toolError(err, 'app_log');
     }
   },
 };
@@ -1687,7 +1691,7 @@ const app_snapshot_restore: BuiltinToolDef = {
       if (err instanceof AppSnapshotRefusedError || err instanceof AppRestoreDraftError) {
         return { ok: false, error: err.message };
       }
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_snapshot_restore');
     }
   },
 };
@@ -1745,7 +1749,7 @@ const app_snapshot_delete: BuiltinToolDef = {
       return { ok: true, output: { id, deleted: snapshotId } };
     } catch (err) {
       if (err instanceof AppSnapshotRefusedError) return { ok: false, error: err.message };
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_snapshot_delete');
     }
   },
 };
@@ -1785,7 +1789,7 @@ const app_deleted_list: BuiltinToolDef = {
       ctx.step?.setOutput({ count: deleted.length });
       return { ok: true, output: { apps: deleted } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_deleted_list');
     }
   },
 };
@@ -1857,7 +1861,7 @@ const app_undelete: BuiltinToolDef = {
       };
     } catch (err) {
       if (err instanceof AppTrashRefusedError) return { ok: false, error: err.message };
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_undelete');
     }
   },
 };
@@ -1913,7 +1917,7 @@ const app_duplicate: BuiltinToolDef = {
         withData: input.with_data !== false,
         actor: historyActor(ctx),
       });
-      if (!copy) return { ok: false, error: `app ${id} not found` };
+      if (!copy) return notFound('app', id, 'app_list');
       ctx.step?.setOutput({ id: copy.id, copied_from: id, has_data: copy.hasData });
       return {
         ok: true,
@@ -1923,7 +1927,7 @@ const app_duplicate: BuiltinToolDef = {
       if (err instanceof AppDbMissingError) {
         return { ok: false, error: `${err.message}. Or copy the code only: with_data false.` };
       }
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_duplicate');
     }
   },
 };
@@ -2086,7 +2090,7 @@ async function exportGitBundle(
       },
     };
   } catch (err) {
-    return { ok: false, error: publicErrorText(err, 'app_export git') };
+    return toolError(err, 'app_export git');
   } finally {
     gitExportsRunning--;
     await writer?.discard();
@@ -2150,7 +2154,7 @@ const app_export: BuiltinToolDef = {
       const written = await writeAppPackage(ctx.ownerId, id, tmp, {
         withData: input.with_data !== false,
       });
-      if (!written) return { ok: false, error: `app ${id} not found` };
+      if (!written) return notFound('app', id, 'app_list');
       const spooled = await spoolUpload(createReadStream(tmp), {
         maxBytes: appPackageMaxBytes() + 64 * 1024 * 1024,
       });
@@ -2177,7 +2181,7 @@ const app_export: BuiltinToolDef = {
       if (err instanceof AppDbMissingError) {
         return { ok: false, error: `${err.message}. Or export the code only: with_data false.` };
       }
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_export');
     } finally {
       await rm(tmp, { force: true });
     }
@@ -2239,7 +2243,7 @@ const app_import: BuiltinToolDef = {
       // The size first, from the file itself: a file past the cap is never
       // read into memory.
       const file = await openFileById({ ownerId: ctx.ownerId, fileId });
-      if (!file) return { ok: false, error: `file ${fileId} not found: find it with file_list` };
+      if (!file) return notFound('file', fileId, 'file_list');
       if (file.size > appPackageMaxBytes()) {
         file.stream.destroy();
         return { ok: false, error: 'the file is larger than an app package can be' };
@@ -2275,7 +2279,7 @@ const app_import: BuiltinToolDef = {
       };
     } catch (err) {
       if (err instanceof AppPackageError) return { ok: false, error: err.message };
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_import');
     } finally {
       release();
     }
@@ -2408,7 +2412,7 @@ const app_source_from_bundle: BuiltinToolDef = {
       let read: Awaited<ReturnType<typeof readBundleTree>>;
       try {
         const file = await openFileById({ ownerId: ctx.ownerId, fileId });
-        if (!file) return { ok: false, error: `file ${fileId} not found: find it with file_list` };
+        if (!file) return notFound('file', fileId, 'file_list');
         if (file.size > GIT_BUNDLE_MAX_BYTES) {
           file.stream.destroy();
           return {
@@ -2521,7 +2525,7 @@ const app_source_from_bundle: BuiltinToolDef = {
       ) {
         return { ok: false, error: `${err.message}. Nothing changed` };
       }
-      return { ok: false, error: publicErrorText(err, 'app_source_from_bundle') };
+      return toolError(err, 'app_source_from_bundle');
     }
   },
 };
@@ -2612,7 +2616,7 @@ const app_errors: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'app_errors');
     }
   },
 };

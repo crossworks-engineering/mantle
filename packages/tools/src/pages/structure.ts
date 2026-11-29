@@ -9,10 +9,15 @@ import { addPageMention, splitPage, extractSectionToPage, getPage } from '@mantl
 import { moveTreeItems, notifyTreeChanged } from '@mantle/content/tree';
 import type { BuiltinToolDef } from '../types';
 import { str } from '../coerce';
-import { notFound } from '../errors';
+import { notFound, toolError } from '../errors';
 import { errorMessage } from '@mantle/std';
 import { DRAFT_REVIEW_HINT, PAGE_ID_PRE, PAGE_NODE_ID_PRE } from './common';
-import { CONFIRM_INPUT, NEW_ITEM_CONFIRM_INPUT, visibilityRefusal } from '../visibility-refusal';
+import {
+  CONFIRM_INPUT,
+  NEW_ITEM_CONFIRM_INPUT,
+  visibilityOrToolError,
+  visibilityRefusal,
+} from '../visibility-refusal';
 import { isOwnerSurface, OWNER_ONLY_ERROR } from '../surface';
 import { CS } from '../client-sourced-rule';
 
@@ -78,7 +83,7 @@ export const page_split: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: visibilityRefusal(err) ?? errorMessage(err) };
+      return visibilityOrToolError(err, 'page_split');
     }
   },
 };
@@ -134,7 +139,7 @@ export const page_extract_section: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: visibilityRefusal(err) ?? errorMessage(err) };
+      return visibilityOrToolError(err, 'page_extract_section');
     }
   },
 };
@@ -241,7 +246,7 @@ export const page_move: BuiltinToolDef = {
     } catch (err) {
       const refusal = visibilityRefusal(err);
       if (refusal) return { ok: false, error: refusal };
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_move');
     }
   },
 };

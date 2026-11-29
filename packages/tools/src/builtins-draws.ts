@@ -32,7 +32,7 @@ import {
 } from '@mantle/content';
 import type { BuiltinToolDef, ToolPrecondition } from './types';
 import { str } from './coerce';
-import { notFound } from './errors';
+import { notFound, toolError } from './errors';
 import { errorMessage } from '@mantle/std';
 
 const DRAW_ID_PRE: readonly ToolPrecondition[] = [
@@ -100,7 +100,7 @@ const draw_list: BuiltinToolDef = {
         })),
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'draw_list');
     }
   },
 };
@@ -262,7 +262,7 @@ const draw_get: BuiltinToolDef = {
         modelImages: [{ mimeType: 'image/png', base64: png.png.toString('base64') }],
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'draw_get');
     }
   },
 };

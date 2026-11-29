@@ -20,7 +20,7 @@ import { fileById, readFileById } from '@mantle/files';
 import { recordIngest } from '@mantle/tracing';
 import type { BuiltinToolDef } from '../types';
 import { str, strArr } from '../coerce';
-import { notFound } from '../errors';
+import { notFound, toolError } from '../errors';
 import { errorMessage } from '@mantle/std';
 import {
   FILE_ID_PRE,
@@ -237,7 +237,7 @@ export const page_replace_from_file: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_replace_from_file');
     }
   },
 };
@@ -298,7 +298,7 @@ export const page_update: BuiltinToolDef = {
         output: { id: page.id, url: nodeUrl(page.id), title: page.title, tags: page.tags },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_update');
     }
   },
 };
@@ -362,7 +362,7 @@ export const page_update_draft: BuiltinToolDef = {
         if (!result) return notFound('page', id, 'page_list / search_nodes');
         metaUpdated = true;
       } catch (err) {
-        return { ok: false, error: errorMessage(err) };
+        return toolError(err, 'page_update_draft');
       }
     }
 
@@ -381,7 +381,7 @@ export const page_update_draft: BuiltinToolDef = {
         if (!res.ok) return notFound('page', id, 'page_list / search_nodes');
         draftSaved = true;
       } catch (err) {
-        return { ok: false, error: errorMessage(err) };
+        return toolError(err, 'page_update_draft');
       }
     }
 
@@ -479,7 +479,7 @@ export const page_commit: BuiltinToolDef = {
         output: { id, committed: true, url: nodeUrl(id), title: page.title },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_commit');
     }
   },
 };
@@ -517,7 +517,7 @@ export const page_discard_draft: BuiltinToolDef = {
       ctx.step?.setOutput({ id, discarded: true });
       return { ok: true, output: { id, discarded: true, url: nodeUrl(id) } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_discard_draft');
     }
   },
 };
@@ -560,7 +560,7 @@ export const page_delete: BuiltinToolDef = {
       ctx.step?.setOutput({ id, deleted: true });
       return { ok: true, output: { id, deleted: true } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_delete');
     }
   },
 };

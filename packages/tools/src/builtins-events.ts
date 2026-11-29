@@ -32,8 +32,8 @@ import {
 } from '@mantle/content';
 import type { BuiltinToolDef, ToolHandlerResult, ToolPrecondition } from './types';
 import { str, strArrOpt, strOpt, numOpt as num } from './coerce';
-import { notFound } from './errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from './errors';
+
 import { CS } from './client-sourced-rule';
 
 // Shared referential precondition (checked centrally in dispatch — see
@@ -90,7 +90,7 @@ const event_list: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'event_list');
     }
   },
 };
@@ -235,7 +235,7 @@ const event_create: BuiltinToolDef = {
       ctx.step?.setMeta({ eventId: row.id, title, startsAt, timezone });
       return { ok: true, output: { ...row, url: nodeUrl(row.id) } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'event_create');
     }
   },
 };
@@ -324,7 +324,7 @@ const event_update: BuiltinToolDef = {
       ctx.step?.setMeta({ eventId: id });
       return { ok: true, output: { ...row, url: nodeUrl(row.id) } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'event_update');
     }
   },
 };

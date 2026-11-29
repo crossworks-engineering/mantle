@@ -97,7 +97,8 @@ import {
 // registry, which imports every builtin) reach dispatchTool through the bridge.
 import { resolveTool, resolveTools } from './resolve';
 export { resolveTool, resolveTools };
-import { errorMessage, NET_TIMEOUTS, timeoutSignal, toolThrowText } from '@mantle/std';
+import { errorMessage, NET_TIMEOUTS, timeoutSignal } from '@mantle/std';
+import { toolError } from './errors';
 
 const HTTP_TIMEOUT_MS_DEFAULT = NET_TIMEOUTS.httpTool;
 
@@ -408,15 +409,12 @@ async function dispatchGated(
             return await runGated({ system: whole }, run);
           } catch (err) {
             // A provider's failure is its fixed sentence, never its body
-            // (logged server side; the detail on the owner's trace); our
-            // own errors keep their text.
-            // (toolThrowText, then the exported errorMessage, which the
-            // read-only sweep observes: a5-read-tools-ro.db.test.ts.)
-            if (!rethrows)
-              return {
-                ok: false,
-                error: toolThrowText(err, `tool ${tool.slug}`, ctx.step) ?? errorMessage(err),
-              };
+            // (logged server side; the detail on the owner's trace); a
+            // fault is a ref only; our own errors keep their text, all
+            // with a code (toolError, errors.ts; it reads the error through
+            // the exported errorMessage, which the read-only sweep
+            // observes: a5-read-tools-ro.db.test.ts).
+            if (!rethrows) return toolError(err, `tool ${tool.slug}`, '', '', ctx.step);
             thrown = { err };
             return null;
           }
@@ -446,10 +444,7 @@ async function dispatchGated(
       return res.value ?? { ok: false, error: 'the tool gave no result' };
     } catch (err) {
       if (rethrows) throw err;
-      return {
-        ok: false,
-        error: toolThrowText(err, `tool ${tool.slug}`, ctx.step) ?? errorMessage(err),
-      };
+      return toolError(err, `tool ${tool.slug}`, '', '', ctx.step);
     }
   }
   // No runtime tool runs without a policy: one function per row type gives
@@ -777,7 +772,7 @@ async function dispatchRecipe(
     } catch (err) {
       return {
         ok: false,
-        error: `recipe step ${i} ('${step.tool}'): ${errorMessage(err)}`,
+        error: toolError(err, `recipe step ${i}`, `recipe step ${i} ('${step.tool}'): `).error,
       };
     }
 

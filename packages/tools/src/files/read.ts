@@ -35,6 +35,7 @@ import { type BuiltinToolDef, type ToolHandlerResult } from '../types';
 import { str, strOpt, numOpt, boolOpt as bool } from '../coerce';
 import { FILE_ID_PRE } from '../builtins-common';
 import { fileDbNote } from '../file-db-note';
+import { notFound } from '../errors';
 
 export const folder_list: BuiltinToolDef = {
   slug: 'folder_list',
@@ -285,11 +286,7 @@ export const file_read: BuiltinToolDef = {
     if (!fileId) return { ok: false, error: 'file_id required' };
     const full = bool(input.full) === true;
     const meta = await fileById({ ownerId: ctx.ownerId, fileId });
-    if (!meta)
-      return {
-        ok: false,
-        error: 'file not found — find the right id with file_list / search_nodes, then re-issue.',
-      };
+    if (!meta) return notFound('file', null, 'file_list / search_nodes');
 
     if (bool(input.bytes) === true) {
       const refused = appBytesRefusal(ctx);
@@ -346,11 +343,7 @@ export const file_read: BuiltinToolDef = {
       }
     } else {
       const res = await readFileById({ ownerId: ctx.ownerId, fileId });
-      if (!res)
-        return {
-          ok: false,
-          error: 'file not found — find the right id with file_list / search_nodes, then re-issue.',
-        };
+      if (!res) return notFound('file', null, 'file_list / search_nodes');
       text = res.bytes.toString('utf8');
     }
 
@@ -436,11 +429,7 @@ export const file_get: BuiltinToolDef = {
     const fileId = str(input.file_id);
     if (!fileId) return { ok: false, error: 'file_id required' };
     const row = await fileById({ ownerId: ctx.ownerId, fileId });
-    if (!row)
-      return {
-        ok: false,
-        error: 'file not found — find the right id with file_list / search_nodes, then re-issue.',
-      };
+    if (!row) return notFound('file', null, 'file_list / search_nodes');
     const database = await fileDbNote(ctx.ownerId, row.id);
     return { ok: true, output: database ? { ...row, file_database: database } : row };
   },
@@ -468,11 +457,7 @@ export const folder_get_by_path: BuiltinToolDef = {
     const path = str(input.path);
     if (!path) return { ok: false, error: 'path required' };
     const row = await folderByPath({ ownerId: ctx.ownerId, path });
-    if (!row)
-      return {
-        ok: false,
-        error: 'folder not found — find the right id with folder_list / tree_list, then re-issue.',
-      };
+    if (!row) return notFound('folder', null, 'folder_list / tree_list');
     return { ok: true, output: row };
   },
 };

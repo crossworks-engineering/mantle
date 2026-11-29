@@ -12,10 +12,10 @@ import {
   listTableSnapshots,
   restoreTableSnapshot,
 } from '@mantle/content/table-snapshots';
-import { errorMessage } from '@mantle/std';
+
 import type { BuiltinToolDef, ToolHandlerContext } from '../types';
 import { str } from '../coerce';
-import { notFound } from '../errors';
+import { notFound, toolError, type ToolFailure } from '../errors';
 import { isOwnerSurface, OWNER_ONLY_ERROR } from '../surface';
 import { TABLE_NODE_ID_PRE } from './common';
 import { CS } from '../client-sourced-rule';
@@ -37,8 +37,8 @@ export function tableHistoryActor(ctx: ToolHandlerContext): 'mcp' | 'agent' {
 
 /** A refusal's message (a draft in the way, an app table, the budget) says
  *  what to do instead; it is passed on as it is. */
-function historyError(err: unknown): { ok: false; error: string } {
-  return { ok: false, error: errorMessage(err) };
+function historyError(err: unknown): ToolFailure {
+  return toolError(err, 'table_history');
 }
 
 export const table_history: BuiltinToolDef = {
@@ -186,6 +186,7 @@ export const table_snapshot_restore: BuiltinToolDef = {
       if (!res) {
         return {
           ok: false,
+          code: 'not_found',
           error: `table ${id} or entry ${snapshotId} not found: list the entries with table_history`,
         };
       }

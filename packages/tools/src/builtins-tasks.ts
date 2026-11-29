@@ -42,8 +42,8 @@ import {
 } from '@mantle/content';
 import type { BuiltinToolDef, ToolHandlerResult, ToolPrecondition } from './types';
 import { str, strArr, strArrOpt, strOpt } from './coerce';
-import { notFound } from './errors';
-import { errorMessage, UUID_RE } from '@mantle/std';
+import { notFound, toolError } from './errors';
+import { UUID_RE } from '@mantle/std';
 import { CS } from './client-sourced-rule';
 import { currentActor } from '@mantle/db';
 import { controlSubjectLines } from '@mantle/config';
@@ -171,7 +171,7 @@ const task_list: BuiltinToolDef = {
       const truncated = offset + rows.length < total;
       return { ok: true, output: { tasks: rows, count: rows.length, total, truncated } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'task_list');
     }
   },
 };
@@ -288,7 +288,7 @@ const task_create: BuiltinToolDef = {
       ctx.step?.setMeta({ taskId: row.id, title, priority: row.priority, dueAt: row.dueAt });
       return { ok: true, output: row };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'task_create');
     }
   },
 };
@@ -390,7 +390,7 @@ const task_update: BuiltinToolDef = {
       ctx.step?.setMeta({ taskId: id, status: row.status });
       return { ok: true, output: row };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'task_update');
     }
   },
 };
@@ -505,7 +505,7 @@ const task_file_add: BuiltinToolDef = {
       ctx.step?.setMeta({ taskId: id, fileId: file.id });
       return { ok: true, output: { file, taskId: id } };
     } catch (err) {
-      return { ok: false, error: `task_file_add: ${errorMessage(err)}` };
+      return toolError(err, 'task_file_add', `task_file_add: `);
     }
   },
 };
@@ -548,6 +548,7 @@ const task_file_get: BuiltinToolDef = {
     if (!res)
       return {
         ok: false,
+        code: 'not_found',
         error: `file ${fileId} not found on task ${id}: read the task's files with task_get`,
       };
     const { row, bytes } = res;
@@ -622,13 +623,14 @@ const task_file_remove: BuiltinToolDef = {
     } catch (err) {
       // The files store kept it (placed in a drawing, items made from it):
       // its reason, in words.
-      return { ok: false, error: `task_file_remove: ${errorMessage(err)}` };
+      return toolError(err, 'task_file_remove', `task_file_remove: `);
     }
     ctx.step?.setMeta({ taskId: id, fileId, removed: ok });
     return ok
       ? { ok: true, output: { removed: true, id, fileId } }
       : {
           ok: false,
+          code: 'not_found',
           error: `file ${fileId} not found on task ${id}: read the task's files with task_get`,
         };
   },
@@ -688,7 +690,7 @@ const task_submit: BuiltinToolDef = {
       ctx.step?.setMeta({ taskId: id, kind, to });
       return { ok: true, output: { task, url: nodeUrl(id) } };
     } catch (err) {
-      return { ok: false, error: `task_submit: ${errorMessage(err)}` };
+      return toolError(err, 'task_submit', `task_submit: `);
     }
   },
 };
@@ -744,7 +746,7 @@ const task_reply: BuiltinToolDef = {
       ctx.step?.setMeta({ taskId: id, replied: true });
       return { ok: true, output: { task } };
     } catch (err) {
-      return { ok: false, error: `task_reply: ${errorMessage(err)}` };
+      return toolError(err, 'task_reply', `task_reply: `);
     }
   },
 };

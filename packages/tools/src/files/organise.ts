@@ -11,9 +11,13 @@ import { moveFileById, moveFolderById, copyFileById, copyFolderById } from '@man
 import { fileWriteOutput } from './app-output';
 import { guardFileTo, guardFolderTo } from '@mantle/content/tree';
 import { type BuiltinToolDef } from '../types';
-import { CONFIRM_INPUT, NEW_ITEM_CONFIRM_INPUT, visibilityRefusal } from '../visibility-refusal';
+import {
+  CONFIRM_INPUT,
+  NEW_ITEM_CONFIRM_INPUT,
+  visibilityOrToolError,
+} from '../visibility-refusal';
 import { str } from '../coerce';
-import { errorMessage } from '@mantle/std';
+
 import { FILE_ID_PRE, FOLDER_ID_PRE } from '../builtins-common';
 import { CS } from '../client-sourced-rule';
 
@@ -63,7 +67,7 @@ export const file_move: BuiltinToolDef = {
       ctx.step?.setOutput({ fileId, destPath });
       return { ok: true, output: fileWriteOutput(row) };
     } catch (err) {
-      return { ok: false, error: visibilityRefusal(err) ?? errorMessage(err) };
+      return visibilityOrToolError(err, 'file_move');
     }
   },
 };
@@ -117,7 +121,7 @@ export const file_copy: BuiltinToolDef = {
       ctx.step?.setOutput({ sourceId: fileId, newId: row.id });
       return { ok: true, output: row };
     } catch (err) {
-      return { ok: false, error: visibilityRefusal(err) ?? errorMessage(err) };
+      return visibilityOrToolError(err, 'file_copy');
     }
   },
 };
@@ -171,7 +175,7 @@ export const folder_move: BuiltinToolDef = {
       ctx.step?.setOutput({ folderId, destParentPath, requeued });
       return { ok: true, output: { folder, requeued } };
     } catch (err) {
-      return { ok: false, error: visibilityRefusal(err) ?? errorMessage(err) };
+      return visibilityOrToolError(err, 'folder_move');
     }
   },
 };
@@ -225,7 +229,7 @@ export const folder_copy: BuiltinToolDef = {
       });
       return { ok: true, output: result };
     } catch (err) {
-      return { ok: false, error: visibilityRefusal(err) ?? errorMessage(err) };
+      return visibilityOrToolError(err, 'folder_copy');
     }
   },
 };

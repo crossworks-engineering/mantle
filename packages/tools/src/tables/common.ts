@@ -22,9 +22,8 @@ import { tableSqlSurface } from '@mantle/content/table-storage';
 import { readRowById, type TableOp } from '@mantle/tabledb';
 import type { ToolHandlerResult } from '../types';
 import { str } from '../coerce';
-import { notFound } from '../errors';
+import { notFound, toolError } from '../errors';
 import type { ToolPrecondition } from '../types';
-import { errorMessage } from '@mantle/std';
 
 // Shared referential preconditions (checked centrally in dispatch — see
 // preconditions.ts): the id must name an EXISTING node of the right type.
@@ -234,7 +233,7 @@ export async function editViaOps(
       },
     };
   } catch (err) {
-    return { ok: false, error: errorMessage(err) };
+    return toolError(err, 'common');
   }
 }
 

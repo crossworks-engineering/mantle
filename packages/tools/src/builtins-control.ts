@@ -44,7 +44,7 @@ import {
 import { authUsers, db, eq } from '@mantle/db';
 import { ownKeyLines } from '@mantle/api-keys';
 import type { FleetKeyBox } from '@mantle/client-types';
-import { isUuid, publicErrorText } from '@mantle/std';
+import { isUuid } from '@mantle/std';
 import { withHostIps } from '@mantle/std/host-ips';
 import { readFleetDefaultModel, setFleetDefaultModel } from './fleet-default-model';
 import { areaSystem } from './admin-gate';
@@ -52,6 +52,7 @@ import { CS } from './client-sourced-rule';
 import { actingLoginId } from './surface';
 import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from './types';
 import { control_tool_call, control_tool_list } from './builtins-control-tools';
+import { toolError, notFound } from './errors';
 
 const NOT_A_CC: ToolHandlerResult = {
   ok: false,
@@ -67,7 +68,7 @@ export async function onCc(
   try {
     return await areaSystem('settings', fn);
   } catch (err) {
-    return { ok: false, error: publicErrorText(err, slug) };
+    return toolError(err, slug);
   }
 }
 
@@ -189,7 +190,7 @@ const control_box_remove: BuiltinToolDef = {
       if (!id || !isUuid(id)) return { ok: false, error: 'Give the box id from control_box_list.' };
       return (await removeControlBox(id.toLowerCase()))
         ? { ok: true, output: { removed: true } }
-        : { ok: false, error: 'Box not found.' };
+        : notFound('box', id, 'control_box_list');
     }),
 };
 

@@ -33,10 +33,11 @@ import { parserText, readFileById } from '@mantle/files';
 import type { BuiltinToolDef } from './types';
 import { linkError, openLink } from './builtins-share';
 import { str, strOptTrim as strOpt } from './coerce';
-import { errorMessage } from '@mantle/std';
+
 import { areaSystem } from './admin-gate';
 import { lowersEmailPage } from './client-sourced';
 import { CS } from './client-sourced-rule';
+import { toolError, notFound } from './errors';
 
 /**
  * The email tools run in the caller's scope: the
@@ -235,7 +236,7 @@ const email_send: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'email_send');
     }
   },
 };
@@ -295,7 +296,7 @@ const email_page: BuiltinToolDef = {
     // Read in the caller's scope: a page the scope does not read is not
     // found, and nothing is sent.
     const page = await getPage(ctx.ownerId, pageId);
-    if (!page) return { ok: false, error: `page ${pageId} not found` };
+    if (!page) return notFound('page', pageId, 'page_list / search_nodes');
     // A public link is a link on the page: a user who may edit it, as
     // page_share (docs/workspaces.md). Refused before anything is sent.
     if (input.includeLink === true) {
@@ -393,7 +394,7 @@ const email_page: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'email_page');
     }
   },
 };
@@ -484,7 +485,7 @@ const email_list: BuiltinToolDef = {
       ctx.step?.setOutput({ count: rows.length });
       return { ok: true, output: rows };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'email_list');
     }
   },
 };
@@ -603,7 +604,7 @@ const email_get: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'email_get');
     }
   },
 };

@@ -25,12 +25,12 @@ import { getSttAdapter } from '@mantle/voice';
 import { recordIngest, step } from '@mantle/tracing';
 import type { BuiltinToolDef, ToolHandlerResult } from './types';
 import { isOwnerSurface, OWNER_ONLY_ERROR } from './surface';
-import { notFound } from './errors';
+import { notFound, toolError } from './errors';
 import { defaultWorkerOrError } from './builtins-workers';
 import { str } from './coerce';
 import { formatTimestamp, transcriptWordCount } from './video-transcript';
 import { envNum } from '@mantle/config';
-import { errorDetail, errorMessage, publicProviderErrorMessage } from '@mantle/std';
+import { errorDetail, publicProviderErrorMessage } from '@mantle/std';
 
 // ─── caps ──────────────────────────────────────────────────────────
 // The STT duration cap deliberately does NOT inherit the voice path's 180 s
@@ -342,7 +342,11 @@ async function finishWithPage(
         audioFileId: args.audioFileId,
         transcriptPageId: null,
         preview: args.transcriptMd.slice(0, 1500),
-        error: `transcription succeeded but the page could not be created: ${errorMessage(err)}`,
+        error: toolError(
+          err,
+          'video_ingest',
+          'transcription succeeded but the page could not be created: ',
+        ).error,
       },
     };
   }

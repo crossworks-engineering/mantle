@@ -32,13 +32,14 @@ import {
   type WsCaller,
 } from '@mantle/content/grants';
 import type { GrantErrorCode, GrantsWriteResponse } from '@mantle/client-types';
-import { publicErrorText } from '@mantle/std';
+
 import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from './types';
 import { strOpt } from './coerce';
 import { NODE_ID_PRE } from './builtins-common';
 import { isOwnerSurface } from './surface';
 import { lowersAccessSet } from './client-sourced';
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 /** access_set's answer for a brain item. */
 export const ITEM_LEVEL_GONE =
@@ -122,7 +123,7 @@ function grantRefusal(err: unknown, where: string, ctx: ToolHandlerContext): Too
         : GRANT_NEXT[err.code];
     return { ok: false, error: `${err.code}: ${err.message}${next ? ` ${next}` : ''}` };
   }
-  return { ok: false, error: publicErrorText(err, where) };
+  return toolError(err, where);
 }
 
 /** An item's grants in access_get's shape (the panel's rows the caller

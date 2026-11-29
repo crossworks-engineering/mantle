@@ -5,8 +5,8 @@
 import { getPage, listPages, docToText, nodeUrl } from '@mantle/content';
 import type { BuiltinToolDef } from '../types';
 import { str } from '../coerce';
-import { notFound } from '../errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from '../errors';
+
 import { PAGE_NODE_ID_PRE } from './common';
 
 export const page_list: BuiltinToolDef = {
@@ -44,7 +44,7 @@ export const page_list: BuiltinToolDef = {
         })),
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_list');
     }
   },
 };
@@ -99,7 +99,7 @@ export const page_get: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'page_get');
     }
   },
 };

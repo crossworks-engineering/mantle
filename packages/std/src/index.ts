@@ -196,6 +196,17 @@ export {
   type DomainErrorRow,
 } from './domain-errors';
 
+export {
+  ERROR_CODES,
+  codeOfStatus,
+  errorBody,
+  faultRef,
+  faultText,
+  isErrorCode,
+  isFault,
+  type ErrorCode,
+} from './error-codes';
+
 /**
  * The message of `err` for a caller outside the server (a tool reply, an MCP
  * client): a database error never goes out as its own text, which can carry

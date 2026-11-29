@@ -17,8 +17,9 @@ import { restampHeartbeatMakers } from '../heartbeat-maker';
 import { toolMaker } from '../secret-ref-gate';
 import { type BuiltinToolDef, type ToolHandlerResult } from '../types';
 import { str } from '../coerce';
-import { errorMessage } from '@mantle/std';
+
 import { SLUG_RE, URL_RE, heldGroupDoor } from './common';
+import { toolError } from '../errors';
 
 const DEFAULT_DOCS_PAGE = 20_000;
 
@@ -151,7 +152,7 @@ export const api_docs_set: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'api_docs_set');
     }
   },
 };

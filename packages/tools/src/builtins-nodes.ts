@@ -28,6 +28,7 @@ import { NODE_ID_PRE } from './builtins-common';
 import { HIDDEN_NODE_ERROR, surfaceHiddenNodeTypes } from './team-visibility';
 import { isOwnerSurface } from './surface';
 import { CS } from './client-sourced-rule';
+import { notFound } from './errors';
 
 export const brain_capacity: BuiltinToolDef = {
   slug: 'brain_capacity',
@@ -326,10 +327,7 @@ export const process_extraction: BuiltinToolDef = {
         .where(and(eq(nodes.id, nodeId), eq(nodes.ownerId, ctx.ownerId)))
         .limit(1);
       if (!seen) {
-        return {
-          ok: false,
-          error: `node ${nodeId} not found: find the id with search_nodes, then re-issue.`,
-        };
+        return notFound('node', nodeId, 'search_nodes');
       }
       // The one mapper words the refusal, as the queue-time check does.
       await assertItemRight(nodeId, 'edit');

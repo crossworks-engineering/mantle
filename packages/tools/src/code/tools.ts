@@ -38,7 +38,7 @@ import { buildAndStageApp } from '../app-build-stage';
 import { historyActor, ownerOnlyRefusal, withAuthorCeiling, WHO_HINT } from '../builtins-apps';
 import { CS } from '../client-sourced-rule';
 import { str } from '../coerce';
-import { notFound } from '../errors';
+import { notFound, toolError } from '../errors';
 import { actingLoginId } from '../surface';
 import type { ToolPolicy } from '../tool-policy';
 import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from '../types';
@@ -206,7 +206,7 @@ function writeError(err: unknown): Fail {
       error: 'the entry file cannot be removed: write its content instead (code_write)',
     };
   }
-  return { ok: false, error: publicErrorText(err, 'code tools') };
+  return toolError(err, 'code tools');
 }
 
 /** Thrown inside a draft change: the call fails with its message and
@@ -405,7 +405,7 @@ const code_view: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'code tools') };
+      return toolError(err, 'code tools');
     }
   },
 };
@@ -515,7 +515,7 @@ const code_search: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'code tools') };
+      return toolError(err, 'code tools');
     }
   },
 };

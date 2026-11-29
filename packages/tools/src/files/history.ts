@@ -14,10 +14,10 @@ import {
   mayModerateFile,
   restoreFileVersion,
 } from '@mantle/files';
-import { publicErrorText } from '@mantle/std';
+
 import type { BuiltinToolDef } from '../types';
 import { str } from '../coerce';
-import { notFound } from '../errors';
+import { notFound, toolError } from '../errors';
 import { FILE_ID_PRE } from '../builtins-common';
 import { CS } from '../client-sourced-rule';
 
@@ -68,7 +68,7 @@ export const file_history_list: BuiltinToolDef = {
       ctx.step?.setOutput({ fileId, count: versions.length });
       return { ok: true, output: { file_id: fileId, versions, mayRestore: may } };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'file_history_list') };
+      return toolError(err, 'file_history_list');
     }
   },
 };
@@ -106,6 +106,7 @@ export const file_history_restore: BuiltinToolDef = {
       if (!res) {
         return {
           ok: false,
+          code: 'not_found',
           error: `file ${fileId} or version ${versionId} not found: list the versions with file_history_list`,
         };
       }
@@ -120,7 +121,7 @@ export const file_history_restore: BuiltinToolDef = {
         },
       };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'file_history_restore') };
+      return toolError(err, 'file_history_restore');
     }
   },
 };
@@ -169,7 +170,7 @@ export const file_history_delete: BuiltinToolDef = {
       ctx.step?.setOutput({ fileId, deleted: versionId });
       return { ok: true, output: { file_id: fileId, deleted: versionId } };
     } catch (err) {
-      return { ok: false, error: publicErrorText(err, 'file_history_delete') };
+      return toolError(err, 'file_history_delete');
     }
   },
 };

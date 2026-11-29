@@ -32,6 +32,7 @@ import type { BuiltinToolDef } from './types';
 import { str, strOptTrim as strOpt } from './coerce';
 import { errorMessage, timeoutSignal } from '@mantle/std';
 import { CS } from './client-sourced-rule';
+import { toolError } from './errors';
 
 function num(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -111,7 +112,7 @@ const location_save: BuiltinToolDef = {
       });
       return { ok: true, output: row };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'location_save');
     }
   },
 };
@@ -157,7 +158,7 @@ const location_nearby: BuiltinToolDef = {
       ctx.step?.setOutput({ count: rows.length });
       return { ok: true, output: { count: rows.length, places: rows.map(compactNearby) } };
     } catch (err) {
-      return { ok: false, error: errorMessage(err) };
+      return toolError(err, 'location_nearby');
     }
   },
 };

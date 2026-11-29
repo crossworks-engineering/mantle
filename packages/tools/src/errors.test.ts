@@ -8,8 +8,10 @@
  * length — while ordinary descriptive errors pass through byte-identical.
  */
 
-import { describe, expect, it } from 'vitest';
-import { notFound, sanitizeToolError } from './errors';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BusyError } from '@mantle/db';
+import { ConflictError, InputError, ProviderHttpError } from '@mantle/std';
+import { notFound, sanitizeToolError, toolError } from './errors';
 
 describe('sanitizeToolError', () => {
   it('passes ordinary teaching errors through unchanged', () => {
@@ -71,5 +73,77 @@ describe('notFound', () => {
     expect(r.error).toContain('deleted or the id mistyped');
     expect(r.error).toContain('page_list / search_nodes');
     expect(r.error).toContain('re-issue');
+  });
+});
+
+describe('notFound, with its code', () => {
+  it('carries not_found, and reads without an id', () => {
+    expect(notFound('page', 'p1', 'page_list').code).toBe('not_found');
+    const r = notFound('file', null, 'file_list / search_nodes');
+    expect(r.error).toMatch(/^file not found — /);
+    expect(r.error).toContain('file_list / search_nodes');
+  });
+});
+
+describe('toolError (T15): a code and a safe text for a caught error', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps the text of an error our code threw on purpose', () => {
+    const r = toolError(new Error('the query returned more than 500 rows: add a LIMIT'), 'x');
+    expect(r).toEqual({
+      ok: false,
+      code: 'failed',
+      error: 'the query returned more than 500 rows: add a LIMIT',
+    });
+  });
+
+  it('never gives a fault its own text: a ref, and the raw text in the log', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = toolError(
+      new TypeError("Cannot read properties of undefined (reading 'rows')"),
+      'task_list',
+    );
+    expect(r.code).toBe('internal');
+    expect(r.error).not.toContain('Cannot read');
+    expect(r.error).toMatch(/ref [0-9a-f]{8}/);
+    expect(log).toHaveBeenCalled();
+    const sys = Object.assign(new Error("EACCES: permission denied, open '/data/x'"), {
+      errno: -13,
+      syscall: 'open',
+    });
+    expect(toolError(sys, 'file_read').error).not.toContain('/data/x');
+  });
+
+  it('gives a domain error its row text and the code of its status', () => {
+    expect(toolError(new InputError('dueAt is not a date'), 'task_create')).toEqual({
+      ok: false,
+      code: 'bad_input',
+      error: 'dueAt is not a date',
+    });
+    expect(
+      toolError(new ConflictError('a folder of that name is there'), 'folder_create').code,
+    ).toBe('conflict');
+  });
+
+  it('says busy for a write another write held', () => {
+    expect(toolError(new BusyError(), 'table_row_add').code).toBe('busy');
+  });
+
+  it('puts the lead and the tail around the text', () => {
+    expect(toolError(new Error('bad row'), 'x', 'parse failed: ', '. Fix it.').error).toBe(
+      'parse failed: bad row. Fix it.',
+    );
+  });
+
+  it('says a provider failure in its fixed sentence, never its body', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const err = new ProviderHttpError({
+      provider: 'openai',
+      status: 500,
+      body: 'org-SECRET internal trace',
+    });
+    const r = toolError(err, 'summarize_text');
+    expect(r.code).toBe('upstream');
+    expect(r.error).not.toContain('org-SECRET');
   });
 });
