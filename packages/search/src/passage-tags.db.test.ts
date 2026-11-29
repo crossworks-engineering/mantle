@@ -44,8 +44,13 @@ describe.skipIf(!URL)('passage search: a tag is one term', () => {
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     m = await import('@mantle/db');
     s = await import('./index');
-    const { ensureTestAnchor } = await import('@mantle/db/test-support');
-    admin = (m.systemDb as unknown as { $client: Admin }).$client;
+    const { ensureTestAnchor, superuserClient } = await import('@mantle/db/test-support');
+    // The fixtures run as the superuser, not on the app's pool: under
+    // MANTLE_DB_RUNTIME_ROLE that pool logs in as the runtime role, which
+    // may not ANALYZE (it owns no table). The ANALYZE is refused with a
+    // warning only, and on a fresh database the table's size stays 0, so
+    // every term reads as in all rows and the rare terms drop out.
+    admin = superuserClient(URL!, 1);
     await m.ensureViewerRoles(admin, process.env.MANTLE_MASTER_KEY);
     anchor = await ensureTestAnchor(admin);
     const text = (id: string, i: number) =>
@@ -74,6 +79,7 @@ describe.skipIf(!URL)('passage search: a tag is one term', () => {
   afterAll(async () => {
     if (!admin) return;
     await admin`delete from nodes where title like ${`${mark}%`}`;
+    await admin.end();
     await m?.closeDb();
   });
 
