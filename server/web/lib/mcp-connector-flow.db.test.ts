@@ -13,7 +13,8 @@
  *     the redirect with the state;
  *  4. the code exchange and a refresh, each with `resource` for ChatGPT
  *     and with none for Claude, then an old host name: all get tokens;
- *  5. a read (note_list) and a write (note_create) over /api/mcp, and the
+ *  5. the tool map is listed; a read (note_list, by name and through
+ *     tool_read) and a write (note_create) over /api/mcp, and the
  *     refreshed token reads too;
  *  6. disconnect (Settings > MCP): the token gets the 401 challenge
  *     again and the refresh token is dead.
@@ -268,10 +269,21 @@ describe.skipIf(!URL_)('the MCP connector flow (ChatGPT and Claude)', () => {
       const names = ((list.body.result as { tools: { name: string }[] }).tools ?? []).map(
         (x) => x.name,
       );
-      expect(names).toEqual(expect.arrayContaining(['note_list', 'note_create']));
+      // The tool map is the default listing (2026-11-29): the four call
+      // tools are listed, and every tool still runs by its own name.
+      expect(names).toEqual(
+        expect.arrayContaining(['tool_read', 'tool_write', 'tool_delete', 'tool_send']),
+      );
+      expect(names).not.toContain('note_create');
       const title = `${tag} ${flow.clientName}`;
       await callTool(t.access_token, 'note_create', { title, content: 'made over MCP' });
       expect(await callTool(t.access_token, 'note_list', { query: title })).toContain(title);
+      expect(
+        await callTool(t.access_token, 'tool_read', {
+          name: 'note_list',
+          arguments: { query: title },
+        }),
+      ).toContain(title);
 
       // A refresh (with the same resource, or none), and the new token reads.
       const r = await token({

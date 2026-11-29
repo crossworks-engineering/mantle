@@ -657,8 +657,8 @@ export const MANTLE_MCP_INSTRUCTIONS = [
  *  posture. The HTTP route builds its own server per request and registers
  *  onto it with `transport: 'http'` (server/web/app/api/mcp/route.ts). */
 export function buildMantleMcpServer(ownerId: string): McpServer {
-  // The tool map when the box asks for it (MANTLE_MCP_TOOL_MAP): a stdio
-  // client has no URL to ask with.
+  // The tool map unless the box turns it off (MANTLE_MCP_TOOL_MAP=0): a
+  // stdio client has no URL to ask with.
   const onMap = feature('mcpToolMap');
   const instructions = onMap
     ? `${MANTLE_MCP_INSTRUCTIONS} ${MCP_MAP_INSTRUCTIONS}`

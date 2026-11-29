@@ -110,10 +110,13 @@ export const FEATURES = {
     default: false,
     doc: 'the crash-test harness in server/api',
   },
+  // On by default since the product audit (owner, 2026-11-29): the full
+  // list is about 550 KB of schemas a client pays for before its first
+  // question. `=0` lists every tool again; `?tools=full` does for one URL.
   mcpToolMap: {
     env: 'MANTLE_MCP_TOOL_MAP',
-    default: false,
-    doc: 'an MCP connection lists the tool map and four call tools by risk class, not every tool (HTTP: `?tools=map` or `?tools=full` on the URL wins)',
+    default: true,
+    doc: 'an MCP connection lists the tool map and four call tools by risk class, not every tool; `=0` lists every tool (HTTP: `?tools=map` or `?tools=full` on the URL wins)',
   },
   noAutoTables: {
     env: 'MANTLE_NO_AUTO_TABLES',

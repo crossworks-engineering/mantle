@@ -104,7 +104,8 @@ async function handler(req: Request): Promise<Response> {
   const prepared = await prepareCallerTools(caller);
   // A write tool an API key calls leaves an audit row (lib/mcp-auth.ts),
   // once the call is one this caller was given (the one gate lists it).
-  // The tool map, when the URL or the box asks for it (map-surface.ts).
+  // The tool map, unless the URL or the box asks for every tool
+  // (map-surface.ts).
   const toolMap = wantsToolMap(req.url, caller.via);
   if (caller.keyId) {
     await auditMcpKeyCall(req, caller, (slug) => preparedLists(prepared, slug), { toolMap });
@@ -115,8 +116,8 @@ async function handler(req: Request): Promise<Response> {
   // login is told who it acts as, and a login in no workspace why it lists
   // no tools. Network transport: `run_terminal` stays off unless the
   // operator sets MANTLE_MCP_TERMINAL=1 on the box (see
-  // packages/mcp-core/src/build-server.ts). `?tools=map` on the URL lists
-  // the tool map instead of every tool (packages/mcp-core/src/map-surface.ts).
+  // packages/mcp-core/src/build-server.ts). The tool map by default;
+  // `?tools=full` on the URL lists every tool (packages/mcp-core/src/map-surface.ts).
   const mcpHandler = mcpHttpHandler(
     (server) => registerPreparedTools(server, prepared, { transport: 'http', toolMap }),
     mcpInstructionsFor(caller, prepared, { toolMap }),

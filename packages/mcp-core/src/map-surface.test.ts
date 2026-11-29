@@ -396,8 +396,13 @@ describe('wantsToolMap', () => {
     expect(wantsToolMap('https://brain.example/api/mcp?tools=map', 'login')).toBe(true);
   });
 
-  it("without a choice, the box's switch (off by default)", () => {
+  it("without a choice, the box's switch: on by default (product audit T9), =0 turns it off", () => {
+    vi.stubEnv('MANTLE_MCP_TOOL_MAP', '');
+    expect(wantsToolMap('https://brain.example/api/mcp')).toBe(true);
+    expect(wantsToolMap('not a url')).toBe(true);
+    vi.stubEnv('MANTLE_MCP_TOOL_MAP', '0');
     expect(wantsToolMap('https://brain.example/api/mcp')).toBe(false);
-    expect(wantsToolMap('not a url')).toBe(false);
+    expect(wantsToolMap('https://brain.example/api/mcp?tools=map')).toBe(true);
+    vi.unstubAllEnvs();
   });
 });

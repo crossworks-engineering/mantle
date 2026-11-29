@@ -659,8 +659,8 @@ map with glosses vs deferred: Sonnet 5 90 vs 90, Sonnet 5.5 88 vs 87, Grok 4.7
 90 vs 89, Haiku 5.5 88 vs 91; 22 to 39% cheaper per turn. A names-only map
 lost cases. Weak spots: Sonnet 5 sent correct arguments first time in 89% vs
 98% (the schema reply covers it), and Grok made up 8 names (the did-you-mean
-recovered them). Small models run `'deferred'` (below). The MCP surface is
-unaffected.
+recovered them). Small models run `'deferred'` (below). The MCP surface has
+its own map (docs/connecting-claude.md), the default since 2026-11-29.
 
 ### The default mode
 
@@ -672,7 +672,9 @@ An agent's own `params.tool_loading` always wins. With none set
 - an assistant on a Haiku model runs `'deferred'` (Haiku scored 86 vs 91 of 101
   on the map);
 - every other agent (specialists, workers) runs `'full'` until it is measured
-  on the map. The team responder is role `custom`, so it stays `'full'` too.
+  on the map. The team responder is role `custom`, so its manifest entry
+  sets `tool_loading: 'map'` (product audit T9, 2026-11-29). The boot
+  reconcile sets it where no value is stored; an owner's own value stays.
 
 The mode is chosen once per turn from the primary model: a turn that fails
 over to its backup keeps the same tools (the cached prefix needs that).

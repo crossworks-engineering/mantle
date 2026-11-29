@@ -139,7 +139,9 @@ export type ManifestAgent = {
   toolGroupSlugs?: string[];
   /** Does the persona delegate TO this agent (invoke_agent allowlist)? */
   isDelegate?: boolean;
-  params: { temperature: number; max_tokens?: number };
+  /** `tool_loading` is an owner switch (OWNER_PARAM_KEYS): set here, it is
+   *  the value a brain gets where it stores none; an owner's own value wins. */
+  params: { temperature: number; max_tokens?: number; tool_loading?: 'full' | 'deferred' | 'map' };
   /** Persisted verbatim to agents.memory_config. Carries the persona's context
    *  budgets (history/digest/fact limits, inject_journal) and a specialist's
    *  `max_iterations`; `delegate_to` lets a SPECIALIST delegate to another
@@ -2198,7 +2200,10 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
       'visual_answers',
       'writing_style',
     ],
-    params: { temperature: 0.4, max_tokens: 16000 },
+    // The tool map (the product audit, owner 2026-11-29): its role is
+    // `custom`, so with no setting it ran on the full list, every granted
+    // schema on each round. The map names them all in one cached block.
+    params: { temperature: 0.4, max_tokens: 16000, tool_loading: 'map' },
     // No owner-personal context: inject_journal AND inject_working_notes OFF
     // (the identity context is the OWNER's self-knowledge, the working notes
     // are the owner's agents' internal learning). History comes from the

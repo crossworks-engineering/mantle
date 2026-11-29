@@ -1,6 +1,7 @@
 /**
- * The MCP tool map: a connection that asks for it (`?tools=map` on the
- * HTTP endpoint, or MANTLE_MCP_TOOL_MAP for the box) is listed a few read
+ * The MCP tool map: a connection (by default since the product audit,
+ * 2026-11-29; `?tools=full` on the HTTP endpoint, or MANTLE_MCP_TOOL_MAP=0
+ * for the box, lists every tool) is listed a few read
  * tools in full plus `tool_help` and four call tools split by risk class
  * (@mantle/tools risk-map.ts), instead of every tool (about 330 schemas,
  * which a client pays for on every turn).
@@ -70,7 +71,8 @@ export const MCP_MAP_INSTRUCTIONS =
   "tool's arguments. A call through the wrong call tool is refused with the right one named.";
 
 /** Whether a connection to `url` is listed the map: its `?tools=map` or
- *  `?tools=full` wins, else the box's switch (MANTLE_MCP_TOOL_MAP). Never a
+ *  `?tools=full` wins, else the box's switch (MANTLE_MCP_TOOL_MAP, on by
+ *  default). Never a
  *  linked brain's connection (`via` peer): its peer tools list and call the
  *  brain's tools by name. */
 export function wantsToolMap(url: string, via?: string): boolean {

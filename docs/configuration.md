@@ -123,7 +123,7 @@ as `env()` does) and the three profile readers in
 | `bootReconcileOff` | `MANTLE_DISABLE_BOOT_RECONCILE` | off | skip the system manifest reconcile at production boot |
 | `detachedDev` | `MANTLE_DETACHED_DEV` | off (never in production) | DB-less detached dev: page navigations render without a session |
 | `crashTest` | `MANTLE_CRASH_TEST` | off | the crash-test harness in server/api |
-| `mcpToolMap` | `MANTLE_MCP_TOOL_MAP` | off | an MCP connection lists the tool map and four call tools by risk class, not every tool (HTTP: `?tools=map` or `?tools=full` on the URL wins) |
+| `mcpToolMap` | `MANTLE_MCP_TOOL_MAP` | on | an MCP connection lists the tool map and four call tools by risk class, not every tool; `=0` lists every tool (HTTP: `?tools=map` or `?tools=full` on the URL wins) |
 | `noAutoTables` | `MANTLE_NO_AUTO_TABLES` | off | no auto Table from an upload (a file keeps its read-only database), and no app reaches a Table tool |
 | `mcpTerminal` | `MANTLE_MCP_TERMINAL` | the caller | the MCP surface offers the terminal tools (default: stdio yes, HTTP no) |
 | `shareNeat` | `profile.shareNeat` | on | the public /s share reader paints the saved Drift background (full colour, the content on an opaque sheet) |

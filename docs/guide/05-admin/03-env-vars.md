@@ -56,7 +56,7 @@ Off unless set. A Control Center (CC) bans a person on every linked box at once.
 
 ## MCP connector
 
-`MANTLE_MCP_TOOL_MAP=1` gives every MCP connection the short tool list, the tool map. `MANTLE_MCP_TERMINAL=1` offers the shell tool over the network connector, to Admin users only. See [Connect Claude over MCP](../07-api/01-connect-claude.md#list-fewer-tools-the-tool-map).
+Every MCP connection gets the short tool list, the tool map, by default; `MANTLE_MCP_TOOL_MAP=0` lists every tool. `MANTLE_MCP_TERMINAL=1` offers the shell tool over the network connector, to Admin users only. See [Connect Claude over MCP](../07-api/01-connect-claude.md#list-fewer-tools-the-tool-map).
 
 ## Updater
 

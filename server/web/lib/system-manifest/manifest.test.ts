@@ -21,6 +21,7 @@ import {
   RETIRED_TOOL_GROUP_SLUGS,
   type ManifestAgent,
 } from './manifest';
+import { specialistParamsTarget } from './reconcile-util';
 import {
   builtinPolicy,
   BUILTIN_TOOLS,
@@ -287,6 +288,17 @@ describe('system manifest integrity', () => {
     expect(mc.digest_limit).toBeGreaterThan(0);
     expect(mc.inject_journal).toBe(false);
     expect(mc.inject_working_notes).toBe(false);
+  });
+
+  it('the team responder runs on the tool map, and an owner switch on an existing brain is kept', () => {
+    // The product audit (owner, 2026-11-29): role `custom` runs on the full list with no
+    // setting (selection/loading.ts), so the manifest sets the map. The reconcile lays a
+    // live owner value on top (OWNER_PARAM_KEYS), and sets the map where none is stored.
+    const team = MANIFEST_AGENTS.find((a) => a.slug === 'team-responder')!;
+    expect(team.role).toBe('custom');
+    expect(team.params.tool_loading).toBe('map');
+    expect(specialistParamsTarget(team.params, { temperature: 0.4 }).tool_loading).toBe('map');
+    expect(specialistParamsTarget(team.params, { tool_loading: 'full' }).tool_loading).toBe('full');
   });
 
   it('the team responder is read-only + one hand-off, with the documented exclusions', () => {

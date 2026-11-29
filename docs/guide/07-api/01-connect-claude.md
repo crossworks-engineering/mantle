@@ -102,7 +102,7 @@ Claude pays for every listed tool on every turn, and a memory core has about 330
 | `tool_delete` | remove data                          |
 | `tool_send`   | reach outside: mail, the web, an API |
 
-Add `?tools=map` to the connector URL for one connection. Set `MANTLE_MCP_TOOL_MAP=1` in the box's `.env` for all of them; for claude.ai that is the safer road. Set `tool_read` to **Always allow** and keep the other three asking. The wrong call tool is refused, naming the right one. Every tool still runs by its own name too. Detail: [connecting-claude.md](../../connecting-claude.md#the-tool-map-fewer-tools-listed).
+Every connection gets the map by default. Add `?tools=full` to the connector URL to list every tool on one connection. Set `MANTLE_MCP_TOOL_MAP=0` in the box's `.env` to list every tool on all of them. Set `tool_read` to **Always allow** and keep the other three asking. The wrong call tool is refused, naming the right one. Every tool still runs by its own name too. Detail: [connecting-claude.md](../../connecting-claude.md#the-tool-map-fewer-tools-listed).
 
 ## If it fails
 

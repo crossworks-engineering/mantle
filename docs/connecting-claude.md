@@ -248,12 +248,14 @@ runs, exactly as before.
 
 ### The tool map (fewer tools listed)
 
-Every tool listed in full is about 330 schemas, which the client pays for
-on every turn. A connection can ask for the **tool map** instead: add
-`?tools=map` to the connector URL (for example `https://<your-brain>/api/mcp?tools=map`),
-or set `MANTLE_MCP_TOOL_MAP=1` in the box's `.env` for every connection
-(stdio too; `?tools=full` on a URL still lists everything). A linked
-memory core's connection is never on the map: its peer tools call tools by name.
+Every tool listed in full is about 380 schemas (about 470 KB), which the
+client pays for on every turn. So every connection gets the **tool map** by
+default (since 2026-11-29, the product audit). Add `?tools=full` to the
+connector URL to list every tool on one connection (for example
+`https://<your-brain>/api/mcp?tools=full`), or set `MANTLE_MCP_TOOL_MAP=0`
+in the box's `.env` for every connection (stdio too; `?tools=map` on a URL
+still lists the map). A linked memory core's connection is never on the
+map: its peer tools call tools by name.
 The map lists fewer tools; it calls the same ones. Every tool the gate
 allows the connection stays callable by its own name, so a client that
 cached the full list (a connector or a session that never refreshes its
