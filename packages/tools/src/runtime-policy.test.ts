@@ -335,6 +335,6 @@ describe('through the gate', () => {
       {},
       { ownerId: '00000000-0000-4000-8000-000000000002', caller: runCaller() },
     );
-    expect(res).toEqual({ ok: false, error: NO_RUNTIME_POLICY_ERROR });
+    expect(res).toEqual({ ok: false, error: NO_RUNTIME_POLICY_ERROR, code: 'unclassified' });
   });
 });

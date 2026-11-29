@@ -120,7 +120,7 @@ describe("an app broker's allowed call is judged on its app-tool ref (carried LO
           caller: appBrokerCaller(surface, { ok: false, status: 403, reason }),
         },
       );
-      expect(res).toEqual({ ok: false, error: reason });
+      expect(res).toEqual({ ok: false, error: reason, code: 'forbidden' });
       expect(h.ran).toBe(0);
       expect(h.seen).toEqual([{ kind: 'app-tool', appRules: expect.anything(), verdict: false }]);
     });
@@ -133,7 +133,7 @@ describe("an app broker's allowed call is judged on its app-tool ref (carried LO
         appBrokerCaller(surface, { ok: true, tool: row('another_tool') }),
       ]) {
         const res = await dispatchTool(row('app_run_probe'), {}, { ownerId: 'o', surface, caller });
-        expect(res).toEqual({ ok: false, error: APP_VERDICT_MISSING_ERROR });
+        expect(res).toEqual({ ok: false, error: APP_VERDICT_MISSING_ERROR, code: 'forbidden' });
       }
       expect(h.ran).toBe(0);
     });

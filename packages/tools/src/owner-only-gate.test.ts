@@ -218,7 +218,7 @@ describe('dispatchTool gates every ownerOnly builtin', () => {
         'refuses a %s surface before preconditions and the handler',
         async (_n, s) => {
           const res = await dispatchTool(row(slug), { node_id: 'x' }, ctxFor(s));
-          expect(res).toEqual({ ok: false, error: OWNER_ONLY_ERROR });
+          expect(res).toEqual({ ok: false, error: OWNER_ONLY_ERROR, code: 'forbidden' });
           expect(spy).not.toHaveBeenCalled();
           expect(h.pre).not.toHaveBeenCalled();
         },

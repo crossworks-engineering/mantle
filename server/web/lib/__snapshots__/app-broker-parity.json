@@ -224,7 +224,8 @@
    "status": 200,
    "body": {
     "ok": false,
-    "error": "owner-side tool: not available here (it runs only for the memory core owner)."
+    "error": "owner-side tool: not available here (it runs only for the memory core owner).",
+    "code": "forbidden"
    },
    "audit": [
     [
@@ -269,7 +270,8 @@
    "status": 200,
    "body": {
     "ok": false,
-    "error": "This tool belongs to the Admin workspace; it does not run in this workspace."
+    "error": "This tool belongs to the Admin workspace; it does not run in this workspace.",
+    "code": "area"
    },
    "audit": [
     [
@@ -398,7 +400,8 @@
    "status": 200,
    "body": {
     "ok": false,
-    "error": "This connector tool can change data: it needs the connector’s Write switched on in this workspace, and the person asking to be a Moderator here."
+    "error": "This connector tool can change data: it needs the connector’s Write switched on in this workspace, and the person asking to be a Moderator here.",
+    "code": "forbidden"
    },
    "audit": [
     [
@@ -1522,7 +1525,8 @@
    "status": 200,
    "body": {
     "ok": false,
-    "error": "page 44444444-4444-4444-8444-444444444444 not found — it may have been deleted or the id mistyped. Find the right id with page_list / search_nodes, then re-issue."
+    "error": "page 44444444-4444-4444-8444-444444444444 not found — it may have been deleted or the id mistyped. Find the right id with page_list / search_nodes, then re-issue.",
+    "code": "forbidden"
    },
    "audit": [
     [
@@ -1762,7 +1766,8 @@
    "status": 200,
    "body": {
     "ok": false,
-    "error": "owner-side tool: not available here (it runs only for the memory core owner)."
+    "error": "owner-side tool: not available here (it runs only for the memory core owner).",
+    "code": "forbidden"
    },
    "audit": [
     [
@@ -1804,7 +1809,8 @@
    "status": 200,
    "body": {
     "ok": false,
-    "error": "This tool belongs to the Admin workspace; it does not run in this workspace."
+    "error": "This tool belongs to the Admin workspace; it does not run in this workspace.",
+    "code": "area"
    },
    "audit": [
     [
@@ -1922,7 +1928,8 @@
    "status": 200,
    "body": {
     "ok": false,
-    "error": "This connector tool can change data: it needs the connector’s Write switched on in this workspace, and the person asking to be a Moderator here."
+    "error": "This connector tool can change data: it needs the connector’s Write switched on in this workspace, and the person asking to be a Moderator here.",
+    "code": "forbidden"
    },
    "audit": [
     [

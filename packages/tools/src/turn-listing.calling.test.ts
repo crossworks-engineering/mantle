@@ -230,7 +230,8 @@ describe('listing equals calling for a tool loop (A5 step 5 fix round 1, L7)', (
             expect(res.error, row.slug).not.toBe(refused);
           }
         } else {
-          expect(res, row.slug).toEqual({ ok: false, error: refused });
+          // The gate's code rides along (dispatch.ts, a refusal keeps its code).
+          expect(res, row.slug).toEqual({ ok: false, error: refused, code: expect.any(String) });
           expect(h.ran.has(row.slug), row.slug).toBe(false);
         }
       }

@@ -361,12 +361,20 @@ describe('dispatch itself, on the turn path (A5 step 3a)', () => {
         if (def.policy.scope === 'admin-kind' && !view.holdsAdmin) {
           adminKind += 1;
           expect('refused' in today, def.slug).toBe(false);
-          expect(res, def.slug).toEqual({ ok: false, error: ADMIN_KIND_CREATE_ERROR });
+          expect(res, def.slug).toEqual({
+            ok: false,
+            error: ADMIN_KIND_CREATE_ERROR,
+            code: 'area',
+          });
           continue;
         }
         if ('refused' in today) {
           refused += 1;
-          expect(res, def.slug).toEqual({ ok: false, error: today.refused });
+          expect(res, def.slug).toEqual({
+            ok: false,
+            error: today.refused,
+            code: expect.any(String),
+          });
         } else {
           expect(res.ok ? null : res.error, def.slug).toBeNull();
         }

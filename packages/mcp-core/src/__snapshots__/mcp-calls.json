@@ -2,8 +2,8 @@
  "stdio owner": {
   "instructions": "This memory core carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged.",
   "tools": {
-   "count": 380,
-   "sha256": "af604a13614fa21f4d2eb37b0a91fc7871c8e454272f31fd8311b97d3e8a6c47"
+   "count": 383,
+   "sha256": "c60fa1d5243ab89fdd3fba4418a5e7d3f24fe66bf1620e75816ffa3659d8a518"
   },
   "calls": [
    {
@@ -689,8 +689,8 @@
  "admin oauth rw": {
   "instructions": "This memory core carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
-   "count": 381,
-   "sha256": "1cedc8b75e7cedf3ec613c48c1348f57af1ec111433e09b8c0f820eb6029976c"
+   "count": 384,
+   "sha256": "7271af922d5a7fe96a90b1c26ca619284dfdb2b143ef44cb3034d047ed134466"
   },
   "calls": [
    {
@@ -5125,8 +5125,8 @@
  "admin peer rw (not the owner’s), nothing risky named": {
   "instructions": "This memory core carries Recall: owner-authored memory maps and prompts for agents. Before starting a distinct task, call recall_match with one line describing it and apply a strong match. When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind. Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it. Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).",
   "tools": {
-   "count": 242,
-   "sha256": "1397009b971a6c8eae1491b26c5e13a2809fbb718a87bc19d717e225553a331a"
+   "count": 243,
+   "sha256": "0140eb28ceebe97e648ed86a77fb9eeb97ba7065e6d4044de5c5158ff9d27ee1"
   },
   "calls": [
    {

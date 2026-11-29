@@ -100,7 +100,7 @@ describe('an app tool on a team surface', () => {
           surface: team(login),
         },
       );
-      expect(res, slug).toEqual({ ok: false, error: OWNER_ONLY_ERROR });
+      expect(res, slug).toEqual({ ok: false, error: OWNER_ONLY_ERROR, code: 'forbidden' });
     }
     expect(spy).not.toHaveBeenCalled();
   });

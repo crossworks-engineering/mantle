@@ -196,7 +196,7 @@ describe('the Admin area is read on every call (LOW-1)', () => {
     const second = await runAsActor(loginActor(LOGIN), () =>
       dispatchTool(row(def.slug), {}, ctx()),
     );
-    expect(second).toEqual({ ok: false, error: adminAreaError('settings') });
+    expect(second).toEqual({ ok: false, error: adminAreaError('settings'), code: 'area' });
     expect(h.areaReads).toBe(2);
     expect(h.ran.map((r) => r.slug)).toEqual([def.slug]);
   });
@@ -224,7 +224,7 @@ describe('an assistant actor in a read tool (LOW-5)', () => {
       const res = await runAsActor({ kind: 'assistant', agentId: AGENT }, () =>
         dispatchTool(row(def.slug), {}, ctx(turnCaller(), { kind: 'team', loginId: OTHER })),
       );
-      expect(res, def.slug).toEqual({ ok: false, error: ADMIN_ONLY_ERROR });
+      expect(res, def.slug).toEqual({ ok: false, error: ADMIN_ONLY_ERROR, code: 'area' });
     }
     expect(h.ran).toEqual([]);
   });
