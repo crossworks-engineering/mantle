@@ -15,7 +15,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Tool } from '@mantle/db';
-import { DATABASE_ERROR_PUBLIC } from '@mantle/std';
+import { DATABASE_ERROR_PUBLIC, editCheckRefusalError } from '@mantle/std';
 import { APP_CALLER_SURFACE_ERROR, NO_TOOL_CALLER_ERROR, dispatchTool } from './dispatch';
 import { appBrokerCaller, ownerWebCaller } from './gate-callers';
 import { ensureGateReady } from './gate-narrowers';
@@ -57,6 +57,18 @@ beforeAll(() => {
     ),
   );
   registerBuiltin(probe('broker_probe_plain', new Error('the sheet has no tab named X')));
+  registerBuiltin(probe('broker_probe_no_read', editCheckRefusalError('no_read')));
+  registerBuiltin(probe('broker_probe_no_edit', editCheckRefusalError('no_edit')));
+  registerBuiltin(
+    probe(
+      'broker_probe_ro_actor',
+      Object.assign(new Error('not allowed to change this item'), {
+        code: '42501',
+        severity: 'ERROR',
+        detail: 'ro_actor',
+      }),
+    ),
+  );
 });
 
 const SURFACES: Array<[string, NonNullable<ToolHandlerContext['surface']>]> = [
@@ -147,4 +159,28 @@ describe('an app broker call never answers a database error’s text off the own
     );
     expect((masked as { error: string }).error).toBe(DATABASE_ERROR_PUBLIC);
   });
+});
+
+describe('a database refusal a handler lets escape keeps its code (T15 audit, MEDIUM)', () => {
+  // The same codes toolError gives a refusal a handler catches: never
+  // `internal`, on a masking caller and on the owner's web alike.
+  const cases: Array<[string, string]> = [
+    ['broker_probe_no_read', 'not_found'],
+    ['broker_probe_no_edit', 'forbidden'],
+    ['broker_probe_ro_actor', 'ro_actor'],
+  ];
+  const team = { kind: 'team' as const, loginId: 'l1', privateReads: false };
+  const web = { kind: 'web' as const, loginId: 'l1' };
+  for (const [slug, code] of cases) {
+    it(`${slug}: code ${code}`, async () => {
+      for (const [surface, caller] of [
+        [team, appBrokerCaller(team, allowed(slug))],
+        [web, ownerWebCaller()],
+      ] as const) {
+        const res = await dispatchTool(row(slug), {}, { ownerId: 'o', surface, caller });
+        expect(res.ok, caller.entry).toBe(false);
+        expect((res as { code?: string }).code, caller.entry).toBe(code);
+      }
+    });
+  }
 });

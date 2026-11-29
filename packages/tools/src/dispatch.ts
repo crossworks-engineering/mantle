@@ -101,6 +101,7 @@ import {
   errorMessage,
   isBusyShaped,
   isDatabaseError,
+  mapAccessError,
   NET_TIMEOUTS,
   timeoutSignal,
 } from '@mantle/std';
@@ -138,7 +139,10 @@ let warnedNoCaller = false;
  */
 function thrownToolReply(err: unknown, slug: string, ctx: ToolHandlerContext): ToolHandlerResult {
   if (isDatabaseError(err)) {
-    return { ok: false, code: isBusyShaped(err) ? 'busy' : 'internal', error: errorMessage(err) };
+    // A refusal keeps its own code, as toolError gives it to one a handler
+    // caught (no_read not_found, read-only, item-workspace forbidden).
+    const code = mapAccessError(err)?.code ?? (isBusyShaped(err) ? 'busy' : 'internal');
+    return { ok: false, code, error: errorMessage(err) };
   }
   return toolError(err, `tool ${slug}`, '', '', ctx.step);
 }
