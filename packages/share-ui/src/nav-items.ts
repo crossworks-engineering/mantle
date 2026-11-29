@@ -168,7 +168,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { name: 'Config', href: '/settings/config', icon: GitCompare },
       { name: 'Heartbeats', href: '/settings/heartbeats', icon: HeartPulse },
       { name: 'Entities', href: '/settings/entities', icon: GitMerge },
-      { name: 'Linked brains', href: '/settings/peers', icon: Network },
+      { name: 'Peers', href: '/settings/peers', icon: Network },
       { name: 'PDF passwords', href: '/settings/pdf-passwords', icon: Lock },
       { name: 'Backups', href: '/settings/backups', icon: DatabaseBackup },
       { name: 'Updates', href: '/settings/updates', icon: ArrowUpCircle },

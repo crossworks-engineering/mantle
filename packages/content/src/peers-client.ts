@@ -23,8 +23,7 @@ export type PeerClientResult<T> = { ok: true; data: T } | { ok: false; error: st
 /** Resolve a peer by id or display name (case-insensitive), enabled+active. */
 async function resolvePeer(ownerId: string, ref: string): Promise<PeerRow | { error: string }> {
   const peers = await listPeers(ownerId);
-  if (peers.length === 0)
-    return { error: 'No linked brains yet. Link one under Settings → Linked brains.' };
+  if (peers.length === 0) return { error: 'No peers are configured. Add one at /settings/peers.' };
   const trimmed = ref.trim();
   const byId = peers.find((p) => p.id === trimmed);
   const cand = byId
@@ -37,7 +36,7 @@ async function resolvePeer(ownerId: string, ref: string): Promise<PeerRow | { er
   const p = cand[0]!;
   if (p.enabled && p.status === 'pending') {
     return {
-      error: `Pairing with "${p.displayName}" is half-done — they haven't given you their token yet. Paste it under Tokens in Settings → Linked brains to enable queries.`,
+      error: `Pairing with "${p.displayName}" is half-done — they haven't given you their token yet. Paste it under Tokens at /settings/peers to enable queries.`,
     };
   }
   if (!p.enabled || p.status !== 'active') {

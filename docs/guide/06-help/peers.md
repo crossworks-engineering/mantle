@@ -1,9 +1,9 @@
 ---
-title: Linked brains
+title: Peers
 toolGroups: [federation]
 ---
 
-## Linked brains
+## Peers
 
 Peers are other people's MantleOS brains, and this screen sets what each one may read
 from yours. Each brain stays separate; a peer can only ask yours questions

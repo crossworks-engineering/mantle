@@ -43,35 +43,35 @@ Every item in the app's menu and what it is for. Each item links to its screen h
 
 ## Settings
 
-| Item                                                        | What it is for                                                   |
-| ----------------------------------------------------------- | ---------------------------------------------------------------- |
-| [Appearance](../06-help/appearance.md)                      | Mode, theme, fonts, logo, backgrounds.                           |
-| [Profile](../06-help/profile.md)                            | Timezone, locale, house style, reminders.                        |
-| [Provider keys](../06-help/keys.md)                         | Keys this brain uses to call model providers and other services. |
-| [MCP](../06-help/mcp.md)                                    | Let an outside AI client use your brain.                         |
-| [Access keys](../06-help/api-access.md)                     | Keys for scripts and MCP clients that reach this brain.          |
-| [Telegram](../06-help/telegram.md)                          | Pair your own Telegram chat with an assistant.                   |
-| [Connectors](../06-help/connectors.md)                      | Use outside MCP servers and web APIs.                            |
-| [Agents](../06-help/agents.md)                              | The assistants and specialists.                                  |
-| [AI workers](../06-help/ai-workers.md)                      | Background jobs: extract, summarise, voice, vision.              |
-| [Worker groups](../06-help/worker-groups.md)                | Panels of workers for background runs.                           |
-| [Embedding](../06-help/embedding.md)                        | The model behind meaning search.                                 |
-| [Local network](../06-help/network.md)                      | Reach a model machine on your own network.                       |
-| [Tools](../06-help/tools.md)                                | Every action an agent can take.                                  |
-| [Tool groups](../06-help/tool-groups.md)                    | Bundles of tools you grant to agents.                            |
-| [Skills](../06-help/skills.md)                              | Instructions that teach agents.                                  |
-| [Config](../06-help/config.md)                              | Your setup compared with the shipped one.                        |
-| [Heartbeats](../06-help/heartbeats.md)                      | Scheduled agent turns.                                           |
-| [Entities](../06-help/entities.md)                          | Merge duplicate people and places.                               |
-| [Linked brains](../06-help/peers.md)                        | Share chosen items with another brain.                           |
-| [PDF passwords](../06-help/pdf-passwords.md)                | Passwords for reading protected PDFs.                            |
-| [Backups](../06-help/backups.md)                            | Scheduled local database dumps.                                  |
-| [Updates](../06-help/updates.md)                            | Check for and install releases.                                  |
-| [Services](../06-help/services.md)                          | Switch optional services on and off.                             |
-| [Users](../06-help/users.md)                                | Who can sign in, invites, passwords, devices.                    |
-| [Workspaces](12-team.md)                                    | Who reads what: workspaces, their people and Moderators.         |
-| [Shared links](../04-concepts/06-sharing-and-federation.md) | Every public link you have given out.                            |
-| [Audit log](../06-help/audit.md)                            | Who did what, and when.                                          |
+| Item                                                        | What it is for                                                             |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [Appearance](../06-help/appearance.md)                      | Mode, theme, fonts, logo, backgrounds.                                     |
+| [Profile](../06-help/profile.md)                            | Timezone, locale, house style, reminders.                                  |
+| [Provider keys](../06-help/keys.md)                         | Keys that agents and tools use to call model providers and other services. |
+| [MCP](../06-help/mcp.md)                                    | Let an outside AI client use your brain.                                   |
+| [Access keys](../06-help/api-access.md)                     | Your own keys for scripts and MCP clients that use this brain.             |
+| [Telegram](../06-help/telegram.md)                          | Pair your own Telegram chat with an assistant.                             |
+| [Connectors](../06-help/connectors.md)                      | Use outside MCP servers and web APIs.                                      |
+| [Agents](../06-help/agents.md)                              | The assistants and specialists.                                            |
+| [AI workers](../06-help/ai-workers.md)                      | Background jobs: extract, summarise, voice, vision.                        |
+| [Worker groups](../06-help/worker-groups.md)                | Panels of workers for background runs.                                     |
+| [Embedding](../06-help/embedding.md)                        | The model behind meaning search.                                           |
+| [Local network](../06-help/network.md)                      | Reach a model machine on your own network.                                 |
+| [Tools](../06-help/tools.md)                                | Every action an agent can take.                                            |
+| [Tool groups](../06-help/tool-groups.md)                    | Bundles of tools you grant to agents.                                      |
+| [Skills](../06-help/skills.md)                              | Instructions that teach agents.                                            |
+| [Config](../06-help/config.md)                              | Your setup compared with the shipped one.                                  |
+| [Heartbeats](../06-help/heartbeats.md)                      | Scheduled agent turns.                                                     |
+| [Entities](../06-help/entities.md)                          | Merge duplicate people and places.                                         |
+| [Peers](../06-help/peers.md)                                | Share chosen items with another brain.                                     |
+| [PDF passwords](../06-help/pdf-passwords.md)                | Passwords for reading protected PDFs.                                      |
+| [Backups](../06-help/backups.md)                            | Scheduled local database dumps.                                            |
+| [Updates](../06-help/updates.md)                            | Check for and install releases.                                            |
+| [Services](../06-help/services.md)                          | Switch optional services on and off.                                       |
+| [Users](../06-help/users.md)                                | Who can sign in, invites, passwords, devices.                              |
+| [Workspaces](12-team.md)                                    | Who reads what: workspaces, their people and Moderators.                   |
+| [Shared links](../04-concepts/06-sharing-and-federation.md) | Every public link you have given out.                                      |
+| [Audit log](../06-help/audit.md)                            | Who did what, and when.                                                    |
 
 ## System
 
