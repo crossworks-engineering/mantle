@@ -7,8 +7,12 @@
  * Two rules:
  *  - A reply names a code from this table, a gate refusal's code
  *    (access-error.ts GATE_CODES: forbidden, area, invalid, unclassified,
- *    unauthorized), or a route's own older code that a client already
- *    reads (such as 'login-mismatch'). Never rename a code that is out.
+ *    unauthorized), a database refusal's code (access-error.ts
+ *    mapAccessError: hidden_items, read_only, ro_actor), the visibility
+ *    check's `confirm` (@mantle/tools visibility-refusal.ts: call again
+ *    with confirm: true), or a route's own older code that a client
+ *    already reads (such as 'login-mismatch'). Never rename a code that
+ *    is out.
  *  - A caught error that is a fault (our bug, or the system under us: a
  *    TypeError, a file or network call that failed) never goes out as its
  *    own text. It goes out as `internal` with a short ref, and the raw text
@@ -49,11 +53,6 @@ export const ERROR_CODES = {
 
 export type ErrorCode = keyof typeof ERROR_CODES;
 
-/** Whether `value` is a code of the table. */
-export function isErrorCode(value: unknown): value is ErrorCode {
-  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(ERROR_CODES, value);
-}
-
 /** The reply body for `code`: its default text unless `text` is given. */
 export function errorBody(code: ErrorCode, text?: string): { error: string; code: ErrorCode } {
   return { error: text ?? ERROR_CODES[code].text, code };
@@ -93,18 +92,19 @@ const BUG_CLASSES = [TypeError, RangeError, ReferenceError];
 
 /**
  * Whether `err` is a fault: a JavaScript bug (a TypeError, ReferenceError or
- * RangeError) or a
- * system call that failed (an error with a `syscall` or an `errno`, as a
- * file or socket call throws; its text carries paths and hosts). Checked on
- * the error and up to three causes below it. An Error our code threw on
- * purpose is no fault: its text was written for the reader.
+ * RangeError, on the error or up to three causes below it) or a system call
+ * that failed (the error itself has a `syscall` or an `errno`, as a file or
+ * socket call throws; its text carries paths and hosts). The system call is
+ * read on the top error only: an Error our code threw on purpose with
+ * `{ cause: fsErr }` keeps its own text, which was written for the reader.
  */
 export function isFault(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const sys = err as { syscall?: unknown; errno?: unknown };
+  if (typeof sys.syscall === 'string' || typeof sys.errno === 'number') return true;
   let e: unknown = err;
   for (let depth = 0; depth < 4 && e && typeof e === 'object'; depth += 1) {
     if (BUG_CLASSES.some((cls) => e instanceof cls)) return true;
-    const sys = e as { syscall?: unknown; errno?: unknown };
-    if (typeof sys.syscall === 'string' || typeof sys.errno === 'number') return true;
     e = (e as { cause?: unknown }).cause;
   }
   return false;

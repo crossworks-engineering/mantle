@@ -10,7 +10,6 @@ import {
   errorBody,
   faultText,
   isBusyShaped,
-  isErrorCode,
   isFault,
 } from './error-codes';
 
@@ -30,12 +29,6 @@ describe('the code table', () => {
       code: 'bad_input',
     });
     expect(errorBody('internal')).toEqual({ error: 'internal error', code: 'internal' });
-  });
-
-  it('knows its own codes only', () => {
-    expect(isErrorCode('not_found')).toBe(true);
-    expect(isErrorCode('toString')).toBe(false);
-    expect(isErrorCode(404)).toBe(false);
   });
 
   it('gives each status a code', () => {
@@ -65,7 +58,34 @@ describe('isFault', () => {
       syscall: 'open',
     });
     expect(isFault(enoent)).toBe(true);
-    expect(isFault(new Error('wrapped', { cause: enoent }))).toBe(true);
+  });
+
+  it('is not an Error our code threw with a system call below it (T15 audit, LOW)', () => {
+    const enoent = Object.assign(new Error("ENOENT: no such file, open '/data/files/ab/cd'"), {
+      errno: -2,
+      syscall: 'open',
+    });
+    expect(isFault(new Error('the file is gone: upload it again', { cause: enoent }))).toBe(false);
+    // A bug below our own error is still a fault.
+    expect(isFault(new Error('wrapped', { cause: new TypeError('x is undefined') }))).toBe(true);
+  });
+
+  it('is not a real SQLite constraint error (its text teaches the model the fix)', async () => {
+    const { DatabaseSync } = (await import('node:sqlite')) as unknown as {
+      DatabaseSync: new (path: string) => { exec(sql: string): void; close(): void };
+    };
+    const db = new DatabaseSync(':memory:');
+    db.exec('create table t (a text unique)');
+    db.exec("insert into t values ('x')");
+    let unique: unknown;
+    try {
+      db.exec("insert into t values ('x')");
+    } catch (err) {
+      unique = err;
+    }
+    db.close();
+    expect(String((unique as Error).message)).toMatch(/UNIQUE constraint failed/);
+    expect(isFault(unique)).toBe(false);
   });
 
   it('is not an error our code threw on purpose, nor a parse error of the caller', () => {
