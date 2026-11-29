@@ -121,7 +121,7 @@ describe.skipIf(!URL)('workspace turn gates (W4b fix round 1)', () => {
       const byRef = fakeTool('renamed_export', { kind: 'builtin', ref: 'export_node' });
       for (const tool of [bySlug, byRef]) {
         const res = await m.withTurnScope(scope(), () => tools.dispatchTool(tool, {}, web));
-        expect(res).toEqual({ ok: false, error: tools.ADMIN_ONLY_ERROR });
+        expect(res).toEqual({ ok: false, error: tools.ADMIN_ONLY_ERROR, code: 'area' });
       }
       // The Admin workspace in scope: the gate lets it through (whatever the
       // tool then answers).
