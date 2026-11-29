@@ -310,7 +310,7 @@ async function appToolRun(
     }
   });
   if (thrown) throw (thrown as { err: unknown }).err;
-  if (!res.ok) return { ok: false, error: res.refusal.toolText };
+  if (!res.ok) return { ok: false, error: res.refusal.toolText, code: res.refusal.code };
   return res.value ?? { ok: false, error: 'the tool gave no result' };
 }
 
@@ -463,7 +463,7 @@ async function dispatchGated(
         // pre-check raised as the database's (gate-prerun.ts), goes on to
         // app.onError, which answers it: 403 item-workspace, or 404.
         if (caller.entry === 'api-v1' && res.refusal.kind === 'database') throw res.error;
-        return { ok: false, error: res.refusal.toolText };
+        return { ok: false, error: res.refusal.toolText, code: res.refusal.code };
       }
       return res.value ?? { ok: false, error: 'the tool gave no result' };
     } catch (err) {
@@ -501,7 +501,11 @@ async function dispatchGated(
   if (thrown) throw (thrown as { err: unknown }).err;
   if (!res.ok) {
     const unclassified = res.refusal.kind === 'unclassified';
-    return { ok: false, error: unclassified ? NO_RUNTIME_POLICY_ERROR : res.refusal.toolText };
+    return {
+      ok: false,
+      error: unclassified ? NO_RUNTIME_POLICY_ERROR : res.refusal.toolText,
+      code: res.refusal.code,
+    };
   }
   return res.value ?? { ok: false, error: `unknown handler kind` };
 }

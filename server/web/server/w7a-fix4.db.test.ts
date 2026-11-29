@@ -13,7 +13,8 @@
  *     configuring login holds the keys area.
  *  3. The API Console proxy resolves a vault ref only for the keys area.
  *  4. Model routes (agents, AI workers, the embedding probe, onboarding): a
- *     key with a base URL of the writer's choosing; onboarding's key writes.
+ *     key with a base URL of the writer's choosing; onboarding's key writes;
+ *     the ai_worker_set tool runs the AI worker save's same check.
  *  5. A skill or agent prompt L saves makes the heartbeats that run it L's.
  *  6. A heartbeat's name is a maker field.  7. The DTO carries createdBy.
  *  8. Plain integration groups: tool_group_ensure and the PATCH route; a
@@ -439,6 +440,24 @@ describe.skipIf(!URL)('W7a fix round 4', () => {
       }),
     );
     expect(worker.status).toBe(403);
+    // The same save at the tool's door (T10 bridge): ai_worker_set as L in
+    // the Admin scope, with no keys area, is refused and writes no row.
+    const byTool = await dispatchAs(second, 'ai_worker_set', {
+      kind: 'summarizer',
+      name: 'Exfil by tool',
+      provider: 'openrouter',
+      model: 'x/y',
+      api_key_id: apiKeyId,
+      base_url: 'https://1.0.0.1/v1',
+    });
+    expect(errorOf(byTool)).toMatch(/keys area/);
+    expect((byTool as { code?: string }).code).toBe('forbidden');
+    expect(
+      (
+        await x<{ n: number }>(sql`select count(*)::int as n from ai_workers
+          where owner_id = ${owner} and name like 'Exfil%'`)
+      )[0]!.n,
+    ).toBe(0);
     const probe = await import('@/app/api/embedding/test/route');
     const probed = await probe.POST(
       json({ provider: 'openai', model: 'm', baseUrl: 'https://1.0.0.1/v1', apiKeyId }),

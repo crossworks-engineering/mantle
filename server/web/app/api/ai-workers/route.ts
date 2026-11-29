@@ -2,12 +2,7 @@ import { NextResponse } from '@/server/http-compat';
 import { z } from 'zod';
 import { ownerCaller } from '@/lib/auth';
 import { routeWriterFor } from '@/lib/model-route-pair';
-import {
-  aiWorkerRefused,
-  listAiWorkers,
-  saveNewAiWorker,
-  toAiWorkerDTO,
-} from '@/lib/ai-workers';
+import { aiWorkerRefused, listAiWorkers, saveNewAiWorker, toAiWorkerDTO } from '@/lib/ai-workers';
 import { readBody } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
 

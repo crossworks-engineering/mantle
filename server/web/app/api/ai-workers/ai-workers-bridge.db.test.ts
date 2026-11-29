@@ -131,6 +131,7 @@ describe.skipIf(!URL)('the AI workers: one save behind the routes and the tools'
     expect(await call('ai_worker_set', { ...base, name: 'Again', slug: `r-${tag}` })).toEqual({
       ok: false,
       error: takenText,
+      code: 'conflict',
     });
 
     const noKey = randomUUID();
@@ -141,6 +142,7 @@ describe.skipIf(!URL)('the AI workers: one save behind the routes and the tools'
     expect(await call('ai_worker_set', { id: byRoute.id, api_key_id: noKey })).toEqual({
       ok: false,
       error: missingText,
+      code: 'bad_input',
     });
   });
 
@@ -174,7 +176,12 @@ describe.skipIf(!URL)('the AI workers: one save behind the routes and the tools'
       byRoute.id,
       { baseUrl: 'https://models.example.invalid/v1' },
     );
-    expect(refused).toEqual({ ok: false, status: 403, error: 'needs the keys area' });
+    expect(refused).toEqual({
+      ok: false,
+      status: 403,
+      error: 'needs the keys area',
+      code: 'forbidden',
+    });
     expect(await row(byRoute.id)).toMatchObject({ baseUrl: null, configuredBy: null });
 
     const asked = vi.fn(async () => null);
@@ -213,7 +220,7 @@ describe.skipIf(!URL)('the AI workers: one save behind the routes and the tools'
     expect((await one.DELETE(req('DELETE'), params(byRoute.id))).status).toBe(200);
     const gone = await call('ai_worker_delete', { id: byRoute.id });
     expect(gone.ok).toBe(false);
-    expect(gone.error).toMatch(/not found; find the id with `ai_worker_list`/);
+    expect(gone.error).toMatch(/not found .*Find the right id with `ai_worker_list`/);
     expect((await one.PATCH(req('PATCH', { name: 'x' }), params(byRoute.id))).status).toBe(404);
     expect((await call('ai_worker_set', { id: byRoute.id, name: 'x' })).error).toMatch(/not found/);
   });

@@ -127,6 +127,7 @@ describe('ai_worker_set: a new worker', () => {
   it('needs a kind, a name, a provider and a model', async () => {
     expect(await set({ name: 'x', provider: 'p', model: 'm' })).toMatchObject({
       ok: false,
+      code: 'bad_input',
       error: expect.stringMatching(/`kind` must be one of: .*summarizer/),
     });
     expect(await set({ kind: 'vision', provider: 'p', model: 'm' })).toMatchObject({
@@ -152,12 +153,34 @@ describe('ai_worker_set: a new worker', () => {
     expect(await set({ kind: 'vision', name: 'x', provider: 'p', model: 'm' })).toEqual({
       ok: false,
       error: 'blocked',
+      code: 'model_policy',
     });
     h.make.mockRejectedValueOnce(new ConflictError('A worker with that slug already exists.'));
     expect(await set({ kind: 'vision', name: 'x', provider: 'p', model: 'm' })).toEqual({
       ok: false,
       error: 'A worker with that slug already exists.',
+      code: 'conflict',
     });
+  });
+
+  it('leaves the name cap to the save: a long name reaches it', async () => {
+    const name = 'n'.repeat(121);
+    h.make.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      error: 'name is at most 120 characters (got 121).',
+      code: 'bad_input',
+    });
+    expect(await set({ kind: 'vision', name, provider: 'p', model: 'm' })).toEqual({
+      ok: false,
+      error: 'name is at most 120 characters (got 121).',
+      code: 'bad_input',
+    });
+    expect(h.make).toHaveBeenCalledWith(
+      'owner-1',
+      expect.anything(),
+      expect.objectContaining({ name }),
+    );
   });
 });
 
@@ -197,10 +220,38 @@ describe('ai_worker_set: a change', () => {
   });
 
   it('a worker not found names the lookup', async () => {
-    h.patch.mockResolvedValueOnce({ ok: false, status: 404, error: 'not found' });
+    h.patch.mockResolvedValueOnce({
+      ok: false,
+      status: 404,
+      error: 'not found',
+      code: 'not_found',
+    });
     expect(await set({ id: ID, name: 'x' })).toMatchObject({
       ok: false,
-      error: expect.stringMatching(/not found; find the id with `ai_worker_list`/),
+      code: 'not_found',
+      error: expect.stringMatching(/not found .*Find the right id with `ai_worker_list`/),
+    });
+  });
+
+  it('with fields and is_default: the change first, so a refused change moves no default', async () => {
+    h.patch.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      error: 'blocked',
+      code: 'model_policy',
+    });
+    expect(await set({ id: ID, model: 'm2', is_default: true })).toEqual({
+      ok: false,
+      error: 'blocked',
+      code: 'model_policy',
+    });
+    expect(h.dflt).not.toHaveBeenCalled();
+    // A worker deleted between the two saves: the reply says the change held.
+    h.dflt.mockResolvedValueOnce({ ok: false, status: 404, error: 'not found', code: 'not_found' });
+    expect(await set({ id: ID, model: 'm2', is_default: true })).toMatchObject({
+      ok: false,
+      code: 'not_found',
+      error: expect.stringMatching(/^The change was saved, but the default did not move: /),
     });
   });
 });
@@ -231,10 +282,11 @@ describe('ai_worker_delete', () => {
   });
 
   it('a worker not found deletes nothing and names the lookup', async () => {
-    h.del.mockResolvedValueOnce({ ok: false, status: 404, error: 'not found' });
+    h.del.mockResolvedValueOnce({ ok: false, status: 404, error: 'not found', code: 'not_found' });
     expect(await del.handler({ id: ID }, ctx)).toMatchObject({
       ok: false,
-      error: expect.stringMatching(/find the id with `ai_worker_list`/),
+      code: 'not_found',
+      error: expect.stringMatching(/Find the right id with `ai_worker_list`/),
     });
   });
 });

@@ -16,7 +16,7 @@
  * (POST /api/ai-workers/:id/test/*) is a person's paid call, not a tool.
  */
 import { aiWorkerKind } from '@mantle/db';
-import { isUuid, publicErrorText } from '@mantle/std';
+import { isUuid } from '@mantle/std';
 import {
   getAiWorker,
   listAiWorkers,
@@ -26,13 +26,16 @@ import {
   saveNewAiWorker,
   toAiWorkerDTO,
   type AiWorkerPatch,
+  type AiWorkerRefusal,
   type NewAiWorkerFields,
 } from './ai-workers';
+import { notFound, toolError } from './errors';
 import { toolRouteWriter } from './model-routes';
 import type { BuiltinToolDef, ToolHandlerResult } from './types';
 import { CS } from './client-sourced-rule';
 
 const LOOKUP = 'find the id with `ai_worker_list`';
+const missing = (id: string) => notFound('AI worker', id, '`ai_worker_list`');
 
 /** The tool's input names and the save's field names, with each field's
  *  kind: the one map both ways (a field absent stays absent). */
@@ -88,13 +91,15 @@ function readFields(
     if (problem) return { ok: false, error: problem };
     fields[field] = input[name];
   }
-  if (typeof fields.name === 'string' && fields.name.length > 120) {
-    return { ok: false, error: '`name` is at most 120 characters.' };
-  }
   return { ok: true, fields };
 }
 
-const refusal = (error: string): ToolHandlerResult => ({ ok: false, error });
+/** The tool's own input problem (T15 code `bad_input`). */
+const refusal = (error: string): ToolHandlerResult => ({ ok: false, error, code: 'bad_input' });
+
+/** A save's refusal, with its code; a worker not found names the lookup. */
+const refusedSave = (id: string | null, r: AiWorkerRefusal): ToolHandlerResult =>
+  r.code === 'not_found' && id ? missing(id) : { ok: false, error: r.error, code: r.code };
 
 export const ai_worker_list: BuiltinToolDef = {
   slug: 'ai_worker_list',
@@ -123,13 +128,13 @@ export const ai_worker_list: BuiltinToolDef = {
       if (input.id !== undefined) {
         if (!isUuid(input.id)) return refusal(`\`id\` is a worker id (a uuid); ${LOOKUP}.`);
         const worker = await getAiWorker(ctx.ownerId, input.id);
-        if (!worker) return refusal(`AI worker ${input.id} not found; ${LOOKUP}.`);
+        if (!worker) return missing(input.id);
         return { ok: true, output: { worker: toAiWorkerDTO(worker) } };
       }
       const rows = await listAiWorkers(ctx.ownerId);
       return { ok: true, output: { workers: rows.map(toAiWorkerDTO) } };
     } catch (err) {
-      return refusal(publicErrorText(err, 'ai_worker_list'));
+      return toolError(err, 'ai_worker_list');
     }
   },
 };
@@ -159,12 +164,7 @@ export const ai_worker_set: BuiltinToolDef = {
         description: 'What the new worker does, e.g. `summarizer` or `vision`.',
       },
       slug: { type: 'string', description: "A new worker's slug; omit for `<kind>-<name>`." },
-      name: {
-        type: 'string',
-        minLength: 1,
-        maxLength: 120,
-        description: 'e.g. "Fast summarizer".',
-      },
+      name: { type: 'string', minLength: 1, description: 'e.g. "Fast summarizer".' },
       provider: { type: 'string', description: "The route's provider, e.g. 'openrouter'." },
       model: { type: 'string', description: "That provider's model id, e.g. 'openai/gpt-5-mini'." },
       api_key_id: {
@@ -233,7 +233,7 @@ export const ai_worker_set: BuiltinToolDef = {
           ...(input.slug !== undefined ? { slug: input.slug as string } : {}),
           ...(input.is_default !== undefined ? { isDefault: input.is_default } : {}),
         });
-        if (!saved.ok) return refusal(saved.error);
+        if (!saved.ok) return refusedSave(null, saved);
         return { ok: true, output: { worker: toAiWorkerDTO(saved.worker), made: true } };
       }
 
@@ -252,24 +252,32 @@ export const ai_worker_set: BuiltinToolDef = {
       if (Object.keys(fields).length === 0 && input.is_default !== true) {
         return refusal('Nothing to change: give at least one field, or `is_default: true`.');
       }
+      // The change and the default are two saves, each in its own
+      // transaction: the change first, so a refused change moves nothing.
       let worker = null;
-      if (Object.keys(fields).length > 0) {
+      const patched = Object.keys(fields).length > 0;
+      if (patched) {
         const saved = await saveAiWorkerPatch(ctx.ownerId, writer, id, fields as AiWorkerPatch);
-        if (!saved.ok) {
-          return refusal(
-            saved.status === 404 ? `AI worker ${id} not found; ${LOOKUP}.` : saved.error,
-          );
-        }
+        if (!saved.ok) return refusedSave(id, saved);
         worker = saved.worker;
       }
       if (input.is_default === true) {
         const saved = await saveAiWorkerDefault(ctx.ownerId, id);
-        if (!saved.ok) return refusal(`AI worker ${id} not found; ${LOOKUP}.`);
+        if (!saved.ok) {
+          const gone = refusedSave(id, saved);
+          // Only a worker deleted in between gets here after a change.
+          return patched && !gone.ok
+            ? {
+                ...gone,
+                error: `The change was saved, but the default did not move: ${gone.error}`,
+              }
+            : gone;
+        }
         worker = saved.worker;
       }
       return { ok: true, output: { worker: worker && toAiWorkerDTO(worker), changed: true } };
     } catch (err) {
-      return refusal(publicErrorText(err, 'ai_worker_set'));
+      return toolError(err, 'ai_worker_set');
     }
   },
 };
@@ -302,13 +310,13 @@ export const ai_worker_delete: BuiltinToolDef = {
     const id = input.id;
     try {
       const saved = await saveAiWorkerDelete(ctx.ownerId, id);
-      if (!saved.ok) return refusal(`AI worker ${id} not found; ${LOOKUP}.`);
+      if (!saved.ok) return refusedSave(id, saved);
       return {
         ok: true,
         output: { deleted: true, id, kind: saved.worker.kind, name: saved.worker.name },
       };
     } catch (err) {
-      return refusal(publicErrorText(err, 'ai_worker_delete'));
+      return toolError(err, 'ai_worker_delete');
     }
   },
 };

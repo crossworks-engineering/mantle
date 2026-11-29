@@ -10,13 +10,13 @@ route and the tool both call it. Neither one keeps a rule of its own.
 
 The pilot is the AI workers (product audit T10, 2026-11-29):
 
-| Part | File |
-| --- | --- |
-| The saves | `packages/tools/src/ai-workers.ts` |
-| The route-field rules (key with host, model policy) | `packages/tools/src/model-routes.ts` |
-| The routes | `server/web/app/api/ai-workers/route.ts`, `server/web/app/api/ai-workers/[id]/route.ts`, `server/web/app/api/ai-workers/[id]/default/route.ts` |
-| The tools | `packages/tools/src/builtins-ai-workers.ts` |
-| The proof | `server/web/app/api/ai-workers/ai-workers-bridge.db.test.ts` |
+| Part                                                | File                                                                                                                                           |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| The saves                                           | `packages/tools/src/ai-workers.ts`                                                                                                             |
+| The route-field rules (key with host, model policy) | `packages/tools/src/model-routes.ts`                                                                                                           |
+| The routes                                          | `server/web/app/api/ai-workers/route.ts`, `server/web/app/api/ai-workers/[id]/route.ts`, `server/web/app/api/ai-workers/[id]/default/route.ts` |
+| The tools                                           | `packages/tools/src/builtins-ai-workers.ts`                                                                                                    |
+| The proof                                           | `server/web/app/api/ai-workers/ai-workers-bridge.db.test.ts`                                                                                   |
 
 An older example of the same shape: the extraction lane settings
 (`packages/embeddings/src/extraction-settings.ts`, called by
@@ -29,7 +29,10 @@ An older example of the same shape: the extraction lane settings
   a rule needs to know who saves), and the save's own fields. It runs every
   save rule, in the route's old order, and writes the row.
 - **It answers, it does not reply.** It returns `{ ok: true, worker }` or
-  `{ ok: false, status, error }`. A domain error (`InputError`,
+  `{ ok: false, status, error, code }`, with a code from
+  `packages/std/src/error-codes.ts`. The route answers it with `apiError`
+  (`server/web/lib/api-error.ts`); the tool sends the same code, and a
+  caught error goes through `toolError` (`packages/tools/src/errors.ts`). A domain error (`InputError`,
   `ConflictError`) it throws: the one table in `packages/std/src/domain-errors.ts`
   answers it on both surfaces with the same text.
 - **The caller's identity comes in as a small object.** A rule that asks
@@ -43,7 +46,12 @@ An older example of the same shape: the extraction lane settings
   fails when they differ.
 - **The input shape stays with each surface.** The route keeps its zod body.
   The tool keeps its JSON schema and maps its snake_case names to the save's
-  fields. Only names and types live there, never a rule.
+  fields. Only names and types live there, never a rule: a length cap is
+  the save's, even when the route's body states it too.
+- **Two saves in one call run one after the other.** Each has its own
+  transaction; add no joint layer. Run first the one whose refusal should
+  stop the other, and say in the reply what already held if the second
+  fails.
 
 ## How the next area moves, in steps
 
@@ -65,7 +73,7 @@ An older example of the same shape: the extraction lane settings
    code.
 5. **Add the tools.** Use `mcpOnly: true` for admin settings (no in-brain
    agent is granted them), `policy.scope` with the route's area, `matrix:
-   { none: ... }` when the row is no item, `recipe: { step: 'forbidden' }`,
+{ none: ... }` when the row is no item, `recipe: { step: 'forbidden' }`,
    and `clientSourced: CS.always(...)` for a write. Register the list in
    `packages/tools/src/builtins.ts`, `packages/tools/src/index.ts` and
    `packages/mcp-core/src/build-server.ts`.
