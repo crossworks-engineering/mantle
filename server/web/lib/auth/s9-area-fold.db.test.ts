@@ -40,7 +40,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { isT15Change } from '../test-support/t15-change';
+import { t15Back } from '../test-support/t15-change';
 import { warmWorkspacesMock } from '../test-support/workspaces-mock';
 import {
   createMigratedScratchDatabase,
@@ -336,8 +336,12 @@ describe.skipIf(!URL)('S9 part 2: the area check in the gate, recorded on main',
     expect(now.length).toBe(was.length);
     const moved: string[] = [];
     for (const [i, line] of now.entries()) {
-      // T15 renames brain to memory core in a reply (docs/glossary.md).
-      if (line === was[i] || isT15Change(was[i]!, line)) continue;
+      if (line === was[i]) continue;
+      // T15 says memory core for brain (docs/glossary.md). The record cuts a
+      // long answer at one length, so the longer word moves the cut: the
+      // answer with the word undone is the record or the start of it.
+      const back = t15Back(was[i]!, line);
+      if (back !== line && was[i]!.startsWith(back)) continue;
       const name = line.slice(0, line.indexOf(' = '));
       // The cells of one name run in order; a changed one is named above.
       const named = Object.hasOwn(CHANGED, name) && line === `${name} = ${CHANGED[name]}`;
