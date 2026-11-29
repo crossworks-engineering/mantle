@@ -37,7 +37,7 @@ import {
   APP_TIMERS_PER_APP,
   APP_TIMERS_PER_LOGIN,
   firstRunAfter,
-  timerArgsProblem,
+  timerArgsChecked,
   timerToolVerdict,
 } from './app-timers/rules';
 import {
@@ -239,9 +239,14 @@ const app_timer_set: BuiltinToolDef = {
       };
     }
     // The arguments as the tool takes them: its required ones, their
-    // types, no unknown one on a closed schema.
-    const argsProblem = tool ? timerArgsProblem(tool, args as Record<string, unknown>) : null;
-    if (argsProblem) return { ok: false, error: `args: ${argsProblem}` };
+    // types, no unknown one on a closed schema. The timer keeps the checked
+    // args (an alias renamed), so each run sends what the check passed.
+    let callArgs = args as Record<string, unknown>;
+    if (tool) {
+      const checked = timerArgsChecked(tool, callArgs);
+      if (!checked.ok) return { ok: false, error: `args: ${checked.error}` };
+      callArgs = checked.args;
+    }
     const before = await getAppTimer(app.id, name);
     // A new timer, or one whose call or clock changed, or switched on, runs
     // within the minute, but never sooner than its floor (and back-off)
@@ -249,7 +254,7 @@ const app_timer_set: BuiltinToolDef = {
     const changed =
       !before ||
       before.toolSlug !== slug ||
-      JSON.stringify(before.args) !== JSON.stringify(args) ||
+      JSON.stringify(before.args) !== JSON.stringify(callArgs) ||
       before.everyMinutes !== every ||
       (enabled && !before.enabled);
     const { row, created } = await setAppTimer({
@@ -257,7 +262,7 @@ const app_timer_set: BuiltinToolDef = {
       appId: app.id,
       name,
       toolSlug: slug,
-      args: args as Record<string, unknown>,
+      args: callArgs,
       everyMinutes: every,
       keepDays: keep,
       enabled,

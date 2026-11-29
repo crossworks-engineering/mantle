@@ -1065,6 +1065,7 @@ async function runToolLoopInScope(args: ToolLoopArgs): Promise<ToolLoopResult> {
               (tool.inputSchema as Record<string, unknown> | null) ?? null,
               input,
               slug,
+              { aliases: tool.handler.kind === 'builtin' },
             )
           : null;
       if (argValidation) input = argValidation.input;

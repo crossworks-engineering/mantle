@@ -83,6 +83,7 @@ export function validateToolArgs(
   schema: Record<string, unknown> | null | undefined,
   rawInput: Record<string, unknown>,
   toolSlug: string,
+  opts: { aliases?: boolean } = {},
 ): ValidateArgsResult {
   const passthrough: ValidateArgsResult = {
     input: rawInput,
@@ -107,11 +108,13 @@ export function validateToolArgs(
   const violations: ArgViolation[] = [];
   const unknownKeys: UnknownKey[] = [];
   // A common alias of a declared name (`id` for `page_id`, `q` for
-  // `query`), unless the schema says it takes any key.
+  // `query`): for our own tools only (the caller says so with `aliases`,
+  // a builtin), never one whose schema takes any key. A connector's or an
+  // HTTP tool's arguments go as they came, as on MCP (tool-input.ts).
   const aliased =
-    schema.additionalProperties === true
-      ? { input: rawInput, renamed: [] }
-      : applyArgAliases(rawInput, declaredKeys);
+    opts.aliases && schema.additionalProperties !== true
+      ? applyArgAliases(rawInput, declaredKeys)
+      : { input: rawInput, renamed: [] };
   for (const r of aliased.renamed) {
     repairs.push({ key: r.to, kind: 'alias', note: `${r.from} → ${r.to}` });
   }

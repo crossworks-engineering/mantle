@@ -95,6 +95,15 @@ describe('toolInputSchema', () => {
     );
   });
 
+  it('renames no alias to a name its wrapper adds: a misspelt workspace is an error, not dropped', () => {
+    // The wrapper reads `workspace` from the raw args by its exact key
+    // (gated-tools.ts withWorkspaceArg), so a renamed one would be lost.
+    const schema = toolInputSchema(SEARCH, { alsoDeclares: ['workspace'] });
+    const r = validate(schema, { q: 'x', Workspace: 'PM' });
+    expect(r.value).toBeUndefined();
+    expect(r.issues?.[0]?.message).toContain("'Workspace' is not a parameter");
+  });
+
   it('advertises the same schema: no key is added for the strict check', () => {
     const json = toolInputSchema(SEARCH)['~standard'].jsonSchema.input({ target: 'draft-07' });
     expect(json).toEqual(

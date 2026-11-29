@@ -16,7 +16,7 @@ import {
   APP_TIMER_MIN_MINUTES,
   APP_TIMER_RUNS_TABLE,
   firstRunAfter,
-  timerArgsProblem,
+  timerArgsChecked,
   timerToolVerdict,
 } from './rules';
 
@@ -188,10 +188,37 @@ describe('the arguments', () => {
       required: ['expression'],
       additionalProperties: false,
     };
-    const tool = { slug: 'calculate', inputSchema: schema } as unknown as Tool;
-    expect(timerArgsProblem(tool, { expression: '1 + 1' })).toBeNull();
-    expect(timerArgsProblem(tool, {})).toMatch(/expression/);
-    expect(timerArgsProblem(tool, { expression: '1', bogus: 1 })).toMatch(/bogus/);
+    const tool = {
+      slug: 'calculate',
+      inputSchema: schema,
+      handler: { kind: 'builtin' },
+    } as unknown as Tool;
+    expect(timerArgsChecked(tool, { expression: '1 + 1' })).toEqual({
+      ok: true,
+      args: { expression: '1 + 1' },
+    });
+    expect(timerArgsChecked(tool, {})).toMatchObject({ ok: false, error: /expression/ });
+    expect(timerArgsChecked(tool, { expression: '1', bogus: 1 })).toMatchObject({
+      ok: false,
+      error: /bogus/,
+    });
+  });
+
+  it("give back the args a run sends: a builtin alias renamed, an HTTP tool's as they came", () => {
+    const schema = {
+      type: 'object',
+      properties: { page_id: { type: 'string' } },
+      required: ['page_id'],
+      additionalProperties: false,
+    };
+    const builtin = {
+      slug: 'page_get',
+      inputSchema: schema,
+      handler: { kind: 'builtin' },
+    } as unknown as Tool;
+    expect(timerArgsChecked(builtin, { id: 'p1' })).toEqual({ ok: true, args: { page_id: 'p1' } });
+    const http = { ...builtin, slug: 'api_x', handler: { kind: 'http' } } as unknown as Tool;
+    expect(timerArgsChecked(http, { id: 'p1' })).toMatchObject({ ok: false, error: /'id'/ });
   });
 });
 

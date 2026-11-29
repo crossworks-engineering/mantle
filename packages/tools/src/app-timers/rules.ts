@@ -103,18 +103,22 @@ export function timerMinMinutes(handler: ToolHandler, setterIsAdmin: boolean): n
   return setterIsAdmin ? APP_TIMER_MIN_MINUTES : APP_TIMER_MEMBER_MIN_MINUTES;
 }
 
-/** Why `args` do not fit the tool's input schema (its required arguments,
- *  their types, no unknown one on a closed schema), or null. */
-export function timerArgsProblem(
-  tool: Pick<Tool, 'slug' | 'inputSchema'>,
+/** The timer's `args` as the tool takes them (a builtin's common alias
+ *  renamed, a safe repair applied), or why they do not fit its input
+ *  schema (its required arguments, their types, no unknown one on a closed
+ *  schema). The timer stores and runs the args it gives back, so a run
+ *  sends what the check passed. */
+export function timerArgsChecked(
+  tool: Pick<Tool, 'slug' | 'inputSchema' | 'handler'>,
   args: Record<string, unknown>,
-): string | null {
+): { ok: true; args: Record<string, unknown> } | { ok: false; error: string } {
   const v = validateToolArgs(
     (tool.inputSchema as Record<string, unknown> | null) ?? null,
     args,
     tool.slug,
+    { aliases: tool.handler.kind === 'builtin' },
   );
-  return v.error;
+  return v.error ? { ok: false, error: v.error } : { ok: true, args: v.input };
 }
 
 /** Whether a builtin's policy is one a timer may call: a read that spends

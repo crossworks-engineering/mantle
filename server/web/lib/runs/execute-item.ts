@@ -221,6 +221,7 @@ async function runResolved(
     (tool.inputSchema as Record<string, unknown> | null) ?? null,
     rawArgs,
     slug,
+    { aliases: tool.handler.kind === 'builtin' },
   );
   const input = validation.input;
 

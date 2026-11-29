@@ -41,6 +41,13 @@ Every tool call in a turn passes through these stages, in order
    survives is validated (required / type / enum / range / unknown keys).
    Violations produce **teaching errors**: field, expected vs got, the
    recovery move, and a did-you-mean on enum/key near-misses.
+   Before that, a builtin's common argument alias is renamed to the one
+   declared name it fits (`applyArgAliases`: `id` for the one `*_id`, `q`
+   and `query`, `pageId` for `page_id`). Only builtins: a connector's or an
+   HTTP tool's args go as they came, in the brain and on MCP
+   (`register/tool-input.ts`). An app timer stores the renamed args, so
+   each run sends what the check passed. `/api/v1` and the app broker
+   rename no alias.
 5. **Failure-aware guards**: keyed by _canonical_ signature (post-repair
    args, sorted keys), so encoding drift can't evade them:
    - the same call failing repeatedly: the error payload teaches from the

@@ -74,10 +74,13 @@ export function toolInputSchema<S extends z.ZodRawShape>(
       validate: (raw) => {
         // A common alias of a declared name (`id` for `page_id`, `q` for
         // `query`) is renamed first, as in the brain (validate-args.ts).
+        // Only to a name of the tool's own shape: an extra one the call
+        // takes (`workspace` on a create) is read from the raw args by its
+        // exact key, so a renamed one would be dropped with no error.
         const value =
           opts.open || !raw || typeof raw !== 'object' || Array.isArray(raw)
             ? raw
-            : applyArgAliases(raw as Record<string, unknown>, declared).input;
+            : applyArgAliases(raw as Record<string, unknown>, Object.keys(shape)).input;
         const unknown = opts.open ? null : unknownArgumentsError(value, declared, taken);
         return unknown ? { issues: [{ message: unknown }] } : obj['~standard'].validate(value);
       },

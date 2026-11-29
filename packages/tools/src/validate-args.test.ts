@@ -270,7 +270,7 @@ describe('validateToolArgs: aliases', () => {
   };
 
   it('a call with `id` runs as `page_id`, recorded as a repair', () => {
-    const r = validateToolArgs(PAGE, { id: 'p1' }, 'page_get');
+    const r = validateToolArgs(PAGE, { id: 'p1' }, 'page_get', { aliases: true });
     expect(r.error).toBeNull();
     expect(r.input).toEqual({ page_id: 'p1' });
     expect(r.unknownKeys).toEqual([]);
@@ -279,11 +279,21 @@ describe('validateToolArgs: aliases', () => {
 
   it('`q` runs as `query`', () => {
     const SEARCHQ = { type: 'object', properties: { query: { type: 'string' } } };
-    expect(validateToolArgs(SEARCHQ, { q: 'pumps' }, 'search').input).toEqual({ query: 'pumps' });
+    expect(validateToolArgs(SEARCHQ, { q: 'pumps' }, 'search', { aliases: true }).input).toEqual({
+      query: 'pumps',
+    });
   });
 
   it('a schema that takes any key gets no alias', () => {
     const OPEN = { ...PAGE, required: [], additionalProperties: true };
-    expect(validateToolArgs(OPEN, { id: 'p1' }, 'api_x').input).toEqual({ id: 'p1' });
+    expect(validateToolArgs(OPEN, { id: 'p1' }, 'api_x', { aliases: true }).input).toEqual({
+      id: 'p1',
+    });
+  });
+
+  it('with no `aliases` (a connector or HTTP tool) the args go as they came', () => {
+    const r = validateToolArgs(PAGE, { id: 'p1' }, 'connector_x');
+    expect(r.input).toEqual({ id: 'p1' });
+    expect(r.error).toMatch(/'id' is not a parameter/);
   });
 });

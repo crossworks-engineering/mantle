@@ -2434,6 +2434,37 @@ describe('runToolLoop — central arg validation', () => {
     expect(dispatchToolCalls).toEqual([{ slug: 'search_nodes', input: { q: 'foo', limit: 25 } }]);
   });
 
+  it('a builtin gets its common alias renamed; an HTTP tool gets the args as they came', async () => {
+    process.env.MANTLE_TOOL_VALIDATION = 'warn';
+    const run = async (tool: Tool) => {
+      const { adapter } = makeFakeAdapter([
+        searchCall('{"query":"foo"}'),
+        { type: 'text', text: 'done' },
+      ]);
+      await runToolLoop({
+        agentRole: null,
+        adapter,
+        apiKey: 'k',
+        model: 'm',
+        params: {},
+        ownerId: 'owner-1',
+        initialMessages: [{ role: 'user', content: 'go' }],
+        tools: [tool],
+      });
+    };
+    await run(fakeTool({ slug: 'search_nodes', inputSchema: SEARCH_SCHEMA as never }));
+    expect(dispatchToolCalls).toEqual([{ slug: 'search_nodes', input: { q: 'foo' } }]);
+    dispatchToolCalls.length = 0;
+    await run(
+      fakeTool({
+        slug: 'search_nodes',
+        inputSchema: SEARCH_SCHEMA as never,
+        handler: { kind: 'http', url: 'x', method: 'GET' } as never,
+      }),
+    );
+    expect(dispatchToolCalls).toEqual([{ slug: 'search_nodes', input: { query: 'foo' } }]);
+  });
+
   it('warn mode: violations do NOT block dispatch', async () => {
     process.env.MANTLE_TOOL_VALIDATION = 'warn';
     const tool = fakeTool({ slug: 'search_nodes', inputSchema: SEARCH_SCHEMA as never });
