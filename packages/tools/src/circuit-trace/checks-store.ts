@@ -71,6 +71,7 @@ import { sealOf } from './check-seal';
 import { circuitKey } from './check-keys';
 import type { CheckAnswer, StoreResult, VerifyClaim, VerifyRun } from './verify';
 import type { SheetInput } from './walk';
+import { toolError } from '../errors';
 
 /** The most answers one file holds, in bytes of JSON. */
 export const ANSWERS_CAP_BYTES = 256 * 1024;
@@ -288,7 +289,9 @@ export async function storeChecks(
     }
   } catch (err) {
     await unmake();
-    return { error: `the crops could not be saved (${errorMessage(err).slice(0, 160)})` };
+    return {
+      error: toolError(err, 'circuit_verify crops', 'the crops could not be saved (', ')').error,
+    };
   }
 
   // 2. The answers, sealed under the file's id.

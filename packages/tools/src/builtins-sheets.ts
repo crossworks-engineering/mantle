@@ -18,7 +18,7 @@ import { saveExport } from '@mantle/files';
 import { recordIngest } from '@mantle/tracing';
 import type { BuiltinToolDef } from './types';
 import { str } from './coerce';
-import { errorMessage } from '@mantle/std';
+
 import { CS } from './client-sourced-rule';
 import { toolError } from './errors';
 
@@ -181,7 +181,7 @@ const sheet_build: BuiltinToolDef = {
       if (err instanceof SheetSpecError) return { ok: false, error: err.message };
       return {
         ok: false,
-        error: `sheet build failed: ${errorMessage(err)}`,
+        error: toolError(err, 'sheet_build', 'sheet build failed: ').error,
       };
     }
 

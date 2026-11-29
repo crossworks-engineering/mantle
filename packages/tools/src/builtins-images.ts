@@ -32,8 +32,8 @@ import { accountForSurface, sendPhoto } from '@mantle/telegram';
 import { nodeUrl } from '@mantle/content';
 import type { BuiltinToolDef, ToolArtifact, ToolHandlerResult, ToolPrecondition } from './types';
 import { str } from './coerce';
-import { notFound } from './errors';
-import { errorMessage } from '@mantle/std';
+import { notFound, toolError } from './errors';
+
 import { CS } from './client-sourced-rule';
 
 const IMAGE_FILE_ID_PRE: readonly ToolPrecondition[] = [
@@ -132,7 +132,7 @@ const show_image: BuiltinToolDef = {
         // Mirrors generate_image: a delivery failure is surfaced on the trace
         // but doesn't void the call — the artifact below may still land.
         ctx.step?.setMeta({
-          telegram_send_error: errorMessage(err),
+          telegram_send_error: toolError(err, 'generate_image telegram').error,
         });
       }
     }

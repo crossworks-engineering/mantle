@@ -56,13 +56,12 @@ import type {
 } from '@mantle/voice';
 import type { BuiltinToolDef, ToolArtifact, ToolHandlerResult, ToolPrecondition } from './types';
 import { registerDynamicSchema } from './dynamic-schema';
-import { notFound } from './errors';
+import { notFound, toolError } from './errors';
 import { str, strOpt, numOpt as num } from './coerce';
 import { resolveImageParams } from './image-params';
 import {
   backgroundFence,
   ConflictError,
-  errorMessage,
   publicErrorText,
   publicProviderErrorMessage,
   withFenceNote,
@@ -828,7 +827,7 @@ const generate_image: BuiltinToolDef = {
       // generated successfully, and on Telegram we can still deliver
       // it inline. Log it in the trace meta so it doesn't vanish.
       ctx.step?.setMeta({
-        file_save_error: errorMessage(err),
+        file_save_error: toolError(err, 'speech file save').error,
       });
     }
 
@@ -852,7 +851,7 @@ const generate_image: BuiltinToolDef = {
         // void the rest of the tool's work, but we should surface it
         // in the trace so the operator sees what happened.
         ctx.step?.setMeta({
-          telegram_send_error: errorMessage(err),
+          telegram_send_error: toolError(err, 'speech telegram').error,
         });
       }
     }

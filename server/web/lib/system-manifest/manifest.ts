@@ -2042,6 +2042,8 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
       '997dc2c657c4e8dd06078bba3643950c1fad53b6c685aa60812c09828998b4b2',
       // 2026-11-07, a draft on the way to the test's wait line
       '2e34ab382d8f2f48b9ae3af6046f0245d2e78ea308ae1b88751f8e4299d5c070',
+      // d1491e480 2026-11-07, before T15 named the keys screen Provider keys
+      '2d67efcbfe294afd5aa83940f97aa0f804e64654932e1cefe34f6483b5249866',
     ],
     // `toolsmith` (the api_tool_*/group/grant/web_fetch kit) + `research` so it
     // can locate a service's docs when given only a name. Deliberately NOT
