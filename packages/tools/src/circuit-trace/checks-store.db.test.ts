@@ -673,7 +673,9 @@ describe.skipIf(!URL)('the image check store', () => {
     };
     try {
       const r = await s.storeChecks(anchor, sheetOf(d), 'C-L', [answerOf('k')], null, AT);
-      expect(r).toEqual({ error: expect.stringMatching(/set to stay out of the memory core during/) });
+      expect(r).toEqual({
+        error: expect.stringMatching(/set to stay out of the memory core during/),
+      });
     } finally {
       midStore.hook = null;
     }
@@ -707,7 +709,9 @@ describe.skipIf(!URL)('the image check store', () => {
     };
     try {
       const r = await s.storeChecks(anchor, sheetOf(e), 'C-L', [answerOf('k')], null, AT);
-      expect(r).toEqual({ error: expect.stringMatching(/set to stay out of the memory core during/) });
+      expect(r).toEqual({
+        error: expect.stringMatching(/set to stay out of the memory core during/),
+      });
     } finally {
       midStore.hook = null;
     }

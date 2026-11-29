@@ -578,7 +578,9 @@ describe.skipIf(!URL)('W7a: the Admin assistant and the Admin MCP read in their 
       const gated = (await ls.runMcpCall(second, 'run_terminal', async () => ({
         content: [{ type: 'text' as const, text: 'ran' }],
       }))) as { content?: { text?: string }[] };
-      expect(gated.content?.map((p) => p.text).join('')).toMatch(/manages the memory core's settings/);
+      expect(gated.content?.map((p) => p.text).join('')).toMatch(
+        /manages the memory core's settings/,
+      );
       expect(t.policyArea(t.builtinPolicy('run_terminal')!)).toBe('settings');
       expect(t.policyAdminOnly(t.builtinPolicy('run_terminal')!)).toBe(true);
     } finally {

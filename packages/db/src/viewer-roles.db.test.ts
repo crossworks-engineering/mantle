@@ -106,8 +106,12 @@ describe.skipIf(!URL)('viewer roles on a shared cluster', () => {
 
   it('a shared-name migrate from another database is refused, and changes nothing', async () => {
     const [a] = brains;
-    await expect(migrate(a!.url, a!.key, false)).rejects.toThrow(/belong to the memory core in database/);
-    await expect(migrate(a!.url, null, false)).rejects.toThrow(/belong to the memory core in database/);
+    await expect(migrate(a!.url, a!.key, false)).rejects.toThrow(
+      /belong to the memory core in database/,
+    );
+    await expect(migrate(a!.url, null, false)).rejects.toThrow(
+      /belong to the memory core in database/,
+    );
     const url = viewerDatabaseUrl(URL!, 'user', viewerRolePassword(testKey, 'user'));
     expect((await whoami(url)).s).toBe('mantle_view_user');
     // And brain A's key is no password for the shared role.
