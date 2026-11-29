@@ -99,7 +99,7 @@ describe('faultText', () => {
 describe('isBusyShaped', () => {
   it('knows a held write by its class name or its Postgres code, also as a cause', () => {
     class BusyError extends Error {
-      name = 'BusyError';
+      override name = 'BusyError';
     }
     expect(isBusyShaped(new BusyError('x'))).toBe(true);
     const deadlock = Object.assign(new Error('deadlock detected'), { code: '40P01' });

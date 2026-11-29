@@ -97,7 +97,13 @@ import {
 // registry, which imports every builtin) reach dispatchTool through the bridge.
 import { resolveTool, resolveTools } from './resolve';
 export { resolveTool, resolveTools };
-import { errorMessage, NET_TIMEOUTS, timeoutSignal } from '@mantle/std';
+import {
+  errorMessage,
+  isBusyShaped,
+  isDatabaseError,
+  NET_TIMEOUTS,
+  timeoutSignal,
+} from '@mantle/std';
 import { toolError } from './errors';
 
 const HTTP_TIMEOUT_MS_DEFAULT = NET_TIMEOUTS.httpTool;
@@ -122,6 +128,20 @@ export const APP_CALLER_SURFACE_ERROR =
   "This app tool call's caller does not match its surface, so it does not run (a bug at the app broker: report it to an admin).";
 
 let warnedNoCaller = false;
+
+/**
+ * The reply for an error a handler threw (T15): toolError's code and safe
+ * text, except a database error, whose text goes on as it is with its code:
+ * the surface masks it (tool-error-mask.ts: a turn, an MCP connection, an
+ * app broker, /api/v1), and the owner's own web reads it, as before
+ * (dispatch-broker-mask.test.ts).
+ */
+function thrownToolReply(err: unknown, slug: string, ctx: ToolHandlerContext): ToolHandlerResult {
+  if (isDatabaseError(err)) {
+    return { ok: false, code: isBusyShaped(err) ? 'busy' : 'internal', error: errorMessage(err) };
+  }
+  return toolError(err, `tool ${slug}`, '', '', ctx.step);
+}
 
 /**
  * Run one tool call. Every entry names its caller (ctx.caller: an assistant
@@ -414,7 +434,7 @@ async function dispatchGated(
             // with a code (toolError, errors.ts; it reads the error through
             // the exported errorMessage, which the read-only sweep
             // observes: a5-read-tools-ro.db.test.ts).
-            if (!rethrows) return toolError(err, `tool ${tool.slug}`, '', '', ctx.step);
+            if (!rethrows) return thrownToolReply(err, tool.slug, ctx);
             thrown = { err };
             return null;
           }
@@ -444,7 +464,7 @@ async function dispatchGated(
       return res.value ?? { ok: false, error: 'the tool gave no result' };
     } catch (err) {
       if (rethrows) throw err;
-      return toolError(err, `tool ${tool.slug}`, '', '', ctx.step);
+      return thrownToolReply(err, tool.slug, ctx);
     }
   }
   // No runtime tool runs without a policy: one function per row type gives
