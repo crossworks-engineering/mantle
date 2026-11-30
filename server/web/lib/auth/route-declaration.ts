@@ -113,8 +113,8 @@ export const ITEM_NONE_PLACEHOLDER = 'not decided yet: the write names an item n
 /** The item a write names (a method declaration's `item`): the path param
  *  that holds its id and what the write needs of it; or none, with the
  *  reason. Every write says one; a read says none. It states intent only:
- *  the RouteRow does not carry it, nothing reads it at run time, and the A8
- *  route cells are made from it (a8-route-cells.ts). */
+ *  the RouteRow does not carry it, nothing reads it at run time, and the
+ *  route cells of the access grid are made from it (a8-route-cells.ts). */
 export type DeclaredItem =
   | Readonly<{ param: string; need: (typeof ITEM_NEEDS)[number]; none?: never }>
   | Readonly<{ none: string; param?: string; need?: never }>;

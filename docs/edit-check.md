@@ -96,6 +96,11 @@ check's triggers are disabled, so a write calls none of them.
   `linkNeedsModerator` equal to `mantle_link_needs_manage`).
 - The write check of the write role (0278, 0279) asks through
   `mantle_check_row` too. Same answers.
+- The row rule of an item-shaped table (a row read when its item, its
+  Recall map or its app is, or only in an Admin scope) is made by migrate
+  from its access matrix line (`read`, `syncReadRules`), with the text its
+  migration wrote; a table with a rule of its own shape keeps its
+  migration's. The statement guards come from the line too (`guard`).
 - Two row checks on purpose (T14, owner's word 2026-11-30): the write
   check (`writeCheck`, `mantle_write_check`) and the edit checks
   (`editCheck`, `mantle_edit_check_*`) both come from the table's one

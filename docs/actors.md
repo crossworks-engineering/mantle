@@ -145,14 +145,11 @@ Owner rules:
 
 - **The actor check** (`mantle.actor_check`): a statement with no actor is a miss. TypeScript checks
   every statement through `db`, `systemDb` and `withSystemTx`; SQL, a statement trigger on every
-  item table (`mantle_actor_check_tables()`), made by migrate from the access matrix line
-  (`guard`).
+  item table (`mantle_actor_check_tables()`).
 - **The edit check** (`mantle.edit_check`): the write role's per-table checks and the read-only
   refusal (`mantle.write_mode = 'ro'`). It bites only while the actor check is warn or on.
 - **Row rules**: the workspace and write roles read only rows the scope holds; a hidden row is
-  absent, never an error. Migrate makes the rule of an item-shaped table (a row read when its
-  item, its Recall map or its app is, or only in an Admin scope) from its access matrix line
-  (`read`, `syncReadRules`); a table with a rule of its own shape keeps its migration's.
+  absent, never an error.
 - **Modes**: `off`, `warn` (run and report to `actor_check_misses`), `on` (refuse, 42501 with a
   detail the one mapper reads). The mode decides refuse or report; a session can only raise its own.
 - **The floor**: a box runs both checks on. Lowering needs an operator's reason
