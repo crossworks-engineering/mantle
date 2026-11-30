@@ -90,10 +90,10 @@ export const aiWorkerKind = pgEnum('ai_worker_kind', [
   'scan_reader',
   // Reranker: orders the passages a search found by how well each answers
   // the query (a rerank model, OpenRouter's rerank endpoint), after the
-  // fused search list and before the context takes its top passages. OFF by
-  // default: a fresh brain gets it disabled, an existing brain none. No
-  // trigger: it runs only when a search runs. See migration 0405 and
-  // docs/ai-workers.md, "The Reranker".
+  // fused search list and before the context takes its top passages. ON by
+  // default (a required manifest worker); an admin disables the row to turn
+  // it off. No trigger: it runs only when a search runs. See migration 0405
+  // and docs/ai-workers.md, "The Reranker".
   'reranker',
 ]);
 

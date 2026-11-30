@@ -2360,15 +2360,16 @@ export const MANIFEST_WORKERS: readonly ManifestWorker[] = [
   },
   // Reranker: orders the passages a search found, after the fused list and
   // before the context takes its top passages (packages/search rerank.ts,
-  // docs/ai-workers.md, "The Reranker"). OFF by default: a fresh brain gets
-  // the row switched off, ready to flip; `required: false` keeps it off
-  // existing brains (an operator adds one). It spends only when a search
-  // runs with it on; any failure keeps the search's own order.
+  // docs/ai-workers.md, "The Reranker"). ON by default (owner, 2026-11-30:
+  // the brain ships in its premium state): `required` seeds it on a fresh
+  // brain and on an existing one at its next upgrade (with an OpenRouter
+  // key). An admin turns it off by disabling the row; the upgrade never
+  // switches a disabled row back on. It spends only when a search runs;
+  // any failure keeps the search's own order.
   {
     kind: 'reranker',
     name: 'Reranker',
-    required: false,
-    enabled: false,
+    required: true,
     provider: 'openrouter',
     model: RERANKER_MODEL,
     params: { pool: 30, timeout_ms: 1500 },

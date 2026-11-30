@@ -4,9 +4,10 @@
  * (docs/ai-workers.md, "The Reranker").
  *
  * The rules:
- *  - one switch: the brain's `reranker` AI worker. No enabled worker (the
- *    default), no key, or a provider with no rerank adapter: no rerank, and
- *    the search runs as it always did. Its model is the worker's model;
+ *  - one switch: the brain's `reranker` AI worker, ON by default (a required
+ *    manifest worker). A disabled worker, no key, or a provider with no
+ *    rerank adapter: no rerank, and the search runs as it always did. Its
+ *    model is the worker's model;
  *  - it runs only inside a search with query text (searchChunksExplained:
  *    the responder's auto-context and the `search_chunks` tool). Never a
  *    trigger, a timer or a backfill;
@@ -35,8 +36,8 @@ export const RERANK_TIMEOUT_MS = 1500;
 const TIMEOUT_MIN_MS = 200;
 const TIMEOUT_MAX_MS = 3000;
 
-/** A passage's text as the model reads it is cut here (a passage is about
- *  1,600 characters; the model's limit is far above 30 of these). */
+/** A passage's text as the model reads it is cut here (a passage is up to
+ *  about 2,750 characters; the model's limit is far above 30 of these). */
 const DOC_MAX_CHARS = 4000;
 
 /** What one rerank needs: the worker's route and its two settings. */

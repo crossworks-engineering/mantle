@@ -1184,15 +1184,32 @@ the query. It sits after the fused passage search (vector, keyword and
 window arms) and before the context takes its top passages
 (`packages/search/src/rerank.ts`, called by `searchChunksExplained`).
 
-**The switch is the worker.** A brain with no enabled `reranker` worker
-searches as it always did. It is OFF by default: a fresh brain gets the row
-switched off (manifest `enabled: false`, `required: false`), and an
-existing brain gets none. To try it, a System user adds or enables the
-worker (Settings, AI workers, or `ai_worker_set` over MCP) with an
-OpenRouter key. The model is the worker's model, like every other worker;
-the shipped one is `cohere/rerank-5-fast` (`RERANKER_MODEL` in the
-manifest, OpenRouter's catalog lists it with output modality `rerank`).
-A change of the switch is read within 30 s.
+**The switch is the worker, and it is ON by default** (owner,
+2026-11-30: the brain ships in its premium state). The manifest worker is
+`required`: a fresh brain gets it enabled at onboarding, and an existing
+brain gets it enabled at its next upgrade (the boot reconcile), both when
+the brain has an OpenRouter key. Every rerank point (the auto-context and
+the `search_chunks` tool) reads this one worker. The model is the worker's
+model, like every other worker; the shipped one is `cohere/rerank-5-fast`
+(`RERANKER_MODEL` in the manifest, OpenRouter's catalog lists it with
+output modality `rerank`). A change of the switch is read within 30 s.
+
+**To turn it off**, a System user disables the worker (Settings, AI
+workers, or `ai_worker_set` over MCP with `enabled: false`). The upgrade
+never switches a disabled row back on (it adds a worker only for a kind
+with no row). Do not delete the row: the next upgrade adds it again. A
+disabled reranker shows in the config check as a required worker that is
+not running (`/settings/config`, integrity "Baseline workers"); that is the
+switch, not a fault. A brain with no enabled `reranker` worker searches as
+it always did.
+
+**Cost and delay** (the plant set, docs/benchmarks.md): about USD 0.0002 a
+call of 30 passages, about USD 0.16 to 0.20 for 1,000 searches; about
+0.7 s median a call (0.9 s at the 90th percentile), added to each search
+and to each turn's context load. The plant passages are about 900
+characters; a real brain's are up to about 2,750, and the cost goes with
+the tokens, so expect about 2 to 3 times that (about USD 0.4 to 0.6 for
+1,000 searches) and a little more delay.
 
 **Settings** (`params`): `pool`, how many of the search's top passages are
 sent (default 30, 5 to 100; the search is asked for at least this many);
@@ -1219,7 +1236,14 @@ line and its text (cut at 4,000 characters), with
 is the decider's lower privacy level (`no_training`), not its default
 (`zdr`): OpenRouter has no zero-data-retention route for Cohere Rerank
 (a call with `zdr: true` answered 404, 2026-11-30), so the reranker would
-never run. Switching the worker on is the owner's choice of that level.
+never run. The worker is on by default, so every brain with an OpenRouter
+key sends its passages at this level unless an admin turns it off. The
+owner set the default (2026-11-30); a box whose data must not leave at
+this level turns the worker off. On an existing box the row appears, on,
+at the upgrade, so to keep its first searches in, block it ahead of the
+upgrade with the box policy: `MANTLE_POLICY_MODEL_DENY=cohere/*` (or a
+provider allow-list without `openrouter`). A refused call fails open like
+any other failure.
 
 **What it does not undo.** The search's keyword rescue floor holds a slot
 in the wide list it asks for, not in the cut, so the rerank can push an
@@ -1240,8 +1264,9 @@ orders the search list first; passage scoring then scores that list and,
 live, drops the weak ones and orders by its score, so its order wins.
 docs/recall-eval.md ("Diversity cap and rerankers") chose passage scoring
 in 2026-10; the plant set numbers for the reranker are in
-docs/benchmarks.md ("The brain's reranker"). Turn one off when the other
-is on, or measure both first.
+docs/benchmarks.md ("The brain's reranker"). On a fresh brain both ship
+on, so a turn pays both. The plant set measured the reranker without the
+decider; the two together are not measured yet.
 
 ## 5e. Embedding: the cross-cutting kind
 

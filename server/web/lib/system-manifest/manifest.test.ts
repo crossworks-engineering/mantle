@@ -773,9 +773,12 @@ describe('system manifest integrity', () => {
 
   it('has the required always-on memory workers', () => {
     const required = MANIFEST_WORKERS.filter((w) => w.required).map((w) => w.kind);
-    for (const kind of ['extractor', 'summarizer', 'reflector', 'document']) {
+    // The Reranker: on by default on every brain (owner, 2026-11-30).
+    for (const kind of ['extractor', 'summarizer', 'reflector', 'document', 'reranker']) {
       expect(required, `worker '${kind}' must be required`).toContain(kind);
     }
+    // Required AND seeded on: a required row seeded off is still off.
+    expect(MANIFEST_WORKERS.find((w) => w.kind === 'reranker')?.enabled).not.toBe(false);
   });
 });
 

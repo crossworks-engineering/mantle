@@ -383,8 +383,9 @@ plant passages (about 900 characters each) was 8,166 tokens and USD 0.00016.
 
 ### The brain's reranker (2026-11-30)
 
-The rerank step is in the product now: the optional `reranker` AI worker,
-off by default (docs/ai-workers.md, "The Reranker"). `--reranker=MODEL`
+The rerank step is in the product now: the `reranker` AI worker, on by
+default (docs/ai-workers.md, "The Reranker"). The bench brain is not a
+seeded brain: it has no reranker unless the run asks. `--reranker=MODEL`
 gives the bench brain an enabled one on the bench key, so the automatic
 context and the retrieval step run the shipped code, not a module. One new
 ingest of v0.712.60 (snapshot `mr1`, USD 0.155), then four runs on it:
