@@ -183,6 +183,11 @@ describe.skipIf(!URL)('a file read in part says so', () => {
     h.text = `# Sheet: Rows\n${Array.from({ length: 60_000 }, (_, i) => `R-${i},${'v'.repeat(12)}`).join('\n')}`;
     h.cuts = { sheet_rows: { what: 'rows', read: 5000, total: 12_000, limit: 5000 } };
     const file = await upload(`${randomUUID().slice(0, 8)}.xlsx`, randomUUID());
+    // A read before whose answer did not parse: this read's `model_text`
+    // replaces its `model_unread`, so the file is never partial by it again.
+    await x(sql`update nodes set data = data || '{"read_cut": {
+        "model_unread": {"what": "characters", "read": 0, "total": 40, "limit": 1000000}}}'::jsonb
+      where id = ${file.id}`);
     await extractNode(file.id, anchor);
     const data = await dataOf(file.id);
     expect(data.extract_completed_at).toBeTruthy();

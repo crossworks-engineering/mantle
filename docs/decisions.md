@@ -496,6 +496,10 @@ in this conversation, N messages back, …]` so the model knows the messages
   recent part are joined, so the model never sees two replies (or two user
   messages) in a row.
 - Small talk ("thanks", "ok") skips the use, like `journal_recall`.
+- The window taint (`historySawWindow`, docs/agent-ui.md) reads every history
+  row the turn read. With this use on, shadow included, that is the whole
+  scan window: an older row from a turn that used a ui tool taints the turn
+  even when it is not recalled. It can only taint more, never less.
 
 The intended pairing is a SMALLER `history_limit` plus this use: the spike's
 winner was the last 20 messages + Jev over the last 50.

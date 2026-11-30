@@ -316,7 +316,7 @@ export function readCutsOf(raw: unknown): ReadCuts {
  *  no detail: the summary and the facts are missing, so it makes the file
  *  `partial`. They stay in a file's `cuts` with their
  *  sentence, but alone they never make it `partial` nor push the admins.
- *  Every other cut does. The SQL form (ops/queries.ts
+ *  Every other cut does. The SQL form (ops/shared.ts
  *  readCutMakesPartialSql) names the same reasons. */
 export const DETAIL_ONLY_CUT_REASONS: readonly string[] = [
   'pictures_small',
@@ -346,8 +346,9 @@ export function hasReadCut(raw: unknown): boolean {
 }
 
 /** True when a stored `read_cut` holds a cut that makes the file `partial`
- *  (any key but the details only). The SQL form (ops/stale.ts,
- *  ops/queries.ts: readCutMakesPartialSql) is the same test. */
+ *  (any key but the details only). The SQL form (ops/shared.ts
+ *  readCutMakesPartialSql, used by ops/stale.ts and ops/queries.ts) is the
+ *  same test. */
 export function hasPartialReadCut(raw: unknown): boolean {
   return hasReadCut(raw) && Object.keys(raw as object).some(cutMakesPartial);
 }

@@ -15,8 +15,9 @@
  *    type that has a reader now and whose file has not been read again (a
  *    code file read as a name card before 2026-11-25);
  *  - it holds a shortcut cut: a reader that read only the first part to save
- *    work (SHORTCUT_CUT_REASONS). A safety cut (a size or a cost bound) is
- *    counted in `cuts` but is not a shortfall;
+ *    work, or a model read of none (an answer that did not parse,
+ *    `model_unread`) (SHORTCUT_CUT_REASONS). A safety cut (a size or a cost
+ *    bound) is counted in `cuts` but is not a shortfall;
  *  - it misses its file database (missesDatabase, @mantle/files: the one
  *    rule the build of the missing ones, `pipeline_reread` with `missing`,
  *    takes too, so its dry run counts what `noDb` counts).
@@ -163,6 +164,9 @@ export const SHORTCUT_CUT_REASONS: ReadonlySet<string> = new Set([
   'dwf_labels',
   'dwfx_pages',
   'dwfx_text',
+  // The extractor model read none of the text: an answer did not parse,
+  // so no summary or fact came from the read (a failure, not a bound).
+  'model_unread',
 ]);
 
 /** A skip that is no shortfall: the file has nothing to read. */

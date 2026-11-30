@@ -169,7 +169,9 @@ export type ConversationContext = {
    *  (`data.used_ui`, or a used_private reply): the turn starts having seen
    *  the person's window (docs/agent-ui.md, TurnTaint.sawWindow). It reads
    *  every row read, recent and older, shown, dropped or recalled, so the
-   *  taint never hangs on a score. */
+   *  taint never hangs on a score. The older rows are read only when
+   *  history_recall is on (shadow too): then the taint covers its scan
+   *  window, a row the model was not shown included. */
   historySawWindow?: boolean;
   /** Journal tiers 2 + 3 for this turn ('' unless memory_config.journal_tiers
    *  is `live` and something matched). Owner-internal: only surfaces that
