@@ -3,7 +3,7 @@
  * arch A2a, migration 0275): each table ACCESS_MATRIX marks writer
  * 'content' that exists after migrate has the statement trigger
  * mantle_actor_check, so a write on it with no actor is a miss. A new
- * content table fails here until a migration gives it the trigger.
+ * content table gets it from its matrix line at migrate (syncStatementGuards, T14).
  *
  * The triggers follow the box mode (0277, A2b1 fix round 2 M1): disabled
  * while the box is off, so a write there calls no trigger at all (the
@@ -16,7 +16,7 @@
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ACCESS_MATRIX } from './access-matrix';
+import { ACCESS_MATRIX, statementGuardsFor, syncStatementGuards } from './access-matrix';
 import { ACTOR_CHECK_DRIFT_SQL } from './gateway/check-mode';
 import { createMigratedScratchDatabase, createScratchDatabaseBefore } from './test-support';
 
@@ -237,6 +237,61 @@ describe.skipIf(!URL)('the actor check trigger covers every content table (arch 
         }),
         q,
       ).rejects.toMatchObject({ code: '42501' });
+    }
+  });
+
+  it('migrate makes the statement guards the matrix wants, and only those (T14)', async () => {
+    const guards = async () =>
+      (
+        await sql<{ t: string; name: string; on: boolean; oid: number }[]>`
+          select n.nspname || '.' || c.relname as t, g.tgname::text as name,
+                 g.tgenabled <> 'D' as on, g.oid::int as oid
+            from pg_trigger g join pg_class c on c.oid = g.tgrelid
+            join pg_namespace n on n.oid = c.relnamespace
+           where not g.tgisinternal and g.tgname in ('mantle_actor_check', 'mantle_edit_check_ro')
+           order by 1, 2`
+      ).map((r) => ({ ...r }));
+    const want = ACCESS_MATRIX.flatMap((t) =>
+      statementGuardsFor(t).map((g) => `${t.table} ${g.name}`),
+    );
+    const fresh = await guards();
+    // Every table that exists: exactly the guards its line wants.
+    const present = new Set(fresh.map((r) => r.t));
+    expect(fresh.map((r) => `${r.t} ${r.name}`)).toEqual(
+      want.filter((w) => present.has(w.split(' ')[0]!)).sort(),
+    );
+    expect(fresh.length).toBeGreaterThan(50);
+    // One gone, one in another shape (FOR EACH ROW): the sync puts both
+    // back as the matrix has them, disabled on a box that is off.
+    await sql.unsafe('drop trigger mantle_actor_check on public.pages');
+    await sql.unsafe('drop trigger mantle_edit_check_ro on public.draws');
+    await sql.unsafe(
+      'create trigger mantle_edit_check_ro before insert on public.draws ' +
+        'for each row execute function public.mantle_edit_ro_stmt()',
+    );
+    await syncStatementGuards(sql);
+    const after = await guards();
+    expect(after.map((r) => `${r.t} ${r.name} ${r.on}`)).toEqual(
+      fresh.map((r) => `${r.t} ${r.name} ${r.on}`),
+    );
+    const [shape] = await sql<{ d: string }[]>`
+      select pg_get_triggerdef(g.oid) as d from pg_trigger g
+       where g.tgrelid = 'public.draws'::regclass and g.tgname = 'mantle_edit_check_ro'`;
+    expect(shape!.d).toContain('FOR EACH STATEMENT WHEN');
+    // A second run changes nothing: the same trigger rows.
+    await syncStatementGuards(sql);
+    expect((await guards()).map((r) => r.oid)).toEqual(after.map((r) => r.oid));
+    // On a box whose check is warn, a guard made again is enabled.
+    try {
+      await sql`select mantle_set_actor_check('warn', 50, 'test')`;
+      await sql.unsafe('drop trigger mantle_actor_check on public.pages');
+      await syncStatementGuards(sql);
+      const pages = (await guards()).find(
+        (r) => r.t === 'public.pages' && r.name === 'mantle_actor_check',
+      );
+      expect(pages?.on).toBe(true);
+    } finally {
+      await sql`select mantle_set_actor_check('off', 50, 'test')`;
     }
   });
 

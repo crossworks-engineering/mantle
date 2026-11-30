@@ -121,6 +121,17 @@ export type TableAccess = {
    * first (access-matrix.test.ts; the pin `scopedSystemWriteTables`).
    */
   scopedSystemWrite?: string;
+  /**
+   * The statement guards migrate makes on the table (syncStatementGuards,
+   * T14): 'all', the actor check (mantle_actor_check: a write with no actor
+   * is a miss, refused when the actor check is on) and the read-only
+   * refusal (mantle_edit_check_ro: a read-only caller's write, refused
+   * behind the edit check); 'actor', the actor check only (the heads rows:
+   * taking a heads lock is a lock, not a change of an item, and a read path
+   * takes one too). Absent: 'all' for a content table, none for any other
+   * (guardFor). A new table needs this line only, no migration line.
+   */
+  guard?: 'all' | 'actor';
 };
 
 /** What the narrow system role may do on a table (TableAccess.narrow). */
@@ -1561,7 +1572,8 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   none('public.conversation_taints', 'system'),
   none('public.client_request_filings', 'system'),
   none('public.mantle_peers'),
-  none('public.peer_shares'),
+  // The peer shares carry both guards since 0275 (a write names its actor).
+  { ...none('public.peer_shares'), guard: 'all' },
   none('public.peer_share_scopes'),
   { ...none('public.assistant_messages'), user: 'all' },
   // Chat archive threads (0231): time ranges over assistant_messages, admin pool.
@@ -1685,7 +1697,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // admin pool only (the lock functions are security definer). The runtime
   // role reads workspace_events; its rows come from definers.
   { ...none('public.workspace_events'), runtime: 'read' },
-  none('public.node_acl_head', 'content'),
+  { ...none('public.node_acl_head', 'content'), guard: 'actor' },
   none('public.heads_check_misses', 'system'),
   // The actor-check log: written by a definer function.
   none('public.actor_check_misses', 'system'),
@@ -2243,6 +2255,133 @@ async function syncEditChecks(
   }
 }
 
+/** The statement guards of `t` (TableAccess.guard): 'all' for a content
+ *  table unless its line says otherwise, none for any other. */
+export function guardFor(t: TableAccess): 'all' | 'actor' | null {
+  return t.guard ?? (t.writer === 'content' ? 'all' : null);
+}
+
+/** The actor check's statement trigger (0275): its switch is
+ *  mantle_set_actor_check (mantle_actor_check_triggers, by this name). */
+export const ACTOR_CHECK_TRIGGER = 'mantle_actor_check';
+
+/** One statement guard: its trigger name, the box mode that disables it
+ *  when off, and its CREATE statement's text after the table (its WHEN and
+ *  its function). Each fires BEFORE each INSERT, UPDATE or DELETE
+ *  statement. */
+type StatementGuard = {
+  name: string;
+  mode: 'actor_check' | 'edit_check';
+  body: string;
+};
+
+/** The two statement guards, as 0275 and 0280 made them by hand. */
+export const STATEMENT_GUARDS: readonly StatementGuard[] = [
+  {
+    name: ACTOR_CHECK_TRIGGER,
+    mode: 'actor_check',
+    body: 'FOR EACH STATEMENT EXECUTE FUNCTION "public"."mantle_actor_check_stmt"()',
+  },
+  {
+    name: EDIT_CHECK_RO_TRIGGER,
+    mode: 'edit_check',
+    body:
+      "FOR EACH STATEMENT WHEN (current_setting('mantle.write_mode', true) = 'ro') " +
+      'EXECUTE FUNCTION "public"."mantle_edit_ro_stmt"()',
+  },
+];
+
+/** The statement guards `t` wants, by trigger name. Pure. */
+export function statementGuardsFor(t: TableAccess | undefined): readonly StatementGuard[] {
+  const g = t ? guardFor(t) : null;
+  if (g === 'all') return STATEMENT_GUARDS;
+  if (g === 'actor') return STATEMENT_GUARDS.filter((x) => x.name === ACTOR_CHECK_TRIGGER);
+  return [];
+}
+
+/**
+ * Bring every table's statement guards to the matrix (statementGuardsFor):
+ * a guard a table wants and lacks (or holds in another shape: its
+ * function, BEFORE each statement on INSERT, UPDATE and DELETE, its WHEN)
+ * is made, disabled when its check's box mode is off, as the switch would
+ * leave it; one it holds and does not want is dropped. One table per
+ * transaction, each lock waited for at most 3 s and tried again (8 times),
+ * as syncWriteRoleRules. A table whose guards match takes no lock. A table
+ * the matrix lists that a database migrated part way lacks is skipped.
+ */
+export async function syncStatementGuards(sql: ReturnType<typeof postgres>): Promise<void> {
+  const [ready] = await sql<{ ok: boolean }[]>`
+    select to_regprocedure('public.mantle_actor_check_stmt()') is not null
+       and to_regprocedure('public.mantle_edit_ro_stmt()') is not null as ok`;
+  if (!ready?.ok) return;
+  const byTable = new Map(ACCESS_MATRIX.map((t) => [t.table, t]));
+  const names = STATEMENT_GUARDS.map((g) => g.name);
+  // BEFORE (2) and FOR EACH STATEMENT (row bit 1 clear), INSERT (4),
+  // DELETE (8), UPDATE (16).
+  const have = await sql<{ t: string; name: string; ok: boolean }[]>`
+    select n.nspname || '.' || c.relname as t, tg.tgname::text as name,
+           tg.tgtype = 30 and tg.tgnargs = 0 and tg.tgattr = ''::int2vector
+             and tg.tgfoid = case tg.tgname
+                               when ${ACTOR_CHECK_TRIGGER} then 'public.mantle_actor_check_stmt()'::regprocedure
+                               else 'public.mantle_edit_ro_stmt()'::regprocedure end
+             and (tg.tgqual is not null) = (tg.tgname <> ${ACTOR_CHECK_TRIGGER}) as ok
+      from pg_trigger tg
+      join pg_class c on c.oid = tg.tgrelid join pg_namespace n on n.oid = c.relnamespace
+     where not tg.tgisinternal and tg.tgname = any(${names}::text[])
+       and n.nspname in ('public', 'auth')`;
+  const present = new Set(
+    (
+      await sql<{ t: string }[]>`
+        select t from unnest(${ACCESS_MATRIX.map((t) => t.table)}::text[]) t
+         where to_regclass(t) is not null`
+    ).map((r) => r.t),
+  );
+  const held = new Map<string, Map<string, boolean>>();
+  for (const h of have) held.set(h.t, (held.get(h.t) ?? new Map()).set(h.name, h.ok));
+  const tables = [...new Set([...present, ...held.keys()])].sort();
+  let modes: Record<string, boolean> | null = null;
+  for (const table of tables) {
+    const want = present.has(table) ? statementGuardsFor(byTable.get(table)) : [];
+    const mine = held.get(table) ?? new Map<string, boolean>();
+    const drop = [...mine.entries()]
+      .filter(([name, ok]) => !ok || !want.some((g) => g.name === name))
+      .map(([name]) => name);
+    const make = want.filter((g) => !mine.get(g.name));
+    if (drop.length === 0 && make.length === 0) continue;
+    if (modes === null) {
+      const [m] = await sql<{ actor: string; edit: string }[]>`
+        select mantle_check_box_mode('actor_check') as actor,
+               mantle_check_box_mode('edit_check') as edit`;
+      modes = { actor_check: m?.actor === 'off', edit_check: m?.edit === 'off' };
+    }
+    const off = modes;
+    const rel = quoteTable(table);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await withRoleRetry(
+          () =>
+            sql.begin(async (tx) => {
+              await tx.unsafe(`SET LOCAL lock_timeout = '3s'`);
+              for (const name of drop) await tx.unsafe(`DROP TRIGGER "${name}" ON ${rel}`);
+              for (const g of make) {
+                await tx.unsafe(
+                  `CREATE TRIGGER "${g.name}" BEFORE INSERT OR UPDATE OR DELETE ON ${rel} ${g.body}`,
+                );
+                if (off[g.mode]) await tx.unsafe(`ALTER TABLE ${rel} DISABLE TRIGGER "${g.name}"`);
+              }
+            }),
+          { leaveDeadlocks: true },
+        );
+        break;
+      } catch (err) {
+        const code = (err as { code?: string }).code ?? '';
+        if (attempt >= 8 || !RETRY_CODES.has(code)) throw err;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
+  }
+}
+
 /**
  * Make the live grants equal the matrix: revoke everything the workspace
  * role and the write role hold on every table (and the write role on every
@@ -2321,6 +2460,7 @@ export async function applyViewerGrants(sql: ReturnType<typeof postgres>): Promi
     }),
   );
   await syncWriteRoleRules(sql);
+  await syncStatementGuards(sql);
   await syncGapWriterRights(sql);
 }
 

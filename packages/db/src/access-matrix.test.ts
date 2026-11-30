@@ -14,6 +14,7 @@ import {
   NEVER_GRANTED_COLUMNS,
   SCOPED_SYSTEM_WRITE,
   WRITE_ROLE_TABLES,
+  guardFor,
   userReadFor,
   userGrantStatements,
 } from './access-matrix';
@@ -128,5 +129,17 @@ describe('access matrix', () => {
     ) as { scopedSystemWriteTables?: number };
     expect(listed.length).toBe(pins.scopedSystemWriteTables);
     expect(listed.length).toBeLessThanOrEqual(5);
+  });
+
+  it('the statement guards: both on every content table and the peer shares, the actor check alone on the heads rows (T14)', () => {
+    const by = (g: 'all' | 'actor') =>
+      ACCESS_MATRIX.filter((t) => guardFor(t) === g)
+        .map((t) => t.table)
+        .sort();
+    const content = ACCESS_MATRIX.filter((t) => t.writer === 'content').map((t) => t.table);
+    expect(by('actor')).toEqual(['public.node_acl_head']);
+    expect(by('all')).toEqual(
+      [...content.filter((t) => t !== 'public.node_acl_head'), 'public.peer_shares'].sort(),
+    );
   });
 });

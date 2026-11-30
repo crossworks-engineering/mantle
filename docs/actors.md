@@ -145,7 +145,8 @@ Owner rules:
 
 - **The actor check** (`mantle.actor_check`): a statement with no actor is a miss. TypeScript checks
   every statement through `db`, `systemDb` and `withSystemTx`; SQL, a statement trigger on every
-  item table (`mantle_actor_check_tables()`).
+  item table (`mantle_actor_check_tables()`), made by migrate from the access matrix line
+  (`guard`).
 - **The edit check** (`mantle.edit_check`): the write role's per-table checks and the read-only
   refusal (`mantle.write_mode = 'ro'`). It bites only while the actor check is warn or on.
 - **Row rules**: the workspace and write roles read only rows the scope holds; a hidden row is

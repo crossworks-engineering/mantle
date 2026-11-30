@@ -155,8 +155,9 @@ changes nothing change no trigger; a new one follows the box mode.
 `mantle_edit_check_ro`, a statement trigger on every item table but
 `node_acl_head` (a heads lock is not a change), `WHEN mantle.write_mode =
 'ro'`, on every session: a read key, an assistant with no user, a public
-link and a peer write nothing (plan
-4.1). It covers the system pool too: `systemUnder` keeps such a caller's
+link and a peer write nothing (plan 4.1). Migrate makes it, and the actor
+check's `mantle_actor_check`, from the table's access matrix line
+(`guard`, `syncStatementGuards`): a new item table needs that line only. It covers the system pool too: `systemUnder` keeps such a caller's
 system work read only. A named read-path write (`READ_PATH_WRITES`,
 `packages/db/src/actor.ts`) runs as `system(<name>)`, read-write, for any
 caller. A3a named two more: a public link's view counter
