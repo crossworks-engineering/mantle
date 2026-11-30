@@ -111,6 +111,8 @@ export {
   deleteApp,
   CannotDeleteEntryError,
   NoGreenBuildError,
+  AppDraftOtherAuthorError,
+  appLoginNow,
   StaleBuildError,
   AppSourceLimitError,
   assertSourceWithinLimits,

@@ -122,6 +122,8 @@ export type CallAuditRow = Readonly<{
   path: string | null;
   meta: Meta | null;
   detail: Record<string, unknown>;
+  /** The row's action; absent: 'api.write' (a tool write). */
+  action?: string;
 }>;
 
 let writing: {
@@ -306,6 +308,35 @@ function writeRow(call: AuditedCall, parts: AuditRowParts): void {
 }
 
 /**
+ * One row for an act its own code names, not a tool call's row: the login,
+ * the action and its detail, written as a tool write's row is (the system,
+ * once the transaction the act joined commits, fire and forget, only while
+ * rows are written; a test's sink takes it). The one act today: a confirmed
+ * publish of another login's app draft ('app.publish_other_author',
+ * packages/content/src/apps.ts publishApp), on every surface.
+ */
+export function auditAct(act: {
+  loginId: string | null;
+  action: string;
+  detail: Record<string, unknown>;
+}): void {
+  const w = writing;
+  if (!w) return;
+  const row: CallAuditRow = {
+    loginId: act.loginId,
+    actorLabel: act.loginId ? 'login' : 'system',
+    method: 'ACT',
+    path: null,
+    meta: requestMeta(w),
+    detail: act.detail,
+    action: act.action,
+  };
+  void afterOuterCommit(() => startRow(w, row)).catch((err: unknown) => {
+    console.error(`[audit] failed to record ${act.action}:`, err);
+  });
+}
+
+/**
  * The select of the audit row's insert. A typed insert-select names every
  * column of audit_log in the table's order, so this select gives each a
  * value in that order (id and created_at their column defaults'
@@ -314,7 +345,7 @@ function writeRow(call: AuditedCall, parts: AuditRowParts): void {
  */
 export function auditRowSelect(row: CallAuditRow): SQL {
   const login = row.loginId && UUID_RE.test(row.loginId) ? row.loginId : null;
-  return sql`select gen_random_uuid(), u.id, coalesce(u.email, ${row.actorLabel}), 'api.write',
+  return sql`select gen_random_uuid(), u.id, coalesce(u.email, ${row.actorLabel}), ${row.action ?? 'api.write'},
                  ${row.method}, ${row.path}, ${row.meta?.ip ?? null}, ${row.meta?.userAgent ?? null},
                  ${JSON.stringify(row.detail)}::jsonb, now()
             from (select ${login}::uuid as id) l

@@ -60,6 +60,7 @@ import {
   declareAppSchema,
   publishApp,
   NoGreenBuildError,
+  AppDraftOtherAuthorError,
 } from '@mantle/content';
 import { buildApp, loadRuntimeExports } from '@mantle/app-build';
 import { putContent } from '@mantle/storage/write';
@@ -297,6 +298,7 @@ describe('app_publish', () => {
     const res = await publish.handler({ id: APP_ID }, ctx);
     expect(publishApp).toHaveBeenCalledWith('o1', APP_ID, {
       note: null,
+      confirmOtherAuthor: false,
       actor: 'agent',
       summary: null,
     });
@@ -317,6 +319,7 @@ describe('app_publish', () => {
     expect(appAuthorSummary).toHaveBeenCalledWith('o1', APP_ID, 'Logs readings.');
     expect(publishApp).toHaveBeenCalledWith('o1', APP_ID, {
       note: null,
+      confirmOtherAuthor: false,
       actor: 'agent',
       summary: kept,
     });
@@ -329,6 +332,34 @@ describe('app_publish', () => {
     const err = errorOf(await publish.handler({ id: APP_ID }, ctx));
     expect(err).toMatch(/no successful build/);
     expect(err).toMatch(/run a build/);
+  });
+
+  it('passes confirm_other_author to the one guard, and only true confirms', async () => {
+    await publish.handler({ id: APP_ID, confirm_other_author: true }, ctx);
+    expect(vi.mocked(publishApp).mock.calls.at(-1)?.[2]).toMatchObject({
+      confirmOtherAuthor: true,
+    });
+    await publish.handler({ id: APP_ID, confirm_other_author: 'yes' }, ctx);
+    expect(vi.mocked(publishApp).mock.calls.at(-1)?.[2]).toMatchObject({
+      confirmOtherAuthor: false,
+    });
+  });
+
+  it("names the draft's writer and how to confirm when the guard refuses", async () => {
+    vi.mocked(publishApp).mockRejectedValue(
+      new AppDraftOtherAuthorError(
+        '22222222-2222-4222-8222-222222222222',
+        'Second Admin',
+        '2026-11-27T08:00:00.000Z',
+      ),
+    );
+    const err = errorOf(await publish.handler({ id: APP_ID }, ctx));
+    expect(err).toContain('Second Admin');
+    expect(err).toContain('2026-11-27T08:00:00.000Z');
+    expect(err).toContain('confirm_other_author: true');
+    expect(err).toMatch(/Tell the user/);
+    vi.mocked(publishApp).mockRejectedValue(new AppDraftOtherAuthorError(null, null, null));
+    expect(errorOf(await publish.handler({ id: APP_ID }, ctx))).toMatch(/No one is recorded/);
   });
 
   it('reports a missing app as a failure', async () => {

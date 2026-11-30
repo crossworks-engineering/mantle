@@ -1052,7 +1052,7 @@ const app_publish: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: 'Publish a mini app',
   description:
-    'Publish the app draft: promote the draft source + its build to the live app, recorded as a new version on its history (`app_snapshot_list`). Refuses if the draft has no successful build (run app_build until ok first). Use after the user has reviewed the preview and approved. With NO draft staged this promotes a rebuild instead: `app_build` compiles the published source when there is no draft, so app_build then app_publish refreshes a stale bundle (e.g. one predating per-app CSS) without touching the code. **Pass `summary`**: search and the assistants find the app by it; without one, one is written from the code when the app is indexed.',
+    'Publish the app draft: promote the draft source + its build to the live app as a new version on its history (`app_snapshot_list`). Refuses when the draft has no successful build (run `app_build` until ok). Use after the user reviewed the preview and approved. With NO draft staged it promotes a rebuild of the published source instead: `app_build` then `app_publish` refreshes a stale bundle (e.g. one predating per-app CSS) without touching the code. **Pass `summary`**: search and the assistants find the app by it. A draft another person changed last, or one with no recorded writer, is refused with their name: tell the user, and pass `confirm_other_author` only when they say to publish it anyway.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -1068,6 +1068,11 @@ const app_publish: BuiltinToolDef = {
         description:
           "Plain text: what the app is, who it is for, how to use it, and the data tables it keeps, e.g. 'Logs pump vibration readings per shift for the maintenance crew; pick a pump, enter the reading, see the trend. Tables: pumps, readings.'",
       },
+      confirm_other_author: {
+        type: 'boolean',
+        description:
+          'The user has seen that another person changed the draft last (the refusal names them) and says to publish it anyway, e.g. true. Leave it out otherwise.',
+      },
     },
     required: ['id'],
   },
@@ -1079,6 +1084,7 @@ const app_publish: BuiltinToolDef = {
     try {
       const app = await publishApp(ctx.ownerId, id, {
         note: str(input.note) || null,
+        confirmOtherAuthor: input.confirm_other_author === true,
         actor: historyActor(ctx),
         // The author's summary only: no model call here. Without one, the
         // app's extract job writes it (extract/app-summary.ts in server/api).

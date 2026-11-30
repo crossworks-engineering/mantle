@@ -50,7 +50,12 @@ import {
   liveWorkspace,
   appHeldBeyondAdmin,
   buildMeetsRules,
+  auditAct,
+  currentActor,
+  currentCaller,
+  currentWorkspaceScope,
 } from '@mantle/db';
+import { loginFaces } from './people';
 import { defineDomainError } from '@mantle/std';
 import { notifyAppNavChanged } from './app-nav';
 import { codeHash, envMbBytes, insertNodeSnapshot } from './node-snapshot-rows';
@@ -147,6 +152,10 @@ type SidecarCols = {
   authorCeilingSeen?: boolean;
   /** apps.draft_updated_at: detail only (the editor's save check). */
   draftUpdatedAt?: Date | null;
+  /** apps.draft_updated_by (0406) and that login's shown name: detail only
+   *  (the editor's publish confirm). */
+  draftUpdatedBy?: string | null;
+  draftUpdatedByName?: string | null;
 };
 
 /** The home apps of the brain's live workspaces (workspaces.landing_app_id):
@@ -204,7 +213,35 @@ function detailOf(n: Node, s: SidecarCols): AppDetail {
     draftBuild: s.draftBuild,
     publishedBuild: s.publishedBuild,
     draftUpdatedAt: s.draftUpdatedAt?.toISOString() ?? null,
+    draftUpdatedBy: s.draftUpdatedBy ?? null,
+    draftUpdatedByName: s.draftUpdatedByName ?? null,
   };
+}
+
+/**
+ * The login the current work acts for: the workspace scope's, else the
+ * call's (an MCP connection, a turn), else the bound login actor's (the
+ * owner's own request runs in no workspace scope); null for work no login
+ * does (a script, a worker, a workspace assistant with no user). As file
+ * history's actorNow (packages/files/src/file-history.ts). Written as the
+ * draft's writer (apps.draft_updated_by) and read as the publisher, so the
+ * publish guard compares one reading with itself.
+ */
+export function appLoginNow(): string | null {
+  const scope = currentWorkspaceScope();
+  const caller = currentCaller();
+  const bound = currentActor();
+  return scope?.loginId ?? caller?.loginId ?? (bound?.kind === 'login' ? bound.loginId : null);
+}
+
+/** The shown name of a draft's writer as the current login may see that
+ *  person (people.ts loginFaces, the one gate of a person read), or null:
+ *  no writer, no login reads, or one it may not see. */
+async function draftWriterName(ownerId: string, writer: string | null): Promise<string | null> {
+  const reader = appLoginNow();
+  if (!writer || !reader) return null;
+  const faces = await loginFaces({ ownerId, loginId: reader }, [writer]);
+  return faces.get(writer)?.name ?? null;
 }
 
 /** Concatenate a source tree into one plaintext blob for FTS / the extractor. */
@@ -384,6 +421,7 @@ async function loadDetail(ownerId: string, id: string): Promise<AppDetail | null
         authorLevel: apps.authorLevel,
         authorCeilingSeen: apps.authorCeilingSeen,
         draftUpdatedAt: draftColumn<Date>(apps.draftUpdatedAt),
+        draftUpdatedBy: draftColumn<string>(apps.draftUpdatedBy),
         shareSettings: shares.settings,
         shareExpiresAt: shares.expiresAt,
       })
@@ -409,6 +447,8 @@ async function loadDetail(ownerId: string, id: string): Promise<AppDetail | null
     authorLevel: row.authorLevel === 'team' ? 'team' : 'admin',
     authorCeilingSeen: row.authorCeilingSeen === true,
     draftUpdatedAt: row.draftUpdatedAt ?? null,
+    draftUpdatedBy: row.draftUpdatedBy ?? null,
+    draftUpdatedByName: await draftWriterName(ownerId, row.draftUpdatedBy ?? null),
   });
 }
 
@@ -751,6 +791,7 @@ async function lockAppRow(tx: DbTx, ownerId: string, id: string, opts: { newApp?
       manifest: apps.manifest,
       draftBuild: draftColumn<BuildRef>(apps.draftBuild),
       draftUpdatedAt: draftColumn<Date>(apps.draftUpdatedAt),
+      draftUpdatedBy: draftColumn<string>(apps.draftUpdatedBy),
       publishedBuild: apps.publishedBuild,
       restoredFromSeq: apps.restoredFromSeq,
       authorLevel: apps.authorLevel,
@@ -766,6 +807,7 @@ async function lockAppRow(tx: DbTx, ownerId: string, id: string, opts: { newApp?
     manifest: row.manifest ?? {},
     draftBuild: row.draftBuild ?? null,
     draftUpdatedAt: row.draftUpdatedAt ?? null,
+    draftUpdatedBy: row.draftUpdatedBy ?? null,
     publishedBuild: row.publishedBuild ?? null,
     restoredFromSeq: row.restoredFromSeq ?? null,
     authorLevel: row.authorLevel === 'team' ? ('team' as const) : ('admin' as const),
@@ -815,7 +857,7 @@ export async function saveDraftSource(
     const draftUpdatedAt = new Date();
     await tx
       .update(apps)
-      .set({ draftSource: source, draftUpdatedAt, draftBuild: null })
+      .set({ draftSource: source, draftUpdatedAt, draftUpdatedBy: appLoginNow(), draftBuild: null })
       .where(eq(apps.nodeId, id));
     return { draftUpdatedAt: draftUpdatedAt.toISOString() };
   });
@@ -837,7 +879,12 @@ export async function writeDraftFile(
     assertSourceWithinLimits(next);
     await tx
       .update(apps)
-      .set({ draftSource: next, draftUpdatedAt: new Date(), draftBuild: null })
+      .set({
+        draftSource: next,
+        draftUpdatedAt: new Date(),
+        draftUpdatedBy: appLoginNow(),
+        draftBuild: null,
+      })
       .where(eq(apps.nodeId, id));
     return next;
   });
@@ -1078,7 +1125,12 @@ function assertBaseRev(baseRev: string | null | undefined, current: string): voi
 async function writeDraftTree(tx: DbTx, id: string, after: AppSource): Promise<void> {
   await tx
     .update(apps)
-    .set({ draftSource: after, draftUpdatedAt: new Date(), draftBuild: null })
+    .set({
+      draftSource: after,
+      draftUpdatedAt: new Date(),
+      draftUpdatedBy: appLoginNow(),
+      draftBuild: null,
+    })
     .where(eq(apps.nodeId, id));
 }
 
@@ -1248,7 +1300,12 @@ export async function deleteDraftFile(
     const next: AppSource = { entry: base.entry, files };
     await tx
       .update(apps)
-      .set({ draftSource: next, draftUpdatedAt: new Date(), draftBuild: null })
+      .set({
+        draftSource: next,
+        draftUpdatedAt: new Date(),
+        draftUpdatedBy: appLoginNow(),
+        draftBuild: null,
+      })
       .where(eq(apps.nodeId, id));
     return next;
   });
@@ -1360,7 +1417,13 @@ export async function discardDraft(ownerId: string, id: string): Promise<boolean
     if (!(await lockAppRow(tx, ownerId, id))) return false;
     await tx
       .update(apps)
-      .set({ draftSource: null, draftUpdatedAt: null, draftBuild: null, restoredFromSeq: null })
+      .set({
+        draftSource: null,
+        draftUpdatedAt: null,
+        draftUpdatedBy: null,
+        draftBuild: null,
+        restoredFromSeq: null,
+      })
       .where(eq(apps.nodeId, id));
     return true;
   });
@@ -1436,7 +1499,57 @@ export type PublishAppOpts = {
    *  summary is written even when there is nothing to publish (the item is
    *  looked at again). Without one, the app's extract job writes one. */
   summary?: PublishedSummary | null;
+  /** The person has seen that another login wrote the draft last, or that
+   *  no writer is recorded (AppDraftOtherAuthorError): publish it anyway. */
+  confirmOtherAuthor?: boolean;
 };
+
+/**
+ * The publish guard (owner, 2026-11-30): the draft's last writer
+ * (apps.draft_updated_by) is not the login that publishes, or no writer is
+ * recorded, and the call did not confirm. Nothing went live. One check, in
+ * publishApp, under the row lock, so the web route and app_publish (every
+ * surface) meet the same one. Not a rights rule: whoever may publish still
+ * may, once they have seen whose draft it is.
+ */
+export class AppDraftOtherAuthorError extends Error {
+  constructor(
+    readonly draftUpdatedBy: string | null,
+    readonly draftUpdatedByName: string | null,
+    readonly draftUpdatedAt: string | null,
+  ) {
+    super(
+      `${draftWriterText(draftUpdatedBy, draftUpdatedByName, draftUpdatedAt)} Publishing puts those changes live. ` +
+        'Look at the draft first; to publish it anyway, publish again with confirmOtherAuthor: true.',
+    );
+    this.name = 'AppDraftOtherAuthorError';
+  }
+}
+
+/** Who wrote the draft, in one sentence of the refusal. */
+function draftWriterText(by: string | null, name: string | null, at: string | null): string {
+  const when = at ? ` at ${at}` : '';
+  if (!by) {
+    return `No one is recorded as the last writer of this app's draft (changed${when}): it was written before writers were recorded, or by a script or an assistant with no user, so it may hold another person's changes.`;
+  }
+  return `This app's draft was last changed by ${name ?? 'another login'} (login ${by})${when}, not by you.`;
+}
+
+defineDomainError(AppDraftOtherAuthorError, {
+  reason:
+    "the draft is another login's (or its writer is unknown) and the publish did not confirm; the message names the writer and how to confirm",
+  status: 409,
+  body: (e) => ({
+    error: e.message,
+    reason: 'draft_other_author',
+    draftUpdatedBy: e.draftUpdatedBy,
+    draftUpdatedByName: e.draftUpdatedByName,
+    draftUpdatedAt: e.draftUpdatedAt,
+  }),
+  toolText: (e) =>
+    `${draftWriterText(e.draftUpdatedBy, e.draftUpdatedByName, e.draftUpdatedAt)} Publishing puts those changes live. ` +
+    'Tell the user whose draft it is (code_diff shows it against the live app). Only when the user says to publish it anyway, call app_publish again with confirm_other_author: true.',
+});
 
 /** Who a history row names: HISTORY_ACTORS (@mantle/client-types/role-names).
  *  'member' is a member author's own act; the row then
@@ -1452,9 +1565,18 @@ export async function publishApp(
   // runs waits for it and becomes the next draft, and one that landed before
   // is what is read here (and it cleared the build, so the publish refuses
   // rather than shipping the old build as the new source).
+  const publisher = appLoginNow();
+  let otherAuthor: { by: string | null; at: Date | null } | null = null;
   const published = await db.transaction(async (tx) => {
     const app = await lockAppRow(tx, ownerId, id);
     if (!app) return null;
+    // The publish guard: the one check (AppDraftOtherAuthorError). Only a
+    // draft carries another person's changes; a rebuild of the published
+    // source does not.
+    if (app.draft && app.draftUpdatedBy !== publisher) {
+      otherAuthor = { by: app.draftUpdatedBy, at: app.draftUpdatedAt };
+      if (!opts.confirmOtherAuthor) return 'other-author' as const;
+    }
     // Nothing staged and no rebuild waiting: already published. A new
     // summary of the author's still lands: the extractor is asked to look
     // again once this commits (the code did not change, so no reset).
@@ -1490,8 +1612,29 @@ export async function publishApp(
     return true;
   });
   if (published === null) return null;
+  const other = otherAuthor as { by: string | null; at: Date | null } | null;
+  if (published === 'other-author' && other) {
+    throw new AppDraftOtherAuthorError(
+      other.by,
+      await draftWriterName(ownerId, other.by),
+      other.at?.toISOString() ?? null,
+    );
+  }
   if (published === 'summary') await resignalNode(id);
   else if (published) void notifyAppNavChanged(ownerId);
+  // A confirmed publish of another login's draft: on the trail, on every
+  // surface (who published, whose draft).
+  if (published === true && other) {
+    auditAct({
+      loginId: publisher,
+      action: 'app.publish_other_author',
+      detail: {
+        appId: id,
+        draftUpdatedBy: other.by,
+        draftUpdatedAt: other.at?.toISOString() ?? null,
+      },
+    });
+  }
   return loadDetail(ownerId, id);
 }
 
@@ -1538,6 +1681,7 @@ async function promote(
       publishedBuild: build,
       draftSource: null,
       draftUpdatedAt: null,
+      draftUpdatedBy: null,
       draftBuild: null,
       restoredFromSeq: null,
       version: sql`${apps.version} + 1`,
@@ -1601,6 +1745,7 @@ export async function restoreAppDraft(
       .set({
         draftSource: code.draft ?? code.source,
         draftUpdatedAt: new Date(),
+        draftUpdatedBy: appLoginNow(),
         draftBuild: null,
         restoredFromSeq: seq,
         updatedAt: new Date(),
@@ -1638,6 +1783,7 @@ export async function restoreAppLive(
         manifest: code.manifest,
         draftSource: code.draft,
         draftUpdatedAt: code.draft ? new Date() : null,
+        draftUpdatedBy: code.draft ? appLoginNow() : null,
         draftBuild: null,
         restoredFromSeq: null,
         version: sql`${apps.version} + 1`,
@@ -1705,6 +1851,7 @@ export async function installAppCode(
         manifest: code.manifest,
         draftSource: draft,
         draftUpdatedAt: draft ? new Date() : null,
+        draftUpdatedBy: draft ? appLoginNow() : null,
         draftBuild: keptDraftBuild,
         updatedAt: new Date(),
       })

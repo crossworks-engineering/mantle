@@ -1,0 +1,21 @@
+-- Who last wrote an app's draft (the app publish guard; owner's word,
+-- 2026-11-30: "Yes, option 1"):
+--  - apps.draft_updated_by: the login that last changed the draft, set
+--    beside draft_updated_at by every draft write (packages/content/src/
+--    apps.ts) and cleared with the draft. Null: no draft, a draft written
+--    by no login (a script, a workspace assistant with no user), or one
+--    written before this release (no backfill). A publish by another login
+--    than the draft's writer, or of a draft with no writer, asks for a
+--    confirm first (docs/guide/03-using-jackdaw/10-apps.md, "Publishing another
+--    person's draft").
+--  - A code column: an UPDATE of it needs manage of the app, as the draft's
+--    (APP_CODE_COLUMNS, the edit check the migrate makes from the matrix).
+--
+-- No foreign key: the login may be deleted, and a draft keeps its old
+-- writer's id (the guard then names no one and asks the same confirm).
+-- Additive, nullable, no default, no trigger, no LLM work, no change to
+-- existing rows. Re-runnable.
+-- Revert: packages/db/rollback/0406_app_draft_updated_by.revert.sql.
+SET LOCAL lock_timeout = '30s';
+--> statement-breakpoint
+ALTER TABLE "public"."apps" ADD COLUMN IF NOT EXISTS "draft_updated_by" uuid;

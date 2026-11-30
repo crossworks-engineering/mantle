@@ -273,6 +273,43 @@ export type AppDetail = AppRow & {
    *  the draft changed since (an agent or another window). Optional: absent
    *  from an older brain. */
   draftUpdatedAt?: string | null;
+  /** The login that last changed the draft (brain migration 0406), null with
+   *  no draft, or when no login is recorded: a script, a workspace assistant
+   *  with no user, or a draft written before 0406. Compare it with the
+   *  shell's `loginId`: a draft of another login, or one with no writer,
+   *  makes Publish ask a confirm (AppPublishBody.confirmOtherAuthor; without
+   *  it the publish answers 409 AppPublishOtherAuthorRefusal). Optional:
+   *  absent from an older brain. */
+  draftUpdatedBy?: string | null;
+  /** That login's shown name (display name, else the mailbox part), when
+   *  the reader may see that person; null otherwise. */
+  draftUpdatedByName?: string | null;
+};
+
+/** POST /api/apps/:id/publish. */
+export type AppPublishBody = {
+  /** The author's summary of the app, kept until a new one is passed. */
+  summary?: string;
+  /** Publish a draft another login wrote last, or one with no recorded
+   *  writer (AppDetail.draftUpdatedBy): the person has seen whose draft it
+   *  is. Without it such a publish answers 409 AppPublishOtherAuthorRefusal. */
+  confirmOtherAuthor?: boolean;
+};
+
+/** 409 from POST /api/apps/:id/publish: the draft's last writer is not the
+ *  login that publishes (or no writer is recorded). Nothing went live. Send
+ *  the publish again with `confirmOtherAuthor: true` once the person has
+ *  seen whose draft it is. */
+export type AppPublishOtherAuthorRefusal = {
+  error: string;
+  /** The refusal code. */
+  reason: 'draft_other_author';
+  /** The draft's last writer, null when none is recorded. */
+  draftUpdatedBy: string | null;
+  /** That login's shown name, null when unknown or not visible. */
+  draftUpdatedByName: string | null;
+  /** When the draft last changed (ISO). */
+  draftUpdatedAt: string | null;
 };
 
 /**

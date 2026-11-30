@@ -84,6 +84,10 @@ Send a small cut-out area, not the whole sheet, and keep the answer in
    it keeps (600 characters at most). Search and the assistants find the app
    by it, and it stays until you pass a new one. Without one, a model writes
    it from the code when the app is indexed.
+   A draft another person changed last, or one with no recorded writer, is
+   refused with that person's name and the time: tell the user, and call
+   again with `confirm_other_author: true` only when they say to publish it
+   anyway.
 
 `app_get(id, include_source?)` reads an app back (with its `rev`); `app_list()` browses them;
 `app_delete(id)` removes one (irreversible, confirm first).

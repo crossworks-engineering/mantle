@@ -215,6 +215,7 @@ export {
   callAuditStarted,
   callAuditsSettled,
   markCallAudited,
+  auditAct,
   type AuditedCall,
   type AuditRowParts,
   type CallAuditSpec,

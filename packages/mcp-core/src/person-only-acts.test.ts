@@ -351,6 +351,11 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'access_grant_remove.confirm': LEVEL_CONFIRM,
   'recall_map_delete.confirm': FOLLOWS_RIGHTS,
   app_publish: FOLLOWS_RIGHTS,
+  // The publish guard (owner, 2026-11-30): it tells the publisher whose
+  // draft goes live. Not a look at an agent's act: app_publish follows the
+  // member's rights, and a person may publish another's draft by hand.
+  'app_publish.confirm_other_author':
+    "no gate (owner, 2026-11-30): it says whose draft goes live; app_publish follows the member's rights, and the refusal tells the agent to ask its user first",
   page_commit: FOLLOWS_RIGHTS,
   table_commit: FOLLOWS_RIGHTS,
   'api_tool_create.requires_confirm': MAKES_A_TOOL,

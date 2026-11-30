@@ -89,7 +89,19 @@ describe('POST /api/apps/:id/publish, a summary with no draft', () => {
     h.existing = { id: APP, draft: { entry: 'App.tsx', files: {} } };
     await post({ summary: 'Logs readings.' });
     expect(h.buildAndStageApp).toHaveBeenCalledWith('o1', APP);
-    expect(h.publishApp).toHaveBeenCalledWith('o1', APP, { summary: SUMMARY });
+    expect(h.publishApp).toHaveBeenCalledWith('o1', APP, {
+      summary: SUMMARY,
+      confirmOtherAuthor: false,
+    });
     expect(h.setAppAuthorSummary).not.toHaveBeenCalled();
+  });
+
+  it("passes confirmOtherAuthor to publishApp's one guard (as app_publish's)", async () => {
+    h.existing = { id: APP, draft: { entry: 'App.tsx', files: {} } };
+    await post({ confirmOtherAuthor: true });
+    expect(h.publishApp).toHaveBeenCalledWith('o1', APP, {
+      summary: null,
+      confirmOtherAuthor: true,
+    });
   });
 });

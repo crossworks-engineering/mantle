@@ -22,6 +22,10 @@ You can also click **New app** on the Apps screen first, then describe it to the
 | **Publish** | Builds the draft and makes it live. A draft that does not build never goes live. |
 | **Discard** | Throws the draft away.                                                           |
 
+### Publishing another person's draft
+
+The draft records who changed it last. Your own assistant's changes count as yours. When someone else changed the draft last, **Publish** names that person and asks you to confirm before their changes go live. It asks the same when no one is recorded: a draft from before this check, or one a script wrote. Look at the draft first: ask the assistant to compare it with the live app. The same check holds when an assistant publishes: it tells you whose draft it is and publishes only when you say so. Each confirmed publish of another person's draft is written to the audit log.
+
 ## Views
 
 Pick a view from the **View** menu in the app header:
