@@ -727,7 +727,9 @@ export const A8_TOOL_CONTENT: Readonly<
         await tx`update apps set draft_source = ${tx.json(draft)}, draft_build = ${tx.json(build)}
                  where node_id = ${s.item.id}`;
       });
-      return {};
+      // The fixture's draft has no single writer: the publish guard asks
+      // its confirm, a look and no right, so the cell sends it.
+      return { confirm_other_author: true };
     },
   },
   // A second card, so a reorder changes the order (one card has one order).

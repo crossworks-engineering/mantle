@@ -505,7 +505,14 @@ export const A8_ROUTE_SPECS: Readonly<Record<string, A8RouteSpec>> = {
     blind: 'it formats the text it is sent and saves nothing',
     body: () => ({ path: 'App.tsx', content: 'export default () => null;\n' }),
   },
-  'POST /api/apps/:id/publish': { kind: 'app', action: 'editDraft', seed: 'app_publish' },
+  'POST /api/apps/:id/publish': {
+    kind: 'app',
+    action: 'editDraft',
+    seed: 'app_publish',
+    // The fixture's draft has no single writer: the publish guard's confirm
+    // (a look, no right).
+    body: () => ({ confirmOtherAuthor: true }),
+  },
   'POST /api/apps/:id/snapshots': {
     kind: 'app',
     action: 'edit',
