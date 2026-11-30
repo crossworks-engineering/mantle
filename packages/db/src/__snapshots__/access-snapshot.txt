@@ -51,6 +51,7 @@ policy public.app_access_log app_access_log_user_read permissive SELECT to mantl
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = app_access_log.app_node_id)))
+  note mantle:read-rule:e9439a13fb8454421174086b
 rls public.app_databases
 grant public.app_databases mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant public.app_databases mantle_runtime DELETE,INSERT,SELECT,UPDATE
@@ -61,6 +62,7 @@ policy public.app_databases app_databases_user_read permissive SELECT to mantle_
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = app_databases.app_node_id)))
+  note mantle:read-rule:b86df8b6e99fa3fcf5754c33
 policy public.app_databases app_databases_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -98,6 +100,7 @@ policy public.app_table_exports app_table_exports_user_read permissive SELECT to
   using (EXISTS ( SELECT 1
    FROM nodes a
   WHERE ((a.id = app_table_exports.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+  note mantle:read-rule:334742c404308fd60bb4e7a1
 policy public.app_table_exports app_table_exports_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes a
@@ -132,6 +135,7 @@ policy public.app_timers app_timers_user_read permissive SELECT to mantle_view_u
   using (EXISTS ( SELECT 1
    FROM nodes a
   WHERE ((a.id = app_timers.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+  note mantle:read-rule:a9aeca26dea310922c0c53af
 policy public.app_timers app_timers_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes a
@@ -163,6 +167,7 @@ policy public.apps apps_user_read permissive SELECT to mantle_view_user,mantle_w
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = apps.node_id)))
+  note mantle:read-rule:564b6af40e38c3fcfd0ed092
 policy public.apps apps_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -359,6 +364,7 @@ policy public.content_chunk_windows content_chunk_windows_user_read permissive S
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = content_chunk_windows.node_id)))
+  note mantle:read-rule:69f34b6423a26bd5bf9b0e3c
 policy public.content_chunk_windows content_chunk_windows_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -390,6 +396,7 @@ policy public.content_chunks content_chunks_user_read permissive SELECT to mantl
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = content_chunks.node_id)))
+  note mantle:read-rule:e9093b16d056c7a2de4ed04f
 policy public.content_chunks content_chunks_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -445,6 +452,7 @@ grant public.doc_collections mantle_write_user SELECT
 column public.doc_collections mantle_system_narrow UPDATE enabled,last_reconciled_at,updated_at
 policy public.doc_collections doc_collections_user_read permissive SELECT to mantle_view_user,mantle_write_user
   using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+  note mantle:read-rule:ea9ef414c9759fa6c99b7162
 rls public.draws
 grant public.draws mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant public.draws mantle_runtime DELETE,INSERT,SELECT,UPDATE
@@ -458,6 +466,7 @@ policy public.draws draws_user_read permissive SELECT to mantle_view_user,mantle
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = draws.node_id)))
+  note mantle:read-rule:4ecb362189e2c7875052ceda
 policy public.draws draws_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -524,6 +533,7 @@ grant public.entities mantle_view_user SELECT
 grant public.entities mantle_write_user DELETE,INSERT,SELECT,UPDATE
 policy public.entities entities_user_read permissive SELECT to mantle_view_user,mantle_write_user
   using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+  note mantle:read-rule:ea9ef414c9759fa6c99b7162
 policy public.entities entities_write_delete permissive DELETE to mantle_write_user
   using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
 policy public.entities entities_write_insert permissive INSERT to mantle_write_user
@@ -543,6 +553,7 @@ grant public.entity_edges mantle_view_user SELECT
 grant public.entity_edges mantle_write_user DELETE,INSERT,SELECT,UPDATE
 policy public.entity_edges entity_edges_user_read permissive SELECT to mantle_view_user,mantle_write_user
   using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+  note mantle:read-rule:ea9ef414c9759fa6c99b7162
 policy public.entity_edges entity_edges_write_delete permissive DELETE to mantle_write_user
   using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
 policy public.entity_edges entity_edges_write_insert permissive INSERT to mantle_write_user
@@ -562,6 +573,7 @@ grant public.entity_merge_dismissals mantle_view_user SELECT
 grant public.entity_merge_dismissals mantle_write_user SELECT
 policy public.entity_merge_dismissals entity_merge_dismissals_user_read permissive SELECT to mantle_view_user,mantle_write_user
   using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+  note mantle:read-rule:ea9ef414c9759fa6c99b7162
 rls public.facts
 grant public.facts mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant public.facts mantle_runtime DELETE,INSERT,SELECT,UPDATE
@@ -861,6 +873,7 @@ policy public.node_snapshots node_snapshots_user_read permissive SELECT to mantl
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = node_snapshots.node_id)))
+  note mantle:read-rule:d938e5e93f5247fcd332f0ce
 policy public.node_snapshots node_snapshots_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -947,6 +960,7 @@ policy public.pages pages_user_read permissive SELECT to mantle_view_user,mantle
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = pages.node_id)))
+  note mantle:read-rule:98a7b8fff416d65b09cb71db
 policy public.pages pages_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -1020,6 +1034,7 @@ policy public.present_revisions present_revisions_user_read permissive SELECT to
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = present_revisions.node_id)))
+  note mantle:read-rule:e1e6cb6b499b832946074a10
 policy public.present_revisions present_revisions_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -1054,6 +1069,7 @@ policy public.presents presents_user_read permissive SELECT to mantle_view_user,
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = presents.node_id)))
+  note mantle:read-rule:b27906890ec1345b1e2a546a
 policy public.presents presents_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -1135,6 +1151,7 @@ policy public.recall_maps recall_maps_user_read permissive SELECT to mantle_view
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = recall_maps.node_id)))
+  note mantle:read-rule:11e249e91b152400ec2d9b65
 policy public.recall_maps recall_maps_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -1170,6 +1187,7 @@ policy public.recall_nodes recall_nodes_user_read permissive SELECT to mantle_vi
   using (EXISTS ( SELECT 1
    FROM recall_maps m
   WHERE (m.id = recall_nodes.map_id)))
+  note mantle:read-rule:08b336a4ae991128d14984f1
 policy public.recall_nodes recall_nodes_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM recall_maps m
@@ -1202,6 +1220,7 @@ policy public.recall_revisions recall_revisions_user_read permissive SELECT to m
   using (EXISTS ( SELECT 1
    FROM recall_maps m
   WHERE (m.id = recall_revisions.map_id)))
+  note mantle:read-rule:1825be67e848058f613bb68a
 policy public.recall_revisions recall_revisions_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM recall_maps m
@@ -1280,6 +1299,7 @@ policy public.shares shares_user_read permissive SELECT to mantle_view_user,mant
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = shares.node_id)))
+  note mantle:read-rule:ae48e2e380c7c90a90afe1ac
 policy public.shares shares_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n
@@ -1390,6 +1410,7 @@ policy public.tables tables_user_read permissive SELECT to mantle_view_user,mant
   using (EXISTS ( SELECT 1
    FROM nodes n
   WHERE (n.id = tables.node_id)))
+  note mantle:read-rule:30df86c189308162b138d5a5
 policy public.tables tables_write_delete permissive DELETE to mantle_write_user
   using (EXISTS ( SELECT 1
    FROM nodes n

@@ -62,6 +62,20 @@ export type TableAccess = {
    */
   userRule?: 'own-login';
   /**
+   * The workspace role's row rule (and the write role's, which copies it),
+   * made by migrate from this line (syncReadRules, T14), as the policy
+   * `<table>_user_read`:
+   *  - { item: col }: the row is read when its item is (EXISTS a nodes row
+   *    of that id: the node's own rule applies inside);
+   *  - { map: col }: when its Recall map is (EXISTS a recall_maps row);
+   *  - { manage: col }: when the scope may manage its app
+   *    (mantle_may_manage_home of the app's node);
+   *  - 'admin': only in a scope that holds the Admin workspace.
+   * Absent: the rule its migration wrote by hand (a shape of its own: the
+   * nodes rule, the messenger's, a login's own rows).
+   */
+  read?: ReadRule;
+  /**
    * The write role's write rule where it is narrower than the read rule
    * (mantle_write_role_sync_table's write_rule). 'own-login' (profiles;
    * docs/actors.md, "Who may do what"): the login's own row, or the brain's row when the scope's login holds the Settings
@@ -1057,6 +1071,9 @@ export function narrowMayWrite(
 export const CREDENTIAL_NAME =
   /(secret|password|token|_keys?$|api_key|signin|_codes?$|invite|oauth|_accounts$|_config$|peer|subscription|^auth\.users$)/;
 
+/** A row rule migrate makes (TableAccess.read). */
+export type ReadRule = { item: string } | { map: string } | { manage: string } | 'admin';
+
 /**
  * What an operation on a row asks of the row's item (mantle_check_row,
  * migration 0280): edit (a Moderator of its home, or a grant with Write
@@ -1215,12 +1232,14 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   },
   {
     table: 'public.content_chunks',
+    read: { item: 'node_id' },
     user: 'all',
     writer: 'content',
     writeCheck: { kind: 'edit', item: 'node_id' },
   },
   {
     table: 'public.content_chunk_windows',
+    read: { item: 'node_id' },
     user: 'all',
     writer: 'content',
     writeCheck: { kind: 'edit', item: 'node_id' },
@@ -1233,6 +1252,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   },
   {
     table: 'public.pages',
+    read: { item: 'node_id' },
     writeCheck: { kind: 'edit', item: 'node_id' },
     editCheck: { item: 'node_id', delete: 'manage' },
     user: ['node_id', 'doc', 'doc_text', 'version', 'created_at', 'updated_at'],
@@ -1241,6 +1261,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   },
   {
     table: 'public.draws',
+    read: { item: 'node_id' },
     writeCheck: { kind: 'edit', item: 'node_id' },
     editCheck: { item: 'node_id', delete: 'manage' },
     drafts: true,
@@ -1260,6 +1281,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // A Present canvas (0332): the draw rules, with no draft (a save is live).
   {
     table: 'public.presents',
+    read: { item: 'node_id' },
     writeCheck: { kind: 'edit', item: 'node_id' },
     editCheck: { item: 'node_id', delete: 'manage' },
     user: 'all',
@@ -1268,6 +1290,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // Its last ten sources: written and pruned by an edit of the canvas.
   {
     table: 'public.present_revisions',
+    read: { item: 'node_id' },
     writeCheck: { kind: 'edit', item: 'node_id' },
     editCheck: { item: 'node_id', delete: 'edit' },
     user: 'all',
@@ -1275,6 +1298,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   },
   {
     table: 'public.tables',
+    read: { item: 'node_id' },
     writeCheck: { kind: 'edit', item: 'node_id' },
     editCheck: { item: 'node_id', delete: 'manage' },
     drafts: true,
@@ -1300,6 +1324,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // (docs/actors.md, "Who may do what").
   {
     table: 'public.apps',
+    read: { item: 'node_id' },
     user: 'all',
     writer: 'content',
     writeCheck: { kind: 'edit', item: 'node_id' },
@@ -1320,6 +1345,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // docs/actors.md, "Who may do what").
   {
     table: 'public.app_databases',
+    read: { item: 'app_node_id' },
     user: 'all',
     writer: 'content',
     writeCheck: { kind: 'edit', item: 'app_node_id' },
@@ -1390,7 +1416,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   { ...none('public.pending_tool_calls', 'system'), user: 'all' },
   none('public.turn_stream_buffer', 'system'),
   none('public.audit_log', 'system'),
-  userOnly('public.app_access_log', 'system'),
+  { ...userOnly('public.app_access_log', 'system'), read: { item: 'app_node_id' } },
   none('public.team_access_log', 'system'),
   // The MCP call log (0345, Journal v3 J8): written by the one MCP gateway
   // through systemDb (mcp-call-log.ts), read by its row rule: a login's own
@@ -1497,6 +1523,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // users area. Its view counter is the brain's (a named read-path write).
   {
     table: 'public.shares',
+    read: { item: 'node_id' },
     user: 'all',
     writer: 'content',
     editCheck: {
@@ -1578,9 +1605,9 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   { ...none('public.assistant_messages'), user: 'all' },
   // Chat archive threads (0231): time ranges over assistant_messages, admin pool.
   { ...none('public.chat_threads'), user: 'all' },
-  userOnly('public.entities', 'content'),
-  userOnly('public.entity_edges', 'content'),
-  userOnly('public.entity_merge_dismissals', 'admin'),
+  { ...userOnly('public.entities', 'content'), read: 'admin' },
+  { ...userOnly('public.entity_edges', 'content'), read: 'admin' },
+  { ...userOnly('public.entity_merge_dismissals', 'admin'), read: 'admin' },
   // The embed edges (0208): written by triggers, read on the admin pool.
   none('public.node_embeds', 'content'),
   // Old mixed summaries: admin pool only.
@@ -1591,12 +1618,14 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // the brain's (mantle_recall_retarget, 0281).
   {
     table: 'public.recall_maps',
+    read: { item: 'node_id' },
     user: 'all',
     writer: 'content',
     editCheck: { item: 'node_id', insert: 'edit', update: 'edit', delete: 'manage' },
   },
   {
     table: 'public.recall_nodes',
+    read: { map: 'map_id' },
     user: 'all',
     writer: 'content',
     editCheck: {
@@ -1609,6 +1638,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   },
   {
     table: 'public.recall_revisions',
+    read: { map: 'map_id' },
     user: 'all',
     writer: 'content',
     editCheck: {
@@ -1632,11 +1662,12 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // login deleted (docs/edit-check.md).
   {
     table: 'public.node_snapshots',
+    read: { item: 'node_id' },
     user: 'all',
     writer: 'content',
     editCheck: { item: 'node_id', insert: 'edit', update: 'edit', delete: 'edit' },
   },
-  userOnly('public.doc_collections', 'admin'),
+  { ...userOnly('public.doc_collections', 'admin'), read: 'admin' },
   none('public.ingest_rules'),
   none('public.saved_filters'),
   none('public.heartbeats'),
@@ -1650,6 +1681,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // rewrites that Table's grid as the brain.
   {
     table: 'public.app_table_exports',
+    read: { manage: 'app_node_id' },
     user: 'all',
     writer: 'content',
     writeCheck: { kind: 'manage', item: 'app_node_id' },
@@ -1662,6 +1694,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   // (mantle_app_timers_cap).
   {
     table: 'public.app_timers',
+    read: { manage: 'app_node_id' },
     user: 'all',
     writer: 'content',
     writeCheck: { kind: 'manage', item: 'app_node_id' },
@@ -2255,6 +2288,100 @@ async function syncEditChecks(
   }
 }
 
+/** The USING text of `t`'s made row rule (TableAccess.read), or null for
+ *  a hand rule. Written so Postgres stores the text its migration wrote
+ *  (the access snapshot pins it): the same plans. Pure. */
+export function readRuleSql(t: TableAccess): string | null {
+  const r = t.read;
+  if (!r) return null;
+  const where = `read rule of ${t.table}`;
+  const [schema, name] = t.table.split('.');
+  if (schema !== 'public' || !name) throw new Error(`${where}: only public tables`);
+  const row = (c: string) => `${ident(name, where)}.${ident(c, where)}`;
+  if (r === 'admin') return '(SELECT "public"."mantle_scope_is_admin"())';
+  if ('item' in r) {
+    return `EXISTS (SELECT 1 FROM "public"."nodes" n WHERE n."id" = ${row(r.item)})`;
+  }
+  if ('map' in r) {
+    return `EXISTS (SELECT 1 FROM "public"."recall_maps" m WHERE m."id" = ${row(r.map)})`;
+  }
+  return (
+    `EXISTS (SELECT 1 FROM "public"."nodes" a WHERE a."id" = ${row(r.manage)} ` +
+    'AND "public"."mantle_may_manage_home"(a."home_ws", a."read_ws"))'
+  );
+}
+
+/** The note a made row rule carries (COMMENT ON POLICY): its text's hash,
+ *  so a migrate that changes nothing changes no rule. */
+export function readRuleNote(using: string): string {
+  return `mantle:read-rule:${createHash('sha256').update(using).digest('hex').slice(0, 24)}`;
+}
+
+/**
+ * Bring every made row rule to the matrix (readRuleSql): a table whose
+ * read rule for the workspace role is not the one `<table>_user_read`
+ * policy carrying the rule's note gets it, in one transaction: row
+ * security on, every SELECT rule of the workspace role dropped, the rule
+ * made for the workspace and write roles, its note set. A table that
+ * matches takes no lock. One table per transaction, each lock waited for at
+ * most 3 s and tried again (8 times), as syncWriteRoleRules, which runs
+ * after it and copies the rule into the write role's write rules. A table
+ * the database lacks (migrated part way) is skipped. A later migration
+ * that rewrites a made rule by hand is put back by the next migrate: the
+ * matrix line is the rule.
+ */
+export async function syncReadRules(sql: ReturnType<typeof postgres>): Promise<void> {
+  const made = ACCESS_MATRIX.flatMap((t) => {
+    const using = readRuleSql(t);
+    return using ? [{ table: t.table, using, note: readRuleNote(using) }] : [];
+  });
+  if (made.length === 0) return;
+  const have = await sql<{ t: string; name: string; note: string | null }[]>`
+    select p.schemaname || '.' || p.tablename as t, p.policyname as name,
+           obj_description(pl.oid, 'pg_policy') as note
+      from pg_policies p
+      join pg_policy pl on pl.polname = p.policyname
+       and pl.polrelid = (quote_ident(p.schemaname) || '.' || quote_ident(p.tablename))::regclass
+     where p.cmd in ('SELECT', 'ALL') and 'mantle_view_user'::name = any(p.roles)
+       and p.schemaname || '.' || p.tablename = any(${made.map((m) => m.table)}::text[])`;
+  const present = new Set(
+    (
+      await sql<{ t: string }[]>`
+        select t from unnest(${made.map((m) => m.table)}::text[]) t where to_regclass(t) is not null`
+    ).map((r) => r.t),
+  );
+  for (const m of made) {
+    if (!present.has(m.table)) continue;
+    const name = `${m.table.split('.')[1]}_user_read`;
+    const mine = have.filter((h) => h.t === m.table);
+    if (mine.length === 1 && mine[0]!.name === name && mine[0]!.note === m.note) continue;
+    const rel = quoteTable(m.table);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await withRoleRetry(
+          () =>
+            sql.begin(async (tx) => {
+              await tx.unsafe(`SET LOCAL lock_timeout = '3s'`);
+              await tx.unsafe(`ALTER TABLE ${rel} ENABLE ROW LEVEL SECURITY`);
+              for (const h of mine) await tx.unsafe(`DROP POLICY "${h.name}" ON ${rel}`);
+              const to = '"mantle_view_user", "mantle_write_user"';
+              await tx.unsafe(
+                `CREATE POLICY "${name}" ON ${rel} AS PERMISSIVE FOR SELECT TO ${to} USING (${m.using})`,
+              );
+              await tx.unsafe(`COMMENT ON POLICY "${name}" ON ${rel} IS '${m.note}'`);
+            }),
+          { leaveDeadlocks: true },
+        );
+        break;
+      } catch (err) {
+        const code = (err as { code?: string }).code ?? '';
+        if (attempt >= 8 || !RETRY_CODES.has(code)) throw err;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
+  }
+}
+
 /** The statement guards of `t` (TableAccess.guard): 'all' for a content
  *  table unless its line says otherwise, none for any other. */
 export function guardFor(t: TableAccess): 'all' | 'actor' | null {
@@ -2459,6 +2586,7 @@ export async function applyViewerGrants(sql: ReturnType<typeof postgres>): Promi
       }
     }),
   );
+  await syncReadRules(sql);
   await syncWriteRoleRules(sql);
   await syncStatementGuards(sql);
   await syncGapWriterRights(sql);

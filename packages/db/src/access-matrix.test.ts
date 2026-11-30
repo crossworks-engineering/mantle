@@ -15,6 +15,7 @@ import {
   SCOPED_SYSTEM_WRITE,
   WRITE_ROLE_TABLES,
   guardFor,
+  readRuleSql,
   userReadFor,
   userGrantStatements,
 } from './access-matrix';
@@ -140,6 +141,20 @@ describe('access matrix', () => {
     expect(by('actor')).toEqual(['public.node_acl_head']);
     expect(by('all')).toEqual(
       [...content.filter((t) => t !== 'public.node_acl_head'), 'public.peer_shares'].sort(),
+    );
+  });
+
+  it('a made row rule: on a table the workspace role reads, its text as the migrations wrote it (T14)', () => {
+    const made = ACCESS_MATRIX.filter((t) => t.read);
+    expect(made.length).toBe(21);
+    for (const t of made) expect(userReadFor(t), t.table).not.toBe('none');
+    const pages = ACCESS_MATRIX.find((t) => t.table === 'public.pages')!;
+    expect(readRuleSql(pages)).toBe(
+      'EXISTS (SELECT 1 FROM "public"."nodes" n WHERE n."id" = "pages"."node_id")',
+    );
+    // Only a table of the public schema: the rule names it unqualified.
+    expect(() => readRuleSql({ table: 'auth.users', writer: 'admin', read: 'admin' })).toThrow(
+      'only public tables',
     );
   });
 });
