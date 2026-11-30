@@ -50,6 +50,7 @@ import { fileById, isDefaultFileText, parserText, readFileById } from '@mantle/f
 import {
   cutMakesPartial,
   hasPartialReadCut,
+  MODEL_READ_CUT_REASONS,
   hasReadCut,
   readCutReason,
   readCutViews,
@@ -147,12 +148,17 @@ type Source = {
 /** Why a file's stored text is not all of it, from the reader's own
  *  record (`data.read_cut`, `data.ocr`), or null. The cut of the stored
  *  copy itself (`text_store`) is no reason: the whole text is read again
- *  (wholeFileText). A detail-only cut (a small picture left out) is none. */
+ *  (wholeFileText). Nor is the extractor model's own read (`model_text`,
+ *  `model_unread`): the stored text is whole. A detail-only cut (a small
+ *  picture left out) is none. */
 function textCutOf(data: Readonly<Record<string, unknown>>): string | null {
   const cuts = data.read_cut;
   if (hasPartialReadCut(cuts)) {
     const views = readCutViews(cuts as ReadCuts).filter(
-      (v) => cutMakesPartial(v.key) && readCutReason(v.key) !== 'text_store',
+      (v) =>
+        cutMakesPartial(v.key) &&
+        readCutReason(v.key) !== 'text_store' &&
+        !MODEL_READ_CUT_REASONS.includes(readCutReason(v.key)),
     );
     if (views.length) return views.map((v) => v.hint).join(' ');
   }
@@ -191,10 +197,12 @@ async function wholeFileText(
   const cuts = data.read_cut as Record<string, unknown> | undefined;
   const storeCut = !!cuts && Object.keys(cuts).some((k) => readCutReason(k) === 'text_store');
   // An older file carries no record: its length says the stored copy may
-  // be cut. The extractor model's own read (`model_text`) is no record of
-  // the stored text: a file that holds only it is still such a file.
+  // be cut. The extractor model's own read (`model_text`, `model_unread`)
+  // is no record of the stored text: a file that holds only it is still
+  // such a file.
   const recorded =
-    hasReadCut(cuts) && Object.keys(cuts!).some((k) => readCutReason(k) !== 'model_text');
+    hasReadCut(cuts) &&
+    Object.keys(cuts!).some((k) => !MODEL_READ_CUT_REASONS.includes(readCutReason(k)));
   const mayBeCut = storeCut || (!recorded && stored.length >= STORED_TEXT_MAX_CHARS);
   if (!mayBeCut) return { text: stored };
   const pages = await filePagesOf({ id, ownerId, sha256: data.sha256 });

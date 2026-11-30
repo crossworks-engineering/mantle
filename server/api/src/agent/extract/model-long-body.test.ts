@@ -12,6 +12,7 @@ import {
   cutMakesPartial,
   hasPartialReadCut,
   hasReadCut,
+  MODEL_READ_CUT_REASONS,
   readCutHint,
 } from '@mantle/files/read-cut';
 import { backgroundFence } from '@mantle/std';
@@ -131,12 +132,28 @@ describe("the model's read of a long body", () => {
     expect(old).toContain('22,800 of 90,000 characters');
     expect(old).toContain('24,000 characters');
     expect(old).not.toContain('a read again asks');
-    // None read: an answer did not parse, the model layer stays.
-    const none = readCutHint('model_text', cutAt(0, 20_000)!);
-    expect(none).toContain('An answer of the model for its 20,000 characters could not be read');
-    expect(none).toContain('the relations between its entities stay as its read before left them');
-    expect(none).toContain('A new read asks again.');
-    expect(hint).not.toContain('A new read asks again');
+    expect(hint).not.toContain('could not be read');
+    // A `model_text` record of a read of none, written before
+    // `model_unread`, says that read's sentence and stays a detail.
+    const older = readCutHint('model_text', cutAt(0, 20_000)!);
+    expect(older).toBe(readCutHint('model_unread', cutAt(0, 20_000)!));
+  });
+
+  it('a read of none (an answer did not parse) makes a file partial, with its sentence', () => {
+    // The owner, 2026-11-29: the summary and the facts did not come from
+    // the read, so the gap shows and the file is on the list to read again.
+    const none = cutAt(0, 20_000)!;
+    expect(none.read).toBe(0);
+    expect(cutMakesPartial('model_unread')).toBe(true);
+    expect(hasPartialReadCut({ model_unread: none })).toBe(true);
+    expect(hasPartialReadCut({ model_text: cutAt(MODEL_TEXT_MAX_CHARS, 1_200_000)! })).toBe(false);
+    const hint = readCutHint('model_unread', none);
+    expect(hint).toContain('An answer of the model for its 20,000 characters could not be read');
+    expect(hint).toContain('the relations between its entities stay as its read before left them');
+    expect(hint).toContain('Read it again to ask the model again.');
+    expect(hint).toContain('read_section');
+    // Both are the model's own read, never a cut of the stored text.
+    expect(MODEL_READ_CUT_REASONS).toEqual(['model_text', 'model_unread']);
   });
 
   it('an item read for its summary only reads its first window, and the rest is recorded', () => {

@@ -45,6 +45,7 @@ import { getChatAdapter } from '@mantle/voice';
 import { isDocumentTitleMention } from '@mantle/content';
 import { readByStampOf, withParserScope } from '@mantle/files';
 import { currentReadCuts, noteReadCut, withReadCutSink } from '@mantle/files/read-cut-sink';
+import { MODEL_READ_CUT_REASONS } from '@mantle/files/read-cut';
 import { notifyReadPartial, readCutStampSql } from './extract/read-cut-stamp';
 import {
   BODY_MAX_CHARS,
@@ -240,11 +241,12 @@ async function extractAdmitted(
       );
 
       // What of the text the model did not read: past its bound, past a
-      // summary-only item's one window, or all of it when an answer did not
-      // parse (readChars 0: the model layer stays as it was). Recorded on
-      // the item with its sentence (never a silent cut), once; a detail, so
-      // alone it does not make a file `partial` (read-cut.ts). Not when no
-      // model was asked (a table that keeps its summary).
+      // summary-only item's one window (`model_text`, a detail: alone it
+      // does not make a file `partial`), or all of it when an answer did
+      // not parse (readChars 0, `model_unread`: the model layer stays as it
+      // was, and the file is `partial`, the owner, 2026-11-29). Recorded on
+      // the item with its sentence (never a silent cut), once (read-cut.ts).
+      // Not when no model was asked (a table that keeps its summary).
       const read = parsed.readChars ?? (parsed.reused ? null : modelBody.length);
       const modelCut =
         read === null
@@ -254,8 +256,15 @@ async function extractAdmitted(
               rawBody.length,
               retrievalOnly ? BODY_MAX_CHARS : MODEL_TEXT_MAX_CHARS,
             );
-      if (modelCut) noteReadCut('model_text', modelCut);
-      const modelReadWhole = !parsed.reused && !modelCut;
+      const modelKey = modelCut?.read === 0 ? 'model_unread' : 'model_text';
+      if (modelCut) noteReadCut(modelKey, modelCut);
+      // The model's record of an earlier read goes: this read's own record
+      // replaces it, or none when the model read all of the text this time.
+      const modelCutsGone = modelCut
+        ? MODEL_READ_CUT_REASONS.filter((k) => k !== modelKey)
+        : parsed.reused
+          ? []
+          : MODEL_READ_CUT_REASONS;
 
       // ─── content_index pass ───────────────────────────────────────────
       // An app's or a canvas's published summary (its author's, or the one
@@ -343,7 +352,7 @@ async function extractAdmitted(
         ) {
           await retireUnassertedFacts(ownerId, node.id);
         }
-        await stampExtractCompleted(node, modelReadWhole);
+        await stampExtractCompleted(node, modelCutsGone);
         void bumpWorkerUsage(worker.id);
         return;
       }
@@ -356,7 +365,7 @@ async function extractAdmitted(
         `[extractor]   → facts: ADD=${tally.ADD} UPDATE=${tally.UPDATE} DELETE=${tally.DELETE} NOOP=${tally.NOOP} retired=${tally.retired}`,
       );
 
-      await stampExtractCompleted(node, modelReadWhole);
+      await stampExtractCompleted(node, modelCutsGone);
       void bumpWorkerUsage(worker.id);
     },
   );
@@ -379,9 +388,10 @@ async function extractAdmitted(
  *  (`read_cut`, readCutStampSql). */
 async function stampExtractCompleted(
   node: typeof nodes.$inferSelect,
-  /** The model read all of the text this time: a `model_text` cut of an
-   *  earlier, longer text goes (an edited page that is short now). */
-  modelReadWhole: boolean,
+  /** The model's cuts of an earlier read that go (MODEL_READ_CUT_REASONS):
+   *  both when the model read all of the text this time (an edited page
+   *  that is short now), the other one when this read says its own. */
+  modelCutsGone: readonly string[],
 ): Promise<void> {
   const stamp = {
     extract_completed_at: new Date().toISOString(),
@@ -392,7 +402,10 @@ async function stampExtractCompleted(
   await db
     .update(nodes)
     .set({
-      data: sql`((${nodes.data} - 'extract_skipped' - 'extract_parked') || ${JSON.stringify(stamp)}::jsonb${readCutStampSql()})${modelReadWhole ? sql` #- '{read_cut,model_text}'` : sql``}`,
+      data: sql`((${nodes.data} - 'extract_skipped' - 'extract_parked') || ${JSON.stringify(stamp)}::jsonb${readCutStampSql()})${sql.join(
+        modelCutsGone.map((k) => sql` #- array['read_cut', ${k}::text]`),
+        sql``,
+      )}`,
     })
     .where(eq(nodes.id, node.id));
   await notifyReadPartial(node);

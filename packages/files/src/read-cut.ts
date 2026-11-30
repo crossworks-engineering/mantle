@@ -118,6 +118,10 @@ const pictures =
   (c: ReadCutValue): string =>
     `${n(left(c))} of ${n(c.total ?? c.read)} pictures were left out: ${why(c)}. They are not in search.`;
 
+/** The sentence of a model read of none (`model_unread`). */
+const modelUnreadHint = (c: ReadCutValue): string =>
+  `An answer of the model for its ${n(c.total ?? 0)} characters could not be read, so none of it counts as read: its summary, facts and entities did not come from this read. Its facts and the relations between its entities stay as its read before left them; its summary and its entities (and its links to them) may be empty. Read it again to ask the model again. All of its text is in search: find a part with search_chunks and read it with read_section.`;
+
 /** The sentence of each known cut, by its reason (the key before any `:`). */
 const HINTS: Readonly<Record<string, (c: ReadCutValue) => string>> = {
   // A scan read in part (the PDF OCR's `ocr.pages_*`, folded in here).
@@ -141,15 +145,18 @@ const HINTS: Readonly<Record<string, (c: ReadCutValue) => string>> = {
   // The extractor's model read (server/api extract/text.ts modelTextCut):
   // the summary, the facts and the entities of a very long text. A record
   // made before the windows (limit 24,000) reads true too: it also says
-  // how many characters the model read, of how many.
-  // None read: an answer of the model did not parse. Its facts and relation
-  // edges are not changed; its summary and entities (and the item's links
-  // to them) are what the item held, most often none (an edit or a read
-  // again clears them).
+  // how many characters the model read, of how many. A record of before
+  // `model_unread` with `read` 0 says the sentence of a read of none.
   model_text: (c) =>
     c.read === 0
-      ? `An answer of the model for its ${n(c.total ?? 0)} characters could not be read, so none of it counts as read. Its facts and the relations between its entities stay as its read before left them; its summary and its entities (and its links to them) may be empty. A new read asks again. All of its text is in search: find a part with search_chunks and read it with read_section.`
+      ? modelUnreadHint(c)
       : `Its summary, facts and entities come from ${ofTotal(c)} characters of its text (the model reads at most ${limitText(c, 'characters', '1,000,000 characters')} of one item). The rest is not in them. All of its text is in search: find a part with search_chunks and read it with read_section.`,
+  // None read: an answer of the model did not parse (the owner, 2026-11-29:
+  // read 0 is partial, so the gap shows and the file is on the list to read
+  // again). Its facts and relation edges are not changed; its summary and
+  // entities (and the item's links to them) are what the item held, most
+  // often none (an edit or a read again clears them).
+  model_unread: (c) => modelUnreadHint(c),
   sheet_rows: (c) =>
     `${ofTotal(c)} rows are in its text (at most ${limitText(c, 'rows', '5,000 rows')} a sheet). The other rows are not in search; file_sql reads them from the file's database when it has one.`,
   sheet_columns: (c) =>
@@ -305,7 +312,9 @@ export function readCutsOf(raw: unknown): ReadCuts {
  *  in search, only the summary and the facts come from part of it, and a
  *  read again changes nothing, so `partial` (a push that says content is
  *  not in search, a place on the list of files to read again) would be
- *  false. They stay in a file's `cuts` with their
+ *  false. A model read of none (`model_unread`: an answer did not parse) is
+ *  no detail: the summary and the facts are missing, so it makes the file
+ *  `partial`. They stay in a file's `cuts` with their
  *  sentence, but alone they never make it `partial` nor push the admins.
  *  Every other cut does. The SQL form (ops/queries.ts
  *  readCutMakesPartialSql) names the same reasons. */
@@ -322,6 +331,11 @@ export const DETAIL_ONLY_CUT_REASONS: readonly string[] = [
 export function cutMakesPartial(key: string): boolean {
   return !DETAIL_ONLY_CUT_REASONS.includes(readCutReason(key));
 }
+
+/** The cuts of the extractor model's own read (`model_text`,
+ *  `model_unread`): of the summary and the facts, never of the stored text,
+ *  which is whole (a translation reads it). */
+export const MODEL_READ_CUT_REASONS: readonly string[] = ['model_text', 'model_unread'];
 
 /** True when a stored `read_cut` says anything was left out: a non-empty
  *  object. */

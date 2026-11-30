@@ -26,6 +26,8 @@ const h = vi.hoisted(() => ({
   texts: [] as string[],
   text: '',
   cuts: {} as Record<string, unknown>,
+  /** The fake model answers with text that does not parse. */
+  bad: false,
 }));
 
 function vectorOf(text: string): number[] {
@@ -46,7 +48,9 @@ vi.mock('@mantle/embeddings', async (importOriginal) => {
 vi.mock('@mantle/voice', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   const chat = async () => ({
-    text: JSON.stringify({ summary: 'A summary.', entities: [], facts: [], relations: [] }),
+    text: h.bad
+      ? 'Not an answer the extractor can parse.'
+      : JSON.stringify({ summary: 'A summary.', entities: [], facts: [], relations: [] }),
     model: 'fake/extractor',
   });
   return {
@@ -168,6 +172,7 @@ describe.skipIf(!URL)('a file read in part says so', () => {
   });
 
   afterEach(() => {
+    h.bad = false;
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
@@ -231,11 +236,60 @@ describe.skipIf(!URL)('a file read in part says so', () => {
     expect((await dataOf(file.id)).read_cut).toEqual({
       pictures_small: { what: 'pictures', read: 0, total: 2 },
     });
+    // So does a `model_unread` of a read before whose answer did not parse.
+    await x(sql`update nodes set data = (data - 'extract_completed_at' - 'summary') || '{"read_cut": {
+        "model_unread": {"what": "characters", "read": 0, "total": 40, "limit": 1000000},
+        "pictures_small": {"what": "pictures", "read": 0, "total": 2}}}'::jsonb
+      where id = ${file.id}`);
+    await extractNode(file.id, anchor);
+    expect((await dataOf(file.id)).read_cut).toEqual({
+      pictures_small: { what: 'pictures', read: 0, total: 2 },
+    });
     await x(sql`update nodes set data = data - 'read_cut' where id = ${file.id}`);
     // A cut on the node, then new bytes: dropped with the byte keys.
     await x(sql`update nodes set data = data || '{"read_cut": {"sheet_rows": {"what": "rows", "read": 1, "total": 2}}}'::jsonb
       where id = ${file.id}`);
     await upload(name, randomUUID());
     expect((await dataOf(file.id)).read_cut).toBeUndefined();
+  }, 120_000);
+  it('a read whose answer does not parse is partial: model_unread, its sentence, on the list', async () => {
+    // The owner, 2026-11-29: read 0 is no detail. The text is whole and in
+    // search, but no summary or fact came from the read, so the file says
+    // partial, with the reason, and the partial list finds it. Nothing
+    // reads it again by itself.
+    h.text = '# Sheet: Small\nA,B\n1,2\n3,4\nfive,six\n';
+    h.cuts = {};
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      h.bad = true;
+      const file = await upload(`${randomUUID().slice(0, 8)}.xlsx`, randomUUID());
+      // An older `model_text` record goes: this read's own record replaces it.
+      await x(sql`update nodes set data = data || '{"read_cut": {
+          "model_text": {"what": "characters", "read": 22800, "total": 90000, "limit": 24000}}}'::jsonb
+        where id = ${file.id}`);
+      await extractNode(file.id, anchor);
+      const data = await dataOf(file.id);
+      expect(data.extract_completed_at).toBeTruthy();
+      expect(data.read_cut).toEqual({
+        model_unread: {
+          what: 'characters',
+          read: 0,
+          total: h.text.length,
+          limit: 1_000_000,
+        },
+      });
+      const [row] = await m.runAsSystem('queue:extract', () =>
+        f.filesByIds({ ownerId: anchor, ids: [file.id] }),
+      );
+      expect(row?.extraction.state).toBe('partial');
+      expect(row?.extraction.cuts?.map((c) => c.key)).toEqual(['model_unread']);
+      expect(row?.extraction.hint).toMatch(/could not be read/);
+      const partial = await m.runAsSystem('queue:extract', () =>
+        f.listFilesByExtraction({ ownerId: anchor, state: 'partial' }),
+      );
+      expect(partial.files.map((p) => p.id)).toContain(file.id);
+    } finally {
+      error.mockRestore();
+    }
   }, 120_000);
 });

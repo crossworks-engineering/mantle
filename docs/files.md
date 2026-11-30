@@ -287,12 +287,19 @@ in windows of 24,000 characters, up to 1,000,000 characters (the stored
 text's bound), and one summary is made from the part summaries. The cut
 says how many characters the model read: past that bound, or past the one
 window of an item read for its summary only (a documentation item). When
-an answer does not parse, the model read none of it (`read` 0): as for a
-Table that keeps its summary, no fact is retired and no relation edge is
-rebuilt; the summary and the entities (and the item's links to them) are
-what the item held, most often none (an edit or a read again clears them).
-A new read asks again. All of the
-text is in search either way. A record from before the
+an answer does not parse, the model read none of it, and that is no detail:
+the cut is `model_unread` (`read` 0), and the file is `partial` (the
+owner, 2026-11-29), so the gap shows, the admins hear of it, and the file is
+on the list to read again. Nothing reads it again by itself: a person's
+read again (file_reindex) asks the model again. As for a Table that keeps
+its summary, no fact is retired and no relation edge is rebuilt; the
+summary and the entities (and the item's links to them) are what the item
+held, most often none (an edit or a read again clears them). A read's
+model record replaces the one of the read before (`model_text` or
+`model_unread`), and a read of all of the text drops both. A `model_text`
+record with `read` 0, written before `model_unread`, says the same
+sentence but stays a detail until a read again. All of the text is in
+search either way. A record from before the
 windows (limit 24,000, the first and last part) says its own numbers; a
 read again now reads all of that text.
 They stay in a file's `cuts` with their sentence (file_get, node_read), but
@@ -308,6 +315,7 @@ The cuts said today, each with its key:
 | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `text_store`                                                                                                             | the stored text past 1,000,000 characters (file_read reads it; search passages cover all)                                                                                                                              |
 | `model_text`                                                                                                             | the text the extractor model reads for the summary, facts and entities: 1,000,000 characters in windows of 24,000 (`extract/text.ts`; one window for a summary only; passages cover all)                               |
+| `model_unread`                                                                                                           | an answer of the extractor model did not parse: it read none of the text, so the file is `partial` (`extractor.ts`; a read again asks again)                                                                           |
 | `sheet_rows`, `sheet_columns`, `sheet_text`                                                                              | a workbook's text: 5,000 rows and 256 columns a sheet, 1,000,000 characters a workbook (`xlsx.ts`)                                                                                                                     |
 | `legacy_cells`                                                                                                           | `.xls`/`.xlsb` sheets past 1,000,000 cells (`read-document.ts`)                                                                                                                                                        |
 | `database_size`                                                                                                          | a file database read past its room: a read in memory past `MANTLE_FILE_DB_CSV_MAX_MB` of cell text, or a spilled read past the parser's scratch space; the first rows go in, the rest are counted (the `sheet` Reader) |
@@ -752,22 +760,22 @@ read: only tables hold rows.
 
 Wired in [`server/mcp/src/server.ts`](../server/mcp/src/server.ts):
 
-| Tool                   | Purpose                                                             |
-| ---------------------- | ------------------------------------------------------------------- |
-| `folder_list`          | Children of a folder, or the whole tree                             |
-| `folder_create`        | Create folder + on-disk dir, optional description                   |
-| `folder_describe`      | Set/clear folder description                                        |
-| `folder_delete`        | Delete an empty folder (root cannot be deleted)                     |
-| `file_list`            | Files in a folder                                                   |
-| `file_upload`          | Create/overwrite a file (`content_text` or `content_base64`)        |
-| `file_get`             | File metadata only                                                  |
-| `file_processing`      | What the memory core did with a file, and the items made from it (§8c)    |
-| `file_reindex`         | Read files again through the whole pipeline (§8d)                   |
-| `file_stale_list`      | The files that need attention: stale, failed, partial (§8d)         |
-| `file_extract_archive` | An archive's contents into a new folder beside it, on request (§8e) |
-| `file_read`            | The file's text; `full` for all of a large one; `bytes` for base64  |
-| `file_delete`          | Delete a file (both DB row and disk)                                |
-| `screenshots`          | The area screenshots it reads: a list, or one with its image        |
+| Tool                   | Purpose                                                                |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `folder_list`          | Children of a folder, or the whole tree                                |
+| `folder_create`        | Create folder + on-disk dir, optional description                      |
+| `folder_describe`      | Set/clear folder description                                           |
+| `folder_delete`        | Delete an empty folder (root cannot be deleted)                        |
+| `file_list`            | Files in a folder                                                      |
+| `file_upload`          | Create/overwrite a file (`content_text` or `content_base64`)           |
+| `file_get`             | File metadata only                                                     |
+| `file_processing`      | What the memory core did with a file, and the items made from it (§8c) |
+| `file_reindex`         | Read files again through the whole pipeline (§8d)                      |
+| `file_stale_list`      | The files that need attention: stale, failed, partial (§8d)            |
+| `file_extract_archive` | An archive's contents into a new folder beside it, on request (§8e)    |
+| `file_read`            | The file's text; `full` for all of a large one; `bytes` for base64     |
+| `file_delete`          | Delete a file (both DB row and disk)                                   |
+| `screenshots`          | The area screenshots it reads: a list, or one with its image           |
 
 Same auth model as the other MCP tools; every query is scoped to
 `OWNER_ID = process.env.ALLOWED_USER_ID`.
