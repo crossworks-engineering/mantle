@@ -1,0 +1,1523 @@
+grant auth.users mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant auth.users mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant auth.users mantle_system_narrow SELECT
+column auth.users mantle_system_narrow UPDATE disabled_at,session_epoch
+column auth.users mantle_view_user SELECT created_at,id,is_owner
+column auth.users mantle_write_user SELECT created_at,id,is_owner
+rls public.accepted_snapshots
+grant public.accepted_snapshots mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.accepted_snapshots mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.accepted_snapshots mantle_system_narrow SELECT
+grant public.access_keys mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.access_keys mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.access_keys mantle_system_narrow SELECT
+column public.access_keys mantle_system_narrow UPDATE revoked_at,revoked_by
+grant public.actor_check_misses mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.actor_check_misses mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.actor_check_misses mantle_system_narrow INSERT,SELECT
+grant public.agent_groups mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.agent_groups mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.agent_groups mantle_system_narrow DELETE,SELECT
+column public.agent_groups mantle_system_narrow UPDATE updated_at
+rls public.agents
+grant public.agents mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.agents mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.agents mantle_system_narrow SELECT
+grant public.agents mantle_view_user SELECT
+grant public.agents mantle_write_user SELECT
+column public.agents mantle_system_narrow UPDATE assigned_at,assigned_user_id,avatar,backup_enabled,backup_via_tailnet,enabled,last_used_at,name,priority,tts_worker_id,updated_at,usage_count,via_tailnet
+policy public.agents agents_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((workspace_id IS NULL) OR (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])))
+grant public.ai_answer_cache mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.ai_answer_cache mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.ai_answer_cache mantle_system_narrow SELECT
+grant public.ai_workers mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.ai_workers mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.ai_workers mantle_system_narrow DELETE,SELECT
+grant public.ai_workers mantle_view_user SELECT
+grant public.ai_workers mantle_write_user SELECT
+column public.ai_workers mantle_system_narrow UPDATE backup_enabled,backup_via_tailnet,enabled,is_default,last_used_at,name,priority,updated_at,usage_count,via_tailnet
+grant public.api_keys mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.api_keys mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.api_keys mantle_system_narrow DELETE,SELECT
+column public.api_keys mantle_system_narrow UPDATE anthropic_workspace_id,key_enc,key_version,last_used,masked,updated_at
+rls public.app_access_log
+grant public.app_access_log mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.app_access_log mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.app_access_log mantle_system_narrow INSERT,SELECT
+grant public.app_access_log mantle_view_user SELECT
+grant public.app_access_log mantle_write_user SELECT
+policy public.app_access_log app_access_log_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = app_access_log.app_node_id)))
+rls public.app_databases
+grant public.app_databases mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.app_databases mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.app_databases mantle_system_narrow SELECT
+grant public.app_databases mantle_view_user SELECT
+grant public.app_databases mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.app_databases app_databases_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = app_databases.app_node_id)))
+policy public.app_databases app_databases_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = app_databases.app_node_id)))
+policy public.app_databases app_databases_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = app_databases.app_node_id)))
+policy public.app_databases app_databases_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = app_databases.app_node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = app_databases.app_node_id)))
+trigger public.app_databases mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.app_databases FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.app_databases mantle_edit_check_appdata
+  BEFORE INSERT OR UPDATE ON public.app_databases FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('appdata', 'app_node_id', '', '')
+  note mantle:edit-check:c093165ddc747ced5a9ecc8b
+trigger public.app_databases mantle_edit_check_manage
+  BEFORE DELETE ON public.app_databases FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('manage', 'app_node_id', '', '')
+  note mantle:edit-check:f7fd3d8321716b69a0756410
+trigger public.app_databases mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.app_databases FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.app_databases mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.app_databases FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'app_node_id')
+rls public.app_table_exports
+grant public.app_table_exports mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.app_table_exports mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.app_table_exports mantle_system_narrow SELECT
+grant public.app_table_exports mantle_view_user SELECT
+grant public.app_table_exports mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.app_table_exports app_table_exports_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_table_exports.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+policy public.app_table_exports app_table_exports_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_table_exports.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+policy public.app_table_exports app_table_exports_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_table_exports.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+policy public.app_table_exports app_table_exports_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_table_exports.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+  check (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_table_exports.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+trigger public.app_table_exports mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.app_table_exports FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.app_table_exports mantle_edit_check_edit
+  BEFORE INSERT OR UPDATE ON public.app_table_exports FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('edit', 'table_node_id', '', '')
+  note mantle:edit-check:17cc1c5826fbb50e3de9c175
+trigger public.app_table_exports mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.app_table_exports FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.app_table_exports mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.app_table_exports FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('manage', 'app_node_id')
+rls public.app_timers
+grant public.app_timers mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.app_timers mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.app_timers mantle_system_narrow SELECT
+grant public.app_timers mantle_view_user SELECT
+grant public.app_timers mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.app_timers app_timers_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_timers.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+policy public.app_timers app_timers_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_timers.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+policy public.app_timers app_timers_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_timers.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+policy public.app_timers app_timers_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_timers.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+  check (EXISTS ( SELECT 1
+   FROM nodes a
+  WHERE ((a.id = app_timers.app_node_id) AND mantle_may_manage_home(a.home_ws, a.read_ws))))
+trigger public.app_timers mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.app_timers FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.app_timers mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.app_timers FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.app_timers mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.app_timers FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('manage', 'app_node_id')
+rls public.apps
+grant public.apps mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.apps mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.apps mantle_system_narrow SELECT
+grant public.apps mantle_view_user SELECT
+grant public.apps mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.apps apps_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = apps.node_id)))
+policy public.apps apps_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = apps.node_id)))
+policy public.apps apps_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = apps.node_id)))
+policy public.apps apps_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = apps.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = apps.node_id)))
+trigger public.apps mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.apps FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.apps mantle_edit_check_cols_admin
+  BEFORE UPDATE OF author_level, author_ceiling_seen, mcp_access, data_read_only, author_login_id ON public.apps FOR EACH ROW WHEN (((CURRENT_USER = 'mantle_write_user'::name) AND (((new.author_level IS DISTINCT FROM 'team'::text) AND (old.author_level IS DISTINCT FROM new.author_level)) OR ((new.author_ceiling_seen IS DISTINCT FROM true) AND (old.author_ceiling_seen IS DISTINCT FROM new.author_ceiling_seen)) OR ((new.mcp_access IS DISTINCT FROM false) AND (old.mcp_access IS DISTINCT FROM new.mcp_access)) OR ((new.data_read_only IS DISTINCT FROM false) AND (old.data_read_only IS DISTINCT FROM new.data_read_only)) OR (old.author_login_id IS DISTINCT FROM new.author_login_id)))) EXECUTE FUNCTION mantle_edit_check_trg('admin', 'node_id', '', '')
+  note mantle:edit-check:e2bb194b7711b4835cf62b9d
+trigger public.apps mantle_edit_check_cols_manage
+  BEFORE UPDATE OF source, source_text, draft_source, draft_updated_at, manifest, draft_build, published_build, version, restored_from_seq ON public.apps FOR EACH ROW WHEN (((CURRENT_USER = 'mantle_write_user'::name) AND ((old.source IS DISTINCT FROM new.source) OR (old.source_text IS DISTINCT FROM new.source_text) OR (old.draft_source IS DISTINCT FROM new.draft_source) OR (old.draft_updated_at IS DISTINCT FROM new.draft_updated_at) OR (old.manifest IS DISTINCT FROM new.manifest) OR (old.draft_build IS DISTINCT FROM new.draft_build) OR (old.published_build IS DISTINCT FROM new.published_build) OR (old.version IS DISTINCT FROM new.version) OR (old.restored_from_seq IS DISTINCT FROM new.restored_from_seq)))) EXECUTE FUNCTION mantle_edit_check_trg('manage', 'node_id', '', '')
+  note mantle:edit-check:26823a0fe0a88690893261b0
+trigger public.apps mantle_edit_check_ins_admin
+  BEFORE INSERT ON public.apps FOR EACH ROW WHEN (((CURRENT_USER = 'mantle_write_user'::name) AND ((new.author_level IS DISTINCT FROM 'team'::text) OR (new.author_ceiling_seen IS DISTINCT FROM true) OR (new.mcp_access IS DISTINCT FROM false) OR (new.data_read_only IS DISTINCT FROM false)))) EXECUTE FUNCTION mantle_edit_check_trg('admin', 'node_id', '', '')
+  note mantle:edit-check:6563484fd54b02bbd4d9fbe1
+trigger public.apps mantle_edit_check_manage
+  BEFORE INSERT OR DELETE ON public.apps FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('manage', 'node_id', '', '')
+  note mantle:edit-check:783aeeb5f1347ed3a58f34fc
+trigger public.apps mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.apps FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.apps mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.apps FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'node_id')
+rls public.archive_client_logins
+grant public.archive_client_logins mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_client_logins mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_client_logins mantle_system_narrow SELECT
+rls public.archive_client_private_workspaces
+grant public.archive_client_private_workspaces mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_client_private_workspaces mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_client_private_workspaces mantle_system_narrow SELECT
+rls public.archive_client_quota_refusals
+grant public.archive_client_quota_refusals mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_client_quota_refusals mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_client_quota_refusals mantle_system_narrow SELECT
+rls public.archive_client_report_acks
+grant public.archive_client_report_acks mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_client_report_acks mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_client_report_acks mantle_system_narrow SELECT
+rls public.archive_client_signin_code_skips
+grant public.archive_client_signin_code_skips mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_client_signin_code_skips mantle_runtime DELETE,INSERT,SELECT,UPDATE
+rls public.archive_client_signin_codes
+grant public.archive_client_signin_codes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_client_signin_codes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+rls public.archive_client_signin_sender_folders
+grant public.archive_client_signin_sender_folders mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_client_signin_sender_folders mantle_runtime DELETE,INSERT,SELECT,UPDATE
+rls public.archive_client_workspace_users
+grant public.archive_client_workspace_users mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_client_workspace_users mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_client_workspace_users mantle_system_narrow SELECT
+rls public.archive_key_roles
+grant public.archive_key_roles mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_key_roles mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_key_roles mantle_system_narrow SELECT
+rls public.archive_login_chat_read_cursors
+grant public.archive_login_chat_read_cursors mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_login_chat_read_cursors mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_login_chat_read_cursors mantle_system_narrow SELECT
+rls public.archive_mcp_cutoff
+grant public.archive_mcp_cutoff mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_mcp_cutoff mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_mcp_cutoff mantle_system_narrow SELECT
+rls public.archive_mcp_login_access
+grant public.archive_mcp_login_access mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_mcp_login_access mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_mcp_login_access mantle_system_narrow SELECT
+rls public.archive_mcp_login_tokens
+grant public.archive_mcp_login_tokens mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_mcp_login_tokens mantle_runtime DELETE,INSERT,SELECT,UPDATE
+rls public.archive_node_levels
+grant public.archive_node_levels mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_node_levels mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_node_levels mantle_system_narrow SELECT
+rls public.archive_peer_roles
+grant public.archive_peer_roles mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_peer_roles mantle_runtime DELETE,INSERT,SELECT,UPDATE
+rls public.archive_space_item_bundles
+grant public.archive_space_item_bundles mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_space_item_bundles mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_space_item_bundles mantle_system_narrow SELECT
+rls public.archive_space_items
+grant public.archive_space_items mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_space_items mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_space_items mantle_system_narrow SELECT
+rls public.archive_space_submissions
+grant public.archive_space_submissions mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_space_submissions mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_space_submissions mantle_system_narrow SELECT
+rls public.archive_spaces
+grant public.archive_spaces mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_spaces mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_spaces mantle_system_narrow SELECT
+rls public.archive_team_messages
+grant public.archive_team_messages mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_team_messages mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_team_messages mantle_system_narrow SELECT
+rls public.archive_team_notifications
+grant public.archive_team_notifications mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_team_notifications mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_team_notifications mantle_system_narrow SELECT
+rls public.archive_team_read_cursors
+grant public.archive_team_read_cursors mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_team_read_cursors mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_team_read_cursors mantle_system_narrow SELECT
+rls public.archive_tool_levels
+grant public.archive_tool_levels mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.archive_tool_levels mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.archive_tool_levels mantle_system_narrow SELECT
+rls public.assistant_messages
+grant public.assistant_messages mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.assistant_messages mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.assistant_messages mantle_system_narrow INSERT,SELECT
+grant public.assistant_messages mantle_view_user SELECT
+grant public.assistant_messages mantle_write_user SELECT
+column public.assistant_messages mantle_system_narrow UPDATE attachments,data,error,model,status,text
+policy public.assistant_messages assistant_messages_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (
+CASE
+    WHEN (workspace_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[]))
+END AND (login_id = ( SELECT mantle_login_id() AS mantle_login_id)))
+grant public.assistant_read_cursors mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.assistant_read_cursors mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.assistant_read_cursors mantle_system_narrow SELECT
+grant public.audit_log mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.audit_log mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.audit_log mantle_system_narrow INSERT,SELECT
+grant public.brain_identity mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.brain_identity mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.brain_identity mantle_system_narrow SELECT
+grant public.calendar_accounts mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.calendar_accounts mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.calendar_accounts mantle_system_narrow DELETE,INSERT,SELECT
+column public.calendar_accounts mantle_system_narrow UPDATE enabled,last_sync_error,updated_at
+rls public.canvas_data
+grant public.canvas_data mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.canvas_data mantle_runtime SELECT
+grant public.canvas_data mantle_system_narrow SELECT
+grant public.canvas_data mantle_view_user SELECT
+grant public.canvas_data mantle_write_user SELECT
+policy public.canvas_data canvas_data_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE ((n.id = canvas_data.node_id) AND ((canvas_data.bucket = 'shared'::text) OR (canvas_data.login_id = ( SELECT mantle_login_id() AS mantle_login_id)) OR COALESCE(mantle_may_edit(n.home_ws, n.write_ws, n.read_ws, n.type), false)))))
+grant public.channels mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.channels mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.channels mantle_system_narrow SELECT
+column public.channels mantle_system_narrow UPDATE enabled,updated_at
+rls public.chat_threads
+grant public.chat_threads mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.chat_threads mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.chat_threads mantle_system_narrow SELECT
+grant public.chat_threads mantle_view_user SELECT
+grant public.chat_threads mantle_write_user SELECT
+policy public.chat_threads chat_threads_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (
+CASE
+    WHEN (workspace_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[]))
+END AND (login_id = ( SELECT mantle_login_id() AS mantle_login_id)))
+rls public.client_comment_ledger
+grant public.client_comment_ledger mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.client_comment_ledger mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.client_comment_ledger mantle_system_narrow SELECT
+trigger public.client_comment_ledger mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.client_comment_ledger FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.client_comment_ledger mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.client_comment_ledger FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+grant public.client_request_filings mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.client_request_filings mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.client_request_filings mantle_system_narrow SELECT
+grant public.client_sourced_nodes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.client_sourced_nodes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.client_sourced_nodes mantle_system_narrow SELECT
+rls public.content_chunk_windows
+grant public.content_chunk_windows mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.content_chunk_windows mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.content_chunk_windows mantle_system_narrow SELECT
+grant public.content_chunk_windows mantle_view_user SELECT
+grant public.content_chunk_windows mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.content_chunk_windows content_chunk_windows_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunk_windows.node_id)))
+policy public.content_chunk_windows content_chunk_windows_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunk_windows.node_id)))
+policy public.content_chunk_windows content_chunk_windows_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunk_windows.node_id)))
+policy public.content_chunk_windows content_chunk_windows_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunk_windows.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunk_windows.node_id)))
+trigger public.content_chunk_windows mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.content_chunk_windows FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.content_chunk_windows mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.content_chunk_windows FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.content_chunk_windows mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.content_chunk_windows FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'node_id')
+rls public.content_chunks
+grant public.content_chunks mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.content_chunks mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.content_chunks mantle_system_narrow SELECT
+grant public.content_chunks mantle_view_user SELECT
+grant public.content_chunks mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.content_chunks content_chunks_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunks.node_id)))
+policy public.content_chunks content_chunks_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunks.node_id)))
+policy public.content_chunks content_chunks_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunks.node_id)))
+policy public.content_chunks content_chunks_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunks.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = content_chunks.node_id)))
+trigger public.content_chunks mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.content_chunks FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.content_chunks mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.content_chunks FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.content_chunks mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.content_chunks FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'node_id')
+grant public.control_bans mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.control_bans mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.control_bans mantle_system_narrow SELECT
+grant public.control_boxes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.control_boxes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.control_boxes mantle_system_narrow SELECT
+grant public.control_broadcasts mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.control_broadcasts mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.control_broadcasts mantle_system_narrow SELECT
+grant public.control_disables mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.control_disables mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.control_disables mantle_system_narrow SELECT
+grant public.control_results mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.control_results mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.control_results mantle_system_narrow SELECT
+grant public.control_service mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.control_service mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.control_service mantle_system_narrow SELECT
+grant public.conversation_taints mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.conversation_taints mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.conversation_taints mantle_system_narrow SELECT
+grant public.curated_models mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.curated_models mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.curated_models mantle_system_narrow SELECT
+column public.curated_models mantle_system_narrow UPDATE updated_at
+rls public.doc_collections
+grant public.doc_collections mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.doc_collections mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.doc_collections mantle_system_narrow SELECT
+grant public.doc_collections mantle_view_user SELECT
+grant public.doc_collections mantle_write_user SELECT
+column public.doc_collections mantle_system_narrow UPDATE enabled,last_reconciled_at,updated_at
+policy public.doc_collections doc_collections_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+rls public.draws
+grant public.draws mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.draws mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.draws mantle_system_narrow SELECT
+grant public.draws mantle_write_user DELETE
+column public.draws mantle_view_user SELECT created_at,draft_rev,draft_scene,draft_updated_at,file_refs,node_id,scene,scene_svg,scene_text,svg_engine,updated_at,version
+column public.draws mantle_write_user INSERT created_at,draft_rev,draft_scene,draft_updated_at,file_refs,node_id,scene,scene_svg,scene_text,svg_engine,updated_at,version
+column public.draws mantle_write_user SELECT created_at,draft_rev,draft_scene,draft_updated_at,file_refs,node_id,scene,scene_svg,scene_text,svg_engine,updated_at,version
+column public.draws mantle_write_user UPDATE created_at,draft_rev,draft_scene,draft_updated_at,file_refs,node_id,scene,scene_svg,scene_text,svg_engine,updated_at,version
+policy public.draws draws_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = draws.node_id)))
+policy public.draws draws_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = draws.node_id)))
+policy public.draws draws_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = draws.node_id)))
+policy public.draws draws_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = draws.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = draws.node_id)))
+trigger public.draws mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.draws FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.draws mantle_edit_check_manage
+  BEFORE DELETE ON public.draws FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('manage', 'node_id', '', '')
+  note mantle:edit-check:73bf52d445943ad484b10d26
+trigger public.draws mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.draws FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.draws mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.draws FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'node_id')
+grant public.email_accounts mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.email_accounts mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.email_accounts mantle_system_narrow SELECT
+column public.email_accounts mantle_system_narrow UPDATE display_name,enabled,imap_included_folders,last_sync_error,updated_at
+rls public.email_attachments
+grant public.email_attachments mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.email_attachments mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.email_attachments mantle_system_narrow SELECT
+grant public.email_attachments mantle_view_user SELECT
+grant public.email_attachments mantle_write_user SELECT
+policy public.email_attachments email_attachments_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM emails e
+  WHERE (e.id = email_attachments.email_id)))
+rls public.emails
+grant public.emails mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.emails mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.emails mantle_system_narrow SELECT
+grant public.emails mantle_view_user SELECT
+grant public.emails mantle_write_user SELECT
+column public.emails mantle_system_narrow UPDATE is_read,is_starred,updated_at
+policy public.emails emails_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = emails.node_id))) OR ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin))
+grant public.embedding_cache mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.embedding_cache mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.embedding_cache mantle_system_narrow INSERT,SELECT
+grant public.embedding_config mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.embedding_config mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.embedding_config mantle_system_narrow SELECT
+grant public.embedding_config mantle_view_user SELECT
+grant public.embedding_config mantle_write_user SELECT
+column public.embedding_config mantle_system_narrow UPDATE backup_enabled,backup_label,last_failover_at,primary_label,updated_at
+rls public.entities
+grant public.entities mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.entities mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.entities mantle_system_narrow SELECT
+grant public.entities mantle_view_user SELECT
+grant public.entities mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.entities entities_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+policy public.entities entities_write_delete permissive DELETE to mantle_write_user
+  using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+policy public.entities entities_write_insert permissive INSERT to mantle_write_user
+  check ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+policy public.entities entities_write_update permissive UPDATE to mantle_write_user
+  using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+  check ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+trigger public.entities mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.entities FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.entities mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.entities FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.entity_edges
+grant public.entity_edges mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.entity_edges mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.entity_edges mantle_system_narrow SELECT
+grant public.entity_edges mantle_view_user SELECT
+grant public.entity_edges mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.entity_edges entity_edges_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+policy public.entity_edges entity_edges_write_delete permissive DELETE to mantle_write_user
+  using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+policy public.entity_edges entity_edges_write_insert permissive INSERT to mantle_write_user
+  check ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+policy public.entity_edges entity_edges_write_update permissive UPDATE to mantle_write_user
+  using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+  check ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+trigger public.entity_edges mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.entity_edges FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.entity_edges mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.entity_edges FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.entity_merge_dismissals
+grant public.entity_merge_dismissals mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.entity_merge_dismissals mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.entity_merge_dismissals mantle_system_narrow SELECT
+grant public.entity_merge_dismissals mantle_view_user SELECT
+grant public.entity_merge_dismissals mantle_write_user SELECT
+policy public.entity_merge_dismissals entity_merge_dismissals_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+rls public.facts
+grant public.facts mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.facts mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.facts mantle_system_narrow SELECT
+grant public.facts mantle_view_user SELECT
+grant public.facts mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.facts facts_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (
+CASE
+    WHEN (source_node_id IS NOT NULL) THEN (EXISTS ( SELECT 1
+       FROM nodes n
+      WHERE (n.id = facts.source_node_id)))
+    ELSE ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+END AND ((NOT derived_mixed) OR ( SELECT mantle_scope_has_admin() AS mantle_scope_has_admin)))
+policy public.facts facts_write_delete permissive DELETE to mantle_write_user
+  using (
+CASE
+    WHEN (source_node_id IS NOT NULL) THEN (EXISTS ( SELECT 1
+       FROM nodes n
+      WHERE (n.id = facts.source_node_id)))
+    ELSE ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+END AND ((NOT derived_mixed) OR ( SELECT mantle_scope_has_admin() AS mantle_scope_has_admin)))
+policy public.facts facts_write_insert permissive INSERT to mantle_write_user
+  check (
+CASE
+    WHEN (source_node_id IS NOT NULL) THEN (EXISTS ( SELECT 1
+       FROM nodes n
+      WHERE (n.id = facts.source_node_id)))
+    ELSE ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+END AND ((NOT derived_mixed) OR ( SELECT mantle_scope_has_admin() AS mantle_scope_has_admin)))
+policy public.facts facts_write_update permissive UPDATE to mantle_write_user
+  using (
+CASE
+    WHEN (source_node_id IS NOT NULL) THEN (EXISTS ( SELECT 1
+       FROM nodes n
+      WHERE (n.id = facts.source_node_id)))
+    ELSE ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+END AND ((NOT derived_mixed) OR ( SELECT mantle_scope_has_admin() AS mantle_scope_has_admin)))
+  check (
+CASE
+    WHEN (source_node_id IS NOT NULL) THEN (EXISTS ( SELECT 1
+       FROM nodes n
+      WHERE (n.id = facts.source_node_id)))
+    ELSE ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+END AND ((NOT derived_mixed) OR ( SELECT mantle_scope_has_admin() AS mantle_scope_has_admin)))
+trigger public.facts mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.facts FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.facts mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.facts FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.facts mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.facts FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'source_node_id')
+rls public.former_user_workspaces
+grant public.former_user_workspaces mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.former_user_workspaces mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.former_user_workspaces mantle_system_narrow SELECT
+grant public.gateway_calls mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.gateway_calls mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.gateway_calls mantle_system_narrow SELECT
+grant public.gateway_services mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.gateway_services mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.gateway_services mantle_system_narrow SELECT
+rls public.heads_check_misses
+grant public.heads_check_misses mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.heads_check_misses mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.heads_check_misses mantle_system_narrow SELECT
+grant public.heartbeat_fires mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.heartbeat_fires mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.heartbeat_fires mantle_system_narrow INSERT,SELECT
+grant public.heartbeats mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.heartbeats mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.heartbeats mantle_system_narrow DELETE,SELECT
+column public.heartbeats mantle_system_narrow UPDATE completion_reason,fire_count,last_fired_at,next_fire_at,status,updated_at
+grant public.ingest_rules mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.ingest_rules mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.ingest_rules mantle_system_narrow SELECT
+rls public.item_grants
+grant public.item_grants mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.item_grants mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.item_grants mantle_system_narrow SELECT
+grant public.item_grants mantle_write_user DELETE
+column public.item_grants mantle_view_user SELECT excluded,is_home,node_id,via_folder_id,workspace_id,write
+column public.item_grants mantle_write_user INSERT excluded,is_home,node_id,workspace_id,write
+column public.item_grants mantle_write_user SELECT excluded,is_home,node_id,via_folder_id,workspace_id,write
+column public.item_grants mantle_write_user UPDATE excluded,is_home,node_id,workspace_id,write
+policy public.item_grants item_grants_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((( SELECT mantle_login_id() AS mantle_login_id) IS NOT NULL) AND (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])) AND (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = item_grants.node_id))))
+policy public.item_grants item_grants_write_delete permissive DELETE to mantle_write_user
+  using ((( SELECT mantle_login_id() AS mantle_login_id) IS NOT NULL) AND (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])) AND (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = item_grants.node_id))))
+policy public.item_grants item_grants_write_insert permissive INSERT to mantle_write_user
+  check ((( SELECT mantle_login_id() AS mantle_login_id) IS NOT NULL) AND (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])) AND (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = item_grants.node_id))))
+policy public.item_grants item_grants_write_update permissive UPDATE to mantle_write_user
+  using ((( SELECT mantle_login_id() AS mantle_login_id) IS NOT NULL) AND (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])) AND (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = item_grants.node_id))))
+  check ((( SELECT mantle_login_id() AS mantle_login_id) IS NOT NULL) AND (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])) AND (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = item_grants.node_id))))
+trigger public.item_grants mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.item_grants FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.item_grants mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.item_grants FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.item_grants mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.item_grants FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('manage', 'node_id')
+rls public.item_marks
+grant public.item_marks mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.item_marks mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.item_marks mantle_system_narrow SELECT
+grant public.item_marks mantle_view_user SELECT
+grant public.item_marks mantle_write_user SELECT
+policy public.item_marks item_marks_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((actor_id = ( SELECT mantle_login_id() AS mantle_login_id)) AND (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = item_marks.node_id))))
+rls public.login_presence
+grant public.login_presence mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.login_presence mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.login_presence mantle_system_narrow INSERT,SELECT
+column public.login_presence mantle_system_narrow UPDATE last_active_at
+grant public.maintenance_runs mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.maintenance_runs mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.maintenance_runs mantle_system_narrow SELECT
+column public.maintenance_runs mantle_system_narrow UPDATE finished_at,state,summary
+rls public.mantle_bridge_pending
+grant public.mantle_bridge_pending mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+rls public.mantle_heads_key
+grant public.mantle_heads_key mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+rls public.mantle_moved_nodes
+grant public.mantle_moved_nodes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.mantle_peers mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.mantle_peers mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.mantle_peers mantle_system_narrow SELECT
+column public.mantle_peers mantle_system_narrow UPDATE acts_as_login_id,ended_acts_as_login_id,last_contacted_at,updated_at
+rls public.mcp_calls
+grant public.mcp_calls mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.mcp_calls mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.mcp_calls mantle_system_narrow INSERT,SELECT
+grant public.mcp_calls mantle_view_user SELECT
+grant public.mcp_calls mantle_write_user SELECT
+policy public.mcp_calls mcp_calls_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (login_id = ( SELECT mantle_login_id() AS mantle_login_id))
+grant public.member_invites mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.member_invites mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.member_invites mantle_system_narrow SELECT
+column public.member_invites mantle_system_narrow UPDATE revoked_at
+grant public.member_turn_ledger mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.member_turn_ledger mantle_runtime SELECT
+grant public.member_turn_ledger mantle_system_narrow SELECT
+rls public.messenger_attachments
+grant public.messenger_attachments mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.messenger_attachments mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.messenger_attachments mantle_system_narrow INSERT,SELECT
+grant public.messenger_attachments mantle_view_user SELECT
+grant public.messenger_attachments mantle_write_user SELECT
+column public.messenger_attachments mantle_system_narrow UPDATE message_id
+policy public.messenger_attachments messenger_attachments_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using 
+CASE
+    WHEN (message_id IS NULL) THEN ((uploader_login_id = ( SELECT mantle_login_id() AS mantle_login_id)) AND (mantle_messenger_seq_cap(conversation_id) IS NOT NULL))
+    ELSE (EXISTS ( SELECT 1
+       FROM messenger_messages m
+      WHERE (m.id = messenger_attachments.message_id)))
+END
+rls public.messenger_call_participants
+grant public.messenger_call_participants mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.messenger_call_participants mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.messenger_call_participants mantle_system_narrow INSERT,SELECT
+grant public.messenger_call_participants mantle_view_user SELECT
+grant public.messenger_call_participants mantle_write_user SELECT
+column public.messenger_call_participants mantle_system_narrow UPDATE device,left_at
+policy public.messenger_call_participants messenger_call_participants_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM messenger_calls k
+  WHERE (k.id = messenger_call_participants.call_id)))
+rls public.messenger_call_webhooks
+grant public.messenger_call_webhooks mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.messenger_call_webhooks mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.messenger_call_webhooks mantle_system_narrow DELETE,INSERT,SELECT
+rls public.messenger_calls
+grant public.messenger_calls mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.messenger_calls mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.messenger_calls mantle_system_narrow INSERT,SELECT
+grant public.messenger_calls mantle_view_user SELECT
+grant public.messenger_calls mantle_write_user SELECT
+column public.messenger_calls mantle_system_narrow UPDATE duration_s,ended_at,ended_reason,max_participants
+policy public.messenger_calls messenger_calls_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((started_seq <= mantle_messenger_seq_cap(conversation_id)) AND (started_seq > mantle_messenger_seq_floor(conversation_id)))
+rls public.messenger_conversations
+grant public.messenger_conversations mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.messenger_conversations mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.messenger_conversations mantle_system_narrow INSERT,SELECT
+column public.messenger_conversations mantle_system_narrow UPDATE archived_at,color,handle,icon,info,intake,last_message_at,last_preview,last_seq,title,voice_replies
+column public.messenger_conversations mantle_view_user SELECT agent_id,announcements,archived_at,color,created_at,created_by,direct_key,handle,icon,id,info,intake,kind,owner_id,picture_attachment_id,title,workspace_id
+column public.messenger_conversations mantle_write_user SELECT agent_id,announcements,archived_at,color,created_at,created_by,direct_key,handle,icon,id,info,intake,kind,owner_id,picture_attachment_id,title,workspace_id
+policy public.messenger_conversations messenger_conversations_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (mantle_messenger_seq_cap(id) IS NOT NULL)
+rls public.messenger_favourites
+grant public.messenger_favourites mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.messenger_favourites mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.messenger_favourites mantle_system_narrow DELETE,INSERT,SELECT
+grant public.messenger_favourites mantle_view_user SELECT
+grant public.messenger_favourites mantle_write_user SELECT
+column public.messenger_favourites mantle_system_narrow UPDATE rank
+policy public.messenger_favourites messenger_favourites_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (login_id = ( SELECT mantle_login_id() AS mantle_login_id))
+rls public.messenger_messages
+grant public.messenger_messages mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.messenger_messages mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.messenger_messages mantle_system_narrow DELETE,INSERT,SELECT
+grant public.messenger_messages mantle_view_user SELECT
+grant public.messenger_messages mantle_write_user SELECT
+column public.messenger_messages mantle_system_narrow UPDATE attachments,body,deleted_at,edited_at,mentions
+policy public.messenger_messages messenger_messages_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((seq <= mantle_messenger_seq_cap(conversation_id)) AND (seq > mantle_messenger_seq_floor(conversation_id)))
+rls public.messenger_participants
+grant public.messenger_participants mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.messenger_participants mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.messenger_participants mantle_system_narrow INSERT,SELECT
+column public.messenger_participants mantle_system_narrow UPDATE added_by,admin,cleared_before_seq,from_seq,joined_at,last_read_seq,left_at,left_seq,mention_seq,muted
+column public.messenger_participants mantle_view_user SELECT added_by,admin,agent_id,conversation_id,id,joined_at,kind,login_id
+column public.messenger_participants mantle_write_user SELECT added_by,admin,agent_id,conversation_id,id,joined_at,kind,login_id
+policy public.messenger_participants messenger_participants_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using mantle_messenger_sees_participant(conversation_id, from_seq, left_seq)
+rls public.messenger_reactions
+grant public.messenger_reactions mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.messenger_reactions mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.messenger_reactions mantle_system_narrow DELETE,INSERT,SELECT
+grant public.messenger_reactions mantle_view_user SELECT
+grant public.messenger_reactions mantle_write_user SELECT
+policy public.messenger_reactions messenger_reactions_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM messenger_messages m
+  WHERE (m.id = messenger_reactions.message_id)))
+grant public.microsoft_config mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.microsoft_config mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.microsoft_config mantle_system_narrow DELETE,SELECT
+column public.microsoft_config mantle_system_narrow UPDATE client_id,tenant,updated_at
+grant public.mobile_tokens mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.mobile_tokens mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.mobile_tokens mantle_system_narrow SELECT
+column public.mobile_tokens mantle_system_narrow UPDATE revoked_at
+grant public.ms_accounts mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.ms_accounts mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.ms_accounts mantle_system_narrow DELETE,SELECT
+column public.ms_accounts mantle_system_narrow UPDATE last_sync_error,updated_at
+grant public.ms_drive_items mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.ms_drive_items mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.ms_drive_items mantle_system_narrow SELECT
+grant public.ms_drive_scopes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.ms_drive_scopes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.ms_drive_scopes mantle_system_narrow DELETE,INSERT,SELECT
+grant public.ms_drives mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.ms_drives mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.ms_drives mantle_system_narrow SELECT
+column public.ms_drives mantle_system_narrow UPDATE delta_link,enabled,updated_at
+rls public.node_acl_head
+grant public.node_acl_head mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.node_acl_head mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.node_acl_head mantle_system_narrow SELECT
+trigger public.node_acl_head mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_acl_head FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+rls public.node_comments
+grant public.node_comments mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.node_comments mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.node_comments mantle_system_narrow SELECT
+trigger public.node_comments mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_comments FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.node_comments mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_comments FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+grant public.node_embeds mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.node_embeds mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.node_embeds mantle_system_narrow SELECT
+trigger public.node_embeds mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_embeds FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.node_embeds mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_embeds FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.node_mixed_summaries
+grant public.node_mixed_summaries mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.node_mixed_summaries mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.node_mixed_summaries mantle_system_narrow SELECT
+trigger public.node_mixed_summaries mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_mixed_summaries FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.node_mixed_summaries mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_mixed_summaries FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.node_snapshots
+grant public.node_snapshots mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.node_snapshots mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.node_snapshots mantle_system_narrow SELECT
+grant public.node_snapshots mantle_view_user SELECT
+grant public.node_snapshots mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.node_snapshots node_snapshots_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = node_snapshots.node_id)))
+policy public.node_snapshots node_snapshots_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = node_snapshots.node_id)))
+policy public.node_snapshots node_snapshots_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = node_snapshots.node_id)))
+policy public.node_snapshots node_snapshots_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = node_snapshots.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = node_snapshots.node_id)))
+trigger public.node_snapshots mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_snapshots FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.node_snapshots mantle_edit_check_edit
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_snapshots FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('edit', 'node_id', '', '')
+  note mantle:edit-check:460ca59d2ea246f6403068d1
+trigger public.node_snapshots mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.node_snapshots FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.nodes
+grant public.nodes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.nodes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.nodes mantle_system_narrow SELECT
+grant public.nodes mantle_view_user SELECT
+grant public.nodes mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.nodes nodes_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+policy public.nodes nodes_write_delete permissive DELETE to mantle_write_user
+  using ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+policy public.nodes nodes_write_insert permissive INSERT to mantle_write_user
+  check ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+policy public.nodes nodes_write_update permissive UPDATE to mantle_write_user
+  using ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+  check ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+trigger public.nodes mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.nodes FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.nodes mantle_edit_check_cols_system
+  BEFORE UPDATE OF id, owner_id, embedding, created_at, audience, share_level, inherited_level, embedded_level, derived_mixed ON public.nodes FOR EACH ROW WHEN (((CURRENT_USER = 'mantle_write_user'::name) AND ((old.id IS DISTINCT FROM new.id) OR (old.owner_id IS DISTINCT FROM new.owner_id) OR ((new.embedding IS NOT NULL) AND ((old.embedding)::text IS DISTINCT FROM (new.embedding)::text)) OR (old.created_at IS DISTINCT FROM new.created_at) OR (old.audience IS DISTINCT FROM new.audience) OR (old.share_level IS DISTINCT FROM new.share_level) OR (old.inherited_level IS DISTINCT FROM new.inherited_level) OR (old.embedded_level IS DISTINCT FROM new.embedded_level) OR (old.derived_mixed IS DISTINCT FROM new.derived_mixed)))) EXECUTE FUNCTION mantle_edit_check_trg('system', 'self', '', '')
+  note mantle:edit-check:d35cfdef4f7d8f3d2d3e75b8
+trigger public.nodes mantle_edit_check_ins_keys
+  BEFORE INSERT ON public.nodes FOR EACH ROW WHEN (((CURRENT_USER = 'mantle_write_user'::name) AND ((COALESCE(new.data, '{}'::jsonb) ?| mantle_node_derived_keys()) OR (new.embedding IS NOT NULL)))) EXECUTE FUNCTION mantle_edit_check_trg('edit', 'self', '', 'strip:embedding')
+  note mantle:edit-check:12da104d1ea0778c356f8b98
+trigger public.nodes mantle_edit_check_keys
+  BEFORE UPDATE OF data ON public.nodes FOR EACH ROW WHEN (((CURRENT_USER = 'mantle_write_user'::name) AND (old.data IS DISTINCT FROM new.data))) EXECUTE FUNCTION mantle_edit_check_trg('edit', 'self', '', 'keys')
+  note mantle:edit-check:279e2d18984858bfd045cb89
+trigger public.nodes mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.nodes FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.nodes mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.nodes FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('self')
+grant public.oauth_access_tokens mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.oauth_access_tokens mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.oauth_access_tokens mantle_system_narrow SELECT
+column public.oauth_access_tokens mantle_system_narrow UPDATE revoked_at
+grant public.oauth_auth_codes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.oauth_auth_codes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.oauth_auth_codes mantle_system_narrow DELETE,SELECT
+grant public.oauth_clients mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.oauth_clients mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.oauth_clients mantle_system_narrow DELETE,SELECT
+grant public.oidc_handoff_codes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.oidc_handoff_codes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.oidc_login_state mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.oidc_login_state mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.oidc_login_state mantle_system_narrow SELECT
+grant public.oidc_mode_state mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.oidc_mode_state mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.oidc_mode_state mantle_system_narrow SELECT
+grant public.oidc_signin_links mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.oidc_signin_links mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.oidc_signin_links mantle_system_narrow SELECT
+rls public.pages
+grant public.pages mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.pages mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.pages mantle_system_narrow SELECT
+grant public.pages mantle_write_user DELETE
+column public.pages mantle_view_user SELECT created_at,doc,doc_text,draft_doc,draft_rev,draft_updated_at,node_id,updated_at,version
+column public.pages mantle_write_user INSERT created_at,doc,doc_text,draft_doc,draft_rev,draft_updated_at,node_id,updated_at,version
+column public.pages mantle_write_user SELECT created_at,doc,doc_text,draft_doc,draft_rev,draft_updated_at,node_id,updated_at,version
+column public.pages mantle_write_user UPDATE created_at,doc,doc_text,draft_doc,draft_rev,draft_updated_at,node_id,updated_at,version
+policy public.pages pages_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = pages.node_id)))
+policy public.pages pages_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = pages.node_id)))
+policy public.pages pages_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = pages.node_id)))
+policy public.pages pages_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = pages.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = pages.node_id)))
+trigger public.pages mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.pages FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.pages mantle_edit_check_manage
+  BEFORE DELETE ON public.pages FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('manage', 'node_id', '', '')
+  note mantle:edit-check:b0d2ad0d1034b1d1db98ffb8
+trigger public.pages mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.pages FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.pages mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.pages FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'node_id')
+grant public.pairing_codes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.pairing_codes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.pairing_codes mantle_system_narrow DELETE,SELECT
+grant public.pdf_passwords mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.pdf_passwords mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.pdf_passwords mantle_system_narrow DELETE,INSERT,SELECT
+grant public.peer_share_scopes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.peer_share_scopes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.peer_share_scopes mantle_system_narrow SELECT
+column public.peer_share_scopes mantle_system_narrow UPDATE revoked_at
+grant public.peer_shares mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.peer_shares mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.peer_shares mantle_system_narrow SELECT
+column public.peer_shares mantle_system_narrow UPDATE revoked_at
+trigger public.peer_shares mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.peer_shares FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.peer_shares mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.peer_shares FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.pending_tool_calls
+grant public.pending_tool_calls mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.pending_tool_calls mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.pending_tool_calls mantle_system_narrow SELECT
+grant public.pending_tool_calls mantle_view_user SELECT
+grant public.pending_tool_calls mantle_write_user SELECT
+column public.pending_tool_calls mantle_system_narrow UPDATE decided_at,error,executed_at,result,status,updated_at
+policy public.pending_tool_calls pending_tool_calls_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (
+CASE
+    WHEN (workspace_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[]))
+END AND
+CASE
+    WHEN (login_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (login_id = ( SELECT mantle_login_id() AS mantle_login_id))
+END)
+grant public.pipeline_state mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.pipeline_state mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.pipeline_state mantle_system_narrow INSERT,SELECT
+column public.pipeline_state mantle_system_narrow UPDATE last_run_at,off_in,options,runs,updated_at,updated_by
+rls public.present_revisions
+grant public.present_revisions mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.present_revisions mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.present_revisions mantle_system_narrow SELECT
+grant public.present_revisions mantle_view_user SELECT
+grant public.present_revisions mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.present_revisions present_revisions_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = present_revisions.node_id)))
+policy public.present_revisions present_revisions_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = present_revisions.node_id)))
+policy public.present_revisions present_revisions_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = present_revisions.node_id)))
+policy public.present_revisions present_revisions_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = present_revisions.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = present_revisions.node_id)))
+trigger public.present_revisions mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.present_revisions FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.present_revisions mantle_edit_check_edit
+  BEFORE DELETE ON public.present_revisions FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('edit', 'node_id', '', '')
+  note mantle:edit-check:ae45fe71e85b5411f12f9f2d
+trigger public.present_revisions mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.present_revisions FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.present_revisions mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.present_revisions FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'node_id')
+rls public.presents
+grant public.presents mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.presents mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.presents mantle_system_narrow SELECT
+grant public.presents mantle_view_user SELECT
+grant public.presents mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.presents presents_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = presents.node_id)))
+policy public.presents presents_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = presents.node_id)))
+policy public.presents presents_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = presents.node_id)))
+policy public.presents presents_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = presents.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = presents.node_id)))
+trigger public.presents mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.presents FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.presents mantle_edit_check_manage
+  BEFORE DELETE ON public.presents FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('manage', 'node_id', '', '')
+  note mantle:edit-check:469dda5dce87d0fd8c458c35
+trigger public.presents mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.presents FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.presents mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.presents FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'node_id')
+rls public.private_workspaces
+grant public.private_workspaces mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.private_workspaces mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.private_workspaces mantle_system_narrow SELECT
+rls public.profiles
+grant public.profiles mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.profiles mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.profiles mantle_system_narrow SELECT
+grant public.profiles mantle_view_user SELECT
+grant public.profiles mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.profiles profiles_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((user_id = ( SELECT mantle_login_id() AS mantle_login_id)) OR (user_id = ( SELECT mantle_brain_id() AS mantle_brain_id)) OR ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin))
+policy public.profiles profiles_write_delete permissive DELETE to mantle_write_user
+  using (user_id = ( SELECT mantle_login_id() AS mantle_login_id))
+  note mantle:write-rule:own-login:v2
+policy public.profiles profiles_write_insert permissive INSERT to mantle_write_user
+  check mantle_profile_writable(user_id)
+  note mantle:write-rule:own-login:v2
+policy public.profiles profiles_write_update permissive UPDATE to mantle_write_user
+  using mantle_profile_writable(user_id)
+  check mantle_profile_writable(user_id)
+  note mantle:write-rule:own-login:v2
+trigger public.profiles mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.profiles FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.profiles mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.profiles FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+grant public.prompt_versions mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.prompt_versions mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.prompt_versions mantle_system_narrow SELECT
+grant public.provider_alerts mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.provider_alerts mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.provider_alerts mantle_system_narrow INSERT,SELECT
+column public.provider_alerts mantle_system_narrow UPDATE code,error_count,failing_since,last_error_at,last_probe_at,model,next_probe_at,paused,permanent,probe_attempts,provider,reason,resolved_at,updated_at,visible
+grant public.push_instance mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.push_instance mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.push_instance mantle_system_narrow SELECT
+grant public.push_login_prefs mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.push_login_prefs mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.push_login_prefs mantle_system_narrow SELECT
+grant public.push_prefs mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.push_prefs mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.push_prefs mantle_system_narrow INSERT,SELECT
+column public.push_prefs mantle_system_narrow UPDATE approvals,assistant_messages
+grant public.push_subscriptions mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.push_subscriptions mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.push_subscriptions mantle_system_narrow DELETE,SELECT
+column public.push_subscriptions mantle_system_narrow UPDATE last_push_at
+rls public.recall_maps
+grant public.recall_maps mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.recall_maps mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.recall_maps mantle_system_narrow SELECT
+grant public.recall_maps mantle_view_user SELECT
+grant public.recall_maps mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.recall_maps recall_maps_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = recall_maps.node_id)))
+policy public.recall_maps recall_maps_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = recall_maps.node_id)))
+policy public.recall_maps recall_maps_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = recall_maps.node_id)))
+policy public.recall_maps recall_maps_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = recall_maps.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = recall_maps.node_id)))
+trigger public.recall_maps mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.recall_maps FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.recall_maps mantle_edit_check_edit
+  BEFORE INSERT OR UPDATE ON public.recall_maps FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('edit', 'node_id', '', '')
+  note mantle:edit-check:39da891f9a5a47528bed5252
+trigger public.recall_maps mantle_edit_check_manage
+  BEFORE DELETE ON public.recall_maps FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('manage', 'node_id', '', '')
+  note mantle:edit-check:bdcadc3a7fe4825281ebe89d
+trigger public.recall_maps mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.recall_maps FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.recall_nodes
+grant public.recall_nodes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.recall_nodes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.recall_nodes mantle_system_narrow SELECT
+grant public.recall_nodes mantle_view_user SELECT
+grant public.recall_nodes mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.recall_nodes recall_nodes_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_nodes.map_id)))
+policy public.recall_nodes recall_nodes_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_nodes.map_id)))
+policy public.recall_nodes recall_nodes_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_nodes.map_id)))
+policy public.recall_nodes recall_nodes_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_nodes.map_id)))
+  check (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_nodes.map_id)))
+trigger public.recall_nodes mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.recall_nodes FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.recall_nodes mantle_edit_check_edit
+  BEFORE INSERT OR DELETE OR UPDATE ON public.recall_nodes FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('edit', 'map_id', 'recall_maps', '')
+  note mantle:edit-check:75ea155b30b8f65113cf44e4
+trigger public.recall_nodes mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.recall_nodes FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.recall_revisions
+grant public.recall_revisions mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.recall_revisions mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.recall_revisions mantle_system_narrow SELECT
+grant public.recall_revisions mantle_view_user SELECT
+grant public.recall_revisions mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.recall_revisions recall_revisions_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_revisions.map_id)))
+policy public.recall_revisions recall_revisions_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_revisions.map_id)))
+policy public.recall_revisions recall_revisions_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_revisions.map_id)))
+policy public.recall_revisions recall_revisions_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_revisions.map_id)))
+  check (EXISTS ( SELECT 1
+   FROM recall_maps m
+  WHERE (m.id = recall_revisions.map_id)))
+trigger public.recall_revisions mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.recall_revisions FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.recall_revisions mantle_edit_check_edit
+  BEFORE INSERT OR DELETE OR UPDATE ON public.recall_revisions FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('edit', 'map_id', 'recall_maps', '')
+  note mantle:edit-check:2b7330408783ba4ad7266f1b
+trigger public.recall_revisions mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.recall_revisions FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.run_items
+grant public.run_items mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.run_items mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.run_items mantle_system_narrow SELECT
+grant public.run_items mantle_view_user SELECT
+grant public.run_items mantle_write_user SELECT
+policy public.run_items run_items_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (
+CASE
+    WHEN (workspace_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[]))
+END AND
+CASE
+    WHEN (login_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (login_id = ( SELECT mantle_login_id() AS mantle_login_id))
+END)
+rls public.runs
+grant public.runs mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.runs mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.runs mantle_system_narrow SELECT
+grant public.runs mantle_view_user SELECT
+grant public.runs mantle_write_user SELECT
+policy public.runs runs_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (
+CASE
+    WHEN (workspace_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[]))
+END AND
+CASE
+    WHEN (login_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (login_id = ( SELECT mantle_login_id() AS mantle_login_id))
+END)
+grant public.sandboxes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.sandboxes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.sandboxes mantle_system_narrow DELETE,SELECT
+column public.sandboxes mantle_system_narrow UPDATE last_used_at,status
+grant public.saved_filters mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.saved_filters mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.saved_filters mantle_system_narrow SELECT
+grant public.scim_users mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.scim_users mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.scim_users mantle_system_narrow SELECT
+grant public.secrets mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.secrets mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.service_state mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.service_state mantle_runtime DELETE,INSERT,SELECT,UPDATE
+rls public.shares
+grant public.shares mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.shares mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.shares mantle_system_narrow SELECT
+grant public.shares mantle_view_user SELECT
+grant public.shares mantle_write_user DELETE,INSERT,SELECT,UPDATE
+policy public.shares shares_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = shares.node_id)))
+policy public.shares shares_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = shares.node_id)))
+policy public.shares shares_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = shares.node_id)))
+policy public.shares shares_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = shares.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = shares.node_id)))
+trigger public.shares mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.shares FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.shares mantle_edit_check_cols_link
+  BEFORE UPDATE OF id, token, owner_id, node_id, node_type, created_at, expires_at, view_count, last_viewed_at, settings ON public.shares FOR EACH ROW WHEN (((CURRENT_USER = 'mantle_write_user'::name) AND ((old.id IS DISTINCT FROM new.id) OR (old.token IS DISTINCT FROM new.token) OR (old.owner_id IS DISTINCT FROM new.owner_id) OR (old.node_id IS DISTINCT FROM new.node_id) OR ((old.node_type)::text IS DISTINCT FROM (new.node_type)::text) OR (old.created_at IS DISTINCT FROM new.created_at) OR (old.expires_at IS DISTINCT FROM new.expires_at) OR (old.view_count IS DISTINCT FROM new.view_count) OR (old.last_viewed_at IS DISTINCT FROM new.last_viewed_at) OR (old.settings IS DISTINCT FROM new.settings)))) EXECUTE FUNCTION mantle_edit_check_trg('link', 'node_id', '', '')
+  note mantle:edit-check:9589a8b1ad68e4a953c6c604
+trigger public.shares mantle_edit_check_cols_link_close
+  BEFORE UPDATE OF revoked_at ON public.shares FOR EACH ROW WHEN (((CURRENT_USER = 'mantle_write_user'::name) AND (old.revoked_at IS DISTINCT FROM new.revoked_at))) EXECUTE FUNCTION mantle_edit_check_trg('link_close', 'node_id', '', '')
+  note mantle:edit-check:01892372dfd73c051eef0b97
+trigger public.shares mantle_edit_check_link
+  BEFORE INSERT ON public.shares FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('link', 'node_id', '', '')
+  note mantle:edit-check:7b16097d1ec44a8248c84c34
+trigger public.shares mantle_edit_check_link_close
+  BEFORE DELETE ON public.shares FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('link_close', 'node_id', '', '')
+  note mantle:edit-check:09fe2e6fe00c01868f9a7866
+trigger public.shares mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.shares FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+grant public.skills mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.skills mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.skills mantle_system_narrow DELETE,SELECT
+grant public.skills mantle_view_user SELECT
+grant public.skills mantle_write_user SELECT
+column public.skills mantle_system_narrow UPDATE updated_at
+rls public.space_fold_items
+grant public.space_fold_items mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.space_fold_items mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.space_fold_items mantle_system_narrow SELECT
+rls public.space_item_bundles
+grant public.space_item_bundles mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.space_item_bundles mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.space_item_bundles mantle_system_narrow SELECT
+trigger public.space_item_bundles mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.space_item_bundles FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.space_item_bundles mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.space_item_bundles FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.space_item_homes
+grant public.space_item_homes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.space_item_homes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.space_item_homes mantle_system_narrow SELECT
+rls public.space_items
+grant public.space_items mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.space_items mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.space_items mantle_system_narrow SELECT
+trigger public.space_items mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.space_items FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.space_items mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.space_items FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.space_submissions
+grant public.space_submissions mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.space_submissions mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.space_submissions mantle_system_narrow SELECT
+trigger public.space_submissions mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.space_submissions FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.space_submissions mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.space_submissions FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.space_uploads
+grant public.space_uploads mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.space_uploads mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.space_uploads mantle_system_narrow SELECT
+trigger public.space_uploads mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.space_uploads FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.space_uploads mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.space_uploads FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+rls public.spaces
+grant public.spaces mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.spaces mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.spaces mantle_system_narrow SELECT
+grant public.spaces mantle_view_user SELECT
+grant public.spaces mantle_write_user SELECT
+policy public.spaces spaces_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((kind = 'brain'::text) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id)))
+grant public.sso_setup mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.sso_setup mantle_runtime DELETE,INSERT,SELECT,UPDATE
+rls public.store_tombstones
+grant public.store_tombstones mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.store_tombstones mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.store_tombstones mantle_system_narrow SELECT
+grant public.sync_items mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.sync_items mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.sync_items mantle_system_narrow SELECT
+grant public.sync_runs mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.sync_runs mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.sync_runs mantle_system_narrow SELECT
+rls public.tables
+grant public.tables mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.tables mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.tables mantle_system_narrow SELECT
+grant public.tables mantle_write_user DELETE
+column public.tables mantle_view_user SELECT created_at,data,data_text,draft_data,draft_path,draft_rev,draft_updated_at,engine_version,node_id,shape_hash,size_bytes,stats,storage_path,updated_at,version
+column public.tables mantle_write_user INSERT created_at,data,data_text,draft_data,draft_path,draft_rev,draft_updated_at,engine_version,node_id,shape_hash,size_bytes,stats,storage_path,updated_at,version
+column public.tables mantle_write_user SELECT created_at,data,data_text,draft_data,draft_path,draft_rev,draft_updated_at,engine_version,node_id,shape_hash,size_bytes,stats,storage_path,updated_at,version
+column public.tables mantle_write_user UPDATE created_at,data,data_text,draft_data,draft_path,draft_rev,draft_updated_at,engine_version,node_id,shape_hash,size_bytes,stats,storage_path,updated_at,version
+policy public.tables tables_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = tables.node_id)))
+policy public.tables tables_write_delete permissive DELETE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = tables.node_id)))
+policy public.tables tables_write_insert permissive INSERT to mantle_write_user
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = tables.node_id)))
+policy public.tables tables_write_update permissive UPDATE to mantle_write_user
+  using (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = tables.node_id)))
+  check (EXISTS ( SELECT 1
+   FROM nodes n
+  WHERE (n.id = tables.node_id)))
+trigger public.tables mantle_actor_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.tables FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
+trigger public.tables mantle_edit_check_manage
+  BEFORE DELETE ON public.tables FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_edit_check_trg('manage', 'node_id', '', '')
+  note mantle:edit-check:7674d5e35673f05cf000ee28
+trigger public.tables mantle_edit_check_ro
+  BEFORE INSERT OR DELETE OR UPDATE ON public.tables FOR EACH STATEMENT WHEN ((current_setting('mantle.write_mode'::text, true) = 'ro'::text)) EXECUTE FUNCTION mantle_edit_ro_stmt()
+trigger public.tables mantle_write_check
+  BEFORE INSERT OR DELETE OR UPDATE ON public.tables FOR EACH ROW WHEN ((CURRENT_USER = 'mantle_write_user'::name)) EXECUTE FUNCTION mantle_write_check_trg('edit', 'node_id')
+grant public.tailscale_config mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.tailscale_config mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.tailscale_config mantle_system_narrow DELETE,INSERT,SELECT
+column public.tailscale_config mantle_system_narrow UPDATE auth_key_enc,hostname,key_version,last_activated_at,masked,updated_at
+grant public.team_access_log mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.team_access_log mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.team_access_log mantle_system_narrow INSERT,SELECT
+grant public.telegram_accounts mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.telegram_accounts mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.telegram_accounts mantle_system_narrow SELECT
+column public.telegram_accounts mantle_system_narrow UPDATE enabled,updated_at
+grant public.telegram_chats mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.telegram_chats mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.telegram_chats mantle_system_narrow SELECT
+grant public.telegram_messages mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.telegram_messages mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.telegram_messages mantle_system_narrow SELECT
+rls public.tool_groups
+grant public.tool_groups mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.tool_groups mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.tool_groups mantle_system_narrow SELECT
+grant public.tool_groups mantle_view_user SELECT
+grant public.tool_groups mantle_write_user SELECT
+column public.tool_groups mantle_system_narrow UPDATE enabled,name,updated_at
+policy public.tool_groups tool_groups_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (((NOT admin_only) OR ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)) AND ((integration IS NULL) OR mantle_scope_has_connector(owner_id, slug)))
+grant public.tool_result_chunks mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.tool_result_chunks mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.tool_result_chunks mantle_system_narrow INSERT,SELECT
+rls public.tool_results
+grant public.tool_results mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.tool_results mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.tool_results mantle_system_narrow INSERT,SELECT
+grant public.tool_results mantle_view_user SELECT
+grant public.tool_results mantle_write_user SELECT
+column public.tool_results mantle_system_narrow UPDATE chunked
+policy public.tool_results tool_results_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (
+CASE
+    WHEN (workspace_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[]))
+END AND
+CASE
+    WHEN (login_id IS NULL) THEN ( SELECT mantle_scope_is_admin() AS mantle_scope_is_admin)
+    ELSE (login_id = ( SELECT mantle_login_id() AS mantle_login_id))
+END)
+grant public.tools mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.tools mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.tools mantle_system_narrow DELETE,SELECT
+grant public.tools mantle_view_user SELECT
+grant public.tools mantle_write_user SELECT
+column public.tools mantle_system_narrow UPDATE updated_at
+grant public.trace_steps mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.trace_steps mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.trace_steps mantle_system_narrow INSERT,SELECT
+column public.trace_steps mantle_system_narrow UPDATE duration_ms,error,finished_at,meta,output,status
+rls public.traces
+grant public.traces mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.traces mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.traces mantle_system_narrow INSERT,SELECT
+grant public.traces mantle_view_user SELECT
+grant public.traces mantle_write_user SELECT
+column public.traces mantle_system_narrow UPDATE cost_micro_usd,data,duration_ms,error,finished_at,status,step_count,tokens_cache_read,tokens_embed,tokens_in,tokens_out
+policy public.traces traces_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((login_id = ( SELECT mantle_login_id() AS mantle_login_id)) OR (ARRAY[workspace_id] && ( SELECT mantle_scope_mod_ws() AS mantle_scope_mod_ws)) OR ((workspace_id IS NULL) AND (EXISTS ( SELECT 1
+   FROM workspaces w
+  WHERE (w.is_admin AND (w.archived_at IS NULL) AND (w.id = ANY (mantle_scope_mod_ws())))))))
+grant public.turn_stream_buffer mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.turn_stream_buffer mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.turn_stream_buffer mantle_system_narrow DELETE,INSERT,SELECT
+rls public.ui_calls
+grant public.ui_calls mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.ui_calls mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.ui_calls mantle_system_narrow INSERT,SELECT
+grant public.ui_calls mantle_view_user SELECT
+grant public.ui_calls mantle_write_user SELECT
+column public.ui_calls mantle_system_narrow UPDATE answered_at,result,status
+policy public.ui_calls ui_calls_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using (login_id = ( SELECT mantle_login_id() AS mantle_login_id))
+rls public.workspace_events
+grant public.workspace_events mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.workspace_events mantle_runtime SELECT
+grant public.workspace_events mantle_system_narrow SELECT
+rls public.workspace_resources
+grant public.workspace_resources mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.workspace_resources mantle_runtime SELECT
+grant public.workspace_resources mantle_system_narrow SELECT
+column public.workspace_resources mantle_view_user SELECT id,ref_id,type,workspace_id,write
+column public.workspace_resources mantle_write_user SELECT id,ref_id,type,workspace_id,write
+policy public.workspace_resources workspace_resources_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((( SELECT mantle_login_id() AS mantle_login_id) IS NOT NULL) AND (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])))
+rls public.workspace_users
+grant public.workspace_users mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.workspace_users mantle_runtime SELECT
+grant public.workspace_users mantle_system_narrow SELECT
+grant public.workspace_users mantle_view_user SELECT
+grant public.workspace_users mantle_write_user SELECT
+policy public.workspace_users workspace_users_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((( SELECT mantle_login_id() AS mantle_login_id) IS NOT NULL) AND (workspace_id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])))
+rls public.workspaces
+grant public.workspaces mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.workspaces mantle_runtime SELECT
+grant public.workspaces mantle_system_narrow SELECT
+grant public.workspaces mantle_view_user SELECT
+grant public.workspaces mantle_write_user SELECT
+policy public.workspaces workspaces_user_read permissive SELECT to mantle_view_user,mantle_write_user
+  using ((( SELECT mantle_login_id() AS mantle_login_id) IS NOT NULL) AND (id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])))
