@@ -2366,7 +2366,9 @@ export async function syncReadRules(sql: ReturnType<typeof postgres>): Promise<v
     const rel = quoteTable(m.table);
     await tableTx(sql, async (tx) => {
       await tx.unsafe(`ALTER TABLE ${rel} ENABLE ROW LEVEL SECURITY`);
-      for (const h of mine) await tx.unsafe(`DROP POLICY "${h.name}" ON ${rel}`);
+      for (const h of mine) {
+        await tx.unsafe(`DROP POLICY "${h.name.replace(/"/g, '""')}" ON ${rel}`);
+      }
       const to = '"mantle_view_user", "mantle_write_user"';
       await tx.unsafe(
         `CREATE POLICY "${name}" ON ${rel} AS PERMISSIVE FOR SELECT TO ${to} USING (${m.using})`,
