@@ -886,7 +886,9 @@ export type ContextTraceRow = {
    *  `judge:<t>` (a Jev score under the threshold), `dedupe:journal`,
    *  `dedupe:fact`, `superseded`, `version`, `type:<t>`, `shadow` (a Journal
    *  pick in shadow mode). History: kept `last` (always kept), `sent`,
-   *  `unscored` (a recent one with no score), `recalled`; dropped `window`
+   *  `not_sent` (a recent one never sent by rule: outside the scan window,
+   *  or a leading reply), `unscored` (a recent one sent, its group gave no
+   *  score), `recalled`; dropped `window`
    *  (older than history_limit, recalled in shadow), `unscored` (an older
    *  one with no score). */
   why: string;

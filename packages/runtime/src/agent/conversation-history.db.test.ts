@@ -255,6 +255,19 @@ describe.skipIf(!URL)('the history part with history_recall', () => {
       for (const i of [0, 1, 2, 3, 4, 27, 28, 29]) expect(kept).toContain(i);
       // Inside the window, the invoice exchanges before the last 3 drop.
       for (let i = 5; i < 27; i++) expect(kept.includes(i)).toBe(subjects[i] === 'garden');
+      // The trace names each: the 5 outside the window kept as never sent.
+      const rows = ctx.snapshot.trace!.rows.filter((r) => r.b === 'history');
+      const whyOf = (i: number) => rows.find((r) => r.k === `back:${(30 - i) * 2}`);
+      for (const i of [0, 1, 2, 3, 4])
+        expect(whyOf(i)).toMatchObject({ out: 'kept', why: 'not_sent' });
+      for (const i of [27, 28, 29]) expect(whyOf(i)).toMatchObject({ out: 'kept', why: 'last' });
+      for (let i = 5; i < 27; i++)
+        expect(whyOf(i)).toMatchObject(
+          subjects[i] === 'garden'
+            ? { out: 'kept', why: 'sent', s: 2 }
+            : { out: 'dropped', why: 'judge:<0.5', s: 0 },
+        );
+      expect(rows).toHaveLength(30);
     } finally {
       await seedChat();
     }
@@ -270,5 +283,54 @@ describe.skipIf(!URL)('the history part with history_recall', () => {
     expect(shown(ctx.history)).toEqual([0, 1, 2, 6, 7, 8, 9, 10, 11]);
     for (let i = 1; i < ctx.history.length; i++)
       expect(ctx.history[i]!.role).not.toBe(ctx.history[i - 1]!.role);
+    // The trace: the leading reply (19 messages back) kept as never sent,
+    // with no score; its question is an older exchange, recalled.
+    const rows = ctx.snapshot.trace!.rows.filter((r) => r.b === 'history');
+    const lead = rows.find((r) => r.k === 'back:19');
+    expect(lead).toMatchObject({ out: 'kept', why: 'not_sent' });
+    expect(lead?.s).toBeUndefined();
+    expect(rows.filter((r) => r.why === 'not_sent')).toHaveLength(1);
+    expect(rows.filter((r) => r.why === 'recalled')).toHaveLength(2);
+  });
+
+  /** Marks the inbound row of exchange `i` as from a turn that used a ui
+   *  tool (`data.used_ui`). */
+  const markUsedUi = (i: number) =>
+    exec(sqlTag`update assistant_messages set data = coalesce(data, '{}'::jsonb) || '{"used_ui": true}'::jsonb
+      where owner_id = ${owner} and text = ${userText(i)}`);
+
+  it('the window taint reads a dropped recent row: it never hangs on a score', async () => {
+    // Exchange 3 (an invoice) drops at level 0, but its turn saw the
+    // person's window: the turn starts tainted all the same (ca18963c2).
+    try {
+      expect((await context()).historySawWindow).toBe(false);
+      await markUsedUi(3);
+      const ctx = await context();
+      expect(shown(ctx.history)).not.toContain(3);
+      expect(ctx.historySawWindow).toBe(true);
+      // So in a decider fault, with the whole recent part shown.
+      h.fail = true;
+      expect((await context()).historySawWindow).toBe(true);
+    } finally {
+      await seedChat();
+    }
+  });
+
+  it('the window taint reads the older rows: a recalled one, and one not recalled', async () => {
+    try {
+      // Exchange 0 is past the 20 message limit and is recalled (a garden).
+      await markUsedUi(0);
+      const ctx = await context();
+      expect(shown(ctx.history)).toContain(0);
+      expect(ctx.historySawWindow).toBe(true);
+      // Not recalled (the older exchanges score 0): still read, still tainted.
+      h.score = () => 0;
+      const off = await context();
+      expect(shown(off.history)).not.toContain(0);
+      expect(off.historySawWindow).toBe(true);
+    } finally {
+      h.score = (text) => (text.includes('invoice') ? 0 : 2);
+      await seedChat();
+    }
   });
 });

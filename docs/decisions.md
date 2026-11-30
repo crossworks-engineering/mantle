@@ -484,7 +484,9 @@ threshold, exchanges: [{back, score, chars}], wouldAdd, chars, recent:
   (`back:<n>`, its score, and in `would` what live would do). History
   unchanged.
 - `live`: recent exchanges at level 0 leave the history (trace: dropped,
-  `judge:<0.5`; the last 3 are kept as `last`). Older exchanges at the
+  `judge:<0.5`; the last 3 are kept as `last`; one never sent by rule,
+  outside the 50 message scan window or a leading reply, is kept as
+  `not_sent`; one sent whose group gave no score is kept as `unscored`). Older exchanges at the
   threshold rejoin the history before the recent part, in time order; the first turn of each carries `[Recalled from earlier
 in this conversation, N messages back, …]` so the model knows the messages
   between are not shown. A failed group leaves its older exchanges out and

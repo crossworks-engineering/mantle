@@ -165,9 +165,11 @@ export type ConversationContext = {
   relations: RelationLine[];
   digests: Digest[];
   history: HistoryTurn[];
-  /** A row of the history the model sees came from a turn that used a ui
-   *  tool (`data.used_ui`, or a used_private reply): the turn starts having
-   *  seen the person's window (docs/agent-ui.md, TurnTaint.sawWindow). */
+  /** A history row read for this turn came from a turn that used a ui tool
+   *  (`data.used_ui`, or a used_private reply): the turn starts having seen
+   *  the person's window (docs/agent-ui.md, TurnTaint.sawWindow). It reads
+   *  every row read, recent and older, shown, dropped or recalled, so the
+   *  taint never hangs on a score. */
   historySawWindow?: boolean;
   /** Journal tiers 2 + 3 for this turn ('' unless memory_config.journal_tiers
    *  is `live` and something matched). Owner-internal: only surfaces that
@@ -640,16 +642,7 @@ async function scoreHistory(o: {
     text: exchangeText(g.turns),
     back: recentTurns.length - g.start,
   }));
-  // Sent from the recent part: the exchanges before the last ones, inside
-  // the scan window (a large history_limit must not fan out further), that
-  // open on a question (a leading reply is judged with its question, which
-  // is the newest older exchange). The rest is never scored, so it stays.
-  const scored = [
-    ...exchanges,
-    ...recent
-      .slice(0, Math.max(0, recent.length - HISTORY_KEEP_LAST))
-      .filter((e) => e.back <= HISTORY_RECALL_WINDOW && e.turns[0]?.role === 'user'),
-  ];
+  const scored = [...exchanges, ...recentSent(recent)];
   if (scored.length === 0) return null;
   let scoring: HistoryRecallScoring | null = null;
   try {
@@ -666,6 +659,19 @@ async function scoreHistory(o: {
     );
   }
   return { exchanges, recent, scoring };
+}
+
+/**
+ * The recent part's exchanges sent to the decider: those before the last
+ * HISTORY_KEEP_LAST, inside the scan window (a large history_limit must not
+ * fan out further), that open on a question. A leading reply (the recent
+ * part opens on it, its question is older) is never judged: not alone, and
+ * not with its question either. The rest is never sent, so it stays.
+ */
+function recentSent<T extends { back: number; turns: HistoryTurn[] }>(recent: readonly T[]): T[] {
+  return recent
+    .slice(0, Math.max(0, recent.length - HISTORY_KEEP_LAST))
+    .filter((e) => e.back <= HISTORY_RECALL_WINDOW && e.turns[0]?.role === 'user');
 }
 
 /**
@@ -797,6 +803,7 @@ async function loadConversationContextAtLevel(args: {
         });
   const historyLoad = rowsLoad.then(async ({ recentRows, olderRows }) => ({
     recentRows,
+    olderRows,
     recall: recallUse
       ? await scoreHistory({ ownerId, historyLimit, inboundText, recentRows, olderRows })
       : null,
@@ -1871,7 +1878,7 @@ async function loadConversationContextAtLevel(args: {
 
   // ─── Raw recent turns (all channels, per agent) ─────────────────────────
   // Filters and the early start: loadHistoryRows above.
-  const { recentRows, recall } = await historyLoad;
+  const { recentRows, olderRows, recall } = await historyLoad;
   // Decider, use `history_recall`: a recent exchange at level 0 ("a different
   // topic") drops, except the last HISTORY_KEEP_LAST, which always stay.
   // `shadow`, no score or no drop: the recent part as it was read. The rows
@@ -1984,8 +1991,9 @@ async function loadConversationContextAtLevel(args: {
     relations,
     digests,
     history,
-    // Every row read, the dropped ones too: the taint never hangs on a score.
-    historySawWindow: recentRows.some((r) => rowSawWindow(r.data)),
+    // Every row read, recent and older, the dropped and the recalled ones
+    // too: the taint never hangs on a score.
+    historySawWindow: [...recentRows, ...olderRows].some((r) => rowSawWindow(r.data)),
     journalRelevant,
     ...(retrievalFailed ? { retrievalFailed: true as const } : {}),
     snapshot,
@@ -1996,7 +2004,9 @@ async function loadConversationContextAtLevel(args: {
  * The history stage's rows in the decision trace: every exchange the
  * decider was given or that stayed by rule, keyed `back:<n>` (messages back
  * from the newest). Recent ones: kept as `last` (the last
- * HISTORY_KEEP_LAST), `sent` or `unscored`; dropped at
+ * HISTORY_KEEP_LAST), `sent`, `not_sent` (never sent by rule: outside the
+ * scan window, or a leading reply) or `unscored` (sent, and its group gave
+ * no score); dropped at
  * `judge:<0.5`. Older ones: dropped as `window` (outside history_limit),
  * `judge:<t>` or `unscored`; kept as `recalled`. Shadow records the verdict
  * in `would` and changes no outcome.
@@ -2010,9 +2020,11 @@ function traceHistory(
 ): void {
   const key = (e: RecallExchange) => `back:${e.back}`;
   const lastFrom = recall.recent.length - HISTORY_KEEP_LAST;
+  const sent = new Set(recentSent(recall.recent));
   recall.recent.forEach((e, i) => {
     const s = scoring.scores.get(e.id);
-    const why = i >= lastFrom ? 'last' : s === undefined ? 'unscored' : 'sent';
+    const why =
+      i >= lastFrom ? 'last' : !sent.has(e) ? 'not_sent' : s === undefined ? 'unscored' : 'sent';
     trace.add({ b: 'history', k: key(e), out: 'kept', at: 'history', why });
     if (s !== undefined) trace.score('history', key(e), s);
   });
