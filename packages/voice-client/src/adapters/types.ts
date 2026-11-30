@@ -1015,3 +1015,31 @@ export interface DecisionDispatcher extends AdapterMeta {
   /** One evaluation: all questions answered in one parallel pass. */
   decide(opts: DecisionOptions): Promise<DecisionResult>;
 }
+
+// ─── Rerank (a query and passages in, their order out) ──────────────
+
+export interface RerankOptions {
+  apiKey: string;
+  model: string;
+  query: string;
+  /** The passages, as plain text. */
+  documents: readonly string[];
+  /** Hard ceiling; the adapter aborts and throws past it. */
+  timeoutMs?: number;
+}
+
+export interface RerankResult {
+  /** The documents' indexes, best first, with the model's relevance score.
+   *  An index the model left out is not here. */
+  order: Array<{ index: number; score: number }>;
+  /** Echo of the model the provider actually served. */
+  model: string;
+  /** Tokens the provider counted (OpenRouter `usage.total_tokens`). */
+  tokensIn?: number;
+  /** Provider-reported USD cost (OpenRouter `usage.cost`). */
+  reportedCostUsd?: number;
+}
+
+export interface RerankDispatcher extends AdapterMeta {
+  rerank(opts: RerankOptions): Promise<RerankResult>;
+}

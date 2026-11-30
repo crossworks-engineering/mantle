@@ -25,7 +25,7 @@ const policyLog = () => log('model-policy');
 
 /** The capability a call is for (the alert names it in the log). */
 export type ModelCapability =
-  'chat' | 'decision' | 'embedding' | 'vision' | 'image_gen' | 'tts' | 'stt' | 'search';
+  'chat' | 'decision' | 'embedding' | 'vision' | 'image_gen' | 'tts' | 'stt' | 'search' | 'rerank';
 
 const ALERT_EVERY_MS = 60_000;
 let lastAlertAt = 0;

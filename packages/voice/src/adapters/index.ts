@@ -20,6 +20,7 @@ import {
   registerDecisionAdapter,
   registerEmbeddingAdapter,
   registerImageGenAdapter,
+  registerRerankAdapter,
   registerSttAdapter,
   registerTtsAdapter,
   registerVisionAdapter,
@@ -65,6 +66,7 @@ import { cohereEmbedding } from './cohere-embedding';
 import { localEmbedding } from './local-embedding';
 import { localChatAdapter } from './local-chat';
 import { openrouterDecisionAdapter } from './openrouter-decision';
+import { openrouterRerankAdapter } from './openrouter-rerank';
 
 // Built-in adapters. Order doesn't matter — these are just into a
 // Map keyed by providerId.
@@ -108,6 +110,7 @@ registerEmbeddingAdapter(mistralEmbedding);
 registerEmbeddingAdapter(cohereEmbedding);
 registerEmbeddingAdapter(localEmbedding);
 registerDecisionAdapter(openrouterDecisionAdapter);
+registerRerankAdapter(openrouterRerankAdapter);
 
 // Surface drift between registered adapters and the providers catalog
 // at module-load time. The catalog drives UI dropdown filters via
@@ -159,6 +162,8 @@ export {
   listEmbeddingAdapters,
   registerDecisionAdapter,
   getDecisionAdapter,
+  registerRerankAdapter,
+  getRerankAdapter,
   isProviderWired,
   wiredCapabilitiesFor,
 } from './registry';
@@ -205,6 +210,9 @@ export {
   type DecisionPrivacy,
   type DecisionQuestion,
   type DecisionResult,
+  type RerankDispatcher,
+  type RerankOptions,
+  type RerankResult,
   type AdapterMeta,
   type ProviderCredential,
 } from './types';

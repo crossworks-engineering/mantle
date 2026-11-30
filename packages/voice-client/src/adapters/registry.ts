@@ -17,6 +17,7 @@ import type {
   ChatDispatcher,
   DecisionDispatcher,
   EmbeddingDispatcher,
+  RerankDispatcher,
   ImageGenDispatcher,
   SttDispatcher,
   TtsDispatcher,
@@ -30,9 +31,10 @@ const VISION = new Map<ProviderId, VisionDispatcher>();
 const IMAGE_GEN = new Map<ProviderId, ImageGenDispatcher>();
 const EMBEDDING = new Map<ProviderId, EmbeddingDispatcher>();
 const DECISION = new Map<ProviderId, DecisionDispatcher>();
+const RERANK = new Map<ProviderId, RerankDispatcher>();
 
 export type WiredCapability =
-  'chat' | 'tts' | 'stt' | 'vision' | 'image_gen' | 'embedding' | 'decision';
+  'chat' | 'tts' | 'stt' | 'vision' | 'image_gen' | 'embedding' | 'decision' | 'rerank';
 
 /**
  * STATIC mirror of which providers have a registered adapter, per capability —
@@ -76,6 +78,8 @@ export const WIRED_PROVIDERS: Record<WiredCapability, ReadonlySet<ProviderId>> =
   embedding: new Set<ProviderId>(['openrouter', 'openai', 'google', 'mistral', 'cohere', 'local']),
   // Typed decisions: only OpenRouter's alpha decisions endpoint today.
   decision: new Set<ProviderId>(['openrouter']),
+  // Rerank: only OpenRouter's rerank endpoint today.
+  rerank: new Set<ProviderId>(['openrouter']),
 };
 
 function mapFor(capability: WiredCapability): ReadonlyMap<ProviderId, unknown> {
@@ -87,6 +91,7 @@ function mapFor(capability: WiredCapability): ReadonlyMap<ProviderId, unknown> {
     image_gen: IMAGE_GEN,
     embedding: EMBEDDING,
     decision: DECISION,
+    rerank: RERANK,
   }[capability];
 }
 
@@ -208,6 +213,18 @@ export function getDecisionAdapter(providerId: string): DecisionDispatcher | nul
   return DECISION.get(providerId as ProviderId) ?? null;
 }
 
+// ─── Rerank (a query and passages in, their order out) ───────────────
+
+export function registerRerankAdapter(adapter: RerankDispatcher): void {
+  RERANK.set(adapter.providerId, adapter);
+}
+
+/** No retry wrapper, like a decision: a rerank sits after a search that
+ *  already has its order, so a failed rerank is simply that order. */
+export function getRerankAdapter(providerId: string): RerankDispatcher | null {
+  return RERANK.get(providerId as ProviderId) ?? null;
+}
+
 // ─── Capability check (used by UI to derive `wired` flag) ────────────
 
 /**
@@ -264,6 +281,7 @@ export function findAdapterCatalogDrift(
   check('image_gen', IMAGE_GEN);
   check('embedding', EMBEDDING);
   check('decision', DECISION);
+  check('rerank', RERANK);
 
   return problems;
 }

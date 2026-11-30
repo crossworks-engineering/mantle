@@ -23,11 +23,13 @@ vi.mock('@mantle/tracing', async (orig) => ({
 
 import { openrouterEmbedding } from './openrouter-embedding';
 import { openrouterImageAdapter } from './openrouter-image';
+import { openrouterRerankAdapter } from './openrouter-rerank';
 import { openrouterSttAdapter } from './openrouter-stt';
 import { openrouterVisionAdapter } from './openrouter-vision';
 import {
   recordingEmbedding,
   recordingImageGen,
+  recordingRerank,
   recordingStt,
   recordingVision,
   REPORTS_COST,
@@ -106,6 +108,23 @@ const CASES: Array<{
         apiKey: 'k',
         model: MODEL,
         engine: 'mistral-ocr',
+      });
+    },
+  },
+  {
+    name: 'rerank',
+    capability: 'rerank',
+    run: () => {
+      reply({
+        model: MODEL,
+        results: [{ index: 0, relevance_score: 0.9 }],
+        usage: { total_tokens: 812, search_units: 1, cost: COST },
+      });
+      return recordingRerank(openrouterRerankAdapter).rerank({
+        apiKey: 'k',
+        model: MODEL,
+        query: 'q',
+        documents: ['some text'],
       });
     },
   },

@@ -34,7 +34,16 @@ import { errorMessage } from '@mantle/std';
 
 /** What kind of provider call it was. */
 export type SpendCapability =
-  'chat' | 'decision' | 'embedding' | 'vision' | 'image_gen' | 'tts' | 'stt' | 'research';
+  | 'chat'
+  | 'decision'
+  | 'embedding'
+  | 'vision'
+  | 'image_gen'
+  | 'tts'
+  | 'stt'
+  | 'research'
+  /** The search reranker (OpenRouter's rerank endpoint). */
+  | 'rerank';
 
 /** Billing units of a call that is not billed by the token. */
 export type SpendUnits = {
@@ -84,6 +93,7 @@ const ALWAYS_BILLED: ReadonlySet<SpendCapability> = new Set([
   'tts',
   'stt',
   'embedding',
+  'rerank',
 ]);
 
 function num(v: unknown): number {
@@ -166,10 +176,14 @@ export function recordUsage(u: ProviderUsage): number {
     }
     // An embedding's tokens are not completion tokens: the member token
     // budget reads tokens in + out, never these (docs/spend-recording.md).
+    // A rerank's are neither: its cost is the record, its tokens stay on
+    // the step meta only.
     const tokens =
       u.capability === 'embedding'
         ? { in: 0, out: 0, cacheRead: 0, embed: input + output }
-        : { in: input + cacheWrite, out: output, cacheRead, embed: 0 };
+        : u.capability === 'rerank'
+          ? { in: 0, out: 0, cacheRead: 0, embed: 0 }
+          : { in: input + cacheWrite, out: output, cacheRead, embed: 0 };
     attributeUsage({ tokens, costMicroUsd, meta });
     return costMicroUsd;
   } catch (err) {

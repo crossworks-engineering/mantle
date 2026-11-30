@@ -29,6 +29,7 @@ import type {
   DecisionDispatcher,
   EmbeddingDispatcher,
   ImageGenDispatcher,
+  RerankDispatcher,
   SttDispatcher,
   TtsDispatcher,
   VisionDispatcher,
@@ -59,7 +60,7 @@ export function record(build: () => ProviderUsage): void {
  * models of its own catalog, not every answer.
  */
 export const REPORTS_COST: Readonly<Record<string, readonly SpendCapability[]>> = {
-  openrouter: ['chat', 'decision', 'embedding', 'vision', 'image_gen', 'stt', 'research'],
+  openrouter: ['chat', 'decision', 'embedding', 'vision', 'image_gen', 'stt', 'research', 'rerank'],
 };
 
 /** A result's reported cost, as the usage field. */
@@ -160,6 +161,26 @@ export function recordingDecision(adapter: DecisionDispatcher): DecisionDispatch
         inputTokens: r.tokensIn ?? 0,
         outputTokens: r.tokensOut ?? 0,
         cacheReadTokens: 0,
+        ...reported(r),
+      }));
+      return r;
+    },
+  }));
+}
+
+export function recordingRerank(adapter: RerankDispatcher): RerankDispatcher {
+  return once(adapter, (a) => ({
+    ...a,
+    rerank: async (opts) => {
+      assertModelAllowed('rerank', a.providerId, opts.model);
+      const r = await a.rerank(opts);
+      record(() => ({
+        capability: 'rerank',
+        provider: a.providerId,
+        model: opts.model,
+        priceAs: [opts.model, r.model],
+        inputTokens: r.tokensIn ?? 0,
+        outputTokens: 0,
         ...reported(r),
       }));
       return r;

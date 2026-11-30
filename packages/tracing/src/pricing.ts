@@ -49,6 +49,10 @@ const PRICING: Record<string, PricePerToken> = {
   // The shipped worker and agent models (OpenRouter list, 2026-11-26): the
   // base rate, as above.
   'openai/gpt-6.1-terra': { input: 0.000001, output: 0.000005, cacheRead: 0.00000005 },
+  // The Reranker's model: OpenRouter lists rerank models at 0 a token and
+  // puts the billed cost in `usage.cost`; this floor is that cost per token,
+  // measured on the plant set 2026-11-29 (8,166 tokens, USD 0.00016).
+  'cohere/rerank-5-fast': { input: 0.00000002, output: 0 },
   'openai/gpt-6-luna': { input: 0.0000001, output: 0.0000005, cacheRead: 0.00000001 },
   'openai/gpt-5.5': { input: 0.000005, output: 0.00003 },
   'openai/gpt-5.4': { input: 0.0000025, output: 0.000015 },

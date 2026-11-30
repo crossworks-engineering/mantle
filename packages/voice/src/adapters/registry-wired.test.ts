@@ -21,6 +21,7 @@ const CAPS: WiredCapability[] = [
   'image_gen',
   'embedding',
   'decision',
+  'rerank',
 ];
 
 describe('WIRED_PROVIDERS mirrors the live adapter registry', () => {

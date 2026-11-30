@@ -30,6 +30,10 @@ export const PROVIDER_TIMEOUTS = {
   streamIdle: 120_000,
   /** The decisions judge: it sits in front of a call that runs anyway. */
   decision: 1_500,
+  /** The search reranker: it sits after a search that already has its order.
+   *  The default; the worker's `timeout_ms` (200 to 3000) sets each call's
+   *  own (packages/search rerank.ts). */
+  rerank: 1_500,
   /** One image to text. */
   vision: 60_000,
   /** A whole PDF to text (Anthropic document input). */

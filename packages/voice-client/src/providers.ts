@@ -60,7 +60,10 @@ export type ProviderCapability =
   /** Typed decisions (choice / score / yes-no with probabilities, no prose)
    *  — TypeSafe Jev through OpenRouter's decisions endpoint. Not chat-shaped:
    *  its own dispatcher, its own endpoint. */
-  | 'decision';
+  | 'decision'
+  /** Rerank: a query and passages in, their relevance order out (OpenRouter's
+   *  rerank endpoint). Not chat-shaped: its own dispatcher, its own endpoint. */
+  | 'rerank';
 
 export type Provider = {
   id: ProviderId;
@@ -94,7 +97,7 @@ export const SUPPORTED_PROVIDERS: readonly Provider[] = [
     label: 'OpenRouter',
     description:
       'Aggregator covering OpenAI, Anthropic, Google, Mistral, DeepSeek, and most open models behind one key — plus audio (TTS/STT) and image generation. One key powers chat, memory, voice, and images.',
-    capabilities: ['chat', 'embedding', 'vision', 'tts', 'stt', 'image_gen', 'decision'],
+    capabilities: ['chat', 'embedding', 'vision', 'tts', 'stt', 'image_gen', 'decision', 'rerank'],
     signupUrl: 'https://openrouter.ai/keys',
     docsUrl: 'https://openrouter.ai/docs',
     isAggregator: true,
@@ -298,4 +301,6 @@ export const CAPABILITY_FOR_KIND: Record<string, ProviderCapability> = {
   decider: 'decision',
   // The translator runs a plain chat-completion per part of the text.
   translator: 'chat',
+  // The reranker orders the passages a search found: its own endpoint.
+  reranker: 'rerank',
 };

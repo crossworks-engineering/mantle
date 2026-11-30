@@ -3,6 +3,7 @@ import type {
   DecisionDispatcher,
   EmbeddingDispatcher,
   ImageGenDispatcher,
+  RerankDispatcher,
   SttDispatcher,
   TtsDispatcher,
   VisionDispatcher,
@@ -11,6 +12,7 @@ import {
   getDecisionAdapter as registeredDecisionAdapter,
   getEmbeddingAdapter as registeredEmbeddingAdapter,
   getImageGenAdapter as registeredImageGenAdapter,
+  getRerankAdapter as registeredRerankAdapter,
   getSttAdapter as registeredSttAdapter,
   getTtsAdapter as registeredTtsAdapter,
   getVisionAdapter as registeredVisionAdapter,
@@ -26,6 +28,7 @@ import {
   recordingDecision,
   recordingEmbedding,
   recordingImageGen,
+  recordingRerank,
   recordingStt,
   recordingTts,
   recordingVision,
@@ -86,6 +89,13 @@ export function getEmbeddingAdapter(providerId: string): EmbeddingDispatcher | n
 export function getDecisionAdapter(providerId: string): DecisionDispatcher | null {
   const adapter = registeredDecisionAdapter(providerId);
   return adapter ? recordingDecision(adapter) : null;
+}
+
+/** No retry wrapper, like a decision: a rerank sits after a search that
+ *  already has its order, so a failed rerank is that order. */
+export function getRerankAdapter(providerId: string): RerankDispatcher | null {
+  const adapter = registeredRerankAdapter(providerId);
+  return adapter ? recordingRerank(adapter) : null;
 }
 
 /** Every registered adapter of a capability, each as the lookup hands it out
