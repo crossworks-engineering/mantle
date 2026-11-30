@@ -16,7 +16,9 @@
 -- nothing that starts work.
 SET LOCAL lock_timeout = '5s';
 --> statement-breakpoint
--- Both locks in one statement, chunks first as every writer takes them.
+-- Both locks in one statement. A writer that takes them the other way (a
+-- window insert that reads its chunk) meets a deadlock at worst: one side
+-- fails and is safe to run again.
 LOCK TABLE "public"."content_chunks", "public"."content_chunk_windows" IN ACCESS EXCLUSIVE MODE;
 --> statement-breakpoint
 ALTER TABLE "public"."content_chunks" DROP COLUMN IF EXISTS "read_ws", DROP COLUMN IF EXISTS "login_id";

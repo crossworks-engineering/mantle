@@ -1521,3 +1521,7 @@ grant public.workspaces mantle_view_user SELECT
 grant public.workspaces mantle_write_user SELECT
 policy public.workspaces workspaces_user_read permissive SELECT to mantle_view_user,mantle_write_user
   using ((( SELECT mantle_login_id() AS mantle_login_id) IS NOT NULL) AND (id = ANY (( SELECT mantle_scope_ws() AS mantle_scope_ws)::uuid[])))
+function mantle_actor_check_stmt() invoker acl =X/postgres,mantle_owner=X/postgres,postgres=X/postgres config search_path=public, pg_temp
+function mantle_edit_check_trg() definer acl mantle_owner=X/postgres,postgres=X/postgres config search_path=public, pg_temp
+function mantle_edit_ro_stmt() definer acl mantle_owner=X/postgres,postgres=X/postgres config search_path=public, pg_temp
+function mantle_write_check_trg() definer acl mantle_owner=X/postgres,postgres=X/postgres config search_path=public, pg_temp
