@@ -8,8 +8,9 @@
  *              1. the automatic context: loadConversationContext, as a
  *                 workspace assistant's turn calls it
  *              2. the retrieval step: the passage search with the question
- *                 as the query, in the same workspace scope, then the
- *                 optional rerank step
+ *                 as the query, in the same workspace scope, as the
+ *                 search_chunks tool runs it (with the brain's reranker
+ *                 when --reranker is set), then the optional rerank module
  *            and, unless --retrieve-only, one answer call and one judge call
  *
  * The context runs first and pays the query embedding, as a real turn does;
@@ -17,16 +18,19 @@
  * search alone.
  */
 import { isAbsolute, resolve } from 'node:path';
-import { sql } from 'drizzle-orm';
-import { db } from '@mantle/db';
+import { and, eq, sql } from 'drizzle-orm';
+import { aiWorkers, db } from '@mantle/db';
+import { setApiKey } from '@mantle/api-keys';
 import { teamHiddenNodeTypes } from '@mantle/content-core/profile-projections';
 import { embed } from '@mantle/embeddings';
 import { loadConversationContext, withAgentViewer } from '@mantle/runtime/agent';
-import { searchChunks } from '@mantle/search';
+import { searchChunksExplained, setRerankerForTests } from '@mantle/search';
+import { log } from '@mantle/tracing';
 import { renderContext } from '../context';
 import {
   analyzeDatabase,
   callModel,
+  seedWorker,
   tracedSpendUsd,
   type BenchModels,
   type HaystackResult,
@@ -98,6 +102,50 @@ async function needleInCorpus(
   return rows.some((r) => norm(r.text).includes(needle));
 }
 
+/** The brain's reranker over this run, from the decision traces: calls,
+ *  billed USD, and each call's ms (context and search, both). */
+const benchRerank = { calls: 0, failed: 0, usd: 0, ms: [] as number[] };
+
+function countRerank(
+  r: { ms: number; usd?: number; failed?: string; before?: number[] } | undefined,
+): void {
+  if (!r || (!r.before && !r.failed)) return;
+  benchRerank.calls++;
+  if (r.failed) benchRerank.failed++;
+  benchRerank.usd += r.usd ?? 0;
+  benchRerank.ms.push(r.ms);
+}
+
+/**
+ * The brain's reranker worker for this run (--reranker=<model>): one enabled
+ * row on the bench key, or none. The search and the context then run the
+ * shipped rerank step (packages/search rerank.ts) as a brain with the
+ * switch on does.
+ */
+async function setBenchReranker(
+  ownerId: string,
+  apiKey: string,
+  model: string | undefined,
+  pool: number,
+): Promise<void> {
+  await db
+    .delete(aiWorkers)
+    .where(and(eq(aiWorkers.ownerId, ownerId), eq(aiWorkers.kind, 'reranker')));
+  if (model) {
+    const key = await setApiKey(ownerId, 'openrouter', 'default', apiKey);
+    await seedWorker(ownerId, {
+      slug: 'reranker',
+      name: 'Reranker',
+      kind: 'reranker',
+      model,
+      apiKeyId: key.id,
+      params: { pool, timeout_ms: 1500 },
+    });
+  }
+  // The route is kept 30 s per owner: read the new row now.
+  setRerankerForTests(null);
+}
+
 async function askCase(o: {
   world: PlantWorld;
   docs: readonly PlantDoc[];
@@ -141,10 +189,10 @@ async function askCase(o: {
   // runs it, in the same workspace scope.
   const vector = await embed(ownerId, c.question.slice(0, 2000));
   const t1 = performance.now();
-  let found = await withAgentViewer(
+  const explained = await withAgentViewer(
     agent,
     () =>
-      searchChunks({
+      searchChunksExplained({
         ownerId,
         embedding: vector,
         q: c.question,
@@ -153,8 +201,12 @@ async function askCase(o: {
       }),
     { loginId },
   );
+  let found = explained.hits;
   const searchMs = Math.round(performance.now() - t1);
-  let rerankMs = 0;
+  const shipped = explained.search.rerank;
+  countRerank(ctx.snapshot.trace?.search?.rerank);
+  countRerank(shipped);
+  let rerankMs = shipped?.ms ?? 0;
   if (o.rerank) {
     const idOf = (h: (typeof found)[number]) => `${h.nodeId}:${h.ordinal}`;
     const t2 = performance.now();
@@ -193,7 +245,7 @@ async function askCase(o: {
     needleInCorpus: await needleInCorpus(ownerId, c, o.docs),
     searchMs,
     ctxMs,
-    reranked: o.rerank !== null,
+    reranked: o.rerank !== null || (shipped !== undefined && shipped.before !== undefined),
     rerankMs,
   };
   if (o.retrieveOnly) {
@@ -250,6 +302,9 @@ export async function runPlant(opts: {
   /** A module with a rerank step, and the pool it gets (--rerank). */
   rerank?: string;
   rerankPool?: number;
+  /** The brain's own reranker worker on this model (--reranker), with
+   *  `rerankPool` as its pool. Unset: the brain has none. */
+  reranker?: string;
 }): Promise<HaystackResult> {
   const { models } = opts;
   const memoryConfig = { ...PLANT_MEMORY_CONFIG, ...opts.memoryConfig };
@@ -281,6 +336,7 @@ export async function runPlant(opts: {
   await analyzeDatabase();
   const extractUsd = (await tracedSpendUsd(world.ownerId)) - before;
   const state = await checkWorld(world.ownerId);
+  await setBenchReranker(world.ownerId, opts.apiKey, opts.reranker, opts.rerankPool ?? 30);
 
   let spent = extractUsd;
   const questions: QuestionResult[] = [];
@@ -312,6 +368,15 @@ export async function runPlant(opts: {
         cause: err,
       });
     }
+  }
+  if (benchRerank.calls > 0) {
+    const ms = [...benchRerank.ms].sort((a, b) => a - b);
+    const at = (q: number) => ms[Math.min(ms.length - 1, Math.floor(q * ms.length))] ?? 0;
+    log('bench').info(
+      `the brain's reranker: ${benchRerank.calls} calls, ${benchRerank.failed} failed, ` +
+        `$${benchRerank.usd.toFixed(5)}, ms median ${at(0.5)} p90 ${at(0.9)} max ${at(1)}`,
+    );
+    spent += benchRerank.usd;
   }
   return {
     id: PLANT_ID,

@@ -100,6 +100,8 @@ type Args = {
   cases?: string;
   rerank?: string;
   rerankPool?: number;
+  /** The brain's own reranker worker on this model (packages/search). */
+  reranker?: string;
   baseline?: string;
 };
 
@@ -149,6 +151,7 @@ function parseArgs(argv: string[]): Args {
     // Resolved here: the child runs in another working directory's terms.
     rerank: kv.has('rerank') ? resolve(kv.get('rerank')!) : undefined,
     rerankPool: num('rerank-pool'),
+    reranker: kv.get('reranker') || undefined,
     baseline: kv.has('baseline') ? resolve(kv.get('baseline')!) : undefined,
   };
 }
@@ -351,6 +354,7 @@ async function parent(args: Args): Promise<void> {
         BENCH_CASES: args.cases ?? '',
         BENCH_RERANK: args.rerank ?? '',
         BENCH_RERANK_POOL: String(args.rerankPool ?? ''),
+        BENCH_RERANKER: args.reranker ?? '',
         // Tables and file databases are SQLite files on disk: keep them
         // with the run, never in the repo or in a brain's folders.
         TABLE_DB_DIR: join(args.out, 'store', 'tables'),
@@ -483,7 +487,8 @@ function plantReport(
     `Models: answer ${summary.models.answer}, judge ${summary.models.judge}, extractor ${summary.models.extractor}, ` +
       `embedding ${summary.models.embedding}.`,
     `Settings: memory_config ${JSON.stringify(args.memoryConfig)} over the plant defaults` +
-      `${args.rerank ? `; rerank ${args.rerank}, pool ${args.rerankPool ?? 30}` : '; no rerank step'}.`,
+      `${args.rerank ? `; rerank ${args.rerank}, pool ${args.rerankPool ?? 30}` : '; no rerank step'}` +
+      `${args.reranker ? `; the brain's reranker ${args.reranker}, pool ${args.rerankPool ?? 30}` : ''}.`,
     '',
   ];
   if (args.baseline) {
@@ -521,6 +526,7 @@ async function child(file: string): Promise<void> {
         only: (envDynamic('BENCH_CASES') ?? '').split(',').filter(Boolean),
         rerank: envDynamic('BENCH_RERANK') || undefined,
         rerankPool: parseNumber(envDynamic('BENCH_RERANK_POOL'), 30),
+        reranker: envDynamic('BENCH_RERANKER') || undefined,
       });
       writeFileSync(resultFileFor(file), JSON.stringify(result));
     } finally {

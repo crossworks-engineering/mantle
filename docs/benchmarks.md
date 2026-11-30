@@ -244,6 +244,7 @@ miss.
 | `--memory-config='{"digest_limit":0}'` | Over the plant defaults (`chunk_limit` 8, `content_hit_limit` 5, `fact_limit` 10, `digest_limit` 3). |
 | `--baseline=DIR/summary.json`          | Adds "won, lost, rank moved" against an earlier run, case by case.                                   |
 | `--rerank=FILE` `--rerank-pool=N`      | A rerank step for the retrieval step: see below. Off by default.                                     |
+| `--reranker=MODEL`                     | The brain's own reranker worker on this model (packages/search): see below. Off by default.          |
 
 **Before and after a change.** A change at search time (ranking, the keyword
 side, the cut): run both sides on one snapshot, and pass the first run's
@@ -282,9 +283,12 @@ export default rerank;
 ```
 
 The recall numbers are then those of the reranked list, and the report shows
-the time of the step. The bench ships no rerank module, and the automatic
-context has no place for one: a rerank is measured on the retrieval step
-only, until the product has that step.
+the time of the step. The bench ships no rerank module, and a module reaches
+the retrieval step only. To measure the product's own step, on the context
+and the retrieval step both, pass `--reranker=MODEL` instead: the bench
+brain then has an enabled `reranker` worker on that model (its pool is
+`--rerank-pool`, default 30), and the run prints the step's calls, cost and
+time.
 
 ### Baseline
 
@@ -368,13 +372,44 @@ them. Its own test is `packages/search/src/passage-tags.db.test.ts`. The
 search step stayed at 20 ms a case. A query `P101` does not find the text
 `P-101` by the keyword arm (the other way it does).
 
-**A rerank step on top (measured only, not in the product).**
+**A rerank step on top (measured before it was built; the built step is
+in "The brain's reranker" below).**
 `cohere/rerank-5-fast` on OpenRouter, a pool of 30 passages, the title and
 the heading with each passage. Recall at 1, 3 and 8: 26/30, 28/30, 29/30
 (without it 20/30, 24/30, 29/30). All 4 `title` and all 4 `long` cases move
 to rank 1; `f1` moves from rank 9 to 10. The step took 675 ms a query
 (median; 792 ms at the 90th percentile, 1,511 ms at most). One call of 30
 plant passages (about 900 characters each) was 8,166 tokens and USD 0.00016.
+
+### The brain's reranker (2026-11-30)
+
+The rerank step is in the product now: the optional `reranker` AI worker,
+off by default (docs/ai-workers.md, "The Reranker"). `--reranker=MODEL`
+gives the bench brain an enabled one on the bench key, so the automatic
+context and the retrieval step run the shipped code, not a module. One new
+ingest of v0.712.60 (snapshot `mr1`, USD 0.155), then four runs on it:
+`cohere/rerank-5-fast`, pool 30, timeout 1.5 s, the answer and judge model
+`google/gemini-3.5-flash-lite`.
+
+| Run          | R@1   | R@3   | R@8   | Context right | Judged right | Search ms | Context ms |
+| ------------ | ----- | ----- | ----- | ------------- | ------------ | --------- | ---------- |
+| reranker off | 19/30 | 24/30 | 30/30 | 29/32         | 32/36        | 21        | 689        |
+| reranker on  | 26/30 | 28/30 | 29/30 | 30/32         | 35/36        | 756       | 1,443      |
+
+- Search ranks: `t1` (7 to 1), `t3`, `t4`, `l2`, `l3`, `r3` (2 or 3 to
+  1), `m5` (8 to 1), `m1` (4 to 2), `f2` (7 to 2). Lost: `f1` (now rank
+  10, out of the top 8). Context: won `m2`.
+- Judged: won `m2`, `m5` and `f1`, lost none. Off missed `m1`, `m2`, `m5`,
+  `f1`; on missed `m1`. The judged number moves by 1 or 2 between two runs
+  on one snapshot, so read it with the search numbers.
+- The step: 72 calls a run (the context and the retrieval step each rerank
+  once a case), none failed. Median 728 ms, 90th percentile 906 ms, at
+  most 1,419 ms (the judged run: 700, 867, 969). It adds about 0.75 s to
+  each search and to each turn's context load.
+- Cost: USD 0.01419 for 72 calls, about USD 0.0002 a call of 30 passages
+  (OpenRouter's `usage.cost`). About USD 0.20 for 1,000 turns, more when
+  the `search_chunks` tool searches too.
+- The bench seeds no decider, so `passage_scoring` is off in these runs.
 
 ### What it does not measure
 

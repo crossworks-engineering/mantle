@@ -188,7 +188,10 @@ export async function seedOwner(
 /** A default AI worker of the scratch brain, on OpenRouter. */
 export async function seedWorker(
   ownerId: string,
-  o: Pick<typeof aiWorkers.$inferInsert, 'slug' | 'name' | 'kind' | 'model' | 'params'>,
+  o: Pick<typeof aiWorkers.$inferInsert, 'slug' | 'name' | 'kind' | 'model' | 'params'> & {
+    /** The worker's own key, for a worker resolved by its key (the reranker). */
+    apiKeyId?: string;
+  },
 ): Promise<void> {
   await db.insert(aiWorkers).values({ ownerId, provider: 'openrouter', isDefault: true, ...o });
 }
