@@ -30,13 +30,30 @@ describe('auditRowSelect', () => {
       ['id', 'gen_random_uuid()'],
       ['actor_id', 'u.id'],
       ['actor_email', 'coalesce(u.email, $1)'],
-      ['action', "'api.write'"],
-      ['method', '$2'],
-      ['path', '$3'],
-      ['ip', '$4'],
-      ['user_agent', '$5'],
-      ['detail', '$6::jsonb'],
+      ['action', '$2'],
+      ['method', '$3'],
+      ['path', '$4'],
+      ['ip', '$5'],
+      ['user_agent', '$6'],
+      ['detail', '$7::jsonb'],
       ['created_at', 'now()'],
     ]);
+  });
+
+  it("names a tool write 'api.write' and an act by its own action (auditAct)", () => {
+    const base = {
+      loginId: null,
+      actorLabel: 'system',
+      method: 'ACT',
+      path: null,
+      meta: null,
+      detail: {},
+    };
+    const params = (row: Parameters<typeof auditRowSelect>[0]) =>
+      drizzle.mock().insert(auditLog).select(auditRowSelect(row)).toSQL().params;
+    expect(params(base)).toContain('api.write');
+    expect(params({ ...base, action: 'app.publish_other_author' })).toContain(
+      'app.publish_other_author',
+    );
   });
 });
