@@ -957,7 +957,7 @@
  },
  {
   "name": "app_publish",
-  "description": "Publish the app draft: promote the draft source + its build to the live app as a new version on its history (`app_snapshot_list`). Refuses when the draft has no successful build (run `app_build` until ok). Use after the user reviewed the preview and approved. With NO draft staged it promotes a rebuild of the published source instead: `app_build` then `app_publish` refreshes a stale bundle (e.g. one predating per-app CSS) without touching the code. **Pass `summary`**: search and the assistants find the app by it. A draft another person changed last, or one with no recorded writer, is refused with their name: tell the user, and pass `confirm_other_author` only when they say to publish it anyway.",
+  "description": "Publish the app draft: promote the draft source + its build to the live app as a new version on its history (`app_snapshot_list`). Refuses when the draft has no successful build (run `app_build` until ok). Use after the user reviewed the preview and approved. With NO draft staged it promotes a rebuild of the published source instead: `app_build` then `app_publish` refreshes a stale bundle (e.g. one predating per-app CSS) without touching the code. **Pass `summary`**: search and the assistants find the app by it. A draft another person changed, or one with no single recorded writer, is refused with their name: tell the user, and pass `confirm_other_author` only when they say to publish it anyway.",
   "inputSchema": {
    "type": "object",
    "properties": {
