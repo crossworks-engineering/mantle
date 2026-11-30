@@ -1982,9 +1982,10 @@ async function enterLoginWrite(
   route: RouteRow,
   opts: { admin: boolean },
 ): Promise<NextResponse | null> {
-  // The item a route names is checked once, in the database, in the
-  // login's scope: no route has a TypeScript pre-check (a declared item
-  // states intent only, route-declaration.ts).
+  // The item a route names is checked in the database, in the login's
+  // scope, as the write runs. A declared item states intent only
+  // (route-declaration.ts); a handler that wants a clear answer before any
+  // side effect asks the same rule first (assertItemRight, item-rights.ts).
   // A create lands in the request's workspace (?ws=) when the login
   // moderates it; else by the login's default home rule.
   const home = await createHomeFor(loginId, route, !opts.admin);

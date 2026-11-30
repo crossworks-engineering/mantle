@@ -128,37 +128,21 @@ describe.skipIf(!URL)('W3: chunks follow their node; small scopes search exactly
     await m?.closeDb();
   });
 
-  it('chunks and windows carry no access copy in the schema; the old columns only take defaults', async () => {
-    // The drizzle schema no longer lists the copies, so this release never
-    // names them; the columns stay one release so the previous code (which
-    // names every schema column in an insert) keeps inserting during a roll.
+  it('chunks and windows carry no access copy, in the schema or the database (0403)', async () => {
+    // A chunk and a window follow their node: no copy of its workspaces or
+    // its login sits on them (0249 stopped using the copies, 0403 dropped
+    // them).
     const { getTableColumns } = await import('drizzle-orm');
     for (const t of [m.contentChunks, m.contentChunkWindows]) {
       const cols = Object.values(getTableColumns(t)).map((c) => c.name);
       expect(cols).not.toContain('read_ws');
       expect(cols).not.toContain('login_id');
     }
-    const cols = await admin<{ t: string; c: string; d: string | null }[]>`
-      select table_name as t, column_name as c, column_default as d from information_schema.columns
+    const cols = await admin<{ t: string; c: string }[]>`
+      select table_name as t, column_name as c from information_schema.columns
        where table_schema = 'public' and table_name in ('content_chunks', 'content_chunk_windows')
          and column_name in ('read_ws', 'login_id') order by 1, 2`;
-    expect(cols.map((r) => `${r.t}.${r.c}`)).toEqual([
-      'content_chunk_windows.login_id',
-      'content_chunk_windows.read_ws',
-      'content_chunks.login_id',
-      'content_chunks.read_ws',
-    ]);
-    // An insert in the previous release's shape (every column named, the
-    // copies as DEFAULT) still works, and a grant change never touches them.
-    const x = items[4]!;
-    const [c] = await admin<{ id: string; r: string; l: string | null }[]>`
-      insert into content_chunks (owner_id, node_id, ordinal, text, embedding, read_ws, login_id)
-      values (${anchor}, ${x}, 9, ${`${tag} old shape`}, ${lit(vec(20))}::vector, default, default)
-      returning id, read_ws::text as r, login_id as l`;
-    expect(c).toMatchObject({ r: '{}', l: null });
-    await admin`insert into content_chunk_windows (chunk_id, j, owner_id, node_id, embedding, read_ws, login_id)
-      values (${c!.id}, 0, ${anchor}, ${x}, ${lit(vec(20))}::halfvec, default, default)`;
-    await admin`delete from content_chunks where id = ${c!.id}`;
+    expect(cols).toEqual([]);
   });
 
   it('a scope reads the chunks and windows of the nodes it reads, and no others', async () => {

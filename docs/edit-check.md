@@ -5,9 +5,10 @@ Migrations 0280 and 0281. The actors a write runs as are in
 [actors.md](./actors.md); the model is [workspaces.md](./workspaces.md).
 
 Every refusal A3a adds goes through one switch, `mantle.edit_check`, with
-three steps: `off`, `warn`, `on`. Every box starts `off`, and `off` is the
-behaviour before A3a exactly: the edit check's triggers are disabled, so a
-write calls none of them.
+three steps: `off`, `warn`, `on`. A new database starts `off`, and migrate
+raises every box to `on` (the floor, 0301: below on only with an operator's
+recorded reason). `off` is the behaviour before A3a exactly: the edit
+check's triggers are disabled, so a write calls none of them.
 
 ## The switch
 
@@ -64,8 +65,8 @@ write calls none of them.
 ## The rule, written once
 
 - `mantle_may_edit_in(ws, mod_ws, home, write_ws, read_ws, kind)` and
-  `mantle_may_manage_in(mod_ws, home)` are the array forms, pure, for a
-  preview that asks about any set of workspaces (plan 5.1).
+  `mantle_may_manage_in(ws, mod_ws, home, read_ws)` are the array forms,
+  pure, for a preview that asks about any set of workspaces (plan 5.1).
   `mantle_may_edit` and `mantle_may_manage` call them with the scope.
 - Shared items (0383): a Moderator of a workspace that holds an item (its
   `read_ws`) edits it, Write on or off, an app excepted (the rule takes the
@@ -239,8 +240,8 @@ refused the same way. The one rule is `mantle_subtree_refuse_hidden`
 (42501, detail `hidden_rows`), always called inside a write transaction:
 it follows the login write gateway, so it refuses only a caller on the
 write role. Where it applies: a box whose actor check is `warn` or `on`,
-for a login's (member, Admin turn) scoped write; never the system pool (an
-Admin user's HTTP request until A4, workers, scripts), so a box whose
+for a login's (member, Admin user) scoped write; never the system pool
+(workers, scripts), so a box whose
 actor check is off answers exactly as before. It is not staged by
 `mantle.edit_check`: it fixes orphans the write role made. A Files delete
 names no file it refuses for (a count only).
@@ -281,8 +282,9 @@ check's switch. A write to a history row, a Recall map or a link that the
 scope does not read matches no row. So the Admin MCP and the Admin
 assistant (an Admin turn, on the write role) answer "not found" for a
 Recall owner action (prompt confirm, map publish, revision restore, card
-reorder) on a map not granted to Admin; an Admin user's own HTTP request
-stays on the system pool until A4.
+reorder) on a map not granted to Admin, and so does an Admin user's own
+HTTP request: it runs in the login's scope too (session.ts,
+enterLoginWrite).
 
 ## The tests
 
@@ -346,10 +348,11 @@ A box below `on` is an emergency: the check floor of migration 0301
 
 ## Known limits
 
-- **The system pool is not checked by the per-table checks.** An Admin
-  user's HTTP write (until A4), the workers and the scripts run there; the
-  TypeScript checks stay for them (and everywhere: none is removed before
-  its database check is on on every box, plan 7 step 4).
+- **The system pool is not checked by the per-table checks.** The workers
+  and the scripts run there (no login's write does: session.ts,
+  enterLoginWrite); the TypeScript checks stay for them (and everywhere:
+  none is removed before its database check is on on every box, plan 7
+  step 4).
 - **The tools** (MCP, the assistant's tool loop) answer `not found` for a
   `no_read` refusal (D2) and "This folder holds items you cannot move."
   for a folder's 409 (`databaseErrorPublic`, the tool text of

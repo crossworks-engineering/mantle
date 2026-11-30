@@ -7,7 +7,7 @@
  *
  * Two actions (read, create) at SQL level (expectedReadCreate) and the
  * writes (expectedWrite); the full oracle, expectedAccess, is
- * ./guide-oracle.ts (13 actions, 4 placements, every actor kind, the
+ * ./guide-oracle.ts (14 actions, 4 placements, every actor kind, the
  * surfaces). These serve the read and write grids and read the guide
  * through it: expectedReadCreate is expectedAccess's read
  * and create, and expectedWrite takes a caller's standing and the rules of

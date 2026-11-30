@@ -2815,6 +2815,13 @@
       "when": 1792340480000,
       "tag": "0402_nodes_type_updated_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 403,
+      "version": "7",
+      "when": 1792340481000,
+      "tag": "0403_chunk_access_copies_gone",
+      "breakpoints": true
     }
   ]
 }

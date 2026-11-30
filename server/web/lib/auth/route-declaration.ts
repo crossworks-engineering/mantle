@@ -110,9 +110,11 @@ export const ITEM_NONE_KEYS = ['none', 'param'] as const;
  *  boot, and the itemNonePlaceholders count holds it at 0. */
 export const ITEM_NONE_PLACEHOLDER = 'not decided yet: the write names an item no check reads';
 
-/** The item a write names (RouteRow `item`): the path param that holds
- *  its id and what the write needs of it; or none, with the reason. Every
- *  write says one; a read says none. */
+/** The item a write names (a method declaration's `item`): the path param
+ *  that holds its id and what the write needs of it; or none, with the
+ *  reason. Every write says one; a read says none. It states intent only:
+ *  the RouteRow does not carry it, nothing reads it at run time, and the A8
+ *  route cells are made from it (a8-route-cells.ts). */
 export type DeclaredItem =
   | Readonly<{ param: string; need: (typeof ITEM_NEEDS)[number]; none?: never }>
   | Readonly<{ none: string; param?: string; need?: never }>;
