@@ -96,6 +96,14 @@ check's triggers are disabled, so a write calls none of them.
   `linkNeedsModerator` equal to `mantle_link_needs_manage`).
 - The write check of the write role (0278, 0279) asks through
   `mantle_check_row` too. Same answers.
+- Two row checks on purpose (T14, owner's word 2026-11-30): the write
+  check (`writeCheck`, `mantle_write_check`) and the edit checks
+  (`editCheck`, `mantle_edit_check_*`) both come from the table's one
+  matrix line and ask the one rule; they stay apart because each follows
+  its own switch (the write check `mantle.actor_check`, the edit checks
+  `mantle.edit_check`), and a column check needs its own `WHEN`. Folding
+  them into one trigger would change the trigger set every switch, drift
+  check and restore relies on, to save one trigger call.
 
 ## The checks per table and operation (plan 5.2)
 
