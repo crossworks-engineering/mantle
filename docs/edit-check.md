@@ -87,8 +87,8 @@ check's triggers are disabled, so a write calls none of them.
   app or a Present canvas: manage, mantle_link_needs_manage since 0352, the
   twin of the registry's `publicLink: 'moderator'`) and `link_close` (`link`, or an Admin user with the users
   area).
-- A grant change (`mantle_grant_change`) asks `mantle_grant_rule(op, manage,
-  moderates, is_home, w)` (0404): remove or exclude needs manage of the item
+- A grant change (`mantle_grant_change`) asks `mantle_grant_rule` (0404,
+  pure): remove or exclude needs manage of the item
   or a Moderator of that workspace; Write on the home row manage; Write off
   either; add, Write on, restore and change here both. The grants panel's
   `grantRuleAllows` is its one TypeScript copy, and

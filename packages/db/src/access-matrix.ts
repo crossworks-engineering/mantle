@@ -2060,9 +2060,10 @@ export type EditCheckTrigger = { name: string; ddl: string };
  *  never by editCheckTriggers. */
 export const EDIT_CHECK_RO_TRIGGER = 'mantle_edit_check_ro';
 
-/** The edit check's triggers its migrations make (of the family's name, so
- *  mantle_set_edit_check switches them with the rest): migrate's sync of
- *  the matrix-made ones leaves them alone, and the matrix may not use the
+/** The edit check's triggers of the family's name (so
+ *  mantle_set_edit_check switches them with the rest) that the edit check
+ *  sync does not make: the statement guard sync (syncStatementGuards) makes
+ *  them, so syncEditChecks leaves them alone and editCheck may not use the
  *  names. */
 export const EDIT_CHECK_MIGRATION_TRIGGERS: readonly string[] = [EDIT_CHECK_RO_TRIGGER];
 
@@ -2326,23 +2327,30 @@ export function readRuleNote(using: string): string {
  * matches takes no lock. One table per transaction, each lock waited for at
  * most 3 s and tried again (8 times), as syncWriteRoleRules, which runs
  * after it and copies the rule into the write role's write rules. A table
- * the database lacks (migrated part way) is skipped. A later migration
- * that rewrites a made rule by hand is put back by the next migrate: the
- * matrix line is the rule.
+ * the database lacks is skipped, and a database migrated part way (before
+ * 0383) keeps its migrations' rules. A later migration that drops a made
+ * rule and makes it again by hand (its note is gone) is put back by the
+ * next migrate: the matrix line is the rule. A RESTRICTIVE rule is left
+ * as it is (it only narrows).
  */
 export async function syncReadRules(sql: ReturnType<typeof postgres>): Promise<void> {
   const made = ACCESS_MATRIX.flatMap((t) => {
     const using = readRuleSql(t);
     return using ? [{ table: t.table, using, note: readRuleNote(using) }] : [];
   });
-  if (made.length === 0) return;
+  // The rules name mantle_may_manage_home(home, read_ws) (0383): a
+  // database migrated part way (a test's) keeps its migrations' rules.
+  const [ready] = await sql<{ ok: boolean }[]>`
+    select to_regprocedure('public.mantle_may_manage_home(uuid,uuid[])') is not null as ok`;
+  if (made.length === 0 || !ready?.ok) return;
   const have = await sql<{ t: string; name: string; note: string | null }[]>`
     select p.schemaname || '.' || p.tablename as t, p.policyname as name,
            obj_description(pl.oid, 'pg_policy') as note
       from pg_policies p
       join pg_policy pl on pl.polname = p.policyname
        and pl.polrelid = (quote_ident(p.schemaname) || '.' || quote_ident(p.tablename))::regclass
-     where p.cmd in ('SELECT', 'ALL') and 'mantle_view_user'::name = any(p.roles)
+     where p.cmd in ('SELECT', 'ALL') and p.permissive = 'PERMISSIVE'
+       and 'mantle_view_user'::name = any(p.roles)
        and p.schemaname || '.' || p.tablename = any(${made.map((m) => m.table)}::text[])`;
   const present = new Set(
     (
@@ -2356,29 +2364,15 @@ export async function syncReadRules(sql: ReturnType<typeof postgres>): Promise<v
     const mine = have.filter((h) => h.t === m.table);
     if (mine.length === 1 && mine[0]!.name === name && mine[0]!.note === m.note) continue;
     const rel = quoteTable(m.table);
-    for (let attempt = 1; ; attempt++) {
-      try {
-        await withRoleRetry(
-          () =>
-            sql.begin(async (tx) => {
-              await tx.unsafe(`SET LOCAL lock_timeout = '3s'`);
-              await tx.unsafe(`ALTER TABLE ${rel} ENABLE ROW LEVEL SECURITY`);
-              for (const h of mine) await tx.unsafe(`DROP POLICY "${h.name}" ON ${rel}`);
-              const to = '"mantle_view_user", "mantle_write_user"';
-              await tx.unsafe(
-                `CREATE POLICY "${name}" ON ${rel} AS PERMISSIVE FOR SELECT TO ${to} USING (${m.using})`,
-              );
-              await tx.unsafe(`COMMENT ON POLICY "${name}" ON ${rel} IS '${m.note}'`);
-            }),
-          { leaveDeadlocks: true },
-        );
-        break;
-      } catch (err) {
-        const code = (err as { code?: string }).code ?? '';
-        if (attempt >= 8 || !RETRY_CODES.has(code)) throw err;
-        await new Promise((r) => setTimeout(r, 1000));
-      }
-    }
+    await tableTx(sql, async (tx) => {
+      await tx.unsafe(`ALTER TABLE ${rel} ENABLE ROW LEVEL SECURITY`);
+      for (const h of mine) await tx.unsafe(`DROP POLICY "${h.name}" ON ${rel}`);
+      const to = '"mantle_view_user", "mantle_write_user"';
+      await tx.unsafe(
+        `CREATE POLICY "${name}" ON ${rel} AS PERMISSIVE FOR SELECT TO ${to} USING (${m.using})`,
+      );
+      await tx.unsafe(`COMMENT ON POLICY "${name}" ON ${rel} IS '${m.note}'`);
+    });
   }
 }
 
@@ -2483,29 +2477,15 @@ export async function syncStatementGuards(sql: ReturnType<typeof postgres>): Pro
     }
     const off = modes;
     const rel = quoteTable(table);
-    for (let attempt = 1; ; attempt++) {
-      try {
-        await withRoleRetry(
-          () =>
-            sql.begin(async (tx) => {
-              await tx.unsafe(`SET LOCAL lock_timeout = '3s'`);
-              for (const name of drop) await tx.unsafe(`DROP TRIGGER "${name}" ON ${rel}`);
-              for (const g of make) {
-                await tx.unsafe(
-                  `CREATE TRIGGER "${g.name}" BEFORE INSERT OR UPDATE OR DELETE ON ${rel} ${g.body}`,
-                );
-                if (off[g.mode]) await tx.unsafe(`ALTER TABLE ${rel} DISABLE TRIGGER "${g.name}"`);
-              }
-            }),
-          { leaveDeadlocks: true },
+    await tableTx(sql, async (tx) => {
+      for (const name of drop) await tx.unsafe(`DROP TRIGGER "${name}" ON ${rel}`);
+      for (const g of make) {
+        await tx.unsafe(
+          `CREATE TRIGGER "${g.name}" BEFORE INSERT OR UPDATE OR DELETE ON ${rel} ${g.body}`,
         );
-        break;
-      } catch (err) {
-        const code = (err as { code?: string }).code ?? '';
-        if (attempt >= 8 || !RETRY_CODES.has(code)) throw err;
-        await new Promise((r) => setTimeout(r, 1000));
+        if (off[g.mode]) await tx.unsafe(`ALTER TABLE ${rel} DISABLE TRIGGER "${g.name}"`);
       }
-    }
+    });
   }
 }
 
@@ -2661,6 +2641,33 @@ export async function syncGapWriterRights(sql: ReturnType<typeof postgres>): Pro
  *  for too long (lock_timeout) or a deadlock with live traffic. */
 const RETRY_CODES = new Set(['55P03', '40P01']);
 
+/** One table's rule or trigger change, in its own transaction: each lock
+ *  waited for at most 3 s (a policy or trigger change takes the table's
+ *  lock, so it must be short) and the whole tried again on a lock timeout
+ *  or a deadlock, 8 times 1 s apart. */
+async function tableTx(
+  sql: ReturnType<typeof postgres>,
+  fn: (tx: postgres.TransactionSql) => Promise<void>,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await withRoleRetry(
+        () =>
+          sql.begin(async (tx) => {
+            await tx.unsafe(`SET LOCAL lock_timeout = '3s'`);
+            await fn(tx);
+          }),
+        { leaveDeadlocks: true },
+      );
+      return;
+    } catch (err) {
+      const code = (err as { code?: string }).code ?? '';
+      if (attempt >= 8 || !RETRY_CODES.has(code)) throw err;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+}
+
 /**
  * The write role's row rules and write checks (mantle_write_role_sync_table,
  * 0278) and its edit checks (syncEditChecks), one table per transaction:
@@ -2703,23 +2710,9 @@ export async function syncWriteRoleRules(sql: ReturnType<typeof postgres>): Prom
     const write = t ? writeRoleWrites(t) : false;
     const args = t ? writeCheckArgs(t) : null;
     const rule = t ? writeRuleArg(t) : null;
-    for (let attempt = 1; ; attempt++) {
-      try {
-        await withRoleRetry(
-          () =>
-            sql.begin(async (tx) => {
-              await tx.unsafe(`SET LOCAL lock_timeout = '3s'`);
-              await tx`select mantle_write_role_sync_table(${table}, ${write}, ${args}::text[], ${rule}::text)`;
-              await syncEditChecks(tx, table, t, write);
-            }),
-          { leaveDeadlocks: true },
-        );
-        break;
-      } catch (err) {
-        const code = (err as { code?: string }).code ?? '';
-        if (attempt >= 8 || !RETRY_CODES.has(code)) throw err;
-        await new Promise((r) => setTimeout(r, 1000));
-      }
-    }
+    await tableTx(sql, async (tx) => {
+      await tx`select mantle_write_role_sync_table(${table}, ${write}, ${args}::text[], ${rule}::text)`;
+      await syncEditChecks(tx, table, t, write);
+    });
   }
 }

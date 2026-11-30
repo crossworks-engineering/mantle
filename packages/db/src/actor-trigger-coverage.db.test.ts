@@ -255,7 +255,10 @@ describe.skipIf(!URL)('the actor check trigger covers every content table (arch 
       statementGuardsFor(t).map((g) => `${t.table} ${g.name}`),
     );
     const fresh = await guards();
-    // Every table that exists: exactly the guards its line wants.
+    // Every table that exists: exactly the guards its line wants. The sync
+    // made them, so this pins the sync to the matrix; that they equal what
+    // the migrations made by hand is the access snapshot's proof
+    // (access-snapshot.db.test.ts).
     const present = new Set(fresh.map((r) => r.t));
     expect(fresh.map((r) => `${r.t} ${r.name}`)).toEqual(
       want.filter((w) => present.has(w.split(' ')[0]!)).sort(),
