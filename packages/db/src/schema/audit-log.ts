@@ -13,7 +13,8 @@ import { sql } from 'drizzle-orm';
  * Actions: 'auth.login' | 'auth.login_failed' | 'auth.logout' |
  * 'auth.password_change' | 'auth.invite_accepted' | 'auth.invite_failed' |
  * 'user.create' | 'user.update' | 'user.delete' | 'user.password_reset' |
- * 'api.write'.
+ * 'api.write' | 'app.publish_other_author' (a confirmed publish of another
+ * login's app draft, call-audit.ts auditAct).
  */
 export const auditLog = pgTable(
   'audit_log',

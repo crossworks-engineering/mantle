@@ -302,9 +302,21 @@ function writeRow(call: AuditedCall, parts: AuditRowParts): void {
   // write transaction, a scope's): a call whose writes roll back with it
   // leaves no row. Outside one (a turn's per-query
   // transactions, a process's own call) the writes have committed: now.
+  queueRow(w, row);
+}
+
+/** Write `row` once the transaction the act joined commits (a request's
+ *  write transaction, a scope's): an act whose writes roll back with it
+ *  leaves no row. Outside one the writes have committed: now. */
+function queueRow(w: NonNullable<typeof writing>, row: CallAuditRow): void {
   void afterOuterCommit(() => startRow(w, row)).catch((err: unknown) => {
-    console.error(`[audit] failed to record a tool write (${String(parts.detail.tool)}):`, err);
+    console.error(`[audit] failed to record ${rowLabel(row)}:`, err);
   });
+}
+
+/** What a row is, for a failure's log line: its action, or the tool write. */
+function rowLabel(row: CallAuditRow): string {
+  return row.action ?? `a tool write (${String(row.detail.tool)})`;
 }
 
 /**
@@ -331,9 +343,7 @@ export function auditAct(act: {
     detail: act.detail,
     action: act.action,
   };
-  void afterOuterCommit(() => startRow(w, row)).catch((err: unknown) => {
-    console.error(`[audit] failed to record ${act.action}:`, err);
-  });
+  queueRow(w, row);
 }
 
 /**
@@ -365,7 +375,7 @@ function startRow(w: NonNullable<typeof writing>, row: CallAuditRow): void {
   ).then(
     () => undefined,
     (err: unknown) => {
-      console.error(`[audit] failed to record a tool write (${String(row.detail.tool)}):`, err);
+      console.error(`[audit] failed to record ${rowLabel(row)}:`, err);
     },
   );
   inFlight.add(write);

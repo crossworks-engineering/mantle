@@ -28,7 +28,7 @@ Claude then works through these tools:
 
 Every edit lands in the draft. The published app does not change until `app_publish`.
 
-The draft records the login that changed it last. When that is another person, or no one is recorded (a draft from before the check), `app_publish` refuses and names the writer and the time. Claude tells you, and publishes it with `confirm_other_author: true` only when you say so. The web route takes `confirmOtherAuthor: true` and answers `409` with `reason: "draft_other_author"` without it.
+The draft records the login that changed it. When that is another person, or more than one person changed it, or no one is recorded (a draft from before the check), `app_publish` refuses and names the writer and the time. Claude tells you, and publishes it with `confirm_other_author: true` only when you say so. The web route takes `confirmOtherAuthor: true` and answers `409` with `reason: "draft_other_author"` without it.
 
 To change an app you already have, ask Claude to fix or change it. It finds the place with `code_search`, reads the lines with `code_view`, and replaces only those lines with `code_edit`. Claude passes the revision it read: if you or another agent changed the draft in the meantime, the edit fails and Claude reads the file again, so no change is lost.
 

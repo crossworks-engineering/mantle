@@ -273,9 +273,10 @@ export type AppDetail = AppRow & {
    *  the draft changed since (an agent or another window). Optional: absent
    *  from an older brain. */
   draftUpdatedAt?: string | null;
-  /** The login that last changed the draft (brain migration 0406), null with
-   *  no draft, or when no login is recorded: a script, a workspace assistant
-   *  with no user, or a draft written before 0406. Compare it with the
+  /** The one login whose work the draft holds (brain migration 0406): it
+   *  wrote every change since the last publish. Null with no draft, or when
+   *  there is no single writer: more than one login changed it, or a script,
+   *  a workspace assistant with no user, or a draft written before 0406. Compare it with the
    *  shell's `loginId`: a draft of another login, or one with no writer,
    *  makes Publish ask a confirm (AppPublishBody.confirmOtherAuthor; without
    *  it the publish answers 409 AppPublishOtherAuthorRefusal). Optional:

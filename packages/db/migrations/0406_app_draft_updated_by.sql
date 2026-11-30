@@ -1,10 +1,11 @@
 -- Who last wrote an app's draft (the app publish guard; owner's word,
 -- 2026-11-30: "Yes, option 1"):
---  - apps.draft_updated_by: the login that last changed the draft, set
+--  - apps.draft_updated_by: the one login whose work the draft holds, set
 --    beside draft_updated_at by every draft write (packages/content/src/
---    apps.ts) and cleared with the draft. Null: no draft, a draft written
---    by no login (a script, a workspace assistant with no user), or one
---    written before this release (no backfill). A publish by another login
+--    apps.ts) and cleared with the draft. Null: no draft, a draft more than
+--    one login changed, one written by no login (a script, a workspace
+--    assistant with no user), or one written before this release (no
+--    backfill). A publish by another login
 --    than the draft's writer, or of a draft with no writer, asks for a
 --    confirm first (docs/guide/03-using-jackdaw/10-apps.md, "Publishing another
 --    person's draft").

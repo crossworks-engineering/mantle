@@ -28,10 +28,11 @@ export const apps = pgTable('apps', {
   // rendered or indexed; promoted into `source` on publish.
   draftSource: jsonb('draft_source').$type<AppSource>(),
   draftUpdatedAt: timestamp('draft_updated_at', { withTimezone: true }),
-  // The login that last changed the draft (0406), set beside draft_updated_at
-  // and cleared with the draft. Null: no draft, no login wrote it (a script,
-  // a workspace assistant with no user), or written before 0406. The publish
-  // guard (publishApp) asks a confirm when another login publishes it.
+  // The one login whose work the draft holds (0406), set beside
+  // draft_updated_at and cleared with the draft. Null: no draft, more than one
+  // login changed it, no login wrote it (a script, a workspace assistant with
+  // no user), or written before 0406. The publish guard (publishApp) asks a
+  // confirm when another login publishes it, or it is null.
   draftUpdatedBy: uuid('draft_updated_by'),
   manifest: jsonb('manifest')
     .$type<AppManifest>()

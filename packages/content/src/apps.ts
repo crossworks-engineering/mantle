@@ -231,7 +231,8 @@ export function appLoginNow(): string | null {
   const scope = currentWorkspaceScope();
   const caller = currentCaller();
   const bound = currentActor();
-  return scope?.loginId ?? caller?.loginId ?? (bound?.kind === 'login' ? bound.loginId : null);
+  const id = scope?.loginId ?? caller?.loginId ?? (bound?.kind === 'login' ? bound.loginId : null);
+  return id ? id.toLowerCase() : null;
 }
 
 /** The shown name of a draft's writer as the current login may see that
@@ -242,6 +243,19 @@ async function draftWriterName(ownerId: string, writer: string | null): Promise<
   if (!writer || !reader) return null;
   const faces = await loginFaces({ ownerId, loginId: reader }, [writer]);
   return faces.get(writer)?.name ?? null;
+}
+
+/**
+ * The writer a draft change records (apps.draft_updated_by): this login
+ * when the draft is new or holds only its own work, else null (no single
+ * writer: another login, or no recorded one, wrote part of it). So a touch
+ * after another person's changes never hides them: the publish still asks
+ * (one check, publishApp). A write that replaces the whole draft (a
+ * restore, an install) records appLoginNow() itself.
+ */
+function draftWriterAfter(app: { draft: AppSource | null; draftUpdatedBy: string | null }) {
+  const me = appLoginNow();
+  return !app.draft || app.draftUpdatedBy === me ? me : null;
 }
 
 /** Concatenate a source tree into one plaintext blob for FTS / the extractor. */
@@ -857,7 +871,12 @@ export async function saveDraftSource(
     const draftUpdatedAt = new Date();
     await tx
       .update(apps)
-      .set({ draftSource: source, draftUpdatedAt, draftUpdatedBy: appLoginNow(), draftBuild: null })
+      .set({
+        draftSource: source,
+        draftUpdatedAt,
+        draftUpdatedBy: draftWriterAfter(app),
+        draftBuild: null,
+      })
       .where(eq(apps.nodeId, id));
     return { draftUpdatedAt: draftUpdatedAt.toISOString() };
   });
@@ -882,7 +901,7 @@ export async function writeDraftFile(
       .set({
         draftSource: next,
         draftUpdatedAt: new Date(),
-        draftUpdatedBy: appLoginNow(),
+        draftUpdatedBy: draftWriterAfter(app),
         draftBuild: null,
       })
       .where(eq(apps.nodeId, id));
@@ -1122,13 +1141,18 @@ function assertBaseRev(baseRev: string | null | undefined, current: string): voi
 }
 
 /** Write the draft, under the row lock the caller holds. */
-async function writeDraftTree(tx: DbTx, id: string, after: AppSource): Promise<void> {
+async function writeDraftTree(
+  tx: DbTx,
+  id: string,
+  after: AppSource,
+  app: Parameters<typeof draftWriterAfter>[0],
+): Promise<void> {
   await tx
     .update(apps)
     .set({
       draftSource: after,
       draftUpdatedAt: new Date(),
-      draftUpdatedBy: appLoginNow(),
+      draftUpdatedBy: draftWriterAfter(app),
       draftBuild: null,
     })
     .where(eq(apps.nodeId, id));
@@ -1172,7 +1196,7 @@ export async function changeDraftSource(
       return { before, after, beforeRev, rev, written: false, editId: null };
     }
     const editId = await recordCodeEdit(tx, ownerId, id, app, before, after, opts);
-    await writeDraftTree(tx, id, after);
+    await writeDraftTree(tx, id, after, app);
     return { before, after, beforeRev, rev, written: true, editId };
   });
   if (res?.written) await pruneCodeEdits(id);
@@ -1261,7 +1285,7 @@ export async function undoCodeEdit(
         .set({ authorLevel: 'team', updatedAt: new Date() })
         .where(eq(apps.nodeId, id));
     }
-    await writeDraftTree(tx, id, after);
+    await writeDraftTree(tx, id, after, app);
     return {
       before,
       after,
@@ -1303,7 +1327,7 @@ export async function deleteDraftFile(
       .set({
         draftSource: next,
         draftUpdatedAt: new Date(),
-        draftUpdatedBy: appLoginNow(),
+        draftUpdatedBy: draftWriterAfter(app),
         draftBuild: null,
       })
       .where(eq(apps.nodeId, id));
@@ -1530,7 +1554,7 @@ export class AppDraftOtherAuthorError extends Error {
 function draftWriterText(by: string | null, name: string | null, at: string | null): string {
   const when = at ? ` at ${at}` : '';
   if (!by) {
-    return `No one is recorded as the last writer of this app's draft (changed${when}): it was written before writers were recorded, or by a script or an assistant with no user, so it may hold another person's changes.`;
+    return `This app's draft has no single recorded writer (changed${when}): more than one person changed it, or it was written before writers were recorded, or by a script or an assistant with no user, so it may hold another person's changes.`;
   }
   return `This app's draft was last changed by ${name ?? 'another login'} (login ${by})${when}, not by you.`;
 }

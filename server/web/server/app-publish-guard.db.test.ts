@@ -322,7 +322,7 @@ describe.skipIf(!URL)('the app publish guard: another login’s draft asks a con
       draftUpdatedBy: null,
       draftUpdatedByName: null,
     });
-    expect(String(refused.json.error)).toMatch(/No one is recorded/);
+    expect(String(refused.json.error)).toMatch(/no single recorded writer/);
     const ok = await request(`/api/apps/${id}/publish`, 'owner', 'POST', {
       confirmOtherAuthor: true,
     });
@@ -330,6 +330,44 @@ describe.skipIf(!URL)('the app publish guard: another login’s draft asks a con
     expect((await row(id)).source).toEqual(draft);
     expect(await otherAuthorRows()).toHaveLength(1);
     audit.length = 0;
+  }, 60_000);
+
+  it('a touch after another login’s changes never hides them: no single writer, the confirm stays', async () => {
+    const id = await newApp();
+    await draftBy('admin', id);
+    // The owner reads the admin's draft and changes one file on top of it.
+    const read = await request(`/api/apps/${id}`, 'owner', 'GET');
+    const app = read.json.app as { draft: Source; draftUpdatedAt: string };
+    const touched = await request(`/api/apps/${id}/draft`, 'owner', 'PUT', {
+      entry: app.draft.entry,
+      files: { ...app.draft.files, 'lib/x.ts': 'export const x = 1;\n' },
+      baseDraftUpdatedAt: app.draftUpdatedAt,
+    });
+    expect(touched.status, touched.text.slice(0, 300)).toBe(200);
+    expect((await row(id)).by).toBeNull();
+    // A later write of its own does not make it the owner's alone.
+    const again = await request(`/api/apps/${id}/draft`, 'owner', 'PUT', {
+      entry: app.draft.entry,
+      files: { ...app.draft.files, 'lib/x.ts': 'export const x = 2;\n' },
+    });
+    expect(again.status, again.text.slice(0, 300)).toBe(200);
+    expect((await row(id)).by).toBeNull();
+    const refused = await request(`/api/apps/${id}/publish`, 'owner', 'POST', {});
+    expect(refused.status, refused.text.slice(0, 300)).toBe(409);
+    expect(refused.json).toMatchObject({ reason: 'draft_other_author', draftUpdatedBy: null });
+    expect((await row(id)).source).toEqual(PUBLISHED);
+  }, 60_000);
+
+  it('the same login keeps the draft its own over several writes', async () => {
+    const id = await newApp();
+    const c = await connect('admin');
+    try {
+      await c.call('app_source_set', { id, ...draftOf(`${tag} one`) });
+      await c.call('app_file_write', { id, path: 'lib/y.ts', content: 'export const y = 1;\n' });
+    } finally {
+      await c.close();
+    }
+    expect((await row(id)).by).toBe(ids.admin);
   }, 60_000);
 
   it('a discard clears the writer with the draft', async () => {
