@@ -78,8 +78,7 @@ describe.skipIf(!URL)('the app publish guard: another login’s draft asks a con
     (await m.systemDb.execute(q)) as unknown as T[];
   const email = (who: string) => `${tag}-${who}@example.invalid`;
 
-  /** A published app homed in the project workspace the second Admin user
-   *  moderates. */
+  /** A published app homed in the project workspace both logins moderate. */
   const newApp = async (): Promise<string> => {
     const app = await m.asSystem(
       () =>
@@ -198,7 +197,7 @@ describe.skipIf(!URL)('the app publish guard: another login’s draft asks a con
     await ts.superuserExec(
       scratch.url,
       sql`insert into workspace_users (workspace_id, login_id, moderator)
-          values (${projWs}, ${ids.admin}, true)
+          values (${projWs}, ${ids.admin}, true), (${projWs}, ${ids.owner}, true)
           on conflict (workspace_id, login_id) do update set moderator = excluded.moderator`,
     );
     const tokens = await import('../lib/auth/tokens');
