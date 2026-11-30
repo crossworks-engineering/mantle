@@ -202,6 +202,27 @@ const mineSql = (ctx: Ctx) => wsArraySql(myIds(ctx));
 const modsSql = (ctx: Ctx) => wsArraySql(modIds(ctx));
 const isMod = (ctx: Ctx, ws: string | null) => !!ws && ctx.mine.get(ws)?.moderator === true;
 
+/** A grant change, as mantle_grant_change names it. */
+export type GrantOp = 'add' | 'exclude' | 'hand' | 'write' | 'remove' | 'restore';
+
+/**
+ * The rule of a grant change, as the database writes it once
+ * (mantle_grant_rule, 0404; mantle_grant_change asks it): removing or
+ * excluding needs manage of the item or a Moderator of that workspace;
+ * Write on the home row needs manage; Write off either; anything else
+ * (add, Write on, restore, change here) both. one-rule.db.test.ts holds
+ * this equal to the SQL for every input. Pure.
+ */
+export function grantRuleAllows(
+  op: GrantOp,
+  r: { manage: boolean; moderates: boolean; isHome?: boolean; write?: boolean },
+): boolean {
+  if (op === 'exclude' || op === 'remove') return r.manage || r.moderates;
+  if (op === 'write' && r.isHome === true) return r.manage;
+  if (op === 'write' && r.write !== true) return r.manage || r.moderates;
+  return r.manage && r.moderates;
+}
+
 /** A live workspace the caller may see (a user of it, or an Admin user),
  *  else 404. */
 async function seeTarget(ctx: Ctx, wsId: string, q: Exec = db): Promise<GrantWorkspaceRef> {
@@ -831,8 +852,9 @@ export async function addGrant(
     { folderConfirm: true, confirm: body.confirm === true },
     async (q, ctx, item, grants) => {
       const t = await seeTarget(ctx, body.wsId, q);
-      if (!mayManage(ctx, item)) throw NOT_MANAGER();
-      if (!isMod(ctx, t.wsId)) {
+      const manage = mayManage(ctx, item);
+      if (!grantRuleAllows('add', { manage, moderates: isMod(ctx, t.wsId) })) {
+        if (!manage) throw NOT_MANAGER();
         throw new GrantError(
           403,
           'forbidden',
@@ -901,12 +923,12 @@ export async function patchGrant(
           'This grant comes from the folder. Use Change here first.',
         );
       }
-      const manage = mayManage(ctx, item);
-      const allowed = row.isHome
-        ? manage
-        : body.write
-          ? manage && isMod(ctx, row.ws)
-          : manage || isMod(ctx, row.ws);
+      const allowed = grantRuleAllows('write', {
+        manage: mayManage(ctx, item),
+        moderates: isMod(ctx, row.ws),
+        isHome: row.isHome,
+        write: body.write,
+      });
       if (!allowed) {
         throw new GrantError(403, 'forbidden', 'You may not change Write on this grant.');
       }
@@ -947,7 +969,9 @@ export async function removeGrant(
           'This is the item’s home. Move the item to another workspace instead.',
         );
       }
-      if (!mayManage(ctx, item) && !isMod(ctx, row.ws)) {
+      if (
+        !grantRuleAllows('remove', { manage: mayManage(ctx, item), moderates: isMod(ctx, row.ws) })
+      ) {
         throw new GrantError(403, 'forbidden', 'You may not remove the item from that workspace.');
       }
       return row;
@@ -992,7 +1016,9 @@ export async function restoreGrant(
       if (!row?.excluded) {
         throw new GrantError(409, 'not_excluded', 'The item is not removed from that workspace.');
       }
-      if (!mayManage(ctx, item) || !isMod(ctx, row.ws)) {
+      if (
+        !grantRuleAllows('restore', { manage: mayManage(ctx, item), moderates: isMod(ctx, row.ws) })
+      ) {
         throw new GrantError(
           403,
           'forbidden',
@@ -1029,7 +1055,9 @@ export async function handGrant(
       if (!row || row.excluded || !row.via) {
         throw new GrantError(409, 'not_derived', 'This grant does not come from a folder.');
       }
-      if (!mayManage(ctx, item) || !isMod(ctx, row.ws)) {
+      if (
+        !grantRuleAllows('hand', { manage: mayManage(ctx, item), moderates: isMod(ctx, row.ws) })
+      ) {
         throw new GrantError(
           403,
           'forbidden',
@@ -1107,7 +1135,12 @@ export async function grantEmbeds(
               if (row && !row.excluded) continue;
               const skip = (code: GrantErrorCode) =>
                 skipped.push({ nodeId: embed.id, wsId: ws, code });
-              if (!mayManage(ctx, embed) || !isMod(ctx, ws)) {
+              if (
+                !grantRuleAllows('add', {
+                  manage: mayManage(ctx, embed),
+                  moderates: isMod(ctx, ws),
+                })
+              ) {
                 skip('forbidden');
                 continue;
               }
@@ -1153,12 +1186,12 @@ export async function previewGrant(
   if (!addWs && !removeWs) {
     throw new GrantError(400, 'invalid', 'Name a workspace to add or to remove.');
   }
-  // The change's own rules: add = home Moderator AND Moderator
-  // of the target; remove = either.
+  // The change's own rules (grantRuleAllows): add = home Moderator AND
+  // Moderator of the target; remove = either.
   const manage = mayManage(ctx, item);
   if (
-    (addWs && !(manage && isMod(ctx, addWs))) ||
-    (removeWs && !(manage || isMod(ctx, removeWs)))
+    (addWs && !grantRuleAllows('add', { manage, moderates: isMod(ctx, addWs) })) ||
+    (removeWs && !grantRuleAllows('remove', { manage, moderates: isMod(ctx, removeWs) }))
   ) {
     throw new GrantError(403, 'forbidden', 'Only a Moderator can preview this change.');
   }

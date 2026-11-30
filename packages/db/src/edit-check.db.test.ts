@@ -403,6 +403,37 @@ describe.skipIf(!URL)('the edit check (arch A3a)', () => {
 
   // ── The heads locks filtered by the scope ─────────────────────────────────
 
+  it('the heads locks drop a per-login item of another login, as the read rule hides it (T14 M5)', async () => {
+    const theirs = await item('note', HWgrants());
+    const mine = await item('note', HWgrants());
+    for (const [id, login] of [
+      [theirs, L.homeMod],
+      [mine, L.member],
+    ] as const) {
+      await sql.begin(async (tx) => {
+        await tx`select set_config('mantle.actor', 'system:test', true)`;
+        await tx`select mantle_lock_heads(array[${id}]::uuid[], 'update')`;
+        await tx`update nodes set login_id = ${login} where id = ${id}`;
+      });
+    }
+    await setMode('on');
+    try {
+      let held = '';
+      await attempt(who.member, async (tx) => {
+        await tx`select mantle_lock_heads(${[n.note, theirs, mine]}::uuid[], 'update')`;
+        held = (
+          await tx<{ h: string }[]>`select current_setting('mantle.heads_held', true) as h`
+        )[0]!.h;
+        return { count: 1 };
+      });
+      expect(held).toContain(n.note);
+      expect(held).toContain(mine);
+      expect(held).not.toContain(theirs);
+    } finally {
+      await setMode('off');
+    }
+  });
+
   it('the heads locks drop the ids the scope does not read: on drops, warn reports and keeps, off keeps', async () => {
     const held = async () => {
       let out = '';
