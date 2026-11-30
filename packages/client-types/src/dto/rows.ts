@@ -932,6 +932,24 @@ export type ContextTrace = {
     keyword: 'off' | 'silent' | 'and' | 'rare';
     /** The stemmed rare terms the keyword arm matched on (at most 8). */
     terms?: string[];
+    /** The reranker (the brain's `reranker` worker), when it is on and the
+     *  search had query text. Absent = off. */
+    rerank?: {
+      model: string;
+      /** Passages sent to the model (the top of the search). */
+      pool: number;
+      ms: number;
+      /** The provider's billed cost (also in the spend records). */
+      usd?: number;
+      /** Of the pool, how many changed place. */
+      moved?: number;
+      /** Each pooled passage's search rank (1-based), in the new order. */
+      before?: number[];
+      /** It ran and failed: the search's own order was kept. */
+      failed?: string;
+      /** It did not run (too few passages, or paused after failures). */
+      skipped?: string;
+    };
   };
   rows: ContextTraceRow[];
   /** Rows left out past the row cap (kept rows go first). */

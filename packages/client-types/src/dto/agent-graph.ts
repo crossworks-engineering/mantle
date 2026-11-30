@@ -226,7 +226,8 @@ export type AiWorkerKind =
   | 'suggester'
   | 'decider'
   | 'translator'
-  | 'scan_reader';
+  | 'scan_reader'
+  | 'reranker';
 
 /** An AI worker as returned by `GET /api/ai-workers`. `params` is jsonb (shape
  *  varies by kind) — kept loose here; the form narrows per kind. */

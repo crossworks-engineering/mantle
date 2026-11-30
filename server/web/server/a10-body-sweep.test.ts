@@ -397,14 +397,19 @@ function changeKindBefore(cell: string, main: string, now: string): string | nul
   ) {
     return 'secret-kind (0400: a secret kind env, for a whole .env file; its 400 names it)';
   }
-  // The Translator and the Scan reader (2026-11-19): a worker kind more
-  // each, and the 400 of a body with no valid kind names them.
+  // The Translator and the Scan reader (2026-11-19), the Reranker
+  // (2026-11-30): a worker kind more each, and the 400 of a body with no
+  // valid kind names them.
   if (
     cell.startsWith('POST /api/ai-workers ') &&
     main.includes('\\"decider\\""}') &&
-    now === main.replace('\\"decider\\""}', '\\"decider\\"|\\"translator\\"|\\"scan_reader\\""}')
+    now ===
+      main.replace(
+        '\\"decider\\""}',
+        '\\"decider\\"|\\"translator\\"|\\"scan_reader\\"|\\"reranker\\""}',
+      )
   ) {
-    return 'worker-kind (the Translator and the Scan reader: a worker kind more each, its 400 names them)';
+    return 'worker-kind (the Translator, the Scan reader and the Reranker: a worker kind more each, its 400 names them)';
   }
   // The book lane setting (0393): PATCH /api/embedding/extraction takes
   // book_concurrency beside concurrency, and its 400 names both.

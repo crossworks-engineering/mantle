@@ -63,6 +63,21 @@ export {
   visibleFactSource,
 } from './entities';
 
+export {
+  RERANK_POOL,
+  RERANK_TIMEOUT_MS,
+  applyRerank,
+  rerankDocument,
+  rerankPassages,
+  rerankRoute,
+  rerankSettings,
+  setRerankerForTests,
+  type RerankCall,
+  type RerankPassage,
+  type RerankRoute,
+  type RerankTrace,
+} from './rerank';
+
 export { resolveSupersededTargets, terminalSuccessors, type SupersededTarget } from './supersede';
 
 export {

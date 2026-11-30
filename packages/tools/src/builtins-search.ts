@@ -231,6 +231,8 @@ export const search_chunks: BuiltinToolDef = {
         windowMerge: scoringUse?.mode === 'live' ? 'union' : 'turns',
         // The brain's search languages: paid, never for a key or a peer.
         translate: !ownerKeysOff(ctx) && keyOrPeerVia(ctx) === null,
+        // The brain's reranker (when its worker is on): paid, the same rule.
+        rerank: !ownerKeysOff(ctx) && keyOrPeerVia(ctx) === null,
       });
       trace.setSearch(search);
       found.forEach((h, i) =>

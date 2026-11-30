@@ -28,6 +28,7 @@ import {
 } from './keyword-query';
 import { applyRescueFloor, fuseRrf, mergeIds, oneIdPerText, type MergeOrder } from './rrf';
 import type { ChunkArms } from './trace';
+import { rerankPassages, rerankRoute } from './rerank';
 import type { ContextTrace } from '@mantle/client-types';
 import { envNum } from '@mantle/config';
 
@@ -118,6 +119,13 @@ export type ChunkSearchOptions = {
   /** How the window arm merges in (see `mergeIds`): `turns` (default) for a
    *  list cut straight into the prompt, `union` for a pool a judge scores. */
   windowMerge?: MergeOrder;
+  /**
+   * searchChunksExplained only: may the brain's reranker run (rerank.ts, a
+   * paid call on the owner's keys, when the `reranker` worker is on)?
+   * Default true. Pass false where the caller may not spend the owner's
+   * keys (a key, a peer, a login outside an Admin scope), as `translate`.
+   */
+  rerank?: boolean;
 };
 
 export async function searchChunks(opts: ChunkSearchOptions): Promise<ChunkHit[]> {
@@ -132,12 +140,43 @@ export type ExplainedChunkHit = ChunkHit & { arms: ChunkArms };
  * vector and keyword arms (and whether the rescue floor placed it), the pool
  * size of each arm, and the keyword arm's gate. Same queries, same order,
  * same hits: the ranking code is shared, only the bookkeeping is extra.
+ *
+ * With the brain's reranker on (rerank.ts) and query text, the search is
+ * asked for at least the reranker's pool, the model orders that pool, and
+ * the first `limit` of the new order are returned. When the rerank fails,
+ * the search runs again as asked, so the order is the one it always gave.
+ * The responder's auto-context, the `search_chunks` tool and the evals
+ * that run that path (`eval:route`) come here; `searchChunks` (peers, the
+ * search route, the other evals) never reranks.
  */
 export async function searchChunksExplained(
   opts: ChunkSearchOptions,
 ): Promise<{ hits: ExplainedChunkHit[]; search: NonNullable<ContextTrace['search']> }> {
-  const r = await runChunkSearch(opts, true);
-  return { hits: r.hits as ExplainedChunkHit[], search: r.search };
+  const q = opts.q?.trim();
+  const route =
+    q && opts.arms !== 'keyword' && opts.rerank !== false ? await rerankRoute(opts.ownerId) : null;
+  if (!route) {
+    const r = await runChunkSearch(opts, true);
+    return { hits: r.hits as ExplainedChunkHit[], search: r.search };
+  }
+  const limit = opts.limit ?? 10;
+  const wide = await runChunkSearch({ ...opts, limit: Math.max(limit, route.pool) }, true);
+  const hits = wide.hits as ExplainedChunkHit[];
+  const rr = await rerankPassages(route, q!, hits, (h) => ({
+    title: h.nodeTitle,
+    heading: h.headingPath,
+    text: h.text,
+  }));
+  if (rr.ok) {
+    return { hits: rr.hits.slice(0, limit), search: { ...wide.search, rerank: rr.trace } };
+  }
+  // The order the search gives at the asked limit (the rescue floor and the
+  // window turns are cut at it): one more search, about 20 ms.
+  const plain = limit >= route.pool ? wide : await runChunkSearch(opts, true);
+  return {
+    hits: plain.hits.slice(0, limit) as ExplainedChunkHit[],
+    search: { ...plain.search, rerank: rr.trace },
+  };
 }
 
 async function runChunkSearch(

@@ -1629,6 +1629,12 @@ export const VISION_WORKER_MODEL = 'google/gemini-3.1-flash-lite';
  *  light page, $0.00017 a dense one, up to about $0.0003 with 8 pictures. */
 export const SCAN_READER_MODEL = 'openai/gpt-6-luna';
 
+/** The Reranker's model (the `reranker` worker): Cohere Rerank 5 Fast on
+ *  OpenRouter's rerank endpoint, the one measured on the plant set
+ *  (docs/benchmarks.md, "The brain's reranker"). Checked in OpenRouter's live catalog
+ *  (output modality `rerank`) on 2026-11-30. */
+export const RERANKER_MODEL = 'cohere/rerank-5-fast';
+
 // ── Agents ───────────────────────────────────────────────────────────────────
 
 export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
@@ -2351,6 +2357,21 @@ export const MANIFEST_WORKERS: readonly ManifestWorker[] = [
     required: true,
     provider: 'openrouter',
     model: SCAN_READER_MODEL,
+  },
+  // Reranker: orders the passages a search found, after the fused list and
+  // before the context takes its top passages (packages/search rerank.ts,
+  // docs/ai-workers.md, "The Reranker"). OFF by default: a fresh brain gets
+  // the row switched off, ready to flip; `required: false` keeps it off
+  // existing brains (an operator adds one). It spends only when a search
+  // runs with it on; any failure keeps the search's own order.
+  {
+    kind: 'reranker',
+    name: 'Reranker',
+    required: false,
+    enabled: false,
+    provider: 'openrouter',
+    model: RERANKER_MODEL,
+    params: { pool: 30, timeout_ms: 1500 },
   },
   {
     kind: 'image_gen',

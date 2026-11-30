@@ -2829,6 +2829,13 @@
       "when": 1792340482000,
       "tag": "0404_one_grant_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 405,
+      "version": "7",
+      "when": 1792400000000,
+      "tag": "0405_ai_worker_kind_reranker",
+      "breakpoints": true
     }
   ]
 }

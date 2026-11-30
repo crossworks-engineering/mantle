@@ -876,7 +876,18 @@ describe('every shipped default model is a closed lab model', () => {
    *  Cloud. A closed model of these makers is (OpenRouter lists only those
    *  hosts for it); an open-weight model is not: any third-party host may
    *  serve it, and that host then sees the client's text. */
-  const CLOSED_LABS = ['anthropic', 'openai', 'google', 'x-ai', 'perplexity', 'typesafe'];
+  const CLOSED_LABS = [
+    'anthropic',
+    'openai',
+    'google',
+    'x-ai',
+    'perplexity',
+    'typesafe',
+    // The Reranker's Cohere Rerank, served on OpenRouter by Cohere alone
+    // (its endpoints list, 2026-11-30). Cohere's open-weight families
+    // (Command R, Command A, Aya) are in OPEN_WEIGHT_NAMES.
+    'cohere',
+  ];
   /** Open-weight families: whole makers, and the open models of an allowed
    *  maker, matched anywhere in the id (`google/medgemma-*`,
    *  `openai/whisper-*`, `perplexity/r1-1776`; xAI's Grok 1 and 2 weights
@@ -891,7 +902,8 @@ describe('every shipped default model is a closed lab model', () => {
     'moonshotai/',
     'liquid/',
   ];
-  const OPEN_WEIGHT_NAMES = /gemma|gpt-oss|whisper|r1-1776|grok-[12](?![0-9])/;
+  const OPEN_WEIGHT_NAMES =
+    /gemma|gpt-oss|whisper|r1-1776|grok-[12](?![0-9])|command-r|command-a|aya|c4ai/;
   const placeOf = (d: { where: string; model: string }) => `${d.where} ships ${d.model}`;
   const SHIPPED_ROWS = CURATED_MODEL_POOLS.filter((r) => r.note?.startsWith('the shipped'));
 

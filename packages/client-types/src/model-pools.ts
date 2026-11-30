@@ -45,7 +45,7 @@ export type PoolModality = {
    *  a voice route was always "unknown"); since the fetch asks for
    *  `output_modalities=all` they carry positive evidence like everything
    *  else. */
-  output: 'text' | 'image' | 'speech' | 'transcription' | 'decisions';
+  output: 'text' | 'image' | 'speech' | 'transcription' | 'decisions' | 'rerank';
 };
 
 const TEXT_OUT: PoolModality = { input: [], output: 'text' };
@@ -174,6 +174,14 @@ export const MODEL_POOLS: readonly ModelPoolDef[] = [
     group: 'workers',
     modality: { input: [], output: 'decisions' },
   },
+  {
+    id: 'reranker',
+    label: 'Reranker',
+    description:
+      "Orders the passages a search found by how well each answers the question, before the context takes its top ones. A rerank model (output modality `rerank`, OpenRouter's rerank endpoint): no chat model fits here.",
+    group: 'workers',
+    modality: { input: [], output: 'rerank' },
+  },
 ];
 
 export const MODEL_POOL_IDS = new Set(MODEL_POOLS.map((p) => p.id));
@@ -252,6 +260,13 @@ export function poolModelIssue(
   if (want.output === 'decisions') {
     return outputs.length > 0 && !outputs.includes('decisions')
       ? `this model outputs ${outputs.join('+')}, not decisions — the ${pool.label} pool needs a typed-decision model such as typesafe/jev-1.13.`
+      : null;
+  }
+  // The reranker pool takes a rerank model only: a chat model answers the
+  // rerank endpoint with nothing.
+  if (want.output === 'rerank') {
+    return outputs.length > 0 && !outputs.includes('rerank')
+      ? `this model outputs ${outputs.join('+')}, not rerank: the ${pool.label} pool needs a rerank model such as cohere/rerank-5-fast.`
       : null;
   }
   if (want.output === 'text' && outputs.includes('decisions')) {

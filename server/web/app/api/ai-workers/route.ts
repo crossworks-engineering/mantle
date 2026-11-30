@@ -32,6 +32,7 @@ const KIND = z.enum([
   'decider',
   'translator',
   'scan_reader',
+  'reranker',
 ]);
 
 /** Connection/route fields shared by create + patch (all optional on patch). */

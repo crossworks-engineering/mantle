@@ -40,6 +40,7 @@ const WORKER_CAPABILITY: Record<string, SpendCapability> = {
   search: 'research',
   search_advanced: 'research',
   decider: 'decision',
+  reranker: 'rerank',
 };
 
 /** The unit a capability is billed by, when it is not billed by the token. */

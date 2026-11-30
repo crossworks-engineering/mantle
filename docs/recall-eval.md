@@ -627,6 +627,12 @@ searches ran past the 1.5 s timeout). With the pool set, the responder's
 auto-context also scores before its budget cut when `context_pruning` is on:
 before, pruning only saw the 8 passages search order had already chosen.
 
+**Since 2026-11-30 a reranker is built too** (owner word): an optional
+`reranker` AI worker, off by default, that orders the top 30 passages of
+`searchChunksExplained` with a rerank model (docs/ai-workers.md, "The
+Reranker"; plant set numbers in docs/benchmarks.md). With
+`passage_scoring` live as well, the decider's score order wins after it.
+
 ## eval:route: retrieval per question type (2026-10-03)
 
 One fixed ruleset serves every question today, and a rule that wins on one

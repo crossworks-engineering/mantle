@@ -88,6 +88,13 @@ export const aiWorkerKind = pgEnum('ai_worker_kind', [
   // none leaves those pages unread, said so. See migration 0390 and
   // docs/ai-workers.md, "The Scan reader".
   'scan_reader',
+  // Reranker: orders the passages a search found by how well each answers
+  // the query (a rerank model, OpenRouter's rerank endpoint), after the
+  // fused search list and before the context takes its top passages. OFF by
+  // default: a fresh brain gets it disabled, an existing brain none. No
+  // trigger: it runs only when a search runs. See migration 0405 and
+  // docs/ai-workers.md, "The Reranker".
+  'reranker',
 ]);
 
 export type AiWorkerKind = (typeof aiWorkerKind.enumValues)[number];
@@ -166,6 +173,16 @@ export type DocumentParams = {
  *  @mantle/runtime), and the worker's model is the text model behind it; the
  *  page goes as a one-page PDF and its text is the parser's. */
 export type ScanReaderParams = Record<string, never>;
+
+/** Params for `kind='reranker'` workers (packages/search rerank.ts). */
+export type RerankerParams = {
+  /** How many of the search's top passages are reranked (default 30, 5 to
+   *  100). The search is asked for at least this many. */
+  pool?: number;
+  /** Hard ceiling on the rerank call in ms (default 1500, 200 to 3000).
+   *  Past it, the search's own order is kept. */
+  timeout_ms?: number;
+};
 
 /** Params for `kind='image_gen'` workers. */
 export type ImageGenParams = {
@@ -404,6 +421,7 @@ export type AiWorkerParams =
   | VisionParams
   | DocumentParams
   | ScanReaderParams
+  | RerankerParams
   | ImageGenParams
   | ReflectorParams
   | ExtractorParams

@@ -131,7 +131,8 @@
       "suggester",
       "decider",
       "translator",
-      "scan_reader"
+      "scan_reader",
+      "reranker"
      ],
      "description": "What the new worker does, e.g. `summarizer` or `vision`."
     },

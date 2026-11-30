@@ -1177,6 +1177,72 @@ and language, only when a person or an agent searches; the card sits under
 the Translator worker on the AI workers screen, and over MCP it is
 `search_languages`.
 
+## The Reranker
+
+The `reranker` kind, since 2026-11-30. A rerank model orders the passages a search found by how well each answers
+the query. It sits after the fused passage search (vector, keyword and
+window arms) and before the context takes its top passages
+(`packages/search/src/rerank.ts`, called by `searchChunksExplained`).
+
+**The switch is the worker.** A brain with no enabled `reranker` worker
+searches as it always did. It is OFF by default: a fresh brain gets the row
+switched off (manifest `enabled: false`, `required: false`), and an
+existing brain gets none. To try it, a System user adds or enables the
+worker (Settings, AI workers, or `ai_worker_set` over MCP) with an
+OpenRouter key. The model is the worker's model, like every other worker;
+the shipped one is `cohere/rerank-5-fast` (`RERANKER_MODEL` in the
+manifest, OpenRouter's catalog lists it with output modality `rerank`).
+A change of the switch is read within 30 s.
+
+**Settings** (`params`): `pool`, how many of the search's top passages are
+sent (default 30, 5 to 100; the search is asked for at least this many);
+`timeout_ms`, the call's ceiling (default 1500, 200 to 3000).
+
+**When it runs.** Only inside a search with query text that may spend the
+owner's keys: the responder's auto-context (every turn that loads it, a
+team or share-link turn too, as the search languages do) and the
+`search_chunks` tool (not for a key, a peer, or a login outside an Admin
+scope, the same rule as the search languages). The evals that run the
+product path (`eval:route`, the `prod` retriever of `eval-recall`) rerank
+too while it is on, and pay for it. `searchChunks` (peers, the search
+route, the other evals) never reranks. No trigger, no timer, no backfill.
+
+**It fails open.** A timeout, an error, no key or an empty answer keeps the
+search's own order (the search runs again at the asked limit, about 20 ms).
+After 3 failures in a row it is skipped for 5 minutes (the shared breaker),
+so a dead endpoint costs 3 waits, not one per turn. A passage the model
+leaves out is kept after the ones it ordered; nothing is dropped.
+
+**What it sends.** Each passage as its item title, its heading, a blank
+line and its text (cut at 4,000 characters), with
+`provider: { data_collection: 'deny' }`. The passages leave the box. This
+is the decider's lower privacy level (`no_training`), not its default
+(`zdr`): OpenRouter has no zero-data-retention route for Cohere Rerank
+(a call with `zdr: true` answered 404, 2026-11-30), so the reranker would
+never run. Switching the worker on is the owner's choice of that level.
+
+**What it does not undo.** The search's keyword rescue floor holds a slot
+in the wide list it asks for, not in the cut, so the rerank can push an
+exact-term passage out of it. The responder's distance cutoff
+(`CHUNK_CUTOFF`, packages/runtime) still applies after the rerank, to a
+passage the keyword arm did not find.
+
+**Cost and trace.** The call goes through the adapter registry
+(`getRerankAdapter`, capability `rerank`), so its billed cost
+(`usage.cost`) lands in the spend records like any provider call
+(docs/spend-recording.md). Its tokens do not count toward a member's token
+budget. The decision trace's `search.rerank` holds the model, the pool,
+the ms, the USD, how many passages moved and each one's search rank in the
+new order (`before`), or why it failed or was skipped.
+
+**With the decider's `passage_scoring`.** Both can be on. The reranker
+orders the search list first; passage scoring then scores that list and,
+live, drops the weak ones and orders by its score, so its order wins.
+docs/recall-eval.md ("Diversity cap and rerankers") chose passage scoring
+in 2026-10; the plant set numbers for the reranker are in
+docs/benchmarks.md ("The brain's reranker"). Turn one off when the other
+is on, or measure both first.
+
 ## 5e. Embedding: the cross-cutting kind
 
 > **⚠ SUPERSEDED (migration 0061).** Embedding is **no longer an ai-worker
