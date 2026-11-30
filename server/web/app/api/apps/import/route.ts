@@ -157,7 +157,14 @@ export async function POST(req: Request) {
 
   // ── write the whole source tree to the draft ──
   try {
-    const ok = await saveDraftSource(user.id, appId, { entry: b.entry, files: b.files });
+    // The whole tree replaces the draft: this login is its one writer, so
+    // its own publish below asks no confirm (publishApp's publish guard).
+    const ok = await saveDraftSource(
+      user.id,
+      appId,
+      { entry: b.entry, files: b.files },
+      { replaces: true },
+    );
     if (!ok) return bad('app not found', 404);
   } catch (err) {
     if (err instanceof AppSourceLimitError) return bad(err.message);

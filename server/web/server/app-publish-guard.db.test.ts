@@ -370,6 +370,20 @@ describe.skipIf(!URL)('the app publish guard: another login’s draft asks a con
     expect((await row(id)).by).toBe(ids.admin);
   }, 60_000);
 
+  it('an import replaces the draft whole: its login is the one writer, and its publish asks no confirm', async () => {
+    const id = await newApp();
+    await draftBy('admin', id);
+    const tree = draftOf(`${tag} imported`);
+    const res = await request('/api/apps/import', 'owner', 'POST', {
+      appId: id,
+      ...tree,
+      publish: true,
+    });
+    expect(res.status, res.text.slice(0, 300)).toBe(200);
+    expect(res.json.published, res.text.slice(0, 300)).toBe(true);
+    expect((await row(id)).source).toEqual(tree);
+  }, 60_000);
+
   it('a discard clears the writer with the draft', async () => {
     const id = await newApp();
     await draftBy('admin', id);

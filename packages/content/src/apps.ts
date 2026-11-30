@@ -850,13 +850,16 @@ defineDomainError(AppDraftConflictError, {
  * else the draft's new `draftUpdatedAt`. With `baseDraftUpdatedAt` (the
  * value the editor last read, null for "no draft"), a draft changed since
  * then throws AppDraftConflictError and nothing is written. Without it the
- * write goes through as before (an older editor).
+ * write goes through as before (an older editor). `replaces`: the tree comes
+ * whole from elsewhere (an import) and replaces the draft, so this login is
+ * its one writer (draft_updated_by), as a restore's is; the editor's save
+ * builds on the draft it read and records draftWriterAfter.
  */
 export async function saveDraftSource(
   ownerId: string,
   id: string,
   source: AppSource,
-  opts: { baseDraftUpdatedAt?: string | null } = {},
+  opts: { baseDraftUpdatedAt?: string | null; replaces?: boolean } = {},
 ): Promise<false | { draftUpdatedAt: string }> {
   assertSourceWithinLimits(source);
   return db.transaction(async (tx) => {
@@ -874,7 +877,7 @@ export async function saveDraftSource(
       .set({
         draftSource: source,
         draftUpdatedAt,
-        draftUpdatedBy: draftWriterAfter(app),
+        draftUpdatedBy: opts.replaces ? appLoginNow() : draftWriterAfter(app),
         draftBuild: null,
       })
       .where(eq(apps.nodeId, id));

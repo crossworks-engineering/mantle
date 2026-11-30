@@ -359,7 +359,9 @@ describe('app_publish', () => {
     expect(err).toContain('confirm_other_author: true');
     expect(err).toMatch(/Tell the user/);
     vi.mocked(publishApp).mockRejectedValue(new AppDraftOtherAuthorError(null, null, null));
-    expect(errorOf(await publish.handler({ id: APP_ID }, ctx))).toMatch(/no single recorded writer/);
+    expect(errorOf(await publish.handler({ id: APP_ID }, ctx))).toMatch(
+      /no single recorded writer/,
+    );
   });
 
   it('reports a missing app as a failure', async () => {
