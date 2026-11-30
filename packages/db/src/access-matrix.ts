@@ -1812,6 +1812,7 @@ export const COLUMNS_ADDED_LATE: Readonly<Record<string, readonly string[]>> = {
   'public.tables': ['draft_path'], // 0283
   'public.messenger_conversations': ['voice_replies', 'info', 'handle', 'intake', 'announcements'], // 0342, 0343, 0394, 0395
   'public.messenger_messages': ['event'], // 0342
+  'public.apps': ['draft_updated_by'], // 0406
 };
 
 /** The matrix tables a database may still lack while it migrates, as
@@ -2128,6 +2129,11 @@ export function editCheckTriggers(
     if (!have.has(c)) throw new Error(`${where}: no column ${c} (or it is generated)`);
     return c;
   };
+  // A late column (COLUMNS_ADDED_LATE) a database migrated part way lacks
+  // is left out until the migrate that adds it syncs again; any other
+  // missing column throws (named).
+  const late = new Set(COLUMNS_ADDED_LATE[t.table] ?? []);
+  const here = (c: string) => have.has(c) || !late.has(c);
   const out: EditCheckTrigger[] = [];
 
   // The operations, one trigger per need.
@@ -2148,12 +2154,16 @@ export function editCheckTriggers(
   // The column groups.
   const groups = Object.entries(e.columns ?? {}) as [string, readonly string[] | 'rest'][];
   const listed = new Set<string>([...(e.free ?? []).map(named)]);
-  for (const [, cols] of groups) if (cols !== 'rest') for (const c of cols) listed.add(named(c));
+  for (const [, cols] of groups) {
+    if (cols !== 'rest') for (const c of cols.filter(here)) listed.add(named(c));
+  }
   const safe = e.safe ?? {};
   for (const c of Object.keys(safe)) named(c);
   for (const [need, spec] of groups) {
     const cols =
-      spec === 'rest' ? columns.filter((c) => !listed.has(c)) : spec.map((c) => named(c));
+      spec === 'rest'
+        ? columns.filter((c) => !listed.has(c))
+        : spec.filter(here).map((c) => named(c));
     if (cols.length === 0) continue;
     const changed = cols.map((c) => {
       const q = ident(c, where);

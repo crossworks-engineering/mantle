@@ -1137,8 +1137,11 @@ describe.skipIf(!DB_URL)('the pre-check removal, part 2: the HTTP entries', () =
         appRoute('/draft', 'manage', 'DELETE', '/draft', app({ draft: true }), {
           askedEdit: true,
         }),
+        // The draft is the fixture's (no single writer): the publish guard
+        // asks its confirm, a look and no right, so the cell sends it.
         appRoute('/publish', 'manage', 'POST', '/publish', app({ draft: true }), {
           askedEdit: true,
+          body: () => ({ confirmOtherAuthor: true }),
         }),
         appRoute('/format', 'edit', 'POST', '/format', app(), {
           noWrite: true,

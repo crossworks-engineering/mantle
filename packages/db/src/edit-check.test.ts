@@ -288,6 +288,27 @@ describe('the edit check triggers from the matrix (editCheckTriggers)', () => {
       expect(by.get('mantle_edit_check_cols_manage')).toContain(`"${c}"`);
   });
 
+  it('a late column a database migrated part way lacks is left out, not an error (COLUMNS_ADDED_LATE)', () => {
+    const before = [
+      'node_id',
+      ...APP_CODE_COLUMNS.filter((c) => c !== 'draft_updated_by'),
+      ...APP_SWITCH_COLUMNS,
+      'created_at',
+      'updated_at',
+    ];
+    const tr = editCheckTriggers(row('public.apps'), before);
+    const manage = tr.find((t) => t.name === 'mantle_edit_check_cols_manage')!.ddl;
+    expect(manage).toContain('"draft_updated_at"');
+    expect(manage).not.toContain('"draft_updated_by"');
+    // Any other missing code column still throws.
+    expect(() =>
+      editCheckTriggers(
+        row('public.apps'),
+        before.filter((c) => c !== 'draft_source'),
+      ),
+    ).toThrow(/no column draft_source/);
+  });
+
   it('pages, drawings and tables: only a delete asks more (manage); an insert or update fires nothing', () => {
     for (const t of ['public.pages', 'public.draws', 'public.tables']) {
       const tr = editCheckTriggers(row(t), ['node_id', 'doc', 'scene', 'data']);
