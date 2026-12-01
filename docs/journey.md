@@ -111,6 +111,17 @@ The live view reflects reality, not stale rows:
   the lanes) as `error: abandoned` with a finish time and no duration
   (`abandonedTraceSql`, the one rule of every reaper). Owner-scoped and
   idempotent, so it runs on every poll as a self-heal.
+- **A restart closes its own rows at once.** The api is the one writer of the
+  extract queue's traces (`extractor_run`, `pipeline_run`, `photo_ingest`)
+  and of `reflector_run`, one api per box. At boot it closes the `running`
+  rows of those kinds that started before it booted, as
+  `error: stopped: the process restarted during the run`
+  (`API_ONLY_TRACE_KINDS` in `server/api/src/agent/runtime.ts`,
+  `leftByRestartSql` in `@mantle/tracing`). The write is the reapers' one
+  write (`closeStaleTraces`). A roll leaves no ghost rows; pg-boss runs a
+  job again when it has a retry left. A kind another process may write (a
+  turn, a summary) is left to the budget reaper above. A wrong close heals
+  itself: a live trace's own finish writes its status by id.
 - **Stall hint before the reap.** A still-running trace older than ~2 min
   (`STALL_THRESHOLD_S`) gets an amber "may be stalled" badge in *Active now*.
 - **Failures are a rolling 24h window.** *Needs attention* shows `status='error'`

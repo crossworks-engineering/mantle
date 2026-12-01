@@ -82,3 +82,4 @@ export {
 } from './model-context';
 
 export { log, registerLogSink, hasLogSink, type LogSink, type ScopedLogger } from './log';
+export { closeStaleTraces, leftByRestartSql, RESTART_ERROR } from './close';

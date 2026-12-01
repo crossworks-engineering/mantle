@@ -66,7 +66,14 @@ import { sweepLegacyTables } from '@mantle/content/table-storage';
 import { flushDuePresentIndex } from '@mantle/content/presents';
 
 import { resolveEmbeddingConfig } from '@mantle/embeddings';
-import { runDurableStep, startTrace } from '@mantle/tracing';
+import {
+  closeStaleTraces,
+  leftByRestartSql,
+  RESTART_ERROR,
+  runDurableStep,
+  startTrace,
+  type TraceKind,
+} from '@mantle/tracing';
 import {
   ChatArchiveBusyError,
   agentWorkspaceKind,
@@ -828,6 +835,17 @@ export function listenAs(
   };
 }
 
+/** The trace kinds only this process writes: the extract queue's runs (an
+ *  extract, a run on demand, a picture read inside them) and the reflector.
+ *  A kind another process may write too (a turn, a summary) is not here: a
+ *  boot must never close another live process's row. */
+export const API_ONLY_TRACE_KINDS: readonly TraceKind[] = [
+  'extractor_run',
+  'pipeline_run',
+  'photo_ingest',
+  'reflector_run',
+];
+
 /** The boot runs as system(boot:agent-runtime); each listener and
  *  tick binds its own reason. */
 export function startAgentRuntime(opts: AgentRuntimeOptions) {
@@ -896,6 +914,18 @@ async function bootAgentRuntime(opts: AgentRuntimeOptions) {
     }),
   );
   logger.info('LISTENing on summarize_due (per-agent)');
+
+  // A restart left these rows `running`: the process that opened them is gone,
+  // so they never finish, and the Activity view showed them as active for
+  // hours. This process is the one writer of these kinds (one api per box), so
+  // a row of them that started before this boot is a dead one
+  // (@mantle/tracing leftByRestartSql). pg-boss runs a job again when it has a
+  // retry left.
+  const closedAtBoot = await closeStaleTraces(
+    leftByRestartSql(API_ONLY_TRACE_KINDS, new Date(performance.timeOrigin)),
+    RESTART_ERROR,
+  );
+  if (closedAtBoot > 0) logger.info(`closed ${closedAtBoot} trace(s) a restart left running`);
 
   // Durable, concurrency-capped extractor queue. Must start BEFORE the
   // node_ingested listener (so enqueues land) and before the boot drain below.

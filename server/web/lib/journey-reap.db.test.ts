@@ -8,7 +8,9 @@
  * trace opened inside it) has the book lane's longest budget plus 15 (the
  * longer cap): two hours in, and eleven, it stays running; thirteen hours in,
  * it is closed. The owner-scoped self-heal, the all-owner sweep and the
- * corpus audit's abandoned_traces check keep the one rule. A scratch
+ * corpus audit's abandoned_traces check keep the one rule. The restart close
+ * (the api at boot, @mantle/tracing leftByRestartSql) takes the same write:
+ * only its own kinds' running rows that started before its boot. A scratch
  * database (with a pg-boss schema: the audit's queue checks read it),
  * dropped after.
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/journey-reap.db.test.ts
@@ -84,6 +86,41 @@ describe.skipIf(!URL)('the stale-trace reapers', () => {
     expect(await j.reapAbandonedTracesAllOwners()).toBe(1);
     expect(await statusOf(old)).toMatchObject({ s: 'error' });
     expect(await statusOf(live)).toMatchObject({ s: 'running' });
+  });
+
+  it('a restart closes the running rows of its own kinds that started before its boot, and no other', async () => {
+    const { closeStaleTraces, leftByRestartSql, RESTART_ERROR } = await import('@mantle/tracing');
+    /** A trace of `kind` and `status`, started `minutes` ago. */
+    const row = async (kind: string, status: string, minutes: number): Promise<string> => {
+      const id = randomUUID();
+      await su(sql`insert into traces (id, owner_id, kind, status, started_at)
+        values (${id}, ${anchor}, ${kind}::trace_kind, ${status}::trace_status,
+                now() - make_interval(mins => ${minutes}))`);
+      return id;
+    };
+    const left = await row('extractor_run', 'running', 20); // the stopped process's
+    // photo_ingest, not pipeline_run: the tests above leave pipeline_run rows.
+    const leftPic = await row('photo_ingest', 'running', 25);
+    const after = await row('extractor_run', 'running', 1); // this process's, live
+    const otherKind = await row('responder_turn', 'running', 20); // another process may own it
+    const done = await row('extractor_run', 'success', 20);
+    const bootedAt = new Date(Date.now() - 10 * 60_000);
+    const closed = await m.runAsSystem('test:restart', () =>
+      closeStaleTraces(
+        leftByRestartSql(['extractor_run', 'photo_ingest'], bootedAt),
+        RESTART_ERROR,
+      ),
+    );
+    expect(closed).toBe(2);
+    expect(await statusOf(left)).toEqual({ s: 'error', error: RESTART_ERROR });
+    expect(await statusOf(leftPic)).toEqual({ s: 'error', error: RESTART_ERROR });
+    expect(await statusOf(after)).toMatchObject({ s: 'running' });
+    expect(await statusOf(otherKind)).toMatchObject({ s: 'running' });
+    expect(await statusOf(done)).toMatchObject({ s: 'success' });
+    const [f] = (await m.systemDb.execute(
+      sql`select finished_at is not null as fin, duration_ms from traces where id = ${left}::uuid`,
+    )) as unknown as Array<{ fin: boolean; duration_ms: number | null }>;
+    expect(f).toEqual({ fin: true, duration_ms: null });
   });
 
   it('the corpus audit reports what the reapers reap: a plain read eleven hours in and a book read two hours in are live', async () => {

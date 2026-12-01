@@ -20,6 +20,7 @@ import type {
   LiveActivity,
 } from '@mantle/client-types/journey-format';
 import { envNum } from '@mantle/config';
+import { closeStaleTraces } from '@mantle/tracing';
 import {
   BOOK_TIME_BUDGET_MAX,
   EXTRACTION_TIME_BUDGET_MAX,
@@ -198,7 +199,9 @@ const BOOK_ABANDON_AFTER_MIN = Math.max(
 
 /** The one rule of an abandoned trace, for every reaper (the owner-scoped
  *  self-heal, the all-owner sweep, `pnpm traces:reap`): still `running`
- *  past its lane's budget plus the buffer, by the database clock. */
+ *  past its lane's budget plus the buffer, by the database clock. The write
+ *  is @mantle/tracing closeStaleTraces, shared with the restart close (the
+ *  api closes its own kinds' rows at boot: leftByRestartSql). */
 export function abandonedTraceSql() {
   return sql`${traces.status} = 'running' and ${traces.startedAt} < now() - make_interval(mins =>
     case when ${traces.data}->>'lane' = 'book' then ${BOOK_ABANDON_AFTER_MIN}::int
@@ -264,12 +267,7 @@ async function reapUnguarded(userId: string): Promise<number> {
  * silently report zero. Returns how many it reaped.
  */
 export async function reapAbandonedTracesAllOwners(): Promise<number> {
-  const rows = await db
-    .update(traces)
-    .set({ status: 'error', error: ABANDONED_ERROR, finishedAt: new Date(), durationMs: null })
-    .where(abandonedTraceSql())
-    .returning({ id: traces.id });
-  return rows.length;
+  return await closeStaleTraces(abandonedTraceSql(), ABANDONED_ERROR);
 }
 
 /** The traces the reapers would close, oldest first: id, kind and start
@@ -285,22 +283,13 @@ export async function listAbandonedTraces(): Promise<
 }
 
 async function reapOnce(userId: string): Promise<number> {
-  const rows = await db
-    .update(traces)
-    .set({
-      status: 'error',
-      error: ABANDONED_ERROR,
-      finishedAt: new Date(),
-      // Honest unknown: the process died at some unrecorded moment, so
-      // stamping "now - startedAt" fabricated absurd durations (a trace
-      // reaped on the next UI visit 41h later read as a 41-hour run —
-      // a client box 2026-07-18) and skewed every duration rollup. Null says
-      // "we don't know", which is the truth.
-      durationMs: null,
-    })
-    .where(and(eq(traces.ownerId, userId), abandonedTraceSql()))
-    .returning({ id: traces.id });
-  return rows.length;
+  // closeStaleTraces leaves the duration null: the process died at some
+  // unrecorded moment, and "now - startedAt" read a trace reaped 41 h late as
+  // a 41-hour run (a client box 2026-07-18).
+  return await closeStaleTraces(
+    and(eq(traces.ownerId, userId), abandonedTraceSql())!,
+    ABANDONED_ERROR,
+  );
 }
 
 /** The always-on live snapshot: in-flight runs, recent successes (what entered
