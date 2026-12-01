@@ -59,7 +59,7 @@ import { isIP } from 'node:net';
 import { mkdir, open, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { env, envNum } from '@mantle/config';
-import { errorMessage, timeoutSignal, withRetry } from '@mantle/std';
+import { TtlCache, errorMessage, timeoutSignal, withRetry } from '@mantle/std';
 import {
   META_HEADER,
   OPTS_LENGTH_HEADER,
@@ -244,7 +244,8 @@ export function resetParserFailures(): void {
  *  job usually keeps its address, and a copy that cannot be reached drops
  *  the list at once (attempt); a short hold is enough. */
 const COPIES_HOLD_MS = 5_000;
-let copiesSeen: { base: string; at: number; list: string[] } | null = null;
+/** The copies of a base URL, as last looked up. */
+const copiesSeen = new TtlCache<string, string[]>({ ttlMs: COPIES_HOLD_MS, maxEntries: 4 });
 /** This process's exchanges in flight, per copy (its base URL). */
 const onCopy = new Map<string, number>();
 let turn = 0;
@@ -262,8 +263,8 @@ export function parserCopies(): number {
  */
 async function copiesOf(base: string): Promise<string[]> {
   if (parserCopies() < 2) return [base];
-  const now = Date.now();
-  if (copiesSeen?.base === base && now - copiesSeen.at < COPIES_HOLD_MS) return copiesSeen.list;
+  const seen = copiesSeen.get(base);
+  if (seen) return seen;
   let list = [base];
   try {
     const url = new URL(base);
@@ -280,7 +281,7 @@ async function copiesOf(base: string): Promise<string[]> {
   } catch {
     /* the URL as it is: the parser's own answer says the rest */
   }
-  copiesSeen = { base, at: now, list };
+  copiesSeen.set(base, list);
   return list;
 }
 
@@ -546,7 +547,7 @@ async function attempt(
     const code = transportCode(err);
     // A copy that cannot be reached (restarting, gone): look the copies up
     // again next time, so new attempts do not keep picking it.
-    if (code === 'unavailable') copiesSeen = null;
+    if (code === 'unavailable') copiesSeen.delete(cfg.url);
     return {
       ok: false,
       code,

@@ -3130,7 +3130,11 @@ echo "docker-compose.yml: the parser starts on every box, one job with the whole
 # cores) keeps it from starting there, and with it every file read. The
 # smallest box shape has 2 vCPU (install.sh --core); a 1-vCPU box sets
 # PARSER_CPUS=1.
-PARSER_SVC=$(sed -n '/^  parser:$/,/^  [a-z_]*:$/p' "$ROOT/docker-compose.yml")
+# The parser and its extra copies (parser_more) take every setting from one
+# block, x-parser (packages/content/src/invariants.test.ts pins the two
+# services to it): read there, indented as a service's keys.
+PARSER_SVC=$(sed -n '/^x-parser: &parser-service$/,/^services:$/p' "$ROOT/docker-compose.yml" | sed 's/^/  /')
+check "parser: the parser and its extra copies merge the x-parser block" sh -c "[ \"\$(sed -n '/^  parser:\$/,/^  [a-z_]*:\$/p;/^  parser_more:\$/,/^  [a-z_]*:\$/p' '$ROOT/docker-compose.yml' | grep -c '^    <<: \*parser-service\$')\" = 2 ]"
 pcpus=$(printf '%s\n' "$PARSER_SVC" | sed -n 's/^    cpus: \${PARSER_CPUS:-\([0-9.]*\)}$/\1/p')
 check "parser: the default cpus is set" test -n "$pcpus"
 check "parser: the default cpus is at most 2 (a 2-vCPU box starts it)" awk -v v="$pcpus" 'BEGIN { exit !(v + 0 > 0 && v + 0 <= 2) }'
