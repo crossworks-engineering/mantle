@@ -1,0 +1,10 @@
+# The edition slot (docs/editions.md): the only base files an edition may
+# replace. Every other file an edition brings must be new. One path a line,
+# from the repo root. scripts/edition-check.sh reads this list, and
+# server/web/lib/system-manifest/edition-slot.test.ts holds it to the stubs
+# that exist.
+packages/config/src/edition.ts
+packages/tools/src/edition.ts
+packages/share-ui/themes/edition-seeds.mjs
+server/web/lib/system-manifest/edition.ts
+server/web/lib/auth/route-mcp-ledger.edition.json

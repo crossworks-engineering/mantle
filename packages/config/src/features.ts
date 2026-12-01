@@ -11,6 +11,7 @@
  * outside this file is a lint error (eslint-rules/env-flags.mjs).
  */
 import { PROFILE_FLAGS, profileFlag, type ProfileFlag } from '@mantle/client-types/profile-flags';
+import { EDITION_FEATURE_DEFAULTS } from './edition';
 import { env, ENV_ALIASES, isProduction, type KnownEnvName } from './index';
 import { parseFlag } from './parse';
 import { serviceEnabled, type OptionalService } from './services';
@@ -160,6 +161,11 @@ type ContextFeatureName = {
   [K in FeatureName]: Spec<K> extends { default: 'context' } ? K : never;
 }[FeatureName];
 type PlainFeatureName = Exclude<FeatureName, ProfileFeatureName | ContextFeatureName>;
+/** The switches read from the environment: the ones an edition may give
+ *  another default (edition.ts). */
+export type EnvFeatureName = {
+  [K in FeatureName]: Spec<K> extends { env: string } ? K : never;
+}[FeatureName];
 
 /** The stored preferences a profile feature reads (any shape that carries
  *  the booleans: a loaded ProfilePreferences, a raw jsonb object). */
@@ -177,7 +183,11 @@ export function feature(
   if ('profile' in spec) return profileFlag(ctx?.prefs, spec.profile);
   if ('service' in spec) return serviceEnabled(spec.service);
   if (spec.devOnly && isProduction()) return false;
-  const fallback = spec.default === 'context' ? (ctx?.default ?? false) : spec.default;
+  // An edition may change a switch's default (edition.ts); the box's own
+  // `.env` line still wins. None in base.
+  const editionDefault = EDITION_FEATURE_DEFAULTS[name as EnvFeatureName];
+  const fallback =
+    editionDefault ?? (spec.default === 'context' ? (ctx?.default ?? false) : spec.default);
   return parseFlag(env(spec.env), fallback, spec.env, spec.killSwitch ? false : fallback);
 }
 

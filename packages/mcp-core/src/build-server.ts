@@ -113,6 +113,7 @@ import {
   FLEET_STATUS_TOOLS,
   UPDATE_NOTICE_TOOLS,
   controlTools,
+  editionTools,
   STATUS_PEER_TOOL_SLUGS,
   TERMINAL_TOOLS,
 } from '@mantle/tools';
@@ -411,6 +412,8 @@ export function registerMantleTools(
   // (MANTLE_IS_CONTROL_CENTER; @mantle/tools registry.ts), so off a CC
   // this lists none.
   registerBuiltinTools(controlTools());
+  // The edition's tools (docs/editions.md): none in base.
+  registerBuiltinTools(editionTools());
   // The search / entity / file-read / telegram groups are bridged from the
   // one tested @mantle/tools handler each. Deliberately hand-written (read-shape divergence, or a schema MCP
   // clients already depend on): tree_list, file_get/file_read/file_rename (id

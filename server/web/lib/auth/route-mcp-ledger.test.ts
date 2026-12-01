@@ -64,10 +64,18 @@ const toolNames = new Set(
 const decisions = readJson<Record<string, { gate?: { scope?: Scope } | null }>>(
   '../../../../packages/mcp-core/src/__snapshots__/surface-decisions.json',
 );
-const ledger = readJson<Ledger>('./route-mcp-ledger.json');
+const baseLedger = readJson<Ledger>('./route-mcp-ledger.json');
+// The edition's lines for the edition's own routes (docs/editions.md): none
+// in base. An edition build replaces that file, and never this one.
+const editionLedger = readJson<Ledger>('./route-mcp-ledger.edition.json');
+const ledger: Ledger = {
+  routes: { ...baseLedger.routes, ...editionLedger.routes },
+  rightsDiffer: { ...baseLedger.rightsDiffer, ...editionLedger.rightsDiffer },
+};
 
 const routeKeys = Object.keys(rows).filter((key) => !key.startsWith('HEAD '));
 const lines = Object.entries(ledger.routes);
+const baseLines = Object.entries(baseLedger.routes);
 
 const toolsOf = (line: Line): string[] => {
   if (typeof line === 'string') return [line];
@@ -120,8 +128,18 @@ describe('every route has a way for an agent, or a stated reason', () => {
   });
 
   it('keeps the lines sorted, so two branches rarely touch the same place', () => {
-    const keys = lines.map(([key]) => key);
-    expect(keys).toEqual([...keys].sort());
+    for (const file of [baseLedger, editionLedger]) {
+      const keys = Object.keys(file.routes);
+      expect(keys).toEqual([...keys].sort());
+    }
+  });
+
+  it('gives an edition lines for its own routes only, never a base route', () => {
+    const clash = [
+      ...Object.keys(editionLedger.routes).filter((key) => key in baseLedger.routes),
+      ...Object.keys(editionLedger.rightsDiffer).filter((key) => key in baseLedger.rightsDiffer),
+    ];
+    expect(clash).toEqual([]);
   });
 
   it('names only tools that are on the MCP surface, each with a gate', () => {
@@ -162,7 +180,8 @@ describe('every route has a way for an agent, or a stated reason', () => {
   });
 
   it('keeps the people-only list small', () => {
-    const people = lines.filter(
+    // Base lines only: an edition's people rows are the edition's own count.
+    const people = baseLines.filter(
       ([, line]) => typeof line === 'object' && !Array.isArray(line) && 'people' in line,
     );
     expect(people).toHaveLength(PEOPLE_ONLY_ROWS);
