@@ -133,6 +133,13 @@ describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
       (${anchor}, ${`${tag}-off`}, 'Old steps', 'Off.', 'Never.', false)`;
     const { createApp } = await import('../server/app');
     app = await createApp();
+    // The connector is off on a new brain (Settings > MCP).
+    const on = await call('/api/mcp-settings', {
+      method: 'PATCH',
+      cookie: cookieOf(admin),
+      body: { enabled: true },
+    });
+    expect(on.status).toBe(200);
   }, 180_000);
 
   afterAll(async () => {
