@@ -85,13 +85,16 @@ describe('extractWeightOfNode', () => {
     );
   });
 
-  it('the heavy lane is one wide per parser copy: one on a box without extra copies', () => {
+  it('the heavy lane is one wide per parser copy, one place under the ceiling, never under 1', () => {
     vi.stubEnv('PARSER_EXTRA_COPIES', '');
-    expect(heavyLaneWorkers()).toBe(1);
-    vi.stubEnv('PARSER_EXTRA_COPIES', '2');
-    expect(heavyLaneWorkers()).toBe(3);
+    for (const places of [1, 2, 6]) expect(heavyLaneWorkers(places)).toBe(1);
     vi.stubEnv('PARSER_EXTRA_COPIES', '-1');
-    expect(heavyLaneWorkers()).toBe(1);
+    expect(heavyLaneWorkers(6)).toBe(1);
+    vi.stubEnv('PARSER_EXTRA_COPIES', '2');
+    expect(heavyLaneWorkers(6)).toBe(3);
+    expect(heavyLaneWorkers(3)).toBe(2);
+    expect(heavyLaneWorkers(2)).toBe(1);
+    expect(heavyLaneWorkers(1)).toBe(1);
     vi.unstubAllEnvs();
   });
 });

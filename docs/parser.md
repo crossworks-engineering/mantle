@@ -195,13 +195,21 @@ each attempt to the copy with the fewest of its own jobs; its cap is at
 least the number of copies, so it sends one job to each copy before a
 second to any. Without extra copies it does no lookup and sends to the URL
 as it is. The drawings lane of the extractor runs one drawing per copy
-(`heavyLaneWorkers`, `server/api/src/agent/extract-lanes.ts`), still under
-the box's "extractions at once".
+(`heavyLaneWorkers`, `server/api/src/agent/extract-lanes.ts`), at most one
+fewer than the box's "extractions at once", so a light file always has a
+place. A copy that cannot be reached makes the process look the copies up
+again at its next attempt.
 
 `mantle_parser` stays copy 1: the roll (`scripts/roll.sh`) and the updater
 check it by name, as before. The extra copies have the autoheal label and
 restart on their own. Mind the memory: every copy may use its whole
 `PARSER_MEM_LIMIT`, so three copies (2 extra) of `4g` are 12 GB of caps.
+A memory core process may hold one answer per copy at once (up to 96 MB
+each), so mind `API_MEM_LIMIT` and `WEB_MEM_LIMIT` too. More drawings at
+once also need "extractions at once" of at least copies + 1: the drawings
+lane stays one place under it. Tune the copies with the `PARSER_*` values
+in `.env`, not in `docker-compose.override.yml`: an override of `parser`
+never reaches `parser_more`.
 
 ## Limits
 

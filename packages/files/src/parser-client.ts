@@ -45,7 +45,9 @@
  * PARSER_URL host stands for every copy, each attempt goes to the copy with
  * the fewest of this process's exchanges, and the cap is at least the number
  * of copies, so a process sends one job to each copy before a second to any.
- * Without extra copies nothing changes: no lookup, the URL as it is.
+ * Without extra copies nothing changes: no lookup, the URL as it is. With
+ * them a process may hold one answer per copy at once (up to
+ * PARSER_ANSWER_MAX_BYTES each): mind API_MEM_LIMIT and WEB_MEM_LIMIT.
  *
  * Never sends a byte anywhere but PARSER_URL, the service on the stack's
  * internal network.
@@ -541,6 +543,9 @@ async function attempt(
       };
     }
     const code = transportCode(err);
+    // A copy that cannot be reached (restarting, gone): look the copies up
+    // again next time, so new attempts do not keep picking it.
+    if (code === 'unavailable') copiesSeen = null;
     return {
       ok: false,
       code,

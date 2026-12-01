@@ -117,7 +117,8 @@ networks:
   # parser, which reads every untrusted file, has NO route out, by topology.
   # It is attached here ONLY; the app services that send it files join this
   # network as well as the default one (x-app-networks), so they reach it at
-  # parser:8095. What the parser can reach is those services and nothing
+  # parser:8095. What the parser can reach is those services (and its own
+  # extra copies, PARSER_EXTRA_COPIES; a job has no token) and nothing
   # else: no postgres, no object store, no internet.
   parser:
     name: mantle_parser_net
@@ -749,7 +750,8 @@ services:
   #     past every deadline turns /healthz to 503 and autoheal restarts it.
   #   - networks: the internal `parser` network ONLY. No NAT, no route out,
   #     and no DNS (dns 0.0.0.0): it can reach the services that share that
-  #     network (the app containers that call it) and nothing else.
+  #     network (the app containers that call it, and its extra copies) and
+  #     nothing else.
   #   - one mount only, read-only: the own pipeline packages an Admin
   #     installed (docs/pipelines.md, "Own pipelines"); no secret but its
   #     bearer token, an unprivileged user, no capabilities, no new
@@ -776,7 +778,9 @@ services:
   # PARSER_URL (http://parser:8095) resolves to every copy, and the client
   # (packages/files/src/parser-client.ts) sends each job to the copy with the
   # fewest of its own jobs. A box of 8 CPU / 24 GB may run 2 extra copies:
-  # mind the memory, each copy may use the whole PARSER_MEM_LIMIT.
+  # mind the memory, each copy may use the whole PARSER_MEM_LIMIT. Tune the
+  # copies with the PARSER_* env values, not in docker-compose.override.yml:
+  # an override of `parser` never reaches `parser_more`.
   parser_more:
     <<: *parser-service
     deploy:

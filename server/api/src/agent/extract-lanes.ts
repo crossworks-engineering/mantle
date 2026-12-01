@@ -22,8 +22,9 @@
  *          smaller PDF included, so many small PDFs never queue behind a
  *          book. "Extractions at once" workers.
  *   heavy  `mantle.extract.heavy`: a drawing, heavyLaneWorkers() at a time
- *          (one per parser copy: 1, or 1 + PARSER_EXTRA_COPIES). A book is
- *          never here, so it never holds a drawing back.
+ *          (one per parser copy, 1 + PARSER_EXTRA_COPIES, and at most one
+ *          fewer than "extractions at once"; 1 on a box with no extra
+ *          copies). A book is never here, so it never holds a drawing back.
  *   book   `mantle.extract.book`: a book, and the run of a Reader or an
  *          Agent on one, bookLaneWorkers() at a time (the saved "books at
  *          once", else EXTRACT_BOOK_CONCURRENCY, default 1; read live).
@@ -60,11 +61,14 @@ import {
   type ExtractWeight,
 } from '@mantle/files';
 
-/** Heavy extractions at once: one per parser copy, as each copy has one job
- *  slot and a further heavy file could only wait for one. 1 on a box with no
- *  extra copies. Still under the shared ceiling (rule 2). */
-export function heavyLaneWorkers(): number {
-  return parserCopies();
+/** Heavy extractions at once, for a ceiling of `places` ("extractions at
+ *  once"): one per parser copy, as each copy has one job slot and a further
+ *  heavy file could only wait for one, but always one place fewer than the
+ *  ceiling, so a light file always has a place and a heavy waiter waits for
+ *  at most one run (the time budget counts from the fetch). Never under 1:
+ *  1 on a box with no extra copies, as before. */
+export function heavyLaneWorkers(places: number): number {
+  return Math.max(1, Math.min(parserCopies(), places - 1));
 }
 
 /** Books at once, in the book lane: the saved setting

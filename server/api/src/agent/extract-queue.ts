@@ -102,7 +102,7 @@
  *                          "Archives") unpacks the archive into the folder
  *                          its queued stamp names and does nothing else
  *                          (@mantle/files archive-extract.ts). It always
- *                          takes the heavy lane (one at a time), is tried
+ *                          takes the heavy lane (heavyLaneWorkers), is tried
  *                          once and is never re-driven: nothing extracts an
  *                          archive by itself.
  *
@@ -555,7 +555,7 @@ export async function startExtractQueue(
   console.log(
     `[extract-queue] ${circuit.isPaused() ? `0 worker(s), PAUSED by a provider outage (${concurrency} when it works)` : `${concurrency} worker(s)`} on ${EXTRACT_QUEUE} ` +
       `(policy=short, ${expireMin}min budget, retry 5× w/ backoff → ${DEAD_LETTER_QUEUE}); ` +
-      `heavy files ${heavyLaneWorkers()} at a time on ${HEAVY_QUEUE}; ` +
+      `heavy files ${heavyLaneWorkers(concurrency)} at a time on ${HEAVY_QUEUE}; ` +
       `books ${bookLimit} at a time on ${BOOK_QUEUE}`,
   );
 }
@@ -617,7 +617,7 @@ async function handleMainJob(
   jobs: { data: ExtractJob }[],
 ): Promise<typeof HEAVY_HOP_OUTPUT | typeof BOOK_HOP_OUTPUT | void> {
   const job = jobs[0]?.data;
-  // An archive's extraction: always the heavy lane, one at a time.
+  // An archive's extraction: always the heavy lane (heavyLaneWorkers at a time).
   if (job?.archive && boss && heavyWorkerIds.length > 0) {
     await boss.send(HEAVY_QUEUE, job, sendOptionsOf(job));
     return HEAVY_HOP_OUTPUT;
@@ -660,8 +660,9 @@ async function handleExtractJob(
   const prev = inflightByNode.get(nodeId);
   // Under its ceiling: light and heavy together never pass the worker count;
   // a book its own lane's. The wait for a place is inside the job's time
-  // budget (pg-boss counts from the fetch): with N + 1 workers and N places
-  // at most one run waits, for one run of another file.
+  // budget (pg-boss counts from the fetch): the heavy lane is always at least
+  // one place narrower than the ceiling (heavyLaneWorkers), so a waiter
+  // waits for one run of another file at most.
   // A run on demand calls its job and nothing else (pipeline-run.ts): it
   // never throws. A run that may ask a model is sent with no retry, so past
   // its time budget it fails once; a run that asks none is tried once more
@@ -885,7 +886,7 @@ async function setWorkerCount(target: number): Promise<void> {
   // The heavy and book lanes first, so a main worker never takes a heavy
   // file or a book while its lane has no worker to give it to; and last
   // out, the same way.
-  const heavyTarget = target > 0 ? heavyLaneWorkers() : 0;
+  const heavyTarget = target > 0 ? heavyLaneWorkers(target) : 0;
   const bookTarget = target > 0 ? books : 0;
   while (heavyWorkerIds.length < heavyTarget) {
     heavyWorkerIds.push(

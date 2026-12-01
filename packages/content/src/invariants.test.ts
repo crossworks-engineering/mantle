@@ -188,6 +188,49 @@ describe('core-only override ↔ main compose', () => {
     ).toEqual([...DEFAULT_SERVICES].sort());
   });
 
+  // The parser's copies share ONE block (x-parser): the container is the
+  // safety wall for untrusted files (docs/parser.md), so a key added under
+  // `parser:` or `parser_more:` alone would give the copies different walls.
+  it(`${COMPOSE}'s parser copies take every setting from the one x-parser block`, () => {
+    const text = read(COMPOSE);
+    const body = (name: string) => {
+      const start = text.indexOf(`\n  ${name}:\n`, text.indexOf('\nservices:\n'));
+      expect(start, name).toBeGreaterThan(0);
+      const next = text.slice(start + 1).search(/\n {2}[a-z][a-z0-9_]*:\s*\n/);
+      return text
+        .slice(start + 1, next < 0 ? undefined : start + 1 + next)
+        .split('\n')
+        .slice(1)
+        .filter((l) => l.trim() !== '' && !l.trim().startsWith('#'));
+    };
+    expect(body('parser')).toEqual([
+      '    <<: *parser-service',
+      '    container_name: mantle_parser',
+    ]);
+    expect(body('parser_more')).toEqual([
+      '    <<: *parser-service',
+      '    deploy:',
+      '      replicas: ${PARSER_EXTRA_COPIES:-0}',
+      '    networks:',
+      '      parser:',
+      '        aliases: [parser]',
+    ]);
+    const block = text.slice(
+      text.indexOf('x-parser: &parser-service'),
+      text.indexOf('\nservices:\n'),
+    );
+    for (const line of [
+      '  mem_limit: ${PARSER_MEM_LIMIT:-3g}',
+      '  memswap_limit: ${PARSER_MEM_LIMIT:-3g}',
+      "  cap_drop: ['ALL']",
+      '  read_only: true',
+      '  dns: 0.0.0.0',
+      "  labels: ['autoheal=true']",
+    ]) {
+      expect(block, line).toContain(`\n${line}\n`);
+    }
+  });
+
   // objectstore_init copies a box's MinIO data to RustFS once. The script is
   // inlined in BOTH compose files (the updater refreshes compose files, not
   // infra/, so a separate script file would never reach deployed boxes). The
