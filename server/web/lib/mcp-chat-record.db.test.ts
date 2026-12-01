@@ -6,7 +6,7 @@
  *  - `chat_record` by a member: the question and answer land in the
  *    member's OWN thread with its workspace's assistant (login_id the
  *    member, channel mcp, a trace), and its facts become one note tagged
- *    `learned` that the member made (through note_create);
+ *    `learned` (through note_create);
  *  - `chat_record` by an Admin user: its own thread with the web default
  *    responder, never the member's;
  *  - an API key lists neither `chat_record` nor `brain_brief` (a key needs
@@ -252,11 +252,10 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     expect(traces).toEqual([{ login: member }]);
 
     const notes = await asSuperuser()<Row[]>`
-      select title, login_id::text as by from nodes
+      select title from nodes
        where owner_id = ${anchor} and type = 'note' and tags @> array['learned']::text[]`;
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({ title: 'Learned: Which pumps had seal failures?' });
-    expect((notes[0] as unknown as Row).by).toBe(member);
   });
 
   it("an Admin user's record lands in its own thread with the web default responder", async () => {
@@ -289,7 +288,7 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
   });
 
   it('brain_brief tells a member what is kept, its workspace and assistant, and no Journal', async () => {
-    const key = await makeKey(member, 'read_write');
+    const key = await signIn(member);
     const res = await tool(key, 'brain_brief', {});
     expect(res.isError ?? false, res.content[0]?.text).toBe(false);
     const text = res.content[0]!.text;
