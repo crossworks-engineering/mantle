@@ -177,6 +177,32 @@ point.
 Outside the container (`pnpm dev`, the tests) only the job root is
 checked: the host's processes and its `/tmp` are not the parser's.
 
+## More copies
+
+A box with cores and memory to spare may run more copies of the parser:
+`PARSER_EXTRA_COPIES` in the stack's `.env` (default 0). Each extra copy is
+a container of its own (compose `parser_more`, named
+`mantle-parser_more-N`) with the same settings as `mantle_parser`, from one
+block (`x-parser` in `docker-compose.yml`): its own `PARSER_MEM_LIMIT`,
+`PARSER_CPUS` and `PARSER_TMP_SIZE`, one job at a time, the same check
+after every job and the same restart. A copy is more containers, never
+more jobs in one container.
+
+On the parser network every copy also answers to `parser`, so `PARSER_URL`
+stays `http://parser:8095` and resolves to every copy. A memory core
+process with extra copies looks that name up (every 5 s at most) and sends
+each attempt to the copy with the fewest of its own jobs; its cap is at
+least the number of copies, so it sends one job to each copy before a
+second to any. Without extra copies it does no lookup and sends to the URL
+as it is. The drawings lane of the extractor runs one drawing per copy
+(`heavyLaneWorkers`, `server/api/src/agent/extract-lanes.ts`), still under
+the box's "extractions at once".
+
+`mantle_parser` stays copy 1: the roll (`scripts/roll.sh`) and the updater
+check it by name, as before. The extra copies have the autoheal label and
+restart on their own. Mind the memory: every copy may use its whole
+`PARSER_MEM_LIMIT`, so three copies (2 extra) of `4g` are 12 GB of caps.
+
 ## Limits
 
 | Setting                     | Default | What it bounds                                                           |
@@ -185,7 +211,8 @@ checked: the host's processes and its `/tmp` are not the parser's.
 | `PARSER_CPUS`               | `2`     | the container's CPU share (compose)                                      |
 | `PARSER_CPU_SHARES`         | `512`   | its weight when the box is short of CPU; other services 1024 (compose)   |
 | `PARSER_TMP_SIZE`           | `1g`    | the scratch tmpfs, counted in the memory while full (compose)            |
-| (jobs)                      | 1       | jobs at once, always; each its own process                               |
+| (jobs)                      | 1       | jobs at once per copy, always; each its own process                      |
+| `PARSER_EXTRA_COPIES`       | 0       | more copies of the container, each with all the limits above (compose)   |
 | `PARSER_QUEUE_MAX`          | 16      | requests that may wait for the slot; one waits at most 30 s, then `busy` |
 | (interactive)               | 10 s    | a person-facing request's wait, at the head of the queue, then `busy`    |
 | (transfer)                  | 60 s    | the body's arrival and the answer's, each, once the slot is taken        |
