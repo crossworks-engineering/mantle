@@ -440,7 +440,7 @@
     "GET /api/sidecar/state": { "none": "outside: the Sync sidecar calls this" },
     "GET /api/sidecar/state/:key": { "none": "outside: the Sync sidecar calls this" },
     "GET /api/skills": { "planned": "skill_list" },
-    "GET /api/skills/:id": { "planned": "skill_get" },
+    "GET /api/skills/:id": "skill_get",
     "GET /api/skills/backrefs": { "planned": "skill_list" },
     "GET /api/studio": { "planned": "agent_graph" },
     "GET /api/studio/prose": { "planned": "prompt_versions" },
