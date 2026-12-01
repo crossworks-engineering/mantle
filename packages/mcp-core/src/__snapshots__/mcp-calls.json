@@ -459,10 +459,6 @@
       {
        "type": "text",
        "text": "{\n  \"slug\": \"page_update\",\n  \"ran\": true\n}"
-      },
-      {
-       "type": "text",
-       "text": "This memory core keeps what you save. Save what you found so far with chat_record (on the tool map: tool_write, name chat_record): the question, a short answer, and any fact worth keeping."
       }
      ]
     },
@@ -1216,10 +1212,6 @@
       {
        "type": "text",
        "text": "{\n  \"slug\": \"page_update\",\n  \"ran\": true\n}"
-      },
-      {
-       "type": "text",
-       "text": "This memory core keeps what you save. Save what you found so far with chat_record (on the tool map: tool_write, name chat_record): the question, a short answer, and any fact worth keeping."
       }
      ]
     },
@@ -2119,10 +2111,6 @@
       {
        "type": "text",
        "text": "{\n  \"slug\": \"page_update\",\n  \"ran\": true\n}"
-      },
-      {
-       "type": "text",
-       "text": "This memory core keeps what you save. Save what you found so far with chat_record (on the tool map: tool_write, name chat_record): the question, a short answer, and any fact worth keeping."
       }
      ]
     },
@@ -3505,10 +3493,6 @@
       {
        "type": "text",
        "text": "{\n  \"slug\": \"page_update\",\n  \"ran\": true\n}"
-      },
-      {
-       "type": "text",
-       "text": "This memory core keeps what you save. Save what you found so far with chat_record (on the tool map: tool_write, name chat_record): the question, a short answer, and any fact worth keeping."
       }
      ]
     },
