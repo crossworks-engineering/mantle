@@ -1270,7 +1270,7 @@
   ]
  },
  "admin/key/rw/null/[]/false:": {
-  "sha256": "f65f0f81196f3ccc1d9c232c181ca1c203c33df2867b298cef8d116f777f8daa",
+  "sha256": "678d157f213a715c37a4cd9678cf626ecb7a2281cac42e981dfa7e633efc63b4",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -1452,7 +1452,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -1472,7 +1471,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "013f7baa89da4a2e32bad34fb8fcf86ef88b503db7b06b34dc8b343c9b95a839",
+  "sha256": "0140eb28ceebe97e648ed86a77fb9eeb97ba7065e6d4044de5c5158ff9d27ee1",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1697,7 +1696,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -1721,7 +1719,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings": {
-  "sha256": "2104373c2889b77c1a996d11f869811118f7b02f760dec1cb5cf755bd0b0e51e",
+  "sha256": "b74e120526e4019c9b9e5b96fc441aa40a76661d2e91f92273cf300d64ccbb54",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1934,7 +1932,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -1954,7 +1951,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:": {
-  "sha256": "ca9f732dca45b9e677ed5e77f0c5bb06eb95ec232c505ea18de6a05618db9fcd",
+  "sha256": "ab5672e81eb2bde4715695512f0fbc8a34277cd7e1414ef541e65f6a5ab6d7ab",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2157,7 +2154,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -2353,7 +2349,7 @@
   "names": []
  },
  "admin/peer/rw/null/[]/false:": {
-  "sha256": "f65f0f81196f3ccc1d9c232c181ca1c203c33df2867b298cef8d116f777f8daa",
+  "sha256": "678d157f213a715c37a4cd9678cf626ecb7a2281cac42e981dfa7e633efc63b4",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -2535,7 +2531,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -2555,7 +2550,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "013f7baa89da4a2e32bad34fb8fcf86ef88b503db7b06b34dc8b343c9b95a839",
+  "sha256": "0140eb28ceebe97e648ed86a77fb9eeb97ba7065e6d4044de5c5158ff9d27ee1",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2780,7 +2775,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -2804,7 +2798,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings": {
-  "sha256": "2104373c2889b77c1a996d11f869811118f7b02f760dec1cb5cf755bd0b0e51e",
+  "sha256": "b74e120526e4019c9b9e5b96fc441aa40a76661d2e91f92273cf300d64ccbb54",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3017,7 +3011,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -3037,7 +3030,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:": {
-  "sha256": "ca9f732dca45b9e677ed5e77f0c5bb06eb95ec232c505ea18de6a05618db9fcd",
+  "sha256": "ab5672e81eb2bde4715695512f0fbc8a34277cd7e1414ef541e65f6a5ab6d7ab",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3240,7 +3233,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -3260,7 +3252,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "f65f0f81196f3ccc1d9c232c181ca1c203c33df2867b298cef8d116f777f8daa",
+  "sha256": "678d157f213a715c37a4cd9678cf626ecb7a2281cac42e981dfa7e633efc63b4",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -3442,7 +3434,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -3462,7 +3453,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "8ebf27e32ba6311c15bb8d6bd55ba9e29219a5efee910b7b027d774f7bfe78fb",
+  "sha256": "84b9b854cc25029fda470123405033b3245cfce8842f501c60539fc8018aa4f1",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3690,7 +3681,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -3714,7 +3704,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "adc147f88578da681e62fdf0dee1f98f54ef80c7cb8e3f5f4efd9a6997a77807",
+  "sha256": "c15555ee1c15fdbc30dcce5363d85c0695ff85a391ce0396068d740027a542d1",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3928,7 +3918,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -3948,7 +3937,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "bf03b06b4d013e860ade0c0c90ad6f9e0a4cdc03c795760a61381c8936c943ab",
+  "sha256": "585d4706925c30529d92012c39decf327b11428213eed0444b1adf0e7c10a2c4",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -4152,7 +4141,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -4656,7 +4644,7 @@
   ]
  },
  "admin/key/ro/null/[]/false:": {
-  "sha256": "807e256af2772b8b3712ae249ee17d85c0cfe6754ea6c95f59e6d30c07b82257",
+  "sha256": "c47b258703469c61fb3d034a69697e51d092ce9d480665da4adbc3ae036925a6",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4735,7 +4723,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -4755,7 +4742,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "89b4b30fa197b8fbf9bf0aecebf13bf57585a96ffe4f7c86eeff615f9104ee6b",
+  "sha256": "0f34d151dd41aa6f0d46e784c7c4f4739d0f15fe1b2f7d6d8f32509a89bbe951",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4858,7 +4845,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -4882,7 +4868,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings": {
-  "sha256": "0e15d968b8b5d4a15dfd78f76c96ff7061fd335774252793df9ef521317419d4",
+  "sha256": "2a6635344c503f399f3cf73c2eeaa99fdcc7a1d6acc319dc6b71331b1988eedf",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4976,7 +4962,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -4996,7 +4981,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:": {
-  "sha256": "e9d3e8960ade69b09a418a8aa0ec02884c878ea2ed860f1edc6d3654a2ae7889",
+  "sha256": "fcbdc2eb4a7af0d8050688007350087bcd90f0719fd24b8d1902ea3ef4dc7473",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5082,7 +5067,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -5210,7 +5194,7 @@
   "names": []
  },
  "admin/peer/ro/null/[]/false:": {
-  "sha256": "807e256af2772b8b3712ae249ee17d85c0cfe6754ea6c95f59e6d30c07b82257",
+  "sha256": "c47b258703469c61fb3d034a69697e51d092ce9d480665da4adbc3ae036925a6",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5289,7 +5273,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -5309,7 +5292,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "89b4b30fa197b8fbf9bf0aecebf13bf57585a96ffe4f7c86eeff615f9104ee6b",
+  "sha256": "0f34d151dd41aa6f0d46e784c7c4f4739d0f15fe1b2f7d6d8f32509a89bbe951",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5412,7 +5395,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -5436,7 +5418,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings": {
-  "sha256": "0e15d968b8b5d4a15dfd78f76c96ff7061fd335774252793df9ef521317419d4",
+  "sha256": "2a6635344c503f399f3cf73c2eeaa99fdcc7a1d6acc319dc6b71331b1988eedf",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5530,7 +5512,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -5550,7 +5531,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:": {
-  "sha256": "e9d3e8960ade69b09a418a8aa0ec02884c878ea2ed860f1edc6d3654a2ae7889",
+  "sha256": "fcbdc2eb4a7af0d8050688007350087bcd90f0719fd24b8d1902ea3ef4dc7473",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5636,7 +5617,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -5656,7 +5636,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "807e256af2772b8b3712ae249ee17d85c0cfe6754ea6c95f59e6d30c07b82257",
+  "sha256": "c47b258703469c61fb3d034a69697e51d092ce9d480665da4adbc3ae036925a6",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5735,7 +5715,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -5755,7 +5734,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "89b4b30fa197b8fbf9bf0aecebf13bf57585a96ffe4f7c86eeff615f9104ee6b",
+  "sha256": "0f34d151dd41aa6f0d46e784c7c4f4739d0f15fe1b2f7d6d8f32509a89bbe951",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5858,7 +5837,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -5882,7 +5860,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "0e15d968b8b5d4a15dfd78f76c96ff7061fd335774252793df9ef521317419d4",
+  "sha256": "2a6635344c503f399f3cf73c2eeaa99fdcc7a1d6acc319dc6b71331b1988eedf",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5976,7 +5954,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -5996,7 +5973,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "e9d3e8960ade69b09a418a8aa0ec02884c878ea2ed860f1edc6d3654a2ae7889",
+  "sha256": "fcbdc2eb4a7af0d8050688007350087bcd90f0719fd24b8d1902ea3ef4dc7473",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -6082,7 +6059,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -7372,7 +7348,7 @@
   ]
  },
  "member/key/rw/null/[]/false:": {
-  "sha256": "f65f0f81196f3ccc1d9c232c181ca1c203c33df2867b298cef8d116f777f8daa",
+  "sha256": "678d157f213a715c37a4cd9678cf626ecb7a2281cac42e981dfa7e633efc63b4",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -7554,7 +7530,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -7574,7 +7549,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "013f7baa89da4a2e32bad34fb8fcf86ef88b503db7b06b34dc8b343c9b95a839",
+  "sha256": "0140eb28ceebe97e648ed86a77fb9eeb97ba7065e6d4044de5c5158ff9d27ee1",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -7799,7 +7774,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -7823,7 +7797,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings": {
-  "sha256": "2104373c2889b77c1a996d11f869811118f7b02f760dec1cb5cf755bd0b0e51e",
+  "sha256": "b74e120526e4019c9b9e5b96fc441aa40a76661d2e91f92273cf300d64ccbb54",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8036,7 +8010,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -8056,7 +8029,7 @@
   ]
  },
  "member/key/rw/null/[]/true:": {
-  "sha256": "ca9f732dca45b9e677ed5e77f0c5bb06eb95ec232c505ea18de6a05618db9fcd",
+  "sha256": "ab5672e81eb2bde4715695512f0fbc8a34277cd7e1414ef541e65f6a5ab6d7ab",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8259,7 +8232,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -8455,7 +8427,7 @@
   "names": []
  },
  "member/peer/rw/null/[]/false:": {
-  "sha256": "f65f0f81196f3ccc1d9c232c181ca1c203c33df2867b298cef8d116f777f8daa",
+  "sha256": "678d157f213a715c37a4cd9678cf626ecb7a2281cac42e981dfa7e633efc63b4",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -8637,7 +8609,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -8657,7 +8628,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "013f7baa89da4a2e32bad34fb8fcf86ef88b503db7b06b34dc8b343c9b95a839",
+  "sha256": "0140eb28ceebe97e648ed86a77fb9eeb97ba7065e6d4044de5c5158ff9d27ee1",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8882,7 +8853,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -8906,7 +8876,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings": {
-  "sha256": "2104373c2889b77c1a996d11f869811118f7b02f760dec1cb5cf755bd0b0e51e",
+  "sha256": "b74e120526e4019c9b9e5b96fc441aa40a76661d2e91f92273cf300d64ccbb54",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9119,7 +9089,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -9139,7 +9108,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:": {
-  "sha256": "ca9f732dca45b9e677ed5e77f0c5bb06eb95ec232c505ea18de6a05618db9fcd",
+  "sha256": "ab5672e81eb2bde4715695512f0fbc8a34277cd7e1414ef541e65f6a5ab6d7ab",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9342,7 +9311,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -9362,7 +9330,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "f65f0f81196f3ccc1d9c232c181ca1c203c33df2867b298cef8d116f777f8daa",
+  "sha256": "678d157f213a715c37a4cd9678cf626ecb7a2281cac42e981dfa7e633efc63b4",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -9544,7 +9512,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -9564,7 +9531,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "8ebf27e32ba6311c15bb8d6bd55ba9e29219a5efee910b7b027d774f7bfe78fb",
+  "sha256": "84b9b854cc25029fda470123405033b3245cfce8842f501c60539fc8018aa4f1",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9792,7 +9759,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -9816,7 +9782,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "adc147f88578da681e62fdf0dee1f98f54ef80c7cb8e3f5f4efd9a6997a77807",
+  "sha256": "c15555ee1c15fdbc30dcce5363d85c0695ff85a391ce0396068d740027a542d1",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10030,7 +9996,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -10050,7 +10015,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "bf03b06b4d013e860ade0c0c90ad6f9e0a4cdc03c795760a61381c8936c943ab",
+  "sha256": "585d4706925c30529d92012c39decf327b11428213eed0444b1adf0e7c10a2c4",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10254,7 +10219,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -10758,7 +10722,7 @@
   ]
  },
  "member/key/ro/null/[]/false:": {
-  "sha256": "807e256af2772b8b3712ae249ee17d85c0cfe6754ea6c95f59e6d30c07b82257",
+  "sha256": "c47b258703469c61fb3d034a69697e51d092ce9d480665da4adbc3ae036925a6",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10837,7 +10801,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -10857,7 +10820,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "89b4b30fa197b8fbf9bf0aecebf13bf57585a96ffe4f7c86eeff615f9104ee6b",
+  "sha256": "0f34d151dd41aa6f0d46e784c7c4f4739d0f15fe1b2f7d6d8f32509a89bbe951",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10960,7 +10923,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -10984,7 +10946,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings": {
-  "sha256": "0e15d968b8b5d4a15dfd78f76c96ff7061fd335774252793df9ef521317419d4",
+  "sha256": "2a6635344c503f399f3cf73c2eeaa99fdcc7a1d6acc319dc6b71331b1988eedf",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11078,7 +11040,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -11098,7 +11059,7 @@
   ]
  },
  "member/key/ro/null/[]/true:": {
-  "sha256": "e9d3e8960ade69b09a418a8aa0ec02884c878ea2ed860f1edc6d3654a2ae7889",
+  "sha256": "fcbdc2eb4a7af0d8050688007350087bcd90f0719fd24b8d1902ea3ef4dc7473",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11184,7 +11145,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -11312,7 +11272,7 @@
   "names": []
  },
  "member/peer/ro/null/[]/false:": {
-  "sha256": "807e256af2772b8b3712ae249ee17d85c0cfe6754ea6c95f59e6d30c07b82257",
+  "sha256": "c47b258703469c61fb3d034a69697e51d092ce9d480665da4adbc3ae036925a6",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11391,7 +11351,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -11411,7 +11370,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "89b4b30fa197b8fbf9bf0aecebf13bf57585a96ffe4f7c86eeff615f9104ee6b",
+  "sha256": "0f34d151dd41aa6f0d46e784c7c4f4739d0f15fe1b2f7d6d8f32509a89bbe951",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11514,7 +11473,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -11538,7 +11496,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings": {
-  "sha256": "0e15d968b8b5d4a15dfd78f76c96ff7061fd335774252793df9ef521317419d4",
+  "sha256": "2a6635344c503f399f3cf73c2eeaa99fdcc7a1d6acc319dc6b71331b1988eedf",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11632,7 +11590,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -11652,7 +11609,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:": {
-  "sha256": "e9d3e8960ade69b09a418a8aa0ec02884c878ea2ed860f1edc6d3654a2ae7889",
+  "sha256": "fcbdc2eb4a7af0d8050688007350087bcd90f0719fd24b8d1902ea3ef4dc7473",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11738,7 +11695,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -11758,7 +11714,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "807e256af2772b8b3712ae249ee17d85c0cfe6754ea6c95f59e6d30c07b82257",
+  "sha256": "c47b258703469c61fb3d034a69697e51d092ce9d480665da4adbc3ae036925a6",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11837,7 +11793,6 @@
    "recall_match",
    "recall_open",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -11857,7 +11812,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "89b4b30fa197b8fbf9bf0aecebf13bf57585a96ffe4f7c86eeff615f9104ee6b",
+  "sha256": "0f34d151dd41aa6f0d46e784c7c4f4739d0f15fe1b2f7d6d8f32509a89bbe951",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11960,7 +11915,6 @@
    "run_state",
    "search",
    "service_list",
-   "skill_get",
    "sync_drive_browse",
    "sync_status",
    "table_aggregate",
@@ -11984,7 +11938,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "0e15d968b8b5d4a15dfd78f76c96ff7061fd335774252793df9ef521317419d4",
+  "sha256": "2a6635344c503f399f3cf73c2eeaa99fdcc7a1d6acc319dc6b71331b1988eedf",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12078,7 +12032,6 @@
    "replay_window",
    "search",
    "service_list",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",
@@ -12098,7 +12051,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "e9d3e8960ade69b09a418a8aa0ec02884c878ea2ed860f1edc6d3654a2ae7889",
+  "sha256": "fcbdc2eb4a7af0d8050688007350087bcd90f0719fd24b8d1902ea3ef4dc7473",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12184,7 +12137,6 @@
    "recall_revisions",
    "replay_window",
    "search",
-   "skill_get",
    "table_aggregate",
    "table_get",
    "table_history",

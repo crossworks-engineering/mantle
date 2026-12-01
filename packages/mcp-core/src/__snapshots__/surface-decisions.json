@@ -5652,7 +5652,7 @@
  },
  "skill_get": {
   "readOnly": true,
-  "peerRisky": false,
+  "peerRisky": true,
   "spendsOwnerKeys": false,
   "keyArea": null,
   "keySharedContent": false,
@@ -5665,7 +5665,7 @@
    "spends": "none",
    "creates": false,
    "keyArea": null,
-   "peerRisky": false
+   "peerRisky": true
   }
  },
  "speech_file_create": {
