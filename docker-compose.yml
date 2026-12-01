@@ -524,7 +524,28 @@ services:
     # burst; an idle connection holds a few MB. connection-ceiling.test.ts
     # (packages/db) keeps the sum of the pools at or under 90% of this number.
     # A change here restarts Postgres on the next roll (a few seconds).
-    command: ['postgres', '-c', 'max_connections=450']
+    #
+    # Memory settings, per box in .env (docs/deploy.md §0a). Each default is
+    # Postgres's own stock value, so a box without them runs as before. Units are
+    # Postgres units and case matters: kB, MB, GB.
+    # PG_SHM_SIZE is the container's /dev/shm (Docker units: 64m, 2g). A parallel
+    # index build (HNSW, GIN) asks for a segment there as large as
+    # maintenance_work_mem, so keep PG_SHM_SIZE above PG_MAINTENANCE_WORK_MEM, or
+    # that build fails "could not resize shared memory segment" (see 0388).
+    # A change to any of them restarts Postgres once at the next roll.
+    shm_size: ${PG_SHM_SIZE:-64m}
+    command:
+      - postgres
+      - -c
+      - max_connections=450
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-128MB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-4GB}
+      - -c
+      - maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-64MB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-4MB}
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env — scripts/install.sh writes one}

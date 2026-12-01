@@ -92,14 +92,67 @@ of A2b2), about 175 on a core. Postgres refuses connections past
 of it, and fails when a new pool would pass that). Real use is much lower:
 30 to 45 connections on the fleet at idle (2026-10-12).
 
-- `shared_buffers` stays at the image default (128 MB). It is shared memory
-  and does not grow with the connection count. Do not raise it for this.
+- `shared_buffers` does not grow with the connection count. Do not raise it
+  for more connections. Raise it for cache on a big box (next section).
 - An idle connection holds a few MB of its own. The extra 250 slots cost
   nothing until a burst fills them; a full burst is about 1 to 2 GB more RAM.
 - On a box with little free RAM and no swap (a 4 GB box, or 8 GB with less
   than 2 GB available), add 2 GB swap as insurance. If the host runs out of
   memory, Linux kills one process. When that is a Postgres backend, Postgres
   resets all its connections: a few seconds of errors, no data loss.
+
+**Postgres memory.** Five settings in the stack's `.env` reach the postgres
+service (`docker-compose.yml`). Each default is Postgres's own stock value,
+so a box that sets none of them runs as before. Postgres units, and case
+matters: `kB`, `MB`, `GB`. `PG_SHM_SIZE` takes Docker units (`64m`, `2g`).
+
+| Variable                  | Postgres setting       | Default | What it does                                                         |
+| ------------------------- | ---------------------- | ------- | -------------------------------------------------------------------- |
+| `PG_SHARED_BUFFERS`       | `shared_buffers`       | `128MB` | Postgres's own page cache, taken as the pages are read               |
+| `PG_EFFECTIVE_CACHE_SIZE` | `effective_cache_size` | `4GB`   | a planner hint (Postgres plus the OS cache); allocates nothing       |
+| `PG_MAINTENANCE_WORK_MEM` | `maintenance_work_mem` | `64MB`  | memory for one index build, VACUUM or ALTER                          |
+| `PG_WORK_MEM`             | `work_mem`             | `4MB`   | memory for one sort or hash in one query, before it spills to disk   |
+| `PG_SHM_SIZE`             | container `/dev/shm`   | `64m`   | the shared memory a parallel query or a parallel index build may use |
+
+Rule: keep `PG_SHM_SIZE` above `PG_MAINTENANCE_WORK_MEM`. A parallel index
+build (the HNSW vector index, a GIN index) asks `/dev/shm` for a segment as
+large as `maintenance_work_mem`. With the 64 MB default and a larger
+`maintenance_work_mem`, that build fails with "could not resize shared memory
+segment", and a migration that rebuilds an index stops the roll. This is why
+migration 0388 does not raise it inside the migration.
+
+A change to any of the five restarts Postgres once, at the next roll or
+`docker compose up -d` (same data dir, a few seconds).
+
+**8 CPU / 24 GB box** (the Pinnacle shape, 2026-12-01). Measured on four of
+those boxes before the change: `shared_buffers` 128 MB, databases 0.5 to
+3.4 GB, about 19 GB of RAM free. The `.env` lines:
+
+```bash
+# Postgres
+PG_SHARED_BUFFERS=6GB         # a quarter of RAM; holds every database seen today
+PG_EFFECTIVE_CACHE_SIZE=16GB  # shared_buffers plus the OS cache Postgres can expect
+PG_MAINTENANCE_WORK_MEM=1GB   # faster index builds and VACUUM
+PG_WORK_MEM=32MB              # fewer sorts spill to disk; about 50 connections in real use
+PG_SHM_SIZE=2g                # above PG_MAINTENANCE_WORK_MEM (the rule above)
+# Extraction
+EXTRACT_CONCURRENCY=6
+EXTRACT_BOOK_CONCURRENCY=2
+# Container caps
+API_MEM_LIMIT=6g
+WEB_MEM_LIMIT=4g
+PARSER_CPUS=4
+PARSER_MEM_LIMIT=6g
+PARSER_TMP_SIZE=2g
+```
+
+Memory budget: the caps are ceilings, not reservations. A container takes
+RAM only as it uses it, and no box uses all its caps at once. The sum at full
+use is about 22 GB: `shared_buffers` 6 GB, api 6 GB, web 4 GB, parser 6 GB
+(its 2 GB scratch counts inside its cap). The other services idle near 1 GB.
+Postgres has no cap, on purpose. `work_mem` is per sort, not per connection:
+50 connections each at one full 32 MB sort is 1.6 GB, and 450 at once is a
+burst the box does not see. `effective_cache_size` allocates nothing.
 
 Disk grows with: email/attachment volume (the object store + Postgres), the nightly
 backup rotation (~40 MB × keep-count at a ~700-node memory core), and, dominantly
