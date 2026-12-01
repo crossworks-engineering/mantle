@@ -131,6 +131,7 @@ import { CIRCUIT_STEPS_POINTER } from '@mantle/tools/circuit-workflow';
 import { defaultMcpGate } from './gate-policy';
 import type { McpGate } from './gated-tools';
 import { MCP_MAP_INSTRUCTIONS, McpToolMap } from './map-surface';
+import { KEEPS_WHAT_YOU_SAVE } from './brain-brief';
 
 /** Mutating Toolsmith tools, gated behind MANTLE_MCP_TOOLSMITH_WRITE (default
  *  ON): the builtins whose definition opts in by `toolsmithWrite`
@@ -636,8 +637,14 @@ export function registerMantleTools(
  *  design: the live catalog is one cheap `recall_index` call away, and a
  *  static string can never go stale against it. */
 export const MANTLE_MCP_INSTRUCTIONS = [
+  // The client's talk (plan 8a2019f2, P0): context first, then save. Named
+  // here, brain_brief is listed in full on the tool map (map-surface.ts);
+  // chat_record is a write, so the map reaches it through tool_write.
+  'At the start of each conversation, call brain_brief with one line on what the person asked.',
+  'When you answer a real question or find a fact the team should know, save it with chat_record: the question, a short answer and the facts.',
+  KEEPS_WHAT_YOU_SAVE,
   'This memory core carries Recall: owner-authored memory maps and prompts for agents.',
-  'Before starting a distinct task, call recall_match with one line describing it and apply a strong match.',
+  'Before starting another distinct task, call recall_match with one line describing it and apply a strong match.',
   'When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind.',
   "Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it.",
   'Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules.',

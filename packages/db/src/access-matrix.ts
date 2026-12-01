@@ -639,7 +639,7 @@ export const NARROW_WRITES: Readonly<Record<string, NarrowWrite>> = Object.freez
     insert: true,
     update: [],
     delete: false,
-    why: "the MCP call log (0345, Journal v3 J8): system:audit:mcp-call writes one row per MCP tools/call from the login's request or stdio scope (@mantle/db mcp-call-log.ts); insert only, a log as audit_log is. The 90-day reap runs outside every scope (the maintenance sweep), never on the narrow route",
+    why: "the MCP call log (0345, Journal v3 J8): system:audit:mcp-call writes one row per MCP tools/call from the login's request or stdio scope (@mantle/db mcp-call-log.ts); insert only, a log as audit_log is. Every row is kept (no reap, plan 8a2019f2 Q3)",
   },
   'public.ui_calls': {
     insert: true,

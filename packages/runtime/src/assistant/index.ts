@@ -54,11 +54,17 @@ export {
 } from './turn-input';
 export {
   recordMcpResponderTurn,
+  recordMcpChatTurn,
+  mcpChatAgent,
+  MCP_CHAT_MAX_ANSWER,
+  MCP_CHAT_MAX_ITEMS,
   MCP_TURN_CHANNEL,
   MCP_TURN_MAX_MESSAGE,
   MCP_TURN_MAX_REPLY,
   type RecordMcpResponderTurnOptions,
   type RecordMcpResponderTurnResult,
+  type RecordMcpChatTurnOptions,
+  type RecordMcpChatTurnResult,
 } from './record-mcp-turn';
 export {
   describeResponderPersona,

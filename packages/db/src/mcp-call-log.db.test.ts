@@ -6,8 +6,7 @@
  * one; a login reads
  * its own rows only, an Admin user too (the row rule); no
  * login's scope writes the table itself; and 0345's rollback takes it off
- * the ledger only. (The 90-day reap: server/web/lib/maintenance/
- * mcp-calls-reap.test.ts.)
+ * the ledger only. Every row is kept: there is no reap (plan 8a2019f2, Q3).
  *
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/mcp-call-log.db.test.ts
  */

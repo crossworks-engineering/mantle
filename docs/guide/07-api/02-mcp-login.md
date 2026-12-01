@@ -75,6 +75,18 @@ Changing **Acts as** turns **Write** off again.
 
 A peer with **Write** on may not change the content of a page or a note others read (one granted to a workspace other than Admin, or with a public link), as an API key may not. The login changes it in the app.
 
+## What the memory core keeps from their talk
+
+An MCP client such as Claude desktop answers with its own model. The memory core never sees the person's message or the answer, only the tools the client calls. So the client is asked to save what matters:
+
+- At the start of a conversation it calls `brain_brief`: the lessons, Recall prompts, delegates, skills and recent work for that login. No model runs for it.
+- After a real answer it calls `chat_record` with the question, a short answer and any facts. The question and answer join that login's own chat with its assistant, so the assistant knows them next time. The facts become one note tagged `learned` in the login's workspace, where the team finds it by search.
+- After 15 calls with no save in one session, one tool reply carries a line that asks the client to save. Once per session.
+
+The person is told: the server instructions and the first line of `brain_brief` say that the memory core keeps the questions, answers and facts they save, and that an Admin can see who saved what. A `learned` note shows who made it, as any note does. The chat itself stays private to that login, as a web chat does: being an Admin user is management, not reading.
+
+The memory core also keeps a log of every MCP call (the tool, its arguments with secrets taken out, never the reply). Each login reads its own calls. The log is never trimmed.
+
 ## What ends access
 
 - Removing the login from a workspace ends its reach there at once.

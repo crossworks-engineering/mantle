@@ -338,9 +338,10 @@ so does an Admin user (being an Admin user is management, not reading,
 (`GET /api/mcp-calls`, in the caller's scope; filters `session`, `tool`,
 `before`, `limit`). A reader across logins, such as the later learner,
 reads on the system pool. No login's scope may write
-the table. The nightly `mcp-calls-reap` sweep removes rows older than 90
-days (by hand `pnpm -C server/web mcp-calls:reap`, dry run unless
-`--apply`). No model runs on any of it.
+the table. Every row is kept: the log is the only record of the work, and
+nothing has learned from it yet (Jason, 2026-12-01; the 90-day
+`mcp-calls-reap` sweep is gone). It grows about 13 MB a month on the
+busiest box. No model runs on any of it.
 
 ## ChatGPT and the `resource` value (corporate plan phase 3)
 

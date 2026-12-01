@@ -64,6 +64,7 @@ import { refusalReply } from './refusal-reply';
 import { WORKSPACE_ARG, withLanding, withWorkspaceArg } from './create-home';
 import { toolAnnotations } from './tool-annotations';
 import { logMcpCall } from './call-log';
+import { countCallForReminder, replyTakesReminder, withReminder } from './record-reminder';
 import type { McpToolMap } from './map-surface';
 import { mcpToolPolicyOf } from './mcp-policy';
 import { mcpBuiltinDescription } from './mcp-description-notes';
@@ -373,6 +374,10 @@ export function registerGatedTool(
       throw inner;
     }
   };
+  // The record reminder (record-reminder.ts): on a connection that may write
+  // (a read-only one cannot record) and is not a linked brain (no person
+  // reads its replies).
+  const remindable = gate.lists.via !== 'peer' && gate.lists.write !== false;
   // The MCP call log (Journal v3 J8): one row per call, here and only here,
   // for every tool, transport and login kind (call-log.ts). Shaped after the
   // reply and written fire and forget: it never changes or slows the call.
@@ -383,6 +388,12 @@ export function registerGatedTool(
     let threw = false;
     try {
       reply = await run(args, extra);
+      if (
+        remindable &&
+        countCallForReminder(gate.lists.loginId, gate.lists.via, name, replyTakesReminder(reply))
+      ) {
+        reply = withReminder(reply);
+      }
       return reply;
     } catch (err) {
       threw = true;

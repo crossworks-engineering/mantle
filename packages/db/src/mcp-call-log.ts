@@ -37,9 +37,6 @@ import { mcpCalls, type McpCallRow } from './schema/mcp-calls';
 
 /** A login's calls this close together are one work session. */
 export const MCP_SESSION_GAP_MINUTES = 30;
-/** Rows older than this go (the nightly `mcp-calls-reap` sweep,
- *  server/web/lib/maintenance/mcp-calls-reap.ts). */
-export const MCP_CALLS_RETENTION_DAYS = 90;
 /** Rows in flight at once; past it a row is dropped and counted. */
 export const MCP_CALL_LOG_MAX_IN_FLIGHT = 32;
 

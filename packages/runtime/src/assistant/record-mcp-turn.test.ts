@@ -8,6 +8,13 @@
  *       as its claim only;
  *   (d) every refusal happens before anything is written: empty or long
  *       fields, a missing model, a team or client responder.
+ *
+ * And `recordMcpChatTurn` (`chat_record`, plan 8a2019f2 P0):
+ *   (e) the turn joins the CALLER's own thread: its login on both rows and
+ *       the trace; an Admin user's with the web default responder, any
+ *       other login's with its default workspace assistant;
+ *   (f) refusals before anything is written: a missing question or answer,
+ *       a long answer, a login with no assistant, the team responder.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +23,28 @@ const h = vi.hoisted(() => ({
   agent: null as unknown,
   writes: [] as any[],
   traces: [] as any[],
+  admin: true,
+  wsAssistant: null as null | { id: string },
+  wsAgentRow: null as unknown,
+}));
+
+vi.mock('drizzle-orm', () => ({
+  and: (...xs: unknown[]) => ({ and: xs }),
+  eq: (a: unknown, b: unknown) => ({ eq: [a, b] }),
+}));
+vi.mock('@mantle/db', () => ({
+  adminOrSystemScope: vi.fn(async () => h.admin),
+  agents: { id: 'id', ownerId: 'owner_id', enabled: 'enabled' },
+  db: {
+    select: () => ({
+      from: () => ({
+        where: () => ({ limit: async () => (h.wsAgentRow ? [h.wsAgentRow] : []) }),
+      }),
+    }),
+  },
+}));
+vi.mock('@mantle/content', () => ({
+  defaultWorkspaceAssistant: vi.fn(async () => h.wsAssistant),
 }));
 
 vi.mock('./run-sim-turn', () => ({
@@ -43,7 +72,7 @@ vi.mock('@mantle/tracing', () => ({
   currentTrace: vi.fn(() => ({ id: 'trace-rec' })),
 }));
 
-import { recordMcpResponderTurn } from './record-mcp-turn';
+import { recordMcpChatTurn, recordMcpResponderTurn } from './record-mcp-turn';
 
 const AGENT = { id: 'agent-1', slug: 'assistant', name: 'Morph', model: 'grok' };
 
@@ -51,6 +80,9 @@ beforeEach(() => {
   h.agent = AGENT;
   h.writes = [];
   h.traces = [];
+  h.admin = true;
+  h.wsAssistant = null;
+  h.wsAgentRow = null;
 });
 
 describe('recordMcpResponderTurn', () => {
@@ -144,6 +176,87 @@ describe('recordMcpResponderTurn', () => {
     await expect(
       recordMcpResponderTurn('owner-1', { message: 'q', reply: 'a', model: 'm' }),
     ).rejects.toThrow(/No enabled assistant agent/);
+    expect(h.writes).toHaveLength(0);
+  });
+});
+
+describe('recordMcpChatTurn (chat_record)', () => {
+  it("(e) an Admin user's turn joins its own thread with the web default responder", async () => {
+    const res = await recordMcpChatTurn('owner-1', {
+      loginId: 'login-a',
+      question: ' Which pumps failed? ',
+      answer: 'P-301 and P-302.',
+      itemIds: ['11111111-1111-4111-8111-111111111111'],
+    });
+    expect(h.writes).toHaveLength(2);
+    expect(h.writes[0]).toEqual({
+      ownerId: 'owner-1',
+      agentId: 'agent-1',
+      direction: 'inbound',
+      text: 'Which pumps failed?',
+      channel: 'mcp',
+      data: { via: 'mcp' },
+      loginId: 'login-a',
+    });
+    expect(h.writes[1]).toEqual({
+      ownerId: 'owner-1',
+      agentId: 'agent-1',
+      direction: 'outbound',
+      text: 'P-301 and P-302.',
+      channel: 'mcp',
+      model: null,
+      data: {
+        via: 'mcp',
+        authored_by: { client: 'mcp' },
+        item_ids: ['11111111-1111-4111-8111-111111111111'],
+      },
+      loginId: 'login-a',
+    });
+    expect(h.traces[0]).toMatchObject({
+      loginId: 'login-a',
+      subjectId: 'row-1',
+      data: { surface: 'mcp_chat_record', agent_slug: 'assistant', outbound_id: 'row-2' },
+    });
+    expect(res.agent).toEqual({ slug: 'assistant', name: 'Morph' });
+  });
+
+  it("(e) a member's turn joins its own thread with its default workspace assistant", async () => {
+    h.admin = false;
+    h.wsAssistant = { id: 'ws-agent' };
+    h.wsAgentRow = { id: 'ws-agent', slug: 'ops-assistant', name: 'Ops', model: 'm' };
+    await recordMcpChatTurn('owner-1', {
+      loginId: 'member-1',
+      question: 'q',
+      answer: 'a',
+      model: 'claude-x',
+    });
+    expect(h.writes.map((w) => [w.agentId, w.loginId])).toEqual([
+      ['ws-agent', 'member-1'],
+      ['ws-agent', 'member-1'],
+    ]);
+    expect(h.writes[1].model).toBe('claude-x');
+    expect(h.writes[1].data.authored_by).toEqual({ model: 'claude-x', client: 'mcp' });
+  });
+
+  it('(f) refuses before writing', async () => {
+    const bad = [
+      { loginId: 'l', question: ' ', answer: 'a' },
+      { loginId: 'l', question: 'q', answer: ' ' },
+      { loginId: 'l', question: 'q', answer: 'x'.repeat(2001) },
+      { loginId: 'l', question: 'x'.repeat(8001), answer: 'a' },
+    ];
+    for (const b of bad) await expect(recordMcpChatTurn('owner-1', b)).rejects.toThrow();
+    // A member with no workspace assistant has no thread.
+    h.admin = false;
+    await expect(
+      recordMcpChatTurn('owner-1', { loginId: 'member-2', question: 'q', answer: 'a' }),
+    ).rejects.toThrow(/no assistant to chat with/);
+    // The team responder answers other logins: never the Admin thread pick.
+    h.admin = true;
+    h.agent = { ...AGENT, slug: 'team-responder' };
+    await expect(
+      recordMcpChatTurn('owner-1', { loginId: 'login-a', question: 'q', answer: 'a' }),
+    ).rejects.toThrow(/no assistant to chat with/);
     expect(h.writes).toHaveLength(0);
   });
 });

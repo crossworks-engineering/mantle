@@ -15,8 +15,8 @@ import { ADMIN_ONLY_TOOL_SLUGS } from './policy-views.test-helper';
 const TWINS = MCP_TOOL_DEFS.filter((d) => getBuiltin(d.slug));
 
 describe('the MCP definitions (A5 step 2)', () => {
-  it('seventeen, eleven of them twins of a builtin', () => {
-    expect(MCP_TOOL_DEFS).toHaveLength(17);
+  it('twenty, eleven of them twins of a builtin', () => {
+    expect(MCP_TOOL_DEFS).toHaveLength(20);
     expect(TWINS.map((d) => d.slug).sort()).toEqual(
       [
         'file_get',
@@ -69,6 +69,10 @@ describe('the MCP definitions (A5 step 2)', () => {
     expect(ADMIN_ONLY_TOOL_SLUGS.has('responder_turn_record')).toBe(true);
     expect(ADMIN_ONLY_TOOL_SLUGS.has('ask_responder')).toBe(false);
     expect(ADMIN_ONLY_TOOL_SLUGS.has('search')).toBe(false);
+    // Any login records into its own thread (plan 8a2019f2, Q1).
+    expect(ADMIN_ONLY_TOOL_SLUGS.has('chat_record')).toBe(false);
+    expect(ADMIN_ONLY_TOOL_SLUGS.has('brain_brief')).toBe(false);
+    expect(ADMIN_ONLY_TOOL_SLUGS.has('skill_get')).toBe(false);
   });
 
   it('registration reads the table: every definition, once, under its own name', () => {

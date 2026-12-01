@@ -81,7 +81,6 @@
     "files-staged:reap": "bun --env-file=./.env.local scripts/files-staged-reap.ts",
     "store:sweep": "bun --env-file=./.env.local scripts/store-sweep.ts",
     "actor-misses:reap": "bun --env-file=./.env.local scripts/actor-misses-reap.ts",
-    "mcp-calls:reap": "bun --env-file=./.env.local scripts/mcp-calls-reap.ts",
     "ui-calls:reap": "bun --env-file=./.env.local scripts/ui-calls-reap.ts",
     "app-export:catch-up": "bun --env-file=./.env.local scripts/app-export-catch-up.ts",
     "sync:copy-accounts": "bun --env-file=./.env.local scripts/sync-copy-accounts.ts",

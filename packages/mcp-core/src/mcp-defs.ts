@@ -1,5 +1,5 @@
 /**
- * The hand-written MCP tools as definitions: the seventeen tools the owner
+ * The hand-written MCP tools as definitions: the twenty tools the owner
  * MCP surface registers itself rather than bridging a builtin, each with
  * its policy (a ToolPolicy, required, as on every builtin), its group
  * (where in the surface's order it registers) and its body.
@@ -17,19 +17,21 @@
  *
  * Eleven share a name with a builtin and keep their own schema and reply
  * shape (no-duplicate-tools.test.ts says why); their policy is the
- * builtin's (mcp-defs.test.ts pins it). The other six are MCP's own:
- * `search` (the surface's name for search_nodes), `screenshots` and the
- * four responder tools.
+ * builtin's (mcp-defs.test.ts pins it). The other nine are MCP's own:
+ * `search` (the surface's name for search_nodes), `screenshots`, the
+ * four responder tools, and `brain_brief`, `chat_record` and `skill_get`
+ * (plan 8a2019f2: the client's talk).
  */
 import { z } from 'zod';
 import { and, eq } from 'drizzle-orm';
-import { db, nodes } from '@mantle/db';
+import { db, nodes, skills } from '@mantle/db';
 import { SEARCH_TOOL_KINDS } from '@mantle/client-types/kind-lists';
 import {
   FILE_TOOLS,
   MCP_SURFACE_POLICIES,
   SEARCH_TOOLS,
   fileDbNote,
+  getBuiltin,
   thrownToolDatabaseError,
   type BuiltinToolDef,
   type McpSurfaceSlug,
@@ -57,12 +59,19 @@ import {
 import {
   describeResponderPersona,
   describeResponderTurnInput,
+  recordMcpChatTurn,
   recordMcpResponderTurn,
   runSimulatedResponderTurn,
+  MCP_CHAT_MAX_ANSWER,
+  MCP_CHAT_MAX_ITEMS,
+  MCP_TURN_MAX_MESSAGE,
 } from '@mantle/runtime/assistant';
 import { errorMessage } from '@mantle/std';
 import type { McpRegisterContext } from './register/context';
 import { withModelImages } from './register/model-images';
+import { buildBrainBrief } from './brain-brief';
+import { refusalReply } from './refusal-reply';
+import { CHAT_RECORD_TOOL } from './record-reminder';
 
 /** Where in the surface's order a definition registers (build-server.ts
  *  calls each group's registrar at its place). */
@@ -943,6 +952,210 @@ const RESPONDER_TURN_RECORD = mcpTool({
   },
 });
 
+// ── the client's talk (plan 8a2019f2, P0 and P1) ────────────────────────────
+// An MCP server never sees the person's message or the client's answer, only
+// tool calls. These three let the client keep the talk: the context first
+// (`brain_brief`), the question, answer and facts after (`chat_record`),
+// and a skill's steps (`skill_get`).
+
+const BRAIN_BRIEF = mcpTool({
+  slug: 'brain_brief',
+  group: 'responder',
+  description:
+    'Call this first in every conversation with this memory core: returns the lessons, ' +
+    'procedures, delegates, skills and recent work for this login, as plain text built ' +
+    'live from stored data (no model call). Pass `task`, one line on what the person ' +
+    'asked, to get the Recall prompts that fit it. For one distinct task later in the ' +
+    'conversation use `recall_match`.',
+  shape: {
+    task: z
+      .string()
+      .max(500)
+      .optional()
+      .describe('What the person asked, in one line, e.g. "compare seal failures on unit 3".'),
+  },
+  handler: (ctx) => {
+    const { ownerId, callBuiltin } = ctx;
+    const threadLogin = threadLoginOf(ctx);
+    return async ({ task }) => {
+      if (!threadLogin) return NO_LOGIN;
+      const text = await buildBrainBrief({
+        ownerId,
+        loginId: threadLogin,
+        ...(task ? { task } : {}),
+        callBuiltin,
+      });
+      return { content: [{ type: 'text' as const, text }] };
+    };
+  },
+});
+
+/** A learned note's title, from the question or the first fact. */
+function learnedTitle(question: string | undefined, facts: readonly string[]): string {
+  const base = (question?.trim() || facts[0] || 'Learned').replace(/\s+/g, ' ');
+  const title = `Learned: ${base}`;
+  return title.length > 120 ? `${title.slice(0, 119)}…` : title;
+}
+
+/** A learned note's markdown body: the facts, then where they came from. */
+function learnedBody(
+  question: string | undefined,
+  facts: readonly string[],
+  itemIds: readonly string[],
+): string {
+  const lines = facts.map((f) => `- ${f.trim()}`);
+  if (question?.trim()) lines.push('', `From the question: ${question.trim()}`);
+  if (itemIds.length) lines.push('', `Items used: ${itemIds.join(', ')}`);
+  return lines.join('\n');
+}
+
+const CHAT_RECORD = mcpTool({
+  slug: CHAT_RECORD_TOOL,
+  group: 'responder',
+  description:
+    'Save a question you answered and a short answer, or a fact the team should know, into ' +
+    'this memory core. Call it after each real answer. The question and answer go into your ' +
+    'own chat thread with your assistant (channel `mcp`), so it knows them next time; each ' +
+    "call's `facts` become one note tagged `learned` in your workspace, which the team finds " +
+    'by search. Give `question` and `answer` together, `facts`, or all three. Not for the ' +
+    'full reply, and not for a document (use `note_create` or `page_create`).',
+  shape: {
+    question: z
+      .string()
+      .max(MCP_TURN_MAX_MESSAGE)
+      .optional()
+      .describe('What the person asked, e.g. "Which pumps on unit 3 had seal failures?".'),
+    answer: z
+      .string()
+      .max(MCP_CHAT_MAX_ANSWER)
+      .optional()
+      .describe('Your answer in short: the result and how you found it.'),
+    facts: z
+      .array(z.string().min(1).max(500))
+      .max(20)
+      .optional()
+      .describe(
+        'Facts the team should know, one per line, e.g. "P-301 seals fail every 4 months".',
+      ),
+    item_ids: z
+      .array(z.string().uuid())
+      .max(MCP_CHAT_MAX_ITEMS)
+      .optional()
+      .describe('Ids of the items the answer used (files, pages, tables).'),
+    model: z.string().max(200).optional().describe('Your model, e.g. "claude-opus-4-5".'),
+  },
+  handler: (ctx) => {
+    const { ownerId, jsonReply, callBuiltin } = ctx;
+    const threadLogin = threadLoginOf(ctx);
+    const noteCreate = getBuiltin('note_create');
+    return async (a) => {
+      if (!threadLogin) return NO_LOGIN;
+      const question = a.question?.trim() || undefined;
+      const answer = a.answer?.trim() || undefined;
+      const facts = (a.facts ?? []).map((f) => f.trim()).filter(Boolean);
+      const itemIds = a.item_ids ?? [];
+      if (Boolean(question) !== Boolean(answer)) {
+        return refusalReply(
+          'chat_record: give `question` and `answer` together (a short answer is enough), or only `facts`.',
+        );
+      }
+      if (!question && facts.length === 0) {
+        return refusalReply(
+          'chat_record: nothing to save. Give `question` and a short `answer`, or `facts`.',
+        );
+      }
+      const out: Record<string, unknown> = {};
+      const failed: string[] = [];
+      if (question && answer) {
+        try {
+          const res = await recordMcpChatTurn(ownerId, {
+            loginId: threadLogin,
+            question,
+            answer,
+            ...(a.model ? { model: a.model } : {}),
+            ...(itemIds.length ? { itemIds } : {}),
+          });
+          out.thread = {
+            agent: res.agent,
+            inbound_id: res.inboundId,
+            outbound_id: res.outboundId,
+            trace_id: res.traceId,
+          };
+        } catch (err) {
+          const msg = thrownToolDatabaseError('mcp chat_record', err) ?? errorMessage(err);
+          failed.push(`the question and answer were not saved: ${msg}`);
+        }
+      }
+      if (facts.length > 0) {
+        if (!noteCreate) {
+          failed.push('the facts were not saved: note_create is not on this box');
+        } else {
+          // The normal note writer, nested in this call under its own
+          // policy: the note lands where a note this login makes by hand
+          // lands (the create home rule), and the extractor reads it.
+          const reply = (await callBuiltin(noteCreate, {
+            title: learnedTitle(question, facts),
+            content: learnedBody(question, facts, itemIds),
+            tags: [LEARNED_TAG],
+          })) as { isError?: boolean; content?: Array<{ type: string; text?: string }> };
+          const text = reply.content?.find((c) => c.type === 'text')?.text ?? '';
+          if (reply.isError) failed.push(`the facts were not saved: ${text}`);
+          else out.note = safeJson(text);
+        }
+      }
+      if (failed.length > 0 && Object.keys(out).length === 0) {
+        return refusalReply(`chat_record: ${failed.join('; ')}`);
+      }
+      return jsonReply({ saved: true, ...out, ...(failed.length ? { not_saved: failed } : {}) });
+    };
+  },
+});
+
+/** The tag a `chat_record` facts note carries. */
+export const LEARNED_TAG = 'learned';
+
+/** A builtin's JSON reply text as a value (the text when it is not JSON). */
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+}
+
+const SKILL_GET = mcpTool({
+  slug: 'skill_get',
+  group: 'responder',
+  description:
+    'Read one skill of this memory core by its slug: its name, what it is for and its steps, the ' +
+    "same text a delegate agent follows. Use it to do a job the way the brain's own agents do it. " +
+    '`brain_brief` lists the skills of your assistant and its delegates.',
+  shape: {
+    slug: z.string().min(1).max(200).describe('The skill\'s slug, e.g. "pid-reading".'),
+  },
+  handler: (ctx) => {
+    const { ownerId, jsonReply } = ctx;
+    return async ({ slug }) => {
+      const [row] = await db
+        .select({
+          slug: skills.slug,
+          name: skills.name,
+          description: skills.description,
+          instructions: skills.instructions,
+        })
+        .from(skills)
+        .where(and(eq(skills.ownerId, ownerId), eq(skills.slug, slug), eq(skills.enabled, true)))
+        .limit(1);
+      if (!row) {
+        return refusalReply(
+          `skill_get: no enabled skill '${slug}'. brain_brief lists the skills of your assistant and its delegates by slug.`,
+        );
+      }
+      return jsonReply(row);
+    };
+  },
+});
+
 /** The first sentence of a tool description: the gist, for the brief list. */
 export function firstSentence(text: string): string {
   const flat = text.replace(/\s+/g, ' ').trim();
@@ -972,6 +1185,9 @@ export const MCP_TOOL_DEFS: readonly McpToolDef[] = Object.freeze([
   ASK_AS_RESPONDER,
   RESPONDER_TURN_INPUT,
   RESPONDER_TURN_RECORD,
+  BRAIN_BRIEF,
+  CHAT_RECORD,
+  SKILL_GET,
 ]);
 
 const BY_SLUG: ReadonlyMap<string, McpToolDef> = new Map(MCP_TOOL_DEFS.map((d) => [d.slug, d]));
@@ -982,7 +1198,7 @@ export function mcpDefinition(slug: string): McpToolDef | null {
 }
 
 /** Register a group's definitions on the context's server, in table order,
- *  each when its opt-in holds (none of the seventeen has one). */
+ *  each when its opt-in holds (none of the twenty has one). */
 export function registerMcpTools(ctx: McpRegisterContext, group: McpToolGroup): void {
   for (const def of MCP_TOOL_DEFS) {
     if (def.group !== group) continue;

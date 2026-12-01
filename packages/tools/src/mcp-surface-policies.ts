@@ -12,8 +12,10 @@
  *
  * Eleven share a builtin's name and carry that builtin's policy (mcp-core
  * mcp-defs.test.ts pins it; a view reads the builtin's for that name). The
- * other six are MCP's own: `search` (the surface's name for search_nodes),
- * `screenshots` and the four responder tools.
+ * other nine are MCP's own: `search` (the surface's name for search_nodes),
+ * `screenshots`, the four responder tools, and the three that keep an MCP
+ * client's talk (plan 8a2019f2, P0 and P1): `brain_brief`, `chat_record`
+ * and `skill_get`.
  */
 import type { ToolPolicy } from './tool-policy';
 
@@ -146,6 +148,24 @@ const POLICIES = {
     scope: 'admin',
     peerRisky: true,
   },
+  // ── the client's talk (plan 8a2019f2) ──
+  // The context an in-app turn gets, for the caller's own login, read in its
+  // own scope; no model call. It carries the owner's Journal on the
+  // owner's own login, so a key or a peer needs it named.
+  brain_brief: { effect: 'read', spends: 'none', scope: 'any', peerRisky: true },
+  // Any login records into its OWN thread only (Q1, Jason 2026-12-01: a
+  // member writes its own chat by hand); its facts note goes through
+  // note_create, nested, under that tool's own policy. A key or a peer
+  // needs it named.
+  chat_record: {
+    effect: 'write',
+    matrix: { none: "names no item: the caller's own thread, and a note by the create home rule" },
+    spends: 'none',
+    scope: 'any',
+    peerRisky: true,
+  },
+  // A skill's text: brain-authored policy, read in the caller's scope.
+  skill_get: { effect: 'read', spends: 'none', scope: 'any' },
 } satisfies Record<string, ToolPolicy>;
 
 for (const p of Object.values(POLICIES) as ToolPolicy[]) {
