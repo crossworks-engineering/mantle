@@ -4,7 +4,17 @@
  * per session; a gap over the session gap starts a new session; a record
  * starts the count again; a failed reply never carries the line.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The gateway's scope entry, as call-log.test.ts stubs it: no database.
+vi.mock('./mcp-scope', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  mcpScopeEntry:
+    () =>
+    <T>(_writes: boolean, fn: () => Promise<T>) =>
+      fn(),
+  mcpAdminView: async () => null,
+}));
 import { z } from 'zod';
 import {
   MCP_SESSION_GAP_MINUTES,
