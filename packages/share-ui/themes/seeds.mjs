@@ -34,7 +34,9 @@
  * verbatim (radius, fonts, shadows).
  */
 
-export const THEME_SEEDS = [
+import { EDITION_THEME_SEEDS } from './edition-seeds.mjs';
+
+const BASE_THEME_SEEDS = [
   {
     id: 'clean-slate',
     label: 'Clean Slate',
@@ -3646,3 +3648,18 @@ export const THEME_SEEDS = [
     },
   },
 ];
+
+/**
+ * Every theme: the base seeds, then the edition's (edition-seeds.mjs, none
+ * in base; docs/editions.md). An edition adds themes and never changes a
+ * base one, so an id a base seed holds stops the generator here.
+ */
+export function withEditionSeeds(base, edition) {
+  const taken = new Set(base.map((t) => t.id));
+  for (const t of edition) {
+    if (taken.has(t.id)) throw new Error(`edition theme ${t.id} clashes with a base theme`);
+  }
+  return [...base, ...edition];
+}
+
+export const THEME_SEEDS = withEditionSeeds(BASE_THEME_SEEDS, EDITION_THEME_SEEDS);

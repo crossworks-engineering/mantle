@@ -7,7 +7,14 @@
 import { feature } from '@mantle/config';
 import type { BuiltinToolDef, BuiltinToolHandler } from './types';
 import { BUILTIN_TOOLS } from './builtins';
-import { loadPolicyTable, putPolicyTable, tableBuiltin, tableBuiltins } from './tool-policy';
+import { EDITION_TOOLS } from './edition';
+import {
+  loadPolicyTable,
+  namedToolPolicy,
+  putPolicyTable,
+  tableBuiltin,
+  tableBuiltins,
+} from './tool-policy';
 
 // The registry IS the tool policy table (tool-policy.ts): each builtin's
 // definition, its policy with it. The table lives there so a module a
@@ -27,6 +34,21 @@ for (const def of CONTROL) putPolicyTable(def);
  *  surface lists these (mcp-core build-server.ts). */
 export function controlTools(): readonly BuiltinToolDef[] {
   return CONTROL;
+}
+
+// The edition's tools (edition.ts, docs/editions.md): none in base. An
+// edition adds, it never replaces: a name any base tool holds (a builtin, a
+// control_* tool, or one the MCP surface defines itself) fails the load.
+for (const def of EDITION_TOOLS) {
+  if (namedToolPolicy(def.slug))
+    throw new Error(`edition tool ${def.slug} clashes with a base tool`);
+  putPolicyTable(def);
+}
+
+/** The edition's tools: none in base. The MCP surface lists these
+ *  (mcp-core build-server.ts), as it lists controlTools(). */
+export function editionTools(): readonly BuiltinToolDef[] {
+  return EDITION_TOOLS;
 }
 
 export function registerBuiltin(def: BuiltinToolDef): void {

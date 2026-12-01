@@ -1255,11 +1255,17 @@ services:
     entrypoint: ['sh', '/updater.sh']
     environment:
       MANTLE_STACK_DIR: ${MANTLE_STACK_DIR:-}
+      # The registry login for a box on private images (an edition,
+      # docs/editions.md): a Docker config.json with a read-only pull token
+      # in ${MANTLE_DATA_DIR}/registry-auth/. No file there: no login, every
+      # pull as before (the public images need none).
+      DOCKER_CONFIG: /registry-auth
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./infra/updater/updater.sh:/updater.sh:ro
       - .:${MANTLE_STACK_DIR:-/opt/mantle-stack}
       - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal
+      - ${MANTLE_DATA_DIR:-./data}/registry-auth:/registry-auth:ro
 
   # Calls (compose profile `calls`, Settings > Services > Calls; calls plan
   # page 886126b4 sections 4 and 20). LiveKit, the media server behind voice

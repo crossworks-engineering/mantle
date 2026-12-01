@@ -14,3 +14,6 @@ export interface ThemeSeed {
 }
 
 export const THEME_SEEDS: ThemeSeed[];
+
+/** The base seeds then the edition's; throws on an edition id a base seed holds. */
+export function withEditionSeeds(base: ThemeSeed[], edition: ThemeSeed[]): ThemeSeed[];

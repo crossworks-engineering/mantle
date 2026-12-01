@@ -49,6 +49,7 @@ export {
   redactArgsForLogging,
   builtinRowSlugError,
   controlTools,
+  editionTools,
 } from './registry';
 
 export {

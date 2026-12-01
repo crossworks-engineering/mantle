@@ -31,6 +31,7 @@ import { feature } from '@mantle/config';
 import {
   BUILTIN_TOOLS,
   controlTools,
+  editionTools,
   PAGE_TOOL_SLUGS,
   APP_TOOL_SLUGS,
   CODE_TOOL_SLUGS,
@@ -57,6 +58,7 @@ import {
   WORKER_TOOL_GROUP_SLUGS,
 } from '@mantle/runs';
 import { SKILL_INSTRUCTIONS, AGENT_PROMPTS, RECALL_PROMPTS } from './prompts';
+import { EDITION_MANIFEST } from './edition';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -426,6 +428,8 @@ export const MANIFEST_SKILLS: readonly ManifestSkill[] = [
       'Recognise "add/connect an API or service" requests and delegate them to the Toolsmith specialist to build, test, and grant.',
     instructions: SKILL_INSTRUCTIONS['integrations']!,
   },
+  // The edition's entries (edition.ts, docs/editions.md): none in base.
+  ...EDITION_MANIFEST.skills,
 ];
 
 /**
@@ -1555,6 +1559,8 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
       'to the persona by default while the feature dogfoods.',
     toolSlugs: ['run_plan', 'run_append', 'run_state', 'run_cancel', 'run_audit'],
   },
+  // The edition's entries (edition.ts, docs/editions.md): none in base.
+  ...EDITION_MANIFEST.toolGroups,
 ];
 
 // ── Shipped model defaults ───────────────────────────────────────────────────
@@ -2269,6 +2275,8 @@ export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
     params: { temperature: 0.3 },
     priority: 100,
   },
+  // The edition's entries (edition.ts, docs/editions.md): none in base.
+  ...EDITION_MANIFEST.agents,
 ];
 
 // ── Workers ──────────────────────────────────────────────────────────────────
@@ -2523,6 +2531,8 @@ export const MANIFEST_WORKERS: readonly ManifestWorker[] = [
       },
     },
   },
+  // The edition's entries (edition.ts, docs/editions.md): none in base.
+  ...EDITION_MANIFEST.workers,
 ];
 
 // ── Derived selectors (single computation; kills the duplication) ────────────
@@ -2590,6 +2600,10 @@ export const KNOWN_TOOL_SLUGS: ReadonlySet<string> = new Set<string>([
   ...BUILTIN_TOOLS.filter((t) => !t.mcpOnly).map((t) => t.slug),
   // The control_* tools, registered on a Control Center only (none elsewhere).
   ...controlTools().map((t) => t.slug),
+  // The edition's tools (edition.ts in @mantle/tools): none in base.
+  ...editionTools()
+    .filter((t) => !t.mcpOnly)
+    .map((t) => t.slug),
   ...KNOWN_EXTERNAL_TOOL_SLUGS,
   ...MANIFEST_HTTP_TOOL_SLUGS,
 ]);
