@@ -1,6 +1,7 @@
 /**
  * The client's talk over /api/mcp (plan 8a2019f2, P0 and P1), on a real
- * migrated Postgres through the real app, with each login's own API key:
+ * migrated Postgres through the real app, signed in as Claude desktop is
+ * (OAuth), each login with its own grant:
  *
  *  - `chat_record` by a member: the question and answer land in the
  *    member's OWN thread with its workspace's assistant (login_id the
@@ -8,7 +9,8 @@
  *    `learned` that the member made (through note_create);
  *  - `chat_record` by an Admin user: its own thread with the web default
  *    responder, never the member's;
- *  - a read-only key lists no `chat_record`, and a call of it is refused;
+ *  - an API key lists neither `chat_record` nor `brain_brief` (a key needs
+ *    them named), and a read key's call of `chat_record` is refused;
  *  - `brain_brief` for a member: the Q5 line first, its workspace and
  *    assistant, no Journal;
  *  - `skill_get` reads an enabled skill for a member, and refuses a disabled
@@ -16,7 +18,7 @@
  *
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/mcp-chat-record.db.test.ts
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -28,6 +30,8 @@ import {
 } from '@mantle/db/test-support';
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
+const PUBLIC = 'https://brain.example.invalid';
+const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
 
 type Row = Record<string, unknown>;
 type Json = Record<string, unknown>;
@@ -80,6 +84,67 @@ describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
     return ((await res.json()) as { secret: string }).secret;
   };
 
+  /** Sign in as an MCP client does: register, consent, exchange. The
+   *  login's access token. */
+  const signIn = async (login: string) => {
+    const form = (path: string, body: Record<string, string>, cookie?: string) => {
+      ip += 1;
+      return app.request(path, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          'x-forwarded-for': `198.51.100.${ip % 250}`,
+          ...(cookie ? { cookie } : {}),
+        },
+        body: new URLSearchParams(body).toString(),
+      });
+    };
+    const reg = await call('/api/oauth/register', {
+      method: 'POST',
+      body: {
+        client_name: 'Claude',
+        redirect_uris: [REDIRECT],
+        token_endpoint_auth_method: 'none',
+        grant_types: ['authorization_code', 'refresh_token'],
+        response_types: ['code'],
+      },
+    });
+    expect(reg.status).toBe(201);
+    const clientId = ((await reg.json()) as { client_id: string }).client_id;
+    const verifier = randomBytes(32).toString('base64url');
+    const q = new URLSearchParams({
+      response_type: 'code',
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+      code_challenge_method: 'S256',
+      state: 'st',
+      scope: 'mcp',
+    });
+    const page = await call(`/api/oauth/authorize?${q}`, { cookie: cookieOf(login) });
+    expect(page.status).toBe(200);
+    const consentToken = /name="consent_token" value="([^"]+)"/.exec(await page.text())?.[1];
+    expect(consentToken).toBeTruthy();
+    const allowBody = Object.fromEntries(q);
+    delete allowBody.response_type;
+    const allow = await form(
+      '/api/oauth/authorize',
+      { ...allowBody, decision: 'allow', consent_token: consentToken!, password: PASSWORD },
+      cookieOf(login),
+    );
+    expect(allow.status).toBe(302);
+    const code = new URL(allow.headers.get('location')!).searchParams.get('code')!;
+    const exchange = await form('/api/oauth/token', {
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: REDIRECT,
+      client_id: clientId,
+      code_verifier: verifier,
+    });
+    expect(exchange.status).toBe(200);
+    return ((await exchange.json()) as { access_token: string }).access_token;
+  };
+
   /** One JSON-RPC call to /api/mcp (the full list); its result. */
   let rpcId = 0;
   const rpc = async (bearer: string, method: string, params: Json = {}) => {
@@ -110,6 +175,7 @@ describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
   beforeAll(async () => {
     scratch = await createMigratedScratchDatabase(URL!);
     process.env.DATABASE_URL = scratch.url;
+    process.env.MANTLE_PUBLIC_URL = PUBLIC;
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     process.env.SESSION_SECRET = 'chat-record-db-test-secret-32-chars-plus-more';
     delete process.env.MANTLE_DETACHED_DEV;
@@ -148,7 +214,7 @@ describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
   });
 
   it("a member's record lands in its own thread with its workspace assistant; facts become a learned note", async () => {
-    const key = await makeKey(member, 'read_write');
+    const key = await signIn(member);
     expect(await listed(key)).toEqual(
       expect.arrayContaining(['chat_record', 'brain_brief', 'skill_get']),
     );
@@ -194,7 +260,7 @@ describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
   });
 
   it("an Admin user's record lands in its own thread with the web default responder", async () => {
-    const key = await makeKey(admin, 'read_write');
+    const key = await signIn(admin);
     const res = await tool(key, 'chat_record', { question: 'q from admin', answer: 'a' });
     expect(res.isError ?? false, res.content[0]?.text).toBe(false);
     const rows = await asSuperuser()<Row[]>`
@@ -204,11 +270,12 @@ describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
     for (const r of rows) expect(r).toEqual({ login: admin, agent: ownerAgent });
   });
 
-  it('a read-only key lists no chat_record and cannot call it', async () => {
+  it('an API key lists neither chat_record nor brain_brief; a read key cannot record', async () => {
+    const writer = await listed(await makeKey(member, 'read_write'));
+    expect(writer).not.toContain('chat_record');
+    expect(writer).not.toContain('brain_brief');
+    expect(writer).toContain('skill_get');
     const key = await makeKey(member, 'read');
-    const names = await listed(key);
-    expect(names).not.toContain('chat_record');
-    expect(names).toEqual(expect.arrayContaining(['brain_brief', 'skill_get']));
     const before = await asSuperuser()<Row[]>`
       select count(*)::int as n from assistant_messages where channel = 'mcp'`;
     const res = (await rpc(key, 'tools/call', {
