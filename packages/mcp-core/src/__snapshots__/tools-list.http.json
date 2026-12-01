@@ -1485,7 +1485,7 @@
  },
  {
   "name": "chat_record",
-  "description": "Save a question you answered and a short answer, or a fact the team should know, into this memory core. Call it after each real answer. The question and answer go into your own chat thread with your assistant (channel `mcp`), so it knows them next time; each call's `facts` become one note tagged `learned` in your workspace, which the team finds by search. Give `question` and `answer` together, `facts`, or all three. Not for the full reply, and not for a document (use `note_create` or `page_create`).",
+  "description": "Save a question you answered and a short answer, or a fact the team should know, into this memory core. Call it after each real answer. The question and answer go into your own chat thread with your assistant (channel `mcp`), so it knows them next time; each call's `facts` become one note tagged `learned`, saved where a note you make lands (your own workspace), so you and your assistant find it by search. Give `question` and `answer` together, `facts`, or all three. Not for the full reply, and not for a document (use `note_create` or `page_create`).",
   "inputSchema": {
    "type": "object",
    "properties": {
