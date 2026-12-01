@@ -90,7 +90,7 @@ vi.mock('@mantle/storage/write', async (importOriginal) => ({
  * heads helpers) of a READ request in the login's scope. The system's own
  * bookkeeping only:
  *  - GET /api/activity: journey.ts closes abandoned running traces (the
- *    self-heal before the read);
+ *    self-heal before the read), through @mantle/tracing closeStaleTraces;
  *  - GET /api/app-nav: tree/apps-nav.ts moves the pre-tree sidebar layout
  *    and the login's own pins and opens into the tree, once; the apps
  *    kind root (tree/node-ops.ts ensureKindRoot) when it is missing;
@@ -112,7 +112,7 @@ vi.mock('@mantle/storage/write', async (importOriginal) => ({
  * The list only shrinks; a new entry needs review.
  */
 const REQUEST_SCOPE_SYSTEM_WRITES: ReadonlySet<string> = new Set<string>([
-  'admin GET /api/activity update server/web/lib/journey.ts',
+  'admin GET /api/activity update packages/tracing/src/close.ts',
   'admin GET /api/app-nav update packages/content/src/tree/apps-nav.ts',
   'admin GET /api/app-nav withSystemTx packages/content/src/tree/node-ops.ts',
   'admin GET /api/docs/reader insert packages/files/src/docs.ts',
