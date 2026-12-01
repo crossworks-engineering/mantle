@@ -193,7 +193,10 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     await asSuperuser()`insert into agents (id, owner_id, slug, name, model, system_prompt, role, enabled, skill_slugs) values
       (${ownerAgent}, ${anchor}, ${`${tag}-rea`}, 'Rea', 'test/model', 'You are a test.', 'assistant', true, '{}'),
       (${opsAgent}, ${anchor}, ${`${tag}-ops`}, 'Ops helper', 'test/model', 'You are a test.', 'assistant', true, ${[`${tag}-steps`]})`;
-    await ensureWorkspace(sql, `${tag} Ops`, { logins: [member], assistantId: opsAgent });
+    const opsWs = await ensureWorkspace(sql, `${tag} Ops`, {
+      logins: [member],
+      assistantId: opsAgent,
+    });
     await asSuperuser()`insert into skills (owner_id, slug, name, description, instructions, enabled) values
       (${anchor}, ${`${tag}-steps`}, 'Pump steps', 'How to read a pump sheet.', '1. Open the sheet. 2. Read the seals.', true),
       (${anchor}, ${`${tag}-off`}, 'Old steps', 'Off.', 'Never.', false)`;
@@ -202,10 +205,14 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     await asSuperuser()`insert into nodes (owner_id, type, title, path, data) values
       (${anchor}, 'journal', 'Who I am', 'journal',
        ${JSON.stringify({ kind: 'identity', body: `${tag} owner identity line` })}::jsonb)`;
-    await asSuperuser()`insert into nodes (owner_id, type, title, path, tags, login_id, data) values
-      (${anchor}, 'note', ${`${tag} pump digest`}, 'conversations',
+    // Homed in the assistant's workspace, as the summarizer homes it.
+    const digestId = randomUUID();
+    await asSuperuser()`insert into nodes (id, owner_id, type, title, path, tags, login_id, data) values
+      (${digestId}, ${anchor}, 'note', ${`${tag} pump digest`}, 'conversations',
        array['conversation-digest']::text[], ${member},
        ${JSON.stringify({ kind: 'conversation_digest', agent_id: opsAgent, login_id: member })}::jsonb)`;
+    await asSuperuser()`insert into item_grants (node_id, workspace_id, is_home)
+      values (${digestId}, ${opsWs}, true)`;
     const { createApp } = await import('../server/app');
     app = await createApp();
     // The connector is off on a new brain (Settings > MCP).
@@ -264,7 +271,8 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
       select title from nodes
        where owner_id = ${anchor} and type = 'note' and tags @> array['learned']::text[]`;
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatchObject({ title: 'Learned: Which pumps had seal failures?' });
+    // Titled from the first fact: the question stays in the thread.
+    expect(notes[0]).toMatchObject({ title: 'Learned: Pump A seals fail every four months' });
   });
 
   it("an Admin user's record lands in its own thread with the web default responder", async () => {
