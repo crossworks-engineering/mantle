@@ -376,6 +376,12 @@ these apart, and they are accepted as they are:
 - **Folder moves carrying another login's private item.** A move or
   delete of a folder that holds another login's own item takes it along,
   as it does any item in the folder.
+- **A recorded MCP answer read as the assistant's own** (plan 8a2019f2).
+  `chat_record` writes the client's short answer as an outbound row of the
+  login's own thread, and the login's web assistant reads it in its
+  history like its own earlier reply. A key or a peer reaches the tool only
+  when the owner names it; a write key can plant a note that retrieval
+  brings in all the same.
 - **Peers acting as a member.** A peer memory core bound to a member login acts
   with that member's rights, per-login items included.
 - **Entity links built from per-login rows.** The entity graph may link

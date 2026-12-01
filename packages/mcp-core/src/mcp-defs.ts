@@ -993,21 +993,19 @@ const BRAIN_BRIEF = mcpTool({
  *  test that mocks @mantle/runtime/assistant still loads this module. */
 export const CHAT_RECORD_CAPS = Object.freeze({ question: 8000, answer: 2000, items: 50 });
 
-/** A learned note's title, from the question or the first fact. */
-function learnedTitle(question: string | undefined, facts: readonly string[]): string {
-  const base = (question?.trim() || facts[0] || 'Learned').replace(/\s+/g, ' ');
+/** A learned note's title, from the first fact (never the question: the
+ *  team reads the note). */
+function learnedTitle(facts: readonly string[]): string {
+  const base = (facts[0] || 'Learned').replace(/\s+/g, ' ');
   const title = `Learned: ${base}`;
   return title.length > 120 ? `${title.slice(0, 119)}…` : title;
 }
 
-/** A learned note's markdown body: the facts, then where they came from. */
-function learnedBody(
-  question: string | undefined,
-  facts: readonly string[],
-  itemIds: readonly string[],
-): string {
+/** A learned note's markdown body: the facts, then the items they came
+ *  from. Never the question: it stays in the login's own thread, while the
+ *  note is read by the team. */
+function learnedBody(facts: readonly string[], itemIds: readonly string[]): string {
   const lines = facts.map((f) => `- ${f.trim()}`);
-  if (question?.trim()) lines.push('', `From the question: ${question.trim()}`);
   if (itemIds.length) lines.push('', `Items used: ${itemIds.join(', ')}`);
   return lines.join('\n');
 }
@@ -1097,8 +1095,8 @@ const CHAT_RECORD = mcpTool({
           // policy: the note lands where a note this login makes by hand
           // lands (the create home rule), and the extractor reads it.
           const reply = (await callBuiltin(noteCreate, {
-            title: learnedTitle(question, facts),
-            content: learnedBody(question, facts, itemIds),
+            title: learnedTitle(facts),
+            content: learnedBody(facts, itemIds),
             tags: [LEARNED_TAG],
           })) as { isError?: boolean; content?: Array<{ type: string; text?: string }> };
           const text = reply.content?.find((c) => c.type === 'text')?.text ?? '';

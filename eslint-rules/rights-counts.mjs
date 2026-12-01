@@ -190,6 +190,10 @@ export const ADMIN_PAST_GATE_SITES = Object.freeze({
     count: 1,
     why: 'a context: which prompt arms a turn assembles (entities, graph, the owner thread) before any tool is called',
   },
+  'packages/runtime/src/assistant/record-mcp-turn.ts': {
+    count: 1,
+    why: "a context: which assistant's thread a login's recorded MCP turn joins (the web default responder for an Admin user, else its workspace assistant, as the web chat picks); the rows always carry the caller's own login",
+  },
   'packages/runtime/src/agent/skills.ts': {
     count: 1,
     why: 'a listing: which adminOnly tool groups resolve into the tool list of an agent',

@@ -164,8 +164,10 @@ const POLICIES = {
     scope: 'any',
     peerRisky: true,
   },
-  // A skill's text: brain-authored policy, read in the caller's scope.
-  skill_get: { effect: 'read', spends: 'none', scope: 'any' },
+  // A skill's text: brain-authored policy, read in the caller's scope. The
+  // whole text of the brain's procedures, so a key or a peer needs it named,
+  // as brain_brief (which lists the slugs) does.
+  skill_get: { effect: 'read', spends: 'none', scope: 'any', peerRisky: true },
 } satisfies Record<string, ToolPolicy>;
 
 for (const p of Object.values(POLICIES) as ToolPolicy[]) {

@@ -19,7 +19,8 @@
  *    authored) and the skills it and its delegates carry, by slug and name,
  *    whose steps `skill_get` returns;
  *  - recent: the login's last digests, by title and date.
- * A part that fails or is refused is left out; the brief never fails for it.
+ * A part that throws reads "(could not be read just now)", and one a builtin
+ * refuses is left out; the brief never fails for either.
  *
  * Its first line says the memory core keeps what is saved (Q5), and how to
  * save it (`chat_record`).
@@ -116,13 +117,14 @@ function builtin(defs: readonly BuiltinToolDef[], slug: string): BuiltinToolDef 
   return defs.find((d) => d.slug === slug) ?? null;
 }
 
-/** A part, or '' when it throws: one part never fails the brief. */
+/** A part's text, or LEFT_OUT when it throws: one part never fails the
+ *  brief, and the brief says which part it could not read (never why). */
+const LEFT_OUT = '(could not be read just now)';
 async function part(fn: () => Promise<string>): Promise<string> {
   try {
     return await fn();
-  } catch (err) {
-    console.error('[brain_brief] a part was left out:', err);
-    return '';
+  } catch {
+    return LEFT_OUT;
   }
 }
 
@@ -154,10 +156,18 @@ async function lessonsPart(ctx: BrainBriefContext, agent: Agent | null): Promise
   // The Journal rides only the anchor's own thread (conversation.ts): another
   // login's turn gets no tier, so its brief gets none either.
   if (ctx.loginId.toLowerCase() !== ctx.ownerId.toLowerCase()) return '';
+  // And only the lanes the assistant's own settings let its turn have
+  // (memory_config, as conversation.ts reads them).
+  const mc = (agent?.memoryConfig ?? {}) as {
+    journal_tiers?: string;
+    inject_journal?: boolean;
+    inject_working_notes?: boolean;
+  };
+  if (mc.journal_tiers === 'off') return '';
   const slug = agent?.slug ?? null;
   const [tier1, notes] = await Promise.all([
-    buildJournalTier1(ctx.ownerId, slug),
-    buildWorkingNotesContext(ctx.ownerId, slug),
+    mc.inject_journal === false ? '' : buildJournalTier1(ctx.ownerId, slug),
+    mc.inject_working_notes === false ? '' : buildWorkingNotesContext(ctx.ownerId, slug),
   ]);
   return [tier1, notes].filter(Boolean).join('\n\n');
 }

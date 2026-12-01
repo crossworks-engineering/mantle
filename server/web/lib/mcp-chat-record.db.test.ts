@@ -9,10 +9,10 @@
  *    `learned` (through note_create);
  *  - `chat_record` by an Admin user: its own thread with the web default
  *    responder, never the member's;
- *  - an API key lists neither `chat_record` nor `brain_brief` (a key needs
- *    them named), and a read key's call of `chat_record` is refused;
+ *  - an API key lists none of the three (a key needs them named), and a
+ *    call of `chat_record` it does not list writes nothing;
  *  - `brain_brief` for a member: the Q5 line first, its workspace and
- *    assistant, no Journal;
+ *    assistant, its own digest, never the owner's Journal;
  *  - `skill_get` reads an enabled skill for a member, and refuses a disabled
  *    one with the way to find a slug.
  *
@@ -197,6 +197,15 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     await asSuperuser()`insert into skills (owner_id, slug, name, description, instructions, enabled) values
       (${anchor}, ${`${tag}-steps`}, 'Pump steps', 'How to read a pump sheet.', '1. Open the sheet. 2. Read the seals.', true),
       (${anchor}, ${`${tag}-off`}, 'Old steps', 'Off.', 'Never.', false)`;
+    // The owner's Journal (never in a member's brief) and one digest of the
+    // member's own thread (its Recent work).
+    await asSuperuser()`insert into nodes (owner_id, type, title, path, data) values
+      (${anchor}, 'journal', 'Who I am', 'journal',
+       ${JSON.stringify({ kind: 'identity', body: `${tag} owner identity line` })}::jsonb)`;
+    await asSuperuser()`insert into nodes (owner_id, type, title, path, tags, login_id, data) values
+      (${anchor}, 'note', ${`${tag} pump digest`}, 'conversations',
+       array['conversation-digest']::text[], ${member},
+       ${JSON.stringify({ kind: 'conversation_digest', agent_id: opsAgent, login_id: member })}::jsonb)`;
     const { createApp } = await import('../server/app');
     app = await createApp();
     // The connector is off on a new brain (Settings > MCP).
@@ -269,11 +278,11 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     for (const r of rows) expect(r).toEqual({ login: admin, agent: ownerAgent });
   });
 
-  it('an API key lists neither chat_record nor brain_brief; a read key cannot record', async () => {
+  it('an API key lists none of the three unless named; a call of an unlisted chat_record writes nothing', async () => {
     const writer = await listed(await makeKey(member, 'read_write'));
     expect(writer).not.toContain('chat_record');
     expect(writer).not.toContain('brain_brief');
-    expect(writer).toContain('skill_get');
+    expect(writer).not.toContain('skill_get');
     const key = await makeKey(member, 'read');
     const before = await asSuperuser()<Row[]>`
       select count(*)::int as n from assistant_messages where channel = 'mcp'`;
@@ -296,11 +305,13 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     expect(text).toContain(`${tag} Ops`);
     expect(text).toContain('assistant Ops helper');
     expect(text).toContain(`${tag}-steps: Pump steps`);
-    expect(text).not.toContain('Journal');
+    expect(text).toContain(`${tag} pump digest`);
+    expect(text).not.toContain(`${tag} owner identity line`);
+    expect(text).not.toContain('## Lessons');
   });
 
   it('skill_get reads an enabled skill, and refuses a disabled one with the way to find a slug', async () => {
-    const key = await makeKey(member, 'read');
+    const key = await signIn(member);
     const ok = await tool(key, 'skill_get', { slug: `${tag}-steps` });
     expect(ok.isError ?? false, ok.content[0]?.text).toBe(false);
     expect(JSON.parse(ok.content[0]!.text)).toEqual({

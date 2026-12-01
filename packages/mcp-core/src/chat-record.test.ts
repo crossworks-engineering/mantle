@@ -3,7 +3,8 @@
  *  - The question and answer go to the CONNECTION's own login, never one an
  *    argument names (there is no such argument).
  *  - `facts` become one note through `note_create`, run as a nested builtin
- *    (callBuiltin: dispatch and the one gate), tagged `learned`.
+ *    (callBuiltin: dispatch and the one gate), tagged `learned`; the
+ *    question never goes into it (the team reads the note).
  *  - A question with no answer, or nothing at all, is refused with the fix.
  *  - A connection with no login has no thread.
  *  - A database error is the one mapper's words, never the SQL.
@@ -105,9 +106,9 @@ describe('chat_record', () => {
       {
         slug: 'note_create',
         args: {
-          title: 'Learned: Which pumps failed?',
+          title: 'Learned: P-301 seals fail every 4 months',
           content:
-            '- P-301 seals fail every 4 months\n- P-302 is a spare\n\nFrom the question: Which pumps failed?\n\nItems used: 11111111-1111-4111-8111-111111111111',
+            '- P-301 seals fail every 4 months\n- P-302 is a spare\n\nItems used: 11111111-1111-4111-8111-111111111111',
           tags: ['learned'],
         },
       },

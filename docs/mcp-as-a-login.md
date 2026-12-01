@@ -341,7 +341,9 @@ reads on the system pool. No login's scope may write
 the table. Every row is kept: the log is the only record of the work, and
 nothing has learned from it yet (Jason, 2026-12-01; the 90-day
 `mcp-calls-reap` sweep is gone). It grows about 13 MB a month on the
-busiest box. No model runs on any of it.
+busiest box. No model runs on any of it. Kept forever also means a secret the
+redaction above misses is kept forever: the redaction is by pattern, so a
+password typed as plain prose in an argument is not caught.
 
 ## ChatGPT and the `resource` value (corporate plan phase 3)
 

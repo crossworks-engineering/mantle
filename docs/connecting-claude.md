@@ -491,7 +491,8 @@ with no model call on the box:
   as plain text, capped at 4,000 characters, built live in the caller's
   scope (`packages/mcp-core/src/brain-brief.ts`): the login's workspaces and
   their assistants; the Journal's tier 1 and working notes for the owner's
-  own login only (an in-app turn gets them only in the owner's thread); the
+  own login only (an in-app turn gets them only in the owner's thread), and
+  only the lanes the assistant's own memory settings allow; the
   Recall prompts `recall_match` finds for `task`, and the map names; the
   delegate roster and the skills of the login's assistant; the login's last
   five digests. Its first line says what the memory core keeps.
@@ -500,10 +501,12 @@ with no model call on the box:
   (an Admin user: the web default responder; any other login: its default
   workspace assistant), through the writer `responder_turn_record` uses:
   channel `mcp`, a trace with surface `mcp_chat_record`. `facts` become one
-  note tagged `learned`, made by `note_create` nested in the call under its
-  own policy, so it lands where that login's own note lands. Any login may
+  note tagged `learned` (the facts and the item ids, never the question),
+  made by `note_create` nested in the call under its own policy, so it lands
+  where that login's own note lands. Any login may
   call it (Jason, 2026-12-01); a key or a peer needs it named.
-- `skill_get` (read): one enabled skill's name, description and steps.
+- `skill_get` (read): one enabled skill's name, description and steps. A
+  key or a peer needs it named, as `brain_brief`.
 
 The server instructions name `brain_brief` and `chat_record`. Server
 instructions are not proven to reach the model in every client, so the
