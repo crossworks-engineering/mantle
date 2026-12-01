@@ -6,7 +6,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { MCP_SESSION_GAP_MINUTES, startCallAudit, stopCallAudit } from '@mantle/db';
+import {
+  MCP_SESSION_GAP_MINUTES,
+  startCallAudit,
+  stopCallAudit,
+  type GateCaller,
+  type GatePolicy,
+} from '@mantle/db';
 import { defaultMcpGate } from './gate-policy';
 import { registerGatedTool, type McpGate } from './gated-tools';
 import {
@@ -85,16 +91,25 @@ describe('the one gateway adds the line (gated-tools.ts)', () => {
   beforeEach(() => startCallAudit({ sink: () => {} }));
   afterEach(() => stopCallAudit());
 
-  /** A read registered through the one gateway for `gate`; its handler. */
-  function reader(gate: McpGate) {
+  /** A tool registered through the one gateway for `gate` (its caller
+   *  as call-log.test.ts builds it: no database); its handler. */
+  function reader(lists: McpGate) {
+    const gate: McpGate = Object.freeze({
+      ...lists,
+      callerFor: async (policy: GatePolicy): Promise<GateCaller> => ({
+        ...(await lists.callerFor(policy)),
+        createHome: null,
+        preRun: async () => null,
+      }),
+    });
     let cb: ((a: unknown, x: unknown) => Promise<unknown>) | undefined;
     const fake = { registerTool: (_n: string, _c: unknown, h: typeof cb) => (cb = h) };
     registerGatedTool(fake as never, gate, LOGIN, {
       kind: 'definition',
-      name: 'tree_list',
+      name: 'folder_rename',
       description: 'd',
-      shape: { path: z.string().optional() },
-      run: async () => ({ content: [{ type: 'text', text: '[]' }] }),
+      shape: { folder_id: z.string().optional() },
+      run: async () => ({ content: [{ type: 'text', text: '{}' }] }),
     });
     return cb!;
   }
