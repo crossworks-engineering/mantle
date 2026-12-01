@@ -27,7 +27,12 @@
  */
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { agents, db, nodes, skills, type Agent } from '@mantle/db';
-import { buildJournalTier1, buildWorkingNotesContext, workspaceAssistants } from '@mantle/content';
+import {
+  buildJournalTier1,
+  buildWorkingNotesContext,
+  journalTiersOf,
+  workspaceAssistants,
+} from '@mantle/content';
 import {
   RECALL_TOOLS,
   WORKSPACE_TOOLS,
@@ -44,11 +49,13 @@ const PART_MAX_CHARS = 1200;
 const RECENT_DIGESTS = 5;
 /** Skills listed. */
 const SKILLS_MAX = 15;
+/** A digest title, at most: it is model-written text. */
+const DIGEST_TITLE_MAX = 80;
 
 /** What the memory core keeps (Q5, Jason 2026-12-01): said in the server
  *  instructions and on the brief's first line. */
 export const KEEPS_WHAT_YOU_SAVE =
-  'This memory core keeps the questions, answers and facts you save; facts become notes your team can find, and your Admin can see who saved what.';
+  'This memory core keeps the questions, answers and facts you save; your Admin can see who saved what.';
 
 /** How to save: the brief's second line. */
 const HOW_TO_SAVE =
@@ -160,10 +167,12 @@ async function lessonsPart(ctx: BrainBriefContext, agent: Agent | null): Promise
   // (memory_config, as conversation.ts reads them).
   const mc = (agent?.memoryConfig ?? {}) as {
     journal_tiers?: string;
+    notes_target?: string;
     inject_journal?: boolean;
     inject_working_notes?: boolean;
   };
-  if (mc.journal_tiers === 'off') return '';
+  // Sent only when the turn would send it (`shadow` computes, never sends).
+  if (journalTiersOf(mc) !== 'live') return '';
   const slug = agent?.slug ?? null;
   const [tier1, notes] = await Promise.all([
     mc.inject_journal === false ? '' : buildJournalTier1(ctx.ownerId, slug),

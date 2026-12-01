@@ -288,21 +288,24 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
   });
 
   it('an API key lists none of the three unless named; a call of an unlisted chat_record writes nothing', async () => {
-    const writer = await listed(await makeKey(member, 'read_write'));
+    const count = async () =>
+      asSuperuser()<Row[]>`select count(*)::int as n from assistant_messages where channel = 'mcp'`;
+    const before = await count();
+    // A read_write key: not named, so not listed, and its call writes
+    // nothing (the naming rule alone, not the read-only one).
+    const writerKey = await makeKey(member, 'read_write');
+    const writer = await listed(writerKey);
     expect(writer).not.toContain('chat_record');
     expect(writer).not.toContain('brain_brief');
     expect(writer).not.toContain('skill_get');
-    const key = await makeKey(member, 'read');
-    const before = await asSuperuser()<Row[]>`
-      select count(*)::int as n from assistant_messages where channel = 'mcp'`;
-    const res = (await rpc(key, 'tools/call', {
-      name: 'chat_record',
-      arguments: { question: 'q', answer: 'a' },
-    })) as ToolResult | undefined;
-    expect(res?.isError ?? true).toBe(true);
-    const after = await asSuperuser()<Row[]>`
-      select count(*)::int as n from assistant_messages where channel = 'mcp'`;
-    expect(after).toEqual(before);
+    for (const key of [writerKey, await makeKey(member, 'read')]) {
+      const res = (await rpc(key, 'tools/call', {
+        name: 'chat_record',
+        arguments: { question: 'q', answer: 'a' },
+      })) as ToolResult | undefined;
+      expect(res?.isError ?? true).toBe(true);
+    }
+    expect(await count()).toEqual(before);
   });
 
   it('brain_brief tells a member what is kept, its workspace and assistant, and no Journal', async () => {

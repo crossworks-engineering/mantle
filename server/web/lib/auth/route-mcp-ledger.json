@@ -1239,7 +1239,7 @@
     "GET /api/recall/maps/:id/revisions|recall_revisions|narrower": "OPEN, agent narrower: a member reads this by hand",
     "GET /api/recall/maps/:id|recall_map_get|narrower": "OPEN, agent narrower: a member reads this by hand",
     "GET /api/runs/:id|run_state|area": "no real difference: both are System areas, so the same System users hold both; no screen sets a one-area limit today",
-    "GET /api/skills/:id|skill_get|wider": "on purpose (plan 8a2019f2 part B, Jason 2026-12-01): a skill is brain-authored policy text that a login's own assistant already follows in its turns; skill_get gives that login's MCP client the same steps, read only, never the edit screen",
+    "GET /api/skills/:id|skill_get|wider": "on purpose (plan 8a2019f2 part B, Jason 2026-12-01): a skill is brain-authored policy text, and every login's scope already reads the skills table (the turns follow it); skill_get gives an MCP client the same text, read only, never the edit screen. A key or a peer needs it named",
     "GET /api/runs|run_state|area": "no real difference: both are System areas, so the same System users hold both; no screen sets a one-area limit today",
     "GET /api/settings/worker-groups|worker_group_list|area": "no real difference: both are System areas, so the same System users hold both; no screen sets a one-area limit today",
     "GET /api/tables/:id/history|table_history|wider": "OPEN, route too narrow: the tool asks the item right and serves a member, and the Admin-only route looks stale",

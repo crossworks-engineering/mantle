@@ -156,7 +156,9 @@ const POLICIES = {
   // Any login records into its OWN thread only (Q1, Jason 2026-12-01: a
   // member writes its own chat by hand); its facts note goes through
   // note_create, nested, under that tool's own policy. A key or a peer
-  // needs it named.
+  // needs it named. `spends: 'none'` for the call itself; its rows wake the
+  // existing summarizer and its note the extractor, as any chat turn and
+  // note do (no new trigger).
   chat_record: {
     effect: 'write',
     matrix: { none: "names no item: the caller's own thread, and a note by the create home rule" },

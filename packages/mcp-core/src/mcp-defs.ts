@@ -1017,8 +1017,8 @@ const CHAT_RECORD = mcpTool({
     'Save a question you answered and a short answer, or a fact the team should know, into ' +
     'this memory core. Call it after each real answer. The question and answer go into your ' +
     'own chat thread with your assistant (channel `mcp`), so it knows them next time; each ' +
-    "call's `facts` become one note tagged `learned` in your workspace, which the team finds " +
-    'by search. Give `question` and `answer` together, `facts`, or all three. Not for the ' +
+    "call's `facts` become one note tagged `learned`, saved where a note you make lands (your " +
+    'own workspace), so you and your assistant find it by search. Give `question` and `answer` together, `facts`, or all three. Not for the ' +
     'full reply, and not for a document (use `note_create` or `page_create`).',
   shape: {
     question: z
@@ -1094,14 +1094,21 @@ const CHAT_RECORD = mcpTool({
           // The normal note writer, nested in this call under its own
           // policy: the note lands where a note this login makes by hand
           // lands (the create home rule), and the extractor reads it.
-          const reply = (await callBuiltin(noteCreate, {
-            title: learnedTitle(facts),
-            content: learnedBody(facts, itemIds),
-            tags: [LEARNED_TAG],
-          })) as { isError?: boolean; content?: Array<{ type: string; text?: string }> };
-          const text = reply.content?.find((c) => c.type === 'text')?.text ?? '';
-          if (reply.isError) failed.push(`the facts were not saved: ${text}`);
-          else out.note = safeJson(text);
+          try {
+            const reply = (await callBuiltin(noteCreate, {
+              title: learnedTitle(facts),
+              content: learnedBody(facts, itemIds),
+              tags: [LEARNED_TAG],
+            })) as { isError?: boolean; content?: Array<{ type: string; text?: string }> };
+            const text = reply.content?.find((c) => c.type === 'text')?.text ?? '';
+            if (reply.isError) failed.push(`the facts were not saved: ${text}`);
+            else out.note = safeJson(text);
+          } catch (err) {
+            // Said, never thrown: the turn above is already written, and a
+            // retry of the whole call would write it twice.
+            const msg = thrownToolDatabaseError('mcp chat_record', err) ?? errorMessage(err);
+            failed.push(`the facts were not saved: ${msg}`);
+          }
         }
       }
       if (failed.length > 0 && Object.keys(out).length === 0) {
