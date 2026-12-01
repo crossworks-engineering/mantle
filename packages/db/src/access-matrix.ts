@@ -1421,7 +1421,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   none('public.team_access_log', 'system'),
   // The MCP call log (0345, Journal v3 J8): written by the one MCP gateway
   // through systemDb (mcp-call-log.ts), read by its row rule: a login's own
-  // rows only, an Admin user's too.
+  // rows only; an Admin user, too, reads only its own.
   userOnly('public.mcp_calls', 'system'),
   // The agent UI channel's calls (0363, docs/agent-ui.md): written through
   // systemDb (ui-calls.ts), read by its row rule: a login's own rows only.

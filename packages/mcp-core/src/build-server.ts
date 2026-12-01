@@ -641,7 +641,7 @@ export const MANTLE_MCP_INSTRUCTIONS = [
   // here, brain_brief is listed in full on the tool map (map-surface.ts);
   // chat_record is a write, so the map reaches it through tool_write.
   'At the start of each conversation, call brain_brief with one line on what the person asked.',
-  'When you answer a real question or find a fact the team should know, save it with chat_record: the question, a short answer and the facts.',
+  'When you answer a real question or find a fact worth keeping, save it with chat_record: the question, a short answer and the facts.',
   KEEPS_WHAT_YOU_SAVE,
   'This memory core carries Recall: owner-authored memory maps and prompts for agents.',
   'Before starting another distinct task, call recall_match with one line describing it and apply a strong match.',

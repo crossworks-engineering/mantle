@@ -272,6 +272,15 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
       select title from nodes
        where owner_id = ${anchor} and type = 'note' and tags @> array['learned']::text[]`;
     expect(notes).toHaveLength(1);
+    // Homed where a note the member makes by hand lands: its own private
+    // workspace, not the assistant's.
+    const home = await asSuperuser()<Row[]>`
+      select w.name, w.id::text as id from nodes n
+        join item_grants g on g.node_id = n.id and g.is_home
+        join workspaces w on w.id = g.workspace_id
+       where n.owner_id = ${anchor} and n.tags @> array['learned']::text[]`;
+    expect(home).toHaveLength(1);
+    expect((home[0] as unknown as Row).name).toBe('Mia Member (only you)');
     // Titled from the first fact: the question stays in the thread.
     expect(notes[0]).toMatchObject({ title: 'Learned: Pump A seals fail every four months' });
   });

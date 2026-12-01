@@ -28,9 +28,9 @@ export const RECORD_REMINDER_CALLS = 15;
 
 /** The line itself. */
 export const RECORD_REMINDER_LINE =
-  'This memory core keeps what the team learns. Save what you found so far with chat_record ' +
+  'This memory core keeps what you save. Save what you found so far with chat_record ' +
   '(on the tool map: tool_write, name chat_record): the question, a short answer, and any fact ' +
-  'the team should know.';
+  'worth keeping.';
 
 const GAP_MS = MCP_SESSION_GAP_MINUTES * 60_000;
 /** Sessions kept at most: past it the oldest goes (a bound, not a rule). */

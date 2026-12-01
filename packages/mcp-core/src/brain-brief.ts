@@ -59,7 +59,7 @@ export const KEEPS_WHAT_YOU_SAVE =
 
 /** How to save: the brief's second line. */
 const HOW_TO_SAVE =
-  'After each real answer, call chat_record with the question, a short answer and any facts the team should know (on the tool map: tool_write, name chat_record).';
+  'After each real answer, call chat_record with the question, a short answer and any facts worth keeping (on the tool map: tool_write, name chat_record).';
 
 /** The parts of a brief, as plain text (each may be empty). */
 export type BrainBriefParts = {
@@ -159,7 +159,7 @@ async function whoPart(ctx: BrainBriefContext): Promise<string> {
     .join('\n');
 }
 
-async function lessonsPart(ctx: BrainBriefContext, agent: Agent | null): Promise<string> {
+export async function lessonsPart(ctx: BrainBriefContext, agent: Agent | null): Promise<string> {
   // The Journal rides only the anchor's own thread (conversation.ts): another
   // login's turn gets no tier, so its brief gets none either.
   if (ctx.loginId.toLowerCase() !== ctx.ownerId.toLowerCase()) return '';
@@ -272,7 +272,9 @@ async function recentPart(ctx: BrainBriefContext): Promise<string> {
     )
     .orderBy(desc(nodes.createdAt))
     .limit(RECENT_DIGESTS);
-  return rows.map((r) => `- ${r.createdAt.toISOString().slice(0, 10)}: ${r.title}`).join('\n');
+  return rows
+    .map((r) => `- ${r.createdAt.toISOString().slice(0, 10)}: ${cut(r.title, DIGEST_TITLE_MAX)}`)
+    .join('\n');
 }
 
 /** The brief for one MCP connection's login: live, no model call. */

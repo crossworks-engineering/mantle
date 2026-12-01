@@ -27,7 +27,7 @@ import { authUsers } from './auth-users';
  * when that was within 30 minutes, else a new one. `workspace_id` is the workspace the call named or a create
  * landed in, when it has one (a snapshot: no foreign key).
  *
- * Read: a login its own rows only, an Admin user too (the row rule of
+ * Read: a login its own rows only; an Admin user, too, reads only its own (the row rule of
  * 0345). Every row is kept (plan 8a2019f2, Q3: Jason 2026-12-01): the
  * 90-day `mcp-calls-reap` sweep is gone, as the log is the only record of
  * the work. About 13 MB a month on the busiest box.

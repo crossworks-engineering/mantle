@@ -1003,7 +1003,7 @@ function learnedTitle(facts: readonly string[]): string {
 
 /** A learned note's markdown body: the facts, then the items they came
  *  from. Never the question: it stays in the login's own thread, while the
- *  note is read by the team. */
+ *  note is read by whoever reads its workspace. */
 function learnedBody(facts: readonly string[], itemIds: readonly string[]): string {
   const lines = facts.map((f) => `- ${f.trim()}`);
   if (itemIds.length) lines.push('', `Items used: ${itemIds.join(', ')}`);
@@ -1014,7 +1014,7 @@ const CHAT_RECORD = mcpTool({
   slug: CHAT_RECORD_TOOL,
   group: 'responder',
   description:
-    'Save a question you answered and a short answer, or a fact the team should know, into ' +
+    'Save a question you answered and a short answer, or a fact worth keeping, into ' +
     'this memory core. Call it after each real answer. The question and answer go into your ' +
     'own chat thread with your assistant (channel `mcp`), so it knows them next time; each ' +
     "call's `facts` become one note tagged `learned`, saved where a note you make lands (your " +
@@ -1035,9 +1035,7 @@ const CHAT_RECORD = mcpTool({
       .array(z.string().min(1).max(500))
       .max(20)
       .optional()
-      .describe(
-        'Facts the team should know, one per line, e.g. "P-301 seals fail every 4 months".',
-      ),
+      .describe('Facts worth keeping, one per line, e.g. "P-301 seals fail every 4 months".'),
     item_ids: z
       .array(z.string().uuid())
       .max(CHAT_RECORD_CAPS.items)

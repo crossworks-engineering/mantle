@@ -1,10 +1,25 @@
 /**
  * The brief's text (plan 8a2019f2, P0): its first line says what the memory
  * core keeps (Q5) and the next how to save; an empty part is left out; a
- * part and the whole are capped.
+ * part and the whole are capped. And its Journal rule: the owner's own login
+ * only, and only when the assistant's turn would send it (journalTiersOf
+ * `live`, each lane by its own switch).
  */
-import { describe, expect, it } from 'vitest';
-import { BRAIN_BRIEF_MAX_CHARS, KEEPS_WHAT_YOU_SAVE, renderBrainBrief } from './brain-brief';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@mantle/content', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  buildJournalTier1: vi.fn(async () => 'TIER1'),
+  buildWorkingNotesContext: vi.fn(async () => 'NOTES'),
+}));
+
+import {
+  BRAIN_BRIEF_MAX_CHARS,
+  KEEPS_WHAT_YOU_SAVE,
+  lessonsPart,
+  renderBrainBrief,
+  type BrainBriefContext,
+} from './brain-brief';
 
 const EMPTY = { who: '', lessons: '', procedures: '', delegates: '', skills: '', recent: '' };
 
@@ -37,5 +52,38 @@ describe('renderBrainBrief', () => {
     expect(text.length).toBeLessThanOrEqual(BRAIN_BRIEF_MAX_CHARS);
     expect(text.endsWith('…')).toBe(true);
     expect(text.startsWith(KEEPS_WHAT_YOU_SAVE)).toBe(true);
+  });
+});
+
+describe('lessonsPart (the Journal rule)', () => {
+  const ctx = (loginId: string): BrainBriefContext => ({
+    ownerId: 'owner-1',
+    loginId,
+    callBuiltin: async () => null,
+  });
+  const agent = (memoryConfig: Record<string, unknown>) =>
+    ({ slug: 'rea', memoryConfig }) as unknown as Parameters<typeof lessonsPart>[1];
+
+  it('never for another login', async () => {
+    expect(await lessonsPart(ctx('member-1'), agent({}))).toBe('');
+  });
+
+  it('for the owner when the tiers are live (the default)', async () => {
+    expect(await lessonsPart(ctx('owner-1'), agent({}))).toBe('TIER1\n\nNOTES');
+  });
+
+  it('never when the turn would only compute them (shadow) or has them off', async () => {
+    for (const mc of [
+      { notes_target: 'persona' },
+      { notes_target: 'persona', journal_tiers: 'shadow' },
+      { notes_target: 'persona', journal_tiers: 'off' },
+    ]) {
+      expect(await lessonsPart(ctx('owner-1'), agent(mc)), JSON.stringify(mc)).toBe('');
+    }
+  });
+
+  it('each lane by its own switch', async () => {
+    expect(await lessonsPart(ctx('owner-1'), agent({ inject_journal: false }))).toBe('NOTES');
+    expect(await lessonsPart(ctx('owner-1'), agent({ inject_working_notes: false }))).toBe('TIER1');
   });
 });

@@ -2,7 +2,7 @@
  * GET /api/mcp-calls: the MCP call log (Journal v3 J8, migration 0345), one
  * row per MCP tool call, newest first. The read runs in the caller's scope,
  * where the table's row rule decides what it sees: a login its own calls
- * only, an Admin user too (being an Admin user is management, not
+ * only; an Admin user, too, reads only its own (being an Admin user is management, not
  * reading). No reply bodies are kept (the arguments are redacted and
  * capped when written, @mantle/mcp-core call-log.ts).
  *
