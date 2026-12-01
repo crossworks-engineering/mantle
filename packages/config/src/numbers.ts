@@ -362,6 +362,7 @@ export const ENV_NUMBERS = {
   PARSER_EXTRA_COPIES: {
     default: 0,
     min: 0,
+    max: 15,
     int: 'floor',
     doc: 'parser copies beside mantle_parser (compose parser_more); the drawings lane and the client follow it',
   },

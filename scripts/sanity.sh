@@ -81,8 +81,10 @@ fail=0; up=0
 if [[ "$PROJECT" != "mantle-dev" && -f "$ENV_FILE" && -f "$STACK_DIR/docker-compose.yml" ]]; then
   # The parser's extra copies (parser_more, deploy.replicas) have no
   # container on a box that runs none: PARSER_EXTRA_COPIES unset or 0.
-  no_copies=''
-  [[ "$(envval PARSER_EXTRA_COPIES)" =~ ^0*$ ]] && no_copies=parser_more
+  no_copies='' copies="$(envval PARSER_EXTRA_COPIES)"
+  copies=${copies%%#*}
+  copies=$(printf '%s' "$copies" | tr -d "\"' \t")
+  [[ "$copies" =~ ^0*$ ]] && no_copies=parser_more
   expected="$( {
     docker compose --env-file "$ENV_FILE" --project-directory "$STACK_DIR" config --services 2>/dev/null
     # A deliberately headless box (MANTLE_CLIENT_ENABLED=0, install.sh

@@ -8,7 +8,8 @@
  *  - three copies: three jobs at once go one to each copy, a fourth waits
  *    for this process's cap (at least one per copy) and then goes to the
  *    copy that came free;
- *  - one address or a failed lookup: the URL as it is.
+ *  - one address, a failed lookup, an address or an https URL: the URL as
+ *    it is.
  * The lookup and the fetch are stand-ins: no network.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -112,7 +113,7 @@ describe('the parser copies', () => {
     expect(await Promise.all(jobs)).toEqual(['ok', 'ok', 'ok', 'ok']);
   });
 
-  it('one address, or a failed lookup: the URL as it is', async () => {
+  it('one address, a failed lookup, an address or https: the URL as it is', async () => {
     vi.stubEnv('PARSER_EXTRA_COPIES', '2');
     vi.stubEnv('PARSER_URL', 'http://parser-one.test:8095');
     lookup.mockResolvedValue([{ address: '10.9.1.1', family: 4 }]);
@@ -138,6 +139,14 @@ describe('the parser copies', () => {
     expect(sent[2]!.url).toBe('http://127.0.0.1:8095/text');
     sent[2]!.answer();
     expect(await local).toBe('ok');
+
+    // An https URL keeps its name (TLS checks it): no lookup.
+    vi.stubEnv('PARSER_URL', 'https://parser-tls.test:8095');
+    const tls = parserText(doc(), 'docx');
+    await sentCount(4);
+    expect(sent[3]!.url).toBe('https://parser-tls.test:8095/text');
+    sent[3]!.answer();
+    expect(await tls).toBe('ok');
     expect(lookup).not.toHaveBeenCalled();
   });
 });

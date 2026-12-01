@@ -947,11 +947,17 @@ else
   echo "mantle_parser: $PS"
   # Healthy is the parser's own view. The brain reaches it over the parser
   # network at PARSER_URL: asked from inside mantle_web, as every file read
-  # will be.
-  if ! rsh 'sh -s' <<'EOF'
+  # will be. With extra copies (PARSER_EXTRA_COPIES) that name may answer
+  # from a copy still starting, so it is asked up to 3 times.
+  reached=""
+  for try in 1 2 3; do
+    if rsh 'sh -s' <<'EOF'
 docker exec mantle_web bun --no-env-file -e "fetch((process.env.PARSER_URL || 'http://parser:8095') + '/healthz', { signal: AbortSignal.timeout(10000) }).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
 EOF
-  then
+    then reached=1; break; fi
+    [ "$try" = 3 ] || sleep "$POLL"
+  done
+  if [ -z "$reached" ]; then
     printf '\n!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n' >&2
     printf '!!  PARSER UNREACHABLE on %s after the roll to %s: mantle_web cannot\n' "$SSH_ALIAS" "$TAG" >&2
     printf '!!  fetch its PARSER_URL /healthz. The brain reads no file. Nothing was\n' >&2

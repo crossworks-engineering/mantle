@@ -248,7 +248,9 @@ const COPIES_HOLD_MS = 5_000;
 const copiesSeen = new TtlCache<string, string[]>({ ttlMs: COPIES_HOLD_MS, maxEntries: 4 });
 /** This process's exchanges in flight, per copy (its base URL). */
 const onCopy = new Map<string, number>();
-let turn = 0;
+/** Where the pick starts: random per process, so processes with no jobs in
+ *  flight do not all pick the same copy first. */
+let turn = Math.floor(Math.random() * 1024);
 
 /** The parser copies in all: mantle_parser and its extra copies. */
 export function parserCopies(): number {
@@ -268,7 +270,8 @@ async function copiesOf(base: string): Promise<string[]> {
   let list = [base];
   try {
     const url = new URL(base);
-    if (!isIP(url.hostname)) {
+    // http only: an https URL must keep its name (TLS checks it).
+    if (url.protocol === 'http:' && !isIP(url.hostname)) {
       const found = await lookup(url.hostname, { all: true, family: 4 });
       const addresses = [...new Set(found.map((a) => a.address))].sort();
       if (addresses.length > 1) {
