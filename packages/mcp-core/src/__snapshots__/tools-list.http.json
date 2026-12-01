@@ -1484,6 +1484,58 @@
   }
  },
  {
+  "name": "chat_record",
+  "description": "Save a question you answered and a short answer, or a fact the team should know, into this memory core. Call it after each real answer. The question and answer go into your own chat thread with your assistant (channel `mcp`), so it knows them next time; each call's `facts` become one note tagged `learned` in your workspace, which the team finds by search. Give `question` and `answer` together, `facts`, or all three. Not for the full reply, and not for a document (use `note_create` or `page_create`).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "question": {
+     "description": "What the person asked, e.g. \"Which pumps on unit 3 had seal failures?\".",
+     "type": "string",
+     "maxLength": 8000
+    },
+    "answer": {
+     "description": "Your answer in short: the result and how you found it.",
+     "type": "string",
+     "maxLength": 2000
+    },
+    "facts": {
+     "description": "Facts the team should know, one per line, e.g. \"P-301 seals fail every 4 months\".",
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     }
+    },
+    "item_ids": {
+     "description": "Ids of the items the answer used (files, pages, tables).",
+     "maxItems": 50,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "model": {
+     "description": "Your model, e.g. \"claude-opus-4-5\".",
+     "type": "string",
+     "maxLength": 200
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "chat_record",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "circuit_verify",
   "description": "Ask a vision model about each guess of `circuit_trace` on one circuit: every inferred join, end only near equipment, guessed sheet link and block-name valve type is a yes/no question on a close-up crop; a no names what it is from a closed list. Answers go on the drawing's file, with crops in Auto-filed; trace again to write them on the drawing. **Spends the owner's vision key**, never automatic; `dry_run` is free. Call `circuit_verify` at most once per trace in a turn, never again in the same turn for guesses it left out (not_asked, a cap, a time limit); save the drawing and say how many are unchecked. A second call within 10 minutes is refused unless `recheck`.",
   "inputSchema": {
@@ -11390,6 +11442,28 @@
   }
  },
  {
+  "name": "brain_brief",
+  "description": "Call this first in every conversation with this memory core: returns the lessons, procedures, delegates, skills and recent work for this login, as plain text built live from stored data (no model call). Pass `task`, one line on what the person asked, to get the Recall prompts that fit it. For one distinct task later in the conversation use `recall_match`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "task": {
+     "description": "What the person asked, in one line, e.g. \"compare seal failures on unit 3\".",
+     "type": "string",
+     "maxLength": 500
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "brain_brief",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "brain_capacity",
   "description": "Corpus size vs the split policy: document and passage-vector counts with a zone per axis — 'green' (no action), 'watch' (run recall checks, identify the growing category), 'split' (break the dominant category into a federated breakout memory core). Use for capacity/health checks and scheduled monitoring; alert the user when the zone is not green. Read-only.",
   "inputSchema": {
@@ -14500,6 +14574,32 @@
   },
   "annotations": {
    "title": "service_list",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "skill_get",
+  "description": "Read one skill of this memory core by its slug: its name, what it is for and its steps, the same text a delegate agent follows. Use it to do a job the way the brain's own agents do it. `brain_brief` lists the skills of your assistant and its delegates.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "slug": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "The skill's slug, e.g. \"pid-reading\"."
+    }
+   },
+   "required": [
+    "slug"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "skill_get",
    "readOnlyHint": true,
    "destructiveHint": false,
    "idempotentHint": true,

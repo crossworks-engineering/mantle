@@ -47,12 +47,14 @@
   "table_list"
  ],
  "MCP_HANDWRITTEN_READ_ONLY": [
+  "brain_brief",
   "file_get",
   "file_read",
   "page_get",
   "page_list",
   "screenshots",
   "search",
+  "skill_get",
   "table_get",
   "table_list",
   "table_rows_list",
