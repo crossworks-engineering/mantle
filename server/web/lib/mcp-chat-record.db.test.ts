@@ -29,7 +29,7 @@ import {
   runWorkspacesSwitch,
 } from '@mantle/db/test-support';
 
-const URL = process.env.MANTLE_TEST_DATABASE_URL;
+const DB_URL = process.env.MANTLE_TEST_DATABASE_URL;
 const PUBLIC = 'https://brain.example.invalid';
 const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
 
@@ -37,7 +37,7 @@ type Row = Record<string, unknown>;
 type Json = Record<string, unknown>;
 type ToolResult = { isError?: boolean; content: Array<{ type: string; text: string }> };
 
-describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
+describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
   let m: typeof import('@mantle/db');
   let sql: Parameters<typeof m.ensureViewerRoles>[0];
   let app: import('hono').Hono;
@@ -173,7 +173,7 @@ describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
     );
 
   beforeAll(async () => {
-    scratch = await createMigratedScratchDatabase(URL!);
+    scratch = await createMigratedScratchDatabase(DB_URL!);
     process.env.DATABASE_URL = scratch.url;
     process.env.MANTLE_PUBLIC_URL = PUBLIC;
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
@@ -256,7 +256,7 @@ describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
        where owner_id = ${anchor} and type = 'note' and tags @> array['learned']::text[]`;
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({ title: 'Learned: Which pumps had seal failures?' });
-    expect(notes[0]!.by).toBe(member);
+    expect((notes[0] as unknown as Row).by).toBe(member);
   });
 
   it("an Admin user's record lands in its own thread with the web default responder", async () => {
