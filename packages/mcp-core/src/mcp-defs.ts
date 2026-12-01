@@ -1055,12 +1055,12 @@ const CHAT_RECORD = mcpTool({
       const itemIds = a.item_ids ?? [];
       if (Boolean(question) !== Boolean(answer)) {
         return refusalReply(
-          'chat_record: give `question` and `answer` together (a short answer is enough), or only `facts`.',
+          'chat_record: pass `question` and `answer` together (a short answer is enough), or only `facts`.',
         );
       }
       if (!question && facts.length === 0) {
         return refusalReply(
-          'chat_record: nothing to save. Give `question` and a short `answer`, or `facts`.',
+          'chat_record: nothing to save: pass `question` and a short `answer`, or `facts`.',
         );
       }
       const out: Record<string, unknown> = {};
@@ -1154,7 +1154,7 @@ const SKILL_GET = mcpTool({
         .limit(1);
       if (!row) {
         return refusalReply(
-          `skill_get: no enabled skill '${slug}'. brain_brief lists the skills of your assistant and its delegates by slug.`,
+          `skill_get: skill '${slug}' not found (or switched off). brain_brief lists the skills of your assistant and its delegates by slug.`,
         );
       }
       return jsonReply(row);

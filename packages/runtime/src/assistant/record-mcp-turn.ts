@@ -153,7 +153,6 @@ async function writeMcpTurnPair(
     loginId: string | null;
   },
 ): Promise<{ inboundId: string; outboundId: string; traceId: string | null }> {
-  const login = o.loginId ? { loginId: o.loginId } : {};
   // Two writes, in order, as a real turn makes them: each its own statement,
   // so the outbound row is strictly newer and the history reads in order.
   const inbound = await recordTurn({
@@ -163,7 +162,7 @@ async function writeMcpTurnPair(
     text: o.message,
     channel: MCP_TURN_CHANNEL,
     data: { via: 'mcp', ...pickLink(o.data) },
-    ...login,
+    ...(o.loginId ? { loginId: o.loginId } : {}),
   });
   const outbound = await recordTurn({
     ownerId,
@@ -173,7 +172,7 @@ async function writeMcpTurnPair(
     channel: MCP_TURN_CHANNEL,
     model: o.model,
     data: { via: 'mcp', authored_by: o.authoredBy, ...o.data },
-    ...login,
+    ...(o.loginId ? { loginId: o.loginId } : {}),
   });
 
   // Who answered, on /traces: subject the inbound row, as a real turn's trace.
