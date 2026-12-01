@@ -310,6 +310,9 @@ x-app-env: &app-env
   GATEWAY_URL: ${GATEWAY_URL:-http://gateway:8097}
   GATEWAY_TOKEN: ${GATEWAY_TOKEN:-}
   PARSER_CLIENT_CONCURRENCY: ${PARSER_CLIENT_CONCURRENCY:-}
+  # The parser's extra copies (parser_more below): the client spreads its
+  # jobs over them and the drawings lane runs one drawing per copy.
+  PARSER_EXTRA_COPIES: ${PARSER_EXTRA_COPIES:-}
   # Which optional services (compose profiles: sandboxes, local-embedder) this box
   # runs, as compose resolved COMPOSE_PROFILES when it created THIS container.
   # @mantle/config `serviceEnabled` reads the updater's LIVE
@@ -504,6 +507,60 @@ x-app-env: &app-env
   GOTENBERG_URL: http://gotenberg:3000
   GOTENBERG_PASSWORD: ${GOTENBERG_PASSWORD:-}
 
+# The parser service's settings (the `parser` service below and its extra
+# copies, `parser_more`): ONE block, so every copy has the same safety wall.
+x-parser: &parser-service
+  image: ${MANTLE_IMAGE_NAMESPACE:-titanwest}/mantle-parser:${MANTLE_IMAGE_TAG:-latest}
+  restart: unless-stopped
+  # tini as PID 1: it reaps a job's group-killed children (a Python CAD
+  # child, ffmpeg) when the job dies first.
+  init: true
+  logging: *default-logging
+  mem_limit: ${PARSER_MEM_LIMIT:-3g}
+  memswap_limit: ${PARSER_MEM_LIMIT:-3g}
+  cpus: ${PARSER_CPUS:-2}
+  cpu_shares: ${PARSER_CPU_SHARES:-512}
+  pids_limit: 512
+  cap_drop: ['ALL']
+  security_opt: ['no-new-privileges:true']
+  read_only: true
+  tmpfs:
+    - /tmp:size=${PARSER_TMP_SIZE:-1g},mode=1777
+  dns: 0.0.0.0
+  networks:
+    - parser
+  # Own pipelines (docs/pipelines.md, "Own pipelines"): the packages an
+  # Admin installed, read-only. Web writes them; nothing else is here.
+  volumes:
+    - ${MANTLE_DATA_DIR:-./data}/pipelines:/pipelines:ro
+  environment:
+    PARSER_TOKEN: ${PARSER_TOKEN:-}
+    PARSER_QUEUE_MAX: ${PARSER_QUEUE_MAX:-}
+    PARSER_MAX_UPLOAD_MB: ${PARSER_MAX_UPLOAD_MB:-}
+    MANTLE_PIPELINES_DIR: /pipelines
+    # The read limits of a file database (the sheet step keeps the first
+    # rows up to them): the same values as the brain's.
+    MANTLE_FILE_DB_CSV_MAX_MB: ${MANTLE_FILE_DB_CSV_MAX_MB:-}
+    TABLE_IMPORT_MAX_ROWS: ${TABLE_IMPORT_MAX_ROWS:-}
+  # A wedged service (its event loop stuck, or the job slot held past
+  # every deadline: /healthz 503) fails this probe and autoheal restarts
+  # it; a crashed one, or one that exited after a dirty job, restarts on
+  # its own.
+  labels: ['autoheal=true']
+  healthcheck:
+    test:
+      [
+        'CMD',
+        'bun',
+        '--no-env-file',
+        '-e',
+        "fetch('http://127.0.0.1:8095/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+      ]
+    interval: 15s
+    timeout: 5s
+    retries: 4
+    start_period: 30s
+
 services:
   postgres:
     # pgvector/pgvector bundles Postgres + the vector extension in one image; the
@@ -697,6 +754,9 @@ services:
   #     installed (docs/pipelines.md, "Own pipelines"); no secret but its
   #     bearer token, an unprivileged user, no capabilities, no new
   #     privileges.
+  #   - more copies (PARSER_EXTRA_COPIES, `parser_more` below) are more
+  #     containers, never more jobs in one: each copy has all of the above,
+  #     its own mem_limit, cpus and tmpfs, one job at a time.
   # Inside it, cheap bounds only: a body cap, a short queue, then `busy`.
   # Raise PARSER_MEM_LIMIT (and PARSER_TMP_SIZE) on a box that reads big
   # drawing sets; PARSER_CPUS on a box with cores to spare.
@@ -704,57 +764,26 @@ services:
   # other service has Docker's 1024): with half of that, a long read gives way
   # to the web, the api and Postgres, and on an idle box nothing changes.
   parser:
-    image: ${MANTLE_IMAGE_NAMESPACE:-titanwest}/mantle-parser:${MANTLE_IMAGE_TAG:-latest}
+    <<: *parser-service
     container_name: mantle_parser
-    restart: unless-stopped
-    # tini as PID 1: it reaps a job's group-killed children (a Python CAD
-    # child, ffmpeg) when the job dies first.
-    init: true
-    logging: *default-logging
-    mem_limit: ${PARSER_MEM_LIMIT:-3g}
-    memswap_limit: ${PARSER_MEM_LIMIT:-3g}
-    cpus: ${PARSER_CPUS:-2}
-    cpu_shares: ${PARSER_CPU_SHARES:-512}
-    pids_limit: 512
-    cap_drop: ['ALL']
-    security_opt: ['no-new-privileges:true']
-    read_only: true
-    tmpfs:
-      - /tmp:size=${PARSER_TMP_SIZE:-1g},mode=1777
-    dns: 0.0.0.0
+
+  # Extra parser copies (PARSER_EXTRA_COPIES, default 0 = none): the same
+  # settings as `parser` (the x-parser block), each a container of its own
+  # with its own limits, one job at a time, the same leftover check and
+  # restart. No container_name: compose names them mantle-parser_more-N, and
+  # `mantle_parser` (copy 1) stays the one the roll and the updater check by
+  # name. On the parser network each copy also answers to `parser`, so
+  # PARSER_URL (http://parser:8095) resolves to every copy, and the client
+  # (packages/files/src/parser-client.ts) sends each job to the copy with the
+  # fewest of its own jobs. A box of 8 CPU / 24 GB may run 2 extra copies:
+  # mind the memory, each copy may use the whole PARSER_MEM_LIMIT.
+  parser_more:
+    <<: *parser-service
+    deploy:
+      replicas: ${PARSER_EXTRA_COPIES:-0}
     networks:
-      - parser
-    # Own pipelines (docs/pipelines.md, "Own pipelines"): the packages an
-    # Admin installed, read-only. Web writes them; nothing else is here.
-    volumes:
-      - ${MANTLE_DATA_DIR:-./data}/pipelines:/pipelines:ro
-    environment:
-      PARSER_TOKEN: ${PARSER_TOKEN:-}
-      PARSER_QUEUE_MAX: ${PARSER_QUEUE_MAX:-}
-      PARSER_MAX_UPLOAD_MB: ${PARSER_MAX_UPLOAD_MB:-}
-      MANTLE_PIPELINES_DIR: /pipelines
-      # The read limits of a file database (the sheet step keeps the first
-      # rows up to them): the same values as the brain's.
-      MANTLE_FILE_DB_CSV_MAX_MB: ${MANTLE_FILE_DB_CSV_MAX_MB:-}
-      TABLE_IMPORT_MAX_ROWS: ${TABLE_IMPORT_MAX_ROWS:-}
-    # A wedged service (its event loop stuck, or the job slot held past
-    # every deadline: /healthz 503) fails this probe and autoheal restarts
-    # it; a crashed one, or one that exited after a dirty job, restarts on
-    # its own.
-    labels: ['autoheal=true']
-    healthcheck:
-      test:
-        [
-          'CMD',
-          'bun',
-          '--no-env-file',
-          '-e',
-          "fetch('http://127.0.0.1:8095/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
-        ]
-      interval: 15s
-      timeout: 5s
-      retries: 4
-      start_period: 30s
+      parser:
+        aliases: [parser]
 
   # The service gateway (server/gateway; docs/gateway.md; Data sources plan,
   # phase 1a): the one internal door from the brain to the services of this

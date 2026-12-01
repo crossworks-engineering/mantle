@@ -359,6 +359,12 @@ export const ENV_NUMBERS = {
     int: 'floor',
     doc: 'parser jobs one memory core process sends at once',
   },
+  PARSER_EXTRA_COPIES: {
+    default: 0,
+    min: 0,
+    int: 'floor',
+    doc: 'parser copies beside mantle_parser (compose parser_more); the drawings lane and the client follow it',
+  },
 
   // Company sign-in (docs/oidc-sign-in.md)
   MANTLE_OIDC_SESSION_HOURS: {

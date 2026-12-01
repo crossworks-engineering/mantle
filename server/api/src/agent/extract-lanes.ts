@@ -21,8 +21,9 @@
  *   light  the main queue, `mantle.extract`: every file but these two, a
  *          smaller PDF included, so many small PDFs never queue behind a
  *          book. "Extractions at once" workers.
- *   heavy  `mantle.extract.heavy`: a drawing, HEAVY_LANE_WORKERS (1) at a
- *          time. A book is never here, so it never holds a drawing back.
+ *   heavy  `mantle.extract.heavy`: a drawing, heavyLaneWorkers() at a time
+ *          (one per parser copy: 1, or 1 + PARSER_EXTRA_COPIES). A book is
+ *          never here, so it never holds a drawing back.
  *   book   `mantle.extract.book`: a book, and the run of a Reader or an
  *          Agent on one, bookLaneWorkers() at a time (the saved "books at
  *          once", else EXTRACT_BOOK_CONCURRENCY, default 1; read live).
@@ -41,8 +42,8 @@
  *      need for all of them (on a box set to 1, every place). So at most
  *      "extractions at once" + "books at once" run in all.
  *
- * What the lanes do not do: the parser still has one job slot for the whole
- * box. A document's read waits there for the one job being read (a
+ * What the lanes do not do: each parser copy has one job slot, and a box
+ * has one copy unless it sets PARSER_EXTRA_COPIES. A document's read waits there for the one job being read (a
  * drawing's read, or one page window of a book, never a whole book), as it
  * waits for any other read: a chat attachment, a thumbnail, a drawing tool,
  * a maintenance run.
@@ -54,13 +55,17 @@ import {
 import {
   PIPELINE_WINDOW_DEFAULT,
   extOf,
+  parserCopies,
   extractWeightOfFile,
   type ExtractWeight,
 } from '@mantle/files';
 
-/** Heavy extractions at once. One, as the parser has one job slot: a second
- *  heavy file could only wait for that slot. */
-export const HEAVY_LANE_WORKERS = 1;
+/** Heavy extractions at once: one per parser copy, as each copy has one job
+ *  slot and a further heavy file could only wait for one. 1 on a box with no
+ *  extra copies. Still under the shared ceiling (rule 2). */
+export function heavyLaneWorkers(): number {
+  return parserCopies();
+}
 
 /** Books at once, in the book lane: the saved setting
  *  (embedding_config.extraction_book_concurrency, 0393), then

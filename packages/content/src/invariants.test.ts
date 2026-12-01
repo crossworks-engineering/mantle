@@ -155,6 +155,9 @@ describe('core-only override ↔ main compose', () => {
       'objectstore_init',
       'objectstore',
       'parser',
+      // The parser's extra copies: profile-less, but zero containers unless
+      // a box sets PARSER_EXTRA_COPIES (deploy.replicas, default 0).
+      'parser_more',
       // The service gateway (docs/gateway.md, Data sources 1a): always on,
       // tiny; a box's own services reach the brain only through it.
       'gateway',

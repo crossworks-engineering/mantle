@@ -40,11 +40,20 @@
  * also skips this process's cap (`uncapped`): a thumbnail takes its turn
  * under it, so a gallery of them cannot starve the background extracts.
  *
+ * A box may run more parser copies (PARSER_EXTRA_COPIES, compose
+ * `parser_more`): each its own container, one job at a time. Then the
+ * PARSER_URL host stands for every copy, each attempt goes to the copy with
+ * the fewest of this process's exchanges, and the cap is at least the number
+ * of copies, so a process sends one job to each copy before a second to any.
+ * Without extra copies nothing changes: no lookup, the URL as it is.
+ *
  * Never sends a byte anywhere but PARSER_URL, the service on the stack's
  * internal network.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { mkdir, open, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { env, envNum } from '@mantle/config';
@@ -227,13 +236,83 @@ export function resetParserFailures(): void {
   memoryFailures.clear();
 }
 
+// ── the copies ──────────────────────────────────────────────────────────────
+
+/** How long one lookup of the copies holds. A copy restarted after a dirty
+ *  job keeps its address; a short hold is enough. */
+const COPIES_HOLD_MS = 5_000;
+let copiesSeen: { base: string; at: number; list: string[] } | null = null;
+/** This process's exchanges in flight, per copy (its base URL). */
+const onCopy = new Map<string, number>();
+let turn = 0;
+
+/** The parser copies in all: mantle_parser and its extra copies. */
+export function parserCopies(): number {
+  return 1 + envNum('PARSER_EXTRA_COPIES');
+}
+
+/**
+ * The base URL of every copy behind `base`: one per IPv4 address its host
+ * resolves to (on the parser network every copy answers to `parser`). With
+ * no extra copies, a host that is an address, one address, or a failed
+ * lookup, it is `[base]`, the URL as it is.
+ */
+async function copiesOf(base: string): Promise<string[]> {
+  if (parserCopies() < 2) return [base];
+  const now = Date.now();
+  if (copiesSeen?.base === base && now - copiesSeen.at < COPIES_HOLD_MS) return copiesSeen.list;
+  let list = [base];
+  try {
+    const url = new URL(base);
+    if (!isIP(url.hostname)) {
+      const found = await lookup(url.hostname, { all: true, family: 4 });
+      const addresses = [...new Set(found.map((a) => a.address))].sort();
+      if (addresses.length > 1) {
+        list = addresses.map((address) => {
+          url.hostname = address;
+          return url.toString().replace(/\/+$/, '');
+        });
+      }
+    }
+  } catch {
+    /* the URL as it is: the parser's own answer says the rest */
+  }
+  copiesSeen = { base, at: now, list };
+  return list;
+}
+
+/** The copy with the fewest of this process's exchanges (ties take turns),
+ *  counted until {@link leaveCopy}. */
+function takeCopy(list: string[]): string {
+  let best = list[0]!;
+  let least = Infinity;
+  for (let i = 0; i < list.length; i++) {
+    const copy = list[(turn + i) % list.length]!;
+    const n = onCopy.get(copy) ?? 0;
+    if (n < least) {
+      best = copy;
+      least = n;
+    }
+  }
+  turn = (turn + 1) % list.length;
+  onCopy.set(best, least + 1);
+  return best;
+}
+
+function leaveCopy(copy: string): void {
+  const n = (onCopy.get(copy) ?? 1) - 1;
+  if (n > 0) onCopy.set(copy, n);
+  else onCopy.delete(copy);
+}
+
 // ── the per-process slots ───────────────────────────────────────────────────
 
 let active = 0;
 const waiting: Array<() => void> = [];
 
 async function acquire(): Promise<void> {
-  const max = Math.max(1, envNum('PARSER_CLIENT_CONCURRENCY'));
+  // At least one per copy, so every copy can have a job of this process.
+  const max = Math.max(1, envNum('PARSER_CLIENT_CONCURRENCY'), parserCopies());
   if (active < max) {
     active++;
     return;
@@ -419,8 +498,9 @@ async function attempt(
   rowsTo?: string,
 ): Promise<Attempt> {
   const cfg = config();
+  const copy = takeCopy(await copiesOf(cfg.url));
   try {
-    const res = await fetch(`${cfg.url}${PARSER_ROUTES[job]}`, {
+    const res = await fetch(`${copy}${PARSER_ROUTES[job]}`, {
       method: 'POST',
       headers: {
         'content-type': 'application/octet-stream',
@@ -471,6 +551,8 @@ async function attempt(
             ? `the parser did not answer within ${Math.round(waitMs / 1000)} s`
             : `the connection to the parser dropped mid-job (${errorMessage(err)}): the parser most likely ran out of memory and restarted`,
     };
+  } finally {
+    leaveCopy(copy);
   }
 }
 

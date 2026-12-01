@@ -8,7 +8,7 @@ import {
   ExtractCeiling,
   extractLaneOfNode,
   extractWeightOfNode,
-  HEAVY_LANE_WORKERS,
+  heavyLaneWorkers,
 } from './extract-lanes';
 
 describe('extractWeightOfNode', () => {
@@ -85,8 +85,14 @@ describe('extractWeightOfNode', () => {
     );
   });
 
-  it('the heavy lane is one wide, as the parser has one job slot', () => {
-    expect(HEAVY_LANE_WORKERS).toBe(1);
+  it('the heavy lane is one wide per parser copy: one on a box without extra copies', () => {
+    vi.stubEnv('PARSER_EXTRA_COPIES', '');
+    expect(heavyLaneWorkers()).toBe(1);
+    vi.stubEnv('PARSER_EXTRA_COPIES', '2');
+    expect(heavyLaneWorkers()).toBe(3);
+    vi.stubEnv('PARSER_EXTRA_COPIES', '-1');
+    expect(heavyLaneWorkers()).toBe(1);
+    vi.unstubAllEnvs();
   });
 });
 

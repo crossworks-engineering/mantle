@@ -92,6 +92,7 @@ export {
   parserImageForVision,
   parserExtractAudio,
   parserHealth,
+  parserCopies,
   parserFailureKey,
   parserPipelineRun,
   type ParserPipelineStep,

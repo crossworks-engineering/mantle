@@ -160,7 +160,7 @@ import {
   ExtractCeiling,
   extractLaneOfNode,
   HEAVY_HOP_OUTPUT,
-  HEAVY_LANE_WORKERS,
+  heavyLaneWorkers,
 } from './extract-lanes.js';
 import { probeExtractionModel } from './extract/model.js';
 import { isAfterRun, runAsksNoModel, runPipelineJob } from './extract/pipeline-run.js';
@@ -358,7 +358,7 @@ const inflightByNode = new Map<string, Promise<unknown>>();
 
 /** Live worker pool: one pg-boss work id per worker, sized from the config. */
 const workerIds: string[] = [];
-/** The heavy lane's workers: HEAVY_LANE_WORKERS while the queue runs, none
+/** The heavy lane's workers: heavyLaneWorkers() while the queue runs, none
  *  while it is paused. */
 const heavyWorkerIds: string[] = [];
 /** The book lane's workers: bookLimit while the queue runs, none while it
@@ -555,7 +555,7 @@ export async function startExtractQueue(
   console.log(
     `[extract-queue] ${circuit.isPaused() ? `0 worker(s), PAUSED by a provider outage (${concurrency} when it works)` : `${concurrency} worker(s)`} on ${EXTRACT_QUEUE} ` +
       `(policy=short, ${expireMin}min budget, retry 5× w/ backoff → ${DEAD_LETTER_QUEUE}); ` +
-      `heavy files ${HEAVY_LANE_WORKERS} at a time on ${HEAVY_QUEUE}; ` +
+      `heavy files ${heavyLaneWorkers()} at a time on ${HEAVY_QUEUE}; ` +
       `books ${bookLimit} at a time on ${BOOK_QUEUE}`,
   );
 }
@@ -885,7 +885,7 @@ async function setWorkerCount(target: number): Promise<void> {
   // The heavy and book lanes first, so a main worker never takes a heavy
   // file or a book while its lane has no worker to give it to; and last
   // out, the same way.
-  const heavyTarget = target > 0 ? HEAVY_LANE_WORKERS : 0;
+  const heavyTarget = target > 0 ? heavyLaneWorkers() : 0;
   const bookTarget = target > 0 ? books : 0;
   while (heavyWorkerIds.length < heavyTarget) {
     heavyWorkerIds.push(
