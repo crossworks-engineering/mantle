@@ -4,8 +4,11 @@
  * per session; a gap over the session gap starts a new session; a record
  * starts the count again; a failed reply never carries the line.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
-import { MCP_SESSION_GAP_MINUTES } from '@mantle/db';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { MCP_SESSION_GAP_MINUTES, startCallAudit, stopCallAudit } from '@mantle/db';
+import { defaultMcpGate } from './gate-policy';
+import { registerGatedTool, type McpGate } from './gated-tools';
 import {
   CHAT_RECORD_TOOL,
   RECORD_REMINDER_CALLS,
@@ -74,5 +77,52 @@ describe('the record reminder', () => {
     expect(replyTakesReminder(null)).toBe(false);
     expect(replyTakesReminder({})).toBe(false);
     expect(RECORD_REMINDER_LINE).toContain('chat_record');
+  });
+});
+
+describe('the one gateway adds the line (gated-tools.ts)', () => {
+  const LOGIN = '00000000-0000-4000-8000-0000000000a1';
+  beforeEach(() => startCallAudit({ sink: () => {} }));
+  afterEach(() => stopCallAudit());
+
+  /** A read registered through the one gateway for `gate`; its handler. */
+  function reader(gate: McpGate) {
+    let cb: ((a: unknown, x: unknown) => Promise<unknown>) | undefined;
+    const fake = { registerTool: (_n: string, _c: unknown, h: typeof cb) => (cb = h) };
+    registerGatedTool(fake as never, gate, LOGIN, {
+      kind: 'definition',
+      name: 'tree_list',
+      description: 'd',
+      shape: { path: z.string().optional() },
+      run: async () => ({ content: [{ type: 'text', text: '[]' }] }),
+    });
+    return cb!;
+  }
+  /** Which of `n` calls got the line (1-based). */
+  const linesOf = async (call: (a: unknown, x: unknown) => Promise<unknown>, n: number) => {
+    const hit: number[] = [];
+    for (let i = 1; i <= n; i++) {
+      const r = (await call({}, {})) as { content: Array<{ text: string }> };
+      if (r.content.some((c) => c.text === RECORD_REMINDER_LINE)) hit.push(i);
+    }
+    return hit;
+  };
+
+  it("a person's own client that lists chat_record (stdio): the 15th reply, once", async () => {
+    expect(await linesOf(reader(defaultMcpGate(LOGIN)), 40)).toEqual([RECORD_REMINDER_CALLS]);
+  });
+
+  it('never in a process that counts no sessions (the call log off)', async () => {
+    stopCallAudit();
+    expect(await linesOf(reader(defaultMcpGate(LOGIN)), 40)).toEqual([]);
+  });
+
+  it('never on a key or a linked brain', async () => {
+    const base = defaultMcpGate(LOGIN);
+    for (const via of ['key', 'peer'] as const) {
+      resetRecordReminders();
+      const gate: McpGate = Object.freeze({ ...base, lists: { ...base.lists, via } });
+      expect(await linesOf(reader(gate), 40), via).toEqual([]);
+    }
   });
 });

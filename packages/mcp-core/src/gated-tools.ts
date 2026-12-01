@@ -33,6 +33,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { z } from 'zod';
 import {
+  callAuditStarted,
   currentCaller,
   enterCall,
   gateLists,
@@ -396,8 +397,13 @@ export function registerGatedTool(
   // (an OAuth connector, the owner's stdio), and only where it lists
   // chat_record, so the line never names a tool the client cannot call. A
   // key or a linked brain is a program that may parse the reply's text whole.
+  // In a process that counts work sessions (callAuditStarted: the call log's
+  // switch, on in the web server and the stdio server at boot): no session,
+  // no reminder.
   const remindable =
-    (gate.lists.via === 'oauth' || gate.lists.via === 'stdio') && listsChatRecord(gate);
+    callAuditStarted() &&
+    (gate.lists.via === 'oauth' || gate.lists.via === 'stdio') &&
+    listsChatRecord(gate);
   // The MCP call log (Journal v3 J8): one row per call, here and only here,
   // for every tool, transport and login kind (call-log.ts). Shaped after the
   // reply and written fire and forget: it never changes or slows the call.

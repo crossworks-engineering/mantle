@@ -16,7 +16,8 @@
  * the session is. Only on a person's own client (via oauth or stdio) whose
  * gate lists `chat_record` (gated-tools.ts): never a line that names a tool
  * the client cannot call, and never on a key or a linked brain, programs that
- * may read the reply's text whole as JSON. With more than one web process a login may get the line
+ * may read the reply's text whole as JSON. And only in a process that counts
+ * work sessions: the one where the call log is on (callAuditStarted). With more than one web process a login may get the line
  * once per process; that is fine.
  */
 import { MCP_SESSION_GAP_MINUTES } from '@mantle/db';
