@@ -62,9 +62,6 @@ import {
   recordMcpChatTurn,
   recordMcpResponderTurn,
   runSimulatedResponderTurn,
-  MCP_CHAT_MAX_ANSWER,
-  MCP_CHAT_MAX_ITEMS,
-  MCP_TURN_MAX_MESSAGE,
 } from '@mantle/runtime/assistant';
 import { errorMessage } from '@mantle/std';
 import type { McpRegisterContext } from './register/context';
@@ -990,6 +987,12 @@ const BRAIN_BRIEF = mcpTool({
   },
 });
 
+/** chat_record's caps, as the schema states them. The runtime's own
+ *  (MCP_TURN_MAX_MESSAGE, MCP_CHAT_MAX_ANSWER, MCP_CHAT_MAX_ITEMS) refuse the
+ *  same; chat-record.test.ts pins that they agree. Plain numbers here, so a
+ *  test that mocks @mantle/runtime/assistant still loads this module. */
+export const CHAT_RECORD_CAPS = Object.freeze({ question: 8000, answer: 2000, items: 50 });
+
 /** A learned note's title, from the question or the first fact. */
 function learnedTitle(question: string | undefined, facts: readonly string[]): string {
   const base = (question?.trim() || facts[0] || 'Learned').replace(/\s+/g, ' ');
@@ -1022,12 +1025,12 @@ const CHAT_RECORD = mcpTool({
   shape: {
     question: z
       .string()
-      .max(MCP_TURN_MAX_MESSAGE)
+      .max(CHAT_RECORD_CAPS.question)
       .optional()
       .describe('What the person asked, e.g. "Which pumps on unit 3 had seal failures?".'),
     answer: z
       .string()
-      .max(MCP_CHAT_MAX_ANSWER)
+      .max(CHAT_RECORD_CAPS.answer)
       .optional()
       .describe('Your answer in short: the result and how you found it.'),
     facts: z
@@ -1039,7 +1042,7 @@ const CHAT_RECORD = mcpTool({
       ),
     item_ids: z
       .array(z.string().uuid())
-      .max(MCP_CHAT_MAX_ITEMS)
+      .max(CHAT_RECORD_CAPS.items)
       .optional()
       .describe('Ids of the items the answer used (files, pages, tables).'),
     model: z.string().max(200).optional().describe('Your model, e.g. "claude-opus-4-5".'),

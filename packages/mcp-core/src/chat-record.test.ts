@@ -15,9 +15,14 @@ vi.mock('@mantle/runtime/assistant', async (importOriginal) => ({
   recordMcpChatTurn: vi.fn(),
 }));
 
-import { recordMcpChatTurn } from '@mantle/runtime/assistant';
+import {
+  MCP_CHAT_MAX_ANSWER,
+  MCP_CHAT_MAX_ITEMS,
+  MCP_TURN_MAX_MESSAGE,
+  recordMcpChatTurn,
+} from '@mantle/runtime/assistant';
 import { DATABASE_ERROR_PUBLIC } from '@mantle/std';
-import { mcpDefinition } from './mcp-defs';
+import { CHAT_RECORD_CAPS, mcpDefinition } from './mcp-defs';
 import type { McpRegisterContext } from './register/context';
 
 type Reply = { content: Array<{ type: string; text: string }>; isError?: boolean };
@@ -68,6 +73,14 @@ beforeEach(() => {
 });
 
 describe('chat_record', () => {
+  it("states the runtime's caps in its schema", () => {
+    expect(CHAT_RECORD_CAPS).toEqual({
+      question: MCP_TURN_MAX_MESSAGE,
+      answer: MCP_CHAT_MAX_ANSWER,
+      items: MCP_CHAT_MAX_ITEMS,
+    });
+  });
+
   it("records into the connection's own login, and saves no note without facts", async () => {
     const reply = await body('member-1')({ question: ' q ', answer: ' a ', model: 'm' });
     expect(reply.isError).toBeUndefined();
