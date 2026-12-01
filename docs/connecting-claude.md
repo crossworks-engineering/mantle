@@ -511,7 +511,7 @@ tool descriptions and one reply line carry the ask too: after 15 calls in
 one work session (the call log's 30 minute rule) with no `chat_record`, the
 next good tool reply gets one line that asks the client to save, once per
 session (`packages/mcp-core/src/record-reminder.ts`; an in-memory count per
-login and `via`, never on a linked brain or a read-only connection).
+login and `via`, only on a connection that lists `chat_record`).
 
 Contrast all three with the in-app Agent Studio sandbox
 ([`agent-studio.md`](./agent-studio.md)), which composes the same prompt but

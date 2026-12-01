@@ -13,7 +13,8 @@
  *  2. the count reaches RECORD_REMINDER_CALLS and the session was not
  *     reminded yet: this reply gets the line.
  * A `chat_record` call starts the count again. Keyed by login and `via`, as
- * the session is. With more than one web process a login may get the line
+ * the session is. Only on a connection whose gate lists `chat_record`
+ * (gated-tools.ts): never a line that names a tool the client cannot call. With more than one web process a login may get the line
  * once per process; that is fine.
  */
 import { MCP_SESSION_GAP_MINUTES } from '@mantle/db';

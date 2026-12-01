@@ -64,7 +64,12 @@ import { refusalReply } from './refusal-reply';
 import { WORKSPACE_ARG, withLanding, withWorkspaceArg } from './create-home';
 import { toolAnnotations } from './tool-annotations';
 import { logMcpCall } from './call-log';
-import { countCallForReminder, replyTakesReminder, withReminder } from './record-reminder';
+import {
+  CHAT_RECORD_TOOL,
+  countCallForReminder,
+  replyTakesReminder,
+  withReminder,
+} from './record-reminder';
 import type { McpToolMap } from './map-surface';
 import { mcpToolPolicyOf } from './mcp-policy';
 import { mcpBuiltinDescription } from './mcp-description-notes';
@@ -251,6 +256,19 @@ function preRunOf(gate: McpGate, entry: McpToolEntry, name: string): PreRunCheck
   return async (_caller, _policy, _ref, call) => before(name, call.args ?? {});
 }
 
+/** Whether each connection's gate lists chat_record: asked once per gate. */
+const recordListed = new WeakMap<McpGate, boolean>();
+const CHAT_RECORD_REF: PolicyRef = Object.freeze({ kind: 'mcp-tool', name: CHAT_RECORD_TOOL });
+
+function listsChatRecord(gate: McpGate): boolean {
+  let listed = recordListed.get(gate);
+  if (listed === undefined) {
+    listed = gateLists(gate.lists, CHAT_RECORD_REF);
+    recordListed.set(gate, listed);
+  }
+  return listed;
+}
+
 /**
  * Register `entry` on `server` for the connection `gate` describes, when
  * the gate lists it (see the module comment). Whether it was registered.
@@ -374,10 +392,10 @@ export function registerGatedTool(
       throw inner;
     }
   };
-  // The record reminder (record-reminder.ts): on a connection that may write
-  // (a read-only one cannot record) and is not a linked brain (no person
-  // reads its replies).
-  const remindable = gate.lists.via !== 'peer' && gate.lists.write !== false;
+  // The record reminder (record-reminder.ts): only on a connection that
+  // lists chat_record (not a read-only one, not a key or a peer that was not
+  // given it), so the line never names a tool the client cannot call.
+  const remindable = listsChatRecord(gate);
   // The MCP call log (Journal v3 J8): one row per call, here and only here,
   // for every tool, transport and login kind (call-log.ts). Shaped after the
   // reply and written fire and forget: it never changes or slows the call.
