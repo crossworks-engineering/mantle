@@ -27,6 +27,7 @@ import {
   ensureTestAnchor,
   ensureWorkspace,
   runWorkspacesSwitch,
+  superuserClient,
 } from '@mantle/db/test-support';
 
 const DB_URL = process.env.MANTLE_TEST_DATABASE_URL;
@@ -193,10 +194,19 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     await asSuperuser()`insert into agents (id, owner_id, slug, name, model, system_prompt, role, enabled, skill_slugs) values
       (${ownerAgent}, ${anchor}, ${`${tag}-rea`}, 'Rea', 'test/model', 'You are a test.', 'assistant', true, '{}'),
       (${opsAgent}, ${anchor}, ${`${tag}-ops`}, 'Ops helper', 'test/model', 'You are a test.', 'assistant', true, ${[`${tag}-steps`]})`;
-    const opsWs = await ensureWorkspace(sql, `${tag} Ops`, {
-      logins: [member],
-      assistantId: opsAgent,
-    });
+    // A fixture write, on a superuser client (the system pool is the narrow
+    // role under the runtime-role lane).
+    const su = superuserClient(scratch.url);
+    let opsWs = '';
+    try {
+      await su`select set_config('mantle.actor', 'system:test', false)`;
+      opsWs = await ensureWorkspace(su, `${tag} Ops`, {
+        logins: [member],
+        assistantId: opsAgent,
+      });
+    } finally {
+      await su.end();
+    }
     await asSuperuser()`insert into skills (owner_id, slug, name, description, instructions, enabled) values
       (${anchor}, ${`${tag}-steps`}, 'Pump steps', 'How to read a pump sheet.', '1. Open the sheet. 2. Read the seals.', true),
       (${anchor}, ${`${tag}-off`}, 'Old steps', 'Off.', 'Never.', false)`;
