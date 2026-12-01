@@ -1,0 +1,243 @@
+/**
+ * The client's talk over /api/mcp (plan 8a2019f2, P0 and P1), on a real
+ * migrated Postgres through the real app, with each login's own API key:
+ *
+ *  - `chat_record` by a member: the question and answer land in the
+ *    member's OWN thread with its workspace's assistant (login_id the
+ *    member, channel mcp, a trace), and its facts become one note tagged
+ *    `learned` that the member made (through note_create);
+ *  - `chat_record` by an Admin user: its own thread with the web default
+ *    responder, never the member's;
+ *  - a read-only key lists no `chat_record`, and a call of it is refused;
+ *  - `brain_brief` for a member: the Q5 line first, its workspace and
+ *    assistant, no Journal;
+ *  - `skill_get` reads an enabled skill for a member, and refuses a disabled
+ *    one with the way to find a slug.
+ *
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/mcp-chat-record.db.test.ts
+ */
+import { randomUUID } from 'node:crypto';
+import bcrypt from 'bcryptjs';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  asSuperuser,
+  createMigratedScratchDatabase,
+  ensureTestAnchor,
+  ensureWorkspace,
+  runWorkspacesSwitch,
+} from '@mantle/db/test-support';
+
+const URL = process.env.MANTLE_TEST_DATABASE_URL;
+
+type Row = Record<string, unknown>;
+type Json = Record<string, unknown>;
+type ToolResult = { isError?: boolean; content: Array<{ type: string; text: string }> };
+
+describe.skipIf(!URL)('the client talk tools over /api/mcp', () => {
+  let m: typeof import('@mantle/db');
+  let sql: Parameters<typeof m.ensureViewerRoles>[0];
+  let app: import('hono').Hono;
+  let tokens: typeof import('./auth/tokens');
+  let scratch: Awaited<ReturnType<typeof createMigratedScratchDatabase>> | undefined;
+  let anchor = '';
+  const tag = `chatrec-${randomUUID().slice(0, 8)}`;
+  const PASSWORD = 'a long enough password';
+  const admin = randomUUID();
+  const member = randomUUID();
+  const ownerAgent = randomUUID();
+  const opsAgent = randomUUID();
+  const emailOf = (s: string) => `${tag}-${s}@example.com`;
+  let ip = 0;
+
+  const call = async (
+    path: string,
+    init: { method?: string; cookie?: string; bearer?: string; body?: unknown } = {},
+  ) => {
+    ip += 1;
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': '2025-06-18',
+      'x-forwarded-for': `198.51.100.${ip % 250}`,
+    };
+    if (init.cookie) headers.cookie = init.cookie;
+    if (init.bearer) headers.authorization = `Bearer ${init.bearer}`;
+    return app.request(path, {
+      method: init.method ?? 'GET',
+      headers,
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+  };
+  const cookieOf = (id: string) => `mantle_session=${tokens.buildSessionCookie(id).value}`;
+  /** A key made by `as` for its own login. */
+  const makeKey = async (as: string, access: 'read' | 'read_write') => {
+    const res = await call('/api/access-keys', {
+      method: 'POST',
+      cookie: cookieOf(as),
+      body: { name: 'Chat record test', access, areas: null, password: PASSWORD },
+    });
+    expect(res.status).toBe(201);
+    return ((await res.json()) as { secret: string }).secret;
+  };
+
+  /** One JSON-RPC call to /api/mcp (the full list); its result. */
+  let rpcId = 0;
+  const rpc = async (bearer: string, method: string, params: Json = {}) => {
+    rpcId += 1;
+    const res = await call('/api/mcp?tools=full', {
+      method: 'POST',
+      bearer,
+      body: { jsonrpc: '2.0', id: rpcId, method, params },
+    });
+    const text = await res.text();
+    const data = text.startsWith('{')
+      ? text
+      : (text
+          .split('\n')
+          .filter((l) => l.startsWith('data:'))
+          .map((l) => l.slice(5).trim())
+          .pop() ?? '{}');
+    expect(res.status, `${method}: ${text.slice(0, 300)}`).toBe(200);
+    return (JSON.parse(data) as { result: unknown }).result;
+  };
+  const tool = async (bearer: string, name: string, args: Json) =>
+    (await rpc(bearer, 'tools/call', { name, arguments: args })) as ToolResult;
+  const listed = async (bearer: string) =>
+    ((await rpc(bearer, 'tools/list')) as { tools: Array<{ name: string }> }).tools.map(
+      (t) => t.name,
+    );
+
+  beforeAll(async () => {
+    scratch = await createMigratedScratchDatabase(URL!);
+    process.env.DATABASE_URL = scratch.url;
+    process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
+    process.env.SESSION_SECRET = 'chat-record-db-test-secret-32-chars-plus-more';
+    delete process.env.MANTLE_DETACHED_DEV;
+    m = await import('@mantle/db');
+    sql = (m.systemDb as unknown as { $client: typeof sql }).$client;
+    tokens = await import('./auth/tokens');
+    anchor = await ensureTestAnchor(sql);
+    const hash = bcrypt.hashSync(PASSWORD, 4);
+    await asSuperuser()`insert into auth.users (id, email, password_hash, role, display_name) values
+      (${admin}, ${emailOf('admin')}, ${hash}, 'admin', 'Ada Admin'),
+      (${member}, ${emailOf('member')}, ${hash}, 'member', 'Mia Member')`;
+    await runWorkspacesSwitch(scratch.url);
+    // The web default responder (an Admin user's thread), and the assistant
+    // of the member's workspace.
+    await asSuperuser()`insert into agents (id, owner_id, slug, name, model, system_prompt, role, enabled, skill_slugs) values
+      (${ownerAgent}, ${anchor}, ${`${tag}-rea`}, 'Rea', 'test/model', 'You are a test.', 'assistant', true, '{}'),
+      (${opsAgent}, ${anchor}, ${`${tag}-ops`}, 'Ops helper', 'test/model', 'You are a test.', 'assistant', true, ${[`${tag}-steps`]})`;
+    await ensureWorkspace(sql, `${tag} Ops`, { logins: [member], assistantId: opsAgent });
+    await asSuperuser()`insert into skills (owner_id, slug, name, description, instructions, enabled) values
+      (${anchor}, ${`${tag}-steps`}, 'Pump steps', 'How to read a pump sheet.', '1. Open the sheet. 2. Read the seals.', true),
+      (${anchor}, ${`${tag}-off`}, 'Old steps', 'Off.', 'Never.', false)`;
+    const { createApp } = await import('../server/app');
+    app = await createApp();
+  }, 180_000);
+
+  afterAll(async () => {
+    await m?.closeDb();
+    await scratch?.drop();
+  });
+
+  it("a member's record lands in its own thread with its workspace assistant; facts become a learned note", async () => {
+    const key = await makeKey(member, 'read_write');
+    expect(await listed(key)).toEqual(
+      expect.arrayContaining(['chat_record', 'brain_brief', 'skill_get']),
+    );
+    const res = await tool(key, 'chat_record', {
+      question: 'Which pumps had seal failures?',
+      answer: 'Two of them, from the maintenance sheet.',
+      facts: ['Pump A seals fail every four months'],
+    });
+    expect(res.isError ?? false, res.content[0]?.text).toBe(false);
+    const out = JSON.parse(res.content[0]!.text) as Json;
+    expect(out).toMatchObject({ saved: true, thread: { agent: { name: 'Ops helper' } } });
+
+    const turns = await asSuperuser()<Row[]>`
+      select direction, text, channel, login_id::text as login, agent_id::text as agent
+        from assistant_messages where owner_id = ${anchor} and channel = 'mcp'
+       order by created_at`;
+    expect(turns).toEqual([
+      {
+        direction: 'inbound',
+        text: 'Which pumps had seal failures?',
+        channel: 'mcp',
+        login: member,
+        agent: opsAgent,
+      },
+      {
+        direction: 'outbound',
+        text: 'Two of them, from the maintenance sheet.',
+        channel: 'mcp',
+        login: member,
+        agent: opsAgent,
+      },
+    ]);
+    const traces = await asSuperuser()<Row[]>`
+      select login_id::text as login from traces where data->>'surface' = 'mcp_chat_record'`;
+    expect(traces).toEqual([{ login: member }]);
+
+    const notes = await asSuperuser()<Row[]>`
+      select title, login_id::text as by from nodes
+       where owner_id = ${anchor} and type = 'note' and tags @> array['learned']::text[]`;
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ title: 'Learned: Which pumps had seal failures?' });
+    expect(notes[0]!.by).toBe(member);
+  });
+
+  it("an Admin user's record lands in its own thread with the web default responder", async () => {
+    const key = await makeKey(admin, 'read_write');
+    const res = await tool(key, 'chat_record', { question: 'q from admin', answer: 'a' });
+    expect(res.isError ?? false, res.content[0]?.text).toBe(false);
+    const rows = await asSuperuser()<Row[]>`
+      select login_id::text as login, agent_id::text as agent from assistant_messages
+       where owner_id = ${anchor} and channel = 'mcp' and text in ('q from admin', 'a')`;
+    expect(rows).toHaveLength(2);
+    for (const r of rows) expect(r).toEqual({ login: admin, agent: ownerAgent });
+  });
+
+  it('a read-only key lists no chat_record and cannot call it', async () => {
+    const key = await makeKey(member, 'read');
+    const names = await listed(key);
+    expect(names).not.toContain('chat_record');
+    expect(names).toEqual(expect.arrayContaining(['brain_brief', 'skill_get']));
+    const before = await asSuperuser()<Row[]>`
+      select count(*)::int as n from assistant_messages where channel = 'mcp'`;
+    const res = (await rpc(key, 'tools/call', {
+      name: 'chat_record',
+      arguments: { question: 'q', answer: 'a' },
+    })) as ToolResult | undefined;
+    expect(res?.isError ?? true).toBe(true);
+    const after = await asSuperuser()<Row[]>`
+      select count(*)::int as n from assistant_messages where channel = 'mcp'`;
+    expect(after).toEqual(before);
+  });
+
+  it('brain_brief tells a member what is kept, its workspace and assistant, and no Journal', async () => {
+    const key = await makeKey(member, 'read_write');
+    const res = await tool(key, 'brain_brief', {});
+    expect(res.isError ?? false, res.content[0]?.text).toBe(false);
+    const text = res.content[0]!.text;
+    expect(text.split('\n')[0]).toMatch(/^This memory core keeps the questions, answers and facts/);
+    expect(text).toContain(`${tag} Ops`);
+    expect(text).toContain('assistant Ops helper');
+    expect(text).toContain(`${tag}-steps: Pump steps`);
+    expect(text).not.toContain('Journal');
+  });
+
+  it('skill_get reads an enabled skill, and refuses a disabled one with the way to find a slug', async () => {
+    const key = await makeKey(member, 'read');
+    const ok = await tool(key, 'skill_get', { slug: `${tag}-steps` });
+    expect(ok.isError ?? false, ok.content[0]?.text).toBe(false);
+    expect(JSON.parse(ok.content[0]!.text)).toEqual({
+      slug: `${tag}-steps`,
+      name: 'Pump steps',
+      description: 'How to read a pump sheet.',
+      instructions: '1. Open the sheet. 2. Read the seals.',
+    });
+    const off = await tool(key, 'skill_get', { slug: `${tag}-off` });
+    expect(off.isError).toBe(true);
+    expect(off.content[0]!.text).toMatch(/brain_brief lists the skills/);
+  });
+});
