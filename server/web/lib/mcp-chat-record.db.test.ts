@@ -204,13 +204,13 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     // member's own thread (its Recent work).
     await asSuperuser()`insert into nodes (owner_id, type, title, path, data) values
       (${anchor}, 'journal', 'Who I am', 'journal',
-       ${JSON.stringify({ kind: 'identity', body: `${tag} owner identity line` })}::jsonb)`;
+       ${JSON.stringify({ kind: 'identity', body: `${tag} owner identity line` })}::text::jsonb)`;
     // Homed in the assistant's workspace, as the summarizer homes it.
     const digestId = randomUUID();
     await asSuperuser()`insert into nodes (id, owner_id, type, title, path, tags, login_id, data) values
       (${digestId}, ${anchor}, 'note', ${`${tag} pump digest`}, 'conversations',
        array['conversation-digest']::text[], ${member},
-       ${JSON.stringify({ kind: 'conversation_digest', agent_id: opsAgent, login_id: member })}::jsonb)`;
+       ${JSON.stringify({ kind: 'conversation_digest', agent_id: opsAgent, login_id: member })}::text::jsonb)`;
     await asSuperuser()`delete from item_grants where node_id = ${digestId}`;
     await asSuperuser()`insert into item_grants (node_id, workspace_id, is_home)
       values (${digestId}, ${opsWs}, true)`;
@@ -314,7 +314,6 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     expect(text).toContain(`${tag} Ops`);
     expect(text).toContain('assistant Ops helper');
     expect(text).toContain(`${tag}-steps: Pump steps`);
-    console.log('DEBUGROW', JSON.stringify(await asSuperuser()`select home_ws, read_ws, login_id, type, tags, data from nodes where title = ${`${tag} pump digest`}`), member, JSON.stringify(await asSuperuser()`select id, name from workspaces`));
     expect(text).toContain(`${tag} pump digest`);
     expect(text).not.toContain(`${tag} owner identity line`);
     expect(text).not.toContain('## Lessons');
