@@ -197,16 +197,17 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     // A fixture write, on a superuser client (the system pool is the narrow
     // role under the runtime-role lane).
     const su = superuserClient(scratch.url);
-    let opsWs = '';
-    try {
-      await su`select set_config('mantle.actor', 'system:test', false)`;
-      opsWs = await ensureWorkspace(su, `${tag} Ops`, {
-        logins: [member],
-        assistantId: opsAgent,
-      });
-    } finally {
-      await su.end();
-    }
+    const opsWs = await (async () => {
+      try {
+        await su`select set_config('mantle.actor', 'system:test', false)`;
+        return await ensureWorkspace(su, `${tag} Ops`, {
+          logins: [member],
+          assistantId: opsAgent,
+        });
+      } finally {
+        await su.end();
+      }
+    })();
     await asSuperuser()`insert into skills (owner_id, slug, name, description, instructions, enabled) values
       (${anchor}, ${`${tag}-steps`}, 'Pump steps', 'How to read a pump sheet.', '1. Open the sheet. 2. Read the seals.', true),
       (${anchor}, ${`${tag}-off`}, 'Old steps', 'Off.', 'Never.', false)`;
