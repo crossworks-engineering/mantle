@@ -211,8 +211,9 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
       (${digestId}, ${anchor}, 'note', ${`${tag} pump digest`}, 'conversations',
        array['conversation-digest']::text[], ${member},
        ${JSON.stringify({ kind: 'conversation_digest', agent_id: opsAgent, login_id: member })}::jsonb)`;
-    await asSuperuser()`update item_grants set workspace_id = ${opsWs}
-      where node_id = ${digestId} and is_home`;
+    await asSuperuser()`delete from item_grants where node_id = ${digestId}`;
+    await asSuperuser()`insert into item_grants (node_id, workspace_id, is_home)
+      values (${digestId}, ${opsWs}, true)`;
     const { createApp } = await import('../server/app');
     app = await createApp();
     // The connector is off on a new brain (Settings > MCP).
