@@ -118,8 +118,9 @@ networks:
   # It is attached here ONLY; the app services that send it files join this
   # network as well as the default one (x-app-networks), so they reach it at
   # parser:8095. What the parser can reach is those services (and its own
-  # extra copies, PARSER_EXTRA_COPIES; a job has no token) and nothing
-  # else: no postgres, no object store, no internet.
+  # extra copies, PARSER_EXTRA_COPIES: a hostile job there gains no more
+  # than busy slots, as N hostile uploads would) and nothing else: no
+  # postgres, no object store, no internet.
   parser:
     name: mantle_parser_net
     driver: bridge

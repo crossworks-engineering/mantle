@@ -241,7 +241,8 @@ export function resetParserFailures(): void {
 // ── the copies ──────────────────────────────────────────────────────────────
 
 /** How long one lookup of the copies holds. A copy restarted after a dirty
- *  job keeps its address; a short hold is enough. */
+ *  job usually keeps its address, and a copy that cannot be reached drops
+ *  the list at once (attempt); a short hold is enough. */
 const COPIES_HOLD_MS = 5_000;
 let copiesSeen: { base: string; at: number; list: string[] } | null = null;
 /** This process's exchanges in flight, per copy (its base URL). */

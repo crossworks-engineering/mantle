@@ -19,8 +19,9 @@
  *     heavy lane in server/api). Nothing is unpacked in the request.
  *
  *  2. The job (runArchiveExtract), as the system, on the heavy lane (one at
- *     a time, or one per parser copy on a box with extra copies). It runs only for a `queued` stamp: no stamp, no extraction. It
- *     reads the archive from disk as a stream (./archive-read.ts), checks
+ *     a time, or one per parser copy on a box with extra copies). It runs
+ *     only for a `queued` stamp: no stamp, no extraction. It reads the
+ *     archive from disk as a stream (./archive-read.ts), checks
  *     the file count and the bytes together before writing anything, then
  *     writes each file into the new folder through the upload path
  *     (spoolUpload, then upsertFile): each is a new file node, read by the

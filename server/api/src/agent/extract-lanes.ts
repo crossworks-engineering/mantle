@@ -44,10 +44,10 @@
  *      "extractions at once" + "books at once" run in all.
  *
  * What the lanes do not do: each parser copy has one job slot, and a box
- * has one copy unless it sets PARSER_EXTRA_COPIES. A document's read waits there for the one job being read (a
- * drawing's read, or one page window of a book, never a whole book), as it
- * waits for any other read: a chat attachment, a thumbnail, a drawing tool,
- * a maintenance run.
+ * has one copy unless it sets PARSER_EXTRA_COPIES. A document's read waits
+ * there for the one job being read (a drawing's read, or one page window
+ * of a book, never a whole book), as it waits for any other read: a chat
+ * attachment, a thumbnail, a drawing tool, a maintenance run.
  */
 import {
   BOOK_TIME_BUDGET_MAX,

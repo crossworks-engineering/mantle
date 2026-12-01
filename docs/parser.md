@@ -209,7 +209,11 @@ each), so mind `API_MEM_LIMIT` and `WEB_MEM_LIMIT` too. More drawings at
 once also need "extractions at once" of at least copies + 1: the drawings
 lane stays one place under it. Tune the copies with the `PARSER_*` values
 in `.env`, not in `docker-compose.override.yml`: an override of `parser`
-never reaches `parser_more`.
+never reaches `parser_more`. Each copy has its own `PARSER_CPU_SHARES`
+(512): three busy copies weigh more than one other service (1024), so
+lower it when the web, the api and Postgres must stay ahead. The value is a
+whole number, 0 or more: compose refuses the file for anything else, and
+`scripts/sanity.sh` expects no `parser_more` container while it is 0.
 
 ## Limits
 

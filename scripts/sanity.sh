@@ -79,6 +79,10 @@ fail=0; up=0
 # which is a different compose file, and skipped silently if compose can't
 # render the config — a check that can't be computed must not invent failures.
 if [[ "$PROJECT" != "mantle-dev" && -f "$ENV_FILE" && -f "$STACK_DIR/docker-compose.yml" ]]; then
+  # The parser's extra copies (parser_more, deploy.replicas) have no
+  # container on a box that runs none: PARSER_EXTRA_COPIES unset or 0.
+  no_copies=''
+  [[ "$(envval PARSER_EXTRA_COPIES)" =~ ^0*$ ]] && no_copies=parser_more
   expected="$( {
     docker compose --env-file "$ENV_FILE" --project-directory "$STACK_DIR" config --services 2>/dev/null
     # A deliberately headless box (MANTLE_CLIENT_ENABLED=0, install.sh
@@ -89,7 +93,7 @@ if [[ "$PROJECT" != "mantle-dev" && -f "$ENV_FILE" && -f "$STACK_DIR/docker-comp
       docker compose --env-file "$ENV_FILE" --project-directory "$STACK_DIR" \
         -f "$STACK_DIR/docker-compose.client.yml" config --services 2>/dev/null
     fi
-  } | grep -v '^$' | sort -u )"
+  } | grep -v '^$' | grep -vx "$no_copies" | sort -u )"
   if [[ -n "$expected" ]]; then
     # One query per project: repeating a label filter with the SAME key ANDs
     # them, so asking for both projects at once matches nothing.

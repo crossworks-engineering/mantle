@@ -763,6 +763,7 @@ cat > "$T/bin/docker" <<'STUB'
 case "$1" in
   info) exit 0 ;;
   ps) case "$*" in *project=mantle\ *) echo mantle_web ;; esac; exit 0 ;;
+  compose) case "$*" in *config\ --services*) for s in ${FAKE_SERVICES:-}; do echo "$s"; done ;; esac; exit 0 ;;
   inspect)
     case "$*" in
       *State.Status*) echo "running healthy 0" ;;
@@ -806,6 +807,16 @@ out=$(sanity_run down '200 - <html>nginx</html>')
 check "a 200 from something else is still 'not Mantle'" sh -c "printf '%s' \"\$1\" | grep -q 'answered HTTP 200, but it is not Mantle'" _ "$out"
 out=$(sanity_run '200 - {"firstRun":false}' down)
 check "Mantle over HTTPS on the site address: verified, rc 0" sh -c "printf '%s' \"\$1\" | grep -q 'App responding at https://brain.example.com → HTTP 200 (verified Mantle)' && printf '%s' \"\$1\" | grep -q 'rc=0'" _ "$out"
+# The parser's extra copies (compose parser_more, deploy.replicas
+# PARSER_EXTRA_COPIES, default 0): compose lists the service, but a box that
+# runs none has no container of it, and that is no failure.
+touch "$T/stack/docker-compose.yml"
+out=$(FAKE_SERVICES='mantle_web parser_more' sanity_run '200 - {"firstRun":false}' down)
+check "no extra parser copies: parser_more is not expected, rc 0" sh -c "! printf '%s' \"\$1\" | grep -q 'parser_more' && printf '%s' \"\$1\" | grep -q 'rc=0'" _ "$out"
+printf 'PARSER_EXTRA_COPIES=2\n' >> "$T/stack/.env"
+out=$(FAKE_SERVICES='mantle_web parser_more' sanity_run '200 - {"firstRun":false}' down)
+check "extra parser copies on and none created: reported, rc 1" sh -c "printf '%s' \"\$1\" | grep -q 'parser_more — no container at all' && printf '%s' \"\$1\" | grep -q 'rc=1'" _ "$out"
+rm -f "$T/stack/docker-compose.yml"
 
 echo "db-dump.sh: strict mode and the dump dir"
 # An executable docker stub on PATH (db-dump.sh runs as its own process).
