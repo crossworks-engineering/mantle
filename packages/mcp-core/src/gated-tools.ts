@@ -392,10 +392,12 @@ export function registerGatedTool(
       throw inner;
     }
   };
-  // The record reminder (record-reminder.ts): only on a connection that
-  // lists chat_record (not a read-only one, not a key or a peer that was not
-  // given it), so the line never names a tool the client cannot call.
-  const remindable = listsChatRecord(gate);
+  // The record reminder (record-reminder.ts): only on a person's own client
+  // (an OAuth connector, the owner's stdio), and only where it lists
+  // chat_record, so the line never names a tool the client cannot call. A
+  // key or a linked brain is a program that may parse the reply's text whole.
+  const remindable =
+    (gate.lists.via === 'oauth' || gate.lists.via === 'stdio') && listsChatRecord(gate);
   // The MCP call log (Journal v3 J8): one row per call, here and only here,
   // for every tool, transport and login kind (call-log.ts). Shaped after the
   // reply and written fire and forget: it never changes or slows the call.

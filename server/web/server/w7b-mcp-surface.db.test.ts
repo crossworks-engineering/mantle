@@ -465,7 +465,10 @@ describe.skipIf(!URL)('W7b: one MCP surface for every login', () => {
         if (t.builtinPolicy(tool.slug)?.creates !== undefined) {
           let landedIn: { id?: string } | undefined;
           try {
-            landedIn = (JSON.parse(out) as { landedIn?: { id?: string } }).landedIn;
+            // The reply's JSON is its first block (a person's client may get
+            // the record reminder as a block after it, record-reminder.ts).
+            const first = (reply as Reply).content?.[0]?.text ?? '';
+            landedIn = (JSON.parse(first) as { landedIn?: { id?: string } }).landedIn;
           } catch {
             landedIn = undefined;
           }
