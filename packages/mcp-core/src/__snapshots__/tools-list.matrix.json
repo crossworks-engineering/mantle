@@ -1,6 +1,6 @@
 {
  "admin/oauth/rw/null/[]/false:": {
-  "sha256": "b9d7eef4751f3ace510338c9a83e8afe75472bf4fc7d20d8ea577f3fa0480ef1",
+  "sha256": "21fce1d7a07cf979c60b6534e63f86f8a683f3b4add4a22743175716d7475c4b",
   "names": [
    "access_grant_add",
    "app_build",
@@ -250,7 +250,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "47001f19e8cf18986e7f6903cb7d76eef0a5f5ee8b9b8d72a80dce515b055b2f",
+  "sha256": "374204e98000e996c2be7bd362365fa9b36c9ecad56fa4c276884193e6dccce6",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -638,7 +638,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "82fc6b5cac1c9fe1679cae62fc459702c45cb41455a644c42c84ec7ded793078",
+  "sha256": "996f438c81cf3e08cb8837b6aeab6fb10c0250b4df6d19ae598453ad271785f7",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -967,7 +967,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:": {
-  "sha256": "f7a038b0c21a3fbb1f7ea63bc59a193506f66016a845fa285425e882af2c9dce",
+  "sha256": "18d2d87b19dc796b7bfb99627a408523f715b15fcc260b1f2e2258704f7c59b0",
   "names": [
    "access_grant_add",
    "app_build",
@@ -6058,7 +6058,7 @@
   ]
  },
  "member/oauth/rw/null/[]/false:": {
-  "sha256": "b9d7eef4751f3ace510338c9a83e8afe75472bf4fc7d20d8ea577f3fa0480ef1",
+  "sha256": "21fce1d7a07cf979c60b6534e63f86f8a683f3b4add4a22743175716d7475c4b",
   "names": [
    "access_grant_add",
    "app_build",
@@ -6308,7 +6308,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "47001f19e8cf18986e7f6903cb7d76eef0a5f5ee8b9b8d72a80dce515b055b2f",
+  "sha256": "374204e98000e996c2be7bd362365fa9b36c9ecad56fa4c276884193e6dccce6",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6696,7 +6696,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "82fc6b5cac1c9fe1679cae62fc459702c45cb41455a644c42c84ec7ded793078",
+  "sha256": "996f438c81cf3e08cb8837b6aeab6fb10c0250b4df6d19ae598453ad271785f7",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -7025,7 +7025,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:": {
-  "sha256": "f7a038b0c21a3fbb1f7ea63bc59a193506f66016a845fa285425e882af2c9dce",
+  "sha256": "18d2d87b19dc796b7bfb99627a408523f715b15fcc260b1f2e2258704f7c59b0",
   "names": [
    "access_grant_add",
    "app_build",
