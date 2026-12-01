@@ -314,6 +314,7 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     expect(text).toContain(`${tag} Ops`);
     expect(text).toContain('assistant Ops helper');
     expect(text).toContain(`${tag}-steps: Pump steps`);
+    console.log('DEBUGROW', JSON.stringify(await asSuperuser()`select home_ws, read_ws, login_id, type, tags, data from nodes where title = ${`${tag} pump digest`}`), member, JSON.stringify(await asSuperuser()`select id, name from workspaces`));
     expect(text).toContain(`${tag} pump digest`);
     expect(text).not.toContain(`${tag} owner identity line`);
     expect(text).not.toContain('## Lessons');
