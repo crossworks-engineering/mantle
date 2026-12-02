@@ -2579,6 +2579,10 @@ Admin feature: the settings area is THE check for add, change and remove.
 There is no confirm, no review, no signature and no scan of the code. An
 Admin who installs a package installs it as a library.
 
+An edition's own pipelines are installed the same way, by the boot
+reconcile and the onboarding, with every check of an install
+(docs/editions.md, "What the manifest stub holds").
+
 **What an own pipeline is, in phase 3.** A Reader (no router, no claimed
 kinds, no `match.after`), at upload, in TypeScript on Bun or in Python, for
 an extension no other Reader reads, with no AI worker and no tool but the

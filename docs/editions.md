@@ -27,7 +27,7 @@ The one list is `scripts/edition-stubs.txt`.
 | --------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------- |
 | `packages/tools/src/edition.ts`                     | `EDITION_TOOLS`: builtin tool definitions                                 | the tool registry, and the MCP surface (`editionTools()`) |
 | `packages/config/src/edition.ts`                    | `EDITION_FEATURE_DEFAULTS`: another default for a base environment switch | `feature()` (`features.ts`); the box's `.env` line wins   |
-| `server/web/lib/system-manifest/edition.ts`         | `EDITION_MANIFEST`: skills, tool groups, agents, workers                  | the system manifest, so the seed and the reconcile        |
+| `server/web/lib/system-manifest/edition.ts`         | `EDITION_MANIFEST`: manifest entries and own pipelines (lists below)      | the system manifest, so the seed and the reconcile        |
 | `packages/share-ui/themes/edition-seeds.mjs`        | `EDITION_THEME_SEEDS`: colour theme seeds                                 | `seeds.mjs`, so `pnpm themes:build` and the picker        |
 | `server/web/lib/auth/route-mcp-ledger.edition.json` | the route-to-tool lines of the edition's own routes                       | `route-mcp-ledger.test.ts`                                |
 
@@ -35,16 +35,59 @@ Each hook appends the edition's entries after the base ones. An entry on a
 name base already holds fails: a tool name any base tool holds (a builtin,
 a `control_*` tool, a tool the MCP surface defines itself) at load, a theme
 id at the generator, a ledger line in its test, a manifest slug in
-`manifest.test.ts`.
+`manifest.test.ts` (an HTTP tool's slug too, against the other HTTP tools
+and every tool name the registry holds), a Recall map's key in
+`recall-maps.test.ts`.
+
+## What the manifest stub holds
+
+`EDITION_MANIFEST` has one list per kind. Base ships every list empty.
+
+- **Skills, tool groups, agents, workers.** As a base manifest entry of the
+  same kind (`server/web/lib/system-manifest/CLAUDE.md`, "The propagation
+  contract").
+- **HTTP tools** (`httpTools`). Seeded as the base ones are, before the tool
+  groups. A tool group must hold each one, and no base group takes an
+  edition's tool, so the edition brings that group in `toolGroups`. The key is a vault reference: the box adds the key.
+- **Recall maps** (`recallMaps`). Seeded once per brain by key, as the base
+  ones are: published, the prompt confirmed. A map the owner edits or
+  deletes later stays as the owner left it. Changed words reach fresh
+  brains only.
+- **Own pipelines** (`pipelines`). Each entry is the whole package
+  `pipeline_install` takes (`{ files }`, docs/pipelines.md, "Own
+  pipelines"). The boot reconcile and the onboarding install each one with
+  the same function an Admin's install runs (`installEditionPipelines` in
+  `seed.ts`, which calls `installPipeline`), so every check of an install
+  holds:
+  - a box set to curated pipelines (`MANTLE_PIPELINES=curated`) and a box
+    with no pipelines folder install none;
+  - an id a built-in holds is refused, and so is an extension another
+    reader reads;
+  - the same version with the same files changes nothing; a higher version
+    in a later edition release replaces the package; a higher version an
+    Admin installed is kept.
+
+  A package that is refused, or whose install fails, is logged and the
+  others go on. It is tried again at the next release's reconcile; an Admin
+  can install it by hand before that. There is no record of its own: the stored package is the
+  record. So an edition pipeline an Admin removes comes back at the next
+  release's reconcile, as a built-in cannot be removed at all. To stop one
+  for a workspace, switch it off there (`pipeline_set`): the off list stays
+  through an install.
+
+  **Cost.** The install starts no run. It reads no file that is on the box:
+  no re-read, no reindex, no extraction. Only new uploads use the pipeline.
+  A person starts a re-read of the files that are there (`pipeline_run`).
 
 A stub imports only TYPES from the file that reads it (`registry.ts`,
 `features.ts`, `manifest.ts`). A value import would load that file from
 inside its own load.
 
 A public sample edition in the tests (`server/web/lib/system-manifest/edition-slot.test.ts`,
+`server/web/lib/system-manifest/edition-pipelines.db.test.ts`,
 `packages/tools/src/edition-slot.test.ts`, `packages/config/src/edition.test.ts`)
-proves the registry, switch, manifest and theme hooks pick an edition up,
-so base CI catches a broken hook. The MCP surface lists `editionTools()` the
+proves the registry, switch, manifest, pipeline and theme hooks pick an
+edition up, so base CI catches a broken hook. The MCP surface lists `editionTools()` the
 same way it lists `controlTools()`.
 
 ## The edition build
@@ -69,9 +112,10 @@ merged tree: the client edition build uses that package, not the published
 - **Person-only acts.** There is one list (`packages/tools/src/person-only-acts.ts`,
   owner 2026-11-07). An edition tool that must be a person's act gets its
   row there, in base, by name, as the Control Center's tools do.
-- **Pipelines and presets.** An edition's pipelines install as own pipelines
-  (`pipeline_install`, docs/pipelines.md), as data, so the parser image stays
-  the base one. A preset is a switch default (above) or a manifest entry.
+- **The parser image.** An edition's pipelines are own pipelines, installed
+  as data (the manifest stub's `pipelines`, above), so the parser image
+  stays the base one. A preset is a switch default (above) or a manifest
+  entry.
 - **Routes and screens.** New files at new paths; the route manifest picks
   them up. Their ledger lines go in the edition ledger file.
 

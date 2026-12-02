@@ -36,7 +36,7 @@ import {
   type AgentParams,
   type AiWorkerKind,
 } from '@mantle/db';
-import { seedBuiltinTools, createTool, updateTool } from '@mantle/tools';
+import { seedBuiltinTools, createTool, updateTool, installPipeline } from '@mantle/tools';
 import { computeNextFireAt } from '@mantle/runtime/heartbeats';
 import { agentWorkspaceKind } from '@mantle/runtime/agent';
 import { createAiWorker, updateAiWorker, listAiWorkers } from '@/lib/ai-workers';
@@ -63,6 +63,7 @@ import {
   specialistParamsTarget,
   TEAM_RESPONDER_SLUG,
 } from './reconcile-util';
+import { EDITION_MANIFEST } from './edition';
 import {
   createRecallMap,
   deleteRecallMap,
@@ -979,4 +980,35 @@ export async function seedManifestRecallMaps(ownerId: string): Promise<string[]>
     await updateProfilePreferences(ownerId, { recallMapsSeeded: [...done, ...seeded] });
   }
   return seeded;
+}
+
+/**
+ * The edition's own pipelines (EDITION_MANIFEST.pipelines, docs/editions.md;
+ * none in base). Each is installed as an Admin installs one: installPipeline,
+ * the one function of POST /api/pipelines and `pipeline_install`, with every
+ * check it has (the curated switch, the mount, the package, the id and
+ * extension rules, the version rule). So a run on a brain that holds the
+ * package changes nothing, a higher version in a later edition release
+ * replaces it, and a higher version an Admin installed is kept. No record of
+ * its own: the stored package is the record. An install starts no run and
+ * reads no file that is on the box (docs/pipelines.md, "Nothing starts by
+ * itself"). A package that is refused, or whose install fails, is logged
+ * and the next one goes on: this never throws. Returns the ids the installs
+ * answered for.
+ */
+export async function installEditionPipelines(ownerId: string): Promise<string[]> {
+  const held: string[] = [];
+  // A package is named by its place in the list: a refused one has no id
+  // that is safe to read.
+  for (const [at, pkg] of EDITION_MANIFEST.pipelines.entries()) {
+    const which = `edition pipeline ${at + 1} of ${EDITION_MANIFEST.pipelines.length}`;
+    try {
+      const res = await installPipeline(ownerId, null, pkg);
+      if (res.ok) held.push(res.answer.row?.id ?? '(no row)');
+      else log('edition-pipelines').warn(`${which} was not installed: ${res.error}`);
+    } catch (err) {
+      log('edition-pipelines').warn(`${which}: the install failed: ${errorMessage(err)}`);
+    }
+  }
+  return held;
 }
