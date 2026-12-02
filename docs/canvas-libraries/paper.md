@@ -48,8 +48,7 @@ static drawing, plain SVG is lighter.
   and `path.dash()`.
 - 0.17 adds `group.buffered = true`: a group that rarely changes is kept as
   a picture, so a drag of one item stays fast.
-- Boolean operations lost areas in edge cases before; 0.17 fixes them.
-- JSON writes a symbol item's `definition` (the old `symbol` still loads).
+- 0.17 fixes boolean operations that lost areas in edge cases.
 - There is no PaperScript here: write plain JavaScript and `new paper.Point`.
 
 ## In a canvas
@@ -72,37 +71,72 @@ static drawing, plain SVG is lighter.
 <html>
   <head>
     <title>Pipe run editor</title>
-    <meta name="description" content="Drag a line end: it snaps to the end of another line, and each crossing is marked." />
+    <meta
+      name="description"
+      content="Drag a line end: it snaps to the end of another line, and each crossing is marked."
+    />
     <meta name="canvas:size" content="1280x720" />
   </head>
   <body class="bg-background">
-    <canvas id="c" width="1280" height="720" style="width: 1280px; height: 720px; touch-action: none"></canvas>
+    <canvas
+      id="c"
+      width="1280"
+      height="720"
+      style="width: 1280px; height: 720px; touch-action: none"
+    ></canvas>
     <script type="module">
       import paper from 'paper';
       function token(name) {
         const c = document.createElement('canvas').getContext('2d');
-        c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
+        c.fillStyle =
+          getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
         c.fillRect(0, 0, 1, 1);
         const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
         return `rgb(${r}, ${g}, ${b})`;
       }
       paper.setup(document.getElementById('c'));
       const ink = token('--foreground');
-      new paper.PointText({ point: [40, 64], content: 'Drag a line end. It snaps to another end.', fontSize: 30, fillColor: ink });
+      new paper.PointText({
+        point: [40, 64],
+        content: 'Drag a line end. It snaps to another end.',
+        fontSize: 30,
+        fillColor: ink,
+      });
       const lines = new paper.Layer();
       const runs = [
-        [[160, 220], [620, 220]],
-        [[620, 440], [1100, 440]],
-        [[400, 130], [400, 620]],
-        [[860, 150], [860, 640]],
-      ].map((segments) => new paper.Path({ segments, strokeColor: ink, strokeWidth: 5, strokeCap: 'round' }));
+        [
+          [160, 220],
+          [620, 220],
+        ],
+        [
+          [620, 440],
+          [1100, 440],
+        ],
+        [
+          [400, 130],
+          [400, 620],
+        ],
+        [
+          [860, 150],
+          [860, 640],
+        ],
+      ].map(
+        (segments) =>
+          new paper.Path({ segments, strokeColor: ink, strokeWidth: 5, strokeCap: 'round' }),
+      );
       const dots = new paper.Layer();
       function crossings() {
         dots.removeChildren();
         for (let i = 0; i < runs.length; i++)
           for (let j = i + 1; j < runs.length; j++)
             for (const x of runs[i].getIntersections(runs[j]))
-              dots.addChild(new paper.Path.Circle({ center: x.point, radius: 8, fillColor: token('--chart-1') }));
+              dots.addChild(
+                new paper.Path.Circle({
+                  center: x.point,
+                  radius: 8,
+                  fillColor: token('--chart-1'),
+                }),
+              );
       }
       crossings();
       const tool = new paper.Tool();

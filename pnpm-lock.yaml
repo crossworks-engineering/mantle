@@ -177,6 +177,9 @@ importers:
       papaparse:
         specifier: 5.7.1
         version: 5.7.1
+      paper:
+        specifier: 0.17.0
+        version: 0.17.0
       pdf-lib:
         specifier: 1.17.1
         version: 1.17.1
@@ -5568,6 +5571,10 @@ packages:
   papaparse@5.7.1:
     resolution: {integrity: sha512-qOR+UDWv6D3hMxnWWOk0ZpBdCkd+kw5Yh7aXOaNSQU8A+73EA2bhW7EiUix/hY0yulUi5FRvt7PpYSI2VDvY0g==}
 
+  paper@0.17.0:
+    resolution: {integrity: sha512-AWHQVUNScPN/swbCg0wwb2bTerMieraol76Fpn1s+7Zw7R6mMyI0QltMkj/XOS3Jv+9785q0p4eLsYggn63ZQw==}
+    engines: {node: '>=8.0.0'}
+
   parse-entities@4.0.2:
     resolution: {integrity: sha512-GG2AQYWoLgL877gQIKeRPGO1xF9+eG1ujIb5soS5gPvLQ1y2o8FL90w2QWNdf9I361Mpp7726c+lj3U0qK1uGw==}
 
@@ -10796,6 +10803,8 @@ snapshots:
   pako@2.0.3: {}
 
   papaparse@5.7.1: {}
+
+  paper@0.17.0: {}
 
   parse-entities@4.0.2:
     dependencies:

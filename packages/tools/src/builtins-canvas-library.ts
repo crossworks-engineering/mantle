@@ -70,7 +70,8 @@ export const CANVAS_LIBRARIES: readonly CanvasLibrary[] = [
   {
     name: 'paper',
     pkg: 'paper',
-    useFor: 'editing line work: move a line end, split, join, crossings, snap, merge and cut shapes',
+    useFor:
+      'editing line work: move a line end, split, join, crossings, snap, merge and cut shapes',
     aliases: ['paperjs', 'paper.js'],
   },
   { name: 'katex', pkg: 'katex', useFor: 'typeset formulas', aliases: ['latex', 'math'] },

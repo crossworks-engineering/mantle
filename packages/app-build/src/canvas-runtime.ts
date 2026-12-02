@@ -73,7 +73,7 @@ export const CANVAS_MODULES: readonly CanvasModule[] = [
     source: [
       "import paper from 'paper/dist/paper-core';",
       'const off = function () {',
-      "  throw new Error(\"importSVG is off here (it needs a helper iframe the frame's sandbox does not give). Build paths from path data: new paper.Path(d) for one path, paper.PathItem.create(d) for several subpaths. For an SVG text, read each path's d with DOMParser first. exportSVG and importJSON work.\");",
+      '  throw new Error("importSVG is off here (it needs a helper iframe the frame\'s sandbox does not give). Build paths from path data: new paper.Path(d) for one path, paper.PathItem.create(d) for several subpaths. For an SVG text, read each path\'s d with DOMParser first. exportSVG and importJSON work.");',
       '};',
       'paper.Item.prototype.importSVG = off;',
       'paper.Project.prototype.importSVG = off;',

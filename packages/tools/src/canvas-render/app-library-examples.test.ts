@@ -727,8 +727,7 @@ describe.skipIf(!chrome || !runtimeBuilt)('mini-app library examples in a real b
     ].join('\n');
     const r = await run({ entry: 'App.tsx', files: { 'App.tsx': probe } });
     const result = r.msgs.find((m) => m.kind === 'probe')?.result as
-      | Record<string, string>
-      | undefined;
+      Record<string, string> | undefined;
     expect(result?.importSVG).toMatch(/^importSVG is off here/);
     expect(result?.importSVG).toContain('paper.PathItem.create(d)');
     expect(result).toMatchObject({

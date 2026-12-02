@@ -49,9 +49,18 @@ function token(name: string): string {
 }
 
 const RUNS = [
-  [[60, 90], [380, 90]],
-  [[380, 210], [620, 210]],
-  [[230, 30], [230, 260]],
+  [
+    [60, 90],
+    [380, 90],
+  ],
+  [
+    [380, 210],
+    [620, 210],
+  ],
+  [
+    [230, 30],
+    [230, 260],
+  ],
 ];
 
 export default function App() {
@@ -60,7 +69,9 @@ export default function App() {
   useEffect(() => {
     paper.setup(ref.current!);
     const lines = new paper.Layer();
-    const runs = RUNS.map((segments) => new paper.Path({ segments, strokeWidth: 5, strokeCap: 'round' }));
+    const runs = RUNS.map(
+      (segments) => new paper.Path({ segments, strokeWidth: 5, strokeCap: 'round' }),
+    );
     const dots = new paper.Layer();
     const paint = () => {
       for (const run of runs) run.strokeColor = new paper.Color(token('--foreground'));
@@ -68,7 +79,9 @@ export default function App() {
       for (let i = 0; i < runs.length; i++)
         for (let j = i + 1; j < runs.length; j++)
           for (const x of runs[i].getIntersections(runs[j]))
-            dots.addChild(new paper.Path.Circle({ center: x.point, radius: 7, fillColor: token('--chart-1') }));
+            dots.addChild(
+              new paper.Path.Circle({ center: x.point, radius: 7, fillColor: token('--chart-1') }),
+            );
     };
     paint();
     const tool = new paper.Tool();
@@ -88,11 +101,15 @@ export default function App() {
       paint();
     };
     tool.onMouseUp = () => {
-      if (grabbed) setNote(`Line end at ${Math.round(grabbed.point.x)}, ${Math.round(grabbed.point.y)}`);
+      if (grabbed)
+        setNote(`Line end at ${Math.round(grabbed.point.x)}, ${Math.round(grabbed.point.y)}`);
       grabbed = null;
     };
     const mo = new MutationObserver(paint);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-color-theme'] });
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-color-theme'],
+    });
     return () => {
       mo.disconnect();
       tool.remove();
@@ -101,7 +118,13 @@ export default function App() {
   }, []);
   return (
     <div className="space-y-2 p-4">
-      <canvas ref={ref} width={680} height={290} className="rounded-lg border bg-muted" style={{ touchAction: 'none' }} />
+      <canvas
+        ref={ref}
+        width={680}
+        height={290}
+        className="rounded-lg border bg-muted"
+        style={{ touchAction: 'none' }}
+      />
       <p className="text-sm text-muted-foreground">{note}</p>
     </div>
   );

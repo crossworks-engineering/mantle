@@ -45,7 +45,7 @@ export const APP_CANVAS_LIBRARIES: readonly AppLibrary[] = [
   {
     specifier: 'paper',
     guide: 'paper',
-    hint: 'edit line work: move a line end, split, join, crossings, snap, merge and cut shapes',
+    hint: 'edit line work: move a line end, split, join, crossings, snap, cut shapes',
   },
   { specifier: 'katex', guide: 'katex', hint: 'typeset formulas' },
   // The diagram templates (flow, pid): `render` + `domMeasurer` draw a
