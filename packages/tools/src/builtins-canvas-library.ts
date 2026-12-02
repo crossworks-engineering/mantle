@@ -67,6 +67,12 @@ export const CANVAS_LIBRARIES: readonly CanvasLibrary[] = [
   { name: 'motion', pkg: 'motion', useFor: 'animation', aliases: ['framer-motion', 'motion-one'] },
   { name: 'reveal.js', pkg: 'reveal.js', useFor: 'slide decks', aliases: ['reveal', 'revealjs'] },
   { name: 'konva', pkg: 'konva', useFor: '2D shapes people drag and click', aliases: ['konvajs'] },
+  {
+    name: 'paper',
+    pkg: 'paper',
+    useFor: 'editing line work: move a line end, split, join, crossings, snap, merge and cut shapes',
+    aliases: ['paperjs', 'paper.js'],
+  },
   { name: 'katex', pkg: 'katex', useFor: 'typeset formulas', aliases: ['latex', 'math'] },
   {
     name: 'alpinejs',

@@ -42,6 +42,11 @@ export const APP_CANVAS_LIBRARIES: readonly AppLibrary[] = [
     hint: 'orbit, zoom and pan for a 3D scene',
   },
   { specifier: 'konva', guide: 'konva', hint: '2D shapes people drag and click' },
+  {
+    specifier: 'paper',
+    guide: 'paper',
+    hint: 'edit line work: move a line end, split, join, crossings, snap, merge and cut shapes',
+  },
   { specifier: 'katex', guide: 'katex', hint: 'typeset formulas' },
   // The diagram templates (flow, pid): `render` + `domMeasurer` draw a
   // template's data to an SVG string in the app's own document.

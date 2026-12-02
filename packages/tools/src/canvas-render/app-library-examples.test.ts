@@ -686,4 +686,62 @@ describe.skipIf(!chrome || !runtimeBuilt)('mini-app library examples in a real b
       ).toBe(true);
     }
   }, 60_000);
+
+  it('paper: importSVG names the way that works; path data, the geometry, SVG out and JSON work', async () => {
+    // Paper.js's importSVG holds the SVG in a helper iframe of its own. The
+    // app frame is sandbox="allow-scripts": the browser gives that iframe
+    // another origin, so its document is out of reach and the call would
+    // fail with a TypeError about createElement. The runtime entry
+    // (canvas-runtime.ts) replaces it with an error that names the other
+    // way. If a later Paper.js reads SVG without the iframe, take the
+    // replacement out and change this test.
+    const probe = [
+      "import { useEffect } from 'react';",
+      "import paper from 'paper';",
+      'function check() {',
+      '  const out: Record<string, string> = {};',
+      "  paper.setup(document.getElementById('c') as HTMLCanvasElement);",
+      '  const svg = \'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L9 9"/></svg>\';',
+      "  try { paper.project.importSVG(svg); out.importSVG = 'ran'; } catch (e) { out.importSVG = (e as Error).message; }",
+      "  try { new paper.Path('M0 0L9 9').importSVG(svg); out.itemImportSVG = 'ran'; } catch (e) { out.itemImportSVG = (e as Error).message.slice(0, 21); }",
+      "  const many = paper.PathItem.create('M0 0L10 10M20 0L30 10');",
+      "  out.pathData = many.className + ' ' + many.children.length;",
+      '  const a = new paper.Path.Rectangle({ point: [0, 0], size: [100, 100] });',
+      '  const b = new paper.Path.Rectangle({ point: [50, 0], size: [100, 100] });',
+      '  out.unite = String(Math.round(Math.abs((a.unite(b) as paper.Path).area)));',
+      '  const line = new paper.Path({ segments: [[0, 0], [100, 0]] });',
+      '  const rest = line.splitAt(40);',
+      "  out.split = Math.round(line.length) + ' ' + Math.round(rest.length);",
+      "  out.exportSVG = String((paper.project.exportSVG({ asString: true }) as string).startsWith('<svg'));",
+      '  const json = paper.project.exportJSON();',
+      '  const before = paper.project.activeLayer.children.length;',
+      '  paper.project.clear();',
+      '  paper.project.importJSON(json);',
+      '  out.json = String(before > 0 && paper.project.activeLayer.children.length === before);',
+      "  window.parent.postMessage({ v: 1, kind: 'probe', result: out }, '*');",
+      '}',
+      'export default function App() {',
+      '  useEffect(() => { check(); }, []);',
+      '  return <canvas id="c" width={200} height={100} />;',
+      '}',
+    ].join('\n');
+    const r = await run({ entry: 'App.tsx', files: { 'App.tsx': probe } });
+    const result = r.msgs.find((m) => m.kind === 'probe')?.result as
+      | Record<string, string>
+      | undefined;
+    expect(result?.importSVG).toMatch(/^importSVG is off here/);
+    expect(result?.importSVG).toContain('paper.PathItem.create(d)');
+    expect(result).toMatchObject({
+      itemImportSVG: 'importSVG is off here',
+      pathData: 'CompoundPath 2',
+      unite: '15000',
+      split: '40 60',
+      exportSVG: 'true',
+      json: 'true',
+    });
+    // Nothing was tried on the way: no helper iframe, no request, no eval.
+    expect(r.consoleErrors).toEqual([]);
+    expect(r.refused).toEqual([]);
+    expect(r.watch).toEqual([]);
+  }, 60_000);
 });

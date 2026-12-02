@@ -168,7 +168,7 @@ Only these resolve, esbuild **rejects any other bare import**:
 - relative files within the app (`./lib/fmt`, etc.)
 - the vendored libraries, by these exact names (see Libraries below; call
   `canvas_library(name, for: 'app')` first): `echarts`, `d3`, `three`,
-  `three/addons/controls/OrbitControls.js`, `konva`, `katex`, `motion/react`,
+  `three/addons/controls/OrbitControls.js`, `konva`, `paper`, `katex`, `motion/react`,
   `@mantle/diagram-templates/browser`, `mathjs`, `date-fns`, `zod`,
   `@tanstack/react-table`, `@tanstack/react-virtual`, `@dnd-kit/core`,
   `@dnd-kit/sortable`, `fuse.js`, `papaparse`, `pdf-lib`, `qrcode`,
@@ -196,6 +196,7 @@ React pattern, and a complete `App.tsx` that a browser test renders.
 | `import * as THREE from 'three'`                                          | 3D scenes                                   |
 | `import { OrbitControls } from 'three/addons/controls/OrbitControls.js'`  | orbit, zoom and pan for a 3D scene          |
 | `import Konva from 'konva'`                                               | 2D shapes people drag and click             |
+| `import paper from 'paper'`                                               | edit line work: line ends, split, join, cut |
 | `import katex from 'katex'`                                               | typeset formulas                            |
 | `import { motion, AnimatePresence } from 'motion/react'`                  | animation                                   |
 | `import { render, domMeasurer } from '@mantle/diagram-templates/browser'` | flow and P&ID diagrams drawn from data      |
@@ -241,6 +242,33 @@ in a `useEffect`; return a cleanup that disposes it (`chart.dispose()`,
 `renderer.dispose()`, `stage.destroy()`); a `ResizeObserver` for size; theme
 tokens (`--chart-1`, `--foreground`, which are `oklch()`) converted to rgb for
 a library that paints a canvas, read again when the host switches theme.
+
+### Draw on a drawing: mark up or correct
+
+Two libraries, two jobs:
+
+- **Mark up** (arrows, clouds, notes a person drags): `konva`.
+- **Correct line work** (move a line end, split, join, trim at a crossing,
+  snap, merge and cut shapes): `paper`. Konva has no points to edit and no
+  geometry.
+
+The pattern is the same for both:
+
+1. **The drawing is a still background.** Draw it as an `<svg>` (one
+   `<path>` a layer, from the `Segments` or `Shapes` rows) or use a picture.
+   Do not make one live object of every line: 5,000 live objects are smooth,
+   50,000 are not, in any library.
+2. **Only what a person edits is live.** Read the rows in the window they
+   work in (`file_sql` with a box on X and Y) and make those the library's
+   objects, on a canvas over the background.
+3. **A correction is the app's own row.** Save it to `host.db` when the
+   person lets go, not on each drag (the call budget). Nothing writes the
+   DWG, DGN or PDF back: the file database is read-only, and the app shows
+   its rows on top.
+
+Paper.js's `importSVG` is off in the frame (it needs a helper iframe the
+sandbox does not give); path data goes in with `new paper.Path(d)` or
+`paper.PathItem.create(d)`, and `exportSVG` works.
 
 Exact names only: `echarts/core`, `three/examples/jsm/...` and `d3-scale` are
 refused. Not available in an app: `reveal.js` (a deck is a Present canvas),

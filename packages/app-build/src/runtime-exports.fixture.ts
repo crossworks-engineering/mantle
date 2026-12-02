@@ -76,6 +76,7 @@ export const LIBRARY_EXPORTS_FIXTURE: Record<string, string[]> = {
   three: ['Scene', 'WebGLRenderer', 'PerspectiveCamera', 'Mesh'],
   'three/addons/controls/OrbitControls.js': ['OrbitControls'],
   konva: ['default'],
+  paper: ['default'],
   katex: ['default'],
   '@mantle/diagram-templates/browser': ['domMeasurer', 'mount', 'render'],
   mathjs: ['evaluate', 'unit', 'create', 'all', 'format', 'round'],

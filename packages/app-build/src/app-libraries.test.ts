@@ -98,9 +98,11 @@ describe('mini-app library imports', () => {
     expect(res.errors[0]!.text).toContain("'echarts' has no default export");
   });
 
-  it('accepts the default import of konva and katex', async () => {
+  it('accepts the default import of konva, paper and katex', async () => {
     const res = await buildApp(
-      app("import Konva from 'konva';\nimport katex from 'katex';\nconsole.log(Konva, katex);"),
+      app(
+        "import Konva from 'konva';\nimport paper from 'paper';\nimport katex from 'katex';\nconsole.log(Konva, paper, katex);",
+      ),
       { runtimeExports: RT },
     );
     expect(res.errors).toEqual([]);

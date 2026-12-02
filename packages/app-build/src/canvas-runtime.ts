@@ -56,6 +56,30 @@ export const CANVAS_MODULES: readonly CanvasModule[] = [
     pkg: 'konva',
     source: "import Konva from 'konva';\nexport default Konva;",
   },
+  {
+    specifier: 'paper',
+    entry: 'paper',
+    pkg: 'paper',
+    // paper-core, not the package's main: that one is paper-full, with
+    // PaperScript, which compiles code with `new Function` (the app frame
+    // has no 'unsafe-eval'; the app-library browser test scans this file).
+    //
+    // `importSVG` holds the SVG in a helper iframe of its own while it reads
+    // it. A canvas frame and an app frame are `sandbox="allow-scripts"`, so
+    // the browser gives that iframe another origin and its document is out
+    // of reach: the call fails with a TypeError about `createElement`. This
+    // says so and names the way that works. `exportSVG` and JSON are as they
+    // were.
+    source: [
+      "import paper from 'paper/dist/paper-core';",
+      'const off = function () {',
+      "  throw new Error(\"importSVG is off here (it needs a helper iframe the frame's sandbox does not give). Build paths from path data: new paper.Path(d) for one path, paper.PathItem.create(d) for several subpaths. For an SVG text, read each path's d with DOMParser first. exportSVG and importJSON work.\");",
+      '};',
+      'paper.Item.prototype.importSVG = off;',
+      'paper.Project.prototype.importSVG = off;',
+      'export default paper;',
+    ].join('\n'),
+  },
   { specifier: 'three', entry: 'three', pkg: 'three', source: "export * from 'three';" },
   {
     specifier: 'three/addons/controls/OrbitControls.js',

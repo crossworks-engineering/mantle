@@ -47,7 +47,7 @@ export function buildAppFrameCsp(origin: string, libraryScripts: readonly string
     // share-runtime scripts joined app-runtime for the Drift backdrop
     // (share-page.js + its lazy WebGL chunk) — same-origin built assets,
     // no new capability. The vendored libraries an app may import (echarts,
-    // d3, three, konva, katex, the diagram templates; app-build
+    // d3, three, konva, paper, katex, the diagram templates; app-build
     // app-libraries.ts) join by exact file, as the app import map names
     // them: the same content-hashed files a Present canvas loads, and not the
     // rest of /canvas-runtime/ (Alpine.js, reveal.js and the vanilla motion
