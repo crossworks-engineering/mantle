@@ -14,6 +14,7 @@
  * leaves and a peer's when it arrives.
  */
 import {
+  BOX_USAGE_AREAS,
   EDITION_PACK_ERROR_CODES,
   EDITION_PACK_LISTS,
   type BoxStatus,
@@ -63,6 +64,7 @@ export const BOX_STATUS_PROBES: ReadonlySet<string> = new Set([
   'capacity',
   'extraction',
   'logins',
+  'usage',
 ]);
 
 /** A UTC ISO timestamp, as the collector writes `ts`. */
@@ -114,14 +116,45 @@ function shapeEditionPack(value: unknown): EditionPackStatus | null {
   };
 }
 
+/** A pair of counts: [this week, the week before]. */
+function pair(v: unknown): [number, number] {
+  const a = Array.isArray(v) ? v : [];
+  return [num0(a[0]), num0(a[1])];
+}
+
+/** The `usage` part held to its shape: the state is one of three words,
+ *  every other leaf a number under a fixed key.
+ *  Null when there is none, or when its state is not one of the words (so a
+ *  box of an earlier release, which sends none, reads as no data). */
+function usagePart(value: unknown): BoxStatus['usage'] {
+  const u = obj(value);
+  const state = u ? oneOf(u.state, ['active', 'quiet', 'stale'] as const) : null;
+  if (!u || !state) return null;
+  const week = obj(u.week) ?? {};
+  return {
+    state,
+    daysSinceActive: num(u.daysSinceActive),
+    people: nums(obj(u.people) ?? {}, ['total', 'active1d', 'active7d', 'active30d'] as const)!,
+    members: nums(obj(u.members) ?? {}, ['total', 'active7d', 'active30d'] as const)!,
+    week: {
+      turns: pair(week.turns),
+      connectorSessions: pair(week.connectorSessions),
+      itemsAdded: pair(week.itemsAdded),
+      appsOpened: pair(week.appsOpened),
+    },
+    itemsOpened7d: num0(u.itemsOpened7d),
+    areas30d: nums(obj(u.areas30d) ?? {}, BOX_USAGE_AREAS)!,
+  };
+}
+
 /**
  * A status rebuilt from schema 1's shape (BoxStatus), or null when it is not
  * one (no object, or `schema` is not 1). Only the known key paths are read;
  * a numeric path keeps a finite number, a flag a boolean, and a string path
  * only a value its own strict pattern or enum admits (`ts`, the build's
- * version, sha and time, `host.scope`, `capacity.zone`, the settings pack's
- * id, version, state and error codes); `degraded` keeps only the names in
- * BOX_STATUS_PROBES. Every other key, and every value
+ * version, sha and time, `host.scope`, `capacity.zone`, `usage.state`, the
+ * settings pack's id, version, state and error codes); `degraded` keeps only
+ * the names in BOX_STATUS_PROBES. Every other key, and every value
  * that does not fit, is dropped (a missing number reads 0 where the shape
  * has no null, null where it does). Pure. Run on our own status before it
  * leaves (box_status) and on every peer's reply (peer_status), so what a
@@ -201,6 +234,7 @@ export function shapeBoxStatus(value: unknown): BoxStatus | null {
       'deadLettered',
     ] as const),
     logins: nums(v.logins, [...LOGIN_ROLES, 'disabled', 'total'] as const),
+    usage: usagePart(v.usage),
     degraded: [
       ...new Set(
         degraded.filter((d): d is string => typeof d === 'string' && BOX_STATUS_PROBES.has(d)),

@@ -9,6 +9,7 @@ import type { BoxStatus } from '@mantle/tools';
 import {
   BOX_STATUS_FAIL_TTL_MS,
   BOX_STATUS_TTL_MS,
+  BOX_USAGE_TTL_MS,
   containersView,
   makeBoxStatusCache,
 } from './box-status';
@@ -80,6 +81,20 @@ describe('the box status cache', () => {
     t += 2;
     await get('o');
     expect(collect).toHaveBeenCalledTimes(2);
+  });
+
+  it('a part with its own time: one use count is served for fifteen minutes', async () => {
+    let t = 0;
+    const count = vi.fn(async () => 1);
+    const get = makeBoxStatusCache(count, () => t, BOX_USAGE_TTL_MS);
+    expect(BOX_USAGE_TTL_MS).toBe(15 * 60_000);
+    await get('o');
+    t += BOX_USAGE_TTL_MS - 1;
+    await get('o');
+    expect(count).toHaveBeenCalledTimes(1);
+    t += 2;
+    await get('o');
+    expect(count).toHaveBeenCalledTimes(2);
   });
 
   it('keeps a failed collection for a few seconds, then tries again', async () => {

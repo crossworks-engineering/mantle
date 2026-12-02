@@ -433,7 +433,10 @@ control service asks `facts`. The box answers, read only:
 
 - `status`: box_status's own numbers (schema 1, the Status screen's
   30-second collection): version, health, CPU, memory, disk, services,
-  spend, queues, logins by role;
+  spend, queues, logins by role, and `usage` (how much people use the
+  box: `active`, `quiet` or `stale` and the counts behind it,
+  [federation.md](./federation.md) "Use"; a box of an earlier release sends
+  none, and the matrix shows "no data", never stale);
 - `signIn`: the company sign-in mode the box runs (`off`, `optional`,
   `required`);
 - `agents`: each agent's role, provider, model, on or off, and `assigned`
