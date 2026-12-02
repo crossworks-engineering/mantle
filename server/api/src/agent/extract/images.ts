@@ -21,6 +21,7 @@ import {
   isCadExt,
   isDrawingExt,
   isParserError,
+  pictureOfCurrentBytesSql,
   picturesPartsOf,
   picturesStampOf,
   upsertFile,
@@ -170,11 +171,12 @@ export async function maybeExtractEmbeddedImages(
   const sha = typeof data.sha256 === 'string' ? data.sha256 : null;
   const replacedAt = typeof data.replaced_at === 'string' ? data.replaced_at : null;
   // An image's bytes are its file's current ones: made from this sha256, or
-  // (an image from before the mark) made after the last replace.
-  const current = sql`coalesce(${nodes.data}->>'sourceSha256' = ${sha ?? ''}
-    or (${nodes.data}->>'sourceSha256' is null
-        and (${replacedAt}::timestamptz is null or ${nodes.createdAt} >= ${replacedAt}::timestamptz)),
-    false)`;
+  // (an image from before the mark) made after the last replace. The one
+  // rule, the preview's too (@mantle/files file-preview.ts).
+  const current = pictureOfCurrentBytesSql(
+    { data: sql`${nodes.data}`, createdAt: sql`${nodes.createdAt}` },
+    { sha256: sql`${sha ?? ''}`, replacedAt: sql`${replacedAt}::timestamptz` },
+  );
   const marked = await db
     .update(nodes)
     .set({

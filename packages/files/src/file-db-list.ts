@@ -31,6 +31,7 @@ import {
   withDataView,
 } from './file-data';
 import { extractionWithQueue, type FileExtraction } from './extraction-status';
+import { filePreviewsOf, type FilePreview } from './file-preview';
 import { fileStatusOf, type FileStatus } from './file-status';
 import {
   anyPipelineOff,
@@ -231,6 +232,8 @@ async function homesOf(
  * box that run with their off lists (fileStatusPipelines in
  * @mantle/content): no read, but the rows' homes when a pipeline is off
  * somewhere. Without `installed`, only the reader's stamp decides `stale`.
+ * And `preview`, the image file that shows a drawing (./file-preview.ts):
+ * ONE read for the list, and none for a list with no drawing.
  */
 export async function withFileStatus<
   T extends {
@@ -245,18 +248,19 @@ export async function withFileStatus<
   rows: readonly T[],
   dbExts: ReadonlySet<string>,
   installed?: readonly InstalledPipeline[],
-): Promise<(T & { dataView: boolean; status: FileStatus })[]> {
+): Promise<(T & { dataView: boolean; status: FileStatus; preview?: FilePreview })[]> {
   if (rows.length === 0) return [];
   const versions = installed ? pipelineVersionsOf(installed) : undefined;
-  const [viewed, queue, homes] = await Promise.all([
+  const [viewed, queue, homes, previews] = await Promise.all([
     withDataView(rows, dbExts),
     jobsOrNone(rows.map((r) => r.id)),
     homesOf(rows, installed),
+    filePreviewsOf(rows),
   ]);
   const names = viewed.some((row) => row.dataView)
     ? await finishedFileDbNames()
     : new Set<string>();
-  const out: (T & { dataView: boolean; status: FileStatus })[] = [];
+  const out: (T & { dataView: boolean; status: FileStatus; preview?: FilePreview })[] = [];
   for (let i = 0; i < viewed.length; i += DISK_BATCH) {
     const batch = viewed.slice(i, i + DISK_BATCH);
     const dbs = await Promise.all(
@@ -264,9 +268,11 @@ export async function withFileStatus<
     );
     batch.forEach((row, j) => {
       const extraction = extractionWithQueue(row.extraction, queue.dead.has(row.id));
+      const preview = previews.get(row.id);
       out.push({
         ...row,
         extraction,
+        ...(preview ? { preview } : {}),
         status: fileStatusOf({
           extraction: extraction.state,
           job: queue.jobs.get(row.id),

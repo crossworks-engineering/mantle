@@ -8,6 +8,7 @@
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { ensureRoot, extOf, FILES_ROOT_LABEL, mimeForExt, TEXT_EXTS } from '../index';
 import { extractionOf, type FileExtraction } from '../extraction-status';
+import type { FilePreview } from '../file-preview';
 import { readStampsOf, type PipelineReadStamp, type ReadByStamp } from '../read-stamp';
 import { DETAIL_ONLY_CUT_REASONS } from '../read-cut';
 import { recordedFileSize } from '../file-read';
@@ -81,6 +82,12 @@ export type FileRow = {
   readBy?: ReadByStamp;
   /** The Reader pipeline that built its database (data.pipeline_read). */
   pipelineRead?: PipelineReadStamp;
+  /** The image file that shows this file, for one the browser cannot show
+   *  by itself: a drawing's render by its Reader (../file-preview.ts). Its
+   *  bytes and thumbnail are that image file's own. Only the answers that
+   *  carry `status` fill it (withFileStatus); absent when there is none, or
+   *  the caller does not read it. */
+  preview?: FilePreview;
   createdAt: string;
   updatedAt: string;
 };

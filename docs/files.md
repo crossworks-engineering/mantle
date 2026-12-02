@@ -127,6 +127,42 @@ skipped silently.
 ([file-ingestion.md](file-ingestion.md)). Encrypted or corrupt PDFs are
 the parser's `failed`, and the extractor falls back to the node title.
 
+### 5a. Preview
+
+A browser cannot show a drawing. Its Reader can: the CAD reader draws the
+model space of a DWG, DXF or DGN, and the DWF reader a picture a sheet, in
+the same job that writes the file's database. The extract keeps each as an
+image file, a part of the drawing (`data.sourceFileId`, provenance
+`sidecar_render`; [file-ingestion.md](file-ingestion.md)).
+
+A file row names that image file as its preview, `preview: { fileId }`
+(`packages/files/src/file-preview.ts`). The answers that carry `status` carry
+it: `GET /api/files/files` (a folder, Recent, by read state),
+`GET /api/files/files/:id`, `/api/files/stale`, and the tools `file_list`
+and `file_get`. The field is optional. A client that does not know it shows
+what it showed before.
+
+- **Nothing is stored for it.** It is read with the row, in one read for a
+  whole list, on the index of `data.sourceFileId`. A list with no drawing
+  costs no read.
+- **Only a render of the file.** Never "the first picture of the file":
+  picture 1 of a document can be a logo. Of a DWF's sheets, the first.
+- **Only of the bytes now.** The picture pass's own rule
+  (`pictureOfCurrentBytesSql`): a render of older bytes is no preview. A
+  person's read again that draws the render again writes it into the same
+  image file (same id), so the preview follows it.
+- **The caller's scope is the one check.** The image file takes the
+  drawing's home and grants when it is made, and is an item of its own after
+  that. A caller who does not read it gets no `preview`.
+- **Its bytes are the image file's.** The viewer loads
+  `GET /api/files/files/<fileId>?raw=1` and a grid tile `?thumb=1`, under
+  that file's own gate. The thumbnail cache is keyed by the image's sha256,
+  and its etag is that sha256, so a render drawn again gets a new thumbnail.
+- **It starts nothing.** No job, no model call, no read of the drawing.
+
+A drawing with no render (the CAD tier failed, or the file was read before
+the tier) has no preview: it shows its type icon and the download card.
+
 ---
 
 ## 6. Configuring `MANTLE_FILES_ROOT`

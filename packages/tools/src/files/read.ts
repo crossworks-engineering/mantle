@@ -10,6 +10,7 @@ import { boxPipelines, fileStatusPipelines } from '@mantle/content/pipeline-regi
 import { filePagesOf, pagesText } from '@mantle/content/page-passages';
 import {
   fileById,
+  filePreviewsOf,
   folderByPath,
   listAllFolders,
   listFiles,
@@ -411,7 +412,7 @@ export const file_get: BuiltinToolDef = {
   },
   name: 'Fetch file metadata',
   description:
-    "Fetch a file's metadata (filename, mime type, size, sha) — no bytes. Use to confirm size/type before deciding to read a large/binary file. Its `extraction` says if the content was read, and for a file read only in part (`partial`) what was left out (`cuts`, `hint`). A file with a database gives file_database (its tabs): read its rows with `file_sql`. " +
+    "Fetch a file's metadata (filename, mime type, size, sha) — no bytes. Use to confirm size/type before deciding to read a large/binary file. Its `extraction` says if the content was read, and for a file read only in part (`partial`) what was left out (`cuts`, `hint`). A file with a database gives file_database (its tabs): read its rows with `file_sql`. A drawing with a render gives `preview`, the id of that image file: show it with `show_image`. " +
     'For the actual file content use `file_read`; for listing files in a folder use `file_list`.',
   preconditions: FILE_ID_PRE,
   inputSchema: {
@@ -430,8 +431,20 @@ export const file_get: BuiltinToolDef = {
     if (!fileId) return { ok: false, error: 'file_id required' };
     const row = await fileById({ ownerId: ctx.ownerId, fileId });
     if (!row) return notFound('file', null, 'file_list / search_nodes');
-    const database = await fileDbNote(ctx.ownerId, row.id);
-    return { ok: true, output: database ? { ...row, file_database: database } : row };
+    // As the HTTP read gives it (withFileStatus): the render of a drawing.
+    const [database, previews] = await Promise.all([
+      fileDbNote(ctx.ownerId, row.id),
+      filePreviewsOf([row]),
+    ]);
+    const preview = previews.get(row.id);
+    return {
+      ok: true,
+      output: {
+        ...row,
+        ...(preview ? { preview } : {}),
+        ...(database ? { file_database: database } : {}),
+      },
+    };
   },
 };
 
