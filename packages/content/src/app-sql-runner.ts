@@ -67,15 +67,14 @@ import {
   withMemoryLimit,
 } from '@mantle/std/self-spawn';
 
-/** How long one app statement may run. */
-export const APP_SQL_TIMEOUT_MS = 5_000;
 /** The most rows one app query returns; beyond it the query fails with a
  *  "add a LIMIT" error rather than silently truncating an app's data. */
 export const APP_SQL_MAX_ROWS = 50_000;
 /** The largest string or blob one statement may produce (16 MiB). */
 export const APP_SQL_MAX_LENGTH = 16 * 1024 * 1024;
 /** How long a write batch waits for another writer at BEGIN, inside its own
- *  time limit: past it the batch answers busy, with time to spare to say so. */
+ *  time limit: past it the batch answers busy, with time to spare to say so
+ *  (half the limit at most, where a box set APP_SQL_TIMEOUT_MS under 4000). */
 export const APP_SQL_BATCH_BUSY_MS = 2_000;
 /** How long an app's schema script may run. Longer than one statement: a new
  *  schema version may index a table that already holds the app's data. */
@@ -170,6 +169,14 @@ export const APP_SQL_MAX_WAITING_PER_CALLER = 16;
  *  256), read at call time. */
 export function appSqlMaxDbBytes(): number {
   return envNum('APP_SQL_MAX_DB_MB') * 1024 * 1024;
+}
+
+/** How long one app statement may run, in ms: APP_SQL_TIMEOUT_MS (default
+ *  5000, held between 1000 and APP_SCHEMA_TIMEOUT_MS), read at call time. One
+ *  value for every caller. A box with a slow disk raises it; a statement that
+ *  waits for another writer's lock waits as long (busy_timeout in the child). */
+export function appSqlTimeoutMs(): number {
+  return envNum('APP_SQL_TIMEOUT_MS');
 }
 
 /** An error an app's own statement earned: its SQL, a refusal, a cap, the
@@ -543,7 +550,7 @@ function dataBatch(db, job, rule) {
   }
 }
 function run(job) {
-  const { file, sql, params, mode, readOnly, dataOnly, maxRows, maxLength, maxReplyBytes, maxDbBytes, journalLimit, userVersion, dest } = job;
+  const { file, sql, params, mode, readOnly, dataOnly, maxRows, maxLength, maxReplyBytes, maxDbBytes, journalLimit, busyMs, userVersion, dest } = job;
   if (mode !== 'copy' && mode !== 'adopt' && restoring(file)) {
     const refused = new Error('restoring');
     refused.reason = 'restoring';
@@ -600,7 +607,11 @@ function run(job) {
   const db = new DatabaseSync(file, { readOnly, defensive: true, limits: { length: maxLength } });
   try {
     // Connection settings first: the authorizer below refuses app PRAGMAs.
-    db.exec('PRAGMA busy_timeout = ' + (mode === 'dataBatch' ? ${APP_SQL_BATCH_BUSY_MS} : 5000));
+    // A write batch answers busy early, inside its own limit (it says so in
+    // time: half the limit at most, on a box that set a short one); any other
+    // job waits for another writer as long as one statement may run.
+    const wait = Math.floor(Number(busyMs));
+    db.exec('PRAGMA busy_timeout = ' + (mode === 'dataBatch' ? Math.min(${APP_SQL_BATCH_BUSY_MS}, Math.floor(wait / 2)) : wait));
     if (!readOnly) {
       try {
         db.exec('PRAGMA journal_mode = WAL');
@@ -1136,7 +1147,7 @@ export async function runAppSql(
     dataOnly?: boolean;
   },
 ): Promise<unknown> {
-  const timeoutMs = opts.timeoutMs ?? APP_SQL_TIMEOUT_MS;
+  const timeoutMs = opts.timeoutMs ?? appSqlTimeoutMs();
   if (opts.mode === 'script' && opts.readOnly)
     throw new Error('a schema script needs a writable open');
   if (opts.mode === 'script' && opts.dataOnly)
@@ -1207,7 +1218,7 @@ export async function runAppDataBatch(
     maxDbBytes?: number;
   } = {},
 ): Promise<number[]> {
-  const timeoutMs = opts.timeoutMs ?? APP_SQL_TIMEOUT_MS;
+  const timeoutMs = opts.timeoutMs ?? appSqlTimeoutMs();
   const job: ChildJob = {
     sql: '',
     mode: 'dataBatch',
@@ -1364,6 +1375,7 @@ async function answer(
         maxReplyBytes: APP_SQL_MAX_REPLY_BYTES,
         maxDbBytes: opts.maxDbBytes ?? appSqlMaxDbBytes(),
         journalLimit: APP_SQL_JOURNAL_LIMIT_BYTES,
+        busyMs: appSqlTimeoutMs(),
         userVersion: opts.mode === 'script' ? Math.max(0, Math.floor(opts.userVersion ?? 0)) : 0,
         dest: opts.mode === 'copy' || opts.mode === 'adopt' ? opts.dest : undefined,
         statements:

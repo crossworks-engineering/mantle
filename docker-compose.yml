@@ -456,6 +456,10 @@ x-app-env: &app-env
   # The largest one app's database file may grow, in MB (default 256, set in
   # code when empty). A write past it fails and rolls back.
   APP_SQL_MAX_DB_MB: ${APP_SQL_MAX_DB_MB:-}
+  # How long one app SQL statement may run, in ms (default 5000, set in code
+  # when empty; held between 1000 and 30000). Raise it on a box with a slow
+  # disk, where sound statements pass 5 s.
+  APP_SQL_TIMEOUT_MS: ${APP_SQL_TIMEOUT_MS:-}
   # History budgets in MB (defaults in code when empty): one owner's own
   # snapshots (2048), one app's automatic snapshots (1024), one app's
   # snapshots before an MCP write (512), one app's code-tool undo records

@@ -186,6 +186,13 @@ export const ENV_NUMBERS = {
 
   // Stores
   APP_SQL_MAX_DB_MB: { default: 256, int: 'floor', min: 1, doc: `one app database, ${MB}` },
+  APP_SQL_TIMEOUT_MS: {
+    default: 5000,
+    int: 'floor',
+    min: 1000,
+    max: 30_000,
+    doc: 'how long one app SQL statement may run, ms (a box with a slow disk raises it)',
+  },
   APP_SNAPSHOT_MAX_MB: {
     default: 2048,
     int: 'floor',
