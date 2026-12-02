@@ -457,7 +457,7 @@ export function mcpInstructionsFor(
 
 /** What every login is told about its workspaces. */
 export const MCP_WORKSPACE_INSTRUCTIONS =
-  'You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for a user of the Admin workspace), and every create reply names where it landed (landedIn).';
+  'You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for an Admin workspace user). Every create reply names where it landed (landedIn).';
 
 /** What a status-only linked brain is told: what it may call, and nothing
  *  about the rest of the brain. */

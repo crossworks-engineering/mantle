@@ -65,10 +65,10 @@ export { MCP_TOOL_LISTINGS } from './tool-listings';
 /** What a connection on the map is told besides the instructions every
  *  connection gets (login-surface.ts mcpInstructionsFor). */
 export const MCP_MAP_INSTRUCTIONS =
-  'This connection lists the tool map: search and the core reads in full, and every other ' +
+  'This connection lists the tool map: search and the core reads in full, every other ' +
   'tool through four call tools by risk class (tool_read, tool_write, tool_delete, tool_send). ' +
-  "Each call tool's description names its tools in a compact map, and tool_help gives a " +
-  "tool's arguments. A call through the wrong call tool is refused with the right one named.";
+  "Each one's description maps its tools, and tool_help gives a tool's arguments. " +
+  'A wrong call tool is refused, with the right one named.';
 
 /** Whether a connection to `url` is listed the map: its `?tools=map` or
  *  `?tools=full` wins, else the box's switch (MANTLE_MCP_TOOL_MAP, on by

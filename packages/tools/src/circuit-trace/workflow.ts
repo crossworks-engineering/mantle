@@ -49,7 +49,7 @@ export const CIRCUIT_DRAWING_STEPS =
  *  every connection, so a pointer, not the steps): circuit_trace's result
  *  carries the steps (`workflow`: CIRCUIT_DRAWING_STEPS) and its `next`. */
 export const CIRCUIT_STEPS_POINTER =
-  'A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow the steps its result carries (`workflow`, `next`): `circuit_verify` at most once per trace in a turn, `circuit_trace` again, then save that `pid` unchanged.';
+  'A circuit drawn from the uploaded P&IDs: call `circuit_trace` first and follow its steps (`workflow`, `next`); `circuit_verify` at most once per trace in a turn.';
 
 /** circuit_verify's `next`. */
 export const VERIFY_NEXT =

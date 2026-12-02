@@ -631,11 +631,23 @@ export function registerMantleTools(
   if (!opts.map) map.register(server);
 }
 
+/** The most characters of server instructions a client is known to keep
+ *  (Claude desktop, 2026-12-02). */
+export const MCP_INSTRUCTIONS_MAX = 2048;
+
 /** What every connecting MCP client auto-loads alongside the tool list — the
  *  ONLY automatic surface the protocol gives a server, so it carries Recall's
  *  tier-1 hook (docs/recall.md §"Automatic, honestly bounded"). Static by
  *  design: the live catalog is one cheap `recall_index` call away, and a
- *  static string can never go stale against it. */
+ *  static string can never go stale against it.
+ *
+ *  Short on purpose: Claude desktop cuts a server's instructions at
+ *  MCP_INSTRUCTIONS_MAX characters with no notice (seen 2026-12-02: the tool
+ *  map's last sentences were lost). Every text a connection can get, with
+ *  the workspace and the tool map sentences after this one, stays within it
+ *  (instructions-length.test.ts). The first sentences matter most: a longer
+ *  text loses its end. A read tool named here is listed in full on the tool
+ *  map (map-surface.ts), so a tool's name stays when its sentence is cut. */
 export const MANTLE_MCP_INSTRUCTIONS = [
   // The client's talk (plan 8a2019f2, P0): context first, then save. Named
   // here, brain_brief is listed in full on the tool map (map-surface.ts);
@@ -643,14 +655,14 @@ export const MANTLE_MCP_INSTRUCTIONS = [
   'At the start of each conversation, call brain_brief with one line on what the person asked.',
   'When you answer a real question or find a fact worth keeping, save it with chat_record: the question, a short answer and the facts.',
   KEEPS_WHAT_YOU_SAVE,
-  'This memory core carries Recall: owner-authored memory maps and prompts for agents.',
-  'Before starting another distinct task, call recall_match with one line describing it and apply a strong match.',
-  'When working in a domain the owner has mapped, recall_index lists the maps — recall_open the relevant one and follow its options instead of searching blind.',
-  "Pass intent= on recall_index, recall_open, recall_go and recall_match (one line on why you came) so the owner's recall log can show it.",
-  'Before building a mini app with the app_* tools, read app_authoring_guide: it covers host.me() (who runs the app), host.db, host.tools.call and the team and client level rules.',
+  "This memory core carries Recall: the owner's memory maps and prompts for agents.",
+  'Before another distinct task, call recall_match with one line on it and apply a strong match.',
+  'In a domain the owner has mapped, recall_index lists the maps: recall_open one and follow its options instead of searching blind.',
+  "Pass intent= (one line on why you came) on recall_go and the other recall calls, for the owner's recall log.",
+  'Before building a mini app with the app_* tools, read app_authoring_guide: host.me() (who runs the app), host.db, host.tools.call, the team and client level rules.',
   // Files read at upload have a file database: named here so folder_list
   // and file_get are listed in full on the tool map too (map-surface.ts).
-  "A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists every file with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call.",
+  "A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists those with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call.",
   // Loaded on every connection, so a pointer: circuit_trace's result
   // carries the steps the internal agents' skills give (`workflow`, one
   // text: @mantle/tools circuit-trace/workflow.ts).
