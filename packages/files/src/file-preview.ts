@@ -57,7 +57,13 @@ export function pictureOfCurrentBytesSql(
 /** The renders of these drawings' bytes now, each drawing's best first (a
  *  DWF's first sheet; of two of one sheet, the newest): on the index of
  *  `data.sourceFileId` (migration 0141), which only a read outside a row
- *  rule can use. Ids only. */
+ *  rule can use. Ids only.
+ *
+ *  A lateral read, one index probe a drawing, held so by `offset 0` (a
+ *  subquery the planner cannot fold into the join): as a plain join the
+ *  planner walked the whole table for a list of 50 drawings or more (a
+ *  hash join on a sequential scan, 16 ms on 60,000 rows, growing with the
+ *  brain), where the probes took 1 ms. */
 async function rendersOf(
   fileIds: readonly string[],
 ): Promise<{ file_id: string; picture_id: string }[]> {
@@ -72,12 +78,15 @@ async function rendersOf(
   return (await db.execute(sql`
     select f.id::text as file_id, p.id::text as picture_id
       from ${nodes} f
-      join ${nodes} p
-        on p.owner_id = f.owner_id and p.type = 'file'
-       and p.data->>'sourceFileId' = f.id::text
+      cross join lateral (
+        select r.id, r.data, r.created_at, r.updated_at
+          from ${nodes} r
+         where r.owner_id = f.owner_id and r.type = 'file'
+           and r.data->>'sourceFileId' = f.id::text
+           and r.data->>'provenance' = 'sidecar_render'
+        offset 0) p
      where f.id = any (${`{${fileIds.join(',')}}`}::uuid[])
        and f.type = 'file'
-       and p.data->>'provenance' = 'sidecar_render'
        and ${current}
      order by f.id, p.data->'sourceOrdinal', p.updated_at desc, p.id`)) as unknown as {
     file_id: string;
