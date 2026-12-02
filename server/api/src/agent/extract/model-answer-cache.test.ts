@@ -98,8 +98,9 @@ describe("the extractor's call and the answer cache", () => {
       // A wait's try again takes both: the same result, no call.
       expect(await run()).toEqual(first);
       expect(h.chatWithFailover).toHaveBeenCalledTimes(2);
-      // A reply that is JSON is kept as accepted.
+      // A reply that is JSON is kept as accepted, and asked once only.
       h.kept.clear();
+      h.accepted.clear();
       reply(REPLY);
       await run();
       expect([...h.accepted.values()]).toEqual([true]);
