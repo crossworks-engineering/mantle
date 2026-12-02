@@ -25,6 +25,7 @@ import { specialistParamsTarget } from './reconcile-util';
 import {
   builtinPolicy,
   BUILTIN_TOOLS,
+  namedToolPolicy,
   knownFlowForGroup,
   buildHttpRequest,
   collectParamNames,
@@ -484,6 +485,14 @@ describe('system manifest integrity', () => {
   it('seeded HTTP tools are well-formed, declare every placeholder, and use a vault ref', () => {
     const slugs = MANIFEST_HTTP_TOOLS.map((t) => t.slug);
     expect(new Set(slugs).size, 'duplicate HTTP tool slug').toBe(slugs.length);
+    // An HTTP tool never takes a name a tool holds (a builtin, a registered
+    // `control_*` or edition tool, a tool the MCP surface defines): the
+    // check an edition tool gets at load (registry.ts). Whichever row the
+    // seed wrote first would keep the other out.
+    expect(
+      slugs.filter((s) => namedToolPolicy(s)),
+      'HTTP tool on a tool name',
+    ).toEqual([]);
     expect(MANIFEST_HTTP_TOOL_SLUGS).toEqual(slugs);
     for (const tool of MANIFEST_HTTP_TOOLS) {
       expect(tool.handler.kind, `${tool.slug} must be an http handler`).toBe('http');

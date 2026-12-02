@@ -60,6 +60,7 @@ import {
   addAgentDelegates,
   applyManifest,
   seedToolCapabilities,
+  installEditionPipelines,
   seedManifestRecallMaps,
   seedManifestWorkers,
 } from './seed';
@@ -719,6 +720,10 @@ export async function reconcileOwner(ownerId: string) {
   } catch (err) {
     log('reconcile').warn(`recall maps not seeded (non-fatal): ${errorMessage(err)}`);
   }
+  // The edition's own pipelines (installEditionPipelines): none in base.
+  // Last, and never in the way of the steps above: it logs a failure and
+  // does not throw.
+  const editionPipelines = await installEditionPipelines(ownerId);
 
   return {
     builtinsSkipped,
@@ -733,6 +738,7 @@ export async function reconcileOwner(ownerId: string) {
     retired,
     workersCreated,
     recallMapsSeeded,
+    editionPipelines,
   };
 }
 
@@ -790,6 +796,7 @@ export async function reconcileManifestOnBoot(): Promise<void> {
       retired,
       workersCreated,
       recallMapsSeeded,
+      editionPipelines,
     } = await reconcileOwner(ownerId);
     await updateProfilePreferences(ownerId, { lastReconciledVersion: APP_VERSION });
 
@@ -806,6 +813,7 @@ export async function reconcileManifestOnBoot(): Promise<void> {
         (workersCreated.length ? `; workers +${workersCreated.map((w) => w.kind).join(',')}` : '') +
         (seededHeartbeats.length ? `; heartbeats +${seededHeartbeats.join(',')}` : '') +
         (recallMapsSeeded.length ? `; recall maps +${recallMapsSeeded.join(',')}` : '') +
+        (editionPipelines.length ? `; edition pipelines ${editionPipelines.join(',')}` : '') +
         (builtinsSkipped ? `; builtins skipped ${builtinsSkipped}` : ''),
     );
   } catch (err) {

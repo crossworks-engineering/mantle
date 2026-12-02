@@ -10,6 +10,9 @@
  *    then the row in one upsert, then removes the folders older than the
  *    version before (a job sent with that one still finds its code) and
  *    a temporary folder a crash left. It starts no run.
+ *    An edition's own pipelines go through it too, at the boot reconcile
+ *    and the onboarding, with no login (installEditionPipelines,
+ *    docs/editions.md).
  *  - pipelinePackage (GET /api/pipelines/:id/package, `pipeline_get`): the
  *    package of an own pipeline, to read or change.
  *  - removePipeline (DELETE /api/pipelines/:id, `pipeline_remove`): the row

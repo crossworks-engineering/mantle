@@ -12,6 +12,7 @@ export {
   seedManifestWorkers,
   seedManifestHeartbeats,
   seedManifestRecallMaps,
+  installEditionPipelines,
   adoptManifestItem,
   type ApplyManifestOpts,
   type ApplyManifestResult,

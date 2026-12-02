@@ -23,6 +23,7 @@ import {
   applyManifest,
   seedToolCapabilities,
   seedManifestWorkers,
+  installEditionPipelines,
   seedManifestRecallMaps,
   PERSONA_MANIFEST,
   PERSONA_SLUG,
@@ -82,6 +83,8 @@ async function seedSpecialistStack(ownerId: string): Promise<string[]> {
     await seedManifestRecallMaps(ownerId).catch((err: unknown) => {
       log('onboarding').warn(`recall maps not seeded: ${errorMessage(err)}`);
     });
+    // The edition's own pipelines (none in base): it logs a failure itself.
+    await installEditionPipelines(ownerId);
     return seededAgents;
   } catch (err) {
     // A refused right (42501: a write the narrow login may not make off its

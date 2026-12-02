@@ -271,6 +271,8 @@ export const MANIFEST_RECALL_MAPS: readonly ManifestRecallMap[] = [
       "How to read a file's data from its file database with file_sql, before any vision call.",
     prompt: RECALL_PROMPTS.file_databases,
   },
+  // The edition's entries (edition.ts, docs/editions.md): none in base.
+  ...EDITION_MANIFEST.recallMaps,
 ];
 
 // ── Skills ───────────────────────────────────────────────────────────────────
@@ -458,7 +460,9 @@ export const MANIFEST_SKILL_SLUGS: ReadonlySet<string> = new Set(
 
 export const MAPBOX_KEY_REF = '{{secret:mapbox/default}}';
 
-export const MANIFEST_HTTP_TOOLS: readonly ManifestHttpTool[] = [
+/** Base's own HTTP tools: the base `location` group holds these, and only
+ *  these. */
+const BASE_HTTP_TOOLS: readonly ManifestHttpTool[] = [
   {
     slug: 'mapbox_reverse_geocode',
     name: 'Reverse geocode (Mapbox)',
@@ -542,6 +546,13 @@ export const MANIFEST_HTTP_TOOLS: readonly ManifestHttpTool[] = [
       },
     },
   },
+];
+
+export const MANIFEST_HTTP_TOOLS: readonly ManifestHttpTool[] = [
+  ...BASE_HTTP_TOOLS,
+  // The edition's entries (edition.ts, docs/editions.md): none in base. A
+  // tool group of the edition holds them, never a base group.
+  ...EDITION_MANIFEST.httpTools,
 ];
 
 /** Slugs of the seeded HTTP tools — known to the manifest the same way builtin
@@ -1441,7 +1452,7 @@ export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     // Local builtins (save/nearby/distance + route_map) + the seeded Mapbox HTTP
     // tools (reverse-geocode/search/directions). All stay dormant until the user
     // adds a 'mapbox' key.
-    toolSlugs: [...LOCATION_TOOL_SLUGS, ...MANIFEST_HTTP_TOOL_SLUGS],
+    toolSlugs: [...LOCATION_TOOL_SLUGS, ...BASE_HTTP_TOOLS.map((t) => t.slug)],
   },
   {
     slug: 'profile',
