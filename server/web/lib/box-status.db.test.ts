@@ -48,6 +48,10 @@ describe.skipIf(!URL)('box_status: the collector', () => {
     expect(s.postgres.up).toBe(true);
     expect(s.postgres.dbSizeBytes).toBeGreaterThan(0);
     expect(s.logins?.total).toBeGreaterThanOrEqual(1);
+    // The use count has its own time limit: on a loaded database it may be
+    // late, and then `degraded` names it.
+    if (s.usage) expect(['active', 'quiet', 'stale']).toContain(s.usage.state);
+    else expect(s.degraded).toContain('usage');
     expect(s.spend?.last24hMicroUsd).toBeGreaterThanOrEqual(0);
     expect(['green', 'watch', 'split']).toContain(s.capacity?.zone);
     expect(s.host.loadAvg).toHaveLength(3);

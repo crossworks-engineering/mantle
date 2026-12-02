@@ -3,7 +3,8 @@
  * (docs/federation.md "Status links").
  *
  * box_status reports this box as numbers: build, process, host, Postgres,
- * the services, spend, capacity, the extractor's queue and the logins. The
+ * the services, spend, capacity, the extractor's queue, the logins and how
+ * much people use the box. The
  * collectors live in server/web and reach this package through the box
  * status bridge (box-status-bridge.ts), so a process without them refuses
  * clearly.
@@ -68,7 +69,7 @@ export const box_status: BuiltinToolDef = {
   policy: { effect: 'read', spends: 'none', scope: { area: 'settings' } },
   name: 'Check box status',
   description:
-    "This box's health as numbers only (schema 1): build version, process uptime and memory, host CPU load, load average, cores, memory and disk, Postgres size, connections and cache hit, each service up or down (object store, parser with its running and queued counts, browser, documents, embedder, sandboxes, network), model spend in micro-USD over the last 24 hours, 7 and 30 days with the last day's trace, turn and error counts, corpus capacity against the split policy, the extractor's queue and dead letters, logins by role, and the settings pack (state, id, version, counts, refusal codes). `degraded` names the probes that did not answer. Never a name, a title or anything a user wrote. Cached for 30 seconds. Read-only, spends nothing.",
+    "This box's health as numbers only (schema 1): build version, process uptime and memory, host CPU load, load average, cores, memory and disk, Postgres size, connections and cache hit, each service up or down (object store, parser with its counts, browser, documents, embedder, sandboxes, network), model spend in micro-USD over 24 hours, 7 and 30 days with the last day's trace, turn and error counts, corpus capacity, the extractor's queue and dead letters, logins by role, the settings pack (state, id, version, counts, refusal codes), and `usage`: how much people use it (`active`, `quiet`, `stale`; null: no data). `degraded` names probes that did not answer. Never a name or anything a user wrote. Cached for 30 seconds. Read-only, spends nothing.",
   inputSchema: { type: 'object', properties: {} },
   handler: async (_input, ctx) => {
     const status = await ownStatus(ctx.ownerId);
