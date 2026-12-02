@@ -517,6 +517,12 @@ session (`packages/mcp-core/src/record-reminder.ts`; an in-memory count per
 login and `via`, only on a person's own client, OAuth or stdio, that lists
 `chat_record`).
 
+Claude desktop was seen to deliver the instructions to the model (the dev
+brain, 2026-12-02), and to cut them at 2,048 characters with no notice. Every
+text a connection can get stays within that (`MCP_INSTRUCTIONS_MAX`,
+`packages/mcp-core/src/instructions-length.test.ts`), and the client's talk
+comes first, so a longer text would lose its end, not `brain_brief`.
+
 Contrast all three with the in-app Agent Studio sandbox
 ([`agent-studio.md`](./agent-studio.md)), which composes the same prompt but
 makes a plain model call with tools and memory OFF.
