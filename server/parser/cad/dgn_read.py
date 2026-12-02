@@ -120,8 +120,12 @@ quaternion it stores as the last four of its six orientation values (ezdgn
 0.3.2 gives them too); a text that is not in the plan (tilted, or seen from
 below) is drawn unturned and counted in `text_turn_unknown`.
 
+Linear patterned elements (MicroStation element class 5, see
+LINEAR_PATTERNED) are not drawn, with their components: MicroStation draws
+their pattern instead. Counted in `linear_patterned`.
+
 Never a silent loss. Each element record ezdgn gives is marked when it is
-converted or counted as not converted. After the walk, a record that was
+converted, counted as not converted, or counted as linear patterned. After the walk, a record that was
 never reached (under no top-level element, past the depth limit, or under
 an element kind that has no components) is counted as not converted by its
 kind and raw element type, and as `unreached`. A record referenced a second
@@ -212,6 +216,26 @@ MAX_TAG_LEN = 255
 MAX_VALUE_LEN = 512  # the registry keeps 512 characters of a text
 HIDDEN_HEIGHT = 1.0  # height of a hidden attribute or text (not drawn)
 PLAN_TOL = 1e-6
+# MicroStation's element class "linear patterned" (5) marks an element a
+# linear pattern is applied to. A view with pattern display on (the default)
+# does not draw it: it draws the pattern's components (class 1, drawn here
+# like any element) instead, and MicroStation's own DWG export can leave it
+# out. So it is not drawn here, with its components, and is counted
+# (`linear_patterned`). On a client P&ID these were fans of long lines that
+# MicroStation does not show. The class is the low 4 bits of the V8 word at
+# byte 0x28 (ezdgn's `geometry_flags`), and V7's `element_class`.
+LINEAR_PATTERNED = 5
+CLASS_MASK = 0xF
+
+
+def element_class(e) -> int | None:
+    """MicroStation's element class of a V8 or V7 element from ezdgn, or
+    None when it gives none (a stand-in, a V7 control record)."""
+    flags = getattr(getattr(e, "common", None), "geometry_flags", None)
+    if flags is not None:
+        return flags & CLASS_MASK
+    props = getattr(getattr(e, "common_header", None), "properties", None)
+    return getattr(props, "element_class", None)
 
 
 class DgnRefused(Exception):
@@ -581,6 +605,8 @@ def _v8_tree(doc, definitions=None) -> tuple[list, dict]:
         d = e.data
         kind = e.kind
         n = Node(kind, levels.layer(e.level), e.raw.element_type, i=i)
+        if element_class(e) == LINEAR_PATTERNED:
+            n.g["patterned"] = True
         if d.vertices:
             n.g["pts"] = [_p3(v.master) for v in d.vertices]
         if d.center is not None:
@@ -724,6 +750,8 @@ def _v7_tree(drawing) -> tuple[list, dict]:
         etype = e.record.element_type
         n = Node(kind, _layer(str(e.level)), etype, i=i)
         g = n.g
+        if element_class(e) == LINEAR_PATTERNED:
+            g["patterned"] = True
         if kind == "LINE":
             g["pts"] = pts(
                 (e.start_master, e.end_master) if e.start_master is not None else None,
@@ -865,6 +893,7 @@ class _Ops:
     def __init__(self, definitions: dict | None = None):
         self.converted = 0
         self.texts = 0
+        self.patterned = 0  # linear patterned elements, not drawn (LINEAR_PATTERNED)
         self.missed: dict = {}
         self.handled: set = set()
         self.shared = 0
@@ -1039,7 +1068,7 @@ class _Ops:
         self.bump(self.sc, "components_unreached", self.defs["unreached"])
         # The models' counts start here.
         self.converted = self.texts = self.raster = self.text_turn_unknown = 0
-        self.shared = self.expanded = 0
+        self.shared = self.expanded = self.patterned = 0
         self.missed, self.handled = {}, set()
 
     def count_same_tag(self, attribs: list) -> None:
@@ -1059,6 +1088,15 @@ class _Ops:
         self.missed[key] = self.missed.get(key, 0) + 1
         if key[1] == RASTER_FRAME:
             self.raster += 1
+
+    def skip_patterned(self, n: Node) -> None:
+        """A linear patterned element and its components: not drawn,
+        counted in `linear_patterned` (not as not converted)."""
+        self.patterned += 1
+        if n.i is not None:
+            self.handled.add(n.i)
+        for kid in n.kids:
+            self.skip_patterned(kid)
 
     def miss(self, n: Node) -> None:
         self.count_miss((n.kind, n.etype))
@@ -1112,6 +1150,8 @@ class _Ops:
         """Ops for `n` into `ops`, its points less `off`. Inside a cell,
         `texts` collects the cell's texts in design coordinates."""
         kind, g = n.kind, n.g
+        if g.get("patterned"):
+            return self.skip_patterned(n)
         op = None
         if kind in ("LINE", "LINE_STRING", "SHAPE", "POINT_STRING", "CURVE"):
             pts = [p for p in (g.get("pts") or []) if p is not None]
@@ -1499,7 +1539,7 @@ def build_document(models: list, facts: dict):
             if records is not None:
                 entry.update(records=0, gap=0)
             continue
-        before = (walker.converted, sum(walker.missed.values()), walker.texts)
+        before = (walker.converted, sum(walker.missed.values()), walker.texts, walker.patterned)
         walker.handled = set()
         walker.model = i
         walker.expand = model.get("expand", True)
@@ -1513,12 +1553,15 @@ def build_document(models: list, facts: dict):
         entry["not_converted"] = sum(walker.missed.values()) - before[1]
         entry["elements"] = entry["converted"] + entry["not_converted"]
         entry["texts"] = walker.texts - before[2]
+        patterned = walker.patterned - before[3]
+        if patterned:
+            entry["linear_patterned"] = patterned
         entry["unreached"] = unreached
         entry["repeated"] = model.get("repeated", 0)
         if records is not None:
             entry["records"] = sum(1 for r in records if r is not None)
             # Every record handled once: a gap is a converter fault, stated.
-            entry["gap"] = entry["records"] - entry["elements"]
+            entry["gap"] = entry["records"] - entry["elements"] - patterned
 
     drawn = [m for m in listed if "converted" in m and m.get("space") != "empty"]
     main = max(drawn, key=lambda m: m["converted"], default=None)  # a tie: the first
@@ -1615,6 +1658,12 @@ def build_document(models: list, facts: dict):
             f"{split} cell names are placed with more than one geometry: such a placement"
             " inserts the block <name>#2 and so on. `cells` gives the true count per cell name."
         )
+    if walker.patterned:
+        notes.append(
+            f"{walker.patterned} elements are linear patterned (MicroStation element class 5):"
+            " MicroStation draws their pattern, not the element, so they are not drawn here and"
+            " are not in the registry, the bones or the picture (`linear_patterned`)."
+        )
     if unreached:
         notes.append(f"{unreached} element records are under no drawn element and are counted as not converted.")
     if repeated:
@@ -1653,6 +1702,7 @@ def build_document(models: list, facts: dict):
         "skipped_models": skipped[:MAX_ROWS],
         "elements": walker.converted + not_converted,
         "converted": walker.converted,
+        "linear_patterned": walker.patterned,
         "not_converted": missed,
         "not_converted_total": not_converted,
         "gap": gap,

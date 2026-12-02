@@ -583,6 +583,16 @@ image of both wheel stages is pinned by its multi-arch index digest.
   the one change with ezdgn 0.3.2: a 2D file converts exactly as before the
   data reader, and a 3D file differs only in the rotation of its 3D texts. A
   V7 3D file is refused with its reason.
+- **Linear patterned elements are not drawn.** MicroStation's element class
+  5 ("linear patterned") marks an element a linear pattern is applied to. A
+  view with pattern display on (the default) does not draw it: it draws the
+  pattern's components (class 1) instead, and those are drawn here. So a
+  class 5 element, with its components, is not drawn, and is counted in
+  `linear_patterned` (per model too); the note states the count. The class
+  is the low 4 bits of the V8 word at byte 0x28 (ezdgn's `geometry_flags`)
+  and V7's `element_class`. On a client P&ID these elements were fans of long
+  lines that MicroStation does not show, and they were in the text, the
+  registry, the bones (`Segments`) and the picture.
 - **Not converted, and counted** by kind and raw element type in
   `not_converted` (never dropped in silence): dimensions, tag elements,
   B-spline curves with their poles, knots and weights, raster frames, element

@@ -877,6 +877,103 @@ class V8StandInTests(unittest.TestCase):
         self.assertEqual(info["text_turn_unknown"], 1)
 
 
+# ── linear patterned elements (MicroStation element class 5) ─────────────
+# MicroStation does not draw them (it draws their pattern). Made-up drawing:
+# a pipe, a pattern component, a fan of long class 5 lines (two copies of
+# one), a class 5 cell with its parts, and a cell with one class 5 part.
+
+PRIMARY, PATTERN_COMPONENT, PATTERNED = 0x200, 0x201, 0x205  # the V8 word at 0x28
+
+
+def classed(el, flags):
+    el.common.geometry_flags = flags
+    return el
+
+
+class LinearPatternedTests(unittest.TestCase):
+    def test_the_class(self):
+        self.assertIsNone(dgn_read.element_class(NS(common=NS())))  # a stand-in: no class
+        self.assertEqual(dgn_read.element_class(NS(common=NS(geometry_flags=0x0A05))), 5)  # 3D flag kept apart
+        self.assertEqual(dgn_read.element_class(NS(common=NS(geometry_flags=PATTERN_COMPONENT))), 1)
+        v7 = NS(common_header=NS(properties=NS(element_class=5)))
+        self.assertEqual(dgn_read.element_class(v7), 5)
+        self.assertIsNone(dgn_read.element_class(NS(common_header=None)))  # a V7 control record
+
+    def elements(self):
+        c = classed
+        return [
+            c(v8_line(1, 0, 0, 100, 0), PRIMARY),                                     # 0 pipe
+            c(v8_line(1, 100, 0, 100, 50), PATTERN_COMPONENT),                        # 1 drawn
+            c(v8_line(1, 0, 0, 400, 30), PATTERNED),                                  # 2 fan
+            c(v8_line(1, 0, 0, 400, 30), PATTERNED),                                  # 3 its copy
+            c(v8_line(1, 0, 0, 380, 60), PATTERNED),                                  # 4 fan
+            c(v8_el("CELL", 1, v8_data(origin=pt(50, 0)), etype=2, kids=(6, 7),
+                    raw=NS(element_type=2, attribute_bytes=b"")), PATTERNED),         # 5
+            c(v8_line(1, 50, 0, 60, 0, parent=5), PATTERNED),                         # 6
+            c(v8_line(1, 50, 0, 50, 10, parent=5), PRIMARY),                          # 7 under 5
+            c(v8_el("CELL", 1, v8_data(origin=pt(20, 0)), etype=2, kids=(9, 10),
+                    raw=NS(element_type=2, attribute_bytes=b"")), PRIMARY),           # 8 drawn
+            c(v8_line(1, 20, 0, 30, 0, parent=8), PRIMARY),                           # 9
+            c(v8_line(1, 20, 0, 900, 0, parent=8), PATTERNED),                        # 10
+        ]
+
+    def build(self, elements):
+        source = v8_doc((v8_model("Model", 2, elements),), [NS(level_id=1, name="PIPE")])
+        return dgn_read.build_document(*dgn_read._v8_tree(source))
+
+    @unittest.skipUnless(HAVE_EZDXF, "ezdxf not installed")
+    def test_not_drawn_and_counted(self):
+        doc, info = self.build(self.elements())
+        msp = doc.modelspace()
+        lines = sorted((round(e.dxf.start.x), round(e.dxf.start.y), round(e.dxf.end.x), round(e.dxf.end.y))
+                       for e in msp.query("LINE"))
+        self.assertEqual(lines, [(0, 0, 100, 0), (100, 0, 100, 50)])
+        inserts = list(msp.query("INSERT"))
+        self.assertEqual(len(inserts), 1)  # the class 5 cell is not placed
+        block = [(round(e.dxf.start.x), round(e.dxf.end.x)) for e in doc.blocks.get(inserts[0].dxf.name)]
+        self.assertEqual(block, [(0, 10)])  # nor its class 5 part
+        # Every record counted once: 4 drawn, 7 linear patterned (the class
+        # 5 cell with both its parts), none lost or not converted.
+        self.assertEqual((info["converted"], info["linear_patterned"]), (4, 7))
+        self.assertEqual(info["models"][0]["linear_patterned"], 7)
+        self.assertEqual((info["gap"], info["reader_gap"], info["unreached"]), (0, 0, 0))
+        self.assertEqual(info["not_converted_total"], 0)
+        self.assertIn("7 elements are linear patterned (MicroStation element class 5)", info["note"])
+
+    @unittest.skipUnless(HAVE_EZDXF, "ezdxf not installed")
+    def test_no_fan_in_the_segments(self):
+        import cad  # noqa: PLC0415
+
+        doc, _ = self.build(self.elements())
+        segments = cad.dwg_registry(doc, "ezdgn")["segments"]
+        self.assertTrue(segments)
+        self.assertLessEqual(max(s["length"] for s in segments), 100.0)
+
+    @unittest.skipUnless(HAVE_EZDXF, "ezdxf not installed")
+    def test_a_file_with_none_reads_as_before(self):
+        _, info = self.build([classed(v8_line(1, 0, 0, 1, 0), PRIMARY)])
+        self.assertEqual((info["linear_patterned"], info["converted"]), (0, 1))
+        self.assertNotIn("linear_patterned", info["models"][0])
+        self.assertNotIn("linear patterned", info["note"] or "")
+
+    @unittest.skipUnless(HAVE_EZDXF and HAVE_EZDGN, "ezdxf or ezdgn not installed")
+    def test_a_v7_file(self):
+        import cad  # noqa: PLC0415
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "fan.dgn")
+            doc = ezdgn.new()
+            msp = doc.modelspace()
+            msp.add_line((0, 0), (100, 0), dgnattribs={"level": 1})
+            msp.add_line((0, 0), (400, 30), dgnattribs={"level": 1, "properties": 0x0205})
+            msp.add_text("PUMP P-101", (5, 8), height=3, dgnattribs={"level": 4, "properties": 0x0201})
+            with open(src, "wb") as f:
+                f.write(doc.to_bytes())
+            out, _, notes = cad.open_cad(src, tmp)
+        self.assertEqual(sorted(e.dxftype() for e in out.modelspace()), ["LINE", "TEXT"])
+        self.assertEqual((notes["converted"], notes["linear_patterned"], notes["gap"]), (2, 1, 0))
+
+
 # ── the data reader: item data, tags and shared cell definitions ─────────
 # An ezdgn build with the data reader gives these; ezdgn 0.3.2 does not.
 # Stand-ins in the shape of that build's API (tag sets, definitions with
@@ -1202,10 +1299,12 @@ class DataReaderTests(unittest.TestCase):
         d2, i2 = dgn_read.build_document(*dgn_read._v8_tree(two_build_doc(2)))
         d3, i3 = dgn_read.build_document(*dgn_read._v8_tree(two_build_doc(3)))
         self.assertEqual(doc_digest(d2), MAIN_2D_DOC)
-        self.assertEqual(facts_digest(i2), MAIN_2D_FACTS)
+        # `linear_patterned` came after the pin: 0 for these stand-ins.
+        self.assertEqual((i2["linear_patterned"], i3["linear_patterned"]), (0, 0))
+        self.assertEqual(facts_digest(i2, "linear_patterned"), MAIN_2D_FACTS)
         self.assertEqual(doc_digest(d3, text_turn=False), MAIN_3D_DOC_NO_TEXT_TURN)
         self.assertNotEqual(doc_digest(d3), MAIN_3D_DOC)  # its texts turn now
-        self.assertEqual(facts_digest(i3, "text_turn_unknown"), MAIN_3D_FACTS_NO_TURN_COUNT)
+        self.assertEqual(facts_digest(i3, "text_turn_unknown", "linear_patterned"), MAIN_3D_FACTS_NO_TURN_COUNT)
         self.assertEqual(i3["text_turn_unknown"], 0)
 
     def test_load_reads_the_data_only_with_an_ezdgn_that_has_it(self):
