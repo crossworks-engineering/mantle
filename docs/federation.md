@@ -236,7 +236,8 @@ asks it when no peer is named.
   documents, embedder, sandboxes, network); model spend in micro-USD over
   the last 24 hours, 7 and 30 days, with the last day's trace, turn and
   error counts; corpus capacity (counts, zone, percent of split); the
-  extractor's queue and dead letters; logins by role. `degraded` names the
+  extractor's queue and dead letters; logins by role; `usage`, how much
+  people use the box (below). `degraded` names the
   probes that did not answer. Never a name, a title, a host or anything a
   user wrote: the collector (`server/web/lib/box-status.ts`) reads only
   counts, and the tool rebuilds its output from schema 1's shape
@@ -246,7 +247,8 @@ asks it when no peer is named.
   path's pattern or list (`ts` a UTC ISO time; the build's version x.y.z
   with at most an `alpha`, `beta` or `rc` tag and its number, sha hex and
   time an ISO date; `host.scope` `container` or `host`;
-  `capacity.zone` `green`, `watch` or `split`). `degraded` keeps only our
+  `capacity.zone` `green`, `watch` or `split`; `usage.state` `active`,
+  `quiet` or `stale`, and its time). `degraded` keeps only our
   probes' fixed names (`BOX_STATUS_PROBES`). Everything else is dropped. It never
   makes the paid embedder probe the dashboard makes. Read, spends nothing,
   the settings area, not risky. Cached 30 seconds, one collection at a time.
@@ -297,6 +299,80 @@ web container's `/proc`. A box that wants the host's own sets
 process to the container. The shipped compose files mount nothing. Give
 `worker_maintenance` the same mount and setting, or the app timers' own
 line reads the container's view.
+
+### Use
+
+`usage` says how much people use the box, so a team that goes stale shows
+(often a training gap). The collector is `server/web/lib/box-usage.ts`: one
+statement over what the box already records, with no table and no tracking
+code of its own. The rule for the one word is in
+`server/web/lib/box-usage-state.ts`.
+
+A person is an enabled login. A person is active by a strong sign only, an
+act no program does in their name:
+
+- they signed in;
+- they sent a chat turn on any channel (a `responder_turn` trace over an
+  assistant message, a workspace turn or a Telegram message);
+- their own connector called the box (`mcp_calls` over OAuth or stdio). A
+  team that works from a desktop assistant sends no chat turn at all, so a
+  connector call weighs the same as a chat turn;
+- they opened an item (`item_marks`), or opened an app (`app_access_log`
+  `auth`, the app's frame load).
+
+What does not count, though its rows carry a login:
+
+- an open client (`login_presence`). An app left open beats all day with no
+  one at it, and a box that is not used would read as used;
+- work of the system: a heartbeat, a run and a run's own turn, an app timer,
+  an extract or a summary over a person's item. `traces.login_id` says whose
+  list a row is on, not who acted, so a trace is read by its kind and
+  subject;
+- what an open app does by itself (`app_access_log` `tool` and `db`: an app
+  may poll);
+- a call by an API key or a linked memory core (programs).
+
+The block holds counts and one word:
+
+- `state`: `stale` when no counted person was active for 14 days or more;
+  `active` when one was active in the last 7 days and, in the last 30 days,
+  at least 1 in 4 of them was, or at least 2; else `quiet`. The counted
+  people are the logins that are not Admin users when the box has any, else
+  every login (our own Admin logins are on every box).
+- `daysSinceActive`: whole days since the newest sign of a counted person.
+  Past 30 days the sign is a sign-in or an opened item. No time of day
+  leaves the box.
+- `people` (total, active in 1, 7 and 30 days) and `members` (the logins
+  that are not Admin users).
+- `week`, each as [the last 7 days, the 7 days before]: `turns`;
+  `connectorSessions` (a login's connector calls less than 30 minutes apart
+  are one session); `itemsAdded` (a create or an upload through the
+  interface or the HTTP API, an API key's too; what an agent's tool makes is
+  not in it, but for an app it imports from a package); `appsOpened` (by the logins that are not Admin users).
+- `itemsOpened7d`: a person and an item count once. The box keeps only the
+  last open of each, so there is no week before.
+- `areas30d`: people per area in 30 days (`chat`, `files`, `pages`, `notes`,
+  `tables`, `present`, `draw`, `apps`, `tasks`, `recall`, `connector`).
+
+The counts are taken at most once in 15 minutes (`BOX_USAGE_TTL_MS`,
+`server/web/lib/box-status.ts`): on a box with a long history the count is
+the heaviest part of the status. `usage` is null when the count failed or
+was late (`degraded` names `usage`), and a box of an earlier release sends
+none. Both read as "no data", never as stale.
+
+Limits:
+
+- A box whose people are all Admin users is counted on every login, ours
+  too: a sign-in or a connector call of our own makes it read as used. The
+  matrix says which people it counted (`members` or `people`).
+- A person who only reads lists, or only writes to other people in the
+  messenger, gives no sign but the sign-in.
+- A connector that works by itself on a schedule (a routine) counts as its
+  person's use.
+- On a box with one or two people the counts say on which days that person
+  worked. The readers are the box's own Admin users, the Control Center, a
+  linked memory core that reads this box's status, and an API key of the
+  settings area.
 
 ### Linking from the shell
 
