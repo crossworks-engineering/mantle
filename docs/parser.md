@@ -429,8 +429,10 @@ ezdwg 0.22.0, so `/healthz` says `ezdwg 0.22.0`; the commit is the image's label
 (MIT) is in the wheel's `dist-info/licenses` in `/opt/cad`. ONE rule says
 the reader is there (`dwg_read.py`'s `reads_dwg`: `ezdwg.raw` has
 `decode_entity_proxy_graphics`): with an ezdwg without it, every DWG is
-refused and `/healthz` says `ezdwg_reader missing`. The way to an official
-release (0.22.0 on PyPI holds every fix above): pin its wheel in the
+refused and `/healthz` says `ezdwg_reader missing`. The commits after 0.22.0
+also fix hatches (R2007+ pattern names; clockwise arc and ellipse edges drawn
+on the right side). The way to an official release, once one holds this
+commit: pin its wheel in the
 `/opt/cad` install (PyPI has amd64 and arm64 wheels), and remove the stage,
 its COPY in `parser-base`, `EZDWG_COMMIT` and the label. No Python change.
 CI tests the DWG builder on made-up reader rows with the official
