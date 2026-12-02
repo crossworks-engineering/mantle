@@ -205,12 +205,21 @@ export function unextractedNodeConds(ownerId: string, since: Date): SQL {
  * True on `nodes` when no extractor run has finished since the node's last
  * write: the missed-event signature. The periodic sweep's extra clause.
  *
- * Loop-safe: every run (success, skip or failure) writes its trace's
- * `finished_at` AFTER any write it made to the node, so once a run has
- * processed the current version the node drops out, embedding or not. Only a
- * new write (which normally fires its own notify) brings it back. The old
- * clause, "no extractor_run at all", missed every node that had been
- * extracted once and then changed.
+ * Loop-safe for a run that writes an `extractor_run` trace (success, skip,
+ * or a failure after the extract's trace opened): its `finished_at` comes
+ * AFTER any write it made to the node, so once a run has processed the
+ * current version the node drops out, embedding or not. Only a new write
+ * (which normally fires its own notify) brings it back. The old clause, "no
+ * extractor_run at all", missed every node that had been extracted once and
+ * then changed.
+ *
+ * A read that throws BEFORE that trace opens leaves none, so the sweep sends
+ * its node again once its job spent its retries, until it is read or its
+ * last write leaves the window. That is right for a retryable parser error
+ * (a busy parser: the file is read when the parser answers). Any other
+ * failure there must say itself in a trace of this kind first
+ * (failExtractInTrace, server/api extract/trace.ts), or the sweep makes a
+ * loop of the queue's bounded retries.
  */
 export function noExtractSinceWriteSql(): SQL {
   return sql`NOT EXISTS (SELECT 1 FROM public.traces t WHERE t.subject_id = ${nodes.id}

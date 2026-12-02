@@ -43,6 +43,39 @@ export async function stepInOwnTrace<T>(
 }
 
 /**
+ * Fail an extract in an `extractor_run` trace of its own on the node, and
+ * throw `message`. For a read that gives up before the extract's own trace
+ * opens (../extractor.ts opens it after the body is read) and that another
+ * try by itself cannot help. That trace is what the sweep's clause reads
+ * (`noExtractSinceWriteSql`): with it, the queue's bounded retries are the
+ * end, the node is not sent again until it is written or a person reads it
+ * again, and a person sees the cause in Activity, in any lane. A failure
+ * with no such trace is sent again by the sweep two minutes after each dead
+ * letter (a box, 2026-12-02: one PDF, 303 failed tries in 36 hours).
+ *
+ * Not for a retryable parser error (busy, down): that one leaves no trace,
+ * and the sweep sending its node again is what reads a file whose tries all
+ * met a busy parser.
+ */
+export async function failExtractInTrace(
+  ownerId: string,
+  node: Pick<typeof nodes.$inferSelect, 'id' | 'type' | 'title'>,
+  pass: string,
+  message: string,
+): Promise<never> {
+  return await startTrace(
+    {
+      kind: 'extractor_run',
+      ownerId,
+      subjectId: node.id,
+      subjectKind: 'node',
+      data: { nodeType: node.type, title: node.title, pass },
+    },
+    () => Promise.reject(new Error(message)),
+  );
+}
+
+/**
  * Run `fn` in the trace that is open, or, when none is, in a trace of its own
  * on the node: every step made inside lands there. The one place a pass of
  * the extract opens its own trace. The upload's database read (./auto-table.ts)

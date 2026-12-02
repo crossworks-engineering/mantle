@@ -16,6 +16,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   recordSkippedTrace: vi.fn(),
+  // Pass-through: the trace's row is not what is under test, its kind is.
+  startTrace: vi.fn(async (_init: unknown, fn: () => Promise<unknown>) => fn()),
   ocrIngestPdfNode: vi.fn(),
   loadFileBytes: vi.fn(),
   tryUnlockPdf: vi.fn(),
@@ -34,6 +36,7 @@ vi.mock('@mantle/tracing', async (importOriginal) => {
   return {
     ...actual,
     recordSkippedTrace: h.recordSkippedTrace,
+    startTrace: h.startTrace,
     // Pass-through: the steps' bookkeeping isn't what's under test.
     step: vi.fn(async (_spec: unknown, fn: (handle: unknown) => unknown) =>
       fn({ setMeta: () => {} }),
@@ -166,9 +169,18 @@ describe('loadExtractableBody: the sketch read of a scanned drawing', () => {
     await expect(run()).rejects.toThrow(/scan read of this drawing could not run now/);
     expect(h.ocrIngestPdfNode).not.toHaveBeenCalled();
     expect(sets).toHaveLength(0);
+    // It fails in an `extractor_run` trace on the node: the trace the sweep
+    // reads, so the queue's retries are the end and no new job comes by
+    // itself (runtime-drain.db.test.ts has the sweep's half).
+    expect(h.startTrace).toHaveBeenCalledTimes(1);
+    expect(h.startTrace.mock.calls[0]?.[0]).toMatchObject({
+      kind: 'extractor_run',
+      subjectId: 'n1',
+      subjectKind: 'node',
+    });
   });
 
-  it('the error says why the sketch read gave nothing, and never a cause that was not', async () => {
+  it('the error says the cause the sketch read gave, or that its database could not be read', async () => {
     h.sketchPagesLeftOn.mockResolvedValue(true);
     // With no cause given: the database could not be read.
     await expect(run()).rejects.toThrow(/could not run now \(its database could not be read\);/);
@@ -215,6 +227,8 @@ describe('loadExtractableBody: the sketch read of a scanned drawing', () => {
     const res = await run();
     expect(res.ok).toBe(true);
     expect(h.ocrIngestPdfNode).toHaveBeenCalledTimes(1);
+    // No failed extract trace: that is the scan read's failure only.
+    expect(h.startTrace).not.toHaveBeenCalled();
   });
 
   it("a read of every scan page takes off the read before's scan_pages cut; a read in part keeps its own", async () => {

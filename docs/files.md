@@ -463,7 +463,9 @@ What the memory core did with a file, derived live (nothing new is stored):
   pg-boss for the whole list (`fileJobsFor`). A file not read yet whose
   read spent its retries (it lies in the dead letters, `mantle.extract.dead`,
   with no job of the file left) is `failed`, not `waiting`: nothing reads it
-  again by itself until the dead letters are driven again, and its
+  again by itself until the dead letters are driven again (but for a read
+  whose tries left no `extractor_run` trace, a busy parser: the extract sweep
+  sends that one again), and its
   `extraction` carries the reason `retries_spent` and the hint to read it
   again (`extractionWithQueue`). The lists by read state
   (`?extraction=failed`, `/api/files/stale`) read the file's own keys only,

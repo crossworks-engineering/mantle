@@ -5,6 +5,11 @@
  * active, any lane) is left to it, so a recovery never makes a second job
  * of the same work. An Agent's run or deferred facts are no read. The queue is stood in for (enqueueExtract records),
  * and pg-boss's job table is a stand-in with the columns read.
+ *
+ * And the sweep after a read's retries are spent (a client box, 2026-12-02:
+ * one PDF's read failed 303 times in 36 hours): a failure that said itself
+ * in an `extractor_run` trace gets no new job by itself; one with no such
+ * trace (a busy parser) is sent again.
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/runtime-drain.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
@@ -95,5 +100,65 @@ describe.skipIf(!URL)('the recovery drain', () => {
     await m.runAsSystem('test:drain', () => runtime.drainUnextractedNodes(owner));
     expect(h.queued.sort()).toEqual([none, ended, ...others].sort());
     for (const id of Object.values(live)) expect(h.queued).not.toContain(id);
+  }, 60_000);
+
+  it('the sweep sends no new job after the retries of a scan read that could not run', async () => {
+    const { failExtractInTrace } = await import('./extract/trace');
+    const file = async (name: string) => {
+      const id = randomUUID();
+      await su`insert into nodes (id, owner_id, type, title, path, data)
+        values (${id}, ${owner}, 'file', ${name}, 'files', jsonb_build_object('filename', ${name}::text))`;
+      return id;
+    };
+    // A job that spent its retries: `failed` in its lane, a copy in the
+    // dead letters. With it, the traces a failed try in the book lane
+    // leaves whatever its cause: the lane's own, and the scan read's.
+    const spent = async (id: string) => {
+      await su`insert into pgboss.job (name, state, data) values
+        ('mantle.extract.book', 'failed', jsonb_build_object('nodeId', ${id}::text)),
+        ('mantle.extract.dead', 'created', jsonb_build_object('nodeId', ${id}::text))`;
+      await su`insert into traces (owner_id, kind, subject_id, subject_kind, status, started_at, finished_at, created_at) values
+        (${owner}, 'pipeline_run', ${id}, 'node', 'error', now(), now(), now()),
+        (${owner}, 'photo_ingest', ${id}, 'node', 'success', now(), now(), now())`;
+    };
+    const sweep = async () => {
+      h.queued.length = 0;
+      await m.runAsSystem('test:sweep', () => runtime.sweepMissedExtractions(owner));
+      return [...h.queued];
+    };
+
+    // The scan read that could not run now, as load-body.ts fails it: in an
+    // `extractor_run` trace of its own, then the throw.
+    const scan = await file('scan.pdf');
+    await expect(
+      m.runAsSystem('queue:extract', () =>
+        failExtractInTrace(
+          owner,
+          { id: scan, type: 'file', title: 'scan.pdf' },
+          'scan_read',
+          'the scan read of this drawing could not run now (made up)',
+        ),
+      ),
+    ).rejects.toThrow(/could not run now/);
+    await spent(scan);
+    // The same end with no trace of the extract (each try met a busy
+    // parser, which throws before any): the sweep's to send again.
+    const busy = await file('busy.pdf');
+    await spent(busy);
+
+    // Tick after tick, nothing sends the scan again by itself.
+    for (let tick = 0; tick < 3; tick++) {
+      const queued = await sweep();
+      expect(queued).not.toContain(scan);
+      expect(queued).toContain(busy);
+    }
+    const [row] = await su<{ n: number }[]>`select count(*)::int as n from traces
+      where subject_id = ${scan} and kind = 'extractor_run'`;
+    expect(row?.n).toBe(1);
+
+    // A write to the file (a person's act: new bytes, a read again) makes
+    // it the sweep's again, should its own notify be lost.
+    await su`update nodes set updated_at = now() + interval '1 minute' where id = ${scan}`;
+    expect(await sweep()).toContain(scan);
   }, 60_000);
 });

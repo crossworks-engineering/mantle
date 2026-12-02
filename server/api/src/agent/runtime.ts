@@ -680,8 +680,15 @@ async function enqueueUnlessLive(ids: readonly string[]): Promise<void> {
  * processed it drops out until its next write. Capped so a large miss catches
  * up over a few sweeps rather than a burst. Quiet unless it actually re-queues
  * something.
+ *
+ * The clause sees only a run that left an `extractor_run` trace. A read that
+ * threw before the extract opened one (a busy parser) is sent again here
+ * after its job spent its retries: that reads the file once the parser
+ * answers. A failure another try cannot help leaves a trace of that kind
+ * first (extract/trace.ts failExtractInTrace), so it rests after its
+ * retries. Exported for its test.
  */
-async function sweepMissedExtractions(ownerId: string): Promise<void> {
+export async function sweepMissedExtractions(ownerId: string): Promise<void> {
   const windowHours = envNum('MANTLE_EXTRACT_DRAIN_WINDOW_HOURS');
   const limit = envNum('MANTLE_EXTRACT_SWEEP_LIMIT');
   const since = new Date(Date.now() - windowHours * 60 * 60 * 1000);

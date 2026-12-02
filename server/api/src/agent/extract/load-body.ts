@@ -55,6 +55,7 @@ import { scanUnreadSentence } from '@mantle/runtime/agent';
 import { sketchIngestPdfNode, sketchPagesLeftOn } from './pdf-sketch';
 import { readCutStampSql } from './read-cut-stamp';
 import { recordTerminalSkip, type SkipInit } from './terminal';
+import { failExtractInTrace } from './trace';
 
 /** The body of a node with no model call (no vision, no OCR worker): the typed
  *  dispatch below. The cost guard's local-only index reads this. A file no
@@ -855,9 +856,12 @@ export async function loadExtractableBody(
   // poorer than the stored one, a busy reader pool), no other read takes
   // its place (a text layer alone, a native or a whole-page read): the job
   // fails, the queue's bounded retries ask nothing that was read, and a
-  // read again later reads on. After the retries the file rests as failed:
-  // nothing sends it again by itself (runtime.ts enqueueUnlessLive). The
-  // error says the cause the sketch read gave; with none, its database
+  // read again later reads on. It fails in an `extractor_run` trace of its
+  // own (failExtractInTrace): the extract's trace is not open yet, and
+  // with no trace of that kind the sweep sent a new job after each dead
+  // letter, for as long as the cause held. With it the file rests after
+  // its retries (`failed`, "Read it again") until a person reads it again.
+  // The error says the cause the sketch read gave; with none, its database
   // could not be read now. One check, fail closed (sketchPagesLeftOn).
   if (
     !sketch &&
@@ -867,7 +871,10 @@ export async function loadExtractableBody(
     !existingData.content &&
     (await sketchPagesLeftOn(node))
   ) {
-    throw new Error(
+    await failExtractInTrace(
+      ownerId,
+      node,
+      'scan_read',
       `the scan read of this drawing could not run now (${sketchNotNow.why ?? 'its database could not be read'}); its database keeps the pages read: read it again later`,
     );
   }
