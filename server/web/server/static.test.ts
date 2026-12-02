@@ -202,3 +202,63 @@ describe('mountStatic fonts carry a validator', () => {
     }
   });
 });
+
+describe('mountStatic /share-runtime', () => {
+  // The share bundle: hashed modules are kept for good; a file with a fixed
+  // name is asked for again on every use, and answers 304 when unchanged.
+  const tagOf = (bytes: string) =>
+    `"${createHash('sha256').update(bytes).digest('base64url').slice(0, 27)}"`;
+  const dir = mkdtempSync(join(tmpdir(), 'mantle-static-'));
+  mkdirSync(join(dir, 'share-runtime', 'katex'), { recursive: true });
+  writeFileSync(join(dir, 'share-runtime', 'styles.css'), 'body{color:red}');
+  writeFileSync(join(dir, 'share-runtime', 'katex', 'katex.min.css'), '.katex{}');
+  writeFileSync(join(dir, 'share-runtime', 'chunk-ABCD1234.js'), 'export {};');
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const app = new Hono();
+  mountStatic(app, dir);
+  app.notFound((c) => c.text('nope', 404));
+
+  for (const [path, bytes] of [
+    ['/share-runtime/styles.css', 'body{color:red}'],
+    ['/share-runtime/katex/katex.min.css', '.katex{}'],
+  ] as const) {
+    it(`${path}: no-cache, the hash of its bytes, and 304 for that tag`, async () => {
+      const first = await app.request(path, { headers: { Origin: 'null' } });
+      expect(first.status).toBe(200);
+      expect(await first.text()).toBe(bytes);
+      expect(first.headers.get('cache-control')).toBe('no-cache');
+      expect(first.headers.get('etag')).toBe(tagOf(bytes));
+      expect(first.headers.get('access-control-allow-origin')).toBe('*');
+
+      for (const asked of [tagOf(bytes), `W/${tagOf(bytes)}`]) {
+        const again = await app.request(path, { headers: { 'If-None-Match': asked } });
+        expect(again.status, asked).toBe(304);
+        expect(await again.text()).toBe('');
+        expect(again.headers.get('etag')).toBe(tagOf(bytes));
+        expect(again.headers.get('cache-control')).toBe('no-cache');
+        expect(again.headers.get('access-control-allow-origin')).toBe('*');
+      }
+      const other = await app.request(path, { headers: { 'If-None-Match': '"another"' } });
+      expect(other.status).toBe(200);
+    });
+  }
+
+  it('keeps a hashed module for good, with no validator', async () => {
+    const res = await app.request('/share-runtime/chunk-ABCD1234.js', {
+      headers: { 'If-None-Match': tagOf('export {};') },
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(res.headers.get('etag')).toBeNull();
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+  });
+
+  it('gives a miss no header', async () => {
+    for (const path of ['/share-runtime/none.css', '/share-runtime/none-ABCD1234.js']) {
+      const miss = await app.request(path, { headers: { 'If-None-Match': '"x"' } });
+      expect(miss.status, path).toBe(404);
+      expect(miss.headers.get('cache-control'), path).toBeNull();
+      expect(miss.headers.get('etag'), path).toBeNull();
+    }
+  });
+});

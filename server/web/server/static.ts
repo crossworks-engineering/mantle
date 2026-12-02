@@ -1,5 +1,5 @@
 import { serveStatic } from '@hono/node-server/serve-static';
-import type { Hono } from 'hono';
+import type { Context, Hono, Next } from 'hono';
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -51,6 +51,34 @@ function etagOf(publicDir: string, urlPath: string): string | null {
   }
 }
 
+/** A content-hashed module of a runtime bundle (`name-ABCD1234.js`). */
+const HASHED_MODULE = /\/[\w-]+-[A-Z0-9]{8}\.js$/;
+
+/**
+ * For a public file whose URL carries no version: its tag on the answer, and
+ * 304 with no body for a browser that sends that tag back. `cacheControl`
+ * names the lifetime; without it the answer has no Cache-Control, as before.
+ */
+function revalidated(publicDir: string, cacheControl?: string) {
+  return async (c: Context, next: Next) => {
+    // GET and HEAD only, as serveStatic.
+    const read = c.req.method === 'GET' || c.req.method === 'HEAD';
+    const etag = read ? etagOf(publicDir, c.req.path) : null;
+    // A compressing proxy may hand the tag back as a weak one.
+    if (etag && c.req.header('If-None-Match')?.replace(/^W\//, '') === etag) {
+      return c.body(null, 304, {
+        ETag: etag,
+        'Access-Control-Allow-Origin': '*',
+        ...(cacheControl ? { 'Cache-Control': cacheControl } : {}),
+      });
+    }
+    await next();
+    if (!c.res.ok || !etag) return;
+    c.header('ETag', etag);
+    if (cacheControl) c.header('Cache-Control', cacheControl);
+  };
+}
+
 export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public')): void {
   // serveStatic resolves `root` relative to the process CWD (which differs
   // between `pnpm -C server/web dev` and a repo-root launch) — pin it.
@@ -87,9 +115,7 @@ export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public
     c.header('Access-Control-Allow-Origin', '*');
     c.header(
       'Cache-Control',
-      /\/[\w-]+-[A-Z0-9]{8}\.js$/.test(c.req.path)
-        ? CACHE_CONTROL.publicImmutable
-        : CACHE_CONTROL.revalidate,
+      HASHED_MODULE.test(c.req.path) ? CACHE_CONTROL.publicImmutable : CACHE_CONTROL.revalidate,
     );
   });
   app.use('/canvas-runtime/*', serveStatic({ root }));
@@ -117,18 +143,23 @@ export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public
   // browser that holds an old copy. An exact lifetime would be a new entry
   // in CACHE_CONTROL.
   for (const prefix of ['/fonts/*', '/Inter/*']) {
-    app.use(prefix, async (c, next) => {
-      // GET and HEAD only, as serveStatic.
-      const read = c.req.method === 'GET' || c.req.method === 'HEAD';
-      const etag = read ? etagOf(publicDir, c.req.path) : null;
-      // A compressing proxy may hand the tag back as a weak one.
-      if (etag && c.req.header('If-None-Match')?.replace(/^W\//, '') === etag) {
-        return c.body(null, 304, { ETag: etag, 'Access-Control-Allow-Origin': '*' });
-      }
-      await next();
-      if (c.res.ok && etag) c.header('ETag', etag);
-    });
+    app.use(prefix, revalidated(publicDir));
   }
+  // The share bundle (build-share-runtime.ts) changes with a release and
+  // had no Cache-Control: a browser used its own guess of a lifetime, and
+  // then fetched every file again in full. Its content-hashed modules are
+  // immutable, as the canvas runtime's. The files with a fixed name (the
+  // stylesheet, the entry scripts, KaTeX) are revalidated on every use, so
+  // a release shows at once and an unchanged file answers 304 with no body.
+  // A canvas or mini-app frame links the stylesheet too, so each open of one
+  // costs a 304 round trip and no bytes. To drop that round trip the URL
+  // would have to carry a version (then it could be immutable).
+  const shareRuntime = revalidated(publicDir, CACHE_CONTROL.revalidate);
+  app.use('/share-runtime/*', async (c, next) => {
+    if (!HASHED_MODULE.test(c.req.path)) return shareRuntime(c, next);
+    await next();
+    if (c.res.ok) c.header('Cache-Control', CACHE_CONTROL.publicImmutable);
+  });
   // Explicit prefixes only: a catch-all serveStatic would stat the filesystem
   // on every API request. share-runtime/ is the /s island bundle.
   // excalidraw-assets/ is the drawing fonts the draw render surface
