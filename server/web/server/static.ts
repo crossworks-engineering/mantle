@@ -23,19 +23,19 @@ const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
  * hash of its bytes, read once per version of the file on disk. A hash, not
  * the file's time: an image build gives every file a new time, and a font
  * that did not change must not be fetched again after each release.
+ *
+ * Null for a path serveStatic itself refuses (an encoded character left in
+ * the path, a double slash, a backslash), so a tag never answers where the
+ * file would not be served, and for anything that is not a file under
+ * `publicDir`.
  */
 const etags = new Map<string, { version: string; etag: string }>();
 
 function etagOf(publicDir: string, urlPath: string): string | null {
-  let rel: string;
-  try {
-    rel = decodeURIComponent(urlPath);
-  } catch {
-    return null;
-  }
+  if (/%|\/\/|\\|\0/.test(urlPath)) return null;
   const root = normalize(publicDir + sep);
-  const file = normalize(join(publicDir, rel));
-  if (rel.includes('\0') || !file.startsWith(root)) return null;
+  const file = normalize(join(publicDir, urlPath));
+  if (!file.startsWith(root)) return null;
   try {
     const st = statSync(file);
     if (!st.isFile()) return null;
@@ -103,26 +103,26 @@ export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public
     });
   }
   // The fonts keep one URL for ever (`/fonts/library/<face>.woff2`), so they
-  // are revalidated, never immutable: the browser keeps the bytes and asks
-  // with their hash, and an unchanged face answers 304 with no body. Before
-  // this they had no Cache-Control and no conditional answer, so a browser
-  // fetched a face again in full (the largest is 1.9 MB) once its own guess
-  // of freshness ran out.
+  // are never immutable. Each carries a validator, the hash of its bytes, and
+  // the browser's own tag answers 304 with no body. Before this a browser
+  // that asked again got the face in full (the largest is 1.9 MB): there was
+  // a Last-Modified and no conditional answer.
+  //
+  // No Cache-Control, as before: the browser keeps its own lifetime (a tenth
+  // of the file's age), so most loads ask nothing. `no-cache` would add one
+  // round trip a face to every load, and a far user would see the fallback
+  // face first each time.
   for (const prefix of ['/fonts/*', '/Inter/*']) {
     app.use(prefix, async (c, next) => {
-      const etag = etagOf(publicDir, c.req.path);
+      // GET and HEAD only, as serveStatic.
+      const read = c.req.method === 'GET' || c.req.method === 'HEAD';
+      const etag = read ? etagOf(publicDir, c.req.path) : null;
       // A compressing proxy may hand the tag back as a weak one.
       if (etag && c.req.header('If-None-Match')?.replace(/^W\//, '') === etag) {
-        return c.body(null, 304, {
-          ETag: etag,
-          'Cache-Control': CACHE_CONTROL.revalidate,
-          'Access-Control-Allow-Origin': '*',
-        });
+        return c.body(null, 304, { ETag: etag, 'Access-Control-Allow-Origin': '*' });
       }
       await next();
-      if (!c.res.ok || !etag) return;
-      c.header('ETag', etag);
-      c.header('Cache-Control', CACHE_CONTROL.revalidate);
+      if (c.res.ok && etag) c.header('ETag', etag);
     });
   }
   // Explicit prefixes only: a catch-all serveStatic would stat the filesystem
