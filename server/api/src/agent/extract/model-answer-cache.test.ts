@@ -92,10 +92,12 @@ describe("the extractor's call and the answer cache", () => {
       reply('I could not read this note.');
       const first = await run();
       expect(first).toMatchObject({ summary: '', facts: [], entities: [] });
-      expect([...h.accepted.values()]).toEqual([false]);
-      // A wait's try again takes it: the same result, no call.
+      // Asked once more (RETRY_NOTE), its own ask: both kept as not accepted.
+      expect([...h.accepted.values()]).toEqual([false, false]);
+      expect(h.chatWithFailover).toHaveBeenCalledTimes(2);
+      // A wait's try again takes both: the same result, no call.
       expect(await run()).toEqual(first);
-      expect(h.chatWithFailover).toHaveBeenCalledTimes(1);
+      expect(h.chatWithFailover).toHaveBeenCalledTimes(2);
       // A reply that is JSON is kept as accepted.
       h.kept.clear();
       reply(REPLY);
