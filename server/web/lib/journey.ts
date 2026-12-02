@@ -301,9 +301,10 @@ async function reapOnce(userId: string): Promise<number> {
  *  `queue`: the extract queue of the whole box as counts (activityQueue,
  *  the one read of extraction-queue.ts, shared for ten seconds). The lists
  *  have a cap, so they cannot say how many items wait; the counts can.
- *  Every reader of this snapshot gets them, with no check of its own:
- *  five numbers of the box, no name and no id, to a caller this route
- *  already gives item titles. */
+ *  Every caller of the route gets them, with no check of its own: five
+ *  numbers of the box, no name and no id. The gate answers this route to an
+ *  Admin user only (a member's login and every key are refused before the
+ *  handler), a caller it already gives item titles. */
 export async function getLiveActivity(userId: string, reader: TraceReader): Promise<LiveActivity> {
   await reapAbandonedTraces(userId);
   const listed = traceListedFor(userId, reader) as never;
