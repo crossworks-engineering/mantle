@@ -149,10 +149,12 @@ COPY . .
 # on the parser image as the label `mantle.ezdwg.commit`. The archive is
 # pinned by the full commit id and its checksum. Built here, in maturin's
 # official image (Rust toolchain plus manylinux Pythons for amd64 and arm64),
-# because the parser stage has no compiler. The way to an official release
-# (0.22.0 on PyPI already holds every fix above): pin its wheel in the
-# /opt/cad pip install (PyPI has amd64 and arm64 wheels), and remove this
-# stage, its COPY in parser-base, EZDWG_COMMIT and the label. No Python
+# because the parser stage has no compiler. The commits after 0.22.0 also
+# fix hatches: R2007+ pattern names, and clockwise arc and ellipse edges
+# drawn on the right side. The way to an official release, once one holds
+# this commit: pin its wheel in the /opt/cad pip install (PyPI has amd64 and
+# arm64 wheels), and remove this stage, its COPY in parser-base,
+# EZDWG_COMMIT and the label. No Python
 # change: dwg_read.py's one check (`reads_dwg`) refuses every DWG on an ezdwg
 # without the full reader, and the parser's health says `ezdwg_reader
 # missing`.
