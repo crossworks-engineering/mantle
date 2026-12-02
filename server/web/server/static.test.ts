@@ -109,3 +109,61 @@ describe('mountStatic for sandboxed frames', () => {
     });
   }
 });
+
+describe('mountStatic fonts are revalidated', () => {
+  // A font's URL carries no version, so it is never immutable: the browser
+  // keeps it and asks with the hash of its bytes.
+  const dir = mkdtempSync(join(tmpdir(), 'mantle-static-'));
+  mkdirSync(join(dir, 'fonts', 'library'), { recursive: true });
+  mkdirSync(join(dir, 'Inter'));
+  writeFileSync(join(dir, 'fonts', 'library', 'face.woff2'), 'wOF2 one');
+  writeFileSync(join(dir, 'Inter', 'Inter.woff2'), 'wOF2 inter');
+  writeFileSync(join(dir, 'secret.txt'), 'not a font');
+  const app = new Hono();
+  mountStatic(app, dir);
+  app.notFound((c) => c.text('nope', 404));
+
+  for (const path of ['/fonts/library/face.woff2', '/Inter/Inter.woff2']) {
+    it(`${path}: a validator, no-cache, and 304 for its own tag`, async () => {
+      const first = await app.request(path, { headers: { Origin: 'null' } });
+      expect(first.status).toBe(200);
+      expect(first.headers.get('cache-control')).toBe('no-cache');
+      const etag = first.headers.get('etag');
+      expect(etag).toMatch(/^"[\w-]{27}"$/);
+
+      for (const asked of [etag!, `W/${etag}`]) {
+        const again = await app.request(path, {
+          headers: { Origin: 'null', 'If-None-Match': asked },
+        });
+        expect(again.status).toBe(304);
+        expect(await again.text()).toBe('');
+        expect(again.headers.get('etag')).toBe(etag);
+        expect(again.headers.get('cache-control')).toBe('no-cache');
+        expect(again.headers.get('access-control-allow-origin')).toBe('*');
+      }
+    });
+  }
+
+  it('sends the bytes again once the file changed', async () => {
+    const path = '/fonts/library/face.woff2';
+    const etag = (await app.request(path)).headers.get('etag')!;
+    writeFileSync(join(dir, 'fonts', 'library', 'face.woff2'), 'wOF2 two, longer');
+    const res = await app.request(path, { headers: { 'If-None-Match': etag } });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('wOF2 two, longer');
+    expect(res.headers.get('etag')).not.toBe(etag);
+  });
+
+  it('gives a miss no validator, and no tag opens a path outside public/', async () => {
+    const miss = await app.request('/fonts/library/none.woff2', {
+      headers: { 'If-None-Match': '"x"' },
+    });
+    expect(miss.status).toBe(404);
+    expect(miss.headers.get('etag')).toBeNull();
+    expect(miss.headers.get('cache-control')).toBeNull();
+    const out = await app.request('/fonts/%2e%2e/secret.txt');
+    expect(out.headers.get('etag')).toBeNull();
+    const folder = await app.request('/fonts/library');
+    expect(folder.headers.get('etag')).toBeNull();
+  });
+});
