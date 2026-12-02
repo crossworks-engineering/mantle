@@ -45,17 +45,21 @@ export async function stepInOwnTrace<T>(
 /**
  * Fail an extract in an `extractor_run` trace of its own on the node, and
  * throw `message`. For a read that gives up before the extract's own trace
- * opens (../extractor.ts opens it after the body is read) and that another
- * try by itself cannot help. That trace is what the sweep's clause reads
- * (`noExtractSinceWriteSql`): with it, the queue's bounded retries are the
- * end, the node is not sent again until it is written or a person reads it
- * again, and a person sees the cause in Activity, in any lane. A failure
- * with no such trace is sent again by the sweep two minutes after each dead
- * letter (a box, 2026-12-02: one PDF, 303 failed tries in 36 hours).
+ * opens (../extractor.ts opens it after the body is read) and that must
+ * rest after the queue's bounded retries. That trace is what the sweep's
+ * clause reads (`noExtractSinceWriteSql`): with it the sweep leaves the
+ * node alone until it is written, and the cause is in Activity, in any
+ * lane. An api start or a provider that recovers still gives it one more
+ * round (the dead letters driven again, extract-queue.ts), and a person's
+ * read again reads it at once. A failure with no such trace is sent again
+ * by the sweep two minutes after each dead letter (a box, 2026-12-02: one
+ * PDF, 303 failed tries in 36 hours).
  *
  * Not for a retryable parser error (busy, down): that one leaves no trace,
  * and the sweep sending its node again is what reads a file whose tries all
- * met a busy parser.
+ * met a busy parser. A try that failed here hides that: once one try wrote
+ * this trace, the file rests after its retries whatever the later tries
+ * met.
  */
 export async function failExtractInTrace(
   ownerId: string,
@@ -78,7 +82,7 @@ export async function failExtractInTrace(
 /**
  * Run `fn` in the trace that is open, or, when none is, in a trace of its own
  * on the node: every step made inside lands there. The one place a pass of
- * the extract opens its own trace. The upload's database read (./auto-table.ts)
+ * the extract opens its own trace (a failure's is failExtractInTrace). The upload's database read (./auto-table.ts)
  * and the picture pass (./images.ts) run here. The kind is always
  * `pipeline_run` (with `source: 'upload'` in `data`), never `extractor_run`:
  * they run before the extract, and the readers of extracts

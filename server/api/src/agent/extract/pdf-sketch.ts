@@ -154,7 +154,10 @@ export async function sketchIngestPdfNode(
   const abs = await fileDbSqlitePath(node.id, sha);
   if (!abs) return null;
   const file = await storedPdfOf(abs);
-  if (!file || !(SKETCH_KINDS as readonly string[]).includes(file.kind)) return null;
+  if (!file) return null;
+  if (!(SKETCH_KINDS as readonly string[]).includes(file.kind)) {
+    return none('its database names no scan drawing');
+  }
   // Read before: due again only for pages it left that a read again can
   // read (scanPagesLeft, the rule of sketchStateOf), on a node whose text is
   // gone (a person's read again). Its text on the node is that read's: a
@@ -179,15 +182,16 @@ export async function sketchIngestPdfNode(
   // gone is not due either.
   const state = await pipelineStateOf(ownerId, (await boxPipelines(ownerId)).readerFor('pdf')!);
   const now = await readFileRowNow(node.id, ownerId);
-  if (!now) return null;
+  if (!now) return none('the file is gone');
   if (pipelineOffHere(state, now.home)) return none('its reader is off in its workspace');
   // No model work for this file, or no vision worker to ask: no parser work
   // either.
   if (!(await llmWorkAllowed(node.id))) return none('no model work is allowed for this file');
   if (!(await getDefaultWorker(ownerId, 'vision'))) return none('no vision worker');
   const loaded = await loadFileBytes(node);
-  if (!loaded || createHash('sha256').update(loaded.bytes).digest('hex') !== sha) {
-    return none('its bytes could not be read');
+  if (!loaded) return none('its bytes could not be read');
+  if (createHash('sha256').update(loaded.bytes).digest('hex') !== sha) {
+    return none('its bytes are not the bytes of its database');
   }
   const { bytes, filename } = loaded;
 
@@ -389,7 +393,7 @@ export async function sketchIngestPdfNode(
       // early) writes nothing either: the first read stands, and the
       // extract is tried again (load-body: the pages are left).
       const model = run.model;
-      if (model === null) return none('the vision worker read no picture');
+      if (model === null) return none('no picture of its pages got an answer');
       if (read.filter((p) => p.status === 'ok').length < file.scanPagesRead) {
         return none('fewer pages were read whole than in the read before');
       }

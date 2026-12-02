@@ -146,7 +146,9 @@ describe.skipIf(!URL)('the recovery drain', () => {
     const busy = await file('busy.pdf');
     await spent(busy);
 
-    // Tick after tick, nothing sends the scan again by itself.
+    // Tick after tick, nothing sends the scan again by itself. (The
+    // trace's end is this process's clock and `updated_at` the database's:
+    // the two share a host here, as the api and its database do.)
     for (let tick = 0; tick < 3; tick++) {
       const queued = await sweep();
       expect(queued).not.toContain(scan);
@@ -158,7 +160,7 @@ describe.skipIf(!URL)('the recovery drain', () => {
 
     // A write to the file (a person's act: new bytes, a read again) makes
     // it the sweep's again, should its own notify be lost.
-    await su`update nodes set updated_at = now() + interval '1 minute' where id = ${scan}`;
+    await su`update nodes set updated_at = now() where id = ${scan}`;
     expect(await sweep()).toContain(scan);
   }, 60_000);
 });

@@ -684,9 +684,9 @@ async function enqueueUnlessLive(ids: readonly string[]): Promise<void> {
  * The clause sees only a run that left an `extractor_run` trace. A read that
  * threw before the extract opened one (a busy parser) is sent again here
  * after its job spent its retries: that reads the file once the parser
- * answers. A failure another try cannot help leaves a trace of that kind
- * first (extract/trace.ts failExtractInTrace), so it rests after its
- * retries. Exported for its test.
+ * answers. A failure that must rest after its retries leaves a trace of
+ * that kind first (extract/trace.ts failExtractInTrace). Exported for its
+ * test.
  */
 export async function sweepMissedExtractions(ownerId: string): Promise<void> {
   const windowHours = envNum('MANTLE_EXTRACT_DRAIN_WINDOW_HOURS');

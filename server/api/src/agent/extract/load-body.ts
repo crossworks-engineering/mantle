@@ -859,8 +859,11 @@ export async function loadExtractableBody(
   // read again later reads on. It fails in an `extractor_run` trace of its
   // own (failExtractInTrace): the extract's trace is not open yet, and
   // with no trace of that kind the sweep sent a new job after each dead
-  // letter, for as long as the cause held. With it the file rests after
-  // its retries (`failed`, "Read it again") until a person reads it again.
+  // letter, for as long as the cause held. With it the sweep leaves the
+  // file after its retries (`failed`, "Read it again"); an api start or a
+  // provider that recovers gives it one more round, a person's read again
+  // reads it at once. A File tab that cannot be read now (`unknown`, also
+  // on a first read) rests the same way: fail closed.
   // The error says the cause the sketch read gave; with none, its database
   // could not be read now. One check, fail closed (sketchPagesLeftOn).
   if (
