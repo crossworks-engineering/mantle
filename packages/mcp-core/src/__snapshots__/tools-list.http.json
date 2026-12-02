@@ -8055,7 +8055,7 @@
  },
  {
   "name": "task_update",
-  "description": "Update an existing task. Any field omitted stays unchanged. Set `status: 'done'` to complete it, 'in_progress'/'blocked' to track work. To undo a completion, send `reopen: true` with no status: the task goes back to the status it had before it was marked done. `dueAt` is a UTC ISO 8601 instant; pass '' to clear it (same for `body`, and `tags: []` empties the list). `todos` replaces the WHOLE checklist — read the task first, then send the edited list. Use this to mark tasks done, reprioritise, tick checklist steps, or edit details. Tasks have no comments: record progress or a note in `body` (read it first and append).",
+  "description": "Update an existing task. Any field omitted stays unchanged. Set `status: 'done'` to complete it, 'in_progress'/'blocked' to track work. To undo a completion, send `reopen: true` with no status: the task goes back to the status it had before it was marked done. `dueAt` is a UTC ISO 8601 instant; pass '' to clear it (same for `body`, and `tags: []` empties the list). `todos` replaces the WHOLE checklist — read the task first, then send the edited list. Use this to mark tasks done, reprioritise, tick checklist steps, or edit details. Tasks have no comments: add progress, a note or a reply with `appendBody`, which keeps what every other writer added; `body` replaces the whole text.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -8071,7 +8071,13 @@
     },
     "body": {
      "type": "string",
-     "description": "New details / notes; omit to keep current, '' to clear."
+     "description": "REPLACES the whole details / notes text; omit to keep current, '' to clear. To add to it use `appendBody`."
+    },
+    "appendBody": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 10000,
+     "description": "Text added to the END of the body as one entry, e.g. 'Tests pass on the branch.'. The server stamps it with the time, who wrote it and how they connected, and two writers close together both keep their entry. Never with `body` in one call."
     },
     "status": {
      "type": "string",

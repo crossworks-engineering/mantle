@@ -99,6 +99,25 @@ event are gone. Progress on a task goes in its body (`task_update`).
 `TaskRow.commentCount` stays on every row, always 0, so an older UI still
 renders.
 
+**Add to the body with `appendBody`, do not replace it.** `task_update`
+takes `appendBody`: text that goes on the END of the body as one entry,
+with a server stamp of the time, who wrote it and how the call came in:
+
+```
+[2026-12-02T10:15:04Z] Sam (mcp-key):
+Tests pass on the branch.
+```
+
+The statement adds the entry to the body the row holds at that moment, so
+two writers of one thread (two agents, an agent and a person) both keep
+their entry. `body` still replaces the whole text: a writer that reads the
+body, adds to it and sends it all back overwrites a reply that came in
+between. `body` and `appendBody` in one call are refused. One append takes
+10,000 characters; a longer text goes in two calls. The rights are the
+task's own, as for any edit. An edit of a task writes only the keys it
+names (`updateTask`), so an append and a status change close together keep
+each other too.
+
 ### Events (`type='event'`)
 
 ```ts

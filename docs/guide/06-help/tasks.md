@@ -70,7 +70,9 @@ A task is an item in the memory core with status, priority and due-date fields, 
 it is indexed like everything else, so search matches both the task text and
 the people and places it mentions. The assistant uses `task_list`,
 `task_get`, `task_create`, `task_update` and `task_delete`. Tasks have no
-comments: progress goes in the task's notes.
+comments: progress goes in the task's notes. The assistant adds it to the
+end of the notes (`appendBody`), with the time and who wrote it, so two
+writers keep each other's text.
 
 Files on a task use `task_file_add`, `task_file_get` and `task_file_remove`,
 and `task_get` lists them. `task_file_get` shows an image to the assistant and

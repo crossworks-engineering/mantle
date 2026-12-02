@@ -53,7 +53,7 @@ export const GRANT_NEEDS_LOGIN =
  *  `mcp-stdio`), else the dispatch entry (`pending`: an approved held
  *  call; `turn`, `run`, `owner-web`, `app`). Set by the server, never from
  *  model arguments. */
-function viaOf(ctx: ToolHandlerContext): string {
+export function viaOf(ctx: ToolHandlerContext): string {
   const c = ctx.caller;
   if (!c) return 'tool';
   return c.entry === 'mcp' ? `mcp-${c.via}` : c.entry;

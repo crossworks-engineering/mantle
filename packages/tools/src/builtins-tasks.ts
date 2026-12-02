@@ -17,6 +17,7 @@
 import {
   TASK_PRIORITIES,
   TASK_STATUSES,
+  TASK_APPEND_MAX,
   TASK_TODOS_MAX,
   TASK_TODO_TEXT_MAX,
   countTasks,
@@ -40,11 +41,18 @@ import {
   type TaskStatusFilter,
   type TaskTodoInput,
 } from '@mantle/content';
-import type { BuiltinToolDef, ToolHandlerResult, ToolPrecondition } from './types';
+import { loginNames } from '@mantle/content/messenger';
+import type {
+  BuiltinToolDef,
+  ToolHandlerContext,
+  ToolHandlerResult,
+  ToolPrecondition,
+} from './types';
 import { str, strArr, strArrOpt, strOpt } from './coerce';
 import { notFound, toolError } from './errors';
 import { UUID_RE } from '@mantle/std';
 import { CS } from './client-sourced-rule';
+import { viaOf } from './builtins-access';
 import { currentActor } from '@mantle/db';
 import { controlSubjectLines } from '@mantle/config';
 import { APP_VERSION } from '@mantle/client-types/version';
@@ -293,6 +301,18 @@ const task_create: BuiltinToolDef = {
   },
 };
 
+/** Who an `appendBody` entry is by: the acting login's shown name (the
+ *  system's read, as the messenger names a sender; "Mantle" for a call with
+ *  no login), then how the call came in (viaOf: `mcp-oauth`, `mcp-key`,
+ *  `turn`, ...) with the assistant's slug on a turn. Read from the call,
+ *  never from model arguments. */
+async function entryBy(ctx: ToolHandlerContext): Promise<string> {
+  const login = actingLogin();
+  const name = (login && (await loginNames([login])).get(login)) || 'Mantle';
+  const how = ctx.agent?.slug ? `${viaOf(ctx)}: ${ctx.agent.slug}` : viaOf(ctx);
+  return `${name} (${how})`;
+}
+
 const task_update: BuiltinToolDef = {
   slug: 'task_update',
   policy: {
@@ -307,7 +327,7 @@ const task_update: BuiltinToolDef = {
   },
   name: 'Update a task',
   description:
-    "Update an existing task. Any field omitted stays unchanged. Set `status: 'done'` to complete it, 'in_progress'/'blocked' to track work. To undo a completion, send `reopen: true` with no status: the task goes back to the status it had before it was marked done. `dueAt` is a UTC ISO 8601 instant; pass '' to clear it (same for `body`, and `tags: []` empties the list). `todos` replaces the WHOLE checklist — read the task first, then send the edited list. Use this to mark tasks done, reprioritise, tick checklist steps, or edit details. Tasks have no comments: record progress or a note in `body` (read it first and append).",
+    "Update an existing task. Any field omitted stays unchanged. Set `status: 'done'` to complete it, 'in_progress'/'blocked' to track work. To undo a completion, send `reopen: true` with no status: the task goes back to the status it had before it was marked done. `dueAt` is a UTC ISO 8601 instant; pass '' to clear it (same for `body`, and `tags: []` empties the list). `todos` replaces the WHOLE checklist — read the task first, then send the edited list. Use this to mark tasks done, reprioritise, tick checklist steps, or edit details. Tasks have no comments: add progress, a note or a reply with `appendBody`, which keeps what every other writer added; `body` replaces the whole text.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -323,7 +343,15 @@ const task_update: BuiltinToolDef = {
       },
       body: {
         type: 'string',
-        description: "New details / notes; omit to keep current, '' to clear.",
+        description:
+          "REPLACES the whole details / notes text; omit to keep current, '' to clear. To add to it use `appendBody`.",
+      },
+      appendBody: {
+        type: 'string',
+        minLength: 1,
+        maxLength: TASK_APPEND_MAX,
+        description:
+          "Text added to the END of the body as one entry, e.g. 'Tests pass on the branch.'. The server stamps it with the time, who wrote it and how they connected, and two writers close together both keep their entry. Never with `body` in one call.",
       },
       status: {
         type: 'string',
@@ -375,6 +403,9 @@ const task_update: BuiltinToolDef = {
         // '' is a deliberate clear for body/dueAt; [] empties tags/todos —
         // strOpt/strArrOpt would eat those, so coerce explicitly here.
         body: typeof input.body === 'string' ? input.body : undefined,
+        ...(typeof input.appendBody === 'string'
+          ? { appendBody: { text: input.appendBody, by: await entryBy(ctx) } }
+          : {}),
         status: input.status as TaskStatus | undefined,
         priority: input.priority as TaskPriority | undefined,
         dueAt: input.dueAt === '' ? null : strOpt(input.dueAt),

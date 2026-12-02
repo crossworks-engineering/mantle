@@ -17,8 +17,13 @@
  * Tasks have no comments (user-to-user talk goes to the forum; progress
  * goes in the task body). `commentCount` stays on the row, always 0, so an
  * older UI still renders.
+ *
+ * An edit writes only the keys it names, on the row as the statement finds
+ * it (updateTask). So two edits close together keep each other's work, and
+ * `appendBody` adds to the end of the body without a read of it first: two
+ * writers of one thread never overwrite each other.
  */
-import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import {
   TEAM_REQUEST_SOURCE,
   db,
@@ -32,6 +37,7 @@ import {
   nodeReadByWorkspace,
 } from '@mantle/db';
 import type { TaskRow, TaskStatus, TaskPriority, TaskTodo } from '@mantle/client-types';
+import { InputError } from '@mantle/std';
 import { isValidRank } from './rank';
 import { TASK_STATUSES, statusBeforeDoneOf } from './task-status';
 import { asKindRootRepair } from './kind-root';
@@ -296,7 +302,31 @@ export type UpdateTaskInput = Partial<CreateTaskInput> & {
    * the board, an agent or the phone restores it the same way.
    */
   reopen?: boolean;
+  /**
+   * Text added to the END of the body, as one entry with a server stamp:
+   * the time, then `by` (who wrote it and how it connected, which the
+   * caller reads from the call, never from a model's arguments). The
+   * statement adds it to the body the row holds at that moment, so two
+   * appends close together both stay. Never with `body` in one edit
+   * (InputError): a replace and an append of the same text have no order.
+   */
+  appendBody?: { text: string; by: string };
 };
+
+/** The most text one append takes (the tool's schema holds it): a longer
+ *  text goes in two calls, nothing is cut. */
+export const TASK_APPEND_MAX = 10_000;
+
+/** One appended entry: `[time] who (how):`, then the text. The time is to
+ *  the second, UTC. */
+function bodyEntry(text: string, by: string, at: Date = new Date()): string {
+  const stamp = at.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const who = by.replace(/\s+/g, ' ').trim().slice(0, 200) || 'Mantle';
+  return `[${stamp}] ${who}:\n${text.trim()}`;
+}
+
+/** What separates two entries, and the body from its first entry. */
+const ENTRY_GAP = '\n\n';
 
 export async function updateTask(
   ownerId: string,
@@ -311,37 +341,50 @@ export async function updateTask(
   if (!found) return null;
   const node = found.node;
   const oldData = (node.data ?? {}) as Record<string, unknown>;
-  const newData: Record<string, unknown> = { ...oldData };
-  if (input.body !== undefined) newData.body = input.body;
+  const append = input.appendBody;
+  if (append && input.body !== undefined) {
+    throw new InputError(
+      'send `body` (replaces the whole body) or `appendBody` (adds to its end), not both in one call',
+    );
+  }
+  if (append && !append.text.trim()) throw new InputError('`appendBody` has no text');
+  const entry = append ? bodyEntry(append.text, append.by) : null;
+  // The edit as a patch: the keys it sets and the keys it removes. The
+  // statement applies it to the row's data as it is THEN, so a key this
+  // edit does not name keeps what another edit wrote after the read above
+  // (the submission block, which is the system's, with them).
+  const set: Record<string, unknown> = {};
+  const drop: string[] = [];
+  if (input.body !== undefined) set.body = input.body;
   const oldStatus = typeof oldData.status === 'string' ? oldData.status : 'open';
   let status = input.status;
   if (status === undefined && input.reopen && oldStatus === 'done') {
     status = statusBeforeDoneOf(oldData) ?? 'open';
   }
   if (status !== undefined) {
-    newData.status = status;
+    set.status = status;
     // Remember where a task came from when it moves INTO done; forget it when
     // it leaves. Done to done keeps what was remembered.
-    if (status === 'done' && oldStatus !== 'done') newData.status_before_done = oldStatus;
-    else if (status !== 'done') delete newData.status_before_done;
+    if (status === 'done' && oldStatus !== 'done') set.status_before_done = oldStatus;
+    else if (status !== 'done') drop.push('status_before_done');
   }
-  if (input.priority !== undefined) newData.priority = input.priority;
+  if (input.priority !== undefined) set.priority = input.priority;
   if (input.archivedAt !== undefined) {
-    if (input.archivedAt) newData.archived_at = input.archivedAt;
-    else delete newData.archived_at;
+    if (input.archivedAt) set.archived_at = input.archivedAt;
+    else drop.push('archived_at');
   }
   if (input.dueAt !== undefined) {
-    if (input.dueAt) newData.due_at = input.dueAt;
-    else delete newData.due_at;
+    if (input.dueAt) set.due_at = input.dueAt;
+    else drop.push('due_at');
   }
   if (input.todos !== undefined) {
     const todos = sanitizeTodos(input.todos);
-    if (todos.length) newData.todos = todos;
-    else delete newData.todos;
+    if (todos.length) set.todos = todos;
+    else drop.push('todos');
   }
   if (input.rank !== undefined) {
-    if (isValidRank(input.rank)) newData.rank = input.rank;
-    else delete newData.rank;
+    if (isValidRank(input.rank)) set.rank = input.rank;
+    else drop.push('rank');
   }
   // Title/body/priority/due/status/todos all matter for the summary (the
   // kind registry's `indexed`): each is compared by VALUE, never by
@@ -356,26 +399,35 @@ export async function updateTask(
   // of updateTask is an owner path (the task routes and tools). Stamp it and
   // announce it once, as an ordinary task's insert is announced.
   const becameReviewed = oldData.source === TEAM_REQUEST_SOURCE && !oldData.reviewed_at;
-  if (becameReviewed) newData.reviewed_at = new Date().toISOString();
+  if (becameReviewed) set.reviewed_at = new Date().toISOString();
+  const newData: Record<string, unknown> = { ...oldData, ...set };
+  for (const key of drop) delete newData[key];
+  const oldBody = typeof oldData.body === 'string' ? oldData.body : '';
   const changed = changedFields({
     title: [node.title, newTitle],
-    body: [oldData.body ?? '', newData.body ?? ''],
+    // An append always changes the body, whatever the row holds by then.
+    body: [oldBody, entry ? oldBody + ENTRY_GAP + entry : (newData.body ?? '')],
     status: [oldStatus, status ?? oldStatus],
     priority: [oldData.priority ?? 'normal', newData.priority ?? 'normal'],
     due_at: [oldData.due_at, newData.due_at],
     todos: [oldData.todos, newData.todos],
     reviewed: [false, becameReviewed],
   });
+  let data: SQL = sql`${nodes.data}`;
+  for (const key of drop) data = sql`${data} - ${key}::text`;
+  data = sql`(${data}) || ${JSON.stringify(set)}::jsonb`;
+  if (entry) {
+    // The body the row holds now, then the entry: the row lock of this
+    // UPDATE orders two appends, and the second reads the first's body.
+    data = sql`${data} || jsonb_build_object('body', concat_ws(${ENTRY_GAP}::text, nullif(${nodes.data} ->> 'body', ''), ${entry}::text))`;
+  }
   const updated = await db.transaction(async (tx) => {
     const [row] = await tx
       .update(nodes)
       .set({
         ...(input.title !== undefined ? { title: newTitle } : {}),
         ...(input.tags !== undefined ? { tags: dedupeTags(input.tags) } : {}),
-        // The submission block is the system's (submissions.ts): an edit
-        // never writes it, so it keeps what the row holds now, also when
-        // the system wrote it after this edit read the row.
-        data: sql`(${JSON.stringify(stripSubmission(newData))}::jsonb) || case when ${nodes.data} ? 'submission' then jsonb_build_object('submission', ${nodes.data} -> 'submission') else '{}'::jsonb end`,
+        data,
         updatedAt: new Date(),
       })
       .where(eq(nodes.id, id))
@@ -385,11 +437,6 @@ export async function updateTask(
   });
   if (!updated) throw new Error('updateTask: update returned no row');
   return rowOf(updated);
-}
-
-function stripSubmission(data: Record<string, unknown>): Record<string, unknown> {
-  const { submission: _system, ...rest } = data;
-  return rest;
 }
 
 export async function deleteTask(ownerId: string, id: string): Promise<boolean> {

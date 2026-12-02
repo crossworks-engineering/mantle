@@ -35,6 +35,7 @@ export {
   deleteTask,
   sanitizeTodos,
   TASKS_CHANGED_CHANNEL,
+  TASK_APPEND_MAX,
   TASK_TODOS_MAX,
   TASK_TODO_TEXT_MAX,
   type TaskRow,
