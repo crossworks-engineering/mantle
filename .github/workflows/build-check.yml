@@ -125,10 +125,10 @@ jobs:
       # the same ezdxf: our fork of 1.4.5 at the Dockerfile's EZDXF_COMMIT
       # (pip builds it from the archive; a patterned hatch draws the same in
       # every process with it, which two cases test). ezdgn is the official 0.3.2 from PyPI here: the image holds
-      # our fork's build (Dockerfile, ezdgn-build), so this run keeps the
+      # upstream main's build (Dockerfile, ezdgn-build), so this run keeps the
       # 0.3.2 path and its two-build digests tested, and the data path runs
       # on stand-ins. ezdwg is the official 0.19.2 from PyPI here: the image
-      # holds our fork's reader build (Dockerfile, ezdwg-build), which needs
+      # holds upstream main's reader build (Dockerfile, ezdwg-build), which needs
       # Rust to build and the self-hosted runner has none. So this run tests
       # the DWG builder on made-up reader rows, and that the official ezdwg
       # is refused with its reason; the cases that read the public sample

@@ -414,28 +414,27 @@ of M DWG objects (by type)", and "Partly read: ..." with each reason of
   bounded by its own record; records can overlap, so the pictures of a
   file together are not bounded by the file's size. No budget of its own.
 
-**The ezdwg in the parser image.** The image holds our fork's build of ezdwg
-(MIT, clean room: `github.com/crossworks-engineering/ezdwg`, branch
-`feat/all-reader-fixes`, the commit in `EZDWG_COMMIT` at the top of the
-`Dockerfile`): upstream's release 0.21.3, which holds our earlier reader
-fixes (the attributes it dropped, R2004 class names, WIPEOUT, MULTILEADER
-and the saved picture of an entity), plus one fix offered upstream and not
-yet released there: the R2004 and R2007 object maps read handle deltas of up
-to 64 bits, so a drawing with handles above 2^35 is no longer refused whole
-("the object list could not be read"). The `ezdwg-build` stage builds
-its abi3 wheel from the fork's archive, pinned by the full commit id and a
-checksum, with `--locked`. The wheel calls itself ezdwg 0.21.3, so
-`/healthz` says `ezdwg 0.21.3`; the commit is the image's label
+**The ezdwg in the parser image.** The image holds a build of upstream ezdwg
+(MIT, clean room: `github.com/monozukuri-ai/ezdwg`, branch `main`, the commit
+in `EZDWG_COMMIT` at the top of the `Dockerfile`): release 0.22.0 plus the
+commits after it. It holds all of our reader fixes, merged upstream: the
+attributes it dropped, R2004 class names, WIPEOUT, MULTILEADER and the
+saved picture (proxy graphic) of an entity, and the R2004 and R2007 object
+maps that read handle deltas of up to 64 bits, so a drawing with handles
+above 2^35 is not refused whole ("the object list could not be read"). The
+`ezdwg-build` stage builds its abi3 wheel from upstream's archive, pinned by
+the full commit id and a checksum, with `--locked`. The wheel calls itself
+ezdwg 0.22.0, so `/healthz` says `ezdwg 0.22.0`; the commit is the image's label
 `mantle.ezdwg.commit`, and `/healthz` says `ezdwg_reader ok`. Its licence
 (MIT) is in the wheel's `dist-info/licenses` in `/opt/cad`. ONE rule says
 the reader is there (`dwg_read.py`'s `reads_dwg`: `ezdwg.raw` has
 `decode_entity_proxy_graphics`): with an ezdwg without it, every DWG is
-refused and `/healthz` says `ezdwg_reader missing`. The way back to an
-official release, once upstream ships the fix: pin its wheel in the
+refused and `/healthz` says `ezdwg_reader missing`. The way to an official
+release (0.22.0 on PyPI holds every fix above): pin its wheel in the
 `/opt/cad` install (PyPI has amd64 and arm64 wheels), and remove the stage,
 its COPY in `parser-base`, `EZDWG_COMMIT` and the label. No Python change.
 CI tests the DWG builder on made-up reader rows with the official
-ezdwg 0.19.2 (the self-hosted runner has no Rust to build the fork), and
+ezdwg 0.19.2 (the self-hosted runner has no Rust to build the reader), and
 that the official one is refused; the cases that read the public sample
 (`server/parser/cad/tests/data/sample_AC1032.dwg`, ACadSharp's, MIT) run on
 the bench and in the parser image. The release probe reads that sample
@@ -508,25 +507,25 @@ becomes (converter `ezdgn`). From there the registry, bones, circuits,
 picture and crops are the DWG path. The reply's `dgn` key states what was read
 and what was not, and the digest repeats it in words.
 
-**The ezdgn in the parser image.** The image holds our fork's build of ezdgn
-(MIT, clean room: `github.com/crossworks-engineering/ezdgn`, the commit in
-`EZDGN_COMMIT` at the top of the `Dockerfile`): upstream's 0.3.2 plus the V8
-data reader (item data, tags, shared cell definitions), offered upstream and
-not yet released there. The `ezdgn-build` stage builds its abi3 wheel from the
-fork's archive, pinned by the full commit id and a checksum, the way the
+**The ezdgn in the parser image.** The image holds a build of upstream ezdgn
+(MIT, clean room: `github.com/monozukuri-ai/ezdgn`, branch `main`, the commit
+in `EZDGN_COMMIT` at the top of the `Dockerfile`): 0.3.2 plus the V8 data
+reader (item data, tags, shared cell definitions; ours, merged upstream) and
+upstream's later V8 work, not yet released. The `ezdgn-build` stage builds its
+abi3 wheel from upstream's archive, pinned by the full commit id and a checksum, the way the
 `ezdwg-build` stage builds ezdwg. The wheel still calls itself ezdgn 0.3.2, so
 `/healthz` says `ezdgn 0.3.2`; the commit is the image's label
 `mantle.ezdgn.commit` (`docker inspect --format '{{index .Config.Labels
 "mantle.ezdgn.commit"}}' <parser image>`). Its licence (MIT) and the GDAL
 notice for its test data (`LICENSE.GDAL.txt`) are in the wheel's
-`dist-info/licenses` in `/opt/cad`. The way back to an official release, once
+`dist-info/licenses` in `/opt/cad`. The way to an official release, once
 upstream ships the data reader: remove the stage, its COPY, `EZDGN_COMMIT` and
 the label, and pin the PyPI version in the `/opt/cad` install (the comment at
 the stage says the same). The Python needs no change: `dgn_read.py`'s one
 check (`reads_data`) finds what the installed ezdgn reads. CI tests the parser
 CAD tier with ezdgn 0.3.2 from PyPI (the 0.3.2 path and the two-build
 digests); the data path runs on stand-ins in the same tests, and on the real
-build in the image. The release probe reads one small made-up DGN (the fork's
+build in the image. The release probe reads one small made-up DGN (ezdgn's
 MIT test file, kept in `server/parser/cad/tests/data`) with the CAD tier
 itself (`cad.py --dwg-render`) on each arch, and fails the release unless the reply has
 `shared_cells` with an expanded instance and no `data_error`. The maturin
@@ -753,7 +752,7 @@ new database. A file is read in full, with model spend, only by
 
 A DGN read before the DGN data reader (item data, tags, shared cells; see
 "What a DGN gives") has a database without that data. The box needs the
-parser image with the data reader (our ezdgn build, see "The ezdgn in the
+parser image with the data reader (the ezdgn build, see "The ezdgn in the
 parser image"); on an image with ezdgn 0.3.2 the run stops at the first V8
 file. Once the box runs it, a person gives each such file its data, with no
 model, from the integrator's machine:
@@ -1656,9 +1655,9 @@ optional. Documents, images and PDFs read with the workspace's packages alone, o
 CAD and audio jobs start child programs: python3 with ezdxf, ezdwf, ezdwg, ezdgn
 and matplotlib, and ffmpeg. Without them on the host those jobs fail typed
 (`crashed`, "could not start") and everything else still reads. A DWG needs
-our ezdwg build (see "The ezdwg in the parser image"; `pip install` the
-fork's archive at `EZDWG_COMMIT`, which needs Rust): with the official
-ezdwg every DWG is refused, and `/healthz` says `ezdwg_reader missing`.
+an ezdwg with the full reader (see "The ezdwg in the parser image";
+0.22.0 or later from PyPI, or `pip install` upstream's archive at
+`EZDWG_COMMIT`, which needs Rust): with an older ezdwg every DWG is refused, and `/healthz` says `ezdwg_reader missing`.
 `GET /healthz` lists what it found.
 
 The CAD Python tests live in `server/parser/cad/tests`; they skip the

@@ -26,15 +26,15 @@
 # At personal scale the image-size cost is fine; the operational simplicity
 # is worth more.
 
-# The DGN reader's source: our ezdgn fork at this commit (the ezdgn-build
-# stage says what it is, and the way back to an official release). A new
-# commit moves this line and that stage's checksum; the parser image carries
-# it as the label `mantle.ezdgn.commit`.
-ARG EZDGN_COMMIT=93cfb3f0e706ec2ef5a54b481d35da3432d1c672
-# The DWG reader's source: our ezdwg fork at this commit (the ezdwg-build
-# stage says what it is, and the way back to an official release), carried
-# on the parser image as the label `mantle.ezdwg.commit`.
-ARG EZDWG_COMMIT=04b7504a3c77fc3e4e05c2edd5cb98983fd511d0
+# The DGN reader's source: upstream ezdgn (monozukuri-ai) main at this commit
+# (the ezdgn-build stage says what it is, and the way to an official
+# release). A new commit moves this line and that stage's checksum; the parser
+# image carries it as the label `mantle.ezdgn.commit`.
+ARG EZDGN_COMMIT=08d1092ed1c0955f6fee6c92dedaee6f1ba5de0c
+# The DWG reader's source: upstream ezdwg (monozukuri-ai) main at this commit
+# (the ezdwg-build stage says what it is, and the way to an official
+# release), carried on the parser image as the label `mantle.ezdwg.commit`.
+ARG EZDWG_COMMIT=1e66f0d853a785e9f984a6385a72b5bb16d96842
 # ezdxf's source: our ezdxf fork at this commit (the ezdxf-build stage says
 # what it is, and the way back to an official release), carried on the parser
 # image as the label `mantle.ezdxf.commit`. CI's CAD tests read this line.
@@ -138,21 +138,21 @@ RUN apt-get update \
 FROM modules AS deps
 COPY . .
 
-# ── 1a⅞. ezdwg-build: the DWG reader's wheel, from our fork ────────────────
-# THE ONE PLACE OF THE DWG READER'S SOURCE. This is our fork of ezdwg (MIT,
-# clean room, Rust core), branch feat/all-reader-fixes, at this commit:
-# upstream's release 0.21.3 (which holds our earlier reader fixes) plus one
-# fix, offered upstream and not yet released there: the R2004 and R2007
-# object maps read handle deltas of up to 64 bits (a drawing with handles
-# above 2^35 was refused whole). The wheel calls itself ezdwg 0.21.3; the
-# commit (EZDWG_COMMIT, at the top of this file) is on the parser image as
-# the label `mantle.ezdwg.commit`. The archive is pinned by the full commit id
-# and its checksum. Built here, in maturin's official image (Rust toolchain
-# plus manylinux Pythons for amd64 and arm64), because the fix is not in a
-# release yet and the parser stage has no compiler. The way back to an
-# official release, once one holds the fix: pin its wheel in the /opt/cad pip
-# install (PyPI has amd64 and arm64 wheels), and remove this stage, its COPY
-# in parser-base, EZDWG_COMMIT and the label. No Python
+# ── 1a⅞. ezdwg-build: the DWG reader's wheel, from upstream main ───────────
+# THE ONE PLACE OF THE DWG READER'S SOURCE. This is upstream ezdwg
+# (github.com/monozukuri-ai/ezdwg, MIT, clean room, Rust core), branch main,
+# at this commit: release 0.22.0 plus the commits after it. It holds all of
+# our reader fixes (attributes, R2004 class names, WIPEOUT, MULTILEADER, the
+# proxy graphic of an entity: pull request 9; the R2004 and R2007 object maps
+# read handle deltas of up to 64 bits: pull request 16). The wheel calls
+# itself ezdwg 0.22.0; the commit (EZDWG_COMMIT, at the top of this file) is
+# on the parser image as the label `mantle.ezdwg.commit`. The archive is
+# pinned by the full commit id and its checksum. Built here, in maturin's
+# official image (Rust toolchain plus manylinux Pythons for amd64 and arm64),
+# because the parser stage has no compiler. The way to an official release
+# (0.22.0 on PyPI already holds every fix above): pin its wheel in the
+# /opt/cad pip install (PyPI has amd64 and arm64 wheels), and remove this
+# stage, its COPY in parser-base, EZDWG_COMMIT and the label. No Python
 # change: dwg_read.py's one check (`reads_dwg`) refuses every DWG on an ezdwg
 # without the full reader, and the parser's health says `ezdwg_reader
 # missing`.
@@ -160,39 +160,41 @@ COPY . .
 # a moved tag cannot change the build.
 FROM ghcr.io/pyo3/maturin@sha256:50bf2ff99eeff7b09332bad9baf4a5e925e2502304ae2f88f48ce8c06fd9957c AS ezdwg-build
 ARG EZDWG_COMMIT
-ADD --checksum=sha256:b877ca67e243a0795ca33a20ed80148b5c43508d95fac12c59afa2fd27d3bede \
-  https://github.com/crossworks-engineering/ezdwg/archive/${EZDWG_COMMIT}.tar.gz /tmp/ezdwg-src.tar.gz
+ADD --checksum=sha256:8ccc0d9393808fc34cdfdb3df24a7f0c6ae9c5583b50016df60ad7bcaae2e830 \
+  https://github.com/monozukuri-ai/ezdwg/archive/${EZDWG_COMMIT}.tar.gz /tmp/ezdwg-src.tar.gz
 RUN mkdir /tmp/ezdwg \
   && tar -xzf /tmp/ezdwg-src.tar.gz -C /tmp/ezdwg --strip-components=1
 WORKDIR /tmp/ezdwg
 # The wheel is abi3 (pyo3 abi3-py310), so the interpreter only drives the
 # build; the parser stage's Python (Debian's) installs it as it is.
-# --locked: the crates are the ones in the fork's Cargo.lock.
+# --locked: the crates are the ones in upstream's Cargo.lock.
 RUN maturin build --release --locked --interpreter python3.15 --out /wheels
 
-# ── 1a⅚. ezdgn-build: the DGN reader's wheel, from our fork ────────────────
-# THE ONE PLACE OF THE DGN READER'S SOURCE. This is our fork of ezdgn (MIT,
-# clean room, Rust core) at this commit: upstream's 0.3.2 plus the V8 data
-# reader (item data, tags, shared cell definitions), offered upstream and not
-# yet released there. The wheel still calls itself ezdgn 0.3.2; the commit
+# ── 1a⅚. ezdgn-build: the DGN reader's wheel, from upstream main ───────────
+# THE ONE PLACE OF THE DGN READER'S SOURCE. This is upstream ezdgn
+# (github.com/monozukuri-ai/ezdgn, MIT, clean room, Rust core), branch main,
+# at this commit: 0.3.2 plus the V8 data reader (item data, tags, shared cell
+# definitions: pull requests 6 and 12) and upstream's other V8 work since
+# (packed geometry, mesh paths, level groups, shared row strings). It is not
+# released yet. The wheel still calls itself ezdgn 0.3.2; the commit
 # (EZDGN_COMMIT, at the top of this file) is on the parser image as the label
 # `mantle.ezdgn.commit`. The archive is pinned by the full commit id and its
-# checksum, like the ezdwg source. The way back to an official release: remove
-# this stage, its COPY in parser-base, EZDGN_COMMIT and the label, and pin it
-# in the /opt/cad pip install ("ezdgn==<version>", --only-binary ezdgn). No
-# Python change: dgn_read.py's one check (`reads_data`) finds what the
-# installed ezdgn reads.
+# checksum, like the ezdwg source. The way to an official release, once one
+# holds the data reader: remove this stage, its COPY in parser-base,
+# EZDGN_COMMIT and the label, and pin it in the /opt/cad pip install
+# ("ezdgn==<version>", --only-binary ezdgn). No Python change: dgn_read.py's
+# one check (`reads_data`) finds what the installed ezdgn reads.
 # maturin v1.16.0, pinned by its multi-arch index digest (amd64 and arm64):
 # a moved tag cannot change the build.
 FROM ghcr.io/pyo3/maturin@sha256:50bf2ff99eeff7b09332bad9baf4a5e925e2502304ae2f88f48ce8c06fd9957c AS ezdgn-build
 ARG EZDGN_COMMIT
-ADD --checksum=sha256:01ca83a3f626a5dc49724acb8bc458093a5038ec58877baef083fbccd6730f96 \
-  https://github.com/crossworks-engineering/ezdgn/archive/${EZDGN_COMMIT}.tar.gz /tmp/ezdgn-src.tar.gz
+ADD --checksum=sha256:c39580b9802b67c6609338b0fa5c4aacfedc332f9b6ba2df51aa0688e539d521 \
+  https://github.com/monozukuri-ai/ezdgn/archive/${EZDGN_COMMIT}.tar.gz /tmp/ezdgn-src.tar.gz
 RUN mkdir /tmp/ezdgn \
   && tar -xzf /tmp/ezdgn-src.tar.gz -C /tmp/ezdgn --strip-components=1
 WORKDIR /tmp/ezdgn
 # abi3 (pyo3 abi3-py310), as ezdwg: the interpreter only drives the build.
-# --locked: the crates are the ones in the fork's Cargo.lock.
+# --locked: the crates are the ones in upstream's Cargo.lock.
 RUN maturin build --release --locked --interpreter python3.15 --out /wheels
 
 # ── 1a¾. ezdxf-build: ezdxf's wheel, from our fork ─────────────────────────
@@ -314,11 +316,11 @@ RUN apt-get update \
 # (the one code path downstream of the readers). ezdwg (MIT, Rust core) reads
 # AutoCAD DWG into an ezdxf document (cad/dwg_read.py). All pinned: their
 # versions decide the rendered pixels, and ezdwf is pre-alpha. ezdwg installs
-# from the ezdwg-build stage's wheel: our fork's build of the reader (see that
-# stage for the way back to an official release).
+# from the ezdwg-build stage's wheel: upstream main's build of the reader (see
+# that stage for the way to an official release).
 # ezdgn (MIT, Rust core) reads MicroStation DGN (V8, V7 2D) into an ezdxf
 # document (cad/dgn_read.py). It installs from the ezdgn-build stage's wheel:
-# our fork's build with the DGN data reader (see that stage for the way back
+# upstream main's build with the DGN data reader (see that stage for the way
 # to a PyPI release).
 # ezdxf installs from the ezdxf-build stage's wheel: our fork's build of
 # 1.4.5, whose hatch patterns draw the same in every process (see that stage

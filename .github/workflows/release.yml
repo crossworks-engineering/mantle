@@ -425,7 +425,7 @@ jobs:
       # `failed` on every box's next drawing or recording.
       # ezdgn must have the DGN data reader (dgn_read.py's `reads_data`), or
       # `dwg-reindex --dgn-data` stops on every box this release reaches.
-      # ezdwg must be our reader build (dwg_read.py's `reads_dwg`), or every
+      # ezdwg must have the full reader (dwg_read.py's `reads_dwg`), or every
       # DWG is refused. The retired dwg2dxf binary must not be in the image.
       # The Sync image carries the rclone binary its file jobs run.
       - name: Probe rclone on the sync image
@@ -480,7 +480,7 @@ jobs:
             process.exit(d.shared_cells && d.shared_cells.expanded >= 1 && !d.data_error ? 0 : 1);
           " || { echo "the DGN reader did not read the test file with its data"; docker logs parser-probe; exit 1; }
           # The DWG reader that ships: the public MIT sample
-          # (server/parser/cad/tests/data) read by our ezdwg build with every
+          # (server/parser/cad/tests/data) read by the image's ezdwg build with every
           # object converted or counted, nothing read only in part, its
           # MULTILEADERs with their saved pictures, its 6 INSERTs as 5
           # symbols all drawn (dwg_symbols.py); and /healthz says so.

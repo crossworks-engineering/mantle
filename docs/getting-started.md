@@ -44,7 +44,7 @@ or engine) running; `pnpm start` boots Postgres, RustFS (the S3 object store)
 and the PDF-export browser in containers. The parser service, which reads
 uploaded files, runs on the host with `pnpm dev`; its CAD and audio jobs want
 python3 (ezdxf, ezdwf, ezdwg, ezdgn, matplotlib) and ffmpeg on the machine (a DWG
-needs our ezdwg build), and without them only those jobs fail ([parser.md](./parser.md)).
+needs ezdwg 0.22.0 or later), and without them only those jobs fail ([parser.md](./parser.md)).
 
 ```bash
 # 1. Install pnpm at the pinned version
