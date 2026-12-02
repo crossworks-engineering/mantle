@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { mountStatic, trailingSlashRedirect } from './static';
 
 describe('trailingSlashRedirect', () => {
@@ -121,9 +121,16 @@ describe('mountStatic fonts carry a validator', () => {
   mkdirSync(join(dir, 'Inter'));
   writeFileSync(join(dir, 'fonts', 'library', 'face.woff2'), 'wOF2 one');
   writeFileSync(join(dir, 'Inter', 'Inter.woff2'), 'wOF2 inter');
+  // A face whose name holds a literal `%41`.
+  writeFileSync(join(dir, 'fonts', 'library', 'a%41.woff2'), 'wOF2 percent');
   // A file of public/ outside the font folders, and one outside public/.
   writeFileSync(join(dir, 'other.txt'), 'not a font');
-  writeFileSync(join(dir, '..', `${basename(dir)}-outside.txt`), 'outside public');
+  const outside = join(dir, '..', `${basename(dir)}-outside.txt`);
+  writeFileSync(outside, 'outside public');
+  afterAll(() => {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(outside, { force: true });
+  });
   const app = new Hono();
   mountStatic(app, dir);
   app.notFound((c) => c.text('nope', 404));
@@ -177,8 +184,9 @@ describe('mountStatic fonts carry a validator', () => {
   it('answers no 304 where the file itself would not be served', async () => {
     const inter = tagOf('wOF2 inter');
     const asks: Array<[string, string, string]> = [
-      // An encoded slash: serveStatic refuses the path.
-      ['GET', '/Inter%2FInter.woff2', inter],
+      // A `%` left in the path after the router's decode: serveStatic
+      // refuses it, also when a file of that literal name is there.
+      ['GET', '/fonts/library/a%2541.woff2', tagOf('wOF2 percent')],
       ['GET', '/fonts/..%2FInter%2FInter.woff2', inter],
       // A file of public/ outside the font folders, and one outside public/.
       ['GET', '/fonts/..%2Fother.txt', tagOf('not a font')],

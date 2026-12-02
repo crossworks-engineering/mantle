@@ -2,7 +2,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import type { Hono } from 'hono';
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
-import { dirname, join, normalize, relative, sep } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CACHE_CONTROL } from '../lib/cache-control';
 
@@ -24,18 +24,19 @@ const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
  * the file's time: an image build gives every file a new time, and a font
  * that did not change must not be fetched again after each release.
  *
- * Null for a path serveStatic itself refuses (an encoded character left in
- * the path, a double slash, a backslash), so a tag never answers where the
- * file would not be served, and for anything that is not a file under
- * `publicDir`.
+ * Null where serveStatic itself serves nothing, so a tag never answers for
+ * a path the file would not be served on: its own refusals (REFUSED), and
+ * anything that is not a file.
  */
 const etags = new Map<string, { version: string; etag: string }>();
 
+/** What serveStatic (@hono/node-server) refuses in a path: a `%` left after
+ *  the router's decode, a dot segment, a double slash, a backslash. */
+const REFUSED = /%|(?:^|[/\\])\.{1,2}(?:$|[/\\])|[/\\]{2,}|\\/;
+
 function etagOf(publicDir: string, urlPath: string): string | null {
-  if (/%|\/\/|\\|\0/.test(urlPath)) return null;
-  const root = normalize(publicDir + sep);
-  const file = normalize(join(publicDir, urlPath));
-  if (!file.startsWith(root)) return null;
+  if (REFUSED.test(urlPath)) return null;
+  const file = join(publicDir, urlPath);
   try {
     const st = statSync(file);
     if (!st.isFile()) return null;
@@ -108,10 +109,13 @@ export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public
   // that asked again got the face in full (the largest is 1.9 MB): there was
   // a Last-Modified and no conditional answer.
   //
-  // No Cache-Control, as before: the browser keeps its own lifetime (a tenth
-  // of the file's age), so most loads ask nothing. `no-cache` would add one
-  // round trip a face to every load, and a far user would see the fallback
-  // face first each time.
+  // No Cache-Control, as before: the browser keeps its own lifetime, so
+  // most loads ask nothing. `no-cache` would add one round trip a face to
+  // every load, and a far user would see the fallback face first each time.
+  // That lifetime is the browser's guess (Chrome: a tenth of the age of its
+  // copy), so a face replaced under the same name can stay that long in a
+  // browser that holds an old copy. An exact lifetime would be a new entry
+  // in CACHE_CONTROL.
   for (const prefix of ['/fonts/*', '/Inter/*']) {
     app.use(prefix, async (c, next) => {
       // GET and HEAD only, as serveStatic.
