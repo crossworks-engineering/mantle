@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { mountStatic, trailingSlashRedirect } from './static';
 
@@ -110,36 +111,46 @@ describe('mountStatic for sandboxed frames', () => {
   }
 });
 
-describe('mountStatic fonts are revalidated', () => {
+describe('mountStatic fonts carry a validator', () => {
   // A font's URL carries no version, so it is never immutable: the browser
-  // keeps it and asks with the hash of its bytes.
+  // keeps it and asks again with the hash of its bytes.
+  const tagOf = (bytes: string) =>
+    `"${createHash('sha256').update(bytes).digest('base64url').slice(0, 27)}"`;
   const dir = mkdtempSync(join(tmpdir(), 'mantle-static-'));
   mkdirSync(join(dir, 'fonts', 'library'), { recursive: true });
   mkdirSync(join(dir, 'Inter'));
   writeFileSync(join(dir, 'fonts', 'library', 'face.woff2'), 'wOF2 one');
   writeFileSync(join(dir, 'Inter', 'Inter.woff2'), 'wOF2 inter');
-  writeFileSync(join(dir, 'secret.txt'), 'not a font');
+  // A file of public/ outside the font folders, and one outside public/.
+  writeFileSync(join(dir, 'other.txt'), 'not a font');
+  writeFileSync(join(dir, '..', `${basename(dir)}-outside.txt`), 'outside public');
   const app = new Hono();
   mountStatic(app, dir);
   app.notFound((c) => c.text('nope', 404));
 
-  for (const path of ['/fonts/library/face.woff2', '/Inter/Inter.woff2']) {
-    it(`${path}: a validator, no-cache, and 304 for its own tag`, async () => {
+  for (const [path, bytes] of [
+    ['/fonts/library/face.woff2', 'wOF2 one'],
+    ['/Inter/Inter.woff2', 'wOF2 inter'],
+  ] as const) {
+    it(`${path}: the hash of its bytes, and 304 for that tag`, async () => {
       const first = await app.request(path, { headers: { Origin: 'null' } });
       expect(first.status).toBe(200);
-      expect(first.headers.get('cache-control')).toBe('no-cache');
       const etag = first.headers.get('etag');
-      expect(etag).toMatch(/^"[\w-]{27}"$/);
+      expect(etag).toBe(tagOf(bytes));
+      // The browser keeps its own lifetime, as before: no Cache-Control.
+      expect(first.headers.get('cache-control')).toBeNull();
 
       for (const asked of [etag!, `W/${etag}`]) {
-        const again = await app.request(path, {
-          headers: { Origin: 'null', 'If-None-Match': asked },
-        });
-        expect(again.status).toBe(304);
-        expect(await again.text()).toBe('');
-        expect(again.headers.get('etag')).toBe(etag);
-        expect(again.headers.get('cache-control')).toBe('no-cache');
-        expect(again.headers.get('access-control-allow-origin')).toBe('*');
+        for (const method of ['GET', 'HEAD']) {
+          const again = await app.request(path, {
+            method,
+            headers: { Origin: 'null', 'If-None-Match': asked },
+          });
+          expect(again.status, `${method} ${asked}`).toBe(304);
+          expect(await again.text()).toBe('');
+          expect(again.headers.get('etag')).toBe(etag);
+          expect(again.headers.get('access-control-allow-origin')).toBe('*');
+        }
       }
     });
   }
@@ -151,19 +162,35 @@ describe('mountStatic fonts are revalidated', () => {
     const res = await app.request(path, { headers: { 'If-None-Match': etag } });
     expect(res.status).toBe(200);
     expect(await res.text()).toBe('wOF2 two, longer');
-    expect(res.headers.get('etag')).not.toBe(etag);
+    expect(res.headers.get('etag')).toBe(tagOf('wOF2 two, longer'));
   });
 
-  it('gives a miss no validator, and no tag opens a path outside public/', async () => {
+  it('gives a miss no validator', async () => {
     const miss = await app.request('/fonts/library/none.woff2', {
       headers: { 'If-None-Match': '"x"' },
     });
     expect(miss.status).toBe(404);
     expect(miss.headers.get('etag')).toBeNull();
-    expect(miss.headers.get('cache-control')).toBeNull();
-    const out = await app.request('/fonts/%2e%2e/secret.txt');
-    expect(out.headers.get('etag')).toBeNull();
-    const folder = await app.request('/fonts/library');
-    expect(folder.headers.get('etag')).toBeNull();
+    expect((await app.request('/fonts/library')).headers.get('etag')).toBeNull();
+  });
+
+  it('answers no 304 where the file itself would not be served', async () => {
+    const inter = tagOf('wOF2 inter');
+    const asks: Array<[string, string, string]> = [
+      // An encoded slash: serveStatic refuses the path.
+      ['GET', '/Inter%2FInter.woff2', inter],
+      ['GET', '/fonts/..%2FInter%2FInter.woff2', inter],
+      // A file of public/ outside the font folders, and one outside public/.
+      ['GET', '/fonts/..%2Fother.txt', tagOf('not a font')],
+      ['GET', `/fonts/..%2F..%2F${basename(dir)}-outside.txt`, tagOf('outside public')],
+      // A double slash, and a method serveStatic passes on.
+      ['GET', '/Inter//Inter.woff2', inter],
+      ['POST', '/Inter/Inter.woff2', inter],
+    ];
+    for (const [method, path, tag] of asks) {
+      const res = await app.request(path, { method, headers: { 'If-None-Match': tag } });
+      expect(res.status, `${method} ${path}`).not.toBe(304);
+      expect(res.headers.get('etag'), `${method} ${path}`).toBeNull();
+    }
   });
 });
