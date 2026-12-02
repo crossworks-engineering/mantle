@@ -138,30 +138,42 @@ image file, a part of the drawing (`data.sourceFileId`, provenance
 A file row names that image file as its preview, `preview: { fileId }`
 (`packages/files/src/file-preview.ts`). The answers that carry `status` carry
 it: `GET /api/files/files` (a folder, Recent, by read state),
-`GET /api/files/files/:id`, `/api/files/stale`, and the tools `file_list`
-and `file_get`. The field is optional. A client that does not know it shows
-what it showed before.
+`GET /api/files/files/:id`, `/api/files/stale`, and the tools `file_list`,
+`file_stale_list` and `file_get`. The field is optional. A client that does
+not know it shows what it showed before.
 
-- **Nothing is stored for it.** It is read with the row, in one read for a
-  whole list, on the index of `data.sourceFileId`. A list with no drawing
-  costs no read.
+- **Nothing is stored for it.** It is read with the row, for a whole list at
+  once. A list with no drawing costs no read. The renders are found by
+  `data.sourceFileId`, and in a scope Postgres uses no index for that (a
+  jsonb read is no leakproof condition; measured on 60,000 pictures: 4.5 s
+  for a folder of 200 drawings). So their ids are found by the named system
+  step `derived-items`, on the index of migration 0141, for the drawings the
+  caller reads ([actors.md](actors.md), "Exits").
 - **Only a render of the file.** Never "the first picture of the file":
   picture 1 of a document can be a logo. Of a DWF's sheets, the first.
 - **Only of the bytes now.** The picture pass's own rule
   (`pictureOfCurrentBytesSql`): a render of older bytes is no preview. A
   person's read again that draws the render again writes it into the same
   image file (same id), so the preview follows it.
-- **The caller's scope is the one check.** The image file takes the
+- **The caller's scope is the one check.** Of the ids the step found, only
+  the ones the caller's scope reads are named back. The image file takes the
   drawing's home and grants when it is made, and is an item of its own after
-  that. A caller who does not read it gets no `preview`.
+  that ([workspaces.md](workspaces.md), "Parts of a file"). A caller who does
+  not read it gets no `preview`. So a drawing granted to another workspace
+  after it was read shows no preview there, until the image file is granted
+  too, by hand.
 - **Its bytes are the image file's.** The viewer loads
   `GET /api/files/files/<fileId>?raw=1` and a grid tile `?thumb=1`, under
   that file's own gate. The thumbnail cache is keyed by the image's sha256,
   and its etag is that sha256, so a render drawn again gets a new thumbnail.
-- **It starts nothing.** No job, no model call, no read of the drawing.
+- **It asks no model and reads no drawing.** The field is a read of rows.
+  The first thumbnail of a render is drawn once by the parser, as a photo's
+  is, and cached.
 
-A drawing with no render (the CAD tier failed, or the file was read before
-the tier) has no preview: it shows its type icon and the download card.
+A drawing with no render has no preview: it shows its type icon and the
+download card. That is a drawing the CAD tier could not draw, one read
+before the tier, one whose new bytes were saved by an agent or an app (no
+new picture pass, section 10a), and a DWF with thumbnails only.
 
 ---
 

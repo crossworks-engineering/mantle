@@ -60,7 +60,11 @@ export type SystemStep =
   | 'attachment-bytes'
   /** A file's derived items and the drawings that place it: counted, found,
    *  and the confirmed cascade's reap of the ones the caller may delete,
-   *  after the file's manage check. */
+   *  after the file's manage check. And, after the read check of drawings
+   *  the caller's scope read, the ids of the renders made from them (their
+   *  preview, @mantle/files file-preview.ts): `data->>'sourceFileId'` is no
+   *  leakproof condition, so in a scope its index is never used; only the
+   *  ids the scope reads too are named back, re-read there by id. */
   | 'derived-items'
   /** The files whose effective indexing a flag change or a move changed:
    *  their index reset (a file turned name only sheds its content index

@@ -41,7 +41,8 @@ const files = vi.hoisted(() => ({
     async (_o: string, paths: string[]) =>
       new Set(paths.filter((p) => p === 'inbox.me_1a2b.attachments')),
   ),
-  fileById: vi.fn(async ({ fileId }: { fileId: string }) => ({ id: fileId })),
+  // A file row has its name: file_get asks the preview of a drawing by it.
+  fileById: vi.fn(async ({ fileId }: { fileId: string }) => ({ id: fileId, filename: 'a.txt' })),
 }));
 vi.mock('@mantle/files', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

@@ -47,7 +47,7 @@ import {
 } from '@mantle/content';
 import {
   fileById,
-  filePreviewsOf,
+  filePreviewsOrNone,
   folderByPath,
   isPngBytes,
   listScreenshots,
@@ -382,7 +382,7 @@ const FILE_GET = mcpTool({
       // As the built-in file_get: the render of a drawing, then its database.
       const [database, previews] = await Promise.all([
         fileDbNote(ownerId, file_id),
-        filePreviewsOf([row]),
+        filePreviewsOrNone([row]),
       ]);
       const preview = previews.get(row.id);
       return jsonReply({

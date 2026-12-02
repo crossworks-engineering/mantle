@@ -31,7 +31,7 @@ import {
   withDataView,
 } from './file-data';
 import { extractionWithQueue, type FileExtraction } from './extraction-status';
-import { filePreviewsOf, type FilePreview } from './file-preview';
+import { filePreviewsOrNone, type FilePreview } from './file-preview';
 import { fileStatusOf, type FileStatus } from './file-status';
 import {
   anyPipelineOff,
@@ -233,7 +233,8 @@ async function homesOf(
  * @mantle/content): no read, but the rows' homes when a pipeline is off
  * somewhere. Without `installed`, only the reader's stamp decides `stale`.
  * And `preview`, the image file that shows a drawing (./file-preview.ts):
- * ONE read for the list, and none for a list with no drawing.
+ * found once for the list, and no read for a list with no drawing. Like
+ * the job, it is a side note of a row and never breaks a list.
  */
 export async function withFileStatus<
   T extends {
@@ -255,7 +256,7 @@ export async function withFileStatus<
     withDataView(rows, dbExts),
     jobsOrNone(rows.map((r) => r.id)),
     homesOf(rows, installed),
-    filePreviewsOf(rows),
+    filePreviewsOrNone(rows),
   ]);
   const names = viewed.some((row) => row.dataView)
     ? await finishedFileDbNames()

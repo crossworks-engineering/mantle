@@ -10,7 +10,7 @@ import { boxPipelines, fileStatusPipelines } from '@mantle/content/pipeline-regi
 import { filePagesOf, pagesText } from '@mantle/content/page-passages';
 import {
   fileById,
-  filePreviewsOf,
+  filePreviewsOrNone,
   folderByPath,
   listAllFolders,
   listFiles,
@@ -434,7 +434,7 @@ export const file_get: BuiltinToolDef = {
     // As the HTTP read gives it (withFileStatus): the render of a drawing.
     const [database, previews] = await Promise.all([
       fileDbNote(ctx.ownerId, row.id),
-      filePreviewsOf([row]),
+      filePreviewsOrNone([row]),
     ]);
     const preview = previews.get(row.id);
     return {

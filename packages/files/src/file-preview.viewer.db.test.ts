@@ -24,6 +24,7 @@ describe.skipIf(!URL)("a file's preview", () => {
   type Db = typeof import('@mantle/db');
   let m: Db;
   let filePreviewsOf: typeof import('./file-preview').filePreviewsOf;
+  let withFileStatus: typeof import('./file-db-list').withFileStatus;
   let sqlTag: typeof import('drizzle-orm').sql;
   let scratch: { url: string; drop: () => Promise<void> } | null = null;
   const owner = randomUUID();
@@ -63,6 +64,7 @@ describe.skipIf(!URL)("a file's preview", () => {
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     m = await import('@mantle/db');
     ({ filePreviewsOf } = await import('./file-preview'));
+    ({ withFileStatus } = await import('./file-db-list'));
     sqlTag = (await import('drizzle-orm')).sql;
     const su = (q: Parameters<typeof superuserExec>[1]) => superuserExec(scratch!.url, q);
     await m.systemDb.execute(sqlTag`
@@ -175,5 +177,40 @@ describe.skipIf(!URL)("a file's preview", () => {
     const img = await picture(id, { ...render, sourceSha256: A }, plainPath);
     expect(await previewOf(owner, id, 'k.dwg')).toBe(img);
     expect(await previewOf(member, id, 'k.dwg')).toBeNull();
+    // Of two renders, the best one the member reads, not the best one.
+    const second = await picture(id, { ...render, sourceOrdinal: 2, sourceSha256: A });
+    expect(await previewOf(owner, id, 'k.dwg')).toBe(img);
+    expect(await previewOf(member, id, 'k.dwg')).toBe(second);
+  });
+
+  it('a drawing the caller does not read is not asked for', async () => {
+    // A drawing and its render in the folder Team does not hold.
+    const id = await node(plainPath, 'l.dwg', { sha256: A });
+    const img = await picture(id, { ...render, sourceSha256: A }, plainPath);
+    expect(await previewOf(owner, id, 'l.dwg')).toBe(img);
+    expect(await previewOf(member, id, 'l.dwg')).toBeNull();
+  });
+
+  it('an upper-case extension is a drawing too', async () => {
+    const id = await file('M.DWG', A);
+    const img = await picture(id, { ...render, sourceSha256: A });
+    expect(await previewOf(member, id, 'M.DWG')).toBe(img);
+  });
+
+  it('the file rows of a list carry it (withFileStatus), in a member scope', async () => {
+    const id = await file('n.dxf', A);
+    const img = await picture(id, { ...render, sourceSha256: A });
+    const plain = await file('o.dxf', A);
+    const row = (rowId: string, filename: string) => ({
+      id: rowId,
+      filename,
+      sha256: A,
+      extraction: { state: 'pending' as const },
+    });
+    const rows = await m.withViewer({ login: member }, () =>
+      withFileStatus([row(id, 'n.dxf'), row(plain, 'o.dxf')], new Set<string>()),
+    );
+    expect(rows.map((r) => r.preview)).toEqual([{ fileId: img }, undefined]);
+    expect('preview' in rows[1]!).toBe(false);
   });
 });

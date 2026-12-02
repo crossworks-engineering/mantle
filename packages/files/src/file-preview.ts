@@ -12,15 +12,27 @@
  *    of the file": picture 1 of a document can be a logo;
  *  - only a render of the file's bytes now ({@link pictureOfCurrentBytesSql},
  *    the picture pass's own rule), so new bytes show no older picture;
- *  - read in the caller's scope, the one check: the image file is an item of
- *    its own after it is made, so a caller who does not read it gets no
- *    preview. Its bytes and its thumbnail are the image file's own
+ *  - only one the caller's scope reads, the one check: the image file is an
+ *    item of its own after it is made, so a caller who does not read it gets
+ *    no preview. Its bytes and its thumbnail are the image file's own
  *    (GET /api/files/files/:id `?raw=1`, `?thumb=1`), under its own gate.
  *
- * A read only: it starts no job and asks no model.
+ * Two reads, as a keyword search finds its candidates (docs/actors.md,
+ * "Exits"). The renders are found by `data->>'sourceFileId'`, and under a
+ * row rule Postgres uses an index only for a leakproof condition, which a
+ * jsonb read is not: in the caller's scope that read walks every row the
+ * scope reads, once for each drawing (measured on 60,000 pictures: 24 ms
+ * for one drawing, 4.5 s for a folder of 200; on the system pool 0.15 ms
+ * and 12 ms). So the ids of the renders are found by the named system step
+ * `derived-items`, for the drawings the caller reads, and only the ids the
+ * caller's scope reads too are named back.
+ *
+ * A read only: it asks no model and reads no drawing.
  */
-import { sql, type SQL } from 'drizzle-orm';
-import { db, nodes } from '@mantle/db';
+import { inArray, sql, type SQL } from 'drizzle-orm';
+import { db, nodes, systemStep } from '@mantle/db';
+import { errorMessage } from '@mantle/std';
+import { log } from '@mantle/tracing';
 import { extOf, isDrawingExt } from './slug';
 
 /** The image file that shows a file: FileRow.preview. */
@@ -42,18 +54,14 @@ export function pictureOfCurrentBytesSql(
     false)`;
 }
 
-/**
- * The preview of each row that has one, by file id: ONE read for the whole
- * list, in the caller's scope, on the index of `data.sourceFileId`
- * (migration 0141). Only a drawing is asked for (isDrawingExt): the one kind
- * of file whose Reader gives a render today. Of several renders (a DWF's
- * sheets) the first sheet's; of two of one sheet, the newest.
- */
-export async function filePreviewsOf(
-  rows: readonly { id: string; filename: string }[],
-): Promise<Map<string, FilePreview>> {
-  const ids = rows.filter((r) => isDrawingExt(extOf(r.filename))).map((r) => r.id);
-  if (ids.length === 0) return new Map();
+/** The renders of these drawings' bytes now, each drawing's best first (a
+ *  DWF's first sheet; of two of one sheet, the newest): on the index of
+ *  `data.sourceFileId` (migration 0141), which only a read outside a row
+ *  rule can use. Ids only. */
+async function rendersOf(
+  fileIds: readonly string[],
+): Promise<{ file_id: string; picture_id: string }[]> {
+  if (fileIds.length === 0) return [];
   const current = pictureOfCurrentBytesSql(
     { data: sql`p.data`, createdAt: sql`p.created_at` },
     {
@@ -61,13 +69,13 @@ export async function filePreviewsOf(
       replacedAt: sql`(f.data->>'replaced_at')::timestamptz`,
     },
   );
-  const got = (await db.execute(sql`
-    select distinct on (f.id) f.id::text as file_id, p.id::text as picture_id
+  return (await db.execute(sql`
+    select f.id::text as file_id, p.id::text as picture_id
       from ${nodes} f
       join ${nodes} p
         on p.owner_id = f.owner_id and p.type = 'file'
        and p.data->>'sourceFileId' = f.id::text
-     where f.id = any (${`{${ids.join(',')}}`}::uuid[])
+     where f.id = any (${`{${fileIds.join(',')}}`}::uuid[])
        and f.type = 'file'
        and p.data->>'provenance' = 'sidecar_render'
        and ${current}
@@ -75,5 +83,65 @@ export async function filePreviewsOf(
     file_id: string;
     picture_id: string;
   }[];
-  return new Map(got.map((r) => [r.file_id, { fileId: r.picture_id }]));
+}
+
+/**
+ * The preview of each row that has one, by file id, for a whole list. Only
+ * a drawing is asked for (isDrawingExt): the one kind of file whose Reader
+ * gives a render today, so a list with no drawing costs no read. Of a
+ * drawing's renders, the best one the caller's scope reads.
+ *
+ * `rows` are rows the caller's scope read. The step asks that again for
+ * each (`need: 'read'`), finds the renders' ids outside the scope, and the
+ * second read keeps the ids the scope reads: no id of an item the caller
+ * does not read goes back.
+ */
+export async function filePreviewsOf(
+  rows: readonly { id: string; filename: string }[],
+): Promise<Map<string, FilePreview>> {
+  const ids = rows.filter((r) => isDrawingExt(extOf(r.filename))).map((r) => r.id);
+  if (ids.length === 0) return new Map();
+  const found = await systemStep(
+    'derived-items',
+    { items: ids, need: 'read', only: 'allowed' },
+    rendersOf,
+  );
+  if (found.length === 0) return new Map();
+  const read = new Set(
+    (
+      await db
+        .select({ id: nodes.id })
+        .from(nodes)
+        .where(
+          inArray(
+            nodes.id,
+            found.map((r) => r.picture_id),
+          ),
+        )
+    ).map((r) => r.id),
+  );
+  const out = new Map<string, FilePreview>();
+  for (const r of found) {
+    if (read.has(r.picture_id) && !out.has(r.file_id)) {
+      out.set(r.file_id, { fileId: r.picture_id });
+    }
+  }
+  return out;
+}
+
+/**
+ * {@link filePreviewsOf} for a list of files: a preview that cannot be read
+ * never breaks the list (a row then has none), as the queue's read does not
+ * (file-db-list.ts jobsOrNone). The step refuses inside a scope's open
+ * transaction, before any statement, so nothing is left half done.
+ */
+export async function filePreviewsOrNone(
+  rows: readonly { id: string; filename: string }[],
+): Promise<Map<string, FilePreview>> {
+  try {
+    return await filePreviewsOf(rows);
+  } catch (err) {
+    log('files').warn(`file previews not read: ${errorMessage(err)}`);
+    return new Map();
+  }
 }
