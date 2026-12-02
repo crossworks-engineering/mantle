@@ -213,6 +213,8 @@ describe('mountStatic /share-runtime', () => {
   writeFileSync(join(dir, 'share-runtime', 'styles.css'), 'body{color:red}');
   writeFileSync(join(dir, 'share-runtime', 'katex', 'katex.min.css'), '.katex{}');
   writeFileSync(join(dir, 'share-runtime', 'chunk-ABCD1234.js'), 'export {};');
+  mkdirSync(join(dir, 'share-runtime', 'katex', 'fonts'));
+  writeFileSync(join(dir, 'share-runtime', 'katex', 'fonts', 'KaTeX_Main.woff2'), 'wOF2 k');
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
   const app = new Hono();
   mountStatic(app, dir);
@@ -242,6 +244,18 @@ describe('mountStatic /share-runtime', () => {
       expect(other.status).toBe(200);
     });
   }
+
+  it("gives KaTeX's faces a validator and no Cache-Control, as the fonts", async () => {
+    const path = '/share-runtime/katex/fonts/KaTeX_Main.woff2';
+    const first = await app.request(path, { headers: { Origin: 'null' } });
+    expect(first.status).toBe(200);
+    expect(first.headers.get('etag')).toBe(tagOf('wOF2 k'));
+    expect(first.headers.get('cache-control')).toBeNull();
+    const again = await app.request(path, { headers: { 'If-None-Match': tagOf('wOF2 k') } });
+    expect(again.status).toBe(304);
+    expect(again.headers.get('cache-control')).toBeNull();
+    expect(again.headers.get('access-control-allow-origin')).toBe('*');
+  });
 
   it('keeps a hashed module for good, with no validator', async () => {
     const res = await app.request('/share-runtime/chunk-ABCD1234.js', {

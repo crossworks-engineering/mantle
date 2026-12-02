@@ -14,15 +14,18 @@ import { CACHE_CONTROL, cacheHeaders, type CachePolicy } from '../lib/cache-cont
  * Reproduces next.config's two header rules for the mini-app runtime:
  * content-hashed runtime modules are immutable + CORS-open (opaque-origin
  * iframe fetches send Origin: null), the manifest always revalidates.
+ * The canvas runtime and the share bundle follow the same split; a font
+ * keeps one URL and carries a validator (see below).
  */
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * The validator of a public file whose URL carries no version (a font): the
- * hash of its bytes, read once per version of the file on disk. A hash, not
- * the file's time: an image build gives every file a new time, and a font
- * that did not change must not be fetched again after each release.
+ * The validator of a public file whose URL carries no version (a font, a
+ * fixed name of the share bundle): the hash of its bytes, read once per
+ * version of the file on disk. A hash, not the file's time: an image build
+ * gives every file a new time, and a file that did not change must not be
+ * fetched again after each release.
  *
  * Null where serveStatic itself serves nothing, so a tag never answers for
  * a path the file would not be served on: its own refusals (REFUSED), and
@@ -152,12 +155,19 @@ export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public
   // immutable, as the canvas runtime's. The files with a fixed name (the
   // stylesheet, the entry scripts, KaTeX) are revalidated on every use, so
   // a release shows at once and an unchanged file answers 304 with no body.
-  // A canvas or mini-app frame links the stylesheet too, so each open of one
-  // costs a 304 round trip and no bytes. To drop that round trip the URL
-  // would have to carry a version (then it could be immutable).
-  const shareRuntime = revalidated(publicDir, 'revalidate');
+  // A canvas or mini-app frame links the stylesheets too, so each open of
+  // one costs a 304 round trip per file and no bytes. To drop that round
+  // trip the URL would have to carry a version (then it could be immutable).
+  // KaTeX's faces are fonts with a fixed name, so they follow the fonts
+  // above: a validator and the browser's own lifetime. They block their
+  // text while they load, and `no-cache` would hide the math for one round
+  // trip on every view.
+  const shareFile = revalidated(publicDir, 'revalidate');
+  const shareFont = revalidated(publicDir);
   app.use('/share-runtime/*', async (c, next) => {
-    if (!HASHED_MODULE.test(c.req.path)) return shareRuntime(c, next);
+    if (!HASHED_MODULE.test(c.req.path)) {
+      return (c.req.path.endsWith('.woff2') ? shareFont : shareFile)(c, next);
+    }
     await next();
     if (c.res.ok) c.header('Cache-Control', CACHE_CONTROL.publicImmutable);
   });

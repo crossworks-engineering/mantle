@@ -16,9 +16,9 @@
  *                     frame, whose script-src allows only /canvas-runtime/.
  *
  * Wired into predev/prebuild alongside app-runtime generation. Output is
- * gitignored; served by server/static.ts with no-cache semantics implicit in
- * dev (files are small and share traffic is light — content-hashing can come
- * later if it ever matters).
+ * gitignored; served by server/static.ts: a content-hashed chunk is
+ * immutable, a file with a fixed name is revalidated by the hash of its
+ * bytes, and KaTeX's faces keep the browser's own lifetime.
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, rmSync, statSync } from 'node:fs';
