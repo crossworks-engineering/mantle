@@ -168,6 +168,28 @@ describe('loadExtractableBody: the sketch read of a scanned drawing', () => {
     expect(sets).toHaveLength(0);
   });
 
+  it('the error says why the sketch read gave nothing, and never a cause that was not', async () => {
+    h.sketchPagesLeftOn.mockResolvedValue(true);
+    // With no cause given: the database could not be read.
+    await expect(run()).rejects.toThrow(/could not run now \(its database could not be read\);/);
+    // The cause the sketch read gave (a read of the pages poorer than the
+    // stored one, as a box showed for a PDF of 238 MB).
+    h.sketchIngestPdfNode.mockImplementation(
+      async (_node: unknown, _owner: unknown, notNow?: (why: string) => void) => {
+        notNow?.('this read of its pages is poorer than the stored one');
+        return null;
+      },
+    );
+    const err = await run().then(
+      () => null,
+      (e: Error) => e,
+    );
+    expect(err?.message).toMatch(
+      /could not run now \(this read of its pages is poorer than the stored one\);/,
+    );
+    expect(err?.message).not.toMatch(/no vision worker|reader off|parser busy/);
+  });
+
   it('the same with a text layer: no text-layer read in place of the sketch read', async () => {
     h.loadFileBytes.mockResolvedValue({
       bytes: Buffer.from('%PDF-1.7'),

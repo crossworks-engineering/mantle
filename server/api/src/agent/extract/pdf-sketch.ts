@@ -135,12 +135,19 @@ export async function sketchPagesLeftOn(node: typeof nodes.$inferSelect): Promis
  * or one that left scan pages not read while the node holds no text.
  * Null when it is not due or could not run (nothing was written and nothing
  * was paid for, but for calls that failed); else the text of the scan, ''
- * when the model read none.
+ * when the model read none. `notNow` hears why a read that was due gave
+ * nothing: the extract's error says it (load-body.ts), so a person who
+ * reads "could not run now" reads the true cause.
  */
 export async function sketchIngestPdfNode(
   node: typeof nodes.$inferSelect,
   ownerId: string,
+  notNow?: (why: string) => void,
 ): Promise<{ text: string } | null> {
+  const none = (why: string): null => {
+    notNow?.(why);
+    return null;
+  };
   const data = (node.data ?? {}) as Record<string, unknown>;
   const sha = data.sha256;
   if (!isFileSha256(sha)) return null;
@@ -162,7 +169,7 @@ export async function sketchIngestPdfNode(
   try {
     pageKinds = storedPageKindsOf(abs);
   } catch {
-    return null;
+    return none('the Pages tab of its database could not be read');
   }
   // The reader's off list (docs/pipelines.md, "Where a pipeline runs"): the
   // sketch read starts by itself, so it honours off. It is read before every
@@ -172,13 +179,16 @@ export async function sketchIngestPdfNode(
   // gone is not due either.
   const state = await pipelineStateOf(ownerId, (await boxPipelines(ownerId)).readerFor('pdf')!);
   const now = await readFileRowNow(node.id, ownerId);
-  if (!now || pipelineOffHere(state, now.home)) return null;
+  if (!now) return null;
+  if (pipelineOffHere(state, now.home)) return none('its reader is off in its workspace');
   // No model work for this file, or no vision worker to ask: no parser work
   // either.
-  if (!(await llmWorkAllowed(node.id))) return null;
-  if (!(await getDefaultWorker(ownerId, 'vision'))) return null;
+  if (!(await llmWorkAllowed(node.id))) return none('no model work is allowed for this file');
+  if (!(await getDefaultWorker(ownerId, 'vision'))) return none('no vision worker');
   const loaded = await loadFileBytes(node);
-  if (!loaded || createHash('sha256').update(loaded.bytes).digest('hex') !== sha) return null;
+  if (!loaded || createHash('sha256').update(loaded.bytes).digest('hex') !== sha) {
+    return none('its bytes could not be read');
+  }
   const { bytes, filename } = loaded;
 
   return startTrace(
@@ -209,7 +219,7 @@ export async function sketchIngestPdfNode(
         },
       );
       const { pages, pastCap } = sketchPagesOf(drawing, file.kind as PdfKind);
-      if (pages.length === 0) return null;
+      if (pages.length === 0) return none('this read of its pages found no scan page');
       // The database is written again from THIS read of the page facts. A
       // read poorer than the first (a page over its time on a busy parser:
       // another kind, or more pages not read whole) must not replace the
@@ -218,7 +228,9 @@ export async function sketchIngestPdfNode(
       if (
         pdfReadPoorer({ rulesKind: drawing.kind, notReadWhole: pagesNotReadWhole(drawing) }, file)
       ) {
-        return null;
+        return none(
+          'this read of its pages is poorer than the stored one: more pages not read whole, or another kind',
+        );
       }
 
       // `model`: the model that read a picture, null while none has.
@@ -377,8 +389,10 @@ export async function sketchIngestPdfNode(
       // early) writes nothing either: the first read stands, and the
       // extract is tried again (load-body: the pages are left).
       const model = run.model;
-      if (model === null) return null;
-      if (read.filter((p) => p.status === 'ok').length < file.scanPagesRead) return null;
+      if (model === null) return none('the vision worker read no picture');
+      if (read.filter((p) => p.status === 'ok').length < file.scanPagesRead) {
+        return none('fewer pages were read whole than in the read before');
+      }
       // Past here: no parser job, no model call before the write. The rows
       // are made in this process, and the one write is buildFileDatabase
       // with `parsed` (it reads nothing). Only after the write, with `Vision
@@ -416,7 +430,7 @@ export async function sketchIngestPdfNode(
       );
       // The bytes moved on, or the file turned private: its read is not kept
       // and is not its text.
-      if (built.status !== 'built') return null;
+      if (built.status !== 'built') return none('its database could not be written');
       // A scan page not read whole makes the file partial (the read's cut,
       // docs/files.md "Read in part"): File and Pages say which and why.
       const pagesRead = read.filter((p) => p.status === 'ok').length;

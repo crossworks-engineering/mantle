@@ -722,7 +722,14 @@ describe.skipIf(!URL)('the sketch read of a scanned drawing', () => {
       });
     });
     vi.stubGlobal('fetch', slow);
-    expect(await read(file.id)).toBeNull();
+    const why: string[] = [];
+    expect(
+      await sketchIngestPdfNode(await nodeRow(file.id), anchor, (w) => why.push(w)),
+    ).toBeNull();
+    // The cause is said, for the extract's error.
+    expect(why).toEqual([
+      'this read of its pages is poorer than the stored one: more pages not read whole, or another kind',
+    ]);
     // Found poorer on the page facts: not one piece is cut.
     expect(h.order).toEqual(['/pdf/drawing']);
     expect(h.vision).toEqual([]);

@@ -798,14 +798,19 @@ export async function loadExtractableBody(
   // of the whole-page read below (./pdf-sketch.ts). Null:
   // not such a file, read before, or the read could not run. A failure of it
   // never fails the extract: the ladder below goes on as for any PDF.
+  // Why a sketch read that was due gave nothing, for the error below.
+  const sketchNotNow = { why: null as string | null };
   const sketch =
     isPdf && node.type === 'file' && !existingData.content
-      ? await sketchIngestPdfNode(node, ownerId).catch((err: unknown) => {
+      ? await sketchIngestPdfNode(node, ownerId, (why) => {
+          sketchNotNow.why = why;
+        }).catch((err: unknown) => {
           if (isParserError(err) && err.retryable) throw err;
           // The provider's "not now": the read waits in the queue, never
           // on to a whole-page read paid on top of it.
           if (providerWaitOf(err)) throw err;
           log('extractor').error(`pdf sketch read failed for ${node.id}: ${errorMessage(err)}`);
+          sketchNotNow.why = 'it failed';
           return null;
         })
       : null;
@@ -846,11 +851,14 @@ export async function loadExtractableBody(
 
   // A file whose sketch read left scan pages, read again by a person: its
   // text went with the read again (file_reindex). When the sketch read did
-  // not run now (no vision worker, its reader off, a busy parser or reader
-  // pool), no other read takes its place (a text layer alone, a native or a
-  // whole-page read): the job fails, the queue's bounded retries ask nothing
-  // that was read, and a read again later reads on. One check, fail closed
-  // (sketchPagesLeftOn).
+  // not run now (no vision worker, its reader off, a read of its pages
+  // poorer than the stored one, a busy reader pool), no other read takes
+  // its place (a text layer alone, a native or a whole-page read): the job
+  // fails, the queue's bounded retries ask nothing that was read, and a
+  // read again later reads on. After the retries the file rests as failed:
+  // nothing sends it again by itself (runtime.ts enqueueUnlessLive). The
+  // error says the cause the sketch read gave; with none, its database
+  // could not be read now. One check, fail closed (sketchPagesLeftOn).
   if (
     !sketch &&
     isPdf &&
@@ -860,7 +868,7 @@ export async function loadExtractableBody(
     (await sketchPagesLeftOn(node))
   ) {
     throw new Error(
-      'the scan read of this drawing could not run now (no vision worker, its reader off, or the parser busy); its database keeps the pages read: read it again later',
+      `the scan read of this drawing could not run now (${sketchNotNow.why ?? 'its database could not be read'}); its database keeps the pages read: read it again later`,
     );
   }
 
