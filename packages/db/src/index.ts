@@ -384,6 +384,7 @@ export {
   countDeadLetteredExtracts,
   countExtractBacklog,
   extractQueueBusy,
+  extractQueueBusyOf,
   extractionQueueCounts,
   extractionQueueCountsOrNull,
   type ExtractionQueueCounts,

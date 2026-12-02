@@ -12,6 +12,7 @@ import {
   runReadPathWrite,
 } from '@mantle/db';
 import { getTrace, nodeOpenTo, readerLogin, traceListedFor, type TraceReader } from './traces';
+import { activityQueue } from './extraction-queue';
 import { deriveAction, type ActionCategory } from '@mantle/client-types/journey-format';
 import type {
   LandedLayers,
@@ -295,11 +296,18 @@ async function reapOnce(userId: string): Promise<number> {
 /** The always-on live snapshot: in-flight runs, recent successes (what entered
  *  the brain), and recent failures. Reconciles orphaned runs first so the
  *  "active" list reflects reality. Only the traces `reader` may read are
- *  listed (traceListedFor, as listActivity). */
+ *  listed (traceListedFor, as listActivity).
+ *
+ *  `queue`: the extract queue of the whole box as counts (activityQueue,
+ *  the one read of extraction-queue.ts, shared for ten seconds). The lists
+ *  have a cap, so they cannot say how many items wait; the counts can.
+ *  Every reader of this snapshot gets them, with no check of its own:
+ *  five numbers of the box, no name and no id, to a caller this route
+ *  already gives item titles. */
 export async function getLiveActivity(userId: string, reader: TraceReader): Promise<LiveActivity> {
   await reapAbandonedTraces(userId);
   const listed = traceListedFor(userId, reader) as never;
-  const [active, recent, failures] = await Promise.all([
+  const [active, recent, failures, queue] = await Promise.all([
     queryActivity(userId, reader, [listed, eq(traces.status, 'running') as never], 12),
     queryActivity(userId, reader, [listed, eq(traces.status, 'success') as never], 30),
     queryActivity(
@@ -312,8 +320,9 @@ export async function getLiveActivity(userId: string, reader: TraceReader): Prom
       ],
       12,
     ),
+    activityQueue(),
   ]);
-  return { active, recent, failures };
+  return { active, recent, failures, queue };
 }
 
 /** A single action + the brain layers it produced, when `reader` may read
