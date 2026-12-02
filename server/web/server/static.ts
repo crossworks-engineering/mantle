@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CACHE_CONTROL } from '../lib/cache-control';
+import { CACHE_CONTROL, cacheHeaders, type CachePolicy } from '../lib/cache-control';
 
 /**
  * Static layer: serves public/ (fonts, Inter, app-runtime, share-runtime)
@@ -56,10 +56,11 @@ const HASHED_MODULE = /\/[\w-]+-[A-Z0-9]{8}\.js$/;
 
 /**
  * For a public file whose URL carries no version: its tag on the answer, and
- * 304 with no body for a browser that sends that tag back. `cacheControl`
- * names the lifetime; without it the answer has no Cache-Control, as before.
+ * 304 with no body for a browser that sends that tag back. `policy` names
+ * the lifetime in CACHE_CONTROL; without it the answer has no Cache-Control,
+ * as before.
  */
-function revalidated(publicDir: string, cacheControl?: string) {
+function revalidated(publicDir: string, policy?: CachePolicy) {
   return async (c: Context, next: Next) => {
     // GET and HEAD only, as serveStatic.
     const read = c.req.method === 'GET' || c.req.method === 'HEAD';
@@ -69,13 +70,13 @@ function revalidated(publicDir: string, cacheControl?: string) {
       return c.body(null, 304, {
         ETag: etag,
         'Access-Control-Allow-Origin': '*',
-        ...(cacheControl ? { 'Cache-Control': cacheControl } : {}),
+        ...(policy ? cacheHeaders(policy) : {}),
       });
     }
     await next();
     if (!c.res.ok || !etag) return;
     c.header('ETag', etag);
-    if (cacheControl) c.header('Cache-Control', cacheControl);
+    if (policy) c.header('Cache-Control', CACHE_CONTROL[policy]);
   };
 }
 
@@ -154,7 +155,7 @@ export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public
   // A canvas or mini-app frame links the stylesheet too, so each open of one
   // costs a 304 round trip and no bytes. To drop that round trip the URL
   // would have to carry a version (then it could be immutable).
-  const shareRuntime = revalidated(publicDir, CACHE_CONTROL.revalidate);
+  const shareRuntime = revalidated(publicDir, 'revalidate');
   app.use('/share-runtime/*', async (c, next) => {
     if (!HASHED_MODULE.test(c.req.path)) return shareRuntime(c, next);
     await next();
