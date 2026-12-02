@@ -479,11 +479,18 @@ export async function extractJobWaitOf(id: string): Promise<ExtractJobWait | nul
  *  decides nothing, as in the shell. */
 export async function extractQueueBusy(): Promise<boolean> {
   try {
-    const c = await extractionQueueCounts();
-    return c.waiting + c.retrying > EXTRACT_BUSY_JOBS;
+    return extractQueueBusyOf(await extractionQueueCounts());
   } catch {
     return false;
   }
+}
+
+/** The busy rule on counts already read (the Activity column's `queue`
+ *  block): the one rule, with no second read. */
+export function extractQueueBusyOf(
+  c: Pick<ExtractionQueueCounts, 'waiting' | 'retrying'>,
+): boolean {
+  return c.waiting + c.retrying > EXTRACT_BUSY_JOBS;
 }
 
 /** Jobs in the extract dead-letter queue: whether a config change has a
