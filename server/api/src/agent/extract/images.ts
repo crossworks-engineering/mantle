@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { createPartOfFile, db, markContentChanged, nodes } from '@mantle/db';
+import { readAgainOf } from '@mantle/db/answer-cache';
 import {
   CAD_EXTS,
   IMAGE_PAGE_COVER,
@@ -202,18 +203,28 @@ export async function maybeExtractEmbeddedImages(
   }
   const prior = (await db.execute(sql`
     select count(*) filter (where ${current} and not (${nodes.data} ? 'bookPage'))::int as cur,
-           count(*)::int as total
+           count(*)::int as total,
+           max(${nodes.updatedAt}) filter (where ${current}
+             and ${nodes.data}->>'provenance' = 'sidecar_render') as render_at
       from ${nodes}
      where ${nodes.ownerId} = ${ownerId} and ${nodes.type} = 'file'
        and ${nodes.data}->>'sourceFileId' = ${node.id}`)) as unknown as {
     cur: number;
     total: number;
+    render_at: Date | string | null;
   }[];
   // A file that left pictures out (`data.images`, G4) is a candidate again
   // (G5): the pictures of its current bytes are kept by their sha256, and
   // only the new ones are saved (one vision call each).
   const currentCount = Number(prior[0]?.cur ?? 0);
-  if (currentCount > 0 && !picturesPartsOf(data.images).embedded) return;
+  // A drawing's one picture is its Reader's render of these same bytes, so a
+  // Reader that changed draws another picture of them (a DGN reader fix,
+  // 2026-12-02: every stored render kept the lines the fix took away). A
+  // person's read again after the render was saved draws it again; the same
+  // picture changes nothing, another one takes the old one's place in its
+  // own node (redrawCadRender).
+  const redraw = isCadExt(ext) && renderIsOlderThan(readAgainOf(data), prior[0]?.render_at ?? null);
+  if (currentCount > 0 && !redraw && !picturesPartsOf(data.images).embedded) return;
   const have =
     currentCount > 0 ? await extractedPicturesOf(ownerId, node.id, current) : new Set<string>();
   // Set only by the two person routes (an upload with replace, a restore):
@@ -360,6 +371,32 @@ export async function maybeExtractEmbeddedImages(
         },
       );
     }
+    return;
+  }
+
+  // A render drawn again that differs from the one kept: the new bytes go
+  // into the old render's node (a version of it, file history), so a Page
+  // that embeds it by id shows the drawing as its Reader draws it now, and
+  // the file has one render. Its index (the vision read) follows the new
+  // bytes as any replaced image's does: one vision call for the drawing.
+  if (redraw) {
+    const img = result.images[0]!;
+    await stepInOwnTrace(
+      ownerId,
+      node,
+      {
+        name: 'extract_images',
+        kind: 'compute',
+        input: { filename: loaded.filename, sourceFileId: node.id, redraw: true },
+      },
+      async (h) => {
+        const redrawn = await redrawCadRender(ownerId, node.id, current, savedBytesOf(img));
+        h.setMeta({ candidates: result.candidates, redrawn: redrawn ? 1 : 0 });
+        if (!redrawn) h.setError('the render kept was not found: the new one was not saved');
+      },
+    );
+    await stamp(0);
+    result.spool?.drop();
     return;
   }
 
@@ -973,6 +1010,51 @@ export async function ocrIngestPdfNode(
 
 /** The sha256 of each picture already extracted from this file, of its
  *  current bytes (`current`: the dedupe's rule, file history). */
+/**
+ * Whether a drawing's stored render is older than a person's read again of
+ * the drawing: the one case its render is drawn again from the same bytes.
+ * No read again, or no render: false. Pure, so the rule can be pinned.
+ */
+export function renderIsOlderThan(readAgain: Date | null, renderAt: Date | string | null): boolean {
+  if (!readAgain || !renderAt) return false;
+  const at = new Date(renderAt).getTime();
+  return Number.isFinite(at) && at < readAgain.getTime();
+}
+
+/**
+ * Put a drawing's new render into the node of the render kept (the newest
+ * one of its current bytes): same folder, same name, that node only
+ * (`expectId`), so the write is a new version of it and never a second
+ * picture. False when there is no such node.
+ */
+async function redrawCadRender(
+  ownerId: string,
+  fileId: string,
+  current: ReturnType<typeof sql>,
+  bytes: Buffer,
+): Promise<boolean> {
+  const rows = (await db.execute(sql`
+    select ${nodes.id} as id, ${nodes.data}->>'filename' as filename, ${nodes.path}::text as parent
+      from ${nodes}
+     where ${nodes.ownerId} = ${ownerId} and ${nodes.type} = 'file'
+       and ${nodes.data}->>'sourceFileId' = ${fileId}
+       and ${nodes.data}->>'provenance' = 'sidecar_render'
+       and ${current}
+     order by ${nodes.updatedAt} desc
+     limit 1`)) as unknown as { id: string; filename: string | null; parent: string | null }[];
+  const kept = rows[0];
+  if (!kept?.filename || !kept.parent) return false;
+  await upsertFile({
+    ownerId,
+    parentPath: kept.parent,
+    filename: kept.filename,
+    bytes,
+    overwrite: true,
+    expectId: kept.id,
+  });
+  return true;
+}
+
 async function extractedPicturesOf(
   ownerId: string,
   fileId: string,
