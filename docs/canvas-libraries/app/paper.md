@@ -19,9 +19,11 @@ bundled into the app.
   merge and cut shapes. For shapes people only drag and resize, Konva is
   simpler. For a chart, ECharts or D3.
 - One `<canvas>` in a `useRef`, with `touchAction: 'none'`. In a `useEffect`:
-  `paper.setup(canvas)`. Cleanup: `tool.remove()` and `paper.project.remove()`.
+  `paper.setup(canvas)`, and keep `paper.project`. Cleanup: `tool.remove()`
+  and `project.remove()`. `paper` is one shared scope: one canvas an app.
 - Rows in: a `Segments` row is `new paper.Path({ segments: [[x1, y1], [x2, y2]] })`;
   a `Shapes` row's path data is `paper.PathItem.create(d)`. `importSVG` is off.
+  Drawing rows are y up and a canvas is y down: flip y once (`y0 - y`).
 - A large drawing: do not make a path of every row. Draw the still part as an
   `<svg>` under the canvas (one `<path>` a layer) and give Paper.js only the
   rows in the window the person edits (`file_sql` with a box on X and Y). Up
@@ -68,6 +70,7 @@ export default function App() {
   const [note, setNote] = useState('Drag a line end. It snaps to another end.');
   useEffect(() => {
     paper.setup(ref.current!);
+    const project = paper.project;
     const lines = new paper.Layer();
     const runs = RUNS.map(
       (segments) => new paper.Path({ segments, strokeWidth: 5, strokeCap: 'round' }),
@@ -113,7 +116,7 @@ export default function App() {
     return () => {
       mo.disconnect();
       tool.remove();
-      paper.project.remove();
+      project.remove();
     };
   }, []);
   return (

@@ -243,33 +243,6 @@ in a `useEffect`; return a cleanup that disposes it (`chart.dispose()`,
 tokens (`--chart-1`, `--foreground`, which are `oklch()`) converted to rgb for
 a library that paints a canvas, read again when the host switches theme.
 
-### Draw on a drawing: mark up or correct
-
-Two libraries, two jobs:
-
-- **Mark up** (arrows, clouds, notes a person drags): `konva`.
-- **Correct line work** (move a line end, split, join, trim at a crossing,
-  snap, merge and cut shapes): `paper`. Konva has no points to edit and no
-  geometry.
-
-The pattern is the same for both:
-
-1. **The drawing is a still background.** Draw it as an `<svg>` (one
-   `<path>` a layer, from the `Segments` or `Shapes` rows) or use a picture.
-   Do not make one live object of every line: 5,000 live objects are smooth,
-   50,000 are not, in any library.
-2. **Only what a person edits is live.** Read the rows in the window they
-   work in (`file_sql` with a box on X and Y) and make those the library's
-   objects, on a canvas over the background.
-3. **A correction is the app's own row.** Save it to `host.db` when the
-   person lets go, not on each drag (the call budget). Nothing writes the
-   DWG, DGN or PDF back: the file database is read-only, and the app shows
-   its rows on top.
-
-Paper.js's `importSVG` is off in the frame (it needs a helper iframe the
-sandbox does not give); path data goes in with `new paper.Path(d)` or
-`paper.PathItem.create(d)`, and `exportSVG` works.
-
 Exact names only: `echarts/core`, `three/examples/jsm/...` and `d3-scale` are
 refused. Not available in an app: `reveal.js` (a deck is a Present canvas),
 `alpinejs` (it competes with React for the DOM and needs `unsafe-eval`),
@@ -293,6 +266,34 @@ with `{ theme: 'tokens' }` it draws in the app's theme, light and dark, and
 follows a live switch; its data contract is `diagram_guide` with `type` `flow` or `pid`, and
 `diagram_render` draws data to look at it. Showing a saved Present canvas
 inside an app is not supported (the app frame allows no nested frame).
+
+## Draw on a drawing: mark up or correct
+
+Two libraries, two jobs:
+
+- **Mark up** (arrows, clouds, notes a person drags): `konva`.
+- **Correct line work** (move a line end, split, join, trim at a crossing,
+  snap, merge and cut shapes): `paper`. Konva has no vertex pick and no
+  path geometry (crossings, split, merge).
+
+The pattern is the same for both:
+
+1. **The drawing is a still background.** Draw it as an `<svg>` (one
+   `<path>` a layer, from the `Segments` or `Shapes` rows) or use a picture.
+   The rows are y up and a screen is y down: flip y once.
+   Do not make one live object of every line: 5,000 live objects are smooth,
+   50,000 are not, in any library.
+2. **Only what a person edits is live.** Read the rows in the window they
+   work in (`file_sql` with a box on X and Y) and make those the library's
+   objects, on a canvas over the background.
+3. **A correction is the app's own row.** Save it to `host.db` when the
+   person lets go, not on each drag (the call budget). Nothing writes the
+   DWG, DGN or PDF back: the file database is read-only, and the app shows
+   its rows on top.
+
+Paper.js's `importSVG` is off in the frame (it needs a helper iframe the
+sandbox does not give); path data goes in with `new paper.Path(d)` or
+`paper.PathItem.create(d)`, and `exportSVG` works.
 
 ## The entry contract
 

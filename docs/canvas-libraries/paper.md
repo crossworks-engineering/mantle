@@ -10,7 +10,7 @@ changelog. Written for Mantle, not copied.
 import paper from 'paper';
 ```
 
-The default export (the `paper-core` build: no PaperScript). Use Paper.js to
+The default export. Use Paper.js to
 edit line work: move a line end, split, join, find crossings, snap, merge and
 cut shapes. For shapes people only drag and resize, Konva is simpler. For a
 static drawing, plain SVG is lighter.
@@ -25,7 +25,7 @@ static drawing, plain SVG is lighter.
 - A path is `path.segments`; each has `point`, `handleIn`, `handleOut`. Move
   a vertex: `segment.point = new paper.Point(x, y)`.
 - Edit: `path.splitAt(offset)` (returns the second part), `a.join(b)`,
-  `path.simplify()`, `path.offset(distance)`.
+  `path.simplify()`; `path.offset(distance)` gives a new path.
 - Measure: `path.length`, `a.getIntersections(b)` (each has `point`),
   `path.getNearestPoint(point)` for a snap.
 - Shapes: `a.unite(b)`, `a.subtract(b)`, `a.intersect(b)`, `a.exclude(b)`;
