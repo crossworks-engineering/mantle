@@ -58,6 +58,38 @@ describe('makeActivityQueueCache', () => {
     }
   });
 
+  it('a read still running at the next TTL is not started again', async () => {
+    vi.useFakeTimers();
+    try {
+      let t = 0;
+      let answer: (c: ExtractionQueueCounts) => void = () => {};
+      const read = vi.fn(
+        () =>
+          new Promise<ExtractionQueueCounts>((resolve) => {
+            answer = resolve;
+          }),
+      );
+      const get = makeActivityQueueCache(read, () => t);
+      const first = get();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await first).toBeNull();
+      t += ACTIVITY_QUEUE_TTL_MS + 1;
+      const second = get();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(await second).toBeNull();
+      expect(read).toHaveBeenCalledTimes(1);
+      // It answers at last: the next TTL reads again, and gets the counts.
+      answer(counts());
+      await vi.advanceTimersByTimeAsync(0);
+      t += ACTIVITY_QUEUE_TTL_MS + 1;
+      read.mockImplementation(async () => counts({ waiting: 9 }));
+      expect((await get())?.waiting).toBe(9);
+      expect(read).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('a read that fails gives null, shared as long, then reads again', async () => {
     let t = 0;
     const read = vi.fn(async (): Promise<ExtractionQueueCounts> => {
