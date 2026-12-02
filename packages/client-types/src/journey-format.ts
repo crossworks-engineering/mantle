@@ -269,10 +269,26 @@ export type ActivityItem = ActionPresentation & {
 
 export type JourneyDetail = TraceDetail & { landed: LandedLayers | null };
 
+/** The extract queue of the whole box as counts (the three lanes added):
+ *  what is read now, what waits, what waits for a retry, what finished in
+ *  the last ten minutes and what is dead-lettered. `busy` is the server's
+ *  one busy rule (more than 50 waiting or retrying). Numbers only. */
+export type ActivityQueue = {
+  running: number;
+  waiting: number;
+  retrying: number;
+  doneLast10Min: number;
+  deadLettered: number;
+  busy: boolean;
+};
+
 /** Live snapshot for the always-on Activity surfaces: what's running right now,
- *  what recently succeeded, and what failed. */
+ *  what recently succeeded, and what failed. `queue`: the extract queue's
+ *  counts; absent from a server before the field, null when the counts
+ *  could not be read. A client shows nothing for either. */
 export type LiveActivity = {
   active: ActivityItem[];
   recent: ActivityItem[];
   failures: ActivityItem[];
+  queue?: ActivityQueue | null;
 };

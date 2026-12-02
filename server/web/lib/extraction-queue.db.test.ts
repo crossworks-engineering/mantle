@@ -10,7 +10,8 @@
  *    `{ lane: 'book' }`), and that hop is not a finished extraction;
  *  - a job of another queue is not counted;
  *  - a dead-lettered run on demand is no backlog to recover;
- *  - the busy rule of a run on demand (extractQueueBusy, @mantle/db).
+ *  - the busy rule of a run on demand (extractQueueBusy, @mantle/db);
+ *  - the Activity column's block (activityQueue) is the same counts.
  * pg-boss makes its job table at its first start, after a scratch database's
  * migrate, so the table stands in here (as maintenance-box-status.db.test.ts
  * does), with pg-boss's own `output` column.
@@ -82,6 +83,19 @@ describe.skipIf(!URL)('the extract queue counts, with the heavy and book lanes',
       retrying: 2,
       doneLast10Min: 3,
       deadLettered: 1,
+    });
+  }, 60_000);
+
+  it('the Activity column reads the same counts, with the busy answer', async () => {
+    const { makeActivityQueueCache, extractionQueueCounts } = await import('./extraction-queue');
+    const queue = makeActivityQueueCache(() => extractionQueueCounts());
+    expect(await m.runAsSystem('test:extraction-queue', () => queue())).toEqual({
+      running: 3,
+      waiting: 6,
+      retrying: 2,
+      doneLast10Min: 3,
+      deadLettered: 1,
+      busy: false,
     });
   }, 60_000);
 
