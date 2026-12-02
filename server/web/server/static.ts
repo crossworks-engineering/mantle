@@ -1,6 +1,8 @@
 import { serveStatic } from '@hono/node-server/serve-static';
 import type { Hono } from 'hono';
-import { dirname, join, relative } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readFileSync, statSync } from 'node:fs';
+import { dirname, join, normalize, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CACHE_CONTROL } from '../lib/cache-control';
 
@@ -15,6 +17,38 @@ import { CACHE_CONTROL } from '../lib/cache-control';
  */
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * The validator of a public file whose URL carries no version (a font): the
+ * hash of its bytes, read once per version of the file on disk. A hash, not
+ * the file's time: an image build gives every file a new time, and a font
+ * that did not change must not be fetched again after each release.
+ */
+const etags = new Map<string, { version: string; etag: string }>();
+
+function etagOf(publicDir: string, urlPath: string): string | null {
+  let rel: string;
+  try {
+    rel = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  const root = normalize(publicDir + sep);
+  const file = normalize(join(publicDir, rel));
+  if (rel.includes('\0') || !file.startsWith(root)) return null;
+  try {
+    const st = statSync(file);
+    if (!st.isFile()) return null;
+    const version = `${st.mtimeMs}:${st.size}`;
+    const known = etags.get(file);
+    if (known?.version === version) return known.etag;
+    const etag = `"${createHash('sha256').update(readFileSync(file)).digest('base64url').slice(0, 27)}"`;
+    etags.set(file, { version, etag });
+    return etag;
+  } catch {
+    return null;
+  }
+}
 
 export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public')): void {
   // serveStatic resolves `root` relative to the process CWD (which differs
@@ -66,6 +100,29 @@ export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public
     app.use(prefix, async (c, next) => {
       await next();
       if (c.res.ok) c.header('Access-Control-Allow-Origin', '*');
+    });
+  }
+  // The fonts keep one URL for ever (`/fonts/library/<face>.woff2`), so they
+  // are revalidated, never immutable: the browser keeps the bytes and asks
+  // with their hash, and an unchanged face answers 304 with no body. Before
+  // this they had no Cache-Control and no conditional answer, so a browser
+  // fetched a face again in full (the largest is 1.9 MB) once its own guess
+  // of freshness ran out.
+  for (const prefix of ['/fonts/*', '/Inter/*']) {
+    app.use(prefix, async (c, next) => {
+      const etag = etagOf(publicDir, c.req.path);
+      // A compressing proxy may hand the tag back as a weak one.
+      if (etag && c.req.header('If-None-Match')?.replace(/^W\//, '') === etag) {
+        return c.body(null, 304, {
+          ETag: etag,
+          'Cache-Control': CACHE_CONTROL.revalidate,
+          'Access-Control-Allow-Origin': '*',
+        });
+      }
+      await next();
+      if (!c.res.ok || !etag) return;
+      c.header('ETag', etag);
+      c.header('Cache-Control', CACHE_CONTROL.revalidate);
     });
   }
   // Explicit prefixes only: a catch-all serveStatic would stat the filesystem
