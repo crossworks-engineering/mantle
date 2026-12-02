@@ -196,10 +196,10 @@ request scope `asSystem(fn, reason)` takes only a reason of `AS_SYSTEM_TURN_REAS
   outside every scope, once, on a memory core whose one login is the new anchor and has no workspace.
 - **`systemStep(step, { items, need }, fn)`** (`packages/db/src/system-step.ts`): bookkeeping after
   the write's item check, answering numbers, yes or no, or rows the scope reads; `file-indexing`
-  follows a read: the folder chain of rows the scope read, flags it may not read too. So does one
-  use of `derived-items`: the ids of the renders made from drawings the scope read (a file's
-  preview, `packages/files/src/file-preview.ts`), of which only the ids the scope reads too are
-  named back. **`systemWork(fn,
+  follows a read: the folder chain of rows the scope read, flags it may not read too. So does
+  `file-preview` (the owner's word, 2026-12-02): for the caller whose scope read drawings in the
+  same request, the ids of their renders (`data.sourceFileId`), ids only, one list a call; a
+  re-read by id in that scope decides which are named back (docs/files.md 5a). **`systemWork(fn,
 reason)`**: work that never runs in a scope (it refuses one), full route; files pinned
   (`eslint-rules/system-work-allowlist.mjs`).
 - **The SQL system-work allowlist** (`mantle_ws_system_work(fn)`, `WORKSPACE_SYSTEM_REASONS`): with

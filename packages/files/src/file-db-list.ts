@@ -249,6 +249,9 @@ export async function withFileStatus<
   rows: readonly T[],
   dbExts: ReadonlySet<string>,
   installed?: readonly InstalledPipeline[],
+  /** `preview: false`: a caller that keeps the status alone (the tree, the
+   *  Details panel) asks no preview. */
+  opts: { preview?: boolean } = {},
 ): Promise<(T & { dataView: boolean; status: FileStatus; preview?: FilePreview })[]> {
   if (rows.length === 0) return [];
   const versions = installed ? pipelineVersionsOf(installed) : undefined;
@@ -256,7 +259,7 @@ export async function withFileStatus<
     withDataView(rows, dbExts),
     jobsOrNone(rows.map((r) => r.id)),
     homesOf(rows, installed),
-    filePreviewsOrNone(rows),
+    opts.preview === false ? new Map<string, FilePreview>() : filePreviewsOrNone(rows),
   ]);
   const names = viewed.some((row) => row.dataView)
     ? await finishedFileDbNames()

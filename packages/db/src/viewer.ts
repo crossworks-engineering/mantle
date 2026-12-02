@@ -895,8 +895,9 @@ export function currentSystemTx(): { tx: unknown; hooks: TxHooks; nest: SystemTx
  *    (a table's history prune, an Admin scope's email attachment bytes, a
  *    file's derived items and drawings counted and its confirmed cascade,
  *    the files a flag change or a move re-indexes, an app's export sync).
- *    Each names its step; none answers the caller more than numbers, yes or
- *    no, or rows its scope reads.
+ *    Two steps follow a read and write nothing (`file-indexing`,
+ *    `file-preview`). Each names its step; none answers the caller more
+ *    than numbers, yes or no, or rows its scope reads.
  *  - `page-refold`: after a grant change, the derived text of every page
  *    the change reaches is folded again, pages the caller may not read or
  *    edit included (@mantle/content grants.ts): nothing goes back to the

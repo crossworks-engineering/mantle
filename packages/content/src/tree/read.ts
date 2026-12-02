@@ -134,7 +134,9 @@ async function withTreeFileStatus<T extends TreeItem>(
   });
   const { dbExts, installed } = await fileStatusPipelines(ownerId);
   const status = new Map(
-    (await withFileStatus(files, dbExts, installed)).map((f) => [f.id, f.status] as const),
+    (await withFileStatus(files, dbExts, installed, { preview: false })).map(
+      (f) => [f.id, f.status] as const,
+    ),
   );
   return items.map((item) => {
     const s = status.get(item.id);

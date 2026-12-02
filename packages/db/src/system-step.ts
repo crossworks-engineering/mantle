@@ -60,11 +60,7 @@ export type SystemStep =
   | 'attachment-bytes'
   /** A file's derived items and the drawings that place it: counted, found,
    *  and the confirmed cascade's reap of the ones the caller may delete,
-   *  after the file's manage check. And, after the read check of drawings
-   *  the caller's scope read, the ids of the renders made from them (their
-   *  preview, @mantle/files file-preview.ts): `data->>'sourceFileId'` is no
-   *  leakproof condition, so in a scope its index is never used; only the
-   *  ids the scope reads too are named back, re-read there by id. */
+   *  after the file's manage check. */
   | 'derived-items'
   /** The files whose effective indexing a flag change or a move changed:
    *  their index reset (a file turned name only sheds its content index
@@ -93,6 +89,17 @@ export type SystemStep =
    *  them). The folder is the brain's, so the caller's scope does not edit
    *  it: the task's right is the one rule. */
   | 'task-files'
+  /** A file's preview (@mantle/files file-preview.ts; the owner's word,
+   *  2026-12-02): the ids of the renders made from drawings the caller's
+   *  scope read in the same request, after the read check of each
+   *  (`need: 'read'`, `only: 'allowed'`). It follows a read and writes
+   *  nothing. `data->>'sourceFileId'` is no leakproof condition, so in a
+   *  scope its index is never used. Ids only, one list a call: no name, no
+   *  path and no count goes back, and of the ids only those the caller's
+   *  scope reads too, re-read there by id. No other read may take this
+   *  step, and it is no leave to count or name derived items after a read
+   *  check. */
+  | 'file-preview'
   /** A submission (a bug, feature or request, plan 5559936a): after the
    *  caller's edit check of the task, the system makes the copy in the
    *  Admin workspace with copies of its files, and writes the task's

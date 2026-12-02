@@ -24,12 +24,12 @@
  * scope reads, once for each drawing (measured on 60,000 pictures: 24 ms
  * for one drawing, 4.5 s for a folder of 200; on the system pool 0.15 ms
  * and 12 ms). So the ids of the renders are found by the named system step
- * `derived-items`, for the drawings the caller reads, and only the ids the
+ * `file-preview`, for the drawings the caller reads, and only the ids the
  * caller's scope reads too are named back.
  *
  * A read only: it asks no model and reads no drawing.
  */
-import { inArray, sql, type SQL } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import { db, nodes, systemStep } from '@mantle/db';
 import { errorMessage } from '@mantle/std';
 import { log } from '@mantle/tracing';
@@ -37,6 +37,24 @@ import { extOf, isDrawingExt } from './slug';
 
 /** The image file that shows a file: FileRow.preview. */
 export type FilePreview = { fileId: string };
+
+/** The most drawings one call asks the previews of: one page of a folder's
+ *  list (FOLDER_FILES_PAGE_MAX, ./ops/queries.ts; a test holds them equal).
+ *  A list that is not paged can hold more: its drawings past this many have
+ *  no preview in that answer, and show their type icon. */
+export const FILE_PREVIEWS_MAX = 1000;
+
+/** The ids one call asks the previews of: the drawings among `rows`
+ *  (isDrawingExt: the one kind of file whose Reader gives a render today),
+ *  in the list's order, FILE_PREVIEWS_MAX at most. */
+export function previewIdsAsked(rows: readonly { id: string; filename: string }[]): string[] {
+  const ids: string[] = [];
+  for (const r of rows) {
+    if (ids.length >= FILE_PREVIEWS_MAX) break;
+    if (isDrawingExt(extOf(r.filename))) ids.push(r.id);
+  }
+  return ids;
+}
 
 /**
  * Whether a picture made from a file is of the file's bytes now: made from
@@ -96,37 +114,42 @@ async function rendersOf(
 
 /**
  * The preview of each row that has one, by file id, for a whole list. Only
- * a drawing is asked for (isDrawingExt): the one kind of file whose Reader
- * gives a render today, so a list with no drawing costs no read. Of a
- * drawing's renders, the best one the caller's scope reads.
+ * a drawing is asked for ({@link previewIdsAsked}), so a list with no
+ * drawing costs no read. Of a drawing's renders, the best one the caller's
+ * scope reads.
  *
- * `rows` are rows the caller's scope read. The step asks that again for
- * each (`need: 'read'`), finds the renders' ids outside the scope, and the
- * second read keeps the ids the scope reads: no id of an item the caller
- * does not read goes back.
+ * The rule of the step's use here (the owner's word, 2026-12-02):
+ *  - `rows` are rows the caller's scope read in this same request (the
+ *    file opened, or one list), never an id a client sent. The step asks
+ *    the read again for each (`need: 'read'`, `only: 'allowed'`), so an id
+ *    the scope does not read is not asked for at all;
+ *  - the step gives back ids only (`rendersOf`): no name, no path, no count;
+ *  - the second read, in the caller's scope, by id, is what decides: a
+ *    render the scope does not read gives no preview, as a drawing with no
+ *    render gives none. Nothing else tells the two apart to the caller;
+ *  - one call is one list: one read check, one system read and one re-read
+ *    for the whole of it, never one a file, for FILE_PREVIEWS_MAX drawings
+ *    at most.
  */
 export async function filePreviewsOf(
   rows: readonly { id: string; filename: string }[],
 ): Promise<Map<string, FilePreview>> {
-  const ids = rows.filter((r) => isDrawingExt(extOf(r.filename))).map((r) => r.id);
+  const ids = previewIdsAsked(rows);
   if (ids.length === 0) return new Map();
   const found = await systemStep(
-    'derived-items',
+    'file-preview',
     { items: ids, need: 'read', only: 'allowed' },
     rendersOf,
   );
   if (found.length === 0) return new Map();
+  // One array, not a parameter an id: a list of plot sets has many renders.
+  const pictures = `{${[...new Set(found.map((r) => r.picture_id))].join(',')}}`;
   const read = new Set(
     (
       await db
         .select({ id: nodes.id })
         .from(nodes)
-        .where(
-          inArray(
-            nodes.id,
-            found.map((r) => r.picture_id),
-          ),
-        )
+        .where(sql`${nodes.id} = any (${pictures}::uuid[])`)
     ).map((r) => r.id),
   );
   const out = new Map<string, FilePreview>();

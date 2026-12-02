@@ -135,7 +135,7 @@ export async function fileProcessing(
   // Fails closed: an error reads as no.
   const admin = !(await scopeOutsideAdmin().catch(() => true));
   const [[file], statsRows, derivedRows] = await Promise.all([
-    withFileStatus([row], dbExts, installed),
+    withFileStatus([row], dbExts, installed, { preview: false }),
     db.execute(sql`
       select n.embedding is not null as embedded,
              length(n.data->>'text') as text_chars,

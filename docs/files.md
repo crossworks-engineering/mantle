@@ -147,8 +147,11 @@ not know it shows what it showed before.
   `data.sourceFileId`, and in a scope Postgres uses no index for that (a
   jsonb read is no leakproof condition; measured on 60,000 pictures: 4.5 s
   for a folder of 200 drawings). So their ids are found by the named system
-  step `derived-items`, on the index of migration 0141, for the drawings the
-  caller reads ([actors.md](actors.md), "Exits").
+  step `file-preview`, on the index of migration 0141, for the drawings the
+  caller reads ([actors.md](actors.md), "Exits"). The same brain: 5 ms for
+  one drawing, 40 ms for 200. One answer asks for `FILE_PREVIEWS_MAX` (1000)
+  drawings at most, one page of a folder's list: in a list that is not
+  paged, the drawings past that many have no preview in that answer.
 - **Only a render of the file.** Never "the first picture of the file":
   picture 1 of a document can be a logo. Of a DWF's sheets, the first.
 - **Only of the bytes now.** The picture pass's own rule

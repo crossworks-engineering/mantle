@@ -8,9 +8,13 @@
  *  - only of the bytes now: a render of older bytes is none, and a render
  *    from before the sha256 stamp counts until the bytes are replaced;
  *  - a DWF's first sheet (the lowest ordinal);
- *  - a file that is no drawing is not asked for;
+ *  - a file that is no drawing is not asked for, and one call asks for one
+ *    page of drawings at most;
  *  - a member who reads the drawing and not the render gets no preview: the
- *    one check is the caller's scope.
+ *    caller's scope decides, though the renders' ids are found by the named
+ *    system step (the index of data.sourceFileId is not used in a scope);
+ *  - a drawing the caller does not read is not asked for;
+ *  - the file rows of a list carry it (withFileStatus).
  *
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/file-preview.viewer.db.test.ts
  */
@@ -197,6 +201,21 @@ describe.skipIf(!URL)("a file's preview", () => {
     expect(await previewOf(member, id, 'M.DWG')).toBe(img);
   });
 
+  it('one call asks for one page of drawings at most, in the list order', async () => {
+    const { FILE_PREVIEWS_MAX, previewIdsAsked } = await import('./file-preview');
+    const { FOLDER_FILES_PAGE_MAX } = await import('./ops/queries');
+    expect(FILE_PREVIEWS_MAX).toBe(FOLDER_FILES_PAGE_MAX);
+    const rows = Array.from({ length: FILE_PREVIEWS_MAX + 5 }, (_, i) => [
+      { id: `d${i}`, filename: `d${i}.dwg` },
+      { id: `t${i}`, filename: `t${i}.txt` },
+    ]).flat();
+    const asked = previewIdsAsked(rows);
+    expect(asked).toHaveLength(FILE_PREVIEWS_MAX);
+    expect(asked.slice(0, 2)).toEqual(['d0', 'd1']);
+    expect(asked.at(-1)).toBe(`d${FILE_PREVIEWS_MAX - 1}`);
+    expect(previewIdsAsked([{ id: 'x', filename: 'x.pdf' }])).toEqual([]);
+  });
+
   it('the file rows of a list carry it (withFileStatus), in a member scope', async () => {
     const id = await file('n.dxf', A);
     const img = await picture(id, { ...render, sourceSha256: A });
@@ -212,5 +231,11 @@ describe.skipIf(!URL)("a file's preview", () => {
     );
     expect(rows.map((r) => r.preview)).toEqual([{ fileId: img }, undefined]);
     expect('preview' in rows[1]!).toBe(false);
+    // A caller that keeps the status alone asks no preview.
+    const bare = await m.withViewer({ login: member }, () =>
+      withFileStatus([row(id, 'n.dxf')], new Set<string>(), undefined, { preview: false }),
+    );
+    expect('preview' in bare[0]!).toBe(false);
+    expect(bare[0]!.status).toBeDefined();
   });
 });
