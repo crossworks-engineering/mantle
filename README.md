@@ -196,7 +196,7 @@ the tour of how it is built is [docs/architecture.md](./docs/architecture.md).
 
 Counted from this tree on every release. A fresh brain ships with 15 agents, 22 skills, 413 built-in tools and 16 background AI workers, all on one Postgres database. Test counts are cases *declared*; table-driven tests expand to more when they run.
 
-Version 0.803.9: 10,059 commits and 760 releases since 2026-05-14, about 50 commits a day.
+Version 0.803.10: 10,061 commits and 760 releases since 2026-05-14, about 50 commits a day.
 
 ```
 commits/week, last 26 weeks   ▂▁▁▃▂▂▂▃▂▂▂▂▂▁▁▂▆▃██▆▄▄▆▄▃   peak 1147
