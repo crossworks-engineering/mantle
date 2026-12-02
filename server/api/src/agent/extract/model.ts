@@ -270,8 +270,8 @@ export async function runExtractorModel(
     params,
     pdfKind: await pdfKindFactOf(node),
   };
-  // An answer that does not parse (a window of a long text, or a text of
-  // one window) takes the path of a Table that keeps its summary
+  // An answer that does not parse twice (a window of a long text, or a text
+  // of one window; the second ask says the first did not parse) takes the path of a Table that keeps its summary
   // (`reused`): no fact is retired and no relation edge is rebuilt, and no
   // window after it is asked. The summary and the entity names are those
   // on the item, which an edit or a read again has cleared, so they are
@@ -282,7 +282,11 @@ export async function runExtractorModel(
   const parts: Array<ExtractorOutput & { model: string }> = [];
   for (let i = 0; i < windows.length; i++) {
     const part = windows.length > 1 ? { index: i + 1, count: windows.length } : null;
-    const got = await extractWindow(call, windows[i]!, part);
+    let got = await extractWindow(call, windows[i]!, part);
+    // An answer that does not parse is most often a small slip (a stray
+    // comma, a bad escape): ask once more, saying so (RETRY_NOTE). One part
+    // of 42 that slipped once threw away the read of all of them.
+    if (!got.parsed) got = await extractWindow(call, windows[i]!, part, true);
     if (!got.parsed) {
       log('extractor').warn(
         `node ${node.id}: ${part ? `part ${part.index} of ${part.count}` : 'the answer'} did not parse; no fact is retired and no window after it is asked`,
@@ -327,24 +331,29 @@ function keptModelLayer(existingData: Record<string, unknown>): ExtractorOutput 
   };
 }
 
+/** Said after the item's text when a window is asked again because its
+ *  answer did not parse. Ours, so outside the fence. It is part of what is
+ *  asked, so the second ask has its own kept answer (a wait's try again
+ *  takes it, and pays for neither ask twice). */
+export const RETRY_NOTE =
+  '\n\nYour answer before to this same text was not valid JSON. Answer with one valid JSON object only, in the form the system prompt gives.';
+
 /**
  * One extractor call over one window of the body, in its own `llm_extract`
- * step. A canvas sends its picture with its first window only.
+ * step. A canvas sends its picture with its first window only. `retry`: the
+ * second ask of a window whose first answer did not parse (RETRY_NOTE).
  */
 async function extractWindow(
   call: ExtractCall,
   body: string,
   part: { index: number; count: number } | null,
+  retry = false,
 ): Promise<{ output: ExtractorOutput & { model: string }; parsed: boolean }> {
   const { node, ownerId, worker, routes, params, pdfKind } = call;
-  const { system: systemPrompt, user: userPayload } = buildExtractorInput(
-    worker.systemPrompt,
-    node,
-    body,
-    undefined,
-    pdfKind,
-    part,
-  );
+  const note = retry ? RETRY_NOTE : '';
+  const built = buildExtractorInput(worker.systemPrompt, node, body, undefined, pdfKind, part);
+  const systemPrompt = built.system;
+  const userPayload = built.user + note;
   return await step(
     {
       name: 'llm_extract',
@@ -360,6 +369,7 @@ async function extractWindow(
         title: node.title,
         node_type: node.type,
         ...(part ? { part: part.index, parts: part.count } : {}),
+        ...(retry ? { retry: true } : {}),
         body_chars: body.length,
         body_preview: body,
       },
@@ -385,7 +395,7 @@ async function extractWindow(
         routes.primary.provider,
         routes.primary.model,
         asked.system,
-        asked.user,
+        asked.user + note,
         params.temperature ?? null,
         params.max_tokens ?? null,
         params.top_p ?? null,

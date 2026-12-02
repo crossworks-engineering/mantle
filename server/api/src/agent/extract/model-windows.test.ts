@@ -7,7 +7,9 @@
  *    call over the part summaries; the facts, entities and relations of
  *    every part are joined, each once;
  *  - a try again takes every kept answer: no call is paid twice;
- *  - an answer that does not parse (a window, or a text of one window)
+ *  - an answer that does not parse is asked once more, saying so; one
+ *    that parses then reads on as if the first had;
+ *  - an answer that does not parse twice (a window, or a text of one window)
  *    keeps the model layer as the read before left it (`reused`), asks no
  *    window after it, and reads 0 characters (the caller records the cut);
  *  - the summary call's input is fenced: a forged marker in a part summary
@@ -52,7 +54,12 @@ vi.mock('@mantle/tracing', () => ({
   log: () => ({ debug() {}, info() {}, warn() {}, error() {} }),
 }));
 
-import { buildSummaryOfPartsInput, mergeExtractorParts, runExtractorModel } from './model';
+import {
+  buildSummaryOfPartsInput,
+  mergeExtractorParts,
+  RETRY_NOTE,
+  runExtractorModel,
+} from './model';
 import { textWindows } from './text';
 
 const WORKER = { id: 'w1', slug: 'extractor', provider: 'local', model: 'text-model' } as never;
@@ -196,7 +203,9 @@ describe('an answer that does not parse', () => {
       h.bad = true;
       withBadPart(2);
       const out = await runOn(longBody(3), EARLIER);
-      expect(h.chatWithFailover).toHaveBeenCalledTimes(2);
+      // Part 1, part 2, part 2 asked once more; no part 3.
+      expect(h.chatWithFailover).toHaveBeenCalledTimes(3);
+      expect(asked()[2]).toContain(RETRY_NOTE);
       expect(out).toEqual({
         summary: 'The summary of the read before.',
         facts: [],
@@ -233,6 +242,29 @@ describe('an answer that does not parse', () => {
         reused: true,
         readChars: 0,
       });
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('asked once more, a part that then parses reads on: nothing is lost', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const real = h.chatWithFailover.getMockImplementation()!;
+      h.chatWithFailover.mockImplementation(async (o: unknown, r: unknown, req: unknown) => {
+        const user = (req as { messages: Array<{ content: string }> }).messages[1]!.content;
+        if (user.includes('This is part 2 of') && !user.includes(RETRY_NOTE)) {
+          return { result: { text: '{"summary": "Part 2 summary.",}' } };
+        }
+        return real(o, r, req);
+      });
+      const out = await runOn(longBody(3), EARLIER);
+      // Three parts, part 2 twice, one summary call.
+      expect(h.chatWithFailover).toHaveBeenCalledTimes(5);
+      expect(out.summary).toBe('The whole procedure.');
+      expect(out.readChars).toBe(longBody(3).length);
+      expect(out.reused).toBeUndefined();
+      expect(out.facts.map((f) => f.content)).toContain('TAG-3 is tested at 35 barg.');
     } finally {
       error.mockRestore();
     }
