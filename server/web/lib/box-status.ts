@@ -5,13 +5,15 @@
  * Built from what the dashboard already reads, never a second copy of it:
  * the system health (system-health.ts, with no paid embedder probe), the
  * spend (metrics.ts), the corpus capacity (@mantle/content corpusCapacity),
- * the extractor's queue (extraction-queue.ts) and the logins. Only numbers
- * and booleans leave: no table name, no host or user name, no agent or model
+ * the extractor's queue (extraction-queue.ts), the logins and how much
+ * people use the box (box-usage.ts). Only numbers, booleans and a few fixed
+ * words leave: no table name, no host or user name, no agent or model
  * name, nothing a user wrote. Every part is timeout-bounded; one that fails
  * names itself in `degraded`, never fails the whole.
  *
- * Cached for 30 seconds, one collection at a time: many callers (an app's
- * timer, every watching box, the owner) cannot make it work harder than that.
+ * Cached for 30 seconds (the use counts for 15 minutes), one collection at a
+ * time: many callers (an app's timer, every watching box, the owner) cannot
+ * make it work harder than that.
  * Installed into the bridge at boot (installBoxStatusProvider) by the web
  * process (server/main.ts) and the maintenance worker, whose app timers call
  * peer_status and box_status (workers/maintenance.ts); a process without it
@@ -29,9 +31,18 @@ import { getSystemHealth } from './system-health';
 import { spendInRange, trafficWindow, turnCount } from './metrics';
 import { extractionQueueCounts } from './extraction-queue';
 import { loginRole } from './auth/admin-seat';
+import { collectUsage } from './box-usage';
 
 /** How long one collection is served to every caller. */
 export const BOX_STATUS_TTL_MS = 30_000;
+
+/** How long one use count is served to every collection. The counts move
+ *  by the day, and on a box with a long history the count is the heaviest
+ *  part (about 1.7 s measured on 3 million traces and 1 million connector
+ *  calls; some milliseconds on a box of the usual size). Longer than the
+ *  Control Center's 5 minute read, so a count slower than the part's time
+ *  limit is late for one read in three at most, not for each. */
+export const BOX_USAGE_TTL_MS = 15 * 60_000;
 
 /** Logins by display role (enabled) and the disabled ones: counts only,
  *  counted in SQL (mantle_login_role, the display role: it decides
@@ -83,12 +94,16 @@ export async function collectBoxStatus(ownerId: string): Promise<BoxStatus> {
       return null;
     }
   }
-  const [health, spend, capacity, extraction, logins] = await Promise.all([
+  const [health, spend, capacity, extraction, logins, usage] = await Promise.all([
     getSystemHealth(ownerId, { probeRemoteEmbedder: false }),
     part('spend', () => spendNumbers(ownerId)),
     part('capacity', () => corpusCapacity(ownerId)),
     part('extraction', () => extractionQueueCounts()),
     part('logins', () => loginCounts()),
+    // The last count while it is fresh. A first count slower than the part's
+    // time limit reads null this once (`degraded` names it), goes on, and is
+    // there for the collections of the next 15 minutes.
+    part('usage', () => usageOnce(ownerId)),
   ]);
   const disk = health.host.disk;
   return {
@@ -149,6 +164,7 @@ export async function collectBoxStatus(ownerId: string): Promise<BoxStatus> {
       : null,
     extraction,
     logins,
+    usage,
     degraded: [...health.degraded, ...extraDegraded],
   };
 }
@@ -158,13 +174,15 @@ export async function collectBoxStatus(ownerId: string): Promise<BoxStatus> {
  *  collection on every request while something is down. */
 export const BOX_STATUS_FAIL_TTL_MS = 5_000;
 
-/** One collection at a time per owner, served for BOX_STATUS_TTL_MS, a
- *  failed one for BOX_STATUS_FAIL_TTL_MS. `collect` and `now` are for tests. */
-export function makeBoxStatusCache(
-  collect: (ownerId: string) => Promise<BoxStatus>,
+/** One collection at a time per owner, served for `ttlMs` (the status's
+ *  BOX_STATUS_TTL_MS when not given), a failed one for
+ *  BOX_STATUS_FAIL_TTL_MS. `collect` and `now` are for tests. */
+export function makeBoxStatusCache<T = BoxStatus>(
+  collect: (ownerId: string) => Promise<T>,
   now?: () => number,
-): (ownerId: string) => Promise<BoxStatus> {
-  const cache = new TtlCache<string, Promise<BoxStatus>>({ ttlMs: BOX_STATUS_TTL_MS, now });
+  ttlMs: number = BOX_STATUS_TTL_MS,
+): (ownerId: string) => Promise<T> {
+  const cache = new TtlCache<string, Promise<T>>({ ttlMs, now });
   return (ownerId) => {
     const hit = cache.get(ownerId);
     if (hit) return hit;
@@ -176,6 +194,13 @@ export function makeBoxStatusCache(
     return pending;
   };
 }
+
+/** The use counts: one count at a time, served for BOX_USAGE_TTL_MS. */
+const usageOnce = makeBoxStatusCache(
+  (ownerId) => collectUsage(ownerId),
+  undefined,
+  BOX_USAGE_TTL_MS,
+);
 
 export const boxStatus = makeBoxStatusCache(collectBoxStatus);
 

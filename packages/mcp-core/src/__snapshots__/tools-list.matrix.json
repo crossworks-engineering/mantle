@@ -253,7 +253,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a9b75fc6d9b1771eb47e112eef673b02765ab8f00e121cdd84fe4d9d777a1c4c",
+  "sha256": "6cc3a349bfec4ba1a73bbd927e5c43291e89ebab070a8431e068f0af4266eaaf",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -644,7 +644,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "737bd09957120344104debf50fdbf61342c705addf944447efbbc47a3c6b0ee9",
+  "sha256": "a4c840de6ce8fb88f4f4f1e97064f4790e56d3a4dec1e9d4eafbb43f8374fdd8",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -1471,7 +1471,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "1052aadc14bdc6f7cb703f48bcdbd14f7765d13bf7e3032bff8459af0ef4e7e3",
+  "sha256": "68dc1a0fb4f39301b4869f9aa336ff02db09689120aff3edc2f6217e613e76fa",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1719,7 +1719,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings": {
-  "sha256": "13697a8ae1c33517bb8e5d518841708bfbe26a22628ee930eec53f2f46c7a8ea",
+  "sha256": "9ca5c7ae7c5070090c82d7c691b81dec4a8b016b8283467a2d7451c1a2d15ab6",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2550,7 +2550,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "1052aadc14bdc6f7cb703f48bcdbd14f7765d13bf7e3032bff8459af0ef4e7e3",
+  "sha256": "68dc1a0fb4f39301b4869f9aa336ff02db09689120aff3edc2f6217e613e76fa",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2798,7 +2798,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings": {
-  "sha256": "13697a8ae1c33517bb8e5d518841708bfbe26a22628ee930eec53f2f46c7a8ea",
+  "sha256": "9ca5c7ae7c5070090c82d7c691b81dec4a8b016b8283467a2d7451c1a2d15ab6",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3453,7 +3453,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a8c115dd808834b1a43b105269bbd2f920f4a0fb19dfba9e62ae8734f1222504",
+  "sha256": "9c2c05bf194f46abe357d8061a56658fdab50d846cae9c598a6e4343039bdc12",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3704,7 +3704,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "7689eeaa93635062f4967bafecf2dd58ad595a0ef7c26f203de6dd589efbfb94",
+  "sha256": "e4bac37899446ab5ba2730d3f0966fd5307cc5a69c2b573a4ee1b17e9b611d56",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -4262,7 +4262,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "3a64905c9ded262ad7ae7f117d36b5b39d96f2f52bcb8722f9b811fb1e1b21e5",
+  "sha256": "7edc038b378c7fe3279a7910355972e5764b4738ab3e5fa9e69d79deabcac36f",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4407,7 +4407,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings": {
-  "sha256": "650a77c4be21d8dfa8f1c20af6cd052e7512e4029d58ea4c46c2e169e5b2fda7",
+  "sha256": "675bc8a3251ef4b5afaa7da780605b58d63683a8bf040bdb4d09d4c96b392a43",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4742,7 +4742,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "79ae16ab14fd36b1190fb5e118dd0d85ad3c305f2eb314e2a097273e8b00a9a2",
+  "sha256": "48ede5416e3d905f693141c7cdcd3e59813a05d45642e05688ba7c17cfb07593",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4868,7 +4868,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings": {
-  "sha256": "c33419efe445fab10af8aa9f92d3d83a24f1bf9d471dc45c848ad8806bf9e7eb",
+  "sha256": "7d4973d5a4c110aa11bb285b7c6d7c2357015c12524e786a6411b2685a8ffa22",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5292,7 +5292,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "79ae16ab14fd36b1190fb5e118dd0d85ad3c305f2eb314e2a097273e8b00a9a2",
+  "sha256": "48ede5416e3d905f693141c7cdcd3e59813a05d45642e05688ba7c17cfb07593",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5418,7 +5418,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings": {
-  "sha256": "c33419efe445fab10af8aa9f92d3d83a24f1bf9d471dc45c848ad8806bf9e7eb",
+  "sha256": "7d4973d5a4c110aa11bb285b7c6d7c2357015c12524e786a6411b2685a8ffa22",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5734,7 +5734,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "79ae16ab14fd36b1190fb5e118dd0d85ad3c305f2eb314e2a097273e8b00a9a2",
+  "sha256": "48ede5416e3d905f693141c7cdcd3e59813a05d45642e05688ba7c17cfb07593",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5860,7 +5860,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "c33419efe445fab10af8aa9f92d3d83a24f1bf9d471dc45c848ad8806bf9e7eb",
+  "sha256": "7d4973d5a4c110aa11bb285b7c6d7c2357015c12524e786a6411b2685a8ffa22",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -6331,7 +6331,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a9b75fc6d9b1771eb47e112eef673b02765ab8f00e121cdd84fe4d9d777a1c4c",
+  "sha256": "6cc3a349bfec4ba1a73bbd927e5c43291e89ebab070a8431e068f0af4266eaaf",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6722,7 +6722,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "737bd09957120344104debf50fdbf61342c705addf944447efbbc47a3c6b0ee9",
+  "sha256": "a4c840de6ce8fb88f4f4f1e97064f4790e56d3a4dec1e9d4eafbb43f8374fdd8",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -7549,7 +7549,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "1052aadc14bdc6f7cb703f48bcdbd14f7765d13bf7e3032bff8459af0ef4e7e3",
+  "sha256": "68dc1a0fb4f39301b4869f9aa336ff02db09689120aff3edc2f6217e613e76fa",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -7797,7 +7797,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings": {
-  "sha256": "13697a8ae1c33517bb8e5d518841708bfbe26a22628ee930eec53f2f46c7a8ea",
+  "sha256": "9ca5c7ae7c5070090c82d7c691b81dec4a8b016b8283467a2d7451c1a2d15ab6",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8628,7 +8628,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "1052aadc14bdc6f7cb703f48bcdbd14f7765d13bf7e3032bff8459af0ef4e7e3",
+  "sha256": "68dc1a0fb4f39301b4869f9aa336ff02db09689120aff3edc2f6217e613e76fa",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8876,7 +8876,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings": {
-  "sha256": "13697a8ae1c33517bb8e5d518841708bfbe26a22628ee930eec53f2f46c7a8ea",
+  "sha256": "9ca5c7ae7c5070090c82d7c691b81dec4a8b016b8283467a2d7451c1a2d15ab6",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9531,7 +9531,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a8c115dd808834b1a43b105269bbd2f920f4a0fb19dfba9e62ae8734f1222504",
+  "sha256": "9c2c05bf194f46abe357d8061a56658fdab50d846cae9c598a6e4343039bdc12",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9782,7 +9782,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "7689eeaa93635062f4967bafecf2dd58ad595a0ef7c26f203de6dd589efbfb94",
+  "sha256": "e4bac37899446ab5ba2730d3f0966fd5307cc5a69c2b573a4ee1b17e9b611d56",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10340,7 +10340,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "3a64905c9ded262ad7ae7f117d36b5b39d96f2f52bcb8722f9b811fb1e1b21e5",
+  "sha256": "7edc038b378c7fe3279a7910355972e5764b4738ab3e5fa9e69d79deabcac36f",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10485,7 +10485,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings": {
-  "sha256": "650a77c4be21d8dfa8f1c20af6cd052e7512e4029d58ea4c46c2e169e5b2fda7",
+  "sha256": "675bc8a3251ef4b5afaa7da780605b58d63683a8bf040bdb4d09d4c96b392a43",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10820,7 +10820,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "79ae16ab14fd36b1190fb5e118dd0d85ad3c305f2eb314e2a097273e8b00a9a2",
+  "sha256": "48ede5416e3d905f693141c7cdcd3e59813a05d45642e05688ba7c17cfb07593",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10946,7 +10946,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings": {
-  "sha256": "c33419efe445fab10af8aa9f92d3d83a24f1bf9d471dc45c848ad8806bf9e7eb",
+  "sha256": "7d4973d5a4c110aa11bb285b7c6d7c2357015c12524e786a6411b2685a8ffa22",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11370,7 +11370,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "79ae16ab14fd36b1190fb5e118dd0d85ad3c305f2eb314e2a097273e8b00a9a2",
+  "sha256": "48ede5416e3d905f693141c7cdcd3e59813a05d45642e05688ba7c17cfb07593",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11496,7 +11496,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings": {
-  "sha256": "c33419efe445fab10af8aa9f92d3d83a24f1bf9d471dc45c848ad8806bf9e7eb",
+  "sha256": "7d4973d5a4c110aa11bb285b7c6d7c2357015c12524e786a6411b2685a8ffa22",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11812,7 +11812,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "79ae16ab14fd36b1190fb5e118dd0d85ad3c305f2eb314e2a097273e8b00a9a2",
+  "sha256": "48ede5416e3d905f693141c7cdcd3e59813a05d45642e05688ba7c17cfb07593",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11938,7 +11938,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "c33419efe445fab10af8aa9f92d3d83a24f1bf9d471dc45c848ad8806bf9e7eb",
+  "sha256": "7d4973d5a4c110aa11bb285b7c6d7c2357015c12524e786a6411b2685a8ffa22",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",

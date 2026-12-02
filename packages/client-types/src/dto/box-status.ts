@@ -67,7 +67,75 @@ export type BoxStatus = {
   } | null;
   /** Logins by display role (enabled), and the disabled ones. */
   logins: { admin: number; member: number; disabled: number; total: number } | null;
+  /** How much people use the box (server/web lib/box-usage.ts). Null when
+   *  it was not collected; absent from a box of an earlier release. Both
+   *  read as "no data", never as stale. */
+  usage: BoxUsage | null;
   degraded: string[];
+};
+
+/** The one word for a box's use (the rule: usageState, server/web
+ *  lib/box-usage-state.ts). */
+export type BoxUsageState = 'active' | 'quiet' | 'stale';
+
+/** The areas of the product a person can use, each a fixed key. */
+export const BOX_USAGE_AREAS = [
+  'chat',
+  'files',
+  'pages',
+  'notes',
+  'tables',
+  'present',
+  'draw',
+  'apps',
+  'tasks',
+  'recall',
+  'connector',
+] as const;
+export type BoxUsageArea = (typeof BOX_USAGE_AREAS)[number];
+
+/**
+ * The use of a box by its people, as counts (server/web lib/box-usage.ts).
+ * A person is an enabled login. A person is active by a strong sign only:
+ * a sign-in, a chat turn, a call from their own connector, an opened item
+ * or an opened app. An open client is no sign (an app left open is not
+ * use). Work the system does (extraction, heartbeats, summaries, scheduled
+ * runs, app timers) never counts, whatever login it is done for; nor does
+ * a call by an API key or a linked brain. Counts and three fixed words
+ * only: never who, and no time of day.
+ */
+export type BoxUsage = {
+  state: BoxUsageState;
+  /** Whole days since the newest sign of a counted person; null: no sign
+   *  at all. The counted people are the logins that are not Admin users
+   *  when the box has any, else every login. */
+  daysSinceActive: number | null;
+  /** Every enabled login, and how many were active in 1, 7 and 30 days. */
+  people: { total: number; active1d: number; active7d: number; active30d: number };
+  /** The same for the logins that are not Admin users. */
+  members: { total: number; active7d: number; active30d: number };
+  /** The last 7 days against the 7 days before: [this week, the week
+   *  before]. */
+  week: {
+    /** Chat turns people sent, on any channel. */
+    turns: [number, number];
+    /** Work sessions over people's own connectors (a desktop assistant on
+     *  the box's MCP endpoint): a login's calls less than 30 minutes apart
+     *  are one session. Not a key's or a linked brain's. */
+    connectorSessions: [number, number];
+    /** Items made or sent in through the interface or the HTTP API (a
+     *  create or an upload; an API key's too). What an agent's tool makes
+     *  is not in it, but for an app it imports from a package. */
+    itemsAdded: [number, number];
+    /** Apps opened by the logins that are not Admin users (an Admin
+     *  user's open is in the items opened). */
+    appsOpened: [number, number];
+  };
+  /** Items opened in the last 7 days (a person and an item count once).
+   *  No week before: the box keeps only the last open of each. */
+  itemsOpened7d: number;
+  /** People who used each area in the last 30 days. */
+  areas30d: Record<BoxUsageArea, number>;
 };
 
 /** One long-running container as the updater sidecar saw it (`docker

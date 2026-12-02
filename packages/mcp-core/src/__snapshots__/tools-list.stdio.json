@@ -11459,7 +11459,7 @@
  },
  {
   "name": "box_status",
-  "description": "This box's health as numbers only (schema 1): build version, process uptime and memory, host CPU load, load average, cores, memory and disk, Postgres size, connections and cache hit, each service up or down (object store, parser with its running and queued counts, browser, documents, embedder, sandboxes, network), model spend in micro-USD over the last 24 hours, 7 and 30 days with the last day's trace, turn and error counts, corpus capacity against the split policy, the extractor's queue and dead letters, and logins by role. `degraded` names the probes that did not answer. Never a name, a title or anything a user wrote. Cached for 30 seconds. Read-only, spends nothing.",
+  "description": "This box's health as numbers only (schema 1): build version, process uptime and memory, host CPU load, load average, cores, memory and disk, Postgres size, connections and cache hit, each service up or down (object store, parser with its running and queued counts, browser, documents, embedder, sandboxes, network), model spend in micro-USD over the last 24 hours, 7 and 30 days with the last day's trace, turn and error counts, corpus capacity, the extractor's queue and dead letters, logins by role, and `usage`: how much people use it (`active`, `quiet` or `stale`; null: no data). `degraded` names the probes that did not answer. Never a name or anything a user wrote. Cached for 30 seconds. Read-only, spends nothing.",
   "inputSchema": {
    "type": "object",
    "properties": {},
