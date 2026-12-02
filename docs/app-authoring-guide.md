@@ -404,14 +404,14 @@ try {
   or after with `host.db.query`. Use `last_insert_rowid()` inside the batch to
   link rows.
 - **Limits:** 2,000 statements, 20,000 characters and 999 values per statement,
-  5 seconds, and 8 MB for the call (1 MB on a share link). One batch is one call
+  5 seconds by default, and 8 MB for the call (1 MB on a share link). One batch is one call
   on the budget below. A key other than `guard` is refused, so a misspelt guard
   never runs your writes with no check.
 - **`err.reason === 'busy'`** means the batch did not start: another write held
   the database for 2 seconds, the server's SQL processes were full, or a restore
   is running. Nothing was written. Try again.
 - **A failed call can mean the commit landed,** when the answer was lost on the
-  way back or came past the 5 seconds. A retry is safe only if a guard checks a
+  way back or came past the time limit. A retry is safe only if a guard checks a
   row the batch removes or changes.
 - **For larger work,** write under a new run id across several batches, keep the
   step in a progress row, and flip the current run id in a last batch. Readers
@@ -789,7 +789,8 @@ For app-local state (caches, user-entered rows, preferences). Declare DDL via
 `app_db_schema_set(id, "CREATE TABLE IF NOT EXISTS …")`; the host provisions the
 DB on first use. At runtime use `host.db.query/exec`. `ATTACH`, `DETACH`,
 `VACUUM` and every `PRAGMA` except `table_info` / `table_xinfo` are blocked.
-Each statement may run 5 seconds at most and return 50,000 rows and 8 MB at
+Each statement may run 5 seconds at most (a box can set another limit,
+`APP_SQL_TIMEOUT_MS`) and return 50,000 rows and 8 MB at
 most (add a LIMIT, select fewer columns or aggregate), and no single string or
 blob may pass 16 MiB. The whole database file may hold 256 MB
 (`APP_SQL_MAX_DB_MB`): a write past it fails with "database or disk is full"

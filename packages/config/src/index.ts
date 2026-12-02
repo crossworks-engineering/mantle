@@ -47,6 +47,7 @@ export type KnownEnvName =
   | 'APP_DB_DIR'
   | 'APP_RUNTIME_OUT'
   | 'APP_SQL_MAX_DB_MB'
+  | 'APP_SQL_TIMEOUT_MS'
   | 'APP_SNAPSHOT_MAX_MB'
   | 'APP_SNAPSHOT_AUTO_MAX_MB'
   | 'APP_SNAPSHOT_MCP_MAX_MB'

@@ -309,7 +309,8 @@ even when _you_ wrote them:
   SQLite. `ATTACH`/`PRAGMA` are blocked. The assistant's cross-app access is
   opened read-only _at the engine level_ (any write throws), so no crafted
   query can mutate app data. Bounded: each statement runs in a child process
-  with a 5 s limit, 50,000 rows and 8 MB a reply, a 256 MB file cap
+  with a 5 s limit (`APP_SQL_TIMEOUT_MS`, held to 30 s at most), 50,000 rows
+  and 8 MB a reply, a 256 MB file cap
   (`APP_SQL_MAX_DB_MB`) and a WAL cap, and one statement at a time per
   login or share link.
 - **A share link bounds external capability** (§3): own data, read-only,

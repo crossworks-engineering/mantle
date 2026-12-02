@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
+  APP_SCHEMA_TIMEOUT_MS,
   APP_SQL_DEFAULT_MAX_DB_MB,
   APP_SQL_MAX_CHILDREN,
   APP_SQL_MAX_ROWS,
@@ -20,6 +21,7 @@ import {
   __setRefusalPaceForTests,
   appSqlChildPids,
   appSqlMaxDbBytes,
+  appSqlTimeoutMs,
   copyAppDbFile,
   runAppSql,
   runAppSqlBatch,
@@ -776,6 +778,76 @@ describe('runAppSql resource limits', () => {
       if (saved === undefined) delete process.env.APP_SQL_MAX_DB_MB;
       else process.env.APP_SQL_MAX_DB_MB = saved;
     }
+  });
+
+  /** Run `fn` with APP_SQL_TIMEOUT_MS set to `value` (undefined: unset), and
+   *  put the old value back. */
+  const withTimeLimit = async <T>(value: string | undefined, fn: () => T | Promise<T>) => {
+    const saved = process.env.APP_SQL_TIMEOUT_MS;
+    try {
+      if (value === undefined) delete process.env.APP_SQL_TIMEOUT_MS;
+      else process.env.APP_SQL_TIMEOUT_MS = value;
+      return await fn();
+    } finally {
+      if (saved === undefined) delete process.env.APP_SQL_TIMEOUT_MS;
+      else process.env.APP_SQL_TIMEOUT_MS = saved;
+    }
+  };
+
+  it('reads the time limit from APP_SQL_TIMEOUT_MS, held between 1 s and the schema limit', async () => {
+    // No line on the box: the limit every box had before the setting.
+    expect(await withTimeLimit(undefined, appSqlTimeoutMs)).toBe(5_000);
+    expect(await withTimeLimit('', appSqlTimeoutMs)).toBe(5_000);
+    expect(await withTimeLimit('not a number', appSqlTimeoutMs)).toBe(5_000);
+    expect(await withTimeLimit('15000', appSqlTimeoutMs)).toBe(15_000);
+    expect(await withTimeLimit('2500.9', appSqlTimeoutMs)).toBe(2_500);
+    // Never so short that a sound statement fails, never off.
+    expect(await withTimeLimit('200', appSqlTimeoutMs)).toBe(1_000);
+    expect(await withTimeLimit('0', appSqlTimeoutMs)).toBe(1_000);
+    expect(await withTimeLimit('-1', appSqlTimeoutMs)).toBe(1_000);
+    // Never longer than a schema script may run.
+    expect(await withTimeLimit('30000', appSqlTimeoutMs)).toBe(APP_SCHEMA_TIMEOUT_MS);
+    expect(await withTimeLimit('99999999', appSqlTimeoutMs)).toBe(APP_SCHEMA_TIMEOUT_MS);
+  });
+
+  it('stops a statement at the limit the box set, when the caller gives none', async () => {
+    const started = Date.now();
+    await withTimeLimit('1000', () =>
+      expect(
+        runAppSql(file, {
+          sql: 'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c',
+          mode: 'all',
+          readOnly: true,
+        }),
+      ).rejects.toThrow(/the statement ran longer than 1000 ms and was stopped/),
+    );
+    // At the box's 1 s, not at the 5 s default.
+    expect(Date.now() - started).toBeLessThan(4_000);
+  });
+
+  it('waits for another writer as long as the limit the box set, and no longer', async () => {
+    const locked = path.join(dir, 'locked.sqlite');
+    const write = (sql: string, timeoutMs?: number) =>
+      runAppSql(locked, { sql, mode: 'run', readOnly: false, timeoutMs });
+    await write('CREATE TABLE t (x INTEGER)');
+    await withTimeLimit('1000', async () => {
+      // An endless write holds the file's write lock for 5 s, then is stopped.
+      // It counts and never inserts, so the file does not grow meanwhile.
+      const holder = write(
+        'INSERT INTO t SELECT count(*) FROM (WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT x FROM c)',
+        5_000,
+      ).catch((err: unknown) => err);
+      await new Promise((r) => setTimeout(r, 300));
+      // A second write may run 6 s, but waits for the lock only the box's 1 s:
+      // it hears "locked" from SQLite, well before the holder is stopped. At
+      // the old fixed 5 s wait it would have outlived the holder and landed.
+      const started = Date.now();
+      await expect(write('INSERT INTO t VALUES (1)', 6_000)).rejects.toThrow(/database is locked/);
+      const waited = Date.now() - started;
+      expect(waited).toBeGreaterThanOrEqual(900);
+      expect(waited).toBeLessThan(4_000);
+      expect(String(await holder)).toMatch(/longer than 5000 ms/);
+    });
   });
 
   it('refuses a query whose reply passes the byte cap, and answers one under it', async () => {
