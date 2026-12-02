@@ -42,12 +42,12 @@ import {
   APP_DB_RESTORE_MARKER_TTL_MS,
   APP_SCHEMA_TIMEOUT_MS,
   APP_SQL_JOURNAL_LIMIT_BYTES,
-  APP_SQL_TIMEOUT_MS,
   AppDbRestoringError,
   AppSqlBatchError,
   AppSqlBusyError,
   AppSqlError,
   appSqlMaxDbBytes,
+  appSqlTimeoutMs,
   APP_TIMER_RUNS_TABLE,
   copyAppDbFile,
   runAppDataBatch,
@@ -404,7 +404,7 @@ export const APP_DB_CHECK_RETRY_MS = 10_000;
  * The checked statement of a single statement's write (host.db.exec, an MCP
  * write), on its own: committed before the app's SQL runs, so no transaction
  * or row lock is held across it (an app's statement may run for
- * APP_SQL_TIMEOUT_MS). A refusal stops it before the file; a statement that
+ * appSqlTimeoutMs()). A refusal stops it before the file; a statement that
  * then fails leaves only the revision one higher. Behind a seed or a schema
  * script it tries again: each try waits at most APP_DB_CHECK_LOCK_TIMEOUT_MS
  * for the lock, then gives its connection back and pauses
@@ -1490,11 +1490,14 @@ export async function snapshotAppDatabase(
 }
 
 /** How long a restore waits, after its marker is down, for statements that
- *  had already opened the file: the longest a statement may run, plus a
- *  margin. A statement past it is killed with its process (app-sql-runner).
- *  The server's longer writes (a schema script, a seed batch) hold the
- *  registry row lock instead, which the swap takes too. */
-export const APP_DB_RESTORE_DRAIN_MS = APP_SQL_TIMEOUT_MS + 750;
+ *  had already opened the file: the longest a statement may run
+ *  (APP_SQL_TIMEOUT_MS, read at call time), plus a margin. A statement past
+ *  it is killed with its process (app-sql-runner). The server's longer writes
+ *  (a schema script, a seed batch) hold the registry row lock instead, which
+ *  the swap takes too. */
+export function appDbRestoreDrainMs(): number {
+  return appSqlTimeoutMs() + 750;
+}
 
 /**
  * Put a snapshot's database back as the app's live file. The marker beside
@@ -1521,7 +1524,7 @@ export async function restoreAppDatabaseFile(
   let flipStarted = false;
   let flipped = false;
   try {
-    await new Promise((r) => setTimeout(r, opts.drainMs ?? APP_DB_RESTORE_DRAIN_MS));
+    await new Promise((r) => setTimeout(r, opts.drainMs ?? appDbRestoreDrainMs()));
     // The store broker: the snapshot is staged as a new
     // revision of the file (no row points at it), then one short transaction
     // checks the row as the caller (the revision bump, which takes the row
