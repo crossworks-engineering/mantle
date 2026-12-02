@@ -4,9 +4,10 @@ picture and the crops read the document this module returns, as for a DXF or
 a DGN. ezdwg's own DXF export is not used: it loses text the reader has.
 Nothing is written: the document lives in memory.
 
-The reader is our ezdwg build (Dockerfile, `ezdwg-build`): upstream's reader
-with the fixes for attributes it dropped, R2004 class names, WIPEOUT,
-MULTILEADER and the saved picture of an entity. ONE check says it is there
+The reader is the ezdwg build in the image (Dockerfile, `ezdwg-build`,
+upstream main): the reader with our fixes, merged upstream, for attributes
+it dropped, R2004 class names, WIPEOUT, MULTILEADER and the saved picture of
+an entity. ONE check says it is there
 (`reads_dwg`: does `ezdwg.raw` have `decode_entity_proxy_graphics`, the last
 of those functions). Without it the result would be knowingly incomplete,
 so every DWG is refused, and the parser's health says `ezdwg_reader
@@ -160,7 +161,7 @@ def read(src: str):
     import ezdwg  # noqa: PLC0415 - child-only import
 
     if not reads_dwg(ezdwg):
-        raise DwgRefused("this ezdwg has no full reader (the parser image needs our ezdwg build)")
+        raise DwgRefused("this ezdwg has no full reader (the parser image needs ezdwg 0.22.0 or later)")
     return build_document(ezdwg.read(src))
 
 
