@@ -181,10 +181,19 @@ describe.skipIf(!URL)("a file's preview", () => {
     const img = await picture(id, { ...render, sourceSha256: A }, plainPath);
     expect(await previewOf(owner, id, 'k.dwg')).toBe(img);
     expect(await previewOf(member, id, 'k.dwg')).toBeNull();
-    // Of two renders, the best one the member reads, not the best one.
-    const second = await picture(id, { ...render, sourceOrdinal: 2, sourceSha256: A });
+    // A drawing has one preview, its first render: a second render the
+    // member reads does not stand in for it.
+    await picture(id, { ...render, sourceOrdinal: 2, sourceSha256: A });
     expect(await previewOf(owner, id, 'k.dwg')).toBe(img);
-    expect(await previewOf(member, id, 'k.dwg')).toBe(second);
+    expect(await previewOf(member, id, 'k.dwg')).toBeNull();
+  });
+
+  it('of two renders of one sheet, the newest', async () => {
+    const id = await file('p.dwg', A);
+    // Two inserts, so two times: the later one is the newer render.
+    await picture(id, { ...render, sourceSha256: A });
+    const newer = await picture(id, { ...render, sourceSha256: A });
+    expect(await previewOf(owner, id, 'p.dwg')).toBe(newer);
   });
 
   it('a drawing the caller does not read is not asked for', async () => {

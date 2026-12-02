@@ -412,7 +412,7 @@ export const file_get: BuiltinToolDef = {
   },
   name: 'Fetch file metadata',
   description:
-    "Fetch a file's metadata (filename, mime type, size, sha) — no bytes. Use to confirm size/type before deciding to read a large/binary file. Its `extraction` says if the content was read, and for a file read only in part (`partial`) what was left out (`cuts`, `hint`). A file with a database gives file_database (its tabs): read its rows with `file_sql`. A drawing with a render gives `preview`, the id of that image file: show it with `show_image`. " +
+    "Fetch a file's metadata (filename, mime type, size, sha) — no bytes. Use to confirm size/type before deciding to read a large/binary file. Its `extraction` says if the content was read, and for a file read only in part (`partial`) what was left out (`cuts`, `hint`). A file with a database gives file_database (its tabs): read its rows with `file_sql`. A drawing with a render gives `preview.fileId`, the id of that image file: show it with `show_image`. " +
     'For the actual file content use `file_read`; for listing files in a folder use `file_list`.',
   preconditions: FILE_ID_PRE,
   inputSchema: {

@@ -21,11 +21,14 @@
  * "Exits"). The renders are found by `data->>'sourceFileId'`, and under a
  * row rule Postgres uses an index only for a leakproof condition, which a
  * jsonb read is not: in the caller's scope that read walks every row the
- * scope reads, once for each drawing (measured on 60,000 pictures: 24 ms
- * for one drawing, 4.5 s for a folder of 200; on the system pool 0.15 ms
- * and 12 ms). So the ids of the renders are found by the named system step
- * `file-preview`, for the drawings the caller reads, and only the ids the
- * caller's scope reads too are named back.
+ * scope reads, once for each drawing. So the ids of the renders are found
+ * by the named system step `file-preview`, for the drawings the caller
+ * reads, and only the ids the caller's scope reads too are named back.
+ *
+ * Measured on a brain of 60,000 pictures, the whole call in a login's
+ * scope: the first build (all in the scope) 24 ms for one drawing and 4.5 s
+ * for a folder of 200; this one about 5 ms and about 40 ms (the read check,
+ * the system read and the re-read together).
  *
  * A read only: it asks no model and reads no drawing.
  */
@@ -72,22 +75,23 @@ export function pictureOfCurrentBytesSql(
     false)`;
 }
 
-/** The renders of these drawings' bytes now, each drawing's best first (a
- *  DWF's first sheet; of two of one sheet, the newest): on the index of
+/** The one render of each of these drawings: of its bytes now, the first (a
+ *  DWF's first sheet; of two of one sheet, the newest), on the index of
  *  `data.sourceFileId` (migration 0141), which only a read outside a row
- *  rule can use. Ids only.
+ *  rule can use. Ids only, one row a drawing at most, so a list of plot
+ *  sets with hundreds of sheets each gives no more rows than it has files.
  *
- *  A lateral read, one index probe a drawing, held so by `offset 0` (a
- *  subquery the planner cannot fold into the join): as a plain join the
- *  planner walked the whole table for a list of 50 drawings or more (a
- *  hash join on a sequential scan, 16 ms on 60,000 rows, growing with the
- *  brain), where the probes took 1 ms. */
+ *  A lateral read, one index probe a drawing (its `limit 1` also keeps the
+ *  planner from folding it into the join): as a plain join the planner
+ *  walked the whole table for a list of 50 drawings or more (a hash join
+ *  on a sequential scan, 16 ms on 60,000 rows for that statement alone,
+ *  growing with the brain), where the probes took 1 ms. */
 async function rendersOf(
   fileIds: readonly string[],
 ): Promise<{ file_id: string; picture_id: string }[]> {
   if (fileIds.length === 0) return [];
   const current = pictureOfCurrentBytesSql(
-    { data: sql`p.data`, createdAt: sql`p.created_at` },
+    { data: sql`r.data`, createdAt: sql`r.created_at` },
     {
       sha256: sql`coalesce(f.data->>'sha256', '')`,
       replacedAt: sql`(f.data->>'replaced_at')::timestamptz`,
@@ -97,16 +101,16 @@ async function rendersOf(
     select f.id::text as file_id, p.id::text as picture_id
       from ${nodes} f
       cross join lateral (
-        select r.id, r.data, r.created_at, r.updated_at
+        select r.id
           from ${nodes} r
          where r.owner_id = f.owner_id and r.type = 'file'
            and r.data->>'sourceFileId' = f.id::text
            and r.data->>'provenance' = 'sidecar_render'
-        offset 0) p
+           and ${current}
+         order by r.data->'sourceOrdinal', r.updated_at desc, r.id
+         limit 1) p
      where f.id = any (${`{${fileIds.join(',')}}`}::uuid[])
-       and f.type = 'file'
-       and ${current}
-     order by f.id, p.data->'sourceOrdinal', p.updated_at desc, p.id`)) as unknown as {
+       and f.type = 'file'`)) as unknown as {
     file_id: string;
     picture_id: string;
   }[];
@@ -115,8 +119,8 @@ async function rendersOf(
 /**
  * The preview of each row that has one, by file id, for a whole list. Only
  * a drawing is asked for ({@link previewIdsAsked}), so a list with no
- * drawing costs no read. Of a drawing's renders, the best one the caller's
- * scope reads.
+ * drawing costs no read. A drawing's preview is its one render (`rendersOf`:
+ * a DWF's first sheet), when the caller's scope reads it.
  *
  * The rule of the step's use here (the owner's word, 2026-12-02):
  *  - `rows` are rows the caller's scope read in this same request (the
@@ -129,7 +133,7 @@ async function rendersOf(
  *    render gives none. Nothing else tells the two apart to the caller;
  *  - one call is one list: one read check, one system read and one re-read
  *    for the whole of it, never one a file, for FILE_PREVIEWS_MAX drawings
- *    at most.
+ *    at most, and one render id a drawing at most.
  */
 export async function filePreviewsOf(
   rows: readonly { id: string; filename: string }[],
@@ -142,8 +146,8 @@ export async function filePreviewsOf(
     rendersOf,
   );
   if (found.length === 0) return new Map();
-  // One array, not a parameter an id: a list of plot sets has many renders.
-  const pictures = `{${[...new Set(found.map((r) => r.picture_id))].join(',')}}`;
+  // One array, not a parameter an id.
+  const pictures = `{${found.map((r) => r.picture_id).join(',')}}`;
   const read = new Set(
     (
       await db
@@ -154,9 +158,7 @@ export async function filePreviewsOf(
   );
   const out = new Map<string, FilePreview>();
   for (const r of found) {
-    if (read.has(r.picture_id) && !out.has(r.file_id)) {
-      out.set(r.file_id, { fileId: r.picture_id });
-    }
+    if (read.has(r.picture_id)) out.set(r.file_id, { fileId: r.picture_id });
   }
   return out;
 }

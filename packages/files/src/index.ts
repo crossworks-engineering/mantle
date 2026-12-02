@@ -633,12 +633,7 @@ export {
 export { TITLE_BLOCK_MM, titleBlockOf, type TitleBlockMm } from './pdf-rows';
 export { PDF_MAX_BYTES } from './parser-wire';
 export { MAX_EMBEDDED_IMAGES_CEILING, MAX_EMBEDDED_IMAGES_PER_DOC } from './embedded-images';
-export {
-  filePreviewsOf,
-  filePreviewsOrNone,
-  pictureOfCurrentBytesSql,
-  type FilePreview,
-} from './file-preview';
+export { filePreviewsOrNone, pictureOfCurrentBytesSql, type FilePreview } from './file-preview';
 export {
   EXTRACTION_STATES,
   extractionOf,

@@ -84,9 +84,9 @@ export type FileRow = {
   pipelineRead?: PipelineReadStamp;
   /** The image file that shows this file, for one the browser cannot show
    *  by itself: a drawing's render by its Reader (../file-preview.ts). Its
-   *  bytes and thumbnail are that image file's own. Only the answers that
-   *  carry `status` fill it (withFileStatus); absent when there is none, or
-   *  the caller does not read it. */
+   *  bytes and thumbnail are that image file's own. The answers that carry
+   *  `status` fill it (withFileStatus), and file_get; absent when there is
+   *  none, or the caller does not read it. */
   preview?: FilePreview;
   createdAt: string;
   updatedAt: string;
