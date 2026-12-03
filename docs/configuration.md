@@ -46,6 +46,7 @@ hand-written `.env`:
 | Variable | Set by | What it decides |
 |---|---|---|
 | `MANTLE_SERVER_ORIGIN` | installer | the origin the browser reaches the API on; the owner UI serves it as its API base |
+| `MANTLE_SERVER_ORIGIN_ALIASES` | by hand, optional | the box's other site names, a comma list of bare origins (`https://alias.example.com`); the owner UI on a listed name uses that name as its API base, so sign-in works there. Links the brain builds keep the main name. Needs client v0.18.5 or newer |
 | `MANTLE_CADDY_SHAPE` | installer (`same-origin`) | which `infra/caddy/shapes/*.caddy` the front door imports; `split` needs a second hostname |
 | `MANTLE_CLIENT_ENABLED` | `--no-client` writes `0` | whether the owner UI stack runs; missing means on |
 | `MANTLE_CLIENT_IMAGE_TAG` | updater (`client-tag.auto`) or a hand pin | the `mantle-client` image tag, on its own stream since the repo split |

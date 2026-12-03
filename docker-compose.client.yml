@@ -29,6 +29,11 @@ services:
       # The server stack's public origin — the ONLY config this app needs.
       # Empty ⇒ same-origin (a reverse proxy serving both apps on one host).
       MANTLE_SERVER_ORIGIN: ${MANTLE_SERVER_ORIGIN:-}
+      # Optional: the box's other site names, a comma list of bare origins
+      # (https://alias.example.com). A page opened on one of them gets that
+      # origin, so sign-in works there too. Links the brain itself builds
+      # keep the main name. Needs client v0.18.5 or newer.
+      MANTLE_SERVER_ORIGIN_ALIASES: ${MANTLE_SERVER_ORIGIN_ALIASES:-}
       # Where the host itself fetches the brain's appearance (theme, brand):
       # the server stack's web service on the shared network, not the public
       # origin, so the fetch never leaves the box.

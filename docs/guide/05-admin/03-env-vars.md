@@ -23,6 +23,7 @@ The full list, with a note on each setting, is the template [`.env.prod.example`
 | `MANTLE_SITE_ADDRESS`                   | The hostname the memory core answers on. A hostname gets HTTPS automatically.                               |
 | `MANTLE_PUBLIC_URL`                     | The full public address, used in share and email links.                                                     |
 | `MANTLE_SERVER_ORIGIN`                  | The address the web app uses to reach the API. Usually the same as `MANTLE_PUBLIC_URL`.                     |
+| `MANTLE_SERVER_ORIGIN_ALIASES`          | Optional. Other site names of the box: a comma list, each with `https://`. The web app works on each.       |
 | `MANTLE_BIND_ADDR`                      | `127.0.0.1` keeps the memory core off the network. Default `0.0.0.0`.                                       |
 | `MANTLE_HTTP_PORT`, `MANTLE_HTTPS_PORT` | Host ports for the front door. Default 80 and 443, which HTTPS certificates need.                           |
 | `MANTLE_WEB_DEBUG_PORT`                 | Loopback-only debug port, default 3000. Change it if something else holds 3000.                             |

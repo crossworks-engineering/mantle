@@ -188,6 +188,10 @@ cp .env.prod.example .env
 #                        serves it to the page as its API base, and its server-side
 #                        render needs an absolute origin even in the same-origin
 #                        shape). Same as the public URL on a domain install.
+#   MANTLE_SERVER_ORIGIN_ALIASES  optional: the box's other site names, a comma
+#                        list of bare origins (https://alias.example.com). The
+#                        owner UI on a listed name uses that name as its API
+#                        base, so sign-in works there too.
 #   MANTLE_CADDY_SHAPE=same-origin   the front-door routing shape; without it a
 #                        fresh box routes nothing (see below)
 #   MANTLE_STACK_DIR     host-absolute path of THIS dir (MANTLE_STACK_DIR=$(pwd -P));
