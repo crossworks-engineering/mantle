@@ -10,12 +10,17 @@
  *
  * The edges, stated:
  * - The files the old path called unreadable (a legacy file that cannot be
- *   converted, a CSV with a stray quote, a legacy workbook under .csv, a date
- *   cell that is no date): the step throws, and the parser job fails with
+ *   converted, a CSV with a stray quote, a legacy workbook under .csv): the
+ *   step throws, and the parser job fails with
  *   `failed`, which is a verdict at once, so parseFileSheets gives the same
  *   word `unreadable` on the first read (the end-to-end case in
  *   ./pipeline-runner.test.ts). Before, the CSV's word came from
  *   DelimitedReadError in this process; now it comes from the job.
+ * - bad-date.xlsx: a change of behaviour on purpose, not a move (v0.803.13,
+ *   owner's word 2026-12-03). The old path called it unreadable: one date
+ *   cell that is no date failed the whole workbook. Now that cell reads as
+ *   empty and the rest of the workbook is read. Its golden file was written
+ *   again from the new read in that fix's own commit.
  * - over-cap.csv: it was refused whole (`too-large`, the core's early cap).
  *   Now the step reads it in part (the ingest program): the first rows
  *   to the read budget or the import ceiling, and the cut in its write. So
@@ -54,7 +59,7 @@ const golden = (name: string) =>
   JSON.parse(readFileSync(path.join(PKG, 'golden', `${name}.json`), 'utf8')) as unknown;
 
 /** The old path's verdicts on the document: the step throws for these. */
-const UNREADABLE = ['bad-date.xlsx', 'broken.xls', 'stray-quote.csv', 'xls-bytes.csv'];
+const UNREADABLE = ['broken.xls', 'stray-quote.csv', 'xls-bytes.csv'];
 
 /** The step in this process, its result mapped as readSheets maps it. */
 async function readInProcess(name: string): Promise<ParsedFile> {

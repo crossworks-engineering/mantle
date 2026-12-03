@@ -1,4 +1,28 @@
 {
-  "kind": "none",
-  "word": "unreadable"
+  "kind": "sheets",
+  "sheets": [
+    {
+      "columns": [
+        {
+          "name": "Tag",
+          "type": "text"
+        },
+        {
+          "name": "When",
+          "type": "date"
+        }
+      ],
+      "name": "Dates",
+      "rows": [
+        [
+          "P-1",
+          null
+        ],
+        [
+          "P-2",
+          "2023-03-15"
+        ]
+      ]
+    }
+  ]
 }
