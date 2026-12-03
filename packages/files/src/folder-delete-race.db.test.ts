@@ -144,4 +144,30 @@ describe.skipIf(!URL)('a folder delete never takes the bytes of an upload into i
       expect(sha(onDisk!)).toBe(sha(bytes));
     }
   }, 30_000);
+
+  it('deletes and uploads of one folder running free: every file row has its bytes', async () => {
+    for (let round = 0; round < 8; round++) {
+      const slug = `free-${round}`;
+      const sub = `${top}.free_${round}`;
+      await files.createFolder({ ownerId: owner, parentPath: top, slug });
+      const id = await folderId(sub);
+      const bytes = Buffer.from(`round ${round}`);
+      const [, upload] = await Promise.allSettled([
+        files.deleteFolder({ ownerId: owner, folderId: id! }),
+        (async () => {
+          await new Promise((r) => setTimeout(r, round * 3));
+          await files.ensureFolderPath({ ownerId: owner, path: sub });
+          return files.upsertFile({ ownerId: owner, parentPath: sub, filename: 'b.txt', bytes });
+        })(),
+      ]);
+      const rows = await filesIn(sub);
+      if (upload.status === 'rejected') {
+        expect(rows, `round ${round}`).toEqual([]);
+        continue;
+      }
+      expect(rows, `round ${round}`).toEqual([{ name: 'b.txt', sha: sha(bytes) }]);
+      const onDisk = await readFile(files.diskPathForFile(sub, 'b.txt')!).catch(() => null);
+      expect(onDisk, `round ${round}: the file row has its bytes on disk`).not.toBeNull();
+    }
+  }, 60_000);
 });

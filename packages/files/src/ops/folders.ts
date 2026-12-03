@@ -326,6 +326,8 @@ export async function deleteFolder(args: {
   // insert takes the same lock, shared) is committed by then and seen here,
   // so its bytes are never removed with the directory. Heads first, then
   // the share lock. No retry: the check reads the disk.
+  // Set inside the transaction below (a holder: a closure's write).
+  const moved: { aside: Awaited<ReturnType<typeof setFolderAside>> } = { aside: null };
   const refused = await withNodeDeleteHeads([args.folderId], async (tx) => {
     await takeShareWriteLock(tx, args.ownerId);
     await tx.execute(
@@ -349,17 +351,28 @@ export async function deleteFolder(args: {
       .where(eq(nodes.id, args.folderId))
       .returning({ id: nodes.id });
     if (gone.length !== 1) throw new StoreRefusedError('files', 'folder', gone.length);
+    // The directory moves aside here, under the lock, before the delete
+    // commits. An upload into the name from another request waits on this
+    // lock, so it files into a directory of its own (or, when it staged
+    // into this one before, its place step fails and its row rolls back).
+    // Moved after the commit, an upload landing in between put its bytes
+    // in this directory and lost them with it.
+    moved.aside = await setFolderAside(folder.path);
     return null;
-  }).catch((err: unknown) => {
+  }).catch(async (err: unknown) => {
+    // The delete did not land: the directory comes back.
+    const back = moved.aside;
+    moved.aside = null;
+    if (back) await back.restore();
     if (err instanceof StoreRefusedError) return 'not-found';
     throw err;
   });
   if (refused) return { ok: false, reason: refused };
-  // The directory moves aside now, so a folder made again under the name in
-  // the same outer transaction gets its own; it goes once the delete has
-  // committed (inside an outer transaction, once that one has), and comes
-  // back if that one rolls back.
-  const aside = await setFolderAside(folder.path);
+  // The directory goes once the delete has committed (inside an outer
+  // transaction, once that one has), and comes back if that one rolls back.
+  // A folder made again under the name in the same outer transaction gets
+  // its own.
+  const aside = moved.aside;
   if (aside) {
     afterOuterRollback(() => aside.restore());
     await afterOuterCommit(() => aside.remove());

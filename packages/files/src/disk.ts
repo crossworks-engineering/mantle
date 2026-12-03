@@ -580,8 +580,9 @@ export async function deleteFileIfSame(
 
 /**
  * A deleted folder's directory moved aside now (`.<uuid>.kept-<time>.tmp`
- * beside it), so a folder made again under its name in the same outer
- * transaction gets a directory of its own: `remove` once
+ * beside it), so a folder made again under its name gets a directory of
+ * its own: in the same outer transaction, or in another request (the
+ * caller moves it under the delete's lock, before the commit). `remove` once
  * the delete commits, `restore` if it rolls back (only while nothing has
  * taken the name). Null when there is no directory.
  */
