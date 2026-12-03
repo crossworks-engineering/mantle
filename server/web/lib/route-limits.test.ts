@@ -112,6 +112,8 @@ describe('takeRouteLimits', () => {
     const names = ['memberBytes', 'memberThumbs'] as const;
     for (let i = 0; i < 60; i++) expect(takeRouteLimits(names, at('?thumb=1'))).toBeNull();
     expect(takeRouteLimits(names, at('?thumb=1'))?.status).toBe(429);
+    // A picture's view copy is a smaller copy too: the same budget.
+    expect(takeRouteLimits(names, at('?view=1'))?.status).toBe(429);
     // The bytes have their own budget; the metadata takes none.
     expect(takeRouteLimits(names, at('?raw=1'))).toBeNull();
     for (let i = 0; i < 300; i++) expect(takeRouteLimits(names, at(''))).toBeNull();

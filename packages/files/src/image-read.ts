@@ -34,10 +34,26 @@ export async function heicToJpeg(bytes: Buffer): Promise<Buffer> {
   return Buffer.from(await convert({ buffer: bytes, format: 'JPEG', quality: 0.9 }));
 }
 
+/** The two encodings of a smaller copy: JPEG for a grid tile (on white),
+ *  WebP for a picture's view copy (keeps alpha, so it matches its PNG). */
+export type ThumbFormat = 'jpeg' | 'webp';
+
 /** A JPEG of at most `maxDim` on the long edge (never upscaled), composited
  *  on white. HEIC/HEIF are converted first. Throws when the image cannot be
  *  decoded. */
 export async function thumbnailJpeg(bytes: Buffer, heic: boolean, maxDim: number): Promise<Buffer> {
+  return thumbnailImage(bytes, heic, maxDim, 'jpeg');
+}
+
+/** A smaller copy of at most `maxDim` on the long edge (never upscaled):
+ *  a JPEG on white, or a WebP that keeps the image's alpha. HEIC/HEIF are
+ *  converted first. Throws when the image cannot be decoded. */
+export async function thumbnailImage(
+  bytes: Buffer,
+  heic: boolean,
+  maxDim: number,
+  format: ThumbFormat,
+): Promise<Buffer> {
   const source = heic ? await heicToJpeg(bytes) : bytes;
   assertDecodable(source);
   const { createCanvas, loadImage } = await import('@napi-rs/canvas');
@@ -50,6 +66,10 @@ export async function thumbnailJpeg(bytes: Buffer, heic: boolean, maxDim: number
   const th = Math.max(1, Math.round(h * scale));
   const canvas = createCanvas(tw, th);
   const ctx = canvas.getContext('2d');
+  if (format === 'webp') {
+    ctx.drawImage(img, 0, 0, tw, th);
+    return canvas.toBuffer('image/webp', 82);
+  }
   // JPEG has no alpha: composite transparent PNGs onto white rather than
   // letting the encoder pick black.
   ctx.fillStyle = '#ffffff';

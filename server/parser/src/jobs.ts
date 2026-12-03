@@ -271,15 +271,18 @@ export async function runJob(
       return writeJson(p.meta, meta);
     }
     case 'thumbnail': {
-      const { thumbnailJpeg } = await import('@mantle/files/readers/image');
+      const { thumbnailImage } = await import('@mantle/files/readers/image');
       const mime = str(opts.mimeType, 'mimeType');
-      const jpeg = await thumbnailJpeg(
+      // A view copy is WebP; a grid tile, or a brain that names none, JPEG.
+      const format = opts.format === 'webp' ? 'webp' : 'jpeg';
+      const out = await thumbnailImage(
         await fs.readFile(p.input),
         /heic|heif/i.test(mime),
         int(opts.maxDim, 512, 16, 4096),
+        format,
       );
-      await fs.writeFile(p.outBin, jpeg);
-      return writeJson(p.meta, { mimeType: 'image/jpeg' });
+      await fs.writeFile(p.outBin, out);
+      return writeJson(p.meta, { mimeType: `image/${format}` });
     }
     case 'pipelineRun': {
       const { runPipelineJob } = await import('./pipeline-job');

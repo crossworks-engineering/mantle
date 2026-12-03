@@ -2,7 +2,14 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { isThumbable, thumbnailFor, deleteThumbnailsFor, thumbsRoot } from './thumbnail';
+import {
+  isThumbable,
+  imageTypeOf,
+  thumbnailFor,
+  deleteThumbnailsFor,
+  thumbsRoot,
+  VIEW_MAX_DIM,
+} from './thumbnail';
 
 // The render runs in the parser (POST /image/thumbnail); here its job
 // function stands in for the exchange, a refused image answering null as
@@ -11,12 +18,17 @@ import { isThumbable, thumbnailFor, deleteThumbnailsFor, thumbsRoot } from './th
 const scopes = vi.hoisted(() => [] as Array<boolean | undefined>);
 vi.mock('./parser-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./parser-client')>();
-  const { thumbnailJpeg } = await import('./image-read');
+  const { thumbnailImage } = await import('./image-read');
   return {
     ...actual,
-    parserThumbnail: (bytes: Buffer, mimeType: string, maxDim: number) => {
+    parserThumbnail: (
+      bytes: Buffer,
+      mimeType: string,
+      maxDim: number,
+      format: 'jpeg' | 'webp' = 'jpeg',
+    ) => {
       scopes.push(actual.currentParserScope()?.interactive);
-      return thumbnailJpeg(bytes, mimeType === 'image/heic', maxDim).catch(() => null);
+      return thumbnailImage(bytes, mimeType === 'image/heic', maxDim, format).catch(() => null);
     },
   };
 });
@@ -131,6 +143,92 @@ describe('thumbnailFor', () => {
         loadBytes: async () => null,
       }),
     ).toBeNull();
+  });
+});
+
+describe("a picture's view copy", () => {
+  /** A drawing-like PNG: a transparent sheet with dark lines. */
+  async function drawingPng(width: number, height: number): Promise<Buffer> {
+    const { createCanvas } = await import('@napi-rs/canvas');
+    const c = createCanvas(width, height);
+    const ctx = c.getContext('2d');
+    ctx.strokeStyle = '#111111';
+    for (let x = 0; x < width; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(width - x, height);
+      ctx.stroke();
+    }
+    return c.toBuffer('image/png');
+  }
+
+  it('is a WebP of VIEW_MAX_DIM on the long edge, cached apart from the tile', async () => {
+    const png = await drawingPng(5400, 3600);
+    const sha = '7'.repeat(64);
+    const tile = await thumbnailFor({
+      sha256: sha,
+      mimeType: 'image/png',
+      loadBytes: async () => png,
+    });
+    const view = await thumbnailFor({
+      sha256: sha,
+      mimeType: 'image/png',
+      maxDim: VIEW_MAX_DIM,
+      format: 'webp',
+      loadBytes: async () => png,
+    });
+    expect(tile && imageTypeOf(tile)).toBe('image/jpeg');
+    expect(view && imageTypeOf(view)).toBe('image/webp');
+    const { loadImage } = await import('@napi-rs/canvas');
+    const img = await loadImage(view!);
+    expect(img.width).toBe(VIEW_MAX_DIM);
+    expect(img.height).toBe(Math.round((3600 * VIEW_MAX_DIM) / 5400));
+    // Smaller than the PNG it stands for, and the PNG is not touched.
+    expect(view!.byteLength).toBeLessThan(png.byteLength);
+    const cached = (await fs.readdir(thumbsRoot())).filter((f) => f.startsWith(sha));
+    expect(cached.sort()).toEqual([`${sha}.${VIEW_MAX_DIM}.webp`, `${sha}.512.jpg`]);
+
+    // A cache hit: the original is not loaded again.
+    const again = await thumbnailFor({
+      sha256: sha,
+      mimeType: 'image/png',
+      maxDim: VIEW_MAX_DIM,
+      format: 'webp',
+      loadBytes: async () => {
+        throw new Error('must not load original on a cache hit');
+      },
+    });
+    expect(again!.equals(view!)).toBe(true);
+    // A delete takes both copies.
+    await deleteThumbnailsFor(sha);
+    expect((await fs.readdir(thumbsRoot())).some((f) => f.startsWith(sha))).toBe(false);
+  });
+
+  it('keeps the alpha of a transparent PNG (the tile is on white)', async () => {
+    const png = await drawingPng(300, 200);
+    const view = await thumbnailFor({
+      sha256: '8'.repeat(64),
+      mimeType: 'image/png',
+      maxDim: VIEW_MAX_DIM,
+      format: 'webp',
+      loadBytes: async () => png,
+    });
+    const { createCanvas, loadImage } = await import('@napi-rs/canvas');
+    const img = await loadImage(view!);
+    expect(img.width).toBe(300); // never upscaled
+    const c = createCanvas(img.width, img.height);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    // The top right corner has no line: see-through, as in the PNG.
+    expect(ctx.getImageData(img.width - 2, 1, 1, 1).data[3]).toBe(0);
+  });
+});
+
+describe('imageTypeOf', () => {
+  it('tells a WebP from a JPEG by the magic', () => {
+    expect(imageTypeOf(Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1'))).toBe('image/webp');
+    expect(imageTypeOf(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe('image/jpeg');
+    expect(imageTypeOf(Buffer.alloc(0))).toBe('image/jpeg');
   });
 });
 

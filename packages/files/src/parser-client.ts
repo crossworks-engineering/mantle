@@ -1182,15 +1182,23 @@ export async function parserPdfUnlock(bytes: Buffer, password: string): Promise<
 
 // ── images ──────────────────────────────────────────────────────────────────
 
-/** Image → a JPEG of at most `maxDim` on the long edge, or null when the
- *  image cannot be decoded (the caller shows the type icon). */
+/** Image → a JPEG (or a WebP: `format`) of at most `maxDim` on the long
+ *  edge, or null when the image cannot be decoded (the caller shows the
+ *  type icon). A parser from before `format` answers a JPEG: a reader of
+ *  the bytes tells them apart by their magic (imageTypeOf, ./thumbnail.ts). */
 export async function parserThumbnail(
   bytes: Buffer,
   mimeType: string,
   maxDim: number,
+  format: 'jpeg' | 'webp' = 'jpeg',
 ): Promise<Buffer | null> {
   try {
-    const answer = await exchange('thumbnail', bytes, { mimeType, maxDim }, 16 * 1024 * 1024);
+    const answer = await exchange(
+      'thumbnail',
+      bytes,
+      { mimeType, maxDim, ...(format === 'webp' ? { format } : {}) },
+      16 * 1024 * 1024,
+    );
     return answer.body.length > 0 ? answer.body : null;
   } catch (err) {
     if (isParserError(err) && (err.code === 'failed' || err.code === 'unsupported')) return null;

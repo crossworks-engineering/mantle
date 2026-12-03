@@ -172,6 +172,17 @@ not know it shows what it showed before.
   `GET /api/files/files/<fileId>?raw=1` and a grid tile `?thumb=1`, under
   that file's own gate. The thumbnail cache is keyed by the image's sha256,
   and its etag is that sha256, so a render drawn again gets a new thumbnail.
+- **Small copy first.** A render is a PNG of several MB (a DWF sheet is
+  about 5400 px on the long edge), slow on a far link. The viewer asks for
+  the view copy `?view=1` (a WebP of 2048 px on the long edge: 1.05 MB
+  for a dense made-up sheet whose PNG is 7.2 MB) and the PNG at the same
+  time. It shows the copy at once and
+  swaps the PNG in when it has loaded, in the same box. The copy is any
+  image's, not only a render's: the viewer asks for it for an image file
+  over 1 MB too. It is made by the parser on its first request and cached
+  beside the thumbnails (etag `"<sha256>.view"`), under the thumbnail
+  budget. The PNG is never changed. A parser from before the WebP copy
+  answers a JPEG, served as one.
 - **It asks no model and reads no drawing.** The field is a read of rows.
   The first thumbnail of a render is drawn once by the parser, as a photo's
   is, and cached.

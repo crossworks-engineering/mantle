@@ -304,7 +304,7 @@ contract is `packages/files/src/parser-wire.ts`.
 | `/pdf/pieces`      | `pdfPieces`    | 240 s      | scan pages cut into numbered pieces of text      |
 | `/dwg/crop`        | `dwgCrop`      | 240 s      | DWG/DXF/DGN close-ups and `view` pictures        |
 | `/extract-audio`   | `extractAudio` | 600 s      | a video or audio file to mp3 (ffmpeg)            |
-| `/image/thumbnail` | `thumbnail`    | 30 s       | an image to a bounded JPEG                       |
+| `/image/thumbnail` | `thumbnail`    | 30 s       | an image to a bounded JPEG (or WebP: `format`)   |
 | `/image/vision`    | `visionImage`  | 60 s       | HEIC/HEIF to JPEG for a vision model             |
 | `/pipeline/run`    | `pipelineRun`  | 240 s max  | one step of a packaged pipeline (pipelines.md)   |
 

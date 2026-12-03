@@ -6,8 +6,9 @@
  *
  *  - raw bytes (GET /api/files/files/:id?raw=1; the member route is gone
  *    since W8d): `private, no-store`;
- *  - a thumbnail (?thumb=1, its 200 and its 304): `private, no-cache`, so
- *    the browser revalidates every use and the scoped lookup runs first.
+ *  - a thumbnail (?thumb=1) or a view copy (?view=1), its 200 and its
+ *    304: `private, no-cache`, so the browser revalidates every use and
+ *    the scoped lookup runs first.
  *
  * No database: the gates, the file reads and the thumbnailer are stood in.
  */
@@ -99,4 +100,38 @@ describe('the cache headers of file bytes (W7e fix round 1, L2)', () => {
       expect(again.headers.get('cache-control')).toBe('private, no-cache');
     },
   );
+
+  it('a view copy (?view=1) is the WebP of VIEW_MAX_DIM, with its own etag', async () => {
+    const files = await import('@mantle/files');
+    const thumb = vi.mocked(files.thumbnailFor);
+    thumb.mockClear();
+    const webp = Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1');
+    thumb.mockImplementationOnce(async () => webp);
+    const { GET } = await import('./files/[id]/route');
+    const res = await GET(req(`/api/files/files/${FILE}?view=1`), ctx());
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('image/webp');
+    expect(res.headers.get('etag')).toBe(`"${SHA}.view"`);
+    expect(res.headers.get('cache-control')).toBe('private, no-cache');
+    expect(thumb.mock.calls[0]![0]).toMatchObject({
+      sha256: SHA,
+      maxDim: files.VIEW_MAX_DIM,
+      format: 'webp',
+    });
+    // The tile's etag does not answer for the view copy, nor the other way.
+    const tileTag = await GET(
+      req(`/api/files/files/${FILE}?view=1`, { 'if-none-match': `"${SHA}.thumb"` }),
+      ctx(),
+    );
+    expect(tileTag.status).toBe(200);
+    const again = await GET(
+      req(`/api/files/files/${FILE}?view=1`, { 'if-none-match': `"${SHA}.view"` }),
+      ctx(),
+    );
+    expect(again.status).toBe(304);
+    // The tile stays a JPEG.
+    const tile = await GET(req(`/api/files/files/${FILE}?thumb=1`), ctx());
+    expect(tile.headers.get('content-type')).toBe('image/jpeg');
+    expect(thumb.mock.calls.at(-1)![0]).not.toHaveProperty('format');
+  });
 });

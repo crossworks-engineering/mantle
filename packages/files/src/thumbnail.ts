@@ -12,7 +12,17 @@
  * header) kills a parser job, never the web process. This module keeps the
  * cache and the failure markers.
  *
- * Cache layout: `<filesRoot>/../file-thumbs/<sha256>.<maxDim>.jpg` — a
+ * Two sizes, one cache. A grid tile is a JPEG of 512 on the long edge
+ * (`?thumb=1`). A picture's view copy (`?view=1`) is a WebP of
+ * {@link VIEW_MAX_DIM}: a viewer shows it at once and swaps the original in
+ * when its bytes have come (a drawing's render is a PNG of several MB, slow
+ * on a far link). Both are made from the original, which is never changed,
+ * on the first request: the cache is the web's own (the extract runs in
+ * another container, which does not see it), and the viewer asks for the
+ * copy and the original at once, so a first view waits no longer than it
+ * did before the copy.
+ *
+ * Cache layout: `<filesRoot>/../file-thumbs/<sha256>.<maxDim>.<jpg|webp>` — a
  * SIBLING of the files root (the retired forum-upload quarantine did the same),
  * deliberately outside the watched `files` tree so the disk-sync watcher
  * never mistakes a derivative for a user file. Keyed by CONTENT hash: an
@@ -39,6 +49,22 @@ export const THUMB_MAX_DIM = 512;
  *  route instead of thumbnailed here. */
 const THUMBABLE_MIME_RE = /^image\/(png|jpe?g|webp|avif|bmp|heic|heif)$/i;
 
+/** Longest edge of a picture's view copy: sharp on a viewer pane of up to
+ *  about 2000 css px at fit, and about a seventh of the PNG (a dense made-up
+ *  sheet of 5400 x 3600 px: 7.2 MB of PNG, 1.05 MB of WebP). Zoomed in, the
+ *  viewer shows the original. */
+export const VIEW_MAX_DIM = 2048;
+
+/** The content type of a smaller copy, by its magic: a WebP, or a JPEG (a
+ *  parser from before the WebP copy answers a JPEG for one). */
+export function imageTypeOf(bytes: Buffer): 'image/webp' | 'image/jpeg' {
+  return bytes.byteLength >= 12 &&
+    bytes.toString('latin1', 0, 4) === 'RIFF' &&
+    bytes.toString('latin1', 8, 12) === 'WEBP'
+    ? 'image/webp'
+    : 'image/jpeg';
+}
+
 export function isThumbable(mimeType: string): boolean {
   return THUMBABLE_MIME_RE.test(mimeType.split(';')[0]!.trim());
 }
@@ -47,15 +73,18 @@ export function thumbsRoot(): string {
   return path.resolve(filesRoot(), '..', 'file-thumbs');
 }
 
-function thumbPath(sha256: string, maxDim: number, dir = thumbsRoot()): string {
-  return path.join(dir, `${sha256}.${maxDim}.jpg`);
+type Format = 'jpeg' | 'webp';
+const EXT: Record<Format, string> = { jpeg: 'jpg', webp: 'webp' };
+
+function thumbPath(sha256: string, maxDim: number, format: Format, dir = thumbsRoot()): string {
+  return path.join(dir, `${sha256}.${maxDim}.${EXT[format]}`);
 }
 
 /** A marker for a content hash that could not be thumbnailed (too big, or
  *  the decode failed). Same prefix as the cache file, so deleteThumbnailsFor
  *  removes it too. It stops a repeat request from loading the source again. */
-function failPath(sha256: string, maxDim: number, dir = thumbsRoot()): string {
-  return path.join(dir, `${sha256}.${maxDim}.fail`);
+function failPath(sha256: string, maxDim: number, format: Format, dir = thumbsRoot()): string {
+  return path.join(dir, `${sha256}.${maxDim}.${EXT[format]}.fail`);
 }
 
 /** How long a failure marker holds before a render is tried again. */
@@ -96,6 +125,8 @@ export async function thumbnailFor(args: {
    *  refused BEFORE loadBytes reads it into memory. */
   sizeBytes?: number | null;
   maxDim?: number;
+  /** JPEG (a grid tile, the default) or WebP (a picture's view copy). */
+  format?: Format;
   /** Where the derivative is cached; default the brain's shared cache. A
    *  member's private file passes its own space's folder, so the
    *  thumbnail never sits in the shared cache and goes with the file. */
@@ -104,17 +135,18 @@ export async function thumbnailFor(args: {
   if (!isThumbable(args.mimeType)) return null;
   if (args.sizeBytes != null && args.sizeBytes > THUMB_SOURCE_MAX_BYTES) return null;
   const dim = args.maxDim ?? THUMB_MAX_DIM;
-  const file = thumbPath(args.sha256, dim, args.cacheDir);
+  const format = args.format ?? 'jpeg';
+  const file = thumbPath(args.sha256, dim, format, args.cacheDir);
   try {
     return await fs.readFile(file);
   } catch {
     /* miss — render below */
   }
-  const failed = failPath(args.sha256, dim, args.cacheDir);
+  const failed = failPath(args.sha256, dim, format, args.cacheDir);
   if (await recentFailure(failed)) return null;
   const running = inflight.get(file);
   if (running) return running;
-  const render = renderThumbnail(args.loadBytes, args.mimeType, dim, file, failed);
+  const render = renderThumbnail(args.loadBytes, args.mimeType, { dim, format }, file, failed);
   inflight.set(file, render);
   try {
     return await render;
@@ -126,7 +158,7 @@ export async function thumbnailFor(args: {
 async function renderThumbnail(
   loadBytes: () => Promise<Buffer | null>,
   mimeType: string,
-  dim: number,
+  { dim, format }: { dim: number; format: Format },
   file: string,
   failed: string,
 ): Promise<Buffer | null> {
@@ -142,10 +174,10 @@ async function renderThumbnail(
     // and a busy parser is the answer (the type icon now, the picture on the
     // next request). It takes its turn under this process's cap, as a
     // background extract does: a gallery cannot take every slot.
-    const jpeg = await withParserScope({ interactive: true }, () =>
-      parserThumbnail(original, isHeic(mimeType) ? 'image/heic' : mimeType, dim),
+    const out = await withParserScope({ interactive: true }, () =>
+      parserThumbnail(original, isHeic(mimeType) ? 'image/heic' : mimeType, dim, format),
     );
-    if (!jpeg) {
+    if (!out) {
       await markFailure(failed);
       return null;
     }
@@ -153,11 +185,11 @@ async function renderThumbnail(
     // Write-then-rename so a concurrent request never reads a half-written
     // cache file. Collisions are benign (same content ⇒ same output).
     const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-    await fs.writeFile(tmp, jpeg);
+    await fs.writeFile(tmp, out);
     await fs.rename(tmp, file).catch(async () => {
       await fs.unlink(tmp).catch(() => {});
     });
-    return jpeg;
+    return out;
   } catch (err) {
     console.warn('[files] thumbnail render failed:', err instanceof Error ? err.message : err);
     // A parser that is busy or restarting is not a verdict on the image: the

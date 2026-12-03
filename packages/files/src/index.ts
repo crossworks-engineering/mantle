@@ -557,6 +557,8 @@ export {
   deleteThumbnailsFor,
   thumbsRoot,
   THUMB_MAX_DIM,
+  VIEW_MAX_DIM,
+  imageTypeOf,
 } from './thumbnail';
 export {
   moveFileById,

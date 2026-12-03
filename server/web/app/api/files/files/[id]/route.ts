@@ -12,7 +12,7 @@ import {
   upsertFile,
 } from '@/lib/files';
 import { copyFileById, emailAttachmentIds, moveFileById, withFileStatus } from '@mantle/files';
-import { thumbnailFor } from '@mantle/files';
+import { imageTypeOf, thumbnailFor, VIEW_MAX_DIM } from '@mantle/files';
 import { recordIngest } from '@mantle/tracing';
 import { fileStatusPipelines } from '@mantle/content/pipeline-registry';
 import { safeDownloadHeaders } from '@mantle/client-types/lib/safe-download';
@@ -102,22 +102,28 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     return apiError('not_found');
   }
   const url = new URL(_req.url);
-  if (url.searchParams.get('thumb') === '1') {
-    // Cached image derivative for grid tiles. 404 = "no thumbnail possible"
+  // `?view=1`: a picture's view copy (a WebP of VIEW_MAX_DIM), which a
+  // viewer shows at once and swaps the original for when its bytes come.
+  const view = url.searchParams.get('view') === '1';
+  if (view || url.searchParams.get('thumb') === '1') {
+    // Cached image derivative for grid tiles (or a viewer's first paint).
+    // 404 = "no thumbnail possible"
     // (not an image, decode failed, oversized) — the client falls back to the
-    // type icon; it must never treat this as an error state. Metadata first:
+    // type icon (a viewer: to the original); it must never treat this as an
+    // error state. Metadata first:
     // a cache hit (disk or browser) must never read the original bytes.
     const meta = await fileById({ ownerId: user.id, fileId: idParsed.data.id });
     if (!meta) return apiError('not_found');
     const sha = meta.sha256;
     if (!sha) return apiError('not_found', 'no thumbnail');
-    const etag = `"${sha}.thumb"`;
+    const etag = `"${sha}.${view ? 'view' : 'thumb'}"`;
     if (_req.headers.get('if-none-match') === etag) {
       return new Response(null, { status: 304, headers: { etag, 'cache-control': THUMB_CACHE } });
     }
     const thumb = await thumbnailFor({
       sha256: sha,
       mimeType: meta.mimeType,
+      ...(view ? { maxDim: VIEW_MAX_DIM, format: 'webp' as const } : {}),
       loadBytes: async () => {
         const res = await readFileById({ ownerId: user.id, fileId: meta.id });
         return res ? res.bytes : null;
@@ -127,7 +133,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     return new Response(new Uint8Array(thumb), {
       status: 200,
       headers: {
-        'content-type': 'image/jpeg',
+        'content-type': imageTypeOf(thumb),
         'content-length': String(thumb.byteLength),
         // Keyed by content hash server-side; the URL is stable per file id, so
         // cache privately and revalidate via etag on every use: the etag

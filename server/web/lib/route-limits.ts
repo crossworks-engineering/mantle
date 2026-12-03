@@ -92,14 +92,15 @@ const failures = (bucket: string, max: number): RateLimitSpec => ({
 });
 
 /** The bytes of a file (`?raw`, or a `?thumb` that is not 1), or its
- *  thumbnail (`?thumb=1`): each its own budget; the metadata none. */
+ *  thumbnail (`?thumb=1`) or view copy (`?view=1`, a smaller copy as a
+ *  thumbnail is): each its own budget; the metadata none. */
 const BYTES_ASKED = {
   says: 'the bytes are asked (?raw, or ?thumb other than 1)',
   test: (q: URLSearchParams) => (q.has('raw') || q.has('thumb')) && q.get('thumb') !== '1',
 };
 const THUMB_ASKED = {
-  says: 'a thumbnail is asked (?thumb=1)',
-  test: (q: URLSearchParams) => q.get('thumb') === '1',
+  says: 'a thumbnail or a view copy is asked (?thumb=1, ?view=1)',
+  test: (q: URLSearchParams) => q.get('thumb') === '1' || q.get('view') === '1',
 };
 
 /**
