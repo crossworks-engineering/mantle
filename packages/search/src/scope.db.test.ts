@@ -256,6 +256,20 @@ describe.skipIf(!URL)('W3: chunks follow their node; small scopes search exactly
            where c.node_id = any(${`{${items.join(',')}}`}::uuid[]) and n.read_ws && ${`{${wsId}}`}::uuid[]
            order by c.embedding <=> ${lit(query)}::vector, c.id limit 10`
       ).map((r) => `${r.n}:${r.o}`);
+    // The HNSW half reads the one vector index that every db test file
+    // writes. A row another file has removed stays in that index until a
+    // vacuum, and with enough of them the index does not reach every live
+    // row (seen with about 1,000 removed rows: 7 of 12 live rows at any
+    // ef_search, and 12 of 12 after a vacuum). So the table is vacuumed
+    // first, as the superuser: this test is about the scope, not about what
+    // other files left in the index.
+    const { superuserClient } = await import('@mantle/db/test-support');
+    const sup = superuserClient(URL!);
+    try {
+      await sup.unsafe('vacuum content_chunks');
+    } finally {
+      await sup.end();
+    }
     for (const [wsId, max] of [
       [ws.small, '8000'], // exact path
       [ws.team, '1'], // over the threshold: HNSW with iterative scan
