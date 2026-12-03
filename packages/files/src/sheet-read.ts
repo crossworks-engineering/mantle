@@ -239,7 +239,10 @@ export type RawCell = string | number | boolean | Date | null;
  */
 export function rawCellValue(value: ExcelJS.CellValue): RawCell {
   if (value === null || value === undefined) return null;
-  if (value instanceof Date) return value;
+  // A date-formatted number past the date range (a typo, or a serial that
+  // is not a date) arrives as an Invalid Date: an empty cell, never a throw.
+  // One such cell used to fail the whole workbook's read.
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
   const t = typeof value;
   if (t === 'number' || t === 'boolean' || t === 'string') return value as RawCell;
   if (t !== 'object') return String(value);

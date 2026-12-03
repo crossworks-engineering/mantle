@@ -64,6 +64,24 @@ describe('parseXlsx', () => {
     expect(await parseXlsx(buf)).toContain('2026-01-15');
   });
 
+  it('reads a workbook with a date cell past the date range, leaving that cell empty', async () => {
+    const ExcelJS = (await import('exceljs')).default;
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('S');
+    ws.getCell('A1').value = 'when';
+    ws.getCell('B1').value = 'tag';
+    // A date format on a number no date can hold: ExcelJS reads it back as
+    // an Invalid Date.
+    ws.getCell('A2').value = 1e12;
+    ws.getCell('A2').numFmt = 'yyyy-mm-dd';
+    ws.getCell('B2').value = 'pump-101';
+    ws.getCell('A3').value = new Date(Date.UTC(2026, 0, 15));
+    ws.getCell('B3').value = 'pump-102';
+    const text = await parseXlsx(Buffer.from(await wb.xlsx.writeBuffer()));
+    expect(text).toContain(',pump-101');
+    expect(text).toContain('2026-01-15,pump-102');
+  });
+
   it('caps a huge-row sheet and flags it truncated', async () => {
     // 6,001 rows: header + 6,000 data rows, against a 5,000-row output cap.
     const rows: unknown[][] = [['marker']];
