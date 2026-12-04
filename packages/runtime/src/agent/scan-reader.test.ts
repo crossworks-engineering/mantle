@@ -232,7 +232,8 @@ describe('runScanReader', () => {
     });
 
     it('refusedAsUnparseable: a plain 400 only', () => {
-      const e = (status: number, msg = `failed: ${status}`) => Object.assign(new Error(msg), { status });
+      const e = (status: number, msg = `failed: ${status}`) =>
+        Object.assign(new Error(msg), { status });
       expect(refusedAsUnparseable(e(400, 'failed: 400 Failed to parse the file'))).toBe(true);
       expect(refusedAsUnparseable(e(429))).toBe(false);
       expect(refusedAsUnparseable(e(413))).toBe(false);

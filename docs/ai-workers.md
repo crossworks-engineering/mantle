@@ -832,7 +832,13 @@ and the chat turn (`scanPdfForTurn`, ./attachments.ts):
    `PDF_MAX_IMAGE_PIXELS` (`fitPage`, server/parser/cad/pdf_fit.py; the
    trace step `scan_page_redrawn` says the dpi). Only a page that does not
    fit even at 72 dpi is not sent (`too_large`);
-4. `runScanReader` (`tries: 2`), 4 pages at once (`SCAN_PAGES_AT_ONCE`), and
+4. `runScanReader` (`tries: 2`), 4 pages at once (`SCAN_PAGES_AT_ONCE`). A
+   page the engine refuses as unparseable (a plain 400, "Failed to parse
+   the file": some old scans, with CCITT, JBIG2 or raw pictures) is drawn
+   again the same way, under the cap whatever its size (`redrawScanPage`,
+   `pdfSplit` with `redraw`; `scan_page_redrawn` with `refused`), and sent
+   one time more. Refused again, it stays `failed`. The book's page asks
+   (pipeline-ask.ts) do the same. Then
    the verdict `scanVerdictOf`, the same function the book's paid ask uses
    (pipeline-ask.ts): judged good, the page's text; judged bad, `unread`;
    mostly a figure, one vision call on the page's picture (drawn by the

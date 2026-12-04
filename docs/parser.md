@@ -1389,7 +1389,10 @@ A one-page cut for the Scan reader past what one call may send
 highest dpi up to 300 whose picture stays under `PDF_MAX_IMAGE_PIXELS` (75 M)
 and whose one-page JPEG PDF fits, down by a fifth a try, never below 72
 dpi. The page keeps its size on paper. The meta says `drawnDpi` and the
-cut's size before (`fromBytes`). A large scanned drawing (an A0 sheet at 300
+cut's size before (`fromBytes`). `pdfSplit` with `redraw: true` (and
+`fitMb`) draws a one-page cut again even when it is under `fitMb`: the
+Scan reader's engine refused that page as it was cut, and a clean picture
+PDF of it is sent one time more. A large scanned drawing (an A0 sheet at 300
 dpi, one picture of about 114 M pixels in 14 to 48 MB) is read this way;
 before, each such page was `too_large` and a file of them was skipped as
 `pdf_too_large`. pypdfium2 draws a picture of any size, as the Reader
