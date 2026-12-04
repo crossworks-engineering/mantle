@@ -430,7 +430,7 @@ describe.skipIf(!URL)('the answer cache at the worker gateway', () => {
       marks: async (part) => {
         const out = new Map<number, import('./scan-pdf').PageMark>();
         for (let n = part.pageFrom; n <= part.pageTo; n += 1) {
-          out.set(n, { page: n, method: 'vision', why: 'scan', lines: 12, text: '' });
+          out.set(n, { page: n, method: 'vision', why: 'scan', lines: 12, paper: 'A4', text: '' });
         }
         return out;
       },

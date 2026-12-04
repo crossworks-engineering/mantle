@@ -157,6 +157,9 @@ export async function runScanReader(opts: {
   ownerId: string;
   pdf: Buffer;
   expectedLines?: number;
+  /** The page is a drawing sheet (isSheetPaper): its ink bands are no
+   *  count of its text lines, so the check makes no `too_few_lines`. */
+  sheet?: boolean;
   /** Tesseract's words of the page, for a caller that has them (the book
    *  path has none): the agreement check. */
   ocrWords?: readonly OcrWord[];
@@ -210,6 +213,7 @@ export async function runScanReader(opts: {
       quality: scanReadQualityOf(text, {
         ocrWords: opts.ocrWords ?? [],
         expectedLines: opts.expectedLines ?? null,
+        ...(opts.sheet ? { sheet: true } : {}),
       }),
     };
   };

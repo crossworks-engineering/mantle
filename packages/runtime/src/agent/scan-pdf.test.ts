@@ -69,7 +69,14 @@ type Plan = {
 };
 
 function deps(plan: Plan) {
-  const calls = { scan: [] as number[], vision: 0, draw: 0, check: 0, cut: [] as number[] };
+  const calls = {
+    scan: [] as number[],
+    sent: new Map<number, { expectedLines?: number; sheet?: boolean }>(),
+    vision: 0,
+    draw: 0,
+    check: 0,
+    cut: [] as number[],
+  };
   const pdfOf = (n: number) => Buffer.from(`page ${n}`);
   const d: Partial<ScanPdfDeps> = {
     // As pdfWindows / pdfWindowsAt: every window, or each from the first
@@ -103,6 +110,7 @@ function deps(plan: Plan) {
           method: 'vision',
           why: 'scan',
           lines: 12,
+          paper: 'A4',
           text: '',
           ...got,
         });
@@ -119,9 +127,10 @@ function deps(plan: Plan) {
       calls.draw += 1;
       return { bytes: Buffer.from('png'), mimeType: 'image/png' };
     },
-    scan: (async (o: { pdf: Buffer }) => {
+    scan: (async (o: { pdf: Buffer; expectedLines?: number; sheet?: boolean }) => {
       const page = Number(o.pdf.toString().split(' ')[1]);
       calls.scan.push(page);
+      calls.sent.set(page, { expectedLines: o.expectedLines, sheet: o.sheet });
       if (plan.delayMs) await new Promise((r) => setTimeout(r, plan.delayMs));
       return plan.scan?.(page) ?? answer(`${ROWS}\nPAGE ${page}`);
     }) as ScanPdfDeps['scan'],
@@ -180,6 +189,17 @@ describe('readScannedPdf', () => {
     expect(r.pages[0]).toMatchObject({ method: 'unread', why: 'bad_read' });
     expect(calls.scan).toEqual([1]);
     expect(calls.vision).toBe(0);
+  });
+
+  it('a drawing sheet past A3 is sent as a sheet (no line check); a document page is not', async () => {
+    const { calls } = await read({
+      total: 3,
+      marks: (n) =>
+        n === 1 ? { paper: '762 x 1067 mm', lines: 60 } : n === 2 ? { paper: 'A1' } : undefined,
+    });
+    expect(calls.sent.get(1)).toEqual({ expectedLines: 60, sheet: true });
+    expect(calls.sent.get(2)).toEqual({ expectedLines: 12, sheet: true });
+    expect(calls.sent.get(3)).toEqual({ expectedLines: 12, sheet: undefined });
   });
 
   it('has vision describe a page the engine finds mostly a figure', async () => {
@@ -510,7 +530,7 @@ describe('pageMarksOf', () => {
       ],
     });
     expect(marks.get(1)).toMatchObject({ method: 'text', text: 'Typed', lines: null });
-    expect(marks.get(2)).toMatchObject({ method: 'vision', why: 'scan', lines: 44 });
+    expect(marks.get(2)).toMatchObject({ method: 'vision', why: 'scan', lines: 44, paper: 'A4' });
     expect(marks.get(3)?.method).toBe('blank');
     expect(pageMarksOf(undefined).size).toBe(0);
   });

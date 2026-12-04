@@ -766,7 +766,11 @@ its picture (no local OCR, so no word of Tesseract to compare). A bad read
 is any of: no text; `loop` (one line of 8 characters or more over 4 times in
 a row); `too_few_lines` (fewer lines than 80% of the 10 or more the picture
 shows; an answer's lines are the more of its own lines and its characters
-over 45, as the engine writes a prose paragraph as one line); `illegible`
+over 45, as the engine writes a prose paragraph as one line; not made on a
+drawing sheet, a page whose longer side is past A3, 420 mm, by the column
+Paper of the tab Pages (`isSheetPaper`), as its ink bands are drawing lines,
+not text: owner decision 2026-12-04, said as `sheet: true` in the step);
+`illegible`
 (over 5% of the words are `[?]`); `unverified` (more lines than 1.5 times
 the picture shows, and over 10, counting a paragraph by its characters over
 80): the made-up page. `short` (under 40 characters) is judged only with no

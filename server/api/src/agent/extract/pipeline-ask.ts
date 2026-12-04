@@ -77,6 +77,7 @@ import { pipelineOffHere, pipelineStateOf } from '@mantle/content/pipeline-state
 import { checkScanRead } from '@mantle/decisions';
 import {
   bookScanTurn,
+  isSheetPaper,
   keepBookFigure,
   keepBookPage,
   redrawScanPage,
@@ -204,6 +205,8 @@ export function pipelineAskOf(
           ownerId,
           pdf,
           ...(scan.lines !== null ? { expectedLines: scan.lines } : {}),
+          // A drawing sheet: its ink bands are no count of its text lines.
+          ...(isSheetPaper(scan.paper) ? { sheet: true } : {}),
           tries: 2,
           // The page by its picture's hash: the same page is the same ask.
           input: `ask:${ask.hash}`,
@@ -237,6 +240,7 @@ export function pipelineAskOf(
           pictures: out.pictures,
           quality: out.quality.reasons,
           ...(out.redrawn ? { redrawn: true } : {}),
+          ...(isSheetPaper(scan.paper) ? { sheet: true } : {}),
         });
         if (!out.ran) {
           h.setError(out.note ?? 'no answer');

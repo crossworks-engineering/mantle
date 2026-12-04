@@ -162,6 +162,7 @@ export {
 } from './scan-share';
 export {
   scanReadQualityOf,
+  isSheetPaper,
   SCAN_READ_ANCHORS_MIN,
   type OcrWord,
   type ScanReadBadReason,

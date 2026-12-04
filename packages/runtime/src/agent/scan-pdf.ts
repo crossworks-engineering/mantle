@@ -92,6 +92,7 @@ import {
   type ProviderWait,
 } from '@mantle/std';
 import { runScanReader, type ScanReaderResult } from './scan-reader';
+import { isSheetPaper } from './scan-reader-quality';
 import { runVisionWorker, type VisionResult } from './attachments';
 import type { ScanShareHooks } from './scan-share';
 
@@ -177,12 +178,14 @@ const PDF_PAGES = (BUILTIN_PIPELINES as readonly PipelineManifest[]).find(
   (p) => p.id === 'pdf-pages',
 )!;
 
-/** One page as the Reader marked it. */
+/** One page as the Reader marked it. `paper`: its paper's name or its
+ *  size in millimetres (`W x H mm`), null when not written. */
 export type PageMark = {
   page: number;
   method: string;
   why: string | null;
   lines: number | null;
+  paper: string | null;
   text: string;
 };
 
@@ -204,12 +207,14 @@ export function pageMarksOf(write: FileTabsWriteInput | undefined): Map<number, 
     if (!Number.isInteger(page) || page < 1) continue;
     const why = cell(row, 'Why');
     const lines = cell(row, 'Lines');
+    const paper = cell(row, 'Paper');
     const text = cell(row, 'Text');
     out.set(page, {
       page,
       method: String(row[iMethod] ?? ''),
       why: typeof why === 'string' ? why : null,
       lines: typeof lines === 'number' && Number.isInteger(lines) && lines >= 0 ? lines : null,
+      paper: typeof paper === 'string' && paper ? paper : null,
       text: typeof text === 'string' ? text : '',
     });
   }
@@ -571,6 +576,10 @@ export async function readScannedPdf(opts: {
   return { pages: all, pagesTotal: total, ran, model, ...stopOut() };
 }
 
+/** The free evidence of a page for the Scan reader's check: its text lines
+ *  by the ink bands of its picture, and whether it is a drawing sheet. */
+type ScanEvidence = { lines: number | null; sheet: boolean };
+
 /** The stops across one read: the pauses a page waits through, whether
  *  the read already holds (a wait or a moot read: no page is sent after
  *  it), and where a page's wait, or a keep that did not reach the node, is
@@ -628,17 +637,22 @@ async function readMine(
       return null;
     }
     const m = marked.get(n);
-    const lines = m?.method === VISION_METHOD && m.why === SCAN_WHY ? m.lines : null;
+    // The free evidence of the check: the line count (`lines`) of a page
+    // the Reader marked for the Scan reader, and whether it is a drawing
+    // sheet (isSheetPaper: its ink bands are no count of text lines).
+    const ev: ScanEvidence = {
+      lines: m?.method === VISION_METHOD && m.why === SCAN_WHY ? m.lines : null,
+      sheet: isSheetPaper(m?.paper),
+    };
     const at = { ownerId: opts.ownerId, filename: opts.filename, sha256: opts.sha256, page: n };
-    if (held === 'figure') return readPage(at, pdf, lines, d, saw, waits, true);
+    if (held === 'figure') return readPage(at, pdf, ev, d, saw, waits, true);
     if (held) {
       taken.add(n);
       return held;
     }
-    // The line count (`lines`) of a page the Reader marked for the Scan
-    // reader; none for a page it could not draw or did not mark (the check
-    // is then made without it).
-    return readPage(at, pdf, lines, d, saw, waits, false);
+    // No line count for a page the Reader could not draw or did not mark
+    // (the check is then made without it).
+    return readPage(at, pdf, ev, d, saw, waits, false);
   };
   // The pages another reader kept meanwhile: taken, not kept again.
   const taken = new Set<number>();
@@ -660,7 +674,7 @@ async function readMine(
 async function readPage(
   at: { ownerId: string; filename: string; sha256: string; page: number },
   pdf: Buffer,
-  lines: number | null,
+  ev: ScanEvidence,
   d: ScanPdfDeps,
   saw: (ran: boolean, model: string | null) => void,
   waits: ScanWaits,
@@ -673,7 +687,7 @@ async function readPage(
   let drawn: Promise<{ bytes: Buffer; mimeType: string } | null> | undefined;
   const picture = () => (drawn ??= d.draw(pdf).catch(() => null));
   if (!figureOnly) {
-    const read = await scanPage(ownerId, page, pdf, lines, input, d, saw, waits, picture);
+    const read = await scanPage(ownerId, page, pdf, ev, input, d, saw, waits, picture);
     if (!read.out.attempted) return unreadAs('no_scan_reader');
     if (!read.out.ran && read.out.wait) {
       waits.onWait(read.out.wait);
@@ -692,7 +706,7 @@ async function scanPage(
   ownerId: string,
   page: number,
   pdf: Buffer,
-  lines: number | null,
+  ev: ScanEvidence,
   input: string,
   d: ScanPdfDeps,
   saw: (ran: boolean, model: string | null) => void,
@@ -714,7 +728,8 @@ async function scanPage(
           .scan({
             ownerId,
             pdf,
-            ...(lines !== null ? { expectedLines: lines } : {}),
+            ...(ev.lines !== null ? { expectedLines: ev.lines } : {}),
+            ...(ev.sheet ? { sheet: true } : {}),
             tries: 2,
             input,
             redraw: (p) => d.redraw(p, page),
@@ -768,6 +783,7 @@ async function scanPage(
         pictures: out.pictures,
         quality: out.quality.reasons,
         ...(out.redrawn ? { redrawn: true } : {}),
+        ...(ev.sheet ? { sheet: true } : {}),
         judged: v.verdict,
         ...(v.check ? { check: v.check } : {}),
       });

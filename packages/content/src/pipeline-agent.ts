@@ -109,8 +109,9 @@ export type AgentAsk = {
   pdf?: Buffer;
   /** The free evidence of the Scan reader's check, from the book reader's
    *  tab Pages (the caller adds it, ./file-database.ts): the page's text
-   *  lines counted from its picture. */
-  scan?: { lines: number | null };
+   *  lines counted from its picture, and its paper (a drawing sheet makes
+   *  no line check). */
+  scan?: { lines: number | null; paper?: string | null };
 };
 
 /** How the caller answers one ask: the one paid call, behind its guards

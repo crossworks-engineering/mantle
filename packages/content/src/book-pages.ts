@@ -188,9 +188,11 @@ export async function bookVisionPageSetOf(
 }
 
 /** The free evidence of a scanned page, from the tab `Pages`: its text lines
- *  counted from its picture with no OCR (the Scan reader's check,
- *  docs/ai-workers.md "The Scan reader"). */
-export type BookScanEvidence = { lines: number | null };
+ *  counted from its picture with no OCR, and its paper (a name or `W x H
+ *  mm`: a drawing sheet makes no line check, isSheetPaper in
+ *  @mantle/runtime) (the Scan reader's check, docs/ai-workers.md "The Scan
+ *  reader"). */
+export type BookScanEvidence = { lines: number | null; paper: string | null };
 
 /**
  * The pages the Scan reader reads (pageLanesOf: in a book, the office-lane
@@ -228,17 +230,18 @@ export async function bookScanEvidenceOf(
   try {
     const r = await runTableSql(
       sqlite,
-      `SELECT "${PAGE_COLUMN}", "Lines" FROM "${PAGES_TAB}" ` +
+      `SELECT "${PAGE_COLUMN}", "Lines", "Paper" FROM "${PAGES_TAB}" ` +
         `WHERE "Method" = '${VISION_METHOD}' AND "Why" = '${SCAN_WHY}' ` +
         `AND "${PAGE_COLUMN}" IN (${want.join(',')})`,
       { cap: SCAN_EVIDENCE_PAGES_MAX },
     );
-    for (const [page, lines] of r.rows) {
+    for (const [page, lines, paper] of r.rows) {
       const n = Number(page);
       if (!Number.isInteger(n) || n < 1) continue;
       const l = Number(lines);
       out.set(n, {
         lines: lines !== null && lines !== undefined && Number.isInteger(l) && l >= 0 ? l : null,
+        paper: typeof paper === 'string' && paper ? paper : null,
       });
     }
   } catch {

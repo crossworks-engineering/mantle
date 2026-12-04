@@ -436,6 +436,13 @@ describe('the Scan reader of a scanned page', () => {
     expect(paid()).toHaveLength(1);
     expect(paid()[0]!.meta).toMatchObject({ reader: 'scan_reader', judged: 'good' });
     expect(scanCalls[0]).toMatchObject({ pdf: PAGE.pdf, expectedLines: 44 });
+    expect(scanCalls[0]).not.toHaveProperty('sheet');
+  });
+
+  it('a drawing sheet past A3 is read with no line check, said in the step', async () => {
+    await run({}, { ...PAGE, scan: { lines: 60, paper: '762 x 1067 mm' } });
+    expect(scanCalls[0]).toMatchObject({ expectedLines: 60, sheet: true });
+    expect(paid()[0]!.meta).toMatchObject({ sheet: true, judged: 'good' });
   });
 
   it('a read judged bad leaves the page unread: a row with no text, no vision call', async () => {

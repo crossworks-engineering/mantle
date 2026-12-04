@@ -25,20 +25,22 @@ const READER = {
 };
 
 /** A book of six pages: typed, OCR (an older read), blank, a figure, and
- *  two scanned pages. */
+ *  two scanned pages (the last a large drawing sheet). */
 const PAGES_ROWS: (string | number | null)[][] = [
-  [1, 'text', null, null, 'Introduction'],
-  [2, 'ocr', null, null, 'SPEC A2'],
-  [3, 'blank', null, null, ''],
-  [4, 'vision', 'figure', null, ''],
-  [5, 'vision', 'scan', 44, ''],
-  [6, 'vision', 'scan', 41, ''],
+  [1, 'text', null, null, 'A4', 'Introduction'],
+  [2, 'ocr', null, null, 'A4', 'SPEC A2'],
+  [3, 'blank', null, null, 'A4', ''],
+  [4, 'vision', 'figure', null, 'A4', ''],
+  [5, 'vision', 'scan', 44, 'A4', ''],
+  [6, 'vision', 'scan', 41, '762 x 1067 mm', ''],
 ];
 
 function database(opts: { why: boolean; agent?: (string | null)[][] }): string {
   const file = path.join(dir, `${randomUUID()}.sqlite`);
-  const names = opts.why ? ['Page', 'Method', 'Why', 'Lines', 'Text'] : ['Page', 'Method', 'Text'];
-  const rows = opts.why ? PAGES_ROWS : PAGES_ROWS.map((r) => [r[0]!, r[1]!, r[4]!]);
+  const names = opts.why
+    ? ['Page', 'Method', 'Why', 'Lines', 'Paper', 'Text']
+    : ['Page', 'Method', 'Text'];
+  const rows = opts.why ? PAGES_ROWS : PAGES_ROWS.map((r) => [r[0]!, r[1]!, r[5]!]);
   const sheets = [
     {
       name: 'Pages',
@@ -79,11 +81,11 @@ describe('the pages the Scan reader reads first', () => {
     expect(await bookScanPagesOf(path.join(dir, 'none.sqlite'))).toEqual([]);
   });
 
-  it('each has its free evidence: its lines', async () => {
+  it('each has its free evidence: its lines and its paper', async () => {
     const got = await bookScanEvidenceOf(database({ why: true }), [5, 6, 4, 2, 99]);
     expect([...got.entries()]).toEqual([
-      [5, { lines: 44 }],
-      [6, { lines: 41 }],
+      [5, { lines: 44, paper: 'A4' }],
+      [6, { lines: 41, paper: '762 x 1067 mm' }],
     ]);
     expect((await bookScanEvidenceOf(database({ why: true }), [])).size).toBe(0);
   });

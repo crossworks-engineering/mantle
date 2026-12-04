@@ -3,7 +3,15 @@
  * a made-up spec table page, no model.
  */
 import { describe, expect, it } from 'vitest';
-import { SCAN_READ_ANCHORS_MIN, scanReadQualityOf, type OcrWord } from './scan-reader-quality';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import {
+  isSheetPaper,
+  PAPER_LONG_SIDE_MM,
+  SCAN_READ_ANCHORS_MIN,
+  scanReadQualityOf,
+  type OcrWord,
+} from './scan-reader-quality';
 
 /** A made-up page: a head and rows of a piping spec table. */
 const ROWS = Array.from(
@@ -161,5 +169,72 @@ describe('scanReadQualityOf', () => {
     expect(
       scanReadQualityOf(`${para}\n${para}`, { ocrWords: [], expectedLines: 20 }).reasons,
     ).toEqual(['unverified']);
+  });
+
+  it('a drawing sheet: few label lines over many ink bands stand', () => {
+    // A sheet's labels: 6 short lines, where its drawing lines made 60 ink
+    // bands. On a document page that is rows left out; on a sheet it is
+    // the sheet.
+    const labels = [
+      'TITLE MADE-UP UNIT 00',
+      'DWG NO 000-A-0000 REV 2',
+      'SCALE NTS',
+      'P-101A',
+      'V-200',
+      'NOTE 1: SEE SHEET 2',
+    ].join('\n');
+    expect(scanReadQualityOf(labels, { expectedLines: 60 }).reasons).toEqual(['too_few_lines']);
+    expect(scanReadQualityOf(labels, { expectedLines: 60, sheet: true })).toMatchObject({
+      ok: true,
+      reasons: [],
+    });
+  });
+
+  it('a drawing sheet keeps every other check: a loop, made-up text', () => {
+    const loop = [...ROWS.slice(0, 3), ...Array(6).fill(ROWS[0])].join('\n');
+    expect(scanReadQualityOf(loop, { expectedLines: 60, sheet: true }).reasons).toEqual(['loop']);
+    // A whole table where the ink bands found 14 lines and no sure word:
+    // still `unverified` (the decider then looks at the picture).
+    expect(scanReadQualityOf(PAGE, { expectedLines: 14, sheet: true }).reasons).toEqual([
+      'unverified',
+    ]);
+    expect(scanReadQualityOf('', { expectedLines: 60, sheet: true }).reasons).toEqual(['no_text']);
+  });
+});
+
+describe('isSheetPaper', () => {
+  it('a page whose longer side is past A3 (420 mm) is a sheet', () => {
+    for (const p of [
+      'A0',
+      'A1',
+      'A2',
+      'Tabloid',
+      '762 x 1067 mm',
+      '1067 x 762 mm',
+      '300 x 425 mm',
+    ]) {
+      expect(isSheetPaper(p), p).toBe(true);
+    }
+    for (const p of ['A3', 'A4', 'A5', 'Letter', 'Legal', '216 x 330 mm', '297 x 420 mm']) {
+      expect(isSheetPaper(p), p).toBe(false);
+    }
+    for (const p of [null, undefined, '', 'unknown', 'B4', 42]) {
+      expect(isSheetPaper(p), String(p)).toBe(false);
+    }
+  });
+
+  it('knows each paper the book reader names, with its longer side', () => {
+    // server/parser/cad/pdf_pages.py PAPERS: ("A4", 210, 297), ...
+    const py = readFileSync(
+      path.join(import.meta.dirname, '../../../../server/parser/cad/pdf_pages.py'),
+      'utf8',
+    );
+    const block = /PAPERS = \[[^\]]*\]/.exec(py)?.[0] ?? '';
+    const named = [...block.matchAll(/\("([^"]+)", ([\d.]+), ([\d.]+)\)/g)].map((m) => [
+      m[1]!,
+      Number(m[3]),
+    ]);
+    expect(named.length).toBeGreaterThan(5);
+    expect(Object.fromEntries(named)).toEqual(PAPER_LONG_SIDE_MM);
   });
 });

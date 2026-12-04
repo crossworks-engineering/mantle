@@ -1742,7 +1742,9 @@ async function runAgentWindowed(args: {
       const asks = evidence
         ? checked.map((a) => {
             const e =
-              a.pdf && a.page !== null ? (evidence.get(a.page) ?? { lines: null }) : undefined;
+              a.pdf && a.page !== null
+                ? (evidence.get(a.page) ?? { lines: null, paper: null })
+                : undefined;
             return e ? { ...a, scan: e } : a;
           })
         : checked;

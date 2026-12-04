@@ -27,7 +27,9 @@
  *    prose as one line (mistral-ocr on a scanned prose page: 30 printed
  *    lines, 1 paragraph), so its lines alone would call every prose page
  *    short. A count that finds too few lines (a very bad scan) only weakens
- *    this check.
+ *    this check. Not made on a drawing sheet (`sheet`, isSheetPaper): most
+ *    of its ink bands are drawing lines, not text, so a true read of its
+ *    labels looks short (owner decision 2026-12-04).
  *  - `illegible`: more than SCAN_READ_ILLEGIBLE_MAX of the words are the
  *    `[?]` the prompt asks for in place of a word the model cannot read: its
  *    own word that the page is hard for it.
@@ -46,6 +48,9 @@
  *    reads saw 7 to 20); a true read of a page the free reads can count
  *    keeps its count. A made-up page must never be indexed as the page.
  *    Made only with `expectedLines` given: the book reader always gives it.
+ *    Made on a drawing sheet too: it is the guard against made-up text, and
+ *    alone it is not the last word (the decider's `scan_read_check` looks at
+ *    the page's picture, scan-pdf.ts scanVerdictOf).
  *
  * Pure: no model, no database. The bench harness scores the same rules
  * (the research notes of 2026-11-19 say how).
@@ -71,6 +76,39 @@ export const SCAN_READ_CHARS_PER_LINE = 45;
  *  paragraphs is never too long by it, and a made-up page written as
  *  paragraphs still is. */
 export const SCAN_READ_CHARS_PER_LINE_MAX = 80;
+
+/** A page whose longer side is past this, in millimetres, is a drawing
+ *  sheet, not a document page: past A3 (420 mm). Tabloid (11 x 17 in,
+ *  431.8 mm), A2, A1, A0 and a scanned 30 x 42 in sheet are sheets. */
+export const SHEET_LONG_SIDE_MM = 420;
+
+/** The longer side, in millimetres, of each paper the book reader names
+ *  in its tab Pages (server/parser/cad/pdf_pages.py PAPERS; a test holds
+ *  them equal). Any other page it writes as `W x H mm`. */
+export const PAPER_LONG_SIDE_MM: Readonly<Record<string, number>> = {
+  A5: 210,
+  A4: 297,
+  Letter: 279.4,
+  Legal: 355.6,
+  A3: 420,
+  Tabloid: 431.8,
+  A2: 594,
+  A1: 841,
+  A0: 1189,
+};
+
+/**
+ * Is a page a drawing sheet (its longer side past SHEET_LONG_SIDE_MM)? The
+ * ONE rule, from the column Paper of the book reader's tab Pages: a paper's
+ * name or `W x H mm`. False when the paper is not known. Pure.
+ */
+export function isSheetPaper(paper: unknown): boolean {
+  if (typeof paper !== 'string') return false;
+  const named = PAPER_LONG_SIDE_MM[paper];
+  if (named !== undefined) return named > SHEET_LONG_SIDE_MM;
+  const m = /^(\d+(?:\.\d+)?) x (\d+(?:\.\d+)?) mm$/.exec(paper.trim());
+  return m ? Math.max(Number(m[1]), Number(m[2])) > SHEET_LONG_SIDE_MM : false;
+}
 
 /** The mark the prompt asks for in place of a word the model cannot read. */
 export const ILLEGIBLE_MARK = '[?]';
@@ -111,7 +149,8 @@ function counts(words: readonly string[]): Map<string, number> {
  * (`length` = cut at the cap); `ocrWords` the words Tesseract read on the
  * page, with their confidences (none: the agreement check is not made);
  * `expectedLines` the page's text lines by the free reads (none: the line
- * check is not made).
+ * check is not made); `sheet` a drawing sheet (isSheetPaper: no
+ * `too_few_lines`).
  */
 export function scanReadQualityOf(
   text: string,
@@ -119,6 +158,7 @@ export function scanReadQualityOf(
     finishReason?: string | null;
     ocrWords?: readonly OcrWord[];
     expectedLines?: number | null;
+    sheet?: boolean;
   } = {},
 ): ScanReadQuality {
   const reasons: ScanReadBadReason[] = [];
@@ -154,6 +194,7 @@ export function scanReadQualityOf(
   const expected = opts.expectedLines ?? 0;
   const nonspace = text.replace(/\s/g, '').length;
   if (
+    !opts.sheet &&
     expected >= SCAN_READ_LINES_MIN_EXPECTED &&
     Math.max(lines.length, Math.ceil(nonspace / SCAN_READ_CHARS_PER_LINE)) <
       SCAN_READ_LINES_MIN_SHARE * expected
