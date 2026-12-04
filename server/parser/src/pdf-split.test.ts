@@ -101,9 +101,7 @@ describe('pdfSplit: redraw (a page the Scan reader refused, drawn again under fi
   afterAll(() => {
     process.env.PATH = savedPath;
   });
-  beforeEach(() =>
-    python(`printf '%%PDF-1.7 drawn' > "$OUT"; echo '{"dpi": 230.4, "bytes": 13}'`),
-  );
+  beforeEach(() => python(`printf '%%PDF-1.7 drawn' > "$OUT"; echo '{"dpi": 230.4, "bytes": 13}'`));
 
   it('a cut under fitMb is sent as cut', async () => {
     await job({ fitMb: 10 });
