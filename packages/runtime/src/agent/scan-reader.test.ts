@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Step = 'fail' | 'refused' | 'server' | 'read' | 'figure';
+type Step = 'fail' | 'refused' | 'unparseable' | 'server' | 'read' | 'figure';
 
 const h = vi.hoisted(() => ({
   plan: [] as Step[],
@@ -40,6 +40,9 @@ const parsePdf = async (bytes: Buffer, opts: Record<string, unknown>) => {
   const next = h.plan.shift() ?? 'fail';
   if (next === 'fail') throw new Error('timeout');
   if (next === 'refused') throw Object.assign(new Error('failed: 429'), { status: 429 });
+  if (next === 'unparseable') {
+    throw Object.assign(new Error('failed: 400 Failed to parse the file'), { status: 400 });
+  }
   if (next === 'server') throw Object.assign(new Error('failed: 503'), { status: 503 });
   const text =
     next === 'figure'
@@ -83,6 +86,7 @@ vi.mock('@mantle/voice', () => ({
 import {
   cleanParsedText,
   parsedPictureCount,
+  refusedAsUnparseable,
   runScanReader,
   SCAN_READER_ENGINE,
   SCAN_READER_ENGINE_MAX_TOKENS,
@@ -169,6 +173,72 @@ describe('runScanReader', () => {
     const out = await read({ tries: 2 });
     expect(out).toMatchObject({ ran: false, attempted: true, model: 'made-up-model' });
     expect(h.calls).toBe(1);
+  });
+
+  describe('a page refused as unparseable (an old scan): drawn again, sent one time more', () => {
+    const drawn = Buffer.from('%PDF-1.4 the same page drawn again as one JPEG');
+    const redraw = vi.fn(async (_pdf: Buffer): Promise<Buffer | null> => drawn);
+    beforeEach(() => redraw.mockClear());
+
+    it('the drawn page is read in its place', async () => {
+      h.plan = ['unparseable', 'read'];
+      const out = await read({ tries: 2, redraw });
+      expect(redraw).toHaveBeenCalledTimes(1);
+      expect(redraw.mock.calls[0]![0]).toBe(pdf);
+      expect(h.calls).toBe(2);
+      expect(h.seen[1]!.bytes).toBe(drawn);
+      expect(out).toMatchObject({ ran: true, attempted: true, redrawn: true, costUsd: 0.00203 });
+      expect(out.text).toContain('MADE-UP SPEC BOOK PAGE 7');
+    });
+
+    it('refused again after the drawing: the failure it was, no third call', async () => {
+      h.plan = ['unparseable', 'unparseable', 'read'];
+      const out = await read({ tries: 2, redraw });
+      expect(redraw).toHaveBeenCalledTimes(1);
+      expect(h.calls).toBe(2);
+      expect(out).toMatchObject({ ran: false, attempted: true, redrawn: true });
+      expect(out.wait).toBeUndefined();
+    });
+
+    it('a "not now" (429) or a 5xx is not drawn again', async () => {
+      h.plan = ['refused'];
+      const waited = await read({ tries: 2, redraw });
+      expect(waited).toMatchObject({ ran: false, attempted: true });
+      expect(waited.wait).toBeDefined();
+      expect(waited.redrawn).toBeUndefined();
+      h.plan = ['server', 'server'];
+      expect((await read({ tries: 2, redraw })).redrawn).toBeUndefined();
+      expect(redraw).not.toHaveBeenCalled();
+    });
+
+    it('no redraw, or the parser draws nothing: the refusal stands, one call', async () => {
+      h.plan = ['unparseable', 'read'];
+      expect((await read({ tries: 2 })).ran).toBe(false);
+      expect(h.calls).toBe(1);
+      h.calls = 0;
+      h.plan = ['unparseable', 'read'];
+      const none = vi.fn(async () => null);
+      expect((await read({ tries: 2, redraw: none })).ran).toBe(false);
+      expect(none).toHaveBeenCalledTimes(1);
+      h.calls = 0;
+      h.plan = ['unparseable', 'read'];
+      const broken = vi.fn(async (): Promise<Buffer | null> => {
+        throw new Error('parser busy');
+      });
+      const out = await read({ tries: 2, redraw: broken });
+      expect(out).toMatchObject({ ran: false, attempted: true });
+      expect(out.redrawn).toBeUndefined();
+      expect(h.calls).toBe(1);
+    });
+
+    it('refusedAsUnparseable: a plain 400 only', () => {
+      const e = (status: number, msg = `failed: ${status}`) => Object.assign(new Error(msg), { status });
+      expect(refusedAsUnparseable(e(400, 'failed: 400 Failed to parse the file'))).toBe(true);
+      expect(refusedAsUnparseable(e(429))).toBe(false);
+      expect(refusedAsUnparseable(e(413))).toBe(false);
+      expect(refusedAsUnparseable(e(503))).toBe(false);
+      expect(refusedAsUnparseable(new Error('timeout'))).toBe(false);
+    });
   });
 
   it('with no tries, one call only; a failure is attempted', async () => {

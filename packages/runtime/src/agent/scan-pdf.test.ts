@@ -299,6 +299,57 @@ describe('readScannedPdf', () => {
   });
 });
 
+describe('readScannedPdf: a page the provider refuses as unparseable', () => {
+  /** A Scan reader that refuses page 2 as cut: only its redraw reads. */
+  const refusing = (redraw: ScanPdfDeps['redraw']) => {
+    const { d, calls } = deps({ total: 3 });
+    const sent: { page: number; redraw: boolean }[] = [];
+    d.redraw = redraw;
+    d.scan = (async (o: { pdf: Buffer; redraw?: (pdf: Buffer) => Promise<Buffer | null> }) => {
+      const page = Number(o.pdf.toString().split(' ')[1]);
+      sent.push({ page, redraw: typeof o.redraw === 'function' });
+      if (page !== 2) return answer(`${ROWS}\nPAGE ${page}`);
+      const drawn = await o.redraw!(o.pdf);
+      if (drawn) return { ...answer(`${ROWS}\nPAGE 2 DRAWN`), redrawn: true as const };
+      return {
+        ...answer(''),
+        ran: false,
+        note: 'Scan reader failed: Failed to parse the file',
+      };
+    }) as ScanPdfDeps['scan'];
+    return { d, calls, sent };
+  };
+  const run = (d: Partial<ScanPdfDeps>) =>
+    readScannedPdf({
+      ownerId: 'o1',
+      bytes: Buffer.from('%PDF'),
+      sha256: 'a'.repeat(64),
+      filename: 'scan.pdf',
+      deps: d,
+    });
+
+  it('every page is sent with its redraw; a refused page is read from its redraw', async () => {
+    const redraw = vi.fn(async (pdf: Buffer, _page: number) => Buffer.from(`${pdf} drawn`));
+    const { d, sent } = refusing(redraw);
+    const r = await run(d);
+    expect(sent.every((s) => s.redraw)).toBe(true);
+    expect(redraw).toHaveBeenCalledTimes(1);
+    expect(redraw.mock.calls[0]![0].toString()).toBe('page 2');
+    expect(redraw.mock.calls[0]![1]).toBe(2);
+    expect(r.pages.map((p) => p.method)).toEqual(['scan_reader', 'scan_reader', 'scan_reader']);
+    expect(r.pages[1]!.text).toContain('PAGE 2 DRAWN');
+  });
+
+  it('no drawing (or refused again): the page stays unread, failed, not final', async () => {
+    const { d } = refusing(async () => null);
+    const r = await run(d);
+    expect(r.pages[1]).toMatchObject({ page: 2, method: 'unread', why: 'failed' });
+    expect(scanPageFinal(r.pages[1]!)).toBe(false);
+    expect(r.pages[0]!.method).toBe('scan_reader');
+    expect(r.wait).toBeUndefined();
+  });
+});
+
 describe('readScannedPdf: the provider says "not now"', () => {
   /** The provider's answer of no credit: a wait, nothing billed. */
   const noCredit = (): ScanReaderResult => ({

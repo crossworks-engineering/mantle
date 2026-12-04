@@ -970,7 +970,16 @@ export type PdfWindow = {
  */
 export async function parserPdfSplit(
   bytes: Buffer,
-  opts: { from: number; pages: number; mb: number; fitMb?: number; sha256?: string },
+  opts: {
+    from: number;
+    pages: number;
+    mb: number;
+    fitMb?: number;
+    /** A one-page window is drawn again under `fitMb` even when it is under
+     *  it (server/parser pdf-split.ts). */
+    redraw?: boolean;
+    sha256?: string;
+  },
 ): Promise<PdfWindow> {
   const answer = await exchange(
     'pdfSplit',
@@ -980,6 +989,7 @@ export async function parserPdfSplit(
       pages: opts.pages,
       mb: opts.mb,
       ...(opts.fitMb !== undefined ? { fitMb: opts.fitMb } : {}),
+      ...(opts.redraw ? { redraw: true } : {}),
     },
     // A window is never more than the file sent: a single page past the
     // answer cap (a huge scan) is still taken (server/parser/src/answer.ts).

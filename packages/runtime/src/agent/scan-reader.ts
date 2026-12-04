@@ -15,7 +15,12 @@
  *
  * One paid call a page (two only with `tries: 2`, when the provider failed
  * with no answer: a timeout, a dropped line, a 5xx; never on a refusal, and
- * never because the answer read badly). Whether it read badly comes from
+ * never because the answer read badly). One refusal has one more try: the
+ * engine answers a plain 400 ("Failed to parse the file") for some old
+ * scans (CCITT, JBIG2 or raw pictures in an old PDF), and the same page
+ * drawn again as a clean picture PDF reads. With `redraw` (the caller's
+ * parser), such a page is drawn again and sent one time more; refused
+ * again, it is the failure it was. Whether it read badly comes from
  * the answer and the page's line count from its picture (scanReadQualityOf),
  * never from a second call. With no Scan reader worker on the brain nothing
  * is called (`ran: false`, `attempted: false`, `model: null`).
@@ -66,6 +71,9 @@ export type ScanReaderResult = {
   costUsd?: number;
   /** The read's quality: `ok: false` leaves the page unread. */
   quality: ScanReadQuality;
+  /** The page was refused as it was cut and sent again drawn as a clean
+   *  picture PDF (`redraw`): this is the answer to that second send. */
+  redrawn?: true;
   /** The provider said "not now" (a rate limit, no credit, busy:
    *  @mantle/std provider-wait.ts): the page waits for a run again, it is
    *  not a bad read. Only with `ran: false`. */
@@ -157,6 +165,10 @@ export async function runScanReader(opts: {
    *  answer's key (@mantle/db answer-cache.ts): a page cut again may not be
    *  the same bytes. Default: the sha256 of `pdf`. */
   input?: string;
+  /** The page drawn again as a clean picture PDF (the parser's pdf_fit),
+   *  or null when it cannot be: asked only when the provider refused the
+   *  page as unparseable (refusedAsUnparseable). None: no second send. */
+  redraw?: (pdf: Buffer) => Promise<Buffer | null>;
 }): Promise<ScanReaderResult> {
   if (!opts.pdf?.length) return notRun('No page to read.', null);
   const route = await resolveDefaultWorker(
@@ -212,14 +224,14 @@ export async function runScanReader(opts: {
   const kept = await keptAnswer<KeptScanRead>(key);
   if (kept) return resultOf(kept);
   const parsePdf = adapter.parsePdf!.bind(adapter);
-  const call = () =>
-    parsePdf(opts.pdf, {
-      ...credential,
-      engine: SCAN_READER_ENGINE,
-      model: worker.model,
-      maxTokens: SCAN_READER_ENGINE_MAX_TOKENS,
-    });
-  try {
+  const send = (pdf: Buffer) => {
+    const call = () =>
+      parsePdf(pdf, {
+        ...credential,
+        engine: SCAN_READER_ENGINE,
+        model: worker.model,
+        maxTokens: SCAN_READER_ENGINE_MAX_TOKENS,
+      });
     // One time more only where a second call can help (no answer, the
     // provider's own fault); a refusal (4xx) is not asked again.
     const again = (err: unknown) => {
@@ -227,7 +239,21 @@ export async function runScanReader(opts: {
       if (status !== undefined && status < 500) throw err;
       return call();
     };
-    const r = await (opts.tries === 2 ? call().catch(again) : call());
+    return opts.tries === 2 ? call().catch(again) : call();
+  };
+  let redrawn = false;
+  try {
+    const r = await send(opts.pdf).catch(async (err: unknown) => {
+      // Refused as unparseable: the page drawn again, sent one time more.
+      // No drawing (the parser cannot, or no `redraw`): the refusal stands.
+      const drawn =
+        opts.redraw && refusedAsUnparseable(err)
+          ? await opts.redraw(opts.pdf).catch(() => null)
+          : null;
+      if (!drawn?.length) throw err;
+      redrawn = true;
+      return send(drawn);
+    });
     void bumpWorkerUsage(worker.id);
     const answer: KeptScanRead = {
       raw: r.text ?? '',
@@ -239,7 +265,7 @@ export async function runScanReader(opts: {
     // Kept before it is returned: whatever waits after it (a figure's vision
     // call), a try again takes it and pays nothing twice.
     await keepAnswer('scan_reader', key, answer, true);
-    return resultOf(answer);
+    return { ...resultOf(answer), ...(redrawn ? { redrawn: true as const } : {}) };
   } catch (err) {
     const wait = providerWaitOf(err);
     return {
@@ -248,7 +274,14 @@ export async function runScanReader(opts: {
         worker.model,
         true,
       ),
+      ...(redrawn ? { redrawn: true as const } : {}),
       ...(wait ? { wait } : {}),
     };
   }
+}
+
+/** The provider refused the page itself (a plain 400: "Failed to parse the
+ *  file"), not "not now": the one refusal a page drawn again can cure. */
+export function refusedAsUnparseable(err: unknown): boolean {
+  return providerErrorStatus(err) === 400 && providerWaitOf(err) === null;
 }

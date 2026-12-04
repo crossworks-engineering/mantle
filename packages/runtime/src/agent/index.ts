@@ -111,6 +111,7 @@ export {
 
 export {
   runScanReader,
+  refusedAsUnparseable,
   cleanParsedText,
   parsedPictureCount,
   SCAN_READER_ENGINE,
@@ -119,6 +120,7 @@ export {
 } from './scan-reader';
 export {
   readScannedPdf,
+  redrawScanPage,
   scanVerdictOf,
   scanTextOf,
   scanCountsOf,

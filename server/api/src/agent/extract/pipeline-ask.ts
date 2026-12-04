@@ -79,6 +79,7 @@ import {
   bookScanTurn,
   keepBookFigure,
   keepBookPage,
+  redrawScanPage,
   runScanReader,
   runVisionWorker,
   scanVerdictOf,
@@ -118,6 +119,9 @@ export type PipelineAskDeps = {
   dayCap(): number;
   vision: typeof runVisionWorker;
   scan: typeof runScanReader;
+  /** A scanned page the Scan reader's provider refused, drawn again as a
+   *  clean picture PDF (redrawScanPage). */
+  redraw: typeof redrawScanPage;
   check: typeof checkScanRead;
   /** The shared reads of one page (bookScanTurn). */
   shared(page: number): Promise<BookScanTurn>;
@@ -149,6 +153,7 @@ export function pipelineAskOf(
     dayCap: pipelineAsksDayCap,
     vision: runVisionWorker,
     scan: runScanReader,
+    redraw: redrawScanPage,
     check: checkScanRead,
     shared: (page) => bookScanTurn(nodeId, page),
     keep: (page) => keepBookPage(nodeId, page),
@@ -202,6 +207,8 @@ export function pipelineAskOf(
           tries: 2,
           // The page by its picture's hash: the same page is the same ask.
           input: `ask:${ask.hash}`,
+          // Refused as unparseable (an old scan): drawn again, sent once more.
+          redraw: (p) => d.redraw(p, pageOfAskKey(ask.key)),
         });
         // No Scan reader the box can use (none, no key, no engine): no call,
         // not one of the day count; the page stays unread, the run goes on.
@@ -229,6 +236,7 @@ export function pipelineAskOf(
           textLength: out.text.length,
           pictures: out.pictures,
           quality: out.quality.reasons,
+          ...(out.redrawn ? { redrawn: true } : {}),
         });
         if (!out.ran) {
           h.setError(out.note ?? 'no answer');

@@ -134,7 +134,8 @@ export async function fitPage(
 /**
  * The job `pdfSplit`: one window of the body, as the module says. Options:
  * `from` (1-based), `pages` (the most pages) and `mb` (the most MB), and
- * `fitMb`: a one-page window past it is drawn again under it (`fitPage`).
+ * `fitMb`: a one-page window past it is drawn again under it (`fitPage`);
+ * with `redraw: true`, a one-page window under it is drawn again as well.
  * A `from` past the last page is a `bad_request`: the brain asks only for
  * pages it was told are there.
  */
@@ -147,6 +148,13 @@ export async function runPdfSplitJob(
   const pages = wholeIn(opts.pages, 1, 500, 'pages');
   const mb = wholeIn(opts.mb, 1, 64, 'mb');
   const fitMb = opts.fitMb === undefined ? null : wholeIn(opts.fitMb, 1, 64, 'fitMb');
+  if (opts.redraw !== undefined && typeof opts.redraw !== 'boolean') {
+    throw new JobFailure('bad_request', "'redraw' must be true or false");
+  }
+  if (opts.redraw === true && fitMb === null) {
+    throw new JobFailure('bad_request', "'redraw' needs 'fitMb'");
+  }
+  const redraw = opts.redraw === true;
   const left = () => jobEnd - Date.now();
   const total = await qpdfPageCount(p.input, p.dir, left());
   if (total === null) throw new JobFailure('failed', 'qpdf could not read the PDF');
@@ -165,7 +173,7 @@ export async function runPdfSplitJob(
     if (size <= maxBytes || count === 1 || i >= CUTS_MAX) {
       const fitBytes = fitMb === null ? null : fitMb * 1024 * 1024;
       const drawnDpi =
-        count === 1 && fitBytes !== null && size > fitBytes
+        count === 1 && fitBytes !== null && (size > fitBytes || redraw)
           ? await fitPage(p.outBin, fitBytes, p.dir, left())
           : null;
       const bytes = drawnDpi === null ? size : (await fs.stat(p.outBin)).size;

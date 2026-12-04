@@ -617,6 +617,14 @@ describe('parserPdfSplit: a one-page cut drawn again to fit (fitMb)', () => {
     window({ pageFrom: 1, pageTo: 4, pagesTotal: 4, bytes: 17 });
     const plain = await parserPdfSplit(doc(), { from: 1, pages: 20, mb: 32 });
     expect(JSON.parse(heads.at(-1)!)).not.toHaveProperty('fitMb');
+    expect(JSON.parse(heads.at(-1)!)).not.toHaveProperty('redraw');
     expect(plain).not.toHaveProperty('drawnDpi');
+  });
+
+  it('sends redraw only when asked', async () => {
+    window({ pageFrom: 1, pageTo: 1, pagesTotal: 1, bytes: 17, drawnDpi: 230.4, fromBytes: 4e6 });
+    const out = await parserPdfSplit(doc(), { from: 1, pages: 1, mb: 64, fitMb: 10, redraw: true });
+    expect(JSON.parse(heads.at(-1)!)).toMatchObject({ fitMb: 10, redraw: true });
+    expect(out).toMatchObject({ drawnDpi: 230.4, fromBytes: 4e6 });
   });
 });

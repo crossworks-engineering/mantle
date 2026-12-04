@@ -19,7 +19,9 @@
  * (qpdf; a cut past what one call may send, a large scanned drawing, is
  * drawn again by the parser under it at fewer dots: `fitMb`) and read by the
  * Scan reader, one paid call a page (two only when the provider gave no
- * answer at all: runScanReader `tries: 2`).
+ * answer at all: runScanReader `tries: 2`; or when it refused the page as
+ * unparseable, an old scan: the page is drawn again as a clean picture PDF,
+ * redrawScanPage, and sent one time more).
  *
  * The verdict of a read is the book path's, one function for both
  * (scanVerdictOf, also in server/api pipeline-ask.ts): judged good, the
@@ -222,6 +224,9 @@ export type ScanPdfDeps = {
     file: { sha256: string; size: number },
   ): Promise<Map<number, PageMark>>;
   cut(part: PdfWindowPart, page: number): Promise<Buffer>;
+  /** A cut page drawn again as a clean picture PDF, for a page the Scan
+   *  reader's provider refused (redrawScanPage). */
+  redraw(pdf: Buffer, page: number): Promise<Buffer | null>;
   draw(pdf: Buffer): Promise<{ bytes: Buffer; mimeType: string } | null>;
   scan: typeof runScanReader;
   vision: typeof runVisionWorker;
@@ -273,6 +278,7 @@ const defaultDeps: ScanPdfDeps = {
     }
     return one.bytes;
   },
+  redraw: (pdf, page) => redrawScanPage(pdf, page),
   draw: async (pdf) => {
     const [p] = await parserRasterizePdf(pdf, { maxPages: 1 });
     return p ? { bytes: p.png, mimeType: p.mime } : null;
@@ -286,6 +292,41 @@ const defaultDeps: ScanPdfDeps = {
       ? pdfWindows(bytes, sha256, window)
       : pdfWindowsAt(bytes, sha256, window, needed),
 };
+
+/**
+ * A one-page PDF the Scan reader's provider refused as unparseable (an old
+ * scan: CCITT, JBIG2 or raw pictures), drawn again by the parser as a clean
+ * picture PDF under what one call may send (pdfSplit `redraw`, pdf_fit.py),
+ * for one more send. Null when the parser drew nothing. Said in the trace
+ * (`scan_page_redrawn`, `refused`). Throws a parser error (the caller takes
+ * a throw as no drawing). The book path's page asks use it too (server/api
+ * pipeline-ask.ts).
+ */
+export async function redrawScanPage(pdf: Buffer, page: number | null): Promise<Buffer | null> {
+  const one = await parserPdfSplit(pdf, {
+    from: 1,
+    pages: 1,
+    mb: 64,
+    fitMb: PIPELINE_ASK_PICTURE_MAX_BYTES / (1024 * 1024),
+    redraw: true,
+  });
+  if (one.drawnDpi === undefined) return null;
+  await step(
+    {
+      name: 'scan_page_redrawn',
+      kind: 'compute',
+      input: {
+        page,
+        dpi: one.drawnDpi,
+        from_bytes: one.fromBytes,
+        bytes: one.bytes.length,
+        refused: true,
+      },
+    },
+    async () => {},
+  );
+  return one.bytes;
+}
 
 /** At most `n` of `jobs` at once, the answers in order. */
 async function inTurn<T>(jobs: (() => Promise<T>)[], n: number): Promise<T[]> {
@@ -676,6 +717,7 @@ async function scanPage(
             ...(lines !== null ? { expectedLines: lines } : {}),
             tries: 2,
             input,
+            redraw: (p) => d.redraw(p, page),
           })
           .catch((err: unknown): ScanReaderResult => ({
             ran: false,
@@ -709,7 +751,12 @@ async function scanPage(
       saw(out.ran, out.model);
       if (!out.ran) {
         h.setError(out.note ?? 'no answer');
-        h.setMeta({ page, model: out.model, engine: out.engine });
+        h.setMeta({
+          page,
+          model: out.model,
+          engine: out.engine,
+          ...(out.redrawn ? { redrawn: true } : {}),
+        });
         return { out, verdict: null };
       }
       const v = await scanVerdictOf(ownerId, out, picture, d.check);
@@ -720,6 +767,7 @@ async function scanPage(
         textLength: out.text.length,
         pictures: out.pictures,
         quality: out.quality.reasons,
+        ...(out.redrawn ? { redrawn: true } : {}),
         judged: v.verdict,
         ...(v.check ? { check: v.check } : {}),
       });
