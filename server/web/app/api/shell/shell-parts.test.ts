@@ -155,6 +155,12 @@ vi.mock('@/lib/onboarding', () => ({
 
 vi.mock('@mantle/files', () => ({ maxStreamedUploadBytes: () => 1024 }));
 
+// No settings pack on this box (pack.test.ts pins a loaded one). The real
+// manifest would load @mantle/tools whole, which this file mocks in part.
+vi.mock('@/lib/system-manifest/manifest', async () => ({
+  EDITION_PACK: (await import('@/lib/system-manifest/pack')).NO_PACK,
+}));
+
 const WS = {
   id: '77777777-7777-4777-8777-777777777777',
   name: 'Team',
