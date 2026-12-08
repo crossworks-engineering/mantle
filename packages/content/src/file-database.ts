@@ -108,8 +108,10 @@ import {
   PAGE_TEXT_ANSWER_MAX_CHARS,
   AGENT_LIST_COLUMNS,
   AGENT_PAGE_COLUMN,
+  agentFormRows,
   agentRows,
   agentTextOf,
+  formTextOf,
   askCapOf,
   checkAsks,
   type AgentAskFn,
@@ -1528,13 +1530,18 @@ export async function runAgentOnFile(args: {
       Object.fromEntries(t!.columns.map((c, i) => [c.name, r[i] ?? null])),
     );
   };
-  const out = await agentRows(
-    tab,
-    asks,
-    storedOf(tab),
-    args.ask,
-    listTab ? { tab: listTab, stored: storedOf(listTab) } : undefined,
-  );
+  // A form Agent (`produces.form`): one row a field of each page, in its one
+  // tab (plan page fd3aac43).
+  const form = pipeline.produces.form === true;
+  const out = form
+    ? await agentFormRows(tab, asks, storedOf(tab), args.ask)
+    : await agentRows(
+        tab,
+        asks,
+        storedOf(tab),
+        args.ask,
+        listTab ? { tab: listTab, stored: storedOf(listTab) } : undefined,
+      );
   const done = {
     status: 'asked' as const,
     rows: out.sheet?.rows.length ?? 0,
@@ -1578,7 +1585,12 @@ export async function runAgentOnFile(args: {
     if (!stopped) await countRun(ownerId, pipeline.id, fileId);
     return {
       ...done,
-      text: pagesGiveText(pipeline, names.sqlite, pipelines) ? '' : agentTextOf(sheets),
+      // A form's text: `Label: Value` lines under each section (formTextOf).
+      text: form
+        ? formTextOf(out.sheet)
+        : pagesGiveText(pipeline, names.sqlite, pipelines)
+          ? ''
+          : agentTextOf(sheets),
     };
   });
 }

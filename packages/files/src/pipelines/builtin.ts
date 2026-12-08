@@ -604,6 +604,50 @@ export const BUILTIN_PIPELINES = [
       window: { pages: 15, mb: PIPELINE_WINDOW_DEFAULT.mb },
     },
   }),
+  // The form Agent (plan page fd3aac43): the pages the page decider typed
+  // `form` (the form lane, a used answer), one form ask a page, into the tab
+  // Form fields, one row a field (./pkg/pdf-form-read). The core asks the
+  // question and checks the rows (`produces.form`); its text of the file is
+  // `Label: Value` lines under each section.
+  pkgAgent({
+    id: 'pdf-form-read',
+    name: 'PDF form read',
+    description:
+      'Reads the filled-in form pages of a PDF (pages the page types call a form) with vision, into the tab Form fields: one row a field with its page, section, label, value, kind and whether the value is sure. Runs after an upload and on demand; one vision ask a form page.',
+    version: '1.0.0',
+    // The kinds whose database has a tab Pages with page types: no job runs
+    // on a PDF of another kind, nor on one with no form page
+    // (runAgentOnFile).
+    match: {
+      ext: ['pdf'],
+      kind: [
+        'book',
+        'pid',
+        'pfd',
+        'isometric',
+        'equipment_drawing',
+        'datasheet',
+        'table',
+        'scan',
+        'other_drawing',
+        'unsure',
+      ],
+    },
+    options: {
+      pages: {
+        type: 'number',
+        label: 'Pages to read',
+        help: 'The most form pages of a file to read, from its first form page. One ask a page.',
+        default: 40,
+        min: 1,
+        max: 40,
+      },
+    },
+    produces: { tabs: ['Form fields'], form: true },
+    // One step and no model in it: the pictures of up to 40 form pages,
+    // drawn in the parser's pdfjs child. The 40 asks are the cap of a file.
+    needs: { weight: 'heavy', timeMs: 240_000, workers: { vision: 40 } },
+  }),
 ] as const;
 
 /** A built-in, with its id as a literal. */

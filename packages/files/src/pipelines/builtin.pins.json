@@ -44,5 +44,6 @@
   "pdf-page-read@1.0.0": "2a7729d03e6a18dd",
   "pdf-page-read@1.1.0": "856bb0b0182d05d5",
   "pdf-page-read@1.2.0": "856bb0b0182d05d5",
-  "pdf-page-read@1.3.0": "a6058f4f04a6c160"
+  "pdf-page-read@1.3.0": "a6058f4f04a6c160",
+  "pdf-form-read@1.0.0": "ec6a5f4450d2265a"
 }

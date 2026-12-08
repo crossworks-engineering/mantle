@@ -87,6 +87,32 @@ export const PIPELINE_ASK_LIST_CLASSES = ['tag', 'line number', 'sheet', 'other'
 export type PipelineAskListClass = (typeof PIPELINE_ASK_LIST_CLASSES)[number];
 export const PIPELINE_ASK_LIST_MAX = 400;
 export const PIPELINE_ASK_LIST_TEXT_MAX = 120;
+/** The form part of an ask (docs/pipelines.md, "The form lane"): the
+ *  columns of a row the model gives, one row a field of a filled-in form;
+ *  the kinds of a field; the most rows of one answer, and the longest
+ *  section or label, in characters (a value is a cell). A kind the model
+ *  names that is none of these is `text`; a Sure that is not `yes` is
+ *  `no`. */
+export const PIPELINE_ASK_FORM_COLUMNS = ['Section', 'Label', 'Value', 'Kind', 'Sure'] as const;
+export const PIPELINE_ASK_FORM_KINDS = [
+  'text',
+  'date',
+  'number',
+  'check',
+  'choice',
+  'signature',
+] as const;
+export type PipelineAskFormKind = (typeof PIPELINE_ASK_FORM_KINDS)[number];
+export const PIPELINE_ASK_FORM_ROWS_MAX = 400;
+export const PIPELINE_ASK_FORM_TEXT_MAX = 200;
+/** One field of a form page, as the core keeps it. */
+export type PipelineAskFormRow = {
+  section: string | null;
+  label: string | null;
+  value: string | null;
+  kind: PipelineAskFormKind;
+  sure: 'yes' | 'no';
+};
 /** The most pages of one file an Agent asks for (a count; the option
  *  `pages` of pdf-page-read and its worker cap). */
 export const PIPELINE_ASK_PAGE_MAX = 10_000;
@@ -100,7 +126,9 @@ export const PIPELINE_PAGE_NUMBER_MAX = 10_000_000;
 export type PipelineAskField = { name: string; hint?: string };
 /** The input of an Agent's picture ask: a picture the step wrote in its job
  *  folder (a file name, as a write call's picture) and the fields to read
- *  from it. The core writes the question; a step gives no free text.
+ *  from it. The core writes the question; a step gives no free text. A
+ *  form Agent's ask (`produces.form`) names no field (`fields: []`) and
+ *  its page: the core asks for every field of the form page.
  *  `list: true` asks also for the list of the identifiers on the picture
  *  (the Agent's second tab); `page` is the page of the file the picture is
  *  of, for the list's rows. */
@@ -123,6 +151,8 @@ export type PipelineAskListItem = { text: string; class: PipelineAskListClass };
 export type PipelineAskOutput = {
   values: Record<string, string | null>;
   list?: readonly PipelineAskListItem[];
+  /** A form ask's fields (`produces.form`): one row a field. */
+  form?: readonly PipelineAskFormRow[];
   model: string;
 };
 

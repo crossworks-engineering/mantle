@@ -29,7 +29,9 @@
  * The call: the box's vision worker, with a fixed system text and the
  * core's question (the step gives fields, never free text). The model has
  * no tool. An ask with the list part has its own fixed system text and a
- * larger answer cap; its list is checked as data (askAnswerOf). One trace step for each call, with `meta.use` = PIPELINE_ASK_USE:
+ * larger answer cap; its list is checked as data (askAnswerOf). A form ask
+ * (a form Agent's, `produces.form`) has the core's form text and question
+ * and the list's answer cap; its rows are checked as data (askFormOf). One trace step for each call, with `meta.use` = PIPELINE_ASK_USE:
  * the adapter writes the spend on it (docs/spend-recording.md), and the day
  * count reads it. An answer that is no JSON object is `failed`.
  *
@@ -56,9 +58,12 @@ import { llmWorkAllowed } from '@mantle/db';
 import type { PipelineCallAnswer, PipelineManifest } from '@mantle/files';
 import { readFileRowNow } from '@mantle/content/file-database';
 import {
+  ASK_FORM_QUESTION,
+  ASK_FORM_SYSTEM_TEXT,
   ASK_LIST_SYSTEM_TEXT,
   ASK_SYSTEM_TEXT,
   askAnswerOf,
+  askFormOf,
   askQuestionOf,
   ASK_SKIPPED_NO_SCAN_READER,
   DAY_CAP_STOP,
@@ -347,6 +352,7 @@ export function pipelineAskOf(
           mime: ask.mime,
           bytes: ask.picture.length,
           ...(ask.list ? { list: true } : {}),
+          ...(ask.form ? { form: true } : {}),
         },
       },
       async (h): Promise<PipelineCallAnswer> => {
@@ -357,20 +363,26 @@ export function pipelineAskOf(
             ask.list,
             pageText ? PAGE_TEXT_ANSWER_MAX_CHARS : undefined,
           );
+        const form = ask.form === true;
         const out = await d.vision({
           ownerId,
           bytes: ask.picture,
           mimeType: ask.mime,
-          systemPrompt: ask.list ? ASK_LIST_SYSTEM_TEXT : ASK_SYSTEM_TEXT,
-          prompt: askQuestionOf(ask.fields, ask.list),
-          maxTokens: ask.list || pageText ? LIST_ANSWER_MAX_TOKENS : ANSWER_MAX_TOKENS,
+          systemPrompt: form
+            ? ASK_FORM_SYSTEM_TEXT
+            : ask.list
+              ? ASK_LIST_SYSTEM_TEXT
+              : ASK_SYSTEM_TEXT,
+          prompt: form ? ASK_FORM_QUESTION : askQuestionOf(ask.fields, ask.list),
+          maxTokens: form || ask.list || pageText ? LIST_ANSWER_MAX_TOKENS : ANSWER_MAX_TOKENS,
           leastThinking: true,
           // One time more when the provider failed: a failed ask stops the
           // asks after it in the run.
           tries: 2,
           // Accepted only when it is an answer: a reply that is no JSON
-          // object is taken only by a wait's try again (answer-cache.ts).
-          accept: (text) => answerOf(text) !== null,
+          // object (a form ask: no array) is taken only by a wait's try
+          // again (answer-cache.ts).
+          accept: (text) => (form ? askFormOf(text) : answerOf(text)) !== null,
         });
         // No model: the box has no vision worker, so no call was made, and
         // the step is not one of the day count.
@@ -396,6 +408,15 @@ export function pipelineAskOf(
         if (!out.text) {
           h.setError(out.note ?? 'no text');
           return { ok: false, error: 'failed', reason: 'no_text' };
+        }
+        if (form) {
+          const got = askFormOf(out.text);
+          if (!got) {
+            h.setError('the answer is no JSON array');
+            return { ok: false, error: 'failed', reason: 'no_json' };
+          }
+          h.setMeta({ formRows: got.rows.length, ...(got.cut ? { cut: true } : {}) });
+          return { ok: true, output: { values: {}, form: got.rows, model: out.model ?? '' } };
         }
         const answer = answerOf(out.text);
         if (!answer) {

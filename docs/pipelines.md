@@ -44,7 +44,8 @@ reads a reader's database, and is no reader. And it holds one router, `pdf-route
 (see "The router" below): it names the kind of a PDF, and is no reader
 either. And it holds one Agent, `iso-title-block` (see "Agents" below): it
 is no reader of its extensions, so it adds nothing to `dbExts`. Their
-reader is `drawing-raster`.
+reader is `drawing-raster`. The form Agent `pdf-form-read` reads the filled-in form
+pages of a PDF into the tab `Form fields` (see "The form lane" below).
 
 | id                | Extensions                     | Weight | Shapes it promises         | Runs             |
 | ----------------- | ------------------------------ | ------ | -------------------------- | ---------------- |
@@ -60,6 +61,7 @@ reader is `drawing-raster`.
 | `site-tags`       | after a reader                 | light  | none                       | package          |
 | `links`           | pdf, after a reader            | light  | none                       | package          |
 | `iso-title-block` | tif, tiff, smf, 000 (an Agent) | heavy  | none                       | package          |
+| `pdf-form-read`   | pdf (an Agent)                 | heavy  | none                       | package          |
 
 Each built-in has a `description` (`PipelineManifest.description`): one or
 two plain sentences on what it reads and what it writes, 1 to 300
@@ -470,7 +472,7 @@ cap` (past the box's day cap of paid asks), `rules: not drawn` (no picture:
   before the Reader, and the lanes of the pages name it
   (`pdfFrameKindOf`, Jason's Q4): pages with ink vote by the route of
   their `Kind` (a used answer's, else the rules kind: document, table,
-  datasheet office; the drawing options and `scan` drawing; `unsure`,
+  datasheet, form office; the drawing options and `scan` drawing; `unsure`,
   `none` and blank pages no vote). Office wins or ties: the book. Drawing
   wins: the kind stays when it is a drawing kind or `book` (the book reader
   reads in page windows, the drawing reader cannot; a book's drawing pages
@@ -1578,6 +1580,80 @@ name the page of the picture:
 - **Field names.** SQLite takes a column name with no regard to case: a
   field may not take `Key`, `Model` or `Input hash`, nor another field's
   name, in any case (`checkAsks`).
+
+## The form lane
+
+A scanned, filled-in form is a database page, not a book page (plan page
+fd3aac43, owner's word 2026-12-08). On the book path the Scan reader read
+its printed text well and lost what matters: handwritten names and dates,
+and the shaded cell of a rating grid, which is the answer. So a form page
+has a lane of its own and an Agent of its own, `pdf-form-read`, which
+writes its fields as rows.
+
+- **One rule.** The page decider's option `datasheet` ("a ruled form") is
+  split in two for a page (`PDF_PAGE_CRITERIA`,
+  `packages/decisions/src/pdf-kind.ts`): `form`, a filled-in form (boxes,
+  ticks, shaded or circled choices, signatures, handwritten values), and
+  `datasheet`, a printed data table. The file's own question keeps its
+  options. A page with a used answer `form` (the box live, the route sum at
+  or over the floor) is a form page (`pageLaneOfKind`,
+  `packages/files/src/pdf-page-kinds.ts`). No second detector, and no
+  fallback on a bad Scan read. A form is office paper: its chance counts in
+  the office sum, and it votes office for the frame, so a file of forms
+  stays a book.
+- **The lanes.** `pageLanesOf` (`packages/content/src/book-pages.ts`) gives
+  a form page to the form lane, not to the office lane: the Scan reader
+  does not read it as text. A form page of a live read under 0.75 keeps its
+  picture as any page does, and so is read by both Agents. The core gives
+  the form-lane pages to an Agent that says `produces.form` as
+  `state.formPages` (`agentInputOf`); with none, its run is skipped with no
+  parser job.
+- **The Agent.** `pdf-form-read` draws each form page whole at 144 dots an
+  inch (the phase 0 bench's size: a Letter page is 1224 x 1584) and asks
+  the vision worker one form ask a page, keyed `page-<N>`, 40 pages at most
+  (the option `pages`). A form ask names no field (`fields: []`) and names
+  its page; a list part is refused (`checkAsks`).
+- **The question.** The core writes it (`ASK_FORM_SYSTEM_TEXT`,
+  `ASK_FORM_QUESTION`, `packages/content/src/pipeline-agent.ts`): the
+  bench's prompt and the four rules of its shading test. A label names its
+  owner ("Approver Date", not "Date:"); the value of a grid row is the
+  printed value of the chosen cell, with its column heading after it, never
+  the words that describe the cell; "" for a row with no cell clearly darker
+  than the others; a grid choice is Sure "no" unless the shading is clear.
+  The answer is one JSON array. Its cap is the list's (12,000 tokens); an
+  answer the cap cut keeps each whole item before the cut, and the trace
+  step says `cut`.
+- **The check** (`askFormOf`): the answer is data. Each item is an object,
+  its keys read with no regard to case. A Kind that is not `text`, `date`,
+  `number`, `check`, `choice` or `signature` is `text`; a Sure that is not
+  `yes` is `no`. An unsure value is kept and marked, never dropped. A field
+  with no value is kept only when it is a box or a choice to fill (Kind
+  `check` or `choice`, with a label): the empty fields of a blank table are
+  noise. 400 rows an ask at most (`PIPELINE_ASK_FORM_ROWS_MAX`); a section
+  or label is cut at 200 characters, a value at a cell.
+- **The tab `Form fields`.** One tab, one row a field, for all the form
+  pages of the file: `Page`, `Section`, `Label`, `Value`, `Kind`, `Sure`,
+  `Model`, `Input hash`. SQL finds "every form whose uptime rating is 27"
+  across a site with `file_sql`. A page with no field keeps one row with
+  its page, model and hash alone.
+- **The store.** The tab is the store, as an Agent's first tab is: an ask
+  whose hash is there takes the rows of that hash and pays nothing; two
+  equal pages share one call. A stopped ask keeps the older rows of its
+  page. The hash holds the form part (`FORM_FORMAT`): raise it when the form
+  question changes.
+- **The text.** The file's text for search is built from the rows
+  (`formTextOf`): `Page N`, each section heading, and one `Label: Value`
+  line a field with a value; an unsure value says `(not sure)`. The printed
+  instructions are not in it.
+- **The model.** The ask goes to the box's vision worker, as every Agent's
+  ask does. The bench picked `google/gemini-3.8-flash` (about USD 0.006 a
+  page; it reads the shaded cell most of the time, never every time). The
+  shading of a grid is the weak point of every model tried: where it
+  matters, read the Sure column.
+- **Cost.** One vision ask a form page, under the guards of every Agent's
+  ask: the per-file cap (40), the day cap, the off list, `llmWorkAllowed`
+  and the input-hash store. Only an upload's build or a named re-read runs
+  it; it starts no build.
 
 ## The fields in the file's text
 

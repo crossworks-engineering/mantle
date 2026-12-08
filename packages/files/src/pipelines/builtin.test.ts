@@ -275,6 +275,7 @@ describe('the roles', () => {
       'pdf-sheet-read': 'agent',
       'pdf-pages': 'reader',
       'pdf-page-read': 'agent',
+      'pdf-form-read': 'agent',
     });
   });
 
@@ -287,7 +288,12 @@ describe('the roles', () => {
   });
 
   it('an Agent gets the file, writes one tab and at most a list tab, and reads no other database', () => {
-    expect(AGENTS.map((p) => p.id)).toEqual(['iso-title-block', 'pdf-sheet-read', 'pdf-page-read']);
+    expect(AGENTS.map((p) => p.id)).toEqual([
+      'iso-title-block',
+      'pdf-sheet-read',
+      'pdf-page-read',
+      'pdf-form-read',
+    ]);
     for (const p of AGENTS as readonly PipelineManifest[]) {
       expect(p.input, p.id).toBe('file');
       expect(p.produces.tabs?.length, p.id).toBeGreaterThanOrEqual(1);
@@ -324,6 +330,7 @@ describe('the roles', () => {
       // By extension; the book's database is the book reader's (pdf-pages,
       // by the kind `book`).
       'pdf-page-read': 'drawing-pdf',
+      'pdf-form-read': 'drawing-pdf',
     };
     for (const p of AGENTS) {
       expect(isReader(p)).toBe(false);
@@ -347,6 +354,27 @@ describe('the roles', () => {
     expect(ids.indexOf('iso-title-block')).toBeGreaterThan(ids.indexOf('drawing-raster'));
     expect(ids.indexOf('pdf-sheet-read')).toBeGreaterThan(ids.indexOf('drawing-pdf'));
     expect(ids.indexOf('pdf-page-read')).toBeGreaterThan(ids.indexOf('pdf-pages'));
+    expect(ids.indexOf('pdf-form-read')).toBeGreaterThan(ids.indexOf('pdf-pages'));
+  });
+
+  it('the form Agent: one tab of form rows, the form-lane pages of any PDF with page types, 40 asks at most', () => {
+    const agent = AGENTS.find((p) => p.id === 'pdf-form-read')! as PipelineManifest;
+    // The kinds of the book Agent: a book and every kind the drawing reader
+    // claims, whose tab Pages holds the page types.
+    const book = AGENTS.find((p) => p.id === 'pdf-page-read')!;
+    expect(agent.match).toEqual(book.match);
+    expect(agent.produces).toEqual({ tabs: ['Form fields'], form: true });
+    // No window: one step draws every form page.
+    expect(agent.needs).toEqual({ weight: 'heavy', timeMs: 240_000, workers: { vision: 40 } });
+    expect(asksMaxOf(agent)).toBe(40);
+    expect(Object.keys(agent.options ?? {})).toEqual(['pages']);
+    const pages = agent.options!.pages!;
+    expect(pages.type === 'number' && [pages.default, pages.max]).toEqual([40, 40]);
+    expect(agent.version).toBe('1.0.0');
+    // Only the form Agent says `produces.form`.
+    expect(AGENTS.filter((p) => (p as PipelineManifest).produces.form).map((p) => p.id)).toEqual([
+      'pdf-form-read',
+    ]);
   });
 
   it('the book Agent: one tab, text by page, vision one ask a page, in the book windows', () => {

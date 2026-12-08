@@ -10,11 +10,15 @@
  *  - an answer that is no JSON is `failed`, and the answer cache keeps
  *    only an answer (`accept`);
  *  - an ask with the list part has its own system text and a larger answer
- *    cap, and its list is checked as data.
+ *    cap, and its list is checked as data;
+ *  - a form ask has the core's form text and question, the larger cap, and
+ *    its rows are checked as data.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PIPELINE_ASK_LIST_MAX, type PipelineManifest } from '@mantle/files';
 import {
+  ASK_FORM_QUESTION,
+  ASK_FORM_SYSTEM_TEXT,
   ASK_LIST_SYSTEM_TEXT,
   ASK_SYSTEM_TEXT,
   type AgentAsk,
@@ -267,6 +271,43 @@ describe('the paid ask of an Agent', () => {
     expect(paidSteps()).toHaveLength(1);
     expect(h.steps[0]!.meta).toMatchObject({ use: 'pipeline_ask', listItems: 3 });
     expect(h.steps[0]!.init).toMatchObject({ input: { list: true } });
+  });
+
+  it('a form ask: the form text and question, the larger cap, the rows as data', async () => {
+    answer = {
+      ...answer,
+      text: JSON.stringify([
+        { Section: 'Request', Label: 'Unit', Value: '7', Kind: 'number', Sure: 'yes' },
+        { Section: 'Request', Label: 'Notes', Value: '', Kind: 'text', Sure: 'yes' },
+      ]),
+    };
+    const form = { ...AGENT, produces: { tabs: ['Form fields'], form: true } } as PipelineManifest;
+    const ask = mod.pipelineAskOf('owner', 'node', form, deps());
+    const out = await ask({ ...ASK, fields: [], page: 1, form: true });
+    expect(out).toEqual({
+      ok: true,
+      output: {
+        values: {},
+        form: [{ section: 'Request', label: 'Unit', value: '7', kind: 'number', sure: 'yes' }],
+        model: 'made-up-vision',
+      },
+    });
+    expect(calls[0]!.systemPrompt).toBe(ASK_FORM_SYSTEM_TEXT);
+    expect(calls[0]!.prompt).toBe(ASK_FORM_QUESTION);
+    expect(calls[0]!.maxTokens).toBe(mod.LIST_ANSWER_MAX_TOKENS);
+    // The answer cache keeps only a form answer: an array.
+    expect(calls[0]!.accept?.('[]')).toBe(true);
+    expect(calls[0]!.accept?.('no array here')).toBe(false);
+    expect(paidSteps()).toHaveLength(1);
+    expect(h.steps[0]!.meta).toMatchObject({ use: 'pipeline_ask', formRows: 1 });
+    expect(h.steps[0]!.init).toMatchObject({ input: { form: true } });
+    // No array in the answer: failed, and counted.
+    answer = { ...answer, text: 'I cannot read this form.' };
+    expect(await ask({ ...ASK, fields: [], page: 1, form: true })).toEqual({
+      ok: false,
+      error: 'failed',
+      reason: 'no_json',
+    });
   });
 
   it('an Agent of page text asks with the large cap and keeps a whole page, not a cell', async () => {

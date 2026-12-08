@@ -22,6 +22,7 @@ export const PIPELINE_PACKAGES: StepLoaders = {
   'iso-title-block': () => import('./iso-title-block/step'),
   links: () => import('./links/step'),
   mail: () => import('./mail/step'),
+  'pdf-form-read': () => import('./pdf-form-read/step'),
   'pdf-page-read': () => import('./pdf-page-read/step'),
   'pdf-router': () => import('./pdf-router/step'),
   'pdf-sheet-read': () => import('./pdf-sheet-read/step'),

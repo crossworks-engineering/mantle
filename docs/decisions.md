@@ -667,19 +667,22 @@ and what it is not: `pid`, `pfd`, `isometric`, `equipment_drawing`,
   shadow).** The same use asks the type of each page of a PDF at upload,
   and of each page with no stored type at a person's run of one file
   (Jason's Q2; docs/pipelines.md, "Page types"):
-  the same 8 options, about "this page" (`decidePdfPageKind`). Its state is
+  the file's 8 options with `datasheet` split into `form` (a filled-in form)
+  and `datasheet` (a printed data table; plan page fd3aac43, 2026-12-08),
+  about "this page" (`decidePdfPageKind`, `PDF_PAGE_CRITERIA`). Its state is
   8 fields: `page`, `picture` (a grey JPEG of 1,024 px long side, as an
   `image_url` part), `size`, `class`, the three counts of the page and
   `text_sample` (500 characters of its text at most), checked in the core
   by `pdfPageAskOf` (`packages/files/src/pdf-page-kinds.ts`). There is no
   40-character floor: the picture is there to judge. The answer is the
   page's route by the summed chance of its options (`pageRouteOf`: office =
-  document, table, datasheet; drawing = the five drawing options; the M2
+  document, table, datasheet, form; drawing = the five drawing options; the M2
   bench, route right on 99.3% of 545 pages against 95.2% with the floor on
   one option): `confidence` is that sum, and the floor (`defer_below`) is on
   it. In shadow no page answer is used: the route of the file does not
   change. Live (M4), an answer at or over the floor names its page's lane,
-  and the lanes name the file's Reader. The answers stand in the Reader's
+  and the lanes name the file's Reader. A used `form` has the form lane
+  (docs/pipelines.md, "The form lane"). The answers stand in the Reader's
   tab `Pages` (docs/pipelines.md, "Page types").
   - **Where it runs.** One gate (`pdfPageUseOf`): the decider's params
     hold `uses.pdf_kind.pages: true` with the use on. The file must also be
