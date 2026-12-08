@@ -42,6 +42,7 @@ import {
   providerWaitOf,
   publicProviderErrorMessage,
   type ProviderWait,
+  VISION_READ_TEMPERATURE,
 } from '@mantle/std';
 import { createHash } from 'node:crypto';
 import {
@@ -164,6 +165,7 @@ export async function runVisionWorker(opts: {
     systemPrompt ?? null,
     maxTokens,
     opts.leastThinking === true,
+    VISION_READ_TEMPERATURE,
     opts.mimeType,
     opts.input ?? bytesKey(opts.bytes),
   ]);
@@ -184,6 +186,10 @@ export async function runVisionWorker(opts: {
       model: worker.model,
       maxTokens,
       ...(opts.leastThinking ? { leastThinking: true } : {}),
+      // Every call of the vision worker is a read (a scan, a drawing, a
+      // form, a picture's text): one low temperature (@mantle/std
+      // vision-read.ts). The adapter sends it only where the model takes it.
+      temperature: VISION_READ_TEMPERATURE,
     });
   try {
     // One time more only where a second call can help: no answer in time,

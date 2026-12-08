@@ -9,7 +9,7 @@
  * `outside.untrusted`: the tool loop fences every result as data before a
  * model reads it, as it does a web page's. The rights are the read's own.
  */
-import { errorMessage } from '@mantle/std';
+import { errorMessage, VISION_READ_TEMPERATURE } from '@mantle/std';
 import { log } from '@mantle/tracing';
 import type { BuiltinToolDef } from './types';
 import { str } from './coerce';
@@ -481,6 +481,8 @@ export async function circuitVerifyHandler(
               ...(worker.systemPrompt ? { systemPrompt: worker.systemPrompt } : {}),
               model: worker.model,
               maxTokens: VERIFY_TOKENS.max,
+              // A read of the drawing: the one low temperature.
+              temperature: VISION_READ_TEMPERATURE,
             },
             { reasoningMaxTokens: VERIFY_TOKENS.reasoning },
           );

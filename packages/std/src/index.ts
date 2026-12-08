@@ -442,6 +442,7 @@ export {
   type RetryOptions,
 } from './http';
 export { NET_TIMEOUTS, PROVIDER_TIMEOUTS } from './timeouts';
+export { VISION_READ_TEMPERATURE } from './vision-read';
 export {
   PROVIDER_ANSWER_UNUSABLE,
   PROVIDER_ERROR_PUBLIC,

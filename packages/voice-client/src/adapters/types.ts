@@ -624,6 +624,10 @@ export interface VisionExtractOptions extends ProviderCredential {
    *  (OpenRouter: `reasoning.effort` `minimal`, measured 2026-11-11 to keep a
    *  model with thinking off as it is); other adapters leave it out. */
   leastThinking?: boolean;
+  /** The sampling temperature of a reading task (`VISION_READ_TEMPERATURE`,
+   *  @mantle/std). Sent where the adapter knows the model takes it; other
+   *  adapters leave it out, so a model that refuses it never gets a 400. */
+  temperature?: number;
 }
 
 export interface VisionExtractResult {

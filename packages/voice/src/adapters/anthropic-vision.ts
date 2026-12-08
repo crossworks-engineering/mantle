@@ -36,6 +36,7 @@ import { ANTHROPIC_BASE_URL, ANTHROPIC_VISION_MODELS } from '../catalogs/anthrop
 import { errorMessage, PROVIDER_TIMEOUTS, ProviderHttpError } from '@mantle/std';
 import { providerFetch } from './provider-fetch';
 import { anthropicHeaders, anthropicListError } from './anthropic-headers';
+import { anthropicRejectsSamplingParams } from './anthropic-chat';
 
 const DEFAULT_MODEL = 'claude-haiku-4-5';
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
@@ -50,6 +51,14 @@ type AnthropicResponse = {
 type AnthropicListModelsResponse = {
   data?: Array<{ id: string }>;
 };
+
+/** The read's temperature when the caller gives one, and only for a model
+ *  that takes sampling settings (`anthropicRejectsSamplingParams`, the
+ *  chat adapter's list): a model that refuses it gets none, not a 400. */
+function temperatureOf(opts: VisionExtractOptions, model: string): { temperature?: number } {
+  if (typeof opts.temperature !== 'number' || anthropicRejectsSamplingParams(model)) return {};
+  return { temperature: opts.temperature };
+}
 
 export const anthropicVisionAdapter: VisionDispatcher = {
   providerId: 'anthropic',
@@ -73,6 +82,7 @@ export const anthropicVisionAdapter: VisionDispatcher = {
     const body: Record<string, unknown> = {
       model,
       max_tokens: opts.maxTokens ?? 2000,
+      ...temperatureOf(opts, model),
       messages: [
         {
           role: 'user',
@@ -144,6 +154,7 @@ export const anthropicVisionAdapter: VisionDispatcher = {
       model,
       // Documents transcribe in one call (vs per-page), so allow more output.
       max_tokens: opts.maxTokens ?? 8000,
+      ...temperatureOf(opts, model),
       messages: [
         {
           role: 'user',

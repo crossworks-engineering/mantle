@@ -218,6 +218,13 @@ function answered(r: Awaited<ReturnType<typeof post>>): ImagesResult {
   };
 }
 
+/** The read's temperature when the caller gives one. OpenRouter drops a
+ *  setting the served model does not take, so a model that refuses a
+ *  temperature (a reasoning model) gets no 400 from it. */
+function temperatureOf(opts: VisionExtractOptions): { temperature?: number } {
+  return typeof opts.temperature === 'number' ? { temperature: opts.temperature } : {};
+}
+
 /** What a several-image request may add: a cap on the model's reasoning
  *  tokens (OpenRouter's `reasoning.max_tokens`, so a thinking model leaves
  *  room in `maxTokens` for the answer itself). */
@@ -255,6 +262,7 @@ export async function openrouterExtractImages(
     {
       model,
       max_tokens: opts.maxTokens ?? 2000,
+      ...temperatureOf(opts),
       ...(extra.reasoningMaxTokens ? { reasoning: { max_tokens: extra.reasoningMaxTokens } } : {}),
       messages: [
         ...(opts.systemPrompt?.trim() ? [{ role: 'system', content: opts.systemPrompt }] : []),
@@ -280,6 +288,7 @@ export const openrouterVisionAdapter: VisionDispatcher = {
       {
         model,
         max_tokens: opts.maxTokens ?? 2000,
+        ...temperatureOf(opts),
         ...(opts.leastThinking ? { reasoning: { effort: 'minimal' } } : {}),
         messages: [
           ...(opts.systemPrompt?.trim() ? [{ role: 'system', content: opts.systemPrompt }] : []),
@@ -307,6 +316,7 @@ export const openrouterVisionAdapter: VisionDispatcher = {
       {
         model,
         max_tokens: opts.maxTokens ?? 8000,
+        ...temperatureOf(opts),
         // OR's file-parser plugin: 'native' hands the PDF to the model's own
         // PDF reader (Claude/Gemini). Non-native models error → caller falls
         // back to rasterize → image OCR.

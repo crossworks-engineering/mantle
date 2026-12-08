@@ -19,11 +19,9 @@
  * — guarding here so an oversized buffer fails loudly instead of
  * silently truncating.
  *
- * Why temperature isn't pinned to 0 here (unlike google-stt): vision
- * extraction sometimes benefits from a small amount of model
- * creativity for hard handwriting (the model considers alternatives).
- * For pure-OCR runs operators can set temperature=0 in the worker
- * params; the default leaves it implicit.
+ * Temperature: sent only when the caller gives one (a read:
+ * `VISION_READ_TEMPERATURE`, @mantle/std). Gemini takes it on every
+ * model, thinking models too.
  */
 
 import type {
@@ -98,6 +96,7 @@ export const googleVisionAdapter: VisionDispatcher = {
       ],
       generationConfig: {
         maxOutputTokens: opts.maxTokens ?? 2000,
+        ...(typeof opts.temperature === 'number' ? { temperature: opts.temperature } : {}),
       },
     };
     if (opts.systemPrompt && opts.systemPrompt.trim()) {
