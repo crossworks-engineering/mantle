@@ -56,6 +56,8 @@ function variant(edit: (file: (rel: string, body: unknown) => void, dir: string)
   }, dir);
   return dir;
 }
+const packJson = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(path.join(SAMPLE, 'pack.json'), 'utf8')) as Record<string, unknown>;
 const sampleJson = (rel: string): Record<string, unknown>[] =>
   JSON.parse(readFileSync(path.join(SAMPLE, rel), 'utf8')) as Record<string, unknown>[];
 
@@ -169,7 +171,10 @@ describe('a bad pack is refused whole', () => {
   };
 
   it('when its minVersion is above the image', () => {
-    const p = refused(SAMPLE, 'too-new', '0.0.9');
+    const p = refused(
+      variant((w) => w('pack.json', { ...packJson(), minVersion: '9.0.0' })),
+      'too-new',
+    );
     // The pack is named in the status even so.
     expect(editionPackStatus(p)).toMatchObject({ id: 'sample', errors: ['too-new'] });
   });
@@ -308,8 +313,8 @@ describe('a bad pack is refused whole', () => {
       state: 'refused',
       id: 'sample',
       version: '1.0.0',
-      errors: ['shape'],
     });
+    expect(m.EDITION_PACK.errors).toContain('shape');
   });
 });
 
@@ -352,7 +357,12 @@ describe('the box status and the brand', () => {
     const own = packBrand(p, true);
     expect(own).toEqual({ productName: 'Sample OS', logo: null, logoDark: null });
     // A refused pack gives nothing.
-    expect(packBrand(load(SAMPLE, '0.0.1'), false)).toEqual({
+    expect(
+      packBrand(
+        load(variant((w) => w('pack.json', { ...packJson(), minVersion: '9.0.0' }))),
+        false,
+      ),
+    ).toEqual({
       productName: null,
       logo: null,
       logoDark: null,

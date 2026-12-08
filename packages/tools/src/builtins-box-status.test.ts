@@ -72,6 +72,21 @@ const STATUS: BoxStatus = {
   extraction: { running: 0, waiting: 2, retrying: 0, doneLast10Min: 3, deadLettered: 0 },
   logins: { admin: 1, member: 3, disabled: 0, total: 4 },
   degraded: ['host.cpu'],
+  editionPack: {
+    state: 'loaded',
+    id: 'sample',
+    version: '1.0.0',
+    counts: {
+      skills: 1,
+      toolGroups: 1,
+      agents: 1,
+      workers: 0,
+      httpTools: 1,
+      recallMaps: 1,
+      pipelines: 0,
+    },
+    errors: [],
+  },
 };
 
 /** Every leaf of a value: a number, a boolean, null or a string. */
