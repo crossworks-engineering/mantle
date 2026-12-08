@@ -28,7 +28,10 @@ vi.mock('@/lib/system-manifest/manifest', () => ({
     return h.pack;
   },
 }));
-vi.mock('@mantle/db', () => ({ resolveSingleOwnerId: async () => 'owner-1' }));
+vi.mock('@mantle/db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@mantle/db')>()),
+  resolveSingleOwnerId: async () => 'owner-1',
+}));
 vi.mock('@mantle/content', () => ({
   loadProfilePreferences: async () => h.prefs,
   logoVersion: (key: string | undefined) => (key ? 'abcd1234' : null),
