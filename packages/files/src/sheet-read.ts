@@ -126,10 +126,53 @@ export async function loadWorkbook(buf: Buffer): Promise<ExcelJS.Workbook> {
   if (bytes !== null && bytes > MAX_SHEET_XML_BYTES) {
     throw new SpreadsheetTooLargeError(bytes, MAX_SHEET_XML_BYTES);
   }
+  const zip = bytes === null ? null : await JSZip.loadAsync(buf);
+  const input =
+    zip && (await unprefixMainNamespace(zip)) ? await zip.generateAsync({ type: 'nodebuffer' }) : buf;
   const wb = new ExcelJS.Workbook();
   // exceljs's types want an ArrayBuffer-ish; a Node Buffer works at runtime.
-  await wb.xlsx.load(buf as unknown as ArrayBuffer);
+  await wb.xlsx.load(input as unknown as ArrayBuffer);
   return wb;
+}
+
+/** The SpreadsheetML main namespace. */
+const MAIN_NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+
+/** The prefix a part binds the main namespace to (`x` in
+ *  `xmlns:x="...main"`), or null when it binds none. */
+function mainPrefixOf(xml: string): string | null {
+  const head = xml.slice(0, 64 * 1024);
+  for (const [, prefix, uri] of head.matchAll(/xmlns:([A-Za-z_][\w.-]*)\s*=\s*["']([^"']*)["']/g)) {
+    if (uri === MAIN_NS) return prefix!;
+  }
+  return null;
+}
+
+/**
+ * Some producers (the .NET Open XML SDK among them) bind the main namespace
+ * to a prefix: `<x:workbook>`, `<x:row>`, `<x:c>`. That is valid OOXML, and
+ * Excel reads it. exceljs reads tag names as plain text, so it finds no
+ * `workbook` element and throws on `workbook.sheets` (both readers), and
+ * finds no rows in a sheet. So when `xl/workbook.xml` is written that way,
+ * every `xl/` XML part that binds the main namespace to a prefix is
+ * rewritten in place in `zip` with no prefix (`<workbook>`), the same
+ * document. Other prefixes (drawings, `mc:`) stay. Returns whether it did.
+ */
+async function unprefixMainNamespace(zip: JSZip): Promise<boolean> {
+  const wb = zip.files['xl/workbook.xml'];
+  if (!wb || mainPrefixOf(await wb.async('string')) === null) return false;
+  for (const [name, entry] of Object.entries(zip.files)) {
+    if (entry.dir || !name.startsWith('xl/') || !name.endsWith('.xml')) continue;
+    const xml = await entry.async('string');
+    const prefix = mainPrefixOf(xml);
+    if (prefix === null) continue;
+    let out = xml.replace(new RegExp(`<(/?)${prefix.replace(/\./g, '\\.')}:`, 'g'), '<$1');
+    // Bind the namespace as the default, unless the root has one already.
+    const root = out.match(/<[A-Za-z_][^>]*>/)?.[0] ?? '';
+    if (!/\sxmlns\s*=/.test(root)) out = out.replace(`xmlns:${prefix}=`, 'xmlns=');
+    zip.file(name, out);
+  }
+  return true;
 }
 
 /**
@@ -163,6 +206,7 @@ export async function streamWorkbookRows(
   visit: (sheet: string, cells: RawCell[], sheetNo: number) => boolean,
 ): Promise<{ sheets: number }> {
   const zip = await JSZip.loadAsync(buf);
+  await unprefixMainNamespace(zip);
   const ordered = new JSZip();
   const files = ordered.files as Record<string, JSZip.JSZipObject>;
   for (const name of [
