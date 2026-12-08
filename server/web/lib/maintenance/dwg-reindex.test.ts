@@ -131,6 +131,8 @@ vi.mock('@mantle/files', () => ({
   // Read when an Agent's module loads (its fixed system text).
   PIPELINE_ASK_LIST_CLASSES: ['tag', 'line number', 'sheet', 'other'],
   PIPELINE_ASK_LIST_MAX: 400,
+  PIPELINE_ASK_FORM_COLUMNS: ['Section', 'Label', 'Value', 'Kind', 'Sure'],
+  PIPELINE_ASK_FORM_KINDS: ['text', 'date', 'number', 'check', 'choice', 'signature'],
 }));
 /** The brain's own account, as login-row reads it (null: none yet). */
 const anchor = vi.hoisted(() => ({ id: null as null | string }));
