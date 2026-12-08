@@ -1161,7 +1161,13 @@ class _Ops:
             if kind == "POINT_STRING":
                 op = ["points", n.layer, pts]
             elif kind == "CURVE":
-                fit = pts[2:-2]
+                # A point twice in a row is dropped: ezdxf's fit through
+                # the points divides by the gap between them, and a zero
+                # gap failed the whole picture (ZeroDivisionError).
+                fit = []
+                for p in pts[2:-2]:
+                    if not fit or p != fit[-1]:
+                        fit.append(p)
                 if len(fit) < 2:
                     return self.miss(n)
                 op = ["spline", n.layer, fit]

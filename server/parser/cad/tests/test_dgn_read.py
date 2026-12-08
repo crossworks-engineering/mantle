@@ -252,6 +252,23 @@ class BuildDocumentTests(unittest.TestCase):
         self.assertEqual(e.dxftype(), "SPLINE")
         self.assertEqual([tuple(p)[:2] for p in e.fit_points], [p[:2] for p in pts[2:-2]])
 
+    def test_a_curve_drops_a_point_twice_in_a_row_so_its_fit_does_not_divide_by_zero(self):
+        # ezdxf's fit through the points divided by the zero gap between two
+        # of the same point, and the whole picture failed (2026-12-08).
+        fit = [(0.0, 0.0, 0.0), (1.0, 1.0, 0.0), (1.0, 1.0, 0.0), (2.0, 0.0, 0.0), (3.0, 1.0, 0.0)]
+        pts = [(-1.0, -1.0, 0.0), (-0.5, -0.5, 0.0), *fit, (3.5, 1.5, 0.0), (4.0, 2.0, 0.0)]
+        doc, info = self.build([Node("CURVE", "L", 11, {"pts": pts})])
+        e = next(iter(doc.modelspace()))
+        self.assertEqual([tuple(p)[:2] for p in e.fit_points], [p[:2] for p in fit[:2] + fit[3:]])
+        e.construction_tool()  # the fit the render runs
+        self.assertEqual(info["not_converted_total"], 0)
+
+    def test_a_curve_of_one_point_over_and_over_is_counted_not_drawn(self):
+        pts = [(5.0, 5.0, 0.0)] * 6
+        doc, info = self.build([Node("CURVE", "L", 11, {"pts": pts})])
+        self.assertEqual(len(doc.modelspace()), 0)
+        self.assertEqual(info["not_converted_total"], 1)
+
     def test_bad_geometry_is_counted_not_drawn(self):
         top = [
             Node("ARC", "L", 16, {"c": (0.0, 0.0, 0.0), "a": 0.0, "b": 0.0, "rot": 0.0, "start": 0.0, "sweep": 90.0}),
