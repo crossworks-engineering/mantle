@@ -477,7 +477,8 @@ const NAMED_CHANGES: Record<
       reason:
         'the System workspace (migration 0391): every Admin user the switch seated is in it, so ' +
         'their switcher list holds it, marked isSystem (the client hides it there). The shell ' +
-        "also says noAutoTables (the named change below). Without both the answer is main's.",
+        'also says noAutoTables and productName (the named change below). Without them the ' +
+        "answer is main's.",
       back: (now) =>
         now
           .replace(
@@ -485,16 +486,22 @@ const NAMED_CHANGES: Record<
             '',
           )
           .replace(',"noAutoTables":false,', ',')
-          .replace(SECRETS_TREE_KIND, '"tables","apps"'),
+          .replace(SECRETS_TREE_KIND, '"tables","apps"')
+          .replace(',"productName":null}', '}'),
     },
     {
       cells: /^GET \/api\/shell (pending )?\w+$/,
       reason:
         "the shell says whether the box has the line (noAutoTables, false here: the sweep's box " +
-        "has no MANTLE_NO_AUTO_TABLES), for the client's upload hint; and a member's treeKinds " +
-        'holds secrets, a workspace kind since 0400 (its own screen). Every other byte answers as main.',
+        "has no MANTLE_NO_AUTO_TABLES), for the client's upload hint; a member's treeKinds " +
+        'holds secrets, a workspace kind since 0400 (its own screen); and the shell says the ' +
+        "settings pack's productName (null here: the sweep's box has no pack). Every other byte " +
+        'answers as main.',
       back: (now) =>
-        now.replace(',"noAutoTables":false,', ',').replace(SECRETS_TREE_KIND, '"tables","apps"'),
+        now
+          .replace(',"noAutoTables":false,', ',')
+          .replace(SECRETS_TREE_KIND, '"tables","apps"')
+          .replace(',"productName":null}', '}'),
     },
     {
       // The pre-check removal part 2 (round 4): an app's PATCH asks the
