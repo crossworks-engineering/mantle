@@ -140,10 +140,23 @@ edition-pack/
   version, the entries per list, and the codes of a refusal (fixed words,
   `EDITION_PACK_ERROR_CODES` in `@mantle/client-types`).
 - **Brand.** `/api/appearance` and `/api/shell` carry `productName` (the
-  client's name where the box has no site name). A box with no logo upload
-  of its own (neither variant) serves the pack's logos from
-  `/api/appearance/logo`, checked at boot as an upload is checked. The
-  order: the box's upload, then the pack, then the edition, then base.
+  client's name where the box has no site name).
+- **Logos.** `brand/logo-light.<ext>` and `brand/logo-dark.<ext>`, each
+  optional, one file per variant (two of one variant is a fault). The
+  type comes from the bytes, as for an upload (`logo-validation.ts`):
+  SVG, PNG, JPEG or WebP, at most 512 KB, and an SVG with active content
+  (script, an event handler, `foreignObject`, a `javascript:` link) is a
+  fault. Any size and aspect: a wide wordmark is fine (shown at header
+  height, width scales). A box with no logo upload of its own (neither
+  variant) shows the pack's logos everywhere the box logo shows: the
+  sign-in screen (`/api/appearance`), the shell (`/api/shell`) and the
+  bytes at `/api/appearance/logo` and `?variant=dark`. With no dark logo
+  the client shows the light one in dark mode. The version is `p` and the
+  first 8 hex of the file's sha256 (an upload's is 8 hex), so the cache
+  is sha-addressed and the appearance screen shows it as the pack's: an
+  upload replaces it, and Remove is not offered. The order: the box's
+  upload, then the pack, then the edition, then base. An upload and a
+  pack logo are never mixed.
 - **No secrets, no tables.** A key stays in `.env` or the vault: an HTTP
   tool names it as a vault ref (`{{secret:service/label}}`).
 - **A change** reaches the brain by a restart: the boot reconcile writes
@@ -151,8 +164,15 @@ edition-pack/
   brain by key.
 
 Not applied yet: `defaultTheme`, `features` and `shortName` are read and
-checked, and nothing uses them. Neither are the logo files `brand/icon.*`
-and `brand/favicon.*`.
+checked, and nothing uses them. `brand/icon.*` and `brand/favicon.*` are
+allowed in a pack and not read: the rail's square mark and the browser tab
+icon stay the edition's until a later step (a box has no upload of these
+either). Any other file in `brand/` is not read.
+
+The format is the schema in `pack.ts` (`PackJson` and the list schemas,
+strict) and this section; the sample pack below holds every part. A pack
+is checked by loading it: `box_status` says `loaded`, or the codes of a
+refusal, and the boot log line names each fault with its file.
 
 The public sample pack is `server/web/lib/system-manifest/__fixtures__/sample-pack`
 (`pack.test.ts`, `pack.db.test.ts`).
