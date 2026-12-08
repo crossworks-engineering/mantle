@@ -13,6 +13,7 @@ import {
   pageKindsAt,
   pageKindsOfRows,
   pagePictureName,
+  pageLaneOfKind,
   pageRouteOfKind,
   pdfFrameKindOf,
   pdfPageAskOf,
@@ -259,7 +260,8 @@ describe('pdfFrameKindOf: the frame of a file (Q4, M4)', () => {
   });
 
   it('the routes of a kind', () => {
-    expect(['document', 'table', 'datasheet'].map(pageRouteOfKind)).toEqual([
+    expect(['document', 'table', 'datasheet', 'form'].map(pageRouteOfKind)).toEqual([
+      'office',
       'office',
       'office',
       'office',
@@ -270,6 +272,18 @@ describe('pdfFrameKindOf: the frame of a file (Q4, M4)', () => {
       ),
     ).toEqual(Array(6).fill('drawing'));
     expect(['unsure', 'none', 'book', null].map(pageRouteOfKind)).toEqual([null, null, null, null]);
+  });
+
+  it('the lane of a kind: a form has its own, every other kind its route', () => {
+    expect(
+      ['form', 'datasheet', 'document', 'pid', 'scan', 'unsure', null].map(pageLaneOfKind),
+    ).toEqual(['form', 'office', 'office', 'drawing', 'drawing', null, null]);
+  });
+
+  it('a form page votes office for the frame: a file of forms stays a book', () => {
+    const ks = live([answered(1, 'form', 0.9), answered(2, 'form', 0.9), answered(3, 'pid', 0.9)]);
+    expect(pdfFrameKindOf(ks, 'book')).toBe('book');
+    expect(pdfFrameKindOf(ks, 'unsure')).toBe('book');
   });
 });
 

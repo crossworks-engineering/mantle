@@ -176,7 +176,11 @@ export const BUILTIN_PIPELINES = [
     // it, and every page is drawn with large images.
     // 1.4.1 (2026-11-27): an OCR'd scan on A4 paper is a typed page, not a
     // ruled scan, in a long file's book rule (PDF_KIND_RULES_VERSION 6).
-    version: '1.4.1',
+    // 1.5.0 (2026-12-08): the page option `datasheet` is split into `form`
+    // (a filled-in form, the form lane: pdf-form-read) and `datasheet` (a
+    // printed data table); the file's options and the rules do not change
+    // (plan page fd3aac43).
+    version: '1.5.0',
     match: { ext: ['pdf'] },
     // The eleven kinds of PDF_KINDS (../pdf-kind.ts). The rules name seven
     // (`book` by its own rule, bookOf); the decider may also answer the four

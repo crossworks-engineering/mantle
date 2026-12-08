@@ -136,6 +136,7 @@ export {
 export {
   PDF_KIND_CRITERIA,
   PDF_KIND_MIN_SAMPLE_CHARS,
+  PDF_PAGE_CRITERIA,
   PDF_PAGE_INSTRUCTIONS,
   PDF_PAGE_QUESTIONS,
   PDF_PAGE_ROUTES,
@@ -146,6 +147,7 @@ export {
   pdfPageUseOf,
   pdfPageStateOf,
   type PdfPageAnswer,
+  type PdfPageOption,
   type PdfPageUse,
   type PdfPageState,
   type PdfKindAnswer,

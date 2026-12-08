@@ -219,6 +219,12 @@ export type PipelineManifest = {
      *  `Page N` a page, with no length cap, so a citation names the true
      *  page of the original file. */
     pages?: true;
+    /** A form Agent (docs/pipelines.md, "The form lane"): the core names it
+     *  the form-lane pages of a PDF (`state.formPages`), and each of its asks
+     *  is a form ask: no fields, the answer is the filled-in fields of the
+     *  page, one row a field, in its one tab (the form columns,
+     *  PIPELINE_ASK_FORM_COLUMNS). */
+    form?: true;
   };
   needs: {
     timeMs?: number;

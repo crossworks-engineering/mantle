@@ -261,13 +261,25 @@ export function pageKindsOfRows(rows: readonly Record<string, unknown>[]): PdfPa
 // ─── Lanes and the frame (M4: routing by page types, live) ──────────────────
 
 /** The options of a page by route (the M2 bench): `office` is read by the
- *  book reader, `drawing` by the drawing reader. */
+ *  book reader, `drawing` by the drawing reader. A `form` (a filled-in
+ *  form) is office paper: its chance counts in the office sum, and it
+ *  votes office for the frame (pdfFrameKindOf); its lane is its own
+ *  (pageLaneOfKind). */
 export const PDF_PAGE_ROUTES = {
-  office: ['document', 'table', 'datasheet'],
+  office: ['document', 'table', 'datasheet', 'form'],
   drawing: ['pid', 'pfd', 'isometric', 'equipment_drawing', 'other_drawing'],
 } as const;
 
 export type PdfPageRoute = keyof typeof PDF_PAGE_ROUTES;
+
+/** The page option of a filled-in form (plan page fd3aac43, the form
+ *  lane): boxes, ticks, shaded or circled choices, signatures, handwritten
+ *  values. The Agent `pdf-form-read` reads a used answer's page, not the
+ *  book's Agent. */
+export const PDF_FORM_KIND = 'form';
+
+/** The lane of a page: its route, but a `form` page has the form lane. */
+export type PdfPageLane = PdfPageRoute | 'form';
 
 /** Under this route sum a page's picture is kept (Jason, 2026-11-23): a
  *  graph, a chart, a sketch chart or a cover page is typed office with a low
@@ -285,6 +297,12 @@ export function pageRouteOfKind(kind: string | null): PdfPageRoute | null {
     return 'drawing';
   }
   return null;
+}
+
+/** The lane of a page kind: `form` for a form, else its route
+ *  (pageRouteOfKind). The one place a form leaves the office lane. */
+export function pageLaneOfKind(kind: string | null): PdfPageLane | null {
+  return kind === PDF_FORM_KIND ? 'form' : pageRouteOfKind(kind);
 }
 
 /**

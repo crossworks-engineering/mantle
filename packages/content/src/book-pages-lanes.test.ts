@@ -37,11 +37,12 @@ describe('pageLanesOf', () => {
   it('no used answer: as before M4', () => {
     expect(
       pageLanesOf([book(1, 'text'), book(2, 'vision', 'scan'), book(3, 'vision', 'figure')]),
-    ).toEqual({ office: [2, 3], scan: [2], drawing: [] });
+    ).toEqual({ office: [2, 3], scan: [2], drawing: [], form: [] });
     expect(pageLanesOf([sheet(1, 'scan'), sheet(2, 'vector_text')])).toEqual({
       office: [],
       scan: [],
       drawing: null,
+      form: [],
     });
   });
 
@@ -52,7 +53,7 @@ describe('pageLanesOf', () => {
         book(2, 'vision', 'scan', used('pid')),
         book(3, 'text', null, used('isometric')),
       ]),
-    ).toEqual({ office: [1], scan: [1], drawing: [2, 3] });
+    ).toEqual({ office: [1], scan: [1], drawing: [2, 3], form: [] });
   });
 
   it("a drawing file: an office page with no text layer is the office Agent's", () => {
@@ -64,7 +65,7 @@ describe('pageLanesOf', () => {
         sheet(4, 'scan', used('isometric')),
         sheet(5, 'scan'),
       ]),
-    ).toEqual({ office: [1, 2], scan: [1, 2], drawing: [3, 4, 5] });
+    ).toEqual({ office: [1, 2], scan: [1, 2], drawing: [3, 4, 5], form: [] });
   });
 
   it('a page of a live read under 0.75 keeps its picture: the office Agent reads it, a typed page too', () => {
@@ -83,6 +84,40 @@ describe('pageLanesOf', () => {
       office: [1],
       scan: [],
       drawing: null,
+      form: [],
+    });
+  });
+
+  it("a used answer `form` is the form Agent's, not the Scan reader's (plan page fd3aac43)", () => {
+    // A book: the form page leaves the office lane; a datasheet page stays.
+    expect(
+      pageLanesOf([
+        book(1, 'vision', 'scan', used('form')),
+        book(2, 'vision', 'scan', used('datasheet')),
+        book(3, 'vision', 'scan', used('form')),
+        book(4, 'text', null, used('pid')),
+      ]),
+    ).toEqual({ office: [2], scan: [2], drawing: [4], form: [1, 3] });
+    // A drawing file: a scanned form page is no Scan reader page.
+    expect(
+      pageLanesOf([sheet(1, 'scan', used('form')), sheet(2, 'scan', used('document'))]),
+    ).toEqual({ office: [2], scan: [2], drawing: [1], form: [1] });
+  });
+
+  it('one rule: a form answer not used (shadow, low) leaves the page where it was', () => {
+    const shadow = { Kind: 'form', 'Kind from': 'rules: shadow', 'Decider confidence': 0.9 };
+    const low = { Kind: 'form', 'Kind from': 'rules: low confidence', 'Decider confidence': 0.5 };
+    expect(
+      pageLanesOf([book(1, 'vision', 'scan', shadow), book(2, 'vision', 'scan', low)]),
+    ).toEqual({ office: [1, 2], scan: [1, 2], drawing: [], form: [] });
+  });
+
+  it('a form page of a live read under 0.75 keeps its picture, as any page', () => {
+    expect(pageLanesOf([book(1, 'vision', 'scan', used('form', 0.7))], true)).toEqual({
+      office: [1],
+      scan: [],
+      drawing: [],
+      form: [1],
     });
   });
 });

@@ -39,8 +39,16 @@ vi.mock('./decide', async (orig) => {
 });
 
 const { USE_TIMEOUT_FLOOR_MS } = await import('./decide');
-const { PDF_PAGE_INSTRUCTIONS, decidePdfPageKind, pageRouteOf, pdfPageAsksOn, pdfPageUseOf } =
-  await import('./pdf-kind');
+const {
+  PDF_KIND_CRITERIA,
+  PDF_PAGE_CRITERIA,
+  PDF_PAGE_INSTRUCTIONS,
+  PDF_PAGE_QUESTIONS,
+  decidePdfPageKind,
+  pageRouteOf,
+  pdfPageAsksOn,
+  pdfPageUseOf,
+} = await import('./pdf-kind');
 
 /** The model the M2 bench measured (no pin in the code since M4). */
 const PDF_PAGE_MODEL = 'typesafe/jev-1.14';
@@ -226,6 +234,38 @@ describe('the page ask', () => {
     // No chances: the choice alone.
     expect(pageRouteOf('isometric', 0.8, {})).toEqual({ kind: 'isometric', confidence: 0.8 });
     expect(pageRouteOf('toString', 0.8, {})).toBeNull();
+  });
+
+  it('a page asks the split options: form and datasheet; the file keeps its own (plan page fd3aac43)', () => {
+    expect(PDF_PAGE_QUESTIONS.kind!.criteria).toBe(PDF_PAGE_CRITERIA);
+    expect(Object.keys(PDF_PAGE_CRITERIA)).toEqual([
+      'pid',
+      'pfd',
+      'isometric',
+      'equipment_drawing',
+      'form',
+      'datasheet',
+      'table',
+      'document',
+      'other_drawing',
+    ]);
+    expect(PDF_PAGE_CRITERIA.form).toContain('filled-in');
+    expect(PDF_PAGE_CRITERIA.datasheet).toContain('printed');
+    expect(PDF_PAGE_CRITERIA.datasheet).not.toContain('ruled form');
+    expect(Object.hasOwn(PDF_KIND_CRITERIA, 'form')).toBe(false);
+  });
+
+  it('a form is office paper: its chance counts in the office sum, and the kind kept is form', () => {
+    expect(pageRouteOf('form', 0.5, { form: 0.5, datasheet: 0.3, pid: 0.2 })).toEqual({
+      kind: 'form',
+      confidence: 0.8,
+    });
+    // A datasheet answer stays a datasheet (the office lane).
+    expect(pageRouteOf('datasheet', 0.5, { datasheet: 0.5, form: 0.4, pid: 0.1 })).toEqual({
+      kind: 'datasheet',
+      confidence: 0.9,
+    });
+    expect(pageRouteOf('form', 0.9, {})).toEqual({ kind: 'form', confidence: 0.9 });
   });
 
   it('a picture call has the timeout floor of a picture (5 s)', () => {

@@ -114,7 +114,27 @@ export async function decidePdfKind(
  *  beside the frame rule (pdfFrameKindOf). */
 export { PDF_PAGE_ROUTES };
 
-/** The question of one page: the same 8 options, about "this page" (the
+/** The options of one page: the file's options, with `datasheet` split in
+ *  two (plan page fd3aac43, owner's word 2026-12-08): `form`, a filled-in
+ *  form, goes to the form lane (the Agent `pdf-form-read` reads its
+ *  fields); `datasheet` is a printed data table and stays office. The
+ *  file's own question keeps its options. */
+export const PDF_PAGE_CRITERIA = {
+  pid: PDF_KIND_CRITERIA.pid,
+  pfd: PDF_KIND_CRITERIA.pfd,
+  isometric: PDF_KIND_CRITERIA.isometric,
+  equipment_drawing: PDF_KIND_CRITERIA.equipment_drawing,
+  form: 'A filled-in form: boxes, ticks, shaded or circled choices in a grid, signatures, names, dates or values written in by hand or typed into blank fields (an inspection or test form, a request or change form, a checklist, a permit). Not a printed datasheet with no filled-in answers.',
+  datasheet:
+    'A printed datasheet or data table: labelled fields and values for one item (an equipment, instrument or line datasheet, a specification sheet), all printed, with no boxes or answers filled in. Mostly a table, not a drawing and not a filled-in form.',
+  table: PDF_KIND_CRITERIA.table,
+  document: PDF_KIND_CRITERIA.document,
+  other_drawing: PDF_KIND_CRITERIA.other_drawing,
+} as const;
+
+export type PdfPageOption = keyof typeof PDF_PAGE_CRITERIA;
+
+/** The question of one page: the page options, about "this page" (the
  *  text the M2 bench asked). */
 export const PDF_PAGE_INSTRUCTIONS =
   'An engineering site stores a PDF file. The state holds one page of it: `page` is its number, `picture` is a picture of this page, `size` is its sheet size and `class` says how the page is made. `instrument_tags`, `line_numbers` and `tag_like_tokens` count text shapes found on this page. `text_sample` is a short sample of the text of this page: first the title block corner, then the most used words. What kind of page is this page?';
@@ -134,7 +154,7 @@ export type PdfPageState = {
 
 /** The one question of a page ask. */
 export const PDF_PAGE_QUESTIONS: Record<string, DecisionQuestion> = {
-  kind: { type: 'choice', instructions: PDF_PAGE_INSTRUCTIONS, criteria: PDF_KIND_CRITERIA },
+  kind: { type: 'choice', instructions: PDF_PAGE_INSTRUCTIONS, criteria: PDF_PAGE_CRITERIA },
 };
 
 /** The state of a page ask (pure): the 8 fields in the order the M2 bench
@@ -163,7 +183,7 @@ export function pdfPageStateOf(
  *  each read (M4): the box live and the stored sum at or over the floor
  *  of then, so an answer of a shadow week counts once the box is live. */
 export type PdfPageAnswer = {
-  kind: PdfKindOption;
+  kind: PdfPageOption;
   confidence: number;
   sure: boolean;
   model: string;
@@ -178,7 +198,7 @@ export function pageRouteOf(
   choice: string,
   confidence: number,
   probabilities: Readonly<Record<string, number>> | undefined,
-): { kind: PdfKindOption; confidence: number } | null {
+): { kind: PdfPageOption; confidence: number } | null {
   const p = (k: string) => {
     const v = probabilities?.[k];
     return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
@@ -187,15 +207,15 @@ export function pageRouteOf(
   const office = sum(PDF_PAGE_ROUTES.office);
   const drawing = sum(PDF_PAGE_ROUTES.drawing);
   if (office + drawing <= 0) {
-    return Object.hasOwn(PDF_KIND_CRITERIA, choice)
-      ? { kind: choice as PdfKindOption, confidence }
+    return Object.hasOwn(PDF_PAGE_CRITERIA, choice)
+      ? { kind: choice as PdfPageOption, confidence }
       : null;
   }
   const route = office >= drawing ? PDF_PAGE_ROUTES.office : PDF_PAGE_ROUTES.drawing;
   // The choice when it is of the route, else the likeliest of the route, so
   // the kind kept always names the route its sum is of.
   const kind = (route as readonly string[]).includes(choice)
-    ? (choice as PdfKindOption)
+    ? (choice as PdfPageOption)
     : [...route].sort((a, b) => p(b) - p(a))[0]!;
   return { kind, confidence: Math.min(1, Math.max(office, drawing)) };
 }

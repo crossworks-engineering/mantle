@@ -100,6 +100,7 @@ import {
   bookScanPagesOf,
   bookVisionPagesOf,
   drawingLanePagesOf,
+  formLanePagesOf,
 } from './book-pages';
 import { pagesToRead, windowPagePictures, type BookPagePictures } from './book-page-pictures';
 import {
@@ -1341,6 +1342,7 @@ export async function agentInputOf(
     visionPages?: number[];
     scanPages?: number[];
     drawingPages?: number[];
+    formPages?: number[];
   };
 }> {
   const kind = pipelines.routerFor(ext) ? (await storedPdfOf(sqlite))?.kind : undefined;
@@ -1350,12 +1352,17 @@ export async function agentInputOf(
   // the office-lane pages to read (in a book, those its reader marked), and
   // of them the scanned pages, which the Scan reader reads (the step cuts
   // each as a one-page PDF; docs/ai-workers.md, "The Scan reader"). Any
-  // other Agent of a PDF (pdf-sheet-read): the drawing-lane pages, when the
-  // lanes name them (none named: from page 1, as before).
+  // form Agent (pdf-form-read, `produces.form`): the form-lane pages (a used
+  // answer `form`; plan page fd3aac43). Any other Agent of a PDF
+  // (pdf-sheet-read): the drawing-lane pages, when the lanes name them (none
+  // named: from page 1, as before).
   const office = kind !== undefined && agent.produces.pages === true;
+  const forms = kind !== undefined && agent.produces.form === true;
   const visionPages = office ? await bookVisionPagesOf(sqlite, pageLive) : undefined;
   const scanPages = visionPages?.length ? await bookScanPagesOf(sqlite) : [];
-  const drawingPages = kind !== undefined && !office ? await drawingLanePagesOf(sqlite) : null;
+  const formPages = forms ? await formLanePagesOf(sqlite) : undefined;
+  const drawingPages =
+    kind !== undefined && !office && !forms ? await drawingLanePagesOf(sqlite) : null;
   return {
     ...(kind !== undefined ? { kind } : {}),
     state: {
@@ -1363,6 +1370,7 @@ export async function agentInputOf(
       ...(visionPages ? { visionPages } : {}),
       ...(scanPages.length > 0 ? { scanPages } : {}),
       ...(drawingPages ? { drawingPages } : {}),
+      ...(formPages ? { formPages } : {}),
     },
   };
 }
@@ -1493,6 +1501,7 @@ export async function runAgentOnFile(args: {
     // No page of its lane to read (M4): no job.
     if (input.state.visionPages?.length === 0) return { status: 'skipped', reason: 'no-match' };
     if (input.state.drawingPages?.length === 0) return { status: 'skipped', reason: 'no-match' };
+    if (input.state.formPages?.length === 0) return { status: 'skipped', reason: 'no-match' };
   }
 
   const state = await pipelineStateOf(ownerId, pipeline);

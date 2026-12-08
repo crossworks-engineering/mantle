@@ -1,13 +1,14 @@
 /**
- * The pages of a PDF its two Agents read (pageLanesOf; plan page c607711a,
+ * The pages of a PDF its Agents read (pageLanesOf; plan page c607711a,
  * M4: by the lanes of the pages). A book: the rows of the book reader's tab
  * `Pages` whose `Method` is `vision` (a scanned page, Why `scan`, for the
  * Scan reader; a figure, for vision; a book read by an older reader: pages
  * OCR read badly), but those of the drawing lane. The Agent `pdf-page-read`
  * gets them as `state.visionPages` (agentInputOf, ./file-database.ts), so it
  * asks for no typed page. The drawing Agent `pdf-sheet-read` gets the
- * drawing-lane pages. Read only, with no model and no parser job: the
- * database is the record. A database with no such tab gives none.
+ * drawing-lane pages, and the form Agent `pdf-form-read` the form-lane
+ * pages (plan page fd3aac43). Read only, with no model and no parser job:
+ * the database is the record. A database with no such tab gives none.
  */
 import {
   PAGE_COLUMN,
@@ -16,7 +17,7 @@ import {
   PDF_PAGE_PICTURE_BELOW,
   PIPELINE_ASK_PAGE_MAX,
   fileDbPaths,
-  pageRouteOfKind,
+  pageLaneOfKind,
 } from '@mantle/files';
 import { readTabColumns, runTableSql } from '@mantle/tabledb';
 
@@ -48,7 +49,7 @@ export const LANE_COLUMNS = [
   'Decider confidence',
 ] as const;
 
-/** The pages the two PDF Agents read, by the lanes of the pages. */
+/** The pages the PDF Agents read, by the lanes of the pages. */
 export type PageLanes = {
   /** The office Agent's (pdf-page-read): the pages it reads. */
   office: number[];
@@ -58,6 +59,9 @@ export type PageLanes = {
    *  drawing file's pages but the Scan reader's, or null when the Scan
    *  reader reads none of them (it reads from page 1, as before M4). */
   drawing: number[] | null;
+  /** The form Agent's (pdf-form-read): the pages of a used `form` answer
+   *  (plan page fd3aac43, the form lane), in a book and in a drawing file. */
+  form: number[];
 };
 
 /**
@@ -80,6 +84,10 @@ export type PageLanes = {
  * - The drawing Agent reads, in a book, its drawing-lane pages; in a drawing
  *   file, every page but those the Scan reader reads (an office page with a
  *   text layer keeps its sheet read, so no identifier of it is lost).
+ * - The form Agent reads the form-lane pages: a used answer `form` (one
+ *   rule, no second detector). Such a page is not the office Agent's, so
+ *   the Scan reader does not read it as text (a page of a live read under
+ *   0.75 keeps its picture and is read by both, as any such page).
  */
 export function pageLanesOf(rows: readonly LaneRow[], live = false): PageLanes {
   // A book's tab Pages says how each page was read (`Method`, the book
@@ -88,6 +96,7 @@ export function pageLanesOf(rows: readonly LaneRow[], live = false): PageLanes {
   const office: number[] = [];
   const scan: number[] = [];
   const drawing: number[] = [];
+  const form: number[] = [];
   /** A drawing file's pages but those the Scan reader reads. */
   const notScanned: number[] = [];
   for (const r of [...rows].sort((a, b) => Number(a[PAGE_COLUMN]) - Number(b[PAGE_COLUMN]))) {
@@ -96,7 +105,7 @@ export function pageLanesOf(rows: readonly LaneRow[], live = false): PageLanes {
     const from = r['Kind from'];
     const used = from === PAGE_KIND_FROM.decider;
     const lane =
-      (used ? pageRouteOfKind(typeof r.Kind === 'string' ? r.Kind : null) : null) ??
+      (used ? pageLaneOfKind(typeof r.Kind === 'string' ? r.Kind : null) : null) ??
       (book ? 'office' : 'drawing');
     const conf = r['Decider confidence'];
     const keep =
@@ -111,10 +120,11 @@ export function pageLanesOf(rows: readonly LaneRow[], live = false): PageLanes {
     if (marked || keep) office.push(page);
     if (scanned) scan.push(page);
     if (lane === 'drawing') drawing.push(page);
+    if (lane === 'form') form.push(page);
     if (!scanned) notScanned.push(page);
   }
-  if (book) return { office, scan, drawing };
-  return { office, scan, drawing: scan.length > 0 ? notScanned : null };
+  if (book) return { office, scan, drawing, form };
+  return { office, scan, drawing: scan.length > 0 ? notScanned : null, form };
 }
 
 /** The lanes of the PDF database at `sqlite` (pageLanesOf of its tab
@@ -154,6 +164,16 @@ export async function bookVisionPageCountOf(
     return lanesAt(paths.sqlite, live).office.length;
   } catch {
     return 0;
+  }
+}
+
+/** The form-lane pages the form Agent (pdf-form-read) reads (pageLanesOf),
+ *  in order; [] when the database has no `Pages` tab or it cannot be read. */
+export async function formLanePagesOf(sqlite: string): Promise<number[]> {
+  try {
+    return lanesAt(sqlite).form;
+  } catch {
+    return [];
   }
 }
 

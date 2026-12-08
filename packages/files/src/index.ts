@@ -600,11 +600,13 @@ export {
   PAGE_KINDS_NOTE,
   PDF_PAGE_PICTURE,
   PDF_PAGE_PICTURE_BELOW,
+  PDF_FORM_KIND,
   PDF_PAGE_ROUTES,
   PDF_PAGE_SAMPLE_MAX_CHARS,
   PDF_PAGE_WINDOW,
   pageKindsAt,
   pageKindsOfRows,
+  pageLaneOfKind,
   pageRouteOfKind,
   pdfFrameKindOf,
   pagePictureName,
@@ -613,6 +615,7 @@ export {
   withPageKinds,
   type PdfPageAsk,
   type PdfPageKind,
+  type PdfPageLane,
   type PdfPageRoute,
 } from './pdf-page-kinds';
 export {
