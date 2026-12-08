@@ -30,6 +30,7 @@ The one list is `scripts/edition-stubs.txt`.
 | `server/web/lib/system-manifest/edition.ts`         | `EDITION_MANIFEST`: manifest entries and own pipelines (lists below)      | the system manifest, so the seed and the reconcile        |
 | `packages/share-ui/themes/edition-seeds.mjs`        | `EDITION_THEME_SEEDS`: colour theme seeds                                 | `seeds.mjs`, so `pnpm themes:build` and the picker        |
 | `server/web/lib/auth/route-mcp-ledger.edition.json` | the route-to-tool lines of the edition's own routes                       | `route-mcp-ledger.test.ts`                                |
+| `packages/tools/src/owner-call-sites.edition.json`  | a line per call site of the edition's own files that runs a tool          | `owner-call-sites.test.ts`                                |
 
 Each hook appends the edition's entries after the base ones. An entry on a
 name base already holds fails: a tool name any base tool holds (a builtin,
@@ -172,6 +173,24 @@ The public sample pack is `server/web/lib/system-manifest/__fixtures__/sample-pa
 Edition themes reach a client only through a `share-ui` built from this
 merged tree: the client edition build uses that package, not the published
 `@crossworks/share-ui`.
+
+## Base tests count base
+
+A base test that pins base by name or count (the MCP surface, the route
+rows, the tool policy lists, the write-route sweeps) leaves the edition's
+own tools and routes out, so a merged tree passes it. Two helpers say what
+the edition added:
+
+- `isEditionTool(slug)` and `listBaseBuiltins()` (`@mantle/tools`): the
+  tools of `EDITION_TOOLS`.
+- `isEditionRoute(key)` (`server/web/lib/auth/edition-routes.ts`): the
+  routes of the edition ledger file (every route has a ledger line).
+
+A rule every tool or route must hold still reads them all: a declared
+policy on every MCP tool, a caller on every route row, a named surface on
+every call site that runs a tool (the edition's call sites go in its stub).
+The tests of the stubs check their shape, not that they are empty. The
+edition brings its own tests for its own tools and routes.
 
 ## What is not a hook
 

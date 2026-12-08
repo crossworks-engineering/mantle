@@ -1,7 +1,8 @@
 /**
  * The edition slot (docs/editions.md), with a public sample edition:
- *  - every stub named in scripts/edition-stubs.txt exists, and base ships
- *    each one empty;
+ *  - every stub named in scripts/edition-stubs.txt exists, in its shape
+ *    (base ships each one empty; an edition build fills them, so the check
+ *    is the shape: docs/editions.md, "Base tests count base");
  *  - the manifest appends a sample edition's entries after the base ones
  *    (skills, tool groups, agents, workers, HTTP tools, Recall maps);
  *  - the theme seeds append a sample edition's theme, and refuse one on a
@@ -54,13 +55,23 @@ describe('the edition slot', () => {
     expect(stubs.filter((p) => !existsSync(join(ROOT, p)))).toEqual([]);
   });
 
-  it('ships every stub empty in base', () => {
-    expect(EDITION_MANIFEST).toEqual(EMPTY);
-    expect(EDITION_THEME_SEEDS).toEqual([]);
+  it('ships every stub in its shape (empty in base)', () => {
+    expect(Object.keys(EDITION_MANIFEST).sort()).toEqual(Object.keys(EMPTY).sort());
+    for (const [list, entries] of Object.entries(EDITION_MANIFEST)) {
+      expect(Array.isArray(entries), list).toBe(true);
+    }
+    expect(Array.isArray(EDITION_THEME_SEEDS)).toBe(true);
     const ledger = JSON.parse(
       readFileSync(join(ROOT, 'server/web/lib/auth/route-mcp-ledger.edition.json'), 'utf8'),
+    ) as Record<string, unknown>;
+    expect(Object.keys(ledger).sort()).toEqual(['rightsDiffer', 'routes']);
+    for (const part of Object.values(ledger)) {
+      expect(part && typeof part === 'object' && !Array.isArray(part)).toBe(true);
+    }
+    const sites = JSON.parse(
+      readFileSync(join(ROOT, 'packages/tools/src/owner-call-sites.edition.json'), 'utf8'),
     ) as unknown;
-    expect(ledger).toEqual({ routes: {}, rightsDiffer: {} });
+    expect(sites && typeof sites === 'object' && !Array.isArray(sites)).toBe(true);
   });
 
   it("appends a sample edition's tool group after the base groups", async () => {

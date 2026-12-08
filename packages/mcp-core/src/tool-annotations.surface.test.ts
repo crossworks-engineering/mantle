@@ -5,7 +5,13 @@ vi.mock('@mantle/runtime/assistant', () => ({
   describeResponderPersona: vi.fn(),
 }));
 
-import { BUILTIN_TOOLS, MCP_SURFACE_POLICIES, type ToolPolicy } from '@mantle/tools';
+import {
+  BUILTIN_TOOLS,
+  MCP_SURFACE_POLICIES,
+  editionTools,
+  isEditionTool,
+  type ToolPolicy,
+} from '@mantle/tools';
 import { registerMantleTools } from './build-server';
 import type { ToolHints } from './tool-annotations';
 
@@ -37,16 +43,19 @@ function surface(transport: 'stdio' | 'http'): Registered[] {
 }
 
 /** The declared policy of a registered name: a definition's, else the
- *  builtin's (the same precedence as mcp-policy.ts mcpToolPolicyOf). */
+ *  builtin's (the same precedence as mcp-policy.ts mcpToolPolicyOf). The
+ *  edition's tools are on the surface too, each with its own policy. */
 const POLICY = new Map<string, ToolPolicy>();
-for (const def of BUILTIN_TOOLS) POLICY.set(def.slug, def.policy);
+for (const def of [...BUILTIN_TOOLS, ...editionTools()]) POLICY.set(def.slug, def.policy);
 for (const [slug, policy] of Object.entries(MCP_SURFACE_POLICIES)) POLICY.set(slug, policy);
 
 describe('MCP tool hints on the surface', () => {
   const stdio = surface('stdio');
+  // The pins name base's tools: an edition's own are its own tests'
+  // (docs/editions.md, "Base tests count base").
   const names = (pick: (r: Registered) => boolean | undefined) =>
     stdio
-      .filter((r) => pick(r) === true)
+      .filter((r) => pick(r) === true && !isEditionTool(r.name))
       .map((r) => r.name)
       .sort();
 

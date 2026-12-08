@@ -56,7 +56,7 @@ vi.mock('@mantle/db/viewer', async (importOriginal) => ({
   asSystem: (fn: () => unknown) => fn(),
 }));
 
-import { listBuiltins } from './registry';
+import { listBaseBuiltins } from './registry';
 import { builtinPolicy, policyLowers } from './tool-policy';
 import {
   clientSourcedGate,
@@ -513,7 +513,9 @@ const SCENARIOS: Scenario[] = [
 const builtin = (slug: string): GateTool => ({ slug, handler: { kind: 'builtin', ref: slug } });
 
 describe("the client-sourced guard answers as main's WRITE_RULES did (A5 step 6d)", () => {
-  const tools = listBuiltins();
+  // Main's WRITE_RULES named base's tools: an edition's own are its own
+  // tests' (docs/editions.md, "Base tests count base").
+  const tools = listBaseBuiltins();
   beforeAll(() => {
     expect(tools.length).toBeGreaterThan(250);
   });

@@ -17,6 +17,7 @@ import {
   takeRouteLimits,
   type RateLimitScope,
 } from './route-limits';
+import { isEditionRoute } from './auth/edition-routes';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MANIFEST = join(here, '../server/route-manifest.gen.ts');
@@ -163,6 +164,8 @@ async function unlimitedRows(): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   for (const r of policy.values()) {
     if (r.gone || r.rateLimit.length || r.method === 'HEAD') continue;
+    // Base's rows: an edition's own are its own tests' (docs/editions.md).
+    if (isEditionRoute(r.key)) continue;
     const reach = r.public
       ? r.class === 'link'
         ? 'link (a share token)'

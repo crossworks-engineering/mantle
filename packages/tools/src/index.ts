@@ -50,6 +50,8 @@ export {
   builtinRowSlugError,
   controlTools,
   editionTools,
+  isEditionTool,
+  listBaseBuiltins,
 } from './registry';
 
 export {
