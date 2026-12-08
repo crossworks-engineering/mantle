@@ -128,7 +128,9 @@ export async function loadWorkbook(buf: Buffer): Promise<ExcelJS.Workbook> {
   }
   const zip = bytes === null ? null : await JSZip.loadAsync(buf);
   const input =
-    zip && (await unprefixMainNamespace(zip)) ? await zip.generateAsync({ type: 'nodebuffer' }) : buf;
+    zip && (await unprefixMainNamespace(zip))
+      ? await zip.generateAsync({ type: 'nodebuffer' })
+      : buf;
   const wb = new ExcelJS.Workbook();
   // exceljs's types want an ArrayBuffer-ish; a Node Buffer works at runtime.
   await wb.xlsx.load(input as unknown as ArrayBuffer);
