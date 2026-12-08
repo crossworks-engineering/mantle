@@ -28,6 +28,9 @@ import {
 import * as base from './manifest';
 
 const SAMPLE = path.join(__dirname, '__fixtures__', 'sample-pack');
+/** The first bytes of a WebP and a PNG file: the type comes from the bytes. */
+const WEBP_BYTES = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 ')]);
+const PNG_BYTES = Buffer.from('\x89PNG\r\n\x1a\n0000', 'binary');
 const IMAGE = '0.803.21';
 
 const SHIPPED: ShippedNames = {
@@ -51,7 +54,7 @@ function variant(edit: (file: (rel: string, body: unknown) => void, dir: string)
   edit((rel, body) => {
     writeFileSync(
       path.join(dir, rel),
-      typeof body === 'string' ? body : JSON.stringify(body, null, 2),
+      typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body, null, 2),
     );
   }, dir);
   return dir;
@@ -95,6 +98,21 @@ describe('the sample pack', () => {
     expect(p.brand.logo?.type).toBe('image/svg+xml');
     expect(p.brand.logoDark?.version).toMatch(/^p[0-9a-f]{8}$/);
     expect(p.brand.logo?.version).not.toBe(p.brand.logoDark?.version);
+  });
+
+  it('reads a WebP or PNG logo by its bytes', () => {
+    const p = load(
+      variant((w, dir) => {
+        rmSync(path.join(dir, 'brand', 'logo-light.svg'));
+        rmSync(path.join(dir, 'brand', 'logo-dark.svg'));
+        writeFileSync(path.join(dir, 'brand', 'logo-light.webp'), WEBP_BYTES);
+        writeFileSync(path.join(dir, 'brand', 'logo-dark.png'), PNG_BYTES);
+        w('brand/icon.png', 'an icon: not read in this version');
+      }),
+    );
+    expect(p.state).toBe('loaded');
+    expect(p.brand.logo?.type).toBe('image/webp');
+    expect(p.brand.logoDark?.type).toBe('image/png');
   });
 
   it('reaches every MANIFEST_* list after the base and edition entries', async () => {
@@ -233,6 +251,13 @@ describe('a bad pack is refused whole', () => {
     );
     refused(
       variant((w) => w('brand/logo-dark.png', 'not a png')),
+      'brand',
+    );
+  });
+
+  it('when it holds two logos of one variant', () => {
+    refused(
+      variant((w) => w('brand/logo-light.webp', WEBP_BYTES)),
       'brand',
     );
   });

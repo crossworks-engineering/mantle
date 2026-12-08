@@ -409,6 +409,10 @@ export function readEditionPack(dir: string | undefined, imageVersion: string): 
     for (const name of listDir(brandDir)) {
       const variant = name.match(/^logo-(light|dark)\.(svg|png|jpe?g|webp)$/)?.[1];
       if (!variant) continue; // icon, favicon: read by a later client step
+      if ((variant === 'light' ? brand.logo : brand.logoDark) !== null) {
+        f.add('brand', `brand/ holds two ${variant} logos`);
+        continue;
+      }
       const file = path.join(brandDir, name);
       if (statSync(file).size > LOGO_MAX_BYTES) {
         f.add('brand', `brand/${name} is larger than ${LOGO_MAX_BYTES} bytes`);
