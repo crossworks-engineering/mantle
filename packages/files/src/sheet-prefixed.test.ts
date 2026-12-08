@@ -2,7 +2,8 @@
  * A workbook whose parts bind the SpreadsheetML main namespace to a prefix
  * (`<x:workbook>`, as the .NET Open XML SDK writes it) reads like any other.
  * Before the fix both readers threw on `workbook.sheets` and the whole file
- * was not read. Made-up data only.
+ * was not read. The stream reader also keeps the sheet names when the
+ * workbook links its sheets from the package root. Made-up data only.
  */
 import { describe, expect, it } from 'vitest';
 import { prefixedWorkbookBuffer } from './sheet-fixtures.test-helper';

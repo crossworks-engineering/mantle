@@ -207,6 +207,17 @@ export async function streamWorkbookRows(
 ): Promise<{ sheets: number }> {
   const zip = await JSZip.loadAsync(buf);
   await unprefixMainNamespace(zip);
+  // The stream reader finds a sheet's name by its link target written as
+  // `worksheets/sheetN.xml`. A link may also be written from the package
+  // root (`/xl/worksheets/sheetN.xml`, as the Open XML SDK writes it):
+  // the same part, so it is written the short way.
+  const rels = zip.files['xl/_rels/workbook.xml.rels'];
+  if (rels) {
+    const xml = await rels.async('string');
+    if (xml.includes('Target="/xl/')) {
+      zip.file('xl/_rels/workbook.xml.rels', xml.replaceAll('Target="/xl/', 'Target="'));
+    }
+  }
   const ordered = new JSZip();
   const files = ordered.files as Record<string, JSZip.JSZipObject>;
   for (const name of [

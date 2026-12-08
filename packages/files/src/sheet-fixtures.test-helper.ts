@@ -51,7 +51,8 @@ export async function withPhantomDimension(buf: Buffer): Promise<Buffer> {
 /**
  * A workbook written from scratch the way the .NET Open XML SDK writes one:
  * the SpreadsheetML main namespace bound to the prefix `x` on every part
- * (`<x:workbook>`, `<x:row>`, `<x:c>`). Valid OOXML that Excel opens.
+ * (`<x:workbook>`, `<x:row>`, `<x:c>`), and links written from the package
+ * root (`/xl/worksheets/sheet1.xml`). Valid OOXML that Excel opens.
  * Two sheets: `Alpha` with a shared string, a number and a date cell, and
  * `Beta` with one row. Made-up data only.
  */
