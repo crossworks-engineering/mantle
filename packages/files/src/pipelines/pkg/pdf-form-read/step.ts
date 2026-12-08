@@ -12,6 +12,10 @@
  * Its one step draws each page whole, at the size the phase 0 bench sent
  * (144 dots an inch: a Letter page is 1224 x 1584), in the parser's pdfjs
  * child, and asks the vision worker one form ask a page, keyed `page-<N>`.
+ * A page is a PNG, or a colour JPEG (quality 90) when its PNG is past its
+ * share of the run's picture budget, so the 40 pages of a run fit in it.
+ * A named page with no ask (blank, or still past the budget) is said in a
+ * warning, and the core shows the run as not complete (runAgentOnFile).
  * A form ask names no field: the core asks for every field the page shows,
  * with its own fixed question (ASK_FORM_QUESTION, pipeline-agent.ts), and
  * checks the answer as data. The step writes nothing but its pictures,
@@ -23,6 +27,7 @@ import path from 'node:path';
 import { withPdf } from '../../../pdf-open';
 import {
   PAGE_ASK_KEY_PREFIX,
+  PIPELINE_FORM_PAGES_MAX,
   PIPELINE_PAGE_NUMBER_MAX,
   PIPELINE_PICTURES_MAX_BYTES,
   VISION_WORKER,
@@ -47,18 +52,23 @@ export const KINDS: readonly string[] = [
 ];
 
 /** The page cap of the option `pages`, and the most asks of a file: one a
- *  page. */
-export const PAGES_MAX = 40;
+ *  page. The core names no more form pages than this (formLaneMaxOf). */
+export const PAGES_MAX = PIPELINE_FORM_PAGES_MAX;
 
 /** The picture of a page: 144 dots an inch (the bench's, and the Scan
- *  reader's check sees the same), its longest side 2400 pixels at most; a
- *  PNG, or a JPEG when the PNG is past PICTURE_MAX_BYTES (a scanned Letter
- *  page is well under 1 MB as a JPEG). All the pictures of a run stay in
- *  the parser's budget of an answer (PIPELINE_PICTURES_MAX_BYTES): a
- *  picture past what is left of it is not asked, with a warning. */
+ *  reader's check sees the same), its longest side 2400 pixels at most. A
+ *  PNG (a typed form stays sharp and small), or a colour JPEG of quality 90
+ *  when the PNG is past PAGE_SHARE_BYTES, its share of the run's budget (a
+ *  colour scan as a PNG is 3 to 6 MB: 64 MB held 12 to 20 of them; as a
+ *  JPEG a scanned Letter page is well under 1 MB, and small handwriting
+ *  stays legible at quality 90). All the pictures of a run stay in the
+ *  parser's budget of an answer (PIPELINE_PICTURES_MAX_BYTES): a picture
+ *  over PICTURE_MAX_BYTES or past what is left of it is not asked, with a
+ *  warning, and the run is not complete. */
 export const PAGE_DPI = 144;
 export const MAX_SIDE = 2400;
 export const PICTURE_MAX_BYTES = 4 * 1024 * 1024;
+export const PAGE_SHARE_BYTES = Math.floor(PIPELINE_PICTURES_MAX_BYTES / PAGES_MAX);
 
 const isPng = (b: Buffer) => b.length >= 4 && b[0] === 0x89 && b[1] === 0x50;
 
@@ -104,7 +114,8 @@ export const step: PipelineStep = async (req, job) => {
       pageNumber,
       scale: PAGE_DPI / 72,
       maxSide: MAX_SIDE,
-      maxBytes: PICTURE_MAX_BYTES,
+      // Past its share of the budget: a colour JPEG (quality 90).
+      maxBytes: PAGE_SHARE_BYTES,
       // A scanned form is one large image: it is drawn, not white.
       largeImages: true,
     })),
@@ -126,6 +137,8 @@ export const step: PipelineStep = async (req, job) => {
       warnings.push(`The picture of page ${n} is blank, and is not read.`);
       continue;
     }
+    // Not asked, said in a warning: the core sees the page has no ask and
+    // shows the run as not complete, so it is never left out in silence.
     if (p.png.length > Math.min(PICTURE_MAX_BYTES, left)) {
       warnings.push(
         `The picture of page ${n} is over 4 MB or past the budget of the run, and is not read.`,

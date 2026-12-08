@@ -37,6 +37,7 @@ import { CAD_EXTS } from '../slug';
 import {
   PIPELINE_API,
   PIPELINE_ASK_PAGE_MAX,
+  PIPELINE_FORM_PAGES_MAX,
   PIPELINE_WINDOW_DEFAULT,
   type PipelineManifest,
   type PipelineStamp,
@@ -637,16 +638,16 @@ export const BUILTIN_PIPELINES = [
       pages: {
         type: 'number',
         label: 'Pages to read',
-        help: 'The most form pages of a file to read, from its first form page. One ask a page.',
-        default: 40,
+        help: 'The most form pages of a file to read, from its first form page. One ask a page. A form page past it is read as an office page.',
+        default: PIPELINE_FORM_PAGES_MAX,
         min: 1,
-        max: 40,
+        max: PIPELINE_FORM_PAGES_MAX,
       },
     },
     produces: { tabs: ['Form fields'], form: true },
     // One step and no model in it: the pictures of up to 40 form pages,
     // drawn in the parser's pdfjs child. The 40 asks are the cap of a file.
-    needs: { weight: 'heavy', timeMs: 240_000, workers: { vision: 40 } },
+    needs: { weight: 'heavy', timeMs: 240_000, workers: { vision: PIPELINE_FORM_PAGES_MAX } },
   }),
 ] as const;
 

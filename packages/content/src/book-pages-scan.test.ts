@@ -73,12 +73,12 @@ function database(opts: { why: boolean; agent?: (string | null)[][] }): string {
 
 describe('the pages the Scan reader reads first', () => {
   it('are the scanned pages; a figure is not one', async () => {
-    expect(await bookScanPagesOf(database({ why: true }))).toEqual([5, 6]);
+    expect(await bookScanPagesOf(database({ why: true }), 0)).toEqual([5, 6]);
   });
 
   it('a book read by an older reader (no Why) has none: its pages keep vision', async () => {
-    expect(await bookScanPagesOf(database({ why: false }))).toEqual([]);
-    expect(await bookScanPagesOf(path.join(dir, 'none.sqlite'))).toEqual([]);
+    expect(await bookScanPagesOf(database({ why: false }), 0)).toEqual([]);
+    expect(await bookScanPagesOf(path.join(dir, 'none.sqlite'), 0)).toEqual([]);
   });
 
   it('each has its free evidence: its lines and its paper', async () => {

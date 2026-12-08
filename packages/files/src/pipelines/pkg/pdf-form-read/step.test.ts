@@ -14,13 +14,23 @@ import { renderPdfWindows, type PageWindow } from '../../../rasterize';
 import { BUILTIN_PIPELINES, asksMaxOf } from '../../builtin';
 import {
   PIPELINE_API,
+  PIPELINE_PICTURES_MAX_BYTES,
   VISION_WORKER,
   type PictureAskInput,
   type PipelineStepRequest,
 } from '../../contract';
 import { checkStepResult } from '../../step-check';
 import { inProcessStepJob } from '../../test-job';
-import { KINDS, MAX_SIDE, PAGES_MAX, PAGE_DPI, formPagesOf, pagesOf, step } from './step';
+import {
+  KINDS,
+  MAX_SIDE,
+  PAGES_MAX,
+  PAGE_DPI,
+  PAGE_SHARE_BYTES,
+  formPagesOf,
+  pagesOf,
+  step,
+} from './step';
 
 /** A US Letter page in points, and a made-up filled-in form of `n` pages:
  *  a section heading, a label with a typed value and a ruled box. A page in
@@ -138,6 +148,47 @@ describe('the step of pdf-form-read', () => {
     const result = await step(request('book', { formPages: [1, 2] }), job);
     expect(asks(result.calls).map((a) => a.key)).toEqual(['page-1']);
     expect(result.warnings).toEqual(['The picture of page 2 is blank, and is not read.']);
+  });
+
+  it('a page past its share of the budget is drawn as a JPEG, so 40 pages fit', async () => {
+    expect(PAGES_MAX * PAGE_SHARE_BYTES).toBeLessThanOrEqual(PIPELINE_PICTURES_MAX_BYTES);
+    const { job, drawn } = jobOf(formPdf(2));
+    await step(request('book', { formPages: [1, 2] }), job);
+    // The draw is told the share: a PNG past it comes back as a colour
+    // JPEG of quality 90 (rasterize.ts `maxBytes`), never a grey one.
+    expect(drawn[0]).toMatchObject([
+      { pageNumber: 1, maxBytes: PAGE_SHARE_BYTES },
+      { pageNumber: 2, maxBytes: PAGE_SHARE_BYTES },
+    ]);
+    expect(drawn[0]!.every((w) => w.grayJpeg === undefined)).toBe(true);
+  });
+
+  it('a page still past the budget is not asked, and a warning names it', async () => {
+    // A made-up draw: each picture is a 3 MB JPEG (a JPEG still that large
+    // is rare), so 21 fit in the 64 MB and the rest do not.
+    const n = 24;
+    const big = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(3 * 1024 * 1024)]);
+    const dir = mkdtempSync(path.join(tmpdir(), 'pdf-form-read-'));
+    dirs.push(dir);
+    const job = inProcessStepJob(formPdf(n), dir, {
+      pdfPictures: async (windows) =>
+        windows.map(() => ({
+          png: big,
+          widthPx: 1,
+          heightPx: 1,
+          scale: 2,
+          widthMm: 1,
+          heightMm: 1,
+        })),
+    });
+    const pages = Array.from({ length: n }, (_, i) => i + 1);
+    const result = await step(request('book', { formPages: pages }), job);
+    const fit = Math.floor(PIPELINE_PICTURES_MAX_BYTES / big.length);
+    expect(asks(result.calls)).toHaveLength(fit);
+    expect(result.warnings).toHaveLength(n - fit);
+    expect(result.warnings![0]).toBe(
+      `The picture of page ${fit + 1} is over 4 MB or past the budget of the run, and is not read.`,
+    );
   });
 
   it('a file pdfjs cannot open fails, and nothing is asked', async () => {

@@ -16,7 +16,7 @@
  */
 import { noteReadCuts } from '@mantle/files/read-cut-sink';
 import { effectiveOptions, keptReaderRun } from '@mantle/files';
-import { bookVisionPageCountOf, bookVisionPageSetOf } from './book-pages';
+import { bookPagePictureSetOf, bookVisionPageCountOf, bookVisionPageSetOf } from './book-pages';
 import { readFileDbStamp, readFileRowNow } from './file-database';
 import { filePagesOf, hasPageWords, pagesText } from './page-passages';
 import { boxPipelines, type BoxPipelines } from './pipeline-registry';
@@ -30,7 +30,7 @@ import {
 } from './pipeline-runner';
 import { pipelineOffHere, pipelineStateOf } from './pipeline-state';
 
-export { bookVisionPageCountOf, bookVisionPageSetOf, readerGivesText };
+export { bookPagePictureSetOf, bookVisionPageCountOf, bookVisionPageSetOf, readerGivesText };
 
 export type ReaderPass = 'text' | 'pictures';
 

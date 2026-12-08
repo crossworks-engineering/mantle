@@ -105,6 +105,11 @@ export const PIPELINE_ASK_FORM_KINDS = [
 export type PipelineAskFormKind = (typeof PIPELINE_ASK_FORM_KINDS)[number];
 export const PIPELINE_ASK_FORM_ROWS_MAX = 400;
 export const PIPELINE_ASK_FORM_TEXT_MAX = 200;
+/** The most form pages of one file the form Agent reads (pdf-form-read: its
+ *  option `pages` and its worker cap). The core puts only that many form
+ *  pages in the form lane (formLaneMaxOf, packages/content); every other
+ *  form page stays in the office lane, so no form page is read by nobody. */
+export const PIPELINE_FORM_PAGES_MAX = 40;
 /** One field of a form page, as the core keeps it. */
 export type PipelineAskFormRow = {
   section: string | null;
@@ -153,6 +158,10 @@ export type PipelineAskOutput = {
   list?: readonly PipelineAskListItem[];
   /** A form ask's fields (`produces.form`): one row a field. */
   form?: readonly PipelineAskFormRow[];
+  /** A form answer that is not whole: the token cap cut it, or it had more
+   *  fields than PIPELINE_ASK_FORM_ROWS_MAX. Its rows are kept, never asked
+   *  again, and the page shows as read in part (agentFormRows). */
+  cut?: true;
   model: string;
 };
 

@@ -7,9 +7,15 @@
  * forms only.
  */
 import { describe, expect, it } from 'vitest';
-import type { PipelineCall, PipelineCallAnswer, PipelineManifest } from '@mantle/files';
+import {
+  PIPELINE_ASK_FORM_ROWS_MAX,
+  type PipelineCall,
+  type PipelineCallAnswer,
+  type PipelineManifest,
+} from '@mantle/files';
 import {
   AGENT_FORM_COLUMNS,
+  FORM_CUT_MARK,
   ASK_FORM_QUESTION,
   ASK_FORM_SYSTEM_TEXT,
   AgentAskError,
@@ -17,6 +23,8 @@ import {
   askFormOf,
   askHashOf,
   checkAsks,
+  formPagesNotWhole,
+  formRowsOf,
   formTextOf,
   type AgentAsk,
 } from './pipeline-agent';
@@ -136,6 +144,42 @@ describe('the form question and its answer', () => {
     expect(askFormOf('I cannot read this page.')).toBeNull();
     expect(askFormOf('[see below]')).toBeNull();
   });
+
+  it('more fields than the cap: the first ones are kept, and the answer says it is cut', () => {
+    const item = (n: number) => ({ label: `Field ${n}`, value: String(n) });
+    const at = (n: number) => JSON.stringify(Array.from({ length: n }, (_, i) => item(i + 1)));
+    const full = askFormOf(at(PIPELINE_ASK_FORM_ROWS_MAX));
+    expect(full!.rows).toHaveLength(PIPELINE_ASK_FORM_ROWS_MAX);
+    expect(full!.cut).toBeUndefined();
+    const over = askFormOf(at(PIPELINE_ASK_FORM_ROWS_MAX + 3));
+    expect(over!.rows).toHaveLength(PIPELINE_ASK_FORM_ROWS_MAX);
+    expect(over!.rows.at(-1)!.label).toBe(`Field ${PIPELINE_ASK_FORM_ROWS_MAX}`);
+    expect(over!.cut).toBe(true);
+    // An item past the cap that would not be kept anyway (no value, no box)
+    // cuts nothing.
+    const empty = JSON.stringify([
+      ...JSON.parse(at(PIPELINE_ASK_FORM_ROWS_MAX)),
+      { label: 'Nothing', value: '' },
+    ]);
+    expect(askFormOf(empty)!.cut).toBeUndefined();
+  });
+
+  it('an object: the array of objects is read, not an array of text before it', () => {
+    expect(
+      askFormOf('{"notes":["page 1 of 2"],"fields":[{"label":"Unit","value":"7"}]}')!.rows,
+    ).toEqual([{ section: null, label: 'Unit', value: '7', kind: 'text', sure: 'no' }]);
+  });
+
+  it('a value given as a list (two choices ticked) is kept, joined by ", "', () => {
+    expect(
+      formRowsOf([
+        { label: 'Hazards', value: ['Heat', 'Noise', 3, ''], kind: 'choice', sure: 'yes' },
+        { label: 'Nested', value: [['x']], kind: 'text' },
+      ]),
+    ).toEqual([
+      { section: null, label: 'Hazards', value: 'Heat, Noise, 3', kind: 'choice', sure: 'yes' },
+    ]);
+  });
 });
 
 describe('agentFormRows: the tab Form fields is the store of paid answers', () => {
@@ -234,6 +278,37 @@ describe('agentFormRows: the tab Form fields is the store of paid answers', () =
     expect(out.sheet!.rows.map((r) => r[2])).toEqual(['Old one', 'Old two']);
     // No ask function: no call, nothing new.
     expect((await agentFormRows('Form fields', old, [])).stopped).toBe('no_ask');
+  });
+
+  it('a cut answer is kept, its Model marked; a run again takes it, never asks again', async () => {
+    const asks = asksOf('a.png', 'b.png');
+    const cut: PipelineCallAnswer = {
+      ok: true,
+      output: { values: {}, form: [field('Unit', '7')], cut: true, model: 'made-up/vision' },
+    };
+    const { calls, ask } = counting({ 'page-1': ok([field('Tag', 'P-1')]), 'page-2': cut });
+    const out = await agentFormRows('Form fields', asks, [], ask);
+    expect(calls).toEqual(['page-1', 'page-2']);
+    expect(out.sheet!.rows.map((r) => [r[0], r[2], r[6]])).toEqual([
+      [1, 'Tag', 'made-up/vision'],
+      [2, 'Unit', `made-up/vision${FORM_CUT_MARK}`],
+    ]);
+    expect(formPagesNotWhole([1, 2], asks, out.sheet)).toEqual({ notAsked: [], cut: [2] });
+    // The money rule: the cut page is taken from the tab, and still says so.
+    const again = counting({});
+    const second = await agentFormRows('Form fields', asks, storedOf(out.sheet!.rows), again.ask);
+    expect(again.calls).toEqual([]);
+    expect(formPagesNotWhole([1, 2], asks, second.sheet)).toEqual({ notAsked: [], cut: [2] });
+  });
+});
+
+describe('formPagesNotWhole: no form page left out in silence', () => {
+  it('a named page with no ask (blank, past the picture budget) is not read', () => {
+    expect(formPagesNotWhole([1, 2, 3], [{ page: 1 }, { page: 3 }], null)).toEqual({
+      notAsked: [2],
+      cut: [],
+    });
+    expect(formPagesNotWhole([], [{ page: 1 }], null)).toEqual({ notAsked: [], cut: [] });
   });
 });
 

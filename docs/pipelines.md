@@ -1608,11 +1608,38 @@ writes its fields as rows.
   the form-lane pages to an Agent that says `produces.form` as
   `state.formPages` (`agentInputOf`); with none, its run is skipped with no
   parser job.
+- **Only what the form Agent reads.** The form lane holds at most the pages
+  the form Agent will read of this file, and one function says how many:
+  `formLaneMaxOf` (`packages/content/src/file-database.ts`). It is the form
+  Agent's option `pages` (40 at most, `PIPELINE_FORM_PAGES_MAX`) when the
+  box has it, it is on in the file's home workspace, and the file is within
+  the size it opens (`PDF_MAX_BYTES`: it reads no page windows); else 0.
+  Every form page past it stays in the office lane, read as before the form
+  lane (the office Agent, the Scan reader for a scan). So no form page is
+  read by nobody (the audit of the form pipeline, 2026-12-08). Every caller
+  of the lanes gives the same number: the run, `pipeline_test`, the picture
+  pass and the page picture count.
+- **No scan paid twice.** The core's picture pass leaves out a full-page
+  picture of an office page and of a form-lane page (`bookPagePictureSetOf`):
+  the form Agent reads that page from its own picture, so its scan is not
+  saved as a picture of its own with a paid description. The page picture
+  count (`data.images.pages`) still counts the office lane only.
 - **The Agent.** `pdf-form-read` draws each form page whole at 144 dots an
   inch (the phase 0 bench's size: a Letter page is 1224 x 1584) and asks
   the vision worker one form ask a page, keyed `page-<N>`, 40 pages at most
   (the option `pages`). A form ask names no field (`fields: []`) and names
   its page; a list part is refused (`checkAsks`).
+- **The pictures fit.** A page is a PNG, or a colour JPEG of quality 90 when
+  its PNG is past its share of the run's 64 MB picture budget (64 MB / 40,
+  `PAGE_SHARE_BYTES`). A colour scan as a PNG is 3 to 6 MB, so 64 MB held
+  only 12 to 20 of them; as a JPEG a scanned Letter page is well under 1 MB,
+  and small handwriting stays legible. A typed form stays a sharp PNG.
+- **A run is complete only when every page is read whole.** The core names
+  the form pages; a named page with no ask (its picture blank, or still
+  past the budget) or with a cut answer (below) is said in a run warning,
+  and the run is not complete: its stamp entry is not set, so the file
+  shows the Agent as not done. A run again tries a page with no ask, and
+  takes a cut answer from the tab.
 - **The question.** The core writes it (`ASK_FORM_SYSTEM_TEXT`,
   `ASK_FORM_QUESTION`, `packages/content/src/pipeline-agent.ts`): the
   bench's prompt and the four rules of its shading test. A label names its
@@ -1621,10 +1648,19 @@ writes its fields as rows.
   the words that describe the cell; "" for a row with no cell clearly darker
   than the others; a grid choice is Sure "no" unless the shading is clear.
   The answer is one JSON array. Its cap is the list's (12,000 tokens); an
-  answer the cap cut keeps each whole item before the cut, and the trace
-  step says `cut`.
+  answer the cap cut keeps each whole item before the cut, and says `cut`
+  (the trace step, and the ask's output). So does an answer of more than
+  400 fields (the first 400 are kept).
+- **A cut answer.** It is kept and never asked again (the money rule). Its
+  rows' `Model` ends with ` (answer cut)` (`FORM_CUT_MARK`), so the mark
+  stays with the rows in the store: every run, a run that pays nothing too,
+  sees the page read in part (`formPagesNotWhole`), says so, and is not
+  complete. No column of its own. To read such a page whole, raise
+  `FORM_FORMAT` (a new question) or the answer cap: that is a new ask.
 - **The check** (`askFormOf`): the answer is data. Each item is an object,
-  its keys read with no regard to case. A Kind that is not `text`, `date`,
+  its keys read with no regard to case (an object answer: its array of
+  objects). A value given as a list (two choices ticked) is joined by ", ".
+  A Kind that is not `text`, `date`,
   `number`, `check`, `choice` or `signature` is `text`; a Sure that is not
   `yes` is `no`. An unsure value is kept and marked, never dropped. A field
   with no value is kept only when it is a box or a choice to fill (Kind

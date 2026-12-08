@@ -48,6 +48,7 @@ import {
   removeWindowStage,
   PDF_MAX_BYTES,
   PIPELINE_CALLS_MAX,
+  PIPELINE_FORM_PAGES_MAX,
   PIPELINE_STAMP_KEYS,
   removeFileDbNames,
   removeFileDbNone,
@@ -111,6 +112,7 @@ import {
   agentFormRows,
   agentRows,
   agentTextOf,
+  formPagesNotWhole,
   formTextOf,
   askCapOf,
   checkAsks,
@@ -1321,6 +1323,41 @@ export async function patchFileDatabase(args: {
 }
 
 /**
+ * How many form pages the form Agent reads of this file: the ONE place the
+ * form lane is decided (docs/pipelines.md, "The form lane"; pageLanesOf in
+ * ./book-pages.ts). It is the form Agent's option `pages` (at most
+ * PIPELINE_FORM_PAGES_MAX) when the box has a form Agent (`produces.form`)
+ * of PDFs, it is on in the file's home workspace, and the file is within
+ * the size it opens (PDF_MAX_BYTES: it reads no page windows). Else 0. A
+ * form page past it stays in the office lane, read as before the form lane,
+ * so no form page is read by nobody. 0 for a file that is gone. Read only,
+ * no model.
+ */
+export async function formLaneMaxOf(
+  ownerId: string,
+  fileId: string,
+  pipelines?: BoxPipelines,
+): Promise<number> {
+  const agent = (pipelines ?? (await boxPipelines(ownerId))).agents.find(
+    (p) => p.produces.form === true && p.match.ext.includes('pdf'),
+  );
+  if (!agent) return 0;
+  const [row] = await db
+    .select({ home: itemHomeSql(), size: sql<string | null>`${nodes.data}->>'size_bytes'` })
+    .from(nodes)
+    .where(and(eq(nodes.id, fileId), eq(nodes.ownerId, ownerId), eq(nodes.type, 'file')))
+    .limit(1);
+  if (!row) return 0;
+  if (agent.source !== 'own' && !agent.needs.window && Number(row.size) > PDF_MAX_BYTES) return 0;
+  const state = await pipelineStateOf(ownerId, agent);
+  if (pipelineOffHere(state, row.home)) return 0;
+  const n = state.options.pages;
+  return typeof n === 'number' && Number.isInteger(n)
+    ? Math.min(PIPELINE_FORM_PAGES_MAX, Math.max(1, n))
+    : PIPELINE_FORM_PAGES_MAX;
+}
+
+/**
  * What the core gives an Agent's step of a file beside the file
  * (agentStep's `from`): the kind stored in the file's database at `sqlite`
  * (a PDF's File tab), for a file type with a router, and the options in
@@ -1336,7 +1373,10 @@ export async function agentInputOf(
   agent: Pick<PipelineManifest, 'produces'>,
   /** The box routes by page types (`uses.pdf_kind.mode: 'live'`): a page
    *  whose type is unsure keeps its picture (pageLanesOf). */
-  pageLive = false,
+  pageLive: boolean,
+  /** How many form pages the form Agent reads of the file (formLaneMaxOf):
+   *  the office Agent reads every other form page. */
+  formMax: number,
 ): Promise<{
   kind?: string;
   state: {
@@ -1360,9 +1400,9 @@ export async function agentInputOf(
   // named: from page 1, as before).
   const office = kind !== undefined && agent.produces.pages === true;
   const forms = kind !== undefined && agent.produces.form === true;
-  const visionPages = office ? await bookVisionPagesOf(sqlite, pageLive) : undefined;
-  const scanPages = visionPages?.length ? await bookScanPagesOf(sqlite) : [];
-  const formPages = forms ? await formLanePagesOf(sqlite) : undefined;
+  const visionPages = office ? await bookVisionPagesOf(sqlite, pageLive, formMax) : undefined;
+  const scanPages = visionPages?.length ? await bookScanPagesOf(sqlite, formMax) : [];
+  const formPages = forms ? await formLanePagesOf(sqlite, formMax) : undefined;
   const drawingPages =
     kind !== undefined && !office && !forms ? await drawingLanePagesOf(sqlite) : null;
   return {
@@ -1485,6 +1525,9 @@ export async function runAgentOnFile(args: {
   if (!before || before.sha256 !== sha256) return { status: 'skipped', reason: 'stale' };
   if (before.isPrivate) return { status: 'skipped', reason: 'private' };
   if (!readDocMeta(names.sqlite, [])) return { status: 'skipped', reason: 'no-database' };
+  // How many form pages the form Agent reads: the office Agent reads the
+  // others (the form lane, formLaneMaxOf). Only a PDF has page lanes.
+  const formMax = ext === 'pdf' ? await formLaneMaxOf(ownerId, fileId, pipelines) : 0;
   // An Agent that claims kinds (pdf-page-read: `book`) cuts no window and
   // runs no parser job on a file of another kind, nor on a book with no page
   // left to vision (M3).
@@ -1496,6 +1539,7 @@ export async function runAgentOnFile(args: {
       names.sqlite,
       pipeline,
       args.pageLive === true,
+      formMax,
     );
     if (input.kind === undefined || !pipeline.match.kind.includes(input.kind)) {
       return { status: 'skipped', reason: 'no-match' };
@@ -1508,20 +1552,31 @@ export async function runAgentOnFile(args: {
 
   const state = await pipelineStateOf(ownerId, pipeline);
   if (readsInWindows(pipeline, ext)) {
-    return runAgentWindowed({ ...args, pipeline, pipelines, ext, sqlite: names.sqlite, state });
+    return runAgentWindowed({
+      ...args,
+      pipeline,
+      pipelines,
+      ext,
+      sqlite: names.sqlite,
+      state,
+      formMax,
+    });
   }
   // A PDF past the size pdfjs opens is read in page windows only (a book's
   // drawing pages, M4): a built-in Agent with no windows runs no job on it.
   if (ext === 'pdf' && pipeline.source !== 'own' && bytes.length > PDF_MAX_BYTES) {
     return { status: 'skipped', reason: 'no-match' };
   }
-  const step = await agentStep(
+  const input = await agentInputOf(
+    ownerId,
+    ext,
+    pipelines,
+    names.sqlite,
     pipeline,
-    bytes,
-    stepFileOf(bytes, ext),
-    state.options,
-    await agentInputOf(ownerId, ext, pipelines, names.sqlite, pipeline, args.pageLive === true),
+    args.pageLive === true,
+    formMax,
   );
+  const step = await agentStep(pipeline, bytes, stepFileOf(bytes, ext), state.options, input);
   if (step.status === 'not_mine') return { status: 'skipped', reason: 'no-match' };
   const asks = checkAsks(pipeline, step.asks, step.pictures);
   const storedOf = (name: string) => {
@@ -1542,6 +1597,24 @@ export async function runAgentOnFile(args: {
         args.ask,
         listTab ? { tab: listTab, stored: storedOf(listTab) } : undefined,
       );
+  // A form run reads every page the core named whole, or it is not
+  // complete (its stamp entry is not set) and says which pages it left: a
+  // page with no ask (blank, or past the picture budget) and a page whose
+  // answer was cut. Never a page left out in silence.
+  const warnings = [...step.warnings];
+  let whole = true;
+  if (form) {
+    const not = formPagesNotWhole(input.state.formPages ?? [], asks, out.sheet);
+    if (not.notAsked.length > 0) {
+      warnings.push(`Form pages not read: ${not.notAsked.join(', ')}. The run is not complete.`);
+    }
+    if (not.cut.length > 0) {
+      warnings.push(
+        `Form pages read in part (the answer was cut, so some fields may be missing): ${not.cut.join(', ')}. The run is not complete.`,
+      );
+    }
+    whole = not.notAsked.length === 0 && not.cut.length === 0;
+  }
   const done = {
     status: 'asked' as const,
     rows: out.sheet?.rows.length ?? 0,
@@ -1549,12 +1622,14 @@ export async function runAgentOnFile(args: {
     made: out.made,
     reused: out.reused,
     ...(out.stopped !== undefined ? { stopped: out.stopped } : {}),
-    warnings: step.warnings,
+    warnings,
   };
   return writeUnderRow(fileId, ownerId, sha256, async (): Promise<FileAgentRun> => {
     const meta = readDocMeta(names.sqlite, ['pipelines_after']);
     if (!meta) return { status: 'skipped', reason: 'no-database' };
     const stopped = out.stopped !== undefined;
+    /** Every ask has its answer, and a form run read each page whole. */
+    const complete = !stopped && whole;
     // A stop before any paid call: the tab is not written again, so the
     // older rows stay exactly as they are. On a file with no entry nothing
     // is written. On a file with one, one patch of the meta alone takes the
@@ -1575,11 +1650,12 @@ export async function runAgentOnFile(args: {
       tabs: tabsOfSheets(sheets),
       // A hash is no word to search for.
       ftsSkipColumns: [AGENT_HASH_COLUMN],
-      // The entry says "every ask has its answer": a stop takes it out.
+      // The entry says "every ask has its answer" (and, of a form run,
+      // "every page whole"): a stop or a page not read whole takes it out.
       setMeta: {
-        pipelines_after: stopped
-          ? withoutAfterEntry(meta.pipelines_after, pipeline.id)
-          : withAfterEntry(meta.pipelines_after, pipeline, state.optionsHash),
+        pipelines_after: complete
+          ? withAfterEntry(meta.pipelines_after, pipeline, state.optionsHash)
+          : withoutAfterEntry(meta.pipelines_after, pipeline.id),
       },
     });
     if (!stopped) await countRun(ownerId, pipeline.id, fileId);
@@ -1624,6 +1700,7 @@ async function runAgentWindowed(args: {
   ask: AgentAskFn;
   pagePictures?: BookPagePictures;
   pageLive?: boolean;
+  formMax: number;
 }): Promise<FileAgentRun> {
   const { fileId, ownerId, bytes, pipeline, ext, sqlite, state } = args;
   const sha256 = args.sha256 as string;
@@ -1644,6 +1721,7 @@ async function runAgentWindowed(args: {
     sqlite,
     args.pipeline,
     args.pageLive === true,
+    args.formMax,
   );
   // A book's page pictures (G1, ./book-page-pictures.ts): a marked page
   // done already (its picture of these bytes and its text row) is neither

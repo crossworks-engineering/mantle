@@ -7,7 +7,9 @@
  * gets them as `state.visionPages` (agentInputOf, ./file-database.ts), so it
  * asks for no typed page. The drawing Agent `pdf-sheet-read` gets the
  * drawing-lane pages, and the form Agent `pdf-form-read` the form-lane
- * pages (plan page fd3aac43). Read only, with no model and no parser job:
+ * pages (plan page fd3aac43): at most `formMax` of them, the number the core
+ * gives (formLaneMaxOf, ./file-database.ts); every other form page stays in
+ * the office lane. Read only, with no model and no parser job:
  * the database is the record. A database with no such tab gives none.
  */
 import {
@@ -59,8 +61,9 @@ export type PageLanes = {
    *  drawing file's pages but the Scan reader's, or null when the Scan
    *  reader reads none of them (it reads from page 1, as before M4). */
   drawing: number[] | null;
-  /** The form Agent's (pdf-form-read): the pages of a used `form` answer
-   *  (plan page fd3aac43, the form lane), in a book and in a drawing file. */
+  /** The form Agent's (pdf-form-read): the first `formMax` pages of a used
+   *  `form` answer (plan page fd3aac43, the form lane), in a book and in a
+   *  drawing file. */
   form: number[];
 };
 
@@ -85,11 +88,16 @@ export type PageLanes = {
  *   file, every page but those the Scan reader reads (an office page with a
  *   text layer keeps its sheet read, so no identifier of it is lost).
  * - The form Agent reads the form-lane pages: a used answer `form` (one
- *   rule, no second detector). Such a page is not the office Agent's, so
- *   the Scan reader does not read it as text (a page of a live read under
- *   0.75 keeps its picture and is read by both, as any such page).
+ *   rule, no second detector), the first `formMax` of them. `formMax` is
+ *   what the form Agent will read of this file (formLaneMaxOf, in
+ *   ./file-database.ts: 0 when it is off where the file lives, or the file
+ *   is past its size). Such a page is not the office Agent's, so the Scan
+ *   reader does not read it as text (a page of a live read under 0.75 keeps
+ *   its picture and is read by both, as any such page). A form page past
+ *   `formMax` is an office page, as before the form lane: no form page is
+ *   read by nobody.
  */
-export function pageLanesOf(rows: readonly LaneRow[], live = false): PageLanes {
+export function pageLanesOf(rows: readonly LaneRow[], live = false, formMax = 0): PageLanes {
   // A book's tab Pages says how each page was read (`Method`, the book
   // reader's); a drawing reader's has no such column.
   const book = rows.some((r) => typeof r.Method === 'string');
@@ -104,9 +112,11 @@ export function pageLanesOf(rows: readonly LaneRow[], live = false): PageLanes {
     if (!Number.isInteger(page) || page < 1) continue;
     const from = r['Kind from'];
     const used = from === PAGE_KIND_FROM.decider;
-    const lane =
+    const named =
       (used ? pageLaneOfKind(typeof r.Kind === 'string' ? r.Kind : null) : null) ??
       (book ? 'office' : 'drawing');
+    // A form page past what the form Agent reads is an office page.
+    const lane = named === 'form' && form.length >= formMax ? 'office' : named;
     const conf = r['Decider confidence'];
     const keep =
       live &&
@@ -130,18 +140,22 @@ export function pageLanesOf(rows: readonly LaneRow[], live = false): PageLanes {
 /** The lanes of the PDF database at `sqlite` (pageLanesOf of its tab
  *  Pages). Read only, with no model and no parser job: the database is the
  *  record. Throws what the read throws. */
-function lanesAt(sqlite: string, live = false): PageLanes {
+function lanesAt(sqlite: string, live: boolean, formMax: number): PageLanes {
   const [rows] = readTabColumns(sqlite, [{ tab: PAGES_TAB, columns: LANE_COLUMNS }]);
-  return pageLanesOf(rows ?? [], live);
+  return pageLanesOf(rows ?? [], live, formMax);
 }
 
 /** The pages the office Agent (pdf-page-read) reads, in order, at most
  *  PIPELINE_ASK_PAGE_MAX of them (pageLanesOf; a count: a page past 10,000
  *  of a longer book is one like any); [] when the database has no `Pages`
- *  tab or it cannot be read. */
-export async function bookVisionPagesOf(sqlite: string, live = false): Promise<number[]> {
+ *  tab or it cannot be read. `formMax`: formLaneMaxOf of the file. */
+export async function bookVisionPagesOf(
+  sqlite: string,
+  live: boolean,
+  formMax: number,
+): Promise<number[]> {
   try {
-    return lanesAt(sqlite, live).office.slice(0, PIPELINE_ASK_PAGE_MAX);
+    return lanesAt(sqlite, live, formMax).office.slice(0, PIPELINE_ASK_PAGE_MAX);
   } catch {
     return [];
   }
@@ -156,22 +170,24 @@ export async function bookVisionPageCountOf(
     id: string;
     sha256: unknown;
   },
-  live = false,
+  live: boolean,
+  formMax: number,
 ): Promise<number> {
   const paths = fileDbPaths(file.id, file.sha256);
   if (!paths) return 0;
   try {
-    return lanesAt(paths.sqlite, live).office.length;
+    return lanesAt(paths.sqlite, live, formMax).office.length;
   } catch {
     return 0;
   }
 }
 
 /** The form-lane pages the form Agent (pdf-form-read) reads (pageLanesOf),
- *  in order; [] when the database has no `Pages` tab or it cannot be read. */
-export async function formLanePagesOf(sqlite: string): Promise<number[]> {
+ *  in order, at most `formMax`; [] when the database has no `Pages` tab or
+ *  it cannot be read. */
+export async function formLanePagesOf(sqlite: string, formMax: number): Promise<number[]> {
   try {
-    return lanesAt(sqlite).form;
+    return lanesAt(sqlite, false, formMax).form;
   } catch {
     return [];
   }
@@ -182,29 +198,55 @@ export async function formLanePagesOf(sqlite: string): Promise<number[]> {
  *  reads from page 1), and for a database that cannot be read. */
 export async function drawingLanePagesOf(sqlite: string): Promise<number[] | null> {
   try {
-    return lanesAt(sqlite).drawing;
+    // A form page is never of the drawing lane: formMax does not count.
+    return lanesAt(sqlite, false, 0).drawing;
   } catch {
     return null;
   }
 }
 
 /**
- * The pages of a book at these bytes its reader left to vision, as a set:
- * the core's picture pass leaves out a full-page picture of these pages, as
- * each has its page picture, saved by the Agent (G1), so no page is pictured
- * or read by vision twice; and they are the pages a book's page pictures are
- * counted against. Empty when the database has no such tab or cannot be
- * read.
+ * The pages of a book at these bytes its reader left to vision (the office
+ * lane), as a set: the pages a book's page pictures are counted against
+ * (each has its page picture, saved by the Agent, G1). Empty when the
+ * database has no such tab or cannot be read.
  */
 export async function bookVisionPageSetOf(
   file: {
     id: string;
     sha256: unknown;
   },
-  live = false,
+  live: boolean,
+  formMax: number,
 ): Promise<Set<number>> {
   const paths = fileDbPaths(file.id, file.sha256);
-  return new Set(paths ? await bookVisionPagesOf(paths.sqlite, live) : []);
+  return new Set(paths ? await bookVisionPagesOf(paths.sqlite, live, formMax) : []);
+}
+
+/**
+ * The pages of a book at these bytes an Agent reads from a picture of the
+ * whole page: the office lane (G1: its page picture is saved with its text)
+ * and the form lane (the form Agent reads its picture into the tab Form
+ * fields). The core's picture pass leaves out a full-page picture of these
+ * pages, so no page is pictured or read by vision twice. Empty when the
+ * database has no such tab or cannot be read.
+ */
+export async function bookPagePictureSetOf(
+  file: {
+    id: string;
+    sha256: unknown;
+  },
+  live: boolean,
+  formMax: number,
+): Promise<Set<number>> {
+  const paths = fileDbPaths(file.id, file.sha256);
+  if (!paths) return new Set();
+  try {
+    const lanes = lanesAt(paths.sqlite, live, formMax);
+    return new Set([...lanes.office.slice(0, PIPELINE_ASK_PAGE_MAX), ...lanes.form]);
+  } catch {
+    return new Set();
+  }
 }
 
 /** The free evidence of a scanned page, from the tab `Pages`: its text lines
@@ -221,9 +263,9 @@ export type BookScanEvidence = { lines: number | null; paper: string | null };
  * them. [] when the tab cannot be read (a book read by an older reader has
  * no Why: read it again to read its scans).
  */
-export async function bookScanPagesOf(sqlite: string): Promise<number[]> {
+export async function bookScanPagesOf(sqlite: string, formMax: number): Promise<number[]> {
   try {
-    return lanesAt(sqlite).scan.slice(0, PIPELINE_ASK_PAGE_MAX);
+    return lanesAt(sqlite, false, formMax).scan.slice(0, PIPELINE_ASK_PAGE_MAX);
   } catch {
     return [];
   }

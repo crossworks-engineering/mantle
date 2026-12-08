@@ -10,7 +10,10 @@
  *    marked: a marked page with no picture shows the book `partial`, and the
  *    core's own part (`embedded`) is left as it is;
  *  - a picture of older bytes keeps its own text, and a page picture of new
- *    bytes goes to a folder of their own.
+ *    bytes goes to a folder of their own;
+ *  - a form page the form Agent reads has no page picture to wait for; with
+ *    the form Agent off where the book lives it is an office page, and has
+ *    (formLaneMaxOf, the audit of the form pipeline).
  *
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/images-book-pages.db.test.ts
  */
@@ -54,7 +57,7 @@ describe.skipIf(!URL)("a book's page pictures, saved by its Agent", () => {
 
   /** A book uploaded to the team folder, with a database whose reader
    *  marked `marked` for vision. */
-  const book = async (marked: number[]) => {
+  const book = async (marked: number[], forms: number[] = []) => {
     const bytes = Buffer.from(`made-up book ${randomUUID()}`);
     const sha = createHash('sha256').update(bytes).digest('hex');
     const row = await m.withCreateHome({ createWs: team, privateWs: null }, () =>
@@ -66,10 +69,11 @@ describe.skipIf(!URL)("a book's page pictures, saved by its Agent", () => {
         overwrite: true,
       }),
     );
-    await marks(row.id, sha, marked);
+    await marks(row.id, sha, marked, forms);
     return { id: row.id, sha };
   };
-  const marks = async (id: string, sha: string, marked: number[]) => {
+  /** `forms`: pages the page decider typed `form` (a used answer). */
+  const marks = async (id: string, sha: string, marked: number[], forms: number[] = []) => {
     const { writeFileDatabaseDoc } = await import('@mantle/content/table-broker');
     const { tabsOfSheets } = await import('@mantle/content/file-database');
     const { ensureWorkbookDoc } = await import('@mantle/content-core/table-model');
@@ -85,8 +89,15 @@ describe.skipIf(!URL)("a book's page pictures, saved by its Agent", () => {
             columns: [
               { name: 'Page', type: 'number' },
               { name: 'Method', type: 'text' },
+              { name: 'Kind', type: 'text' },
+              { name: 'Kind from', type: 'text' },
             ],
-            rows: [1, 2, 3, 4, 5].map((n) => [n, marked.includes(n) ? 'vision' : 'ocr']),
+            rows: [1, 2, 3, 4, 5].map((n) => [
+              n,
+              marked.includes(n) ? 'vision' : 'ocr',
+              forms.includes(n) ? 'form' : null,
+              forms.includes(n) ? 'decider' : null,
+            ]),
           },
         ]),
       }),
@@ -244,5 +255,28 @@ describe.skipIf(!URL)("a book's page pictures, saved by its Agent", () => {
           .save([{ page: 2, bytes: PNG(2), mime: 'image/png', text: 'late' }]),
       ),
     ).toBe(0);
+  });
+
+  it('a form page the form Agent reads waits for no page picture; off where the book lives, it does', async () => {
+    // Pages 2 and 4 scanned; page 4 a used answer `form`.
+    const b = await book([2, 4], [4]);
+    expect(await extract(() => images.stampBookPagePictures(anchor, b.id, b.sha))).toEqual({
+      kept: 0,
+      found: 1,
+    });
+    // The form Agent off in the book's workspace: page 4 is the office
+    // Agent's again (read, as before the form lane), so it waits too.
+    await su(sqlTag`insert into pipeline_state (owner_id, pipeline_id, off_in)
+      values (${anchor}, 'pdf-form-read', array[${team}]::uuid[])
+      on conflict (owner_id, pipeline_id) do update set off_in = excluded.off_in`);
+    try {
+      expect(await extract(() => images.stampBookPagePictures(anchor, b.id, b.sha))).toEqual({
+        kept: 0,
+        found: 2,
+      });
+    } finally {
+      await su(sqlTag`delete from pipeline_state where owner_id = ${anchor}
+        and pipeline_id = 'pdf-form-read'`);
+    }
   });
 });

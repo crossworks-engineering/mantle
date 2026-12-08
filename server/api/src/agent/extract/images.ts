@@ -45,11 +45,13 @@ import {
 import { errorMessage, ProviderWaitError, type ProviderWait } from '@mantle/std';
 import { cleanText } from './text';
 import {
+  bookPagePictureSetOf,
   bookVisionPageCountOf,
   bookVisionPageSetOf,
   readerPassOf,
   readerStandsOverFile,
 } from '@mantle/content/reader-passes';
+import { formLaneMaxOf } from '@mantle/content/file-database';
 import type { BookPagePicture, BookPagePictures } from '@mantle/content/book-page-pictures';
 import type { EmbeddedImage } from '@mantle/files/embedded-images';
 import {
@@ -304,16 +306,19 @@ export async function maybeExtractEmbeddedImages(
   // files.md, "Read in part"); the cap's are `data.images` below.
   notePicturesLeftOut(result);
   // G1: a page the book reader left to vision has its page picture, saved
-  // by the book's Agent with the text it read (pdf-page-read). The pictures
-  // here that together cover half such a page or more (IMAGE_PAGE_COVER:
-  // its scan, whole or in strips) are that page again: they are left out,
-  // so no page is pictured or read by vision twice. Every other picture of
-  // a book is kept, a figure on a vision page too. A picture whose cover is
-  // not known counts as none: kept.
+  // by the book's Agent with the text it read (pdf-page-read); a form-lane
+  // page is read from its picture by the form Agent (pdf-form-read). The
+  // pictures here that together cover half such a page or more
+  // (IMAGE_PAGE_COVER: its scan, whole or in strips) are that page again:
+  // they are left out, so no page is pictured or read by vision twice (a
+  // form page's scan would be paid as a picture of its own). Every other
+  // picture of a book is kept, a figure on a vision page too. A picture
+  // whose cover is not known counts as none: kept.
   if (book) {
-    const vision = await bookVisionPageSetOf(
+    const vision = await bookPagePictureSetOf(
       { id: node.id, sha256: data.sha256 },
       await pdfPageLiveOf(ownerId),
+      await formLaneMaxOf(ownerId, node.id),
     );
     if (vision.size > 0) {
       result.images = withoutVisionPageScans(result.images, vision);
@@ -1191,10 +1196,13 @@ export async function stampBookPagePictures(
   sha: string,
 ): Promise<PicturesPart> {
   const live = await pdfPageLiveOf(ownerId);
-  const marked = await bookVisionPageSetOf({ id: fileId, sha256: sha }, live);
+  // The office lane only: a form page the form Agent reads has no page
+  // picture (formLaneMaxOf; one past it is an office page and has one).
+  const formMax = await formLaneMaxOf(ownerId, fileId);
+  const marked = await bookVisionPageSetOf({ id: fileId, sha256: sha }, live, formMax);
   const found = Math.max(
     marked.size,
-    await bookVisionPageCountOf({ id: fileId, sha256: sha }, live),
+    await bookVisionPageCountOf({ id: fileId, sha256: sha }, live, formMax),
   );
   const saved = marked.size > 0 ? await savedPagePicturesOf(ownerId, fileId, sha) : new Set();
   const counts = { kept: [...marked].filter((n) => saved.has(n)).length, found };

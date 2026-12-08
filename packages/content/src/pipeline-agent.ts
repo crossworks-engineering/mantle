@@ -757,7 +757,7 @@ export const ASK_FORM_QUESTION = [
 const FORM_KIND_SET: ReadonlySet<string> = new Set(PIPELINE_ASK_FORM_KINDS);
 
 /** The items of a form answer: the JSON array of the text (or the first
- *  array of its JSON object), whole; null when there is none. */
+ *  array of objects in its JSON object), whole; null when there is none. */
 function formItemsOf(text: string): unknown[] | null {
   const from = text.indexOf('[');
   const to = text.lastIndexOf(']');
@@ -770,16 +770,25 @@ function formItemsOf(text: string): unknown[] | null {
     }
   }
   const object = answerObjectOf(text);
-  const inner = object ? Object.values(object).find(Array.isArray) : undefined;
-  return inner ?? null;
+  const inner = object
+    ? Object.values(object).find((v) => Array.isArray(v) && v.some(isObject))
+    : undefined;
+  return Array.isArray(inner) ? inner : null;
 }
 
 /** One cell of a form item: a text (a number or a yes/no as written), with
- *  its spaces made one; '' for none. */
+ *  its spaces made one; a list of them joined by ", " (two choices ticked);
+ *  '' for none. */
 function formCellOf(v: unknown): string {
   if (typeof v === 'string') return v.replace(/\s+/g, ' ').trim();
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (Array.isArray(v)) {
+    return v
+      .map((x) => (Array.isArray(x) ? '' : formCellOf(x)))
+      .filter((x) => x !== '')
+      .join(', ');
+  }
   return '';
 }
 
@@ -794,9 +803,16 @@ function formCellOf(v: unknown): string {
  * PIPELINE_ASK_FORM_ROWS_MAX rows.
  */
 export function formRowsOf(items: readonly unknown[]): PipelineAskFormRow[] {
+  return formRowsCapped(items).rows;
+}
+
+/** formRowsOf, and whether the cap left a row out (`capped`). */
+function formRowsCapped(items: readonly unknown[]): {
+  rows: PipelineAskFormRow[];
+  capped: boolean;
+} {
   const out: PipelineAskFormRow[] = [];
   for (const item of items) {
-    if (out.length >= PIPELINE_ASK_FORM_ROWS_MAX) break;
     if (!isObject(item)) continue;
     const low = new Map(Object.entries(item).map(([k, v]) => [k.trim().toLowerCase(), v]));
     const section = formCellOf(low.get('section')).slice(0, PIPELINE_ASK_FORM_TEXT_MAX);
@@ -808,6 +824,7 @@ export function formRowsOf(items: readonly unknown[]): PipelineAskFormRow[] {
     const sure = s === true || formCellOf(s).toLowerCase() === 'yes' ? 'yes' : 'no';
     const box = (kind === 'check' || kind === 'choice') && label !== '';
     if (value === '' && !box) continue;
+    if (out.length >= PIPELINE_ASK_FORM_ROWS_MAX) return { rows: out, capped: true };
     out.push({
       section: section || null,
       label: label || null,
@@ -816,18 +833,23 @@ export function formRowsOf(items: readonly unknown[]): PipelineAskFormRow[] {
       sure,
     });
   }
-  return out;
+  return { rows: out, capped: false };
 }
 
 /**
  * The answer of a form ask, read from the model's text: its rows
- * (formRowsOf). An answer the token cap cut keeps each whole item before
- * the cut, and says so (`cut`). Null: no array and no whole item, a failed
- * ask. An empty array is an answer: a page with no field.
+ * (formRowsOf). An answer that is not whole says so (`cut`): the token cap
+ * cut it (each whole item before the cut is kept), or it had more fields
+ * than PIPELINE_ASK_FORM_ROWS_MAX (the first ones are kept). Null: no array
+ * and no whole item, a failed ask. An empty array is an answer: a page with
+ * no field.
  */
 export function askFormOf(text: string): { rows: PipelineAskFormRow[]; cut?: true } | null {
   const whole = formItemsOf(text);
-  if (whole) return { rows: formRowsOf(whole) };
+  if (whole) {
+    const got = formRowsCapped(whole);
+    return { rows: got.rows, ...(got.capped ? { cut: true as const } : {}) };
+  }
   const at = text.indexOf('[');
   if (at < 0) return null;
   const items: unknown[] = [];
@@ -840,6 +862,39 @@ export function askFormOf(text: string): { rows: PipelineAskFormRow[]; cut?: tru
   }
   if (!items.some(isObject)) return null;
   return { rows: formRowsOf(items), cut: true };
+}
+
+/** The mark on the Model of each row of a form answer that is not whole
+ *  (askFormOf's `cut`): the tab is the store by input hash, so the mark
+ *  stays with the rows, a run again takes them (it does not ask again), and
+ *  every run sees the page read in part (formPagesNotWhole). No column of
+ *  its own. */
+export const FORM_CUT_MARK = ' (answer cut)';
+
+/**
+ * The pages of a form run that are not read whole (docs/pipelines.md, "The
+ * form lane"), so none is left out in silence: a page the core named with no
+ * ask (`notAsked`: its picture was blank, or past the run's picture budget),
+ * and a page whose answer was cut (`cut`: its rows' Model has
+ * FORM_CUT_MARK). A run with any is not complete: its stamp entry is not set.
+ */
+export function formPagesNotWhole(
+  named: readonly number[],
+  asks: readonly Pick<AgentAsk, 'page'>[],
+  sheet: ParsedSheet | null,
+): { notAsked: number[]; cut: number[] } {
+  const asked = new Set(asks.map((a) => a.page));
+  const cut = new Set<number>();
+  const page = sheet?.columns.findIndex((c) => c.name === AGENT_PAGE_COLUMN) ?? -1;
+  const model = sheet?.columns.findIndex((c) => c.name === AGENT_MODEL_COLUMN) ?? -1;
+  for (const row of sheet?.rows ?? []) {
+    const m = row[model];
+    if (typeof m === 'string' && m.endsWith(FORM_CUT_MARK)) cut.add(Number(row[page]));
+  }
+  return {
+    notAsked: named.filter((n) => !asked.has(n)),
+    cut: [...cut].filter((n) => Number.isInteger(n)).sort((a, b) => a - b),
+  };
 }
 
 /**
@@ -901,6 +956,9 @@ export async function agentFormRows(
       if (answer.ok) {
         made += 1;
         const out = answer.output as PipelineAskOutput;
+        // An answer that is not whole is kept (the money rule: not asked
+        // again), and its Model says so (FORM_CUT_MARK).
+        const model = out.cut === true ? `${out.model}${FORM_CUT_MARK}` : out.model;
         const got: Row[] = (out.form ?? []).map((f) => [
           a.page,
           f.section,
@@ -908,11 +966,11 @@ export async function agentFormRows(
           f.value,
           f.kind,
           f.sure,
-          out.model,
+          model,
           a.hash,
         ]);
         const these =
-          got.length > 0 ? got : [[a.page, null, null, null, null, null, out.model, a.hash]];
+          got.length > 0 ? got : [[a.page, null, null, null, null, null, model, a.hash]];
         rows.push(...these);
         byHash.set(a.hash, { page: a.page, rows: these });
         continue;

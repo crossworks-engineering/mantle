@@ -308,6 +308,18 @@ describe('the paid ask of an Agent', () => {
       error: 'failed',
       reason: 'no_json',
     });
+    // The token cap cut the answer: the whole items are kept, and the
+    // output says it is cut, so the core shows the page read in part.
+    answer = { ...answer, text: '[{"Label":"Unit","Value":"7","Sure":"yes"},{"Label":"Ta' };
+    expect(await ask({ ...ASK, fields: [], page: 1, form: true })).toEqual({
+      ok: true,
+      output: {
+        values: {},
+        form: [{ section: null, label: 'Unit', value: '7', kind: 'text', sure: 'yes' }],
+        cut: true,
+        model: 'made-up-vision',
+      },
+    });
   });
 
   it('an Agent of page text asks with the large cap and keeps a whole page, not a cell', async () => {

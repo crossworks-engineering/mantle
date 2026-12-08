@@ -19,7 +19,11 @@
  *  - an Agent with a list tab writes both tabs in the one patch, a second
  *    run pays nothing for either, and a Reader's new read keeps both;
  *  - the step gets the kind stored in the database and the Reader's options;
- *  - the run gives the text of its tabs for the file's text.
+ *  - the run gives the text of its tabs for the file's text;
+ *  - a form answer that was cut is kept, never asked again, and every run
+ *    after it says the page is read in part and is not complete;
+ *  - formLaneMaxOf: the form pages the form Agent reads, 0 when it is off
+ *    where the file lives, the file is past its size, or the box has none.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -42,7 +46,14 @@ const h = vi.hoisted(() => ({
   calls: [] as unknown[],
   /** The requests the step got, in order. */
   requests: [] as Record<string, unknown>[],
-  row: { sha256: '', indexing: 'full', home: null as string | null, filename: 'sheet.csv' },
+  row: {
+    sha256: '',
+    indexing: 'full',
+    home: null as string | null,
+    filename: 'sheet.csv',
+  } as Record<string, unknown>,
+  /** The options in force of the pipeline (pipelineStateOf). */
+  options: {} as Record<string, unknown>,
   /** The runs a build queued (notifyPipelineRun), `<pipeline>:<file>`. */
   notified: [] as string[],
   notifyThrows: false,
@@ -79,7 +90,7 @@ vi.mock('@mantle/db', async (orig) => ({
 vi.mock('./pipeline-state', async (orig) => ({
   ...(await orig<typeof import('./pipeline-state')>()),
   pipelineStateOf: vi.fn(async () => ({
-    options: {},
+    options: h.options,
     optionsHash: '',
     offIn: h.offIn,
     runs: 0,
@@ -225,6 +236,7 @@ describe('an Agent run on a file database', () => {
     fail = undefined;
     h.notifyThrows = false;
     h.offIn = [];
+    h.options = {};
     expect(await read([['Format', 'made-up']])).toMatchObject({ status: 'built' });
     h.notified.length = 0;
   });
@@ -650,6 +662,112 @@ describe('an Agent run on a file database', () => {
       expect(await runList()).toEqual({ status: 'skipped', reason: 'no-match' });
       expect(asksMade()).toEqual([]);
       expect(createHash('sha256').update(readFileSync(sqlite())).digest('hex')).toBe(before);
+    });
+  });
+  describe('a form Agent (pdf-form-read is one): a page read in part', () => {
+    const FORMER: BoxPipeline = {
+      ...AGENT,
+      id: 'made-up-form-reader',
+      produces: { tabs: ['Form fields'], form: true },
+    };
+    const formers = { ...pipelines, all: [FORMER], agents: [FORMER] } as unknown as BoxPipelines;
+    const formAsk = (page: number, picture: string) => ({
+      call: 'worker',
+      worker: 'vision',
+      key: `page-${page}`,
+      input: { picture, fields: [], page },
+    });
+    /** The paid form ask: page 2's answer was cut by the token cap. */
+    const runForm = () =>
+      fd.runAgentOnFile({
+        fileId,
+        ownerId,
+        sha256,
+        bytes,
+        filename: 'sheet.csv',
+        pipeline: FORMER,
+        pipelines: formers,
+        ask: async (a) => {
+          h.events.push(`ask:${a.key}`);
+          return {
+            ok: true,
+            output: {
+              values: {},
+              form: [
+                {
+                  section: null,
+                  label: `Field of ${a.key}`,
+                  value: 'x',
+                  kind: 'text',
+                  sure: 'yes',
+                },
+              ],
+              ...(a.page === 2 ? { cut: true as const } : {}),
+              model: 'made-up-model',
+            },
+          };
+        },
+      });
+
+    beforeEach(() => {
+      h.calls = [formAsk(1, 'sheet.png'), formAsk(2, 'side.png')];
+    });
+
+    it('a cut answer is kept and marked, the run is not complete, and a run again pays nothing and says it again', async () => {
+      const first = await runForm();
+      expect(first).toMatchObject({ status: 'asked', made: 2 });
+      expect(first.status === 'asked' && first.warnings).toEqual([
+        'Form pages read in part (the answer was cut, so some fields may be missing): 2. The run is not complete.',
+      ]);
+      // The rows of the cut page are kept, their Model marked.
+      expect(rowsOf('Form fields').map((r) => [r[0], r[2], r[6]])).toEqual([
+        [1, 'Field of page-1', 'made-up-model'],
+        [2, 'Field of page-2', 'made-up-model (answer cut)'],
+      ]);
+      // Not complete: no stamp entry, so the file shows the Agent not done.
+      expect(entry()).toBe('');
+      // The money rule: a cut answer is never asked again.
+      h.events.length = 0;
+      const again = await runForm();
+      expect(again).toMatchObject({ made: 0, reused: 2 });
+      expect(asksMade()).toEqual([]);
+      expect(again.status === 'asked' && again.warnings).toHaveLength(1);
+      expect(entry()).toBe('');
+    });
+
+    it('no page cut: the run is complete', async () => {
+      h.calls = [formAsk(1, 'sheet.png')];
+      expect(await runForm()).toMatchObject({ status: 'asked', made: 1, warnings: [] });
+      expect(entry()).toBe('made-up-form-reader@1.0.0');
+    });
+  });
+
+  describe('formLaneMaxOf: how many form pages the form Agent reads', () => {
+    const FORM_AGENT = {
+      ...AGENT,
+      id: 'made-up-form-reader',
+      match: { ext: ['pdf'] },
+      produces: { tabs: ['Form fields'], form: true },
+    } as BoxPipeline;
+    const box = (agents: BoxPipeline[]) => ({ ...pipelines, agents }) as unknown as BoxPipelines;
+
+    it('its option pages (40 at most) when it is on and the file within its size', async () => {
+      expect(await fd.formLaneMaxOf(ownerId, fileId, box([FORM_AGENT]))).toBe(40);
+      h.options = { pages: 5 };
+      expect(await fd.formLaneMaxOf(ownerId, fileId, box([FORM_AGENT]))).toBe(5);
+      h.options = { pages: 400 };
+      expect(await fd.formLaneMaxOf(ownerId, fileId, box([FORM_AGENT]))).toBe(40);
+    });
+
+    it('0: no form Agent, off where the file lives, or the file past the size it opens', async () => {
+      expect(await fd.formLaneMaxOf(ownerId, fileId, box([AGENT]))).toBe(0);
+      h.row = { ...h.row, home: 'ws-off' };
+      h.offIn = ['ws-off'];
+      expect(await fd.formLaneMaxOf(ownerId, fileId, box([FORM_AGENT]))).toBe(0);
+      h.offIn = [];
+      expect(await fd.formLaneMaxOf(ownerId, fileId, box([FORM_AGENT]))).toBe(40);
+      h.row = { ...h.row, size: String(f.PDF_MAX_BYTES + 1) };
+      expect(await fd.formLaneMaxOf(ownerId, fileId, box([FORM_AGENT]))).toBe(0);
     });
   });
 });

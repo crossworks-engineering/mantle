@@ -416,7 +416,17 @@ export function pipelineAskOf(
             return { ok: false, error: 'failed', reason: 'no_json' };
           }
           h.setMeta({ formRows: got.rows.length, ...(got.cut ? { cut: true } : {}) });
-          return { ok: true, output: { values: {}, form: got.rows, model: out.model ?? '' } };
+          // A cut answer is kept and says so: the core marks its rows and
+          // shows the page read in part (agentFormRows, formPagesNotWhole).
+          return {
+            ok: true,
+            output: {
+              values: {},
+              form: got.rows,
+              ...(got.cut ? { cut: true as const } : {}),
+              model: out.model ?? '',
+            },
+          };
         }
         const answer = answerOf(out.text);
         if (!answer) {

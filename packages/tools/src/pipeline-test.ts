@@ -36,6 +36,7 @@ import { pdfPageUseOf } from '@mantle/decisions';
 import {
   afterSheetsOf,
   agentInputOf,
+  formLaneMaxOf,
   headOfSheets,
   parseFileSheets,
 } from '@mantle/content/file-database';
@@ -270,7 +271,9 @@ async function testWith(
       // The kind and the Reader's options, as a real run gives them.
       // As a real run: on a live box a page of unsure type is read too.
       const live = (await pdfPageUseOf(ownerId).catch(() => null))?.live === true;
-      const from = await agentInputOf(ownerId, ext, pipelines, sqlite, p, live);
+      // As a real run: the form pages the form Agent reads (formLaneMaxOf).
+      const formMax = ext === 'pdf' ? await formLaneMaxOf(ownerId, row.id, pipelines) : 0;
+      const from = await agentInputOf(ownerId, ext, pipelines, sqlite, p, live, formMax);
       // The one step, in one parser job. No ask is sent, so nothing is paid.
       const step = await withParserScope({ interactive: true, failures: NO_LEDGER }, () =>
         agentStep(p, loaded.bytes, stepFileOf(loaded.bytes, ext), options, from),

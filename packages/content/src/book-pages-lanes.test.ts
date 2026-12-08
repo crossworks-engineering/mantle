@@ -12,6 +12,10 @@
  * - On a live box a page under 0.75 is the office Agent's too (its picture
  *   is kept), a typed page too; never on a shadow box, whose older rows may
  *   say `rules: low confidence` too (the audit of M4).
+ * - The form lane holds only what the form Agent reads (`formMax`, from
+ *   formLaneMaxOf): every other form page is an office page, as before the
+ *   form lane, so no form page is read by nobody (the audit of the form
+ *   pipeline, its HIGH).
  */
 import { describe, expect, it } from 'vitest';
 import { pageLanesOf, type LaneRow } from './book-pages';
@@ -27,6 +31,8 @@ const sheet = (page: number, cls: string, more: LaneRow = {}) => ({
   Class: cls,
   ...more,
 });
+/** The form Agent reads its 40 pages (on, and the file within its size). */
+const FORM_ON = 40;
 const used = (kind: string, conf = 0.9) => ({
   Kind: kind,
   'Kind from': 'decider',
@@ -91,16 +97,60 @@ describe('pageLanesOf', () => {
   it("a used answer `form` is the form Agent's, not the Scan reader's (plan page fd3aac43)", () => {
     // A book: the form page leaves the office lane; a datasheet page stays.
     expect(
-      pageLanesOf([
-        book(1, 'vision', 'scan', used('form')),
-        book(2, 'vision', 'scan', used('datasheet')),
-        book(3, 'vision', 'scan', used('form')),
-        book(4, 'text', null, used('pid')),
-      ]),
+      pageLanesOf(
+        [
+          book(1, 'vision', 'scan', used('form')),
+          book(2, 'vision', 'scan', used('datasheet')),
+          book(3, 'vision', 'scan', used('form')),
+          book(4, 'text', null, used('pid')),
+        ],
+        false,
+        FORM_ON,
+      ),
     ).toEqual({ office: [2], scan: [2], drawing: [4], form: [1, 3] });
     // A drawing file: a scanned form page is no Scan reader page.
     expect(
-      pageLanesOf([sheet(1, 'scan', used('form')), sheet(2, 'scan', used('document'))]),
+      pageLanesOf(
+        [sheet(1, 'scan', used('form')), sheet(2, 'scan', used('document'))],
+        false,
+        FORM_ON,
+      ),
+    ).toEqual({ office: [2], scan: [2], drawing: [1], form: [1] });
+  });
+
+  it('a form page past what the form Agent reads is an office page: read, as before', () => {
+    const rows = [
+      book(1, 'vision', 'scan', used('form')),
+      book(2, 'text', null, used('form')),
+      book(3, 'vision', 'scan', used('form')),
+      book(4, 'vision', 'scan', used('document')),
+    ];
+    // The cap: the first 2 form pages are the form Agent's, page 3 the
+    // office Agent's (a scan: the Scan reader's). Page 2 has a text layer:
+    // the book reader read it, so it is in no Agent's lane past the cap.
+    expect(pageLanesOf(rows, false, 2)).toEqual({
+      office: [3, 4],
+      scan: [3, 4],
+      drawing: [],
+      form: [1, 2],
+    });
+    expect(pageLanesOf(rows, false, 1)).toEqual({
+      office: [3, 4],
+      scan: [3, 4],
+      drawing: [],
+      form: [1],
+    });
+    // The form Agent off where the file lives, or the file past its size
+    // (formMax 0): every form page is an office page.
+    expect(pageLanesOf(rows, false, 0)).toEqual({
+      office: [1, 3, 4],
+      scan: [1, 3, 4],
+      drawing: [],
+      form: [],
+    });
+    // A drawing file: a scanned form page past the cap is the Scan reader's.
+    expect(
+      pageLanesOf([sheet(1, 'scan', used('form')), sheet(2, 'scan', used('form'))], false, 1),
     ).toEqual({ office: [2], scan: [2], drawing: [1], form: [1] });
   });
 
@@ -108,12 +158,16 @@ describe('pageLanesOf', () => {
     const shadow = { Kind: 'form', 'Kind from': 'rules: shadow', 'Decider confidence': 0.9 };
     const low = { Kind: 'form', 'Kind from': 'rules: low confidence', 'Decider confidence': 0.5 };
     expect(
-      pageLanesOf([book(1, 'vision', 'scan', shadow), book(2, 'vision', 'scan', low)]),
+      pageLanesOf(
+        [book(1, 'vision', 'scan', shadow), book(2, 'vision', 'scan', low)],
+        false,
+        FORM_ON,
+      ),
     ).toEqual({ office: [1, 2], scan: [1, 2], drawing: [], form: [] });
   });
 
   it('a form page of a live read under 0.75 keeps its picture, as any page', () => {
-    expect(pageLanesOf([book(1, 'vision', 'scan', used('form', 0.7))], true)).toEqual({
+    expect(pageLanesOf([book(1, 'vision', 'scan', used('form', 0.7))], true, FORM_ON)).toEqual({
       office: [1],
       scan: [],
       drawing: [],

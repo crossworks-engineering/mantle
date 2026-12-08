@@ -50,7 +50,7 @@ const { filePagesOf, hasPageWords, pagesText } = await import('./page-passages')
 const { standingReaderText } = await import('./reader-passes');
 const { routedRunKey } = await import('./pipeline-runner');
 const { memoReaderRun } = await import('@mantle/files');
-const { bookVisionPageCountOf, bookVisionPageSetOf, bookVisionPagesOf } =
+const { bookPagePictureSetOf, bookVisionPageCountOf, bookVisionPageSetOf, bookVisionPagesOf } =
   await import('./book-pages');
 
 const SHA = 'b'.repeat(64);
@@ -128,15 +128,68 @@ describe('filePagesOf', () => {
 describe("a book's scanned pages and its marked pages", () => {
   it('the core keeps no picture of a page left to vision: those pages, as a set; OCR pages are not among them', async () => {
     const id = database(BOOK, false);
-    expect([...(await bookVisionPageSetOf({ id, sha256: SHA }))]).toEqual([7]);
-    expect((await bookVisionPageSetOf({ id: randomUUID(), sha256: SHA })).size).toBe(0);
+    expect([...(await bookVisionPageSetOf({ id, sha256: SHA }, false, 0))]).toEqual([7]);
+    expect((await bookVisionPageSetOf({ id: randomUUID(), sha256: SHA }, false, 0)).size).toBe(0);
   });
 
   it('the marked pages are those left to vision', async () => {
     const id = database(BOOK, false);
-    expect(await bookVisionPageCountOf({ id, sha256: SHA })).toBe(1);
-    expect(await bookVisionPageCountOf({ id: randomUUID(), sha256: SHA })).toBe(0);
-    expect(await bookVisionPagesOf(path.join(dir, `${id}.sqlite`))).toEqual([7]);
+    expect(await bookVisionPageCountOf({ id, sha256: SHA }, false, 0)).toBe(1);
+    expect(await bookVisionPageCountOf({ id: randomUUID(), sha256: SHA }, false, 0)).toBe(0);
+    expect(await bookVisionPagesOf(path.join(dir, `${id}.sqlite`), false, 0)).toEqual([7]);
+  });
+});
+
+describe("a book's form pages (the form lane; the audit of the form pipeline)", () => {
+  /** A made-up book: pages 1 and 2 scanned forms the decider typed `form`,
+   *  page 3 a scanned page of text, page 4 a text page. */
+  const formBook = () => {
+    const id = randomUUID();
+    const used = (kind: string) => [kind, 'decider', 0.9];
+    writeFileDatabaseDoc(
+      path.join(dir, `${id}.sqlite`),
+      ensureWorkbookDoc({
+        tabs: tabsOfSheets([
+          {
+            name: 'Pages',
+            columns: ['Page', 'Method', 'Why', 'Kind', 'Kind from', 'Decider confidence'].map(
+              (name) => ({
+                name,
+                type: (['Page', 'Decider confidence'].includes(name) ? 'number' : 'text') as
+                  'number' | 'text',
+              }),
+            ),
+            rows: [
+              [1, 'vision', 'scan', ...used('form')],
+              [2, 'vision', 'scan', ...used('form')],
+              [3, 'vision', 'scan', ...used('document')],
+              [4, 'text', null, ...used('document')],
+            ],
+          },
+        ]),
+      }),
+      { fileId: id, ownerId: randomUUID(), stamp: pipelineStampOf(BOOK as never, []) },
+    );
+    return id;
+  };
+
+  it("the core's picture pass leaves out the scans of office and form pages: no form page is paid twice", async () => {
+    const id = formBook();
+    // The form Agent reads both form pages: the office lane is page 3 only,
+    // and the pictures left out are of pages 1, 2 and 3.
+    expect([...(await bookVisionPageSetOf({ id, sha256: SHA }, false, 40))]).toEqual([3]);
+    expect([...(await bookPagePictureSetOf({ id, sha256: SHA }, false, 40))].sort()).toEqual([
+      1, 2, 3,
+    ]);
+    // The form Agent reads one: page 2 is an office page (its page picture
+    // is the office Agent's). The same pages are left out.
+    expect([...(await bookVisionPageSetOf({ id, sha256: SHA }, false, 1))]).toEqual([2, 3]);
+    expect([...(await bookPagePictureSetOf({ id, sha256: SHA }, false, 1))].sort()).toEqual([
+      1, 2, 3,
+    ]);
+    // The form Agent off: every form page is the office Agent's.
+    expect(await bookVisionPageCountOf({ id, sha256: SHA }, false, 0)).toBe(3);
+    expect((await bookPagePictureSetOf({ id: randomUUID(), sha256: SHA }, false, 40)).size).toBe(0);
   });
 });
 
