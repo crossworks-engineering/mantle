@@ -1,6 +1,7 @@
 /**
  * The edition slot for tools (edition.ts, docs/editions.md), with a public
- * sample edition: base ships no edition tool, an edition's tool is
+ * sample edition: the stub is a list of tool definitions (empty in base; an
+ * edition build fills it, so the check is its shape), an edition's tool is
  * registered and listed, and an edition tool on a base slug fails the load.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -20,8 +21,13 @@ async function sampleTool(slug: string) {
 }
 
 describe('the edition slot for tools', () => {
-  it('is empty in base', () => {
-    expect(EDITION_TOOLS).toEqual([]);
+  it('is a list of tool definitions (empty in base)', () => {
+    expect(Array.isArray(EDITION_TOOLS)).toBe(true);
+    for (const def of EDITION_TOOLS) {
+      expect(def.slug, 'slug').toMatch(/^[a-z][a-z0-9_]+$/);
+      expect(def.policy, def.slug).toBeDefined();
+      expect(typeof def.handler, def.slug).toBe('function');
+    }
   });
 
   it("registers and lists a sample edition's tool", async () => {

@@ -7,8 +7,11 @@
  * `body` or `path` name another; `skip` says why the sweep does not send it.
  * narrow-area-sweep.entries.test.ts fails on a writing area row with no
  * entry and on an entry that names no row, so a new writing area route
- * cannot land without one.
+ * cannot land without one. An edition's own rows are left out: the table is
+ * base's (docs/editions.md, "Base tests count base").
  */
+import { isEditionRoute } from '../lib/auth/edition-routes';
+
 export type NarrowSweepEntry =
   Readonly<{ body?: unknown; path?: string }> | Readonly<{ skip: string }>;
 
@@ -434,7 +437,8 @@ export function selfWriteRows<
       (r.scope as { kind?: string } | null)?.kind === 'self' &&
       r.effect === 'write' &&
       !r.gone &&
-      !r.public,
+      !r.public &&
+      !isEditionRoute(r.key),
   );
 }
 
@@ -457,7 +461,8 @@ export function sweepReadRows<
       r.effect !== 'write' &&
       (r.area || (r.scope as { kind?: string } | null)?.kind === 'self') &&
       !r.gone &&
-      !r.public,
+      !r.public &&
+      !isEditionRoute(r.key),
   );
 }
 
@@ -466,5 +471,7 @@ export function sweepReadRows<
 export function writingAreaRows<
   R extends { key: string; area: unknown; effect: string; gone?: boolean; public: boolean },
 >(policy: ReadonlyMap<string, R>): R[] {
-  return [...policy.values()].filter((r) => r.area && r.effect === 'write' && !r.gone && !r.public);
+  return [...policy.values()].filter(
+    (r) => r.area && r.effect === 'write' && !r.gone && !r.public && !isEditionRoute(r.key),
+  );
 }

@@ -19,6 +19,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import EDITION_SITES_FILE from './owner-call-sites.edition.json' with { type: 'json' };
 
 const ROOT = resolve(__dirname, '../../..');
 
@@ -262,6 +263,19 @@ function callsIn(src: string): string[] {
   return out;
 }
 
+/** The edition's own call sites (docs/editions.md, "Base tests count
+ *  base"): owner-call-sites.edition.json, empty in base. An edition build
+ *  replaces it with a line per call site of its own files, each with the
+ *  surface it passes (a regex source) and why. It never names a base file. */
+type EditionSite = Omit<Site, 'surface'> & { surface: string };
+const EDITION_SITES: Record<string, Site> = Object.fromEntries(
+  Object.entries(EDITION_SITES_FILE as Record<string, EditionSite>).map(([file, s]) => [
+    file,
+    { ...s, surface: new RegExp(s.surface) },
+  ]),
+);
+const ALL_SITES: Record<string, Site> = { ...SITES, ...EDITION_SITES };
+
 describe('every call site that runs a tool names its surface', () => {
   const found = new Map<string, { src: string; calls: string[] }>();
   for (const top of ['packages', 'server']) {
@@ -274,11 +288,15 @@ describe('every call site that runs a tool names its surface', () => {
 
   it('the table lists exactly the call sites in the tree', () => {
     const counts = Object.fromEntries([...found].map(([f, v]) => [f, v.calls.length]));
-    const expected = Object.fromEntries(Object.entries(SITES).map(([f, s]) => [f, s.calls]));
+    const expected = Object.fromEntries(Object.entries(ALL_SITES).map(([f, s]) => [f, s.calls]));
     expect(counts).toEqual(expected);
   });
 
-  it.each(Object.entries(SITES))('%s passes its surface', (file, site) => {
+  it("the edition's lines name its own files only", () => {
+    expect(Object.keys(EDITION_SITES).filter((f) => f in SITES)).toEqual([]);
+  });
+
+  it.each(Object.entries(ALL_SITES))('%s passes its surface', (file, site) => {
     const got = found.get(file);
     expect(got, `${file} has no call site any more`).toBeDefined();
     if (site.scope === 'file') {

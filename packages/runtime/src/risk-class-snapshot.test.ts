@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MCP_SURFACE_POLICIES,
+  isEditionTool,
   listBuiltins,
   policyRiskClass,
   type RiskClass,
@@ -43,9 +44,12 @@ function everyTool(): Array<{ slug: string; policy: ToolPolicy; confirm: boolean
 }
 
 describe('risk classes', () => {
-  it('every tool is in the class the snapshot pins', () => {
+  it('every base tool is in the class the snapshot pins', () => {
+    // An edition's own tools are its own tests' (docs/editions.md, "Base
+    // tests count base"); the rules below read every tool.
     const now = Object.fromEntries(
       everyTool()
+        .filter((t) => !isEditionTool(t.slug))
         .map((t) => [t.slug, policyRiskClass(t.policy)] as const)
         .sort(([a], [b]) => (a < b ? -1 : 1)),
     );

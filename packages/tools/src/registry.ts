@@ -51,6 +51,21 @@ export function editionTools(): readonly BuiltinToolDef[] {
   return EDITION_TOOLS;
 }
 
+const EDITION_SLUGS: ReadonlySet<string> = new Set(EDITION_TOOLS.map((t) => t.slug));
+
+/** One of the edition's tools: never in base. A base test that pins base's
+ *  tools by name or count leaves these out, so an edition build passes it;
+ *  the edition brings its own tests (docs/editions.md, "Base tests count
+ *  base"). A rule every tool must hold still reads them all. */
+export function isEditionTool(slug: string): boolean {
+  return EDITION_SLUGS.has(slug);
+}
+
+/** listBuiltins() less the edition's tools: base's own, for a base pin. */
+export function listBaseBuiltins(): BuiltinToolDef[] {
+  return listBuiltins().filter((d) => !EDITION_SLUGS.has(d.slug));
+}
+
 export function registerBuiltin(def: BuiltinToolDef): void {
   putPolicyTable(def);
 }

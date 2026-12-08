@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { resetServicesFileCache } from '@mantle/config';
+import { isEditionTool } from '@mantle/tools';
 
 vi.mock('@mantle/runtime/assistant', () => ({
   runSimulatedResponderTurn: vi.fn(),
@@ -428,6 +429,11 @@ function surface(transport: 'stdio' | 'http'): string[] {
   return names;
 }
 
+/** The surface less the edition's tools: the pins name base's
+ *  (docs/editions.md, "Base tests count base"). */
+const baseSurface = (transport: 'stdio' | 'http') =>
+  surface(transport).filter((n) => !isEditionTool(n));
+
 describe('MCP tool surface', () => {
   it('leaves out the tools of a service that is off, as the agent list does', () => {
     const saved = process.env.MANTLE_COMPOSE_PROFILES;
@@ -437,7 +443,7 @@ describe('MCP tool surface', () => {
     process.env.MANTLE_COMPOSE_PROFILES = '';
     resetServicesFileCache();
     try {
-      const off = surface('http');
+      const off = baseSurface('http');
       const gone = HTTP_SURFACE.filter((s) => !off.includes(s));
       for (const slug of [
         'sandbox_exec',
@@ -464,14 +470,14 @@ describe('MCP tool surface', () => {
   });
 
   it('registers exactly the pinned list, in order, over http', () => {
-    expect(surface('http')).toEqual(HTTP_SURFACE);
+    expect(baseSurface('http')).toEqual(HTTP_SURFACE);
   });
 
   it('adds run_terminal over stdio and nothing else', () => {
     // Over stdio the client already spawned the process, so a shell grants
     // nothing new; over HTTP it would turn a stolen bearer into a root shell.
-    expect(surface('stdio').filter((s) => !HTTP_SURFACE.includes(s))).toEqual(['run_terminal']);
-    expect(surface('stdio').length).toBe(HTTP_SURFACE.length + 1);
+    expect(baseSurface('stdio').filter((s) => !HTTP_SURFACE.includes(s))).toEqual(['run_terminal']);
+    expect(baseSurface('stdio').length).toBe(HTTP_SURFACE.length + 1);
   });
 
   it('registers no slug twice', () => {

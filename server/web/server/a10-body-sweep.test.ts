@@ -243,6 +243,7 @@ import {
   withNul,
 } from './a10-body-sweep.samples';
 import { isT15Change, T15_CHANGE, t15Back } from '../lib/test-support/t15-change';
+import { isEditionRoute } from '../lib/auth/edition-routes';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hasManifest = existsSync(join(here, 'route-manifest.gen.ts'));
@@ -670,7 +671,9 @@ describe.skipIf(!hasManifest)('A10 part 2 fold 1: every write route reads its bo
       for (const method of e.methods) {
         if (!WRITE_METHODS.has(method)) continue;
         const row = policy.get(`${method} ${e.pattern}`);
-        if (!row || row.gone) continue;
+        // Base's write routes: an edition's own are its own tests'
+        // (docs/editions.md, "Base tests count base").
+        if (!row || row.gone || isEditionRoute(row.key)) continue;
         const who = row.public
           ? ['none']
           : row.logins && row.logins !== 'owner'

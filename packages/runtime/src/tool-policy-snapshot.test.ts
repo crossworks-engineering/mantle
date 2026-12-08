@@ -19,6 +19,7 @@ import {
   LOGIN_APP_DATA_TOOLS,
   MCP_SURFACE_POLICIES,
   builtinPolicy,
+  listBaseBuiltins,
   listBuiltins,
   memberAppRefusedName,
   policyAdminOnly,
@@ -36,10 +37,11 @@ import { TEAM_PRIVATE_READ_SLUGS } from '@mantle/content';
 import { registerHeartbeatTools } from './heartbeats/tools';
 import UNTRUSTED_SNAPSHOT from './tool-policy-snapshot.untrusted.json' with { type: 'json' };
 
-/** The builtins whose policy `pick` holds (read now: the heartbeat tools
- *  register below). */
+/** The base builtins whose policy `pick` holds (read now: the heartbeat
+ *  tools register below). The literals are base's: an edition's own tools
+ *  are its own tests' (docs/editions.md, "Base tests count base"). */
 const where = (pick: (p: ToolPolicy, def: BuiltinToolDef) => boolean) =>
-  listBuiltins()
+  listBaseBuiltins()
     .filter((d) => pick(d.policy, d))
     .map((d) => d.slug);
 
@@ -566,7 +568,7 @@ describe('every @mantle/tools access list equals its literal (A5 step 1)', () =>
   it('TOOL_ADMIN_AREAS', () => {
     expect(
       Object.fromEntries(
-        listBuiltins().flatMap((d) => {
+        listBaseBuiltins().flatMap((d) => {
           const area = policyArea(d.policy);
           return area ? [[d.slug, area] as const] : [];
         }),

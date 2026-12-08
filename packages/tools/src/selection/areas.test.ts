@@ -5,13 +5,15 @@
  */
 import { describe, expect, it } from 'vitest';
 import '../registry';
-import { listBuiltins } from '../registry';
+import { listBaseBuiltins } from '../registry';
 import { TOOL_AREA_GLOSSES } from './areas';
 import { isAlwaysFull } from './deferred';
 
 function mappableAreas(): Map<string, string[]> {
   const byArea = new Map<string, string[]>();
-  for (const d of listBuiltins()) {
+  // Base's tools: an edition's own areas are its own (docs/editions.md,
+  // "Base tests count base").
+  for (const d of listBaseBuiltins()) {
     if (isAlwaysFull(d.slug)) continue;
     const area = d.slug.split('_')[0]!;
     byArea.set(area, [...(byArea.get(area) ?? []), d.slug]);
