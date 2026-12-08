@@ -283,6 +283,7 @@ async function testWith(
         bytes: a.picture.length,
         mime: a.mime,
         ...(a.list ? { list: true as const } : {}),
+        ...(a.form ? { form: true as const } : {}),
         ...(a.page !== null ? { page: a.page } : {}),
       }));
       return result('ok', { warnings: step.warnings, asks });
