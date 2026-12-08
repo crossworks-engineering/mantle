@@ -6,7 +6,7 @@
  * the system health (system-health.ts, with no paid embedder probe), the
  * spend (metrics.ts), the corpus capacity (@mantle/content corpusCapacity),
  * the extractor's queue (extraction-queue.ts) and the logins. Only numbers
- * and booleans leave: no table name, no host or user name, no agent or model
+ * and booleans leave (and the settings pack's id and version): no table name, no host or user name, no agent or model
  * name, nothing a user wrote. Every part is timeout-bounded; one that fails
  * names itself in `degraded`, never fails the whole.
  *
@@ -29,6 +29,8 @@ import { getSystemHealth } from './system-health';
 import { spendInRange, trafficWindow, turnCount } from './metrics';
 import { extractionQueueCounts } from './extraction-queue';
 import { loginRole } from './auth/admin-seat';
+import { EDITION_PACK } from './system-manifest/manifest';
+import { editionPackStatus } from './system-manifest/pack';
 
 /** How long one collection is served to every caller. */
 export const BOX_STATUS_TTL_MS = 30_000;
@@ -150,6 +152,8 @@ export async function collectBoxStatus(ownerId: string): Promise<BoxStatus> {
     extraction,
     logins,
     degraded: [...health.degraded, ...extraDegraded],
+    // The settings pack this process loaded at boot (docs/editions.md).
+    editionPack: editionPackStatus(EDITION_PACK),
   };
 }
 

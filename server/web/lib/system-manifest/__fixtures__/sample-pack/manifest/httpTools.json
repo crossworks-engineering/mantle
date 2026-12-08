@@ -1,0 +1,18 @@
+[
+  {
+    "slug": "sample_pack_lookup",
+    "name": "Sample pack lookup",
+    "description": "A sample HTTP tool from the public test pack.",
+    "inputSchema": {
+      "type": "object",
+      "properties": { "q": { "type": "string" } },
+      "required": ["q"]
+    },
+    "handler": {
+      "kind": "http",
+      "method": "GET",
+      "url": "https://api.example.invalid/lookup/{q}",
+      "query": { "key": "{{secret:sample-pack/default}}" }
+    }
+  }
+]

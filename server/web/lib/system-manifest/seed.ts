@@ -53,6 +53,7 @@ import {
   PERSONA_SLUG,
   PERSONA_TOOL_GROUP_SLUGS,
   DELEGATE_SLUGS,
+  EDITION_PACK,
   type ManifestAgent,
   type ManifestHttpTool,
   type ManifestSkill,
@@ -984,7 +985,7 @@ export async function seedManifestRecallMaps(ownerId: string): Promise<string[]>
 
 /**
  * The edition's own pipelines (EDITION_MANIFEST.pipelines, docs/editions.md;
- * none in base). Each is installed as an Admin installs one: installPipeline,
+ * none in base), then the settings pack's (pack.ts, when one is loaded). Each is installed as an Admin installs one: installPipeline,
  * the one function of POST /api/pipelines and `pipeline_install`, with every
  * check it has (the curated switch, the mount, the package, the id and
  * extension rules, the version rule). So a run on a brain that holds the
@@ -1000,8 +1001,9 @@ export async function installEditionPipelines(ownerId: string): Promise<string[]
   const held: string[] = [];
   // A package is named by its place in the list: a refused one has no id
   // that is safe to read.
-  for (const [at, pkg] of EDITION_MANIFEST.pipelines.entries()) {
-    const which = `edition pipeline ${at + 1} of ${EDITION_MANIFEST.pipelines.length}`;
+  const pipelines = [...EDITION_MANIFEST.pipelines, ...EDITION_PACK.lists.pipelines];
+  for (const [at, pkg] of pipelines.entries()) {
+    const which = `edition pipeline ${at + 1} of ${pipelines.length}`;
     try {
       const res = await installPipeline(ownerId, null, pkg);
       if (res.ok) held.push(res.answer.row?.id ?? '(no row)');

@@ -59,6 +59,7 @@ import {
 } from '@mantle/runs';
 import { SKILL_INSTRUCTIONS, AGENT_PROMPTS, RECALL_PROMPTS } from './prompts';
 import { EDITION_MANIFEST } from './edition';
+import { loadEditionPack } from './pack';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -261,7 +262,7 @@ export type ManifestRecallMap = {
   prompt: { title: string; useWhen: string; bodyMd: string };
 };
 
-export const MANIFEST_RECALL_MAPS: readonly ManifestRecallMap[] = [
+const SHIPPED_RECALL_MAPS: readonly ManifestRecallMap[] = [
   {
     key: 'file-databases',
     title: 'Read data from files',
@@ -277,7 +278,7 @@ export const MANIFEST_RECALL_MAPS: readonly ManifestRecallMap[] = [
 
 // ── Skills ───────────────────────────────────────────────────────────────────
 
-export const MANIFEST_SKILLS: readonly ManifestSkill[] = [
+const SHIPPED_SKILLS: readonly ManifestSkill[] = [
   {
     slug: 'tool_grounding',
     name: 'Tool grounding',
@@ -434,17 +435,6 @@ export const MANIFEST_SKILLS: readonly ManifestSkill[] = [
   ...EDITION_MANIFEST.skills,
 ];
 
-/**
- * Every slug the manifest OWNS — the product-owned skill universe. The reconcile
- * uses it to converge an agent's skill links: a slug in here that an agent no
- * longer carries in the manifest is a RETIRED default (detach it), while a slug
- * NOT in here is operator-authored (never touched). See reconcile-util's
- * convergeManifestSkills + ./CLAUDE.md.
- */
-export const MANIFEST_SKILL_SLUGS: ReadonlySet<string> = new Set(
-  MANIFEST_SKILLS.map((s) => s.slug),
-);
-
 // ── Seeded HTTP API tools ────────────────────────────────────────────────────
 //
 // Shipped, ready-to-use HTTP tools (the install-seed counterpart to the
@@ -548,16 +538,12 @@ const BASE_HTTP_TOOLS: readonly ManifestHttpTool[] = [
   },
 ];
 
-export const MANIFEST_HTTP_TOOLS: readonly ManifestHttpTool[] = [
+const SHIPPED_HTTP_TOOLS: readonly ManifestHttpTool[] = [
   ...BASE_HTTP_TOOLS,
   // The edition's entries (edition.ts, docs/editions.md): none in base. A
   // tool group of the edition holds them, never a base group.
   ...EDITION_MANIFEST.httpTools,
 ];
-
-/** Slugs of the seeded HTTP tools — known to the manifest the same way builtin
- *  slugs are, so a tool group may bundle them without tripping the drift test. */
-export const MANIFEST_HTTP_TOOL_SLUGS: readonly string[] = MANIFEST_HTTP_TOOLS.map((t) => t.slug);
 
 // ── Tool groups ──────────────────────────────────────────────────────────────
 //
@@ -710,7 +696,7 @@ const CONTROL_TOOL_GROUPS: readonly ManifestToolGroup[] = feature('controlCenter
     ]
   : [];
 
-export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
+const SHIPPED_TOOL_GROUPS: readonly ManifestToolGroup[] = [
   {
     slug: 'memory-core',
     name: 'Memory core',
@@ -1654,7 +1640,7 @@ export const RERANKER_MODEL = 'cohere/rerank-5-fast';
 
 // ── Agents ───────────────────────────────────────────────────────────────────
 
-export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
+const SHIPPED_AGENTS: readonly ManifestAgent[] = [
   {
     slug: 'assistant',
     name: 'Assistant',
@@ -2328,7 +2314,7 @@ export const MANIFEST_HEARTBEATS: readonly ManifestHeartbeat[] = [
 
 export const MANIFEST_HEARTBEAT_SLUGS: readonly string[] = MANIFEST_HEARTBEATS.map((h) => h.slug);
 
-export const MANIFEST_WORKERS: readonly ManifestWorker[] = [
+const SHIPPED_WORKERS: readonly ManifestWorker[] = [
   {
     kind: 'extractor',
     name: 'Extractor',
@@ -2546,6 +2532,91 @@ export const MANIFEST_WORKERS: readonly ManifestWorker[] = [
   ...EDITION_MANIFEST.workers,
 ];
 
+// ── The settings pack ────────────────────────────────────────────────────────
+//
+// A customer's settings, read from a folder on the box at boot (pack.ts,
+// docs/editions.md "The settings pack"). Its lists come after the base and
+// edition entries above, so every reader of the MANIFEST_* lists below (the
+// seed, the boot reconcile, the config checker, the integrity check) treats
+// them as manifest entries. A pack loads whole or not at all.
+
+/**
+ * Tool slugs that exist as real handlers but are registered OUTSIDE the static
+ * BUILTIN_TOOLS array (heartbeat controls register only in the agent process via
+ * @mantle/runtime/heartbeats). The validator treats these as known so a future manifest
+ * entry referencing them doesn't false-fail; none are referenced today. Read
+ * off the heartbeat definitions, never named here: their data module
+ * (heartbeats/specs.ts), so this data module loads no heartbeat runtime.
+ */
+export const KNOWN_EXTERNAL_TOOL_SLUGS: readonly string[] = HEARTBEAT_TOOL_SPECS.map((d) => d.slug);
+
+/** Every tool a base or edition tool group may hold, before the pack. */
+const SHIPPED_TOOL_SLUGS: ReadonlySet<string> = new Set<string>([
+  // mcpOnly builtins are deliberately absent: a manifest tool group naming one
+  // would be granting an agent the owner's own operator controls, so the drift
+  // test should fail on it rather than wave it through.
+  ...BUILTIN_TOOLS.filter((t) => !t.mcpOnly).map((t) => t.slug),
+  // The control_* tools, registered on a Control Center only (none elsewhere).
+  ...controlTools().map((t) => t.slug),
+  // The edition's tools (edition.ts in @mantle/tools): none in base.
+  ...editionTools()
+    .filter((t) => !t.mcpOnly)
+    .map((t) => t.slug),
+  ...KNOWN_EXTERNAL_TOOL_SLUGS,
+  ...SHIPPED_HTTP_TOOLS.map((t) => t.slug),
+]);
+
+/** This box's settings pack: `state` none, loaded or refused, and what it
+ *  adds (box_status shows it). */
+export const EDITION_PACK = loadEditionPack({
+  recallMapKeys: new Set(SHIPPED_RECALL_MAPS.map((m) => m.key)),
+  skillSlugs: new Set(SHIPPED_SKILLS.map((s) => s.slug)),
+  toolGroupSlugs: new Set(SHIPPED_TOOL_GROUPS.map((g) => g.slug)),
+  agentSlugs: new Set(SHIPPED_AGENTS.map((a) => a.slug)),
+  workerKinds: new Set(SHIPPED_WORKERS.map((w) => w.kind)),
+  toolSlugs: SHIPPED_TOOL_SLUGS,
+});
+
+export const MANIFEST_RECALL_MAPS: readonly ManifestRecallMap[] = [
+  ...SHIPPED_RECALL_MAPS,
+  ...EDITION_PACK.lists.recallMaps,
+];
+export const MANIFEST_SKILLS: readonly ManifestSkill[] = [
+  ...SHIPPED_SKILLS,
+  ...EDITION_PACK.lists.skills,
+];
+export const MANIFEST_HTTP_TOOLS: readonly ManifestHttpTool[] = [
+  ...SHIPPED_HTTP_TOOLS,
+  ...EDITION_PACK.lists.httpTools,
+];
+export const MANIFEST_TOOL_GROUPS: readonly ManifestToolGroup[] = [
+  ...SHIPPED_TOOL_GROUPS,
+  ...EDITION_PACK.lists.toolGroups,
+];
+export const MANIFEST_AGENTS: readonly ManifestAgent[] = [
+  ...SHIPPED_AGENTS,
+  ...EDITION_PACK.lists.agents,
+];
+export const MANIFEST_WORKERS: readonly ManifestWorker[] = [
+  ...SHIPPED_WORKERS,
+  ...EDITION_PACK.lists.workers,
+];
+
+/**
+ * Every slug the manifest OWNS — the product-owned skill universe. The reconcile
+ * uses it to converge an agent's skill links: a slug in here that an agent no
+ * longer carries in the manifest is a RETIRED default (detach it), while a slug
+ * NOT in here is operator-authored (never touched). See reconcile-util's
+ * convergeManifestSkills + ./CLAUDE.md.
+ */
+export const MANIFEST_SKILL_SLUGS: ReadonlySet<string> = new Set(
+  MANIFEST_SKILLS.map((s) => s.slug),
+);
+
+/** Slugs of the seeded HTTP tools — known to the manifest the same way builtin
+ *  slugs are, so a tool group may bundle them without tripping the drift test. */
+export const MANIFEST_HTTP_TOOL_SLUGS: readonly string[] = MANIFEST_HTTP_TOOLS.map((t) => t.slug);
+
 // ── Derived selectors (single computation; kills the duplication) ────────────
 
 /** The persona agent's manifest entry — the template onboarding builds the
@@ -2591,32 +2662,12 @@ export const DELEGATE_SLUGS: readonly string[] = MANIFEST_AGENTS.filter((a) => a
   (a) => a.slug,
 );
 
-/**
- * Tool slugs that exist as real handlers but are registered OUTSIDE the static
- * BUILTIN_TOOLS array (heartbeat controls register only in the agent process via
- * @mantle/runtime/heartbeats). The validator treats these as known so a future manifest
- * entry referencing them doesn't false-fail; none are referenced today. Read
- * off the heartbeat definitions, never named here: their data module
- * (heartbeats/specs.ts), so this data module loads no heartbeat runtime.
- */
-export const KNOWN_EXTERNAL_TOOL_SLUGS: readonly string[] = HEARTBEAT_TOOL_SPECS.map((d) => d.slug);
-
 /** The set of tool slugs the manifest is allowed to reference: builtins, the
  *  runtime-only externals, and the seeded HTTP tools (so a group may bundle
- *  mapbox_* without false-failing the drift test). */
+ *  mapbox_* without false-failing the drift test), the pack's included. */
 export const KNOWN_TOOL_SLUGS: ReadonlySet<string> = new Set<string>([
-  // mcpOnly builtins are deliberately absent: a manifest tool group naming one
-  // would be granting an agent the owner's own operator controls, so the drift
-  // test should fail on it rather than wave it through.
-  ...BUILTIN_TOOLS.filter((t) => !t.mcpOnly).map((t) => t.slug),
-  // The control_* tools, registered on a Control Center only (none elsewhere).
-  ...controlTools().map((t) => t.slug),
-  // The edition's tools (edition.ts in @mantle/tools): none in base.
-  ...editionTools()
-    .filter((t) => !t.mcpOnly)
-    .map((t) => t.slug),
-  ...KNOWN_EXTERNAL_TOOL_SLUGS,
-  ...MANIFEST_HTTP_TOOL_SLUGS,
+  ...SHIPPED_TOOL_SLUGS,
+  ...EDITION_PACK.lists.httpTools.map((t) => t.slug),
 ]);
 
 /** Slugs of every manifest tool group (the set an agent may reference). */

@@ -1,0 +1,14 @@
+[
+  {
+    "slug": "sample-pack-agent",
+    "name": "Sample pack agent",
+    "description": "A sample specialist from the public test pack.",
+    "role": "custom",
+    "model": "anthropic/claude-haiku-5.5",
+    "systemPromptFile": "sample-agent.md",
+    "skillSlugs": ["sample-pack-skill"],
+    "toolGroupSlugs": ["sample-pack-lookup"],
+    "params": { "temperature": 0.3 },
+    "priority": 50
+  }
+]

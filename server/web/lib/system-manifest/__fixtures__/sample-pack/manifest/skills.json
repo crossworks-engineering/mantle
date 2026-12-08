@@ -1,0 +1,8 @@
+[
+  {
+    "slug": "sample-pack-skill",
+    "name": "Sample pack skill",
+    "description": "A sample skill from the public test pack.",
+    "instructionsFile": "sample-skill.md"
+  }
+]

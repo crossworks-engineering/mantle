@@ -1,0 +1,8 @@
+[
+  {
+    "slug": "sample-pack-lookup",
+    "name": "Sample pack lookup",
+    "description": "The sample pack's HTTP tool, and a base tool.",
+    "toolSlugs": ["sample_pack_lookup", "calculate"]
+  }
+]
