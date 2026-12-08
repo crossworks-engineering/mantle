@@ -1,0 +1,13 @@
+[
+  {
+    "key": "sample-pack-map",
+    "title": "Sample pack map",
+    "enterWhen": "A sample pack task starts.",
+    "entryBody": "What the sample pack map is for.",
+    "prompt": {
+      "title": "Sample pack prompt",
+      "useWhen": "A sample pack task.",
+      "bodyFile": "sample-map.md"
+    }
+  }
+]

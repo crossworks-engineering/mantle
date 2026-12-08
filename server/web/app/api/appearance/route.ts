@@ -5,6 +5,8 @@ import { FRESH_APPEARANCE } from '@mantle/content-core/profile-projections';
 import { feature } from '@mantle/config';
 import { CACHE_CONTROL } from '@/lib/cache-control';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { EDITION_PACK } from '@/lib/system-manifest/manifest';
+import { packBrand } from '@/lib/system-manifest/pack';
 
 export const policy = routePolicy({
   GET: { class: 'area', area: 'users', public: true },
@@ -36,6 +38,10 @@ export const policy = routePolicy({
  * public at /api/appearance/logo, and what the caller gains is the knowledge
  * that an upload exists. No other preference joins them — this stays branding.
  *
+ * The settings pack (docs/editions.md) adds `productName`, the client's name
+ * where the box has no site name, and fills the logo versions when the box
+ * has no logo upload of its own (the bytes: /api/appearance/logo).
+ *
  * Cached briefly — this is on the critical path of every full page load, and
  * branding changes seldom. An admin's change shows up within the window.
  */
@@ -45,11 +51,13 @@ export async function GET() {
   // that only appears once the brain is provisioned. The look is the
   // fresh-install one (FRESH_APPEARANCE), so the sign-up screen already wears
   // what the new brain will.
+  const fresh = packBrand(EDITION_PACK, false);
   const empty = {
     siteName: null,
     peerName: null,
-    logoVersion: null,
-    logoDarkVersion: null,
+    productName: fresh.productName,
+    logoVersion: fresh.logo?.version ?? null,
+    logoDarkVersion: fresh.logoDark?.version ?? null,
     colorTheme: FRESH_APPEARANCE.colorTheme,
     fontLogo: null,
     fontTitle: null,
@@ -76,6 +84,7 @@ export async function GET() {
     // Fresh install, no account yet — defaults, not an error.
     if (!ownerId) return NextResponse.json(empty, { headers });
     const prefs = await loadProfilePreferences(ownerId);
+    const pack = packBrand(EDITION_PACK, Boolean(prefs.logoKey || prefs.logoDarkKey));
     return NextResponse.json(
       {
         // Identity — see the header. These are BRAIN preferences (resolved to
@@ -83,9 +92,11 @@ export async function GET() {
         // one brand rather than their own.
         siteName: prefs.siteName ?? null,
         peerName: prefs.peerName ?? null,
+        productName: pack.productName,
         // Presence + cache-busting version only; the bytes are already public.
-        logoVersion: logoVersion(prefs.logoKey),
-        logoDarkVersion: logoVersion(prefs.logoDarkKey),
+        // No upload: the settings pack's logos, when it has them.
+        logoVersion: logoVersion(prefs.logoKey) ?? pack.logo?.version ?? null,
+        logoDarkVersion: logoVersion(prefs.logoDarkKey) ?? pack.logoDark?.version ?? null,
         colorTheme: prefs.colorTheme ?? null,
         fontLogo: prefs.fontLogo ?? null,
         fontTitle: prefs.fontTitle ?? null,

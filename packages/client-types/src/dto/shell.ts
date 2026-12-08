@@ -80,6 +80,9 @@ export type Shell = {
   fontProseSize: string | null;
   logoVersion: string | null;
   logoDarkVersion: string | null;
+  /** The settings pack's product name (docs/editions.md): the client's name
+   *  where the box has no site name. Absent from a brain before the field. */
+  productName?: string | null;
 };
 
 /** One favorite workspace item, as the rail shows it. */

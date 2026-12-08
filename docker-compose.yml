@@ -438,6 +438,10 @@ x-app-env: &app-env
   # would key on a spoofable hop.
   MANTLE_TRUSTED_PROXIES: ${MANTLE_TRUSTED_PROXIES:-}
   MANTLE_FILES_ROOT: /data/files
+  # The settings pack (docs/editions.md, "The settings pack"): the folder
+  # ${MANTLE_DATA_DIR}/edition-pack, mounted read-only into every app service.
+  # No pack.json there: no pack (docker makes the folder empty when absent).
+  MANTLE_EDITION_PACK_DIR: /edition-pack
   # MANTLE_SPACES_ROOT (member personal-space file bytes) is NOT here: it is
   # set only on the services that mount /data/spaces (web, api, worker_events,
   # worker_maintenance).
@@ -1158,6 +1162,8 @@ services:
       # PDF browser runs only with the helpers profile.
       MANTLE_COMPOSE_FILE: ${COMPOSE_FILE:-}
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       - ${MANTLE_DATA_DIR:-./data}/files:/data/files
       - ${MANTLE_DATA_DIR:-./data}/backups:/data/backups
       # Per-app SQLite (APP_DB_DIR=/data/app-dbs) — persistent so /apps data
@@ -1551,6 +1557,8 @@ services:
       <<: *app-env
       MANTLE_SPACES_ROOT: /data/spaces
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       # Live optional-service state, READ-ONLY (only web writes requests):
       # services.json tells this process whether sandboxes are on
       # right now (@mantle/config services). Every app service mounts it.
@@ -1586,6 +1594,8 @@ services:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       # Live optional-service state, read-only (see api).
       - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal:ro
     environment:
@@ -1616,6 +1626,8 @@ services:
     environment:
       <<: *app-env
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       # Live optional-service state, read-only (see api).
       - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal:ro
       - ${MANTLE_DATA_DIR:-./data}/files:/data/files
@@ -1645,6 +1657,8 @@ services:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       # Live optional-service state, read-only (see api).
       - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal:ro
     environment:
@@ -1676,6 +1690,8 @@ services:
       <<: *app-env
       MANTLE_SPACES_ROOT: /data/spaces
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       # Live optional-service state, read-only (see api).
       - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal:ro
       # Scheduled backups land here (see MANTLE_BACKUP_DIR in x-app-env).
@@ -1717,6 +1733,8 @@ services:
     environment:
       <<: *app-env
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       # Live optional-service state, read-only (see api).
       - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal:ro
       - ${MANTLE_DATA_DIR:-./data}/control-key:/control-key
@@ -1756,6 +1774,8 @@ services:
       <<: *app-env
       MANTLE_SPACES_ROOT: /data/spaces
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       # Live optional-service state, read-only (see api).
       - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal:ro
       # The bytes of files and table workbooks personal spaces held (they
@@ -1796,6 +1816,8 @@ services:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       # Live optional-service state, read-only (see api).
       - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal:ro
     environment:
@@ -1825,6 +1847,8 @@ services:
       postgres: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
     volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
       # Live optional-service state, read-only (see api).
       - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal:ro
     environment:

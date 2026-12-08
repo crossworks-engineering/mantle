@@ -68,6 +68,54 @@ export type BoxStatus = {
   /** Logins by display role (enabled), and the disabled ones. */
   logins: { admin: number; member: number; disabled: number; total: number } | null;
   degraded: string[];
+  /** The settings pack (docs/editions.md, "The settings pack"). Absent or
+   *  null from a box before the field. */
+  editionPack?: EditionPackStatus | null;
+};
+
+/** The lists a settings pack may add to, in this order. */
+export const EDITION_PACK_LISTS = [
+  'skills',
+  'toolGroups',
+  'agents',
+  'workers',
+  'httpTools',
+  'recallMaps',
+  'pipelines',
+] as const;
+
+/** Why a settings pack was refused: fixed words (the detail is in the log).
+ *  pack-json: pack.json missing, of the wrong shape or not JSON; too-new: its
+ *  minVersion is above the image; manifest-file: a file in manifest/ that is
+ *  not a list or not JSON; shape: an entry of the wrong shape; prompt: a
+ *  prompt file missing, empty or too big; brand: a logo of the wrong type,
+ *  too big or with active content; duplicate: two pack entries on one name;
+ *  clash: a name a base or edition entry holds; unknown-ref: a name no list
+ *  knows; read: the folder could not be read. */
+export const EDITION_PACK_ERROR_CODES = [
+  'pack-json',
+  'too-new',
+  'manifest-file',
+  'shape',
+  'prompt',
+  'brand',
+  'duplicate',
+  'clash',
+  'unknown-ref',
+  'read',
+] as const;
+export type EditionPackErrorCode = (typeof EDITION_PACK_ERROR_CODES)[number];
+
+/** The settings pack as the box loaded it at boot. `none`: no pack.json;
+ *  `loaded`: in use; `refused`: a fault, the box runs without it. A pack
+ *  loads whole or not at all, so `counts` are all 0 unless it is loaded. */
+export type EditionPackStatus = {
+  state: 'none' | 'loaded' | 'refused';
+  /** pack.json's id and version, when it read (a refused pack's too). */
+  id: string | null;
+  version: string | null;
+  counts: Record<(typeof EDITION_PACK_LISTS)[number], number>;
+  errors: EditionPackErrorCode[];
 };
 
 /** One long-running container as the updater sidecar saw it (`docker

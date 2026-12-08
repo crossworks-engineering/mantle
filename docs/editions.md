@@ -90,6 +90,72 @@ proves the registry, switch, manifest, pipeline and theme hooks pick an
 edition up, so base CI catches a broken hook. The MCP surface lists `editionTools()` the
 same way it lists `controlTools()`.
 
+## The settings pack
+
+A settings pack is a customer's settings, with no code: manifest entries,
+the prompts they name, a product name and logos. One image serves every
+customer of an edition; the pack makes the box theirs. It is a folder on
+the box, `${MANTLE_DATA_DIR}/edition-pack/`, which compose mounts
+read-only at `/edition-pack` in every app service
+(`MANTLE_EDITION_PACK_DIR`). The server reads it at boot
+(`server/web/lib/system-manifest/pack.ts`). A folder with no `pack.json`
+is no pack, so a box without one runs as before (docker makes the folder
+empty when it is absent).
+
+```
+edition-pack/
+  pack.json             id, name, version, minVersion, productName, shortName,
+                        defaultTheme, features
+  manifest/<list>.json  one JSON array per list: skills, toolGroups, agents,
+                        workers, httpTools, recallMaps, pipelines
+  prompts/<name>.md     the texts the entries name
+  brand/logo-light.*    brand/logo-dark.*   (svg, png, jpg or webp)
+```
+
+- **The lists** have the shapes of `EDITION_MANIFEST`'s (above), checked
+  strictly: a field the shape does not have is a fault. A text can sit in
+  `prompts/` instead: a skill's `instructionsFile`, an agent's
+  `systemPromptFile`, a Recall map's `prompt.bodyFile`. `manifest.ts`
+  appends each list after the base and edition entries, where
+  `EDITION_MANIFEST` is appended, so the seed, the boot reconcile, the
+  config checker and the integrity check treat them as manifest entries.
+  A pack's own pipelines install with the edition's
+  (`installEditionPipelines`).
+- **Add only.** An entry on a slug or key a base or edition entry holds is
+  refused: a skill, group or agent slug, a Recall map key, an HTTP tool's
+  slug against every tool name, a worker's kind (a pack adds a worker of a
+  kind base does not ship; it never replaces one). An agent may not be the
+  persona.
+- **Names are checked.** A group's tools, an agent's groups and skills
+  must be known (base, edition or the pack), and a group of the pack holds
+  each of its HTTP tools.
+- **minVersion.** A pack whose `minVersion` is above the image is refused.
+- **Whole or not at all.** Any fault refuses the whole pack: one log line
+  (`[edition-pack] settings pack <id>@<version> REFUSED ...` with the
+  detail), the codes on the box status, and the box runs as if there were
+  no pack. A bad pack never stops a box.
+- **Box status.** `box_status` (and so MCP, and `GET /api/box-status`)
+  carries `editionPack`: `state` (`none`, `loaded`, `refused`), the id and
+  version, the entries per list, and the codes of a refusal (fixed words,
+  `EDITION_PACK_ERROR_CODES` in `@mantle/client-types`).
+- **Brand.** `/api/appearance` and `/api/shell` carry `productName` (the
+  client's name where the box has no site name). A box with no logo upload
+  of its own (neither variant) serves the pack's logos from
+  `/api/appearance/logo`, checked at boot as an upload is checked. The
+  order: the box's upload, then the pack, then the edition, then base.
+- **No secrets, no tables.** A key stays in `.env` or the vault: an HTTP
+  tool names it as a vault ref (`{{secret:service/label}}`).
+- **A change** reaches the brain by a restart: the boot reconcile writes
+  new entries, as for a new base release. A Recall map is seeded once per
+  brain by key.
+
+Not applied yet: `defaultTheme`, `features` and `shortName` are read and
+checked, and nothing uses them. Neither are the logo files `brand/icon.*`
+and `brand/favicon.*`.
+
+The public sample pack is `server/web/lib/system-manifest/__fixtures__/sample-pack`
+(`pack.test.ts`, `pack.db.test.ts`).
+
 ## The edition build
 
 1. Check out base at one release tag.

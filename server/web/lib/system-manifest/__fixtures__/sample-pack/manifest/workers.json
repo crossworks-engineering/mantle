@@ -1,0 +1,9 @@
+[
+  {
+    "kind": "embedding",
+    "name": "Sample pack embedder",
+    "required": true,
+    "provider": "openrouter",
+    "model": "openai/text-embedding-3-small"
+  }
+]

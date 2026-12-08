@@ -14,6 +14,8 @@ import { shellFeatures } from '@/lib/features';
 import { loginWorkspaces } from '@/lib/login-workspaces';
 import { workspaceCaller } from '@/lib/workspaces';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { EDITION_PACK } from '@/lib/system-manifest/manifest';
+import { packBrand } from '@/lib/system-manifest/pack';
 
 export const policy = routePolicy({
   GET: { class: 'self', scope: null, open: 'any' },
@@ -108,6 +110,7 @@ async function handleGET(login: Login) {
     undefined,
   );
   const { displayName, email } = login;
+  const pack = packBrand(EDITION_PACK, Boolean(prefs.logoKey || prefs.logoDarkKey));
   const body: Shell = {
     // The display role (sessionRole: from Admin membership).
     role: sessionRole(login),
@@ -162,8 +165,10 @@ async function handleGET(login: Login) {
     // Brand logo (replaces the wordmark when set): src is the public
     // /api/appearance/logo, these are the cache-busting versions. The dark
     // variant is optional; renderers fall back dark, base, wordmark.
-    logoVersion: logoVersion(prefs.logoKey),
-    logoDarkVersion: logoVersion(prefs.logoDarkKey),
+    // No upload: the settings pack's logos and product name (docs/editions.md).
+    logoVersion: logoVersion(prefs.logoKey) ?? pack.logo?.version ?? null,
+    logoDarkVersion: logoVersion(prefs.logoDarkKey) ?? pack.logoDark?.version ?? null,
+    productName: pack.productName,
   };
   return NextResponse.json(body);
 }

@@ -13,7 +13,12 @@
  * `shapeBoxStatus` holds any status to schema 1's shape, ours before it
  * leaves and a peer's when it arrives.
  */
-import type { BoxStatus } from '@mantle/client-types';
+import {
+  EDITION_PACK_ERROR_CODES,
+  EDITION_PACK_LISTS,
+  type BoxStatus,
+  type EditionPackStatus,
+} from '@mantle/client-types';
 import { LOGIN_ROLES } from '@mantle/client-types/role-names';
 
 /** The status itself (schema 1) is a wire shape: @mantle/client-types
@@ -65,6 +70,9 @@ const ISO_TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
 /** A release version: x.y.z, with an optional alpha, beta or rc tag and
  *  its number (nothing else: a free pre-release tag could carry words). */
 const VERSION = /^\d{1,5}\.\d{1,5}\.\d{1,5}(-(alpha|beta|rc)(\.\d{1,3})?)?$/;
+/** A settings pack's id (pack.json `id`) and version (x.y.z). */
+const PACK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const PACK_VERSION = /^\d{1,5}\.\d{1,5}\.\d{1,5}$/;
 /** A git sha, short or full. */
 const GIT_SHA = /^[0-9a-f]{7,40}$/;
 /** A build time: an ISO date, with a time and a zone or not. */
@@ -88,13 +96,32 @@ function nums<K extends string>(v: unknown, keys: readonly K[]): Record<K, numbe
   return Object.fromEntries(keys.map((k) => [k, num0(o[k])])) as Record<K, number>;
 }
 
+/** The settings pack part, or null when there is none of the shape. */
+function shapeEditionPack(value: unknown): EditionPackStatus | null {
+  const p = obj(value);
+  if (!p) return null;
+  const state = oneOf(p.state, ['none', 'loaded', 'refused'] as const);
+  if (!state) return null;
+  const errors = Array.isArray(p.errors) ? p.errors : [];
+  return {
+    state,
+    id: match(p.id, PACK_ID),
+    version: match(p.version, PACK_VERSION),
+    counts: nums(p.counts, EDITION_PACK_LISTS) ?? nums({}, EDITION_PACK_LISTS)!,
+    errors: [
+      ...new Set(errors.map((e) => oneOf(e, EDITION_PACK_ERROR_CODES)).filter((e) => e !== null)),
+    ],
+  };
+}
+
 /**
  * A status rebuilt from schema 1's shape (BoxStatus), or null when it is not
  * one (no object, or `schema` is not 1). Only the known key paths are read;
  * a numeric path keeps a finite number, a flag a boolean, and a string path
  * only a value its own strict pattern or enum admits (`ts`, the build's
- * version, sha and time, `host.scope`, `capacity.zone`); `degraded` keeps
- * only the names in BOX_STATUS_PROBES. Every other key, and every value
+ * version, sha and time, `host.scope`, `capacity.zone`, the settings pack's
+ * id, version, state and error codes); `degraded` keeps only the names in
+ * BOX_STATUS_PROBES. Every other key, and every value
  * that does not fit, is dropped (a missing number reads 0 where the shape
  * has no null, null where it does). Pure. Run on our own status before it
  * leaves (box_status) and on every peer's reply (peer_status), so what a
@@ -179,5 +206,6 @@ export function shapeBoxStatus(value: unknown): BoxStatus | null {
         degraded.filter((d): d is string => typeof d === 'string' && BOX_STATUS_PROBES.has(d)),
       ),
     ],
+    editionPack: shapeEditionPack(v.editionPack),
   };
 }

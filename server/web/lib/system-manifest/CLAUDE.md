@@ -20,6 +20,11 @@ CLI `pnpm seed:*` scripts, and the `/settings/config` checker **all** derive fro
 - **The edition slot:** [`edition.ts`](edition.ts), `EDITION_MANIFEST`: empty
   in base. `manifest.ts` appends its lists after the base entries; its own
   pipelines are the one list `seed.ts` reads (docs/editions.md).
+- **The settings pack:** [`pack.ts`](pack.ts), `EDITION_PACK`: a customer's
+  settings read from a folder on the box at boot (docs/editions.md, "The
+  settings pack"). `manifest.ts` appends its lists after the base and
+  edition entries (`SHIPPED_*` are base + edition; `MANIFEST_*` add the
+  pack); it loads whole or not at all.
 - **Prompt + skill BODIES:** [`prompts.ts`](prompts.ts), `SKILL_INSTRUCTIONS`
   and `AGENT_PROMPTS`; the manifest references them by slug.
 - **Seeder (DB writes):** [`seed.ts`](seed.ts), `applyManifest`,

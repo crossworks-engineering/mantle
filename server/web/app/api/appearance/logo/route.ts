@@ -6,6 +6,8 @@ import { loadProfilePreferences } from '@mantle/content';
 import { getContent } from '@mantle/storage';
 import { CACHE_CONTROL } from '@/lib/cache-control';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { EDITION_PACK } from '@/lib/system-manifest/manifest';
+import { packBrand, type PackLogo } from '@/lib/system-manifest/pack';
 
 export const policy = routePolicy({
   GET: { class: 'area', area: 'users', public: true },
@@ -29,17 +31,36 @@ export const policy = routePolicy({
  * run script or fetch; nosniff stops type games. Content is sha-addressed —
  * the key changes when the logo does — so `immutable` caching is safe with
  * the `?v=<sha8>` the clients append.
+ *
+ * A box with no logo upload of its own (neither variant) serves the settings
+ * pack's logo of that variant, when it has one (docs/editions.md); the pack
+ * checked the bytes as an upload is checked, at boot.
  */
+function packLogo(logo: PackLogo): Response {
+  return new Response(new Uint8Array(logo.bytes), {
+    headers: {
+      'content-type': logo.type,
+      'content-length': String(logo.bytes.length),
+      'Cache-Control': CACHE_CONTROL.publicImmutable,
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
+      'content-disposition': 'inline',
+    },
+  });
+}
+
 export async function GET(req: Request) {
   const notFound = new Headers();
   try {
-    const ownerId = await resolveSingleOwnerId();
-    if (!ownerId) return new NextResponse('Not found', { status: 404, headers: notFound });
-    const prefs = await loadProfilePreferences(ownerId);
     const dark = new URL(req.url).searchParams.get('variant') === 'dark';
-    const key = dark ? prefs.logoDarkKey : prefs.logoKey;
-    const type = dark ? prefs.logoDarkType : prefs.logoType;
+    const ownerId = await resolveSingleOwnerId();
+    const prefs = ownerId ? await loadProfilePreferences(ownerId) : null;
+    const key = dark ? prefs?.logoDarkKey : prefs?.logoKey;
+    const type = dark ? prefs?.logoDarkType : prefs?.logoType;
     if (!key || !type) {
+      const pack = packBrand(EDITION_PACK, Boolean(prefs?.logoKey || prefs?.logoDarkKey));
+      const logo = dark ? pack.logoDark : pack.logo;
+      if (logo) return packLogo(logo);
       return new NextResponse('Not found', { status: 404, headers: notFound });
     }
     const obj = await getContent(key);

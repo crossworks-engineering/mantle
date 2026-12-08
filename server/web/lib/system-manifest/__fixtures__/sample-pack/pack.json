@@ -1,0 +1,8 @@
+{
+  "id": "sample",
+  "name": "Sample settings pack",
+  "version": "1.0.0",
+  "minVersion": "0.1.0",
+  "productName": "Sample OS",
+  "shortName": "Sample"
+}

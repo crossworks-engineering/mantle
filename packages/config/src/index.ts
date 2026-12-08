@@ -131,6 +131,7 @@ export type KnownEnvName =
   | 'MANTLE_NO_AUTO_TABLES'
   | 'MANTLE_PIPELINES'
   | 'MANTLE_PIPELINES_DIR'
+  | 'MANTLE_EDITION_PACK_DIR'
   | 'MANTLE_FILE_DB_CSV_MAX_MB'
   | 'MANTLE_MCP_DIR'
   | 'MANTLE_MCP_TERMINAL'
@@ -315,6 +316,8 @@ export const INTERNAL_ENV: Partial<Record<KnownEnvName, string>> = {
   MANTLE_HEARTBEAT_FILE: 'platform: per-container heartbeat path for the healthcheck',
   MANTLE_PIPELINES_DIR:
     'platform: the folder of own pipeline packages, set by compose (/data/pipelines in web, /pipelines in the parser); unset on a dev host, the repo root data/pipelines',
+  MANTLE_EDITION_PACK_DIR:
+    'platform: the read-only settings pack folder (docs/editions.md), set by compose to /edition-pack; unset, no pack',
   MANTLE_UPDATE_SIGNAL_DIR: 'platform: the /signal mount the updater watches',
   MANTLE_PRINT_ORIGIN: 'platform: how the print sidecar reaches the web tier, set by compose',
   MANTLE_COMPOSE_FILE: "platform: compose passes the box's COMPOSE_FILE to web",
