@@ -26,11 +26,12 @@
 # At personal scale the image-size cost is fine; the operational simplicity
 # is worth more.
 
-# The DGN reader's source: upstream ezdgn (monozukuri-ai) main at this commit
-# (the ezdgn-build stage says what it is, and the way to an official
-# release). A new commit moves this line and that stage's checksum; the parser
-# image carries it as the label `mantle.ezdgn.commit`.
-ARG EZDGN_COMMIT=08d1092ed1c0955f6fee6c92dedaee6f1ba5de0c
+# The DGN reader's source: our ezdgn fork (crossworks-engineering) at this
+# commit, upstream main 08d1092 plus one fix offered upstream
+# (monozukuri-ai/ezdgn#19). The ezdgn-build stage says what it is, and the
+# way back to upstream. A new commit moves this line and that stage's
+# checksum; the parser image carries it as the label `mantle.ezdgn.commit`.
+ARG EZDGN_COMMIT=d7be00989dbbcd76aecf77e5416b7fe2320cbea3
 # The DWG reader's source: upstream ezdwg (monozukuri-ai) main at this commit
 # (the ezdwg-build stage says what it is, and the way to an official
 # release), carried on the parser image as the label `mantle.ezdwg.commit`.
@@ -172,7 +173,7 @@ WORKDIR /tmp/ezdwg
 # --locked: the crates are the ones in upstream's Cargo.lock.
 RUN maturin build --release --locked --interpreter python3.15 --out /wheels
 
-# ── 1a⅚. ezdgn-build: the DGN reader's wheel, from upstream main ───────────
+# ── 1a⅚. ezdgn-build: the DGN reader's wheel, from our fork (upstream + 1 fix)
 # THE ONE PLACE OF THE DGN READER'S SOURCE. This is upstream ezdgn
 # (github.com/monozukuri-ai/ezdgn, MIT, clean room, Rust core), branch main,
 # at this commit: 0.3.2 plus the V8 data reader (item data, tags, shared cell
@@ -190,8 +191,12 @@ RUN maturin build --release --locked --interpreter python3.15 --out /wheels
 # a moved tag cannot change the build.
 FROM ghcr.io/pyo3/maturin@sha256:50bf2ff99eeff7b09332bad9baf4a5e925e2502304ae2f88f48ce8c06fd9957c AS ezdgn-build
 ARG EZDGN_COMMIT
-ADD --checksum=sha256:c39580b9802b67c6609338b0fa5c4aacfedc332f9b6ba2df51aa0688e539d521 \
-  https://github.com/monozukuri-ai/ezdgn/archive/${EZDGN_COMMIT}.tar.gz /tmp/ezdgn-src.tar.gz
+# Our fork's branch fix/v8-model-description-length: upstream main 08d1092
+# plus one fix (a V8 model index description length is a u16, not a u32; a
+# file with a nonzero field after it failed to open). Once upstream merges
+# monozukuri-ai/ezdgn#19, go back to upstream main at that merge.
+ADD --checksum=sha256:6d613ab79920d8ca693a3914cec53ae70eec5049d28f05e9f7184781848b7769 \
+  https://github.com/crossworks-engineering/ezdgn/archive/${EZDGN_COMMIT}.tar.gz /tmp/ezdgn-src.tar.gz
 RUN mkdir /tmp/ezdgn \
   && tar -xzf /tmp/ezdgn-src.tar.gz -C /tmp/ezdgn --strip-components=1
 WORKDIR /tmp/ezdgn
