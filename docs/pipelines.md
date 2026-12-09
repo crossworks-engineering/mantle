@@ -2535,6 +2535,35 @@ columns in the raw rows), and the parser sends the file after the JSON
 (`x-parser-rows-length`). Only a run with `spill` may spill; a step that
 spills unasked is refused. See docs/file-ingestion.md, "A long sheet".
 
+### Forms and the tab Cells (1.1.0, 2026-12-09)
+
+Many datasheets are forms, not tables: row 1 is a title line, and a merged
+cell spans many columns. The tab of such a sheet takes row 1 as its column
+names and gives a merge's value in every cell it spans. That tab does not
+change: apps and agents read it with `file_sql` by its column names.
+
+A sheet with a merged cell and at most 20,000 cells with a value
+(`FORM_CELLS_MAX`, `formCellsOf` in `sheet-read.ts`) is a form. A file
+database read adds one more tab, `Cells`, after the sheets' tabs, with one
+row a cell with a value of each form: `Sheet`, `Cell` (`B7`), `Row` (the
+sheet's own row number), `Column` (`B`), `Value` (as text, a date as ISO)
+and `Merged` (`B7:F7` on the first cell of a merge). The other cells of a
+merge are not in it. A larger sheet is a table: its own tab holds every
+value. When a sheet is named `Cells`, the tab is `Cells 2`. A workbook read
+as a stream (past the size check) gives no `Cells`: the stream has no
+merges. A by-hand import gives no `Cells` either.
+
+The text for search gives a merged cell once a row, in its first column
+(`mergedOnce`); before, the same value was in every column of the merge. A
+form's text gets much smaller (on one box, 79,642 to 7,570 characters), so
+it makes fewer chunks with less repeat. The words are the same. A file gets
+the new text and `Cells` when it is read again; 1.0.0 reads show as older.
+
+A link from the package root (`/xl/tables/table1.xml`, as the .NET Open XML
+SDK writes it) is written the short way before exceljs reads the workbook
+(`shortenPartLinks`): exceljs found no table by such a link and threw on
+`table.name`, so the workbook did not read at all.
+
 ## The PDF set as packages
 
 `pdf-router` and `drawing-pdf` moved in MV5. The packages hold only their
