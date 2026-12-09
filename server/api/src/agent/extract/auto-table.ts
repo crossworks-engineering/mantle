@@ -10,6 +10,7 @@ import { createPartOfFile, nodes, readIndexWork } from '@mantle/db';
 import {
   extOf,
   fileDbNameExists,
+  fileDbOf,
   fileDbRowsPath,
   removeFileDbRows,
   isCadExt,
@@ -115,7 +116,10 @@ export async function maybeAutoTableSpreadsheet(
   const wantDb =
     extractPending(data) &&
     isFileSha256(data.sha256) &&
-    !(await fileDbNameExists(node.id, data.sha256));
+    !(await fileDbNameExists(node.id, data.sha256)) &&
+    // A mixed PDF whose database is a kept pre-doclang copy (fileDbOf, the
+    // one rule): its .dclg holds its rows; no router, no build.
+    (fileExt !== 'pdf' || (await fileDbOf(node.id, data.sha256)) === null);
   // A PDF never makes a Table: one that reads as a drawing gets a database,
   // any other gets nothing here (the plan, dev-brain page 11a16779, 10.1).
   const isPdf = fileExt === 'pdf';
