@@ -20,7 +20,7 @@
  * A step that throws leaves what is done: the next run is free (every page
  * by hash) and ends the same.
  */
-import { db, nodes } from '@mantle/db';
+import { db, nodes, withCreateHome } from '@mantle/db';
 import {
   doclangPointerText,
   doclangFileOf,
@@ -38,6 +38,7 @@ import {
 } from '@mantle/files/doclang-write';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PdfGroups } from './book-pages';
+import { readFileRowNow } from './file-database';
 import {
   AGENT_HASH_COLUMN,
   AGENT_KEY_COLUMN,
@@ -176,17 +177,33 @@ export async function writeDoclangFile(args: {
   const { xml } = doclangPagesOf(args.tabOf, args.groups, args.leftOut);
   const old = await doclangFileOf(ownerId, pdfId, sha256);
   const base = pdf.filename.slice(0, pdf.filename.length - extOf(pdf.filename).length - 1);
-  const saved = await upsertFile({
-    ownerId,
-    parentPath: old?.file.parentPath ?? pdf.parentPath,
-    filename: old?.file.filename ?? `${base || 'document'}.dclg`,
-    bytes: Buffer.from(xml, 'utf8'),
-    overwrite: true,
-    skipSameBytes: true,
-    ...(old ? { expectId: old.file.id } : {}),
-    data: { source: 'doclang', sourceFileId: pdfId, sourceSha256: sha256 },
-    tags: ['doclang'],
-  });
+  // A new .dclg is homed where the PDF is (a version keeps its own home).
+  const home = (await readFileRowNow(pdfId, ownerId))?.home ?? null;
+  const write = () =>
+    upsertFile({
+      ownerId,
+      parentPath: old?.file.parentPath ?? pdf.parentPath,
+      filename: old?.file.filename ?? `${base || 'document'}.dclg`,
+      bytes: Buffer.from(xml, 'utf8'),
+      overwrite: true,
+      skipSameBytes: true,
+      ...(old ? { expectId: old.file.id } : {}),
+      data: { source: 'doclang', sourceFileId: pdfId, sourceSha256: sha256 },
+      tags: ['doclang'],
+    });
+  const saved = home
+    ? await withCreateHome({ createWs: home, privateWs: null }, write)
+    : await write();
+  // The same bytes from new PDF bytes (the same pages): no new version, but
+  // the link names the PDF's bytes now, so it is current.
+  if (saved.skipped === true && old?.current !== true) {
+    await db
+      .update(nodes)
+      .set({
+        data: sql`coalesce(${nodes.data}, '{}'::jsonb) || jsonb_build_object('sourceSha256', ${sha256}::text)`,
+      })
+      .where(and(eq(nodes.id, saved.id), eq(nodes.ownerId, ownerId)));
+  }
   const moved = args.pre ? null : await moveToPreDoclang(pdfId, sha256);
   // The PDF keeps its metadata and one pointer: its text is the .dclg's now
   // (its bytes still give it again), and its Agents' texts are in the .dclg.
