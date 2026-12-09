@@ -805,6 +805,29 @@ describe('show_image', () => {
     expect(sendPhoto).not.toHaveBeenCalled();
   });
 
+  it('hands the model the picture it showed (a model image, never in the output)', async () => {
+    vi.mocked(fileById).mockResolvedValue(META as never);
+    vi.mocked(readFileById).mockResolvedValue({ bytes: PNG } as never);
+    const res = await showImage.handler({ file_id: 'f1' }, WEB_CTX);
+    if (!res.ok) throw new Error('expected ok');
+    expect(res.modelImages).toEqual([{ mimeType: 'image/png', base64: PNG.toString('base64') }]);
+    expect(JSON.stringify(res.output)).not.toContain(PNG.toString('base64'));
+  });
+
+  it('a JPEG labelled image/jpg reaches the model as image/jpeg; a TIFF is shown to the person only', async () => {
+    vi.mocked(readFileById).mockResolvedValue({ bytes: PNG } as never);
+    vi.mocked(fileById).mockResolvedValue({ ...META, mimeType: 'image/jpg' } as never);
+    const jpg = await showImage.handler({ file_id: 'f1' }, WEB_CTX);
+    if (!jpg.ok) throw new Error('expected ok');
+    expect(jpg.modelImages?.[0]?.mimeType).toBe('image/jpeg');
+
+    vi.mocked(fileById).mockResolvedValue({ ...META, mimeType: 'image/tiff' } as never);
+    const tif = await showImage.handler({ file_id: 'f1' }, WEB_CTX);
+    if (!tif.ok) throw new Error('expected ok');
+    expect(tif.modelImages).toBeUndefined();
+    expect(artifactsOf(tif)).toHaveLength(1);
+  });
+
   it('on Telegram: sendPhoto with the caption override, threaded under the inbound message', async () => {
     vi.mocked(fileById).mockResolvedValue(META as never);
     vi.mocked(readFileById).mockResolvedValue({ bytes: PNG } as never);
