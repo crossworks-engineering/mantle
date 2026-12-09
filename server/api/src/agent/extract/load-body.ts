@@ -25,6 +25,8 @@ import {
   parserText,
   parseDocumentBytes,
   defaultFileText,
+  doclangFileOf,
+  doclangPointerText,
   isDefaultFileText,
   INGESTABLE_EXTS,
   isDrawingExt,
@@ -492,6 +494,12 @@ export async function loadExtractableBody(
   worker: AiWorker,
   existingData: Record<string, unknown>,
 ): Promise<{ ok: true; rawBody: string } | { ok: false }> {
+  // A mixed PDF whose .dclg is written (DocLang phase 2, D6): its text is
+  // one pointer to that file, which holds its pages; nothing else is read.
+  if (node.type === 'file' && /\.pdf$/i.test(String(existingData.filename ?? node.title))) {
+    const dclg = await doclangFileOf(ownerId, node.id, existingData.sha256);
+    if (dclg?.current) return { ok: true, rawBody: doclangPointerText(dclg.file) };
+  }
   // A file's stored default text is not a read of the file: it is made again
   // each time, so a Reader installed later for the type gives its own text
   // on the next extract (new bytes, or a re-read a person starts). Every

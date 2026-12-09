@@ -22,6 +22,7 @@ describe('pdfGroupsOf: which books are mixed', () => {
     expect(g).toEqual({
       mixed: true,
       pages: [1, 3, 4],
+      last: 4,
       typed: [1, 4],
       scan: [3],
       form: [],

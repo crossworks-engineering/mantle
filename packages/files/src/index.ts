@@ -151,6 +151,7 @@ export {
   filesRootMounted,
   FILE_DB_NONE_WORDS,
   fileDbNameExists,
+  fileDbOf,
   fileDbPaths,
   fileDbRowsPath,
   removeFileDbRows,
@@ -162,6 +163,8 @@ export {
   fileDbWordOf,
   isFileSha256,
   listFileDbFolder,
+  moveToPreDoclang,
+  preDoclangDir,
   readFileDbNone,
   readFileDbNoneStamp,
   readWindowStage,
@@ -176,6 +179,7 @@ export {
   writeWindowStage,
 } from './file-dbs';
 export type { FileDbNoneWord } from './file-dbs';
+export { doclangFileOf, doclangPointerText, type DoclangFileOf } from './doclang-file-of';
 // A missing file database: one rule for the coverage check and the build
 // of the missing ones (pipeline_reread `missing`).
 export {

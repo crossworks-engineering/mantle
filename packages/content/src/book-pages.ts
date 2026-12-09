@@ -145,6 +145,8 @@ export type PdfGroups = {
   mixed: boolean;
   /** Every page that is not blank, in order. */
   pages: number[];
+  /** The last page of the tab (blank or not): the PDF's pages. */
+  last: number;
   typed: number[];
   scan: number[];
   form: number[];
@@ -181,7 +183,11 @@ export function pdfGroupsOf(rows: readonly LaneRow[], kind: string | undefined):
   const other = new Set([...form, ...drawing, ...scan]);
   const typed = pages.filter((n) => !other.has(n));
   const groups = [typed, scan, form, drawing].filter((g) => g.length > 0).length;
-  return { mixed: kind === 'book' && groups >= 2, pages, typed, scan, form, drawing };
+  const last = rows.reduce((m, r) => {
+    const n = Number(r[PAGE_COLUMN]);
+    return Number.isInteger(n) && n > m ? n : m;
+  }, 0);
+  return { mixed: kind === 'book' && groups >= 2, pages, last, typed, scan, form, drawing };
 }
 
 /** The page groups of the PDF database at `sqlite` (pdfGroupsOf of its tab

@@ -27,6 +27,10 @@
  * a `.build-*` alone: that is a write in flight, or residue for the orphans
  * list.
  *
+ * A mixed PDF whose `.dclg` is written (DocLang phase 2, D6) has its
+ * database moved to `pre-doclang/` (moveToPreDoclang), kept; fileDbOf is
+ * the one rule that reads it back for the DocLang run.
+ *
  * The window stage (docs/pipelines.md, "Page windows"; a book read again
  * after an expire or a restart): each page window a Reader read in a real
  * read is kept here as it ends, one JSON file a window, named by the file's
@@ -131,6 +135,85 @@ async function exists(abs: string): Promise<boolean> {
 export async function fileDbSqlitePath(fileId: string, sha256: unknown): Promise<string | null> {
   const names = fileDbPaths(fileId, sha256);
   return names && (await exists(names.sqlite)) ? names.sqlite : null;
+}
+
+// ─── pre-doclang: the database of a mixed PDF, kept (DocLang phase 2, D6) ───
+
+/** The folder of the databases of mixed PDFs whose `.dclg` is written: kept,
+ *  never read by the lists above, never deleted or overwritten here. */
+export function preDoclangDir(): string {
+  return path.join(fileDbsDir(), 'pre-doclang');
+}
+
+/** A kept name: `<id>.<sha16>.sqlite`, or `<id>.<sha16>.<n>.sqlite` for a
+ *  later move of the same bytes. */
+const PRE_DOCLANG_NAME = /^([A-Za-z0-9-]+)\.([0-9a-f]{16})(?:\.([1-9][0-9]{0,5}))?\.sqlite$/;
+
+/** The kept copies of a file at these bytes, newest last (by `n`). */
+async function preDoclangCopies(fileId: string, sha256: unknown): Promise<string[]> {
+  if (!isFileSha256(sha256) || !SAFE_ID.test(fileId)) return [];
+  let entries: string[];
+  try {
+    entries = await fs.readdir(preDoclangDir());
+  } catch {
+    return [];
+  }
+  const sha16 = sha256.slice(0, 16);
+  return entries
+    .map((name) => ({ name, m: PRE_DOCLANG_NAME.exec(name) }))
+    .filter((e) => e.m && e.m[1] === fileId && e.m[2] === sha16)
+    .sort((a, b) => Number(a.m![3] ?? 1) - Number(b.m![3] ?? 1))
+    .map((e) => path.join(preDoclangDir(), e.name));
+}
+
+/**
+ * The file database of a file at these bytes, by one rule: its live
+ * `.sqlite`, else its newest pre-doclang copy (a mixed PDF whose `.dclg` is
+ * written; `pre`). Null with neither. The DocLang run and its form and sheet
+ * reads take it, so a read again of a mixed PDF runs in place on its kept
+ * copy: every page from its tab by hash, nothing paid twice.
+ */
+export async function fileDbOf(
+  fileId: string,
+  sha256: unknown,
+): Promise<{ sqlite: string; pre: boolean } | null> {
+  const live = await fileDbSqlitePath(fileId, sha256);
+  if (live) return { sqlite: live, pre: false };
+  const kept = (await preDoclangCopies(fileId, sha256)).at(-1);
+  return kept ? { sqlite: kept, pre: true } : null;
+}
+
+/**
+ * Move a file's live database (and its sidecars) to the pre-doclang folder:
+ * a hard link to a new name, then the live name goes. A link never
+ * overwrites: a name that is there takes the next `n`. Returns the kept
+ * path, or null when there is no live database. Throws what the disk
+ * throws: the caller has written the `.dclg` first, and a run again moves
+ * it then.
+ */
+export async function moveToPreDoclang(fileId: string, sha256: string): Promise<string | null> {
+  const names = fileDbPaths(fileId, sha256);
+  if (!names || !(await exists(names.sqlite))) return null;
+  await fs.mkdir(preDoclangDir(), { recursive: true });
+  const base = path.join(preDoclangDir(), `${fileId}.${sha256.slice(0, 16)}`);
+  for (let n = 1; n <= 999_999; n += 1) {
+    const to = n === 1 ? `${base}.sqlite` : `${base}.${n}.sqlite`;
+    try {
+      await fs.link(names.sqlite, to);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'EEXIST') continue;
+      throw err;
+    }
+    for (const side of ['-journal', '-wal', '-shm']) {
+      if (!(await exists(`${names.sqlite}${side}`))) continue;
+      await fs.link(`${names.sqlite}${side}`, `${to}${side}`).catch(() => undefined);
+    }
+    for (const side of ['', '-journal', '-wal', '-shm']) {
+      await fs.rm(`${names.sqlite}${side}`, { force: true });
+    }
+    return to;
+  }
+  throw new Error('moveToPreDoclang: no free name');
 }
 
 /** The word of a file at these bytes, if it has one: its first line. Anything

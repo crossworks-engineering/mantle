@@ -68,10 +68,12 @@ import {
   isAgent,
   readFileNodeBytes,
 } from '@mantle/files';
+import { writeDoclangFile } from '@mantle/content/doclang-file';
 import {
   buildFileDatabase,
   patchFileDatabase,
   runAgentOnFile,
+  textTabAt,
   type FileAgentRun,
   type FileDbBuild,
   type FilePatch,
@@ -241,6 +243,24 @@ async function runOnce(
         });
       }
     }
+    // A mixed book read whole (DocLang phase 2): its .dclg, then the PDF's
+    // one pointer passage. A wait of a form or sheet read is the run's wait.
+    if (out.mixed && done.stopped === undefined && typeof sha256 === 'string') {
+      const finished = await finishMixed(ownerId, nodeId, sha256, out.mixed, pipelines).catch(
+        (err: unknown) => {
+          done.warnings.push(`the DocLang file was not written: ${errorMessage(err)}`);
+          return null;
+        },
+      );
+      if (finished?.stopped !== undefined) return { ...done, stopped: finished.stopped };
+      if (finished) {
+        done.warnings.push(...finished.warnings);
+        await passagesAgain(ownerId, nodeId).catch((err: unknown) => {
+          done.warnings.push(`the passages were not written again: ${errorMessage(err)}`);
+        });
+      }
+      return done;
+    }
     // New page text, paid for in this run, on a file whose extract found
     // too little text (a book of scanned pages only, read before its Agent
     // ran): the extract runs once more, and the Agent's text is the file's
@@ -290,6 +310,41 @@ async function runOnce(
     pipelines,
     ...(pdfPages ? { pdfPages } : {}),
   });
+}
+
+/**
+ * The end of a complete DocLang run of a mixed book (DocLang phase 2): the
+ * form and sheet reads of its pages (D4), then its `.dclg` and D6
+ * (@mantle/content doclang-file.ts). A form or sheet read that waits (the
+ * provider, the day cap) gives its stop: the job waits, and its run again
+ * takes every page by hash. One that is off or stops for another reason is
+ * left out, and the file's head stamp says so.
+ */
+async function finishMixed(
+  ownerId: string,
+  nodeId: string,
+  sha256: string,
+  mixed: NonNullable<Extract<FileAgentRun, { status: 'asked' }>['mixed']>,
+  _pipelines: Awaited<ReturnType<typeof boxPipelines>>,
+): Promise<{ stopped?: string; warnings: string[] }> {
+  const warnings: string[] = [];
+  const leftOut: string[] = [];
+  const wrote = await writeDoclangFile({
+    ownerId,
+    pdfId: nodeId,
+    sha256,
+    sqlite: mixed.sqlite,
+    pre: mixed.pre,
+    groups: mixed.groups,
+    leftOut,
+    tabOf: (name) => textTabAt(mixed.sqlite, name),
+  });
+  warnings.push(
+    wrote.written
+      ? `The DocLang file ${wrote.file.filename} is written (file id ${wrote.file.id}).`
+      : `The DocLang file ${wrote.file.filename} is as it was (the same bytes).`,
+  );
+  return { warnings };
 }
 
 /** What a run reads for the page asks: a stand-in in a test. */

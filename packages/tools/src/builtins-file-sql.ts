@@ -130,7 +130,9 @@ export async function noDatabaseWords(
     }
     // No name: a document by the rules, a file from before PDFs were read
     // this way, or one read that failed. `no-rows`: a document by the decider.
-    return 'This PDF has no database: it did not read as a drawing, a form or a table of data, or it was not read for one. Read its text with file_read.';
+    // A mixed PDF read into DocLang keeps no database of its own (DocLang
+    // phase 2, D6): one clause, no look-up.
+    return 'This PDF has no database: it did not read as a drawing, a form or a table of data, or it was not read for one. Read its text with file_read. A PDF read into DocLang has its rows in its .dclg file beside it (the same base name): query that file with file_sql.';
   }
   if (word) return noneReason(word, ext);
   // For the time between the release and the backfill.
