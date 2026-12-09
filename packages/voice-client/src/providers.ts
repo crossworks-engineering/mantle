@@ -303,4 +303,8 @@ export const CAPABILITY_FOR_KIND: Record<string, ProviderCapability> = {
   translator: 'chat',
   // The reranker orders the passages a search found: its own endpoint.
   reranker: 'rerank',
+  // The DocLang reader sends a page picture to an OpenAI-compatible
+  // /chat/completions route (in practice `custom`, which lists only
+  // `chat`): the chat capability, so the form offers that route.
+  doclang_reader: 'chat',
 };

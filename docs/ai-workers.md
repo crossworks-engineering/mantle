@@ -1278,6 +1278,44 @@ docs/benchmarks.md ("The brain's reranker"). On a fresh brain both ship
 on, so a turn pays both. The plant set measured the reranker without the
 decider; the two together are not measured yet.
 
+## The DocLang reader
+
+The `doclang_reader` kind, since 2026-12-09 (plan v1). It reads one page
+picture into DocLang, the markup of IBM Granite Docling
+(`ibm-granite/granite-docling-v2-500m`, `DOCLANG_READER_MODEL` in the
+manifest). Only the Agent `pdf-doclang-read` asks it, on demand
+(docs/pipelines.md, "The DocLang Agent").
+
+**The route is the worker's.** The manifest worker uses the provider
+`custom`: an OpenAI-compatible `/chat/completions` at the worker's Base
+URL, with its key. Today that is a hosted endpoint that runs vLLM; later
+it can be our own GPU box, with no code change. Nothing in the code is
+particular to a host.
+
+**It is OFF by default** and fresh brains only (`required: false`,
+`enabled: false`). The manifest names no host, so a System user sets the
+Base URL and the key (Settings, AI workers, or `ai_worker_set`), then turns
+it on. A box with no usable DocLang reader answers each DocLang ask
+`not_available`, reason `no_worker`, and pays nothing.
+
+**The request** is the model card's (`runDoclangReader`,
+`packages/runtime/src/agent/doclang-reader.ts`): the picture, then the
+fixed prompt `<doclang>` (the whole page, with each element's box),
+temperature 0, an answer cap of 16,384 tokens, and
+`skip_special_tokens: false`, or vLLM drops the table and box tokens. An
+answer stopped at the cap is kept and says `cut`.
+
+**Not now.** A 503 while the endpoint wakes from zero, a 429, no credit:
+the provider's "not now" (`providerWaitOf`). The run waits and asks again
+later; no step of the day count.
+
+**Paid once.** A paid answer is kept by its bytes before it is returned
+(`@mantle/db` answer-cache, kind `doclang_reader`): a try again pays
+nothing twice. The key holds the provider, the model and the Base URL, so
+a new endpoint reads again. The spend is on the trace step, as for every
+chat call; an endpoint billed by the hour has no price a token, so the
+priced-defaults test leaves `custom` routes out.
+
 ## 5e. Embedding: the cross-cutting kind
 
 > **⚠ SUPERSEDED (migration 0061).** Embedding is **no longer an ai-worker

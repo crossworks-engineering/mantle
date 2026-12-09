@@ -1691,6 +1691,69 @@ writes its fields as rows.
   and the input-hash store. Only an upload's build or a named re-read runs
   it; it starts no build.
 
+## The DocLang Agent
+
+`pdf-doclang-read` reads the pages of a PDF into DocLang with the DocLang
+reader (the worker kind `doclang_reader`; docs/ai-workers.md, "The DocLang
+reader"). DocLang is the markup IBM Granite Docling writes: each element of
+a page (a heading, a text, a list item, a table cell, a picture, a formula,
+a form field) with its kind and its box on the page. It is plan v1: one
+more way to read a page, beside the ones of today. Nothing of today
+changes: the router, the deciders, the lanes, the Scan reader, the form
+lane and the file's text read as before.
+
+- **On demand only.** Its manifest says `start: 'demand'`, the only
+  built-in that does. The upload's build queues no run of it
+  (`queueAgentRuns` skips an Agent whose start is not `upload`): a person
+  starts it on a file (`pipeline_run`, the Run button). No trigger, cron or
+  timer starts it. A person's run on the older files (`pipeline_reread`)
+  is a person's run too.
+- **The pages.** Any PDF with a database (a book, and every PDF drawing
+  kind: `pdf-form-read`'s kinds). From page 1, up to the option `pages`
+  (40 at most and by default, `PIPELINE_DOCLANG_PAGES_MAX`). The lanes do
+  not choose its pages (`agentInputOf` gives it none).
+- **The step** (`packages/files/src/pipelines/pkg/pdf-doclang-read`) draws
+  each page whole at 144 dots an inch (a Letter page is 1224 x 1584) and
+  asks the DocLang reader one ask a page, keyed `page-<N>`. The picture
+  budget is `pdf-form-read`'s: a PNG, or a colour JPEG of quality 90 past
+  its share of the run's 64 MB. A DocLang ask names no field, no list
+  part, and its page; it goes to the DocLang reader only, and no other
+  Agent may ask that worker (`checkAsks`).
+- **The call.** The paid ask (`server/api/src/agent/extract/pipeline-ask.ts`)
+  keeps every guard of an Agent's ask: the off list, `llmWorkAllowed`, the
+  day cap, and the provider's "not now". A box with no DocLang reader
+  worker stops at the first ask with `no_worker`, and pays nothing. One call
+  is one step of the day count, with its spend on the trace step.
+- **Two tabs**, written by the core (`agentDoclangRows`,
+  `packages/content/src/pipeline-agent.ts`):
+  - `DocLang`: one row a page. Page, DocLang (the answer as the model wrote
+    it), Text (the page's words in reading order), Cut (`yes` when the
+    answer stopped at the token cap), Model, Input hash. It is the store:
+    an ask whose hash is in it is never paid again.
+  - `DocLang items`: one row an item. Page, Item (its place on the page,
+    from 1), Kind (the element: `heading`, `text`, `list_item`, `table`,
+    `cell`, `picture`, `formula`, ...), Level (of a heading, or the depth
+    of a list), Text, X0, Y0, X1, Y1 (its box on the model's 512 grid, from
+    the top left of the page), Class (a picture's class, a list's, a cell's
+    token such as `ched` or `fcel`), Table, Row, Col (a cell's place, from
+    1). It is read again from the raw DocLang on every run
+    (`doclangRead`, `packages/content/src/doclang.ts`), so a better parser
+    later costs no model call.
+- **The parser forgives.** A cut or broken answer is kept as written; what
+  is open is closed at the end, a stray tag is left out, a lone `<` is
+  text. It never throws.
+- **Complete or not.** A run is complete only when the step left no page
+  out (each page it leaves out, past the option, blank or past the budget,
+  is a warning) and no answer was cut. Else the stamp entry is not set, and
+  the run says which pages. A run again pays only for what the tab does not
+  hold.
+- **The file's text** does not change: the run gives no text. The words are
+  in the tab `DocLang` (its Text column is searched; the raw DocLang and the
+  hash are not).
+- **To ask again**, raise `DOCLANG_FORMAT` (`pipeline-agent.ts`): the hash of
+  every DocLang ask changes. Do so when the request changes
+  (`DOCLANG_PROMPT`, its cap or its sampling).
+
 ## The fields in the file's text
 
 After a run wrote an Agent's tabs, their text goes on the file node,

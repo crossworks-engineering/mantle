@@ -150,6 +150,7 @@ describe('CAPABILITY_FOR_KIND map', () => {
       'search_advanced',
       'narrator',
       'suggester',
+      'doclang_reader',
     ];
     for (const k of kinds) {
       expect(CAPABILITY_FOR_KIND[k], `kind '${k}' has no capability mapping`).toBeTruthy();

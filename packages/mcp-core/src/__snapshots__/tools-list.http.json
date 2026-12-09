@@ -132,7 +132,8 @@
       "decider",
       "translator",
       "scan_reader",
-      "reranker"
+      "reranker",
+      "doclang_reader"
      ],
      "description": "What the new worker does, e.g. `summarizer` or `vision`."
     },
