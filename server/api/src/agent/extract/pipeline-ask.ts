@@ -53,6 +53,13 @@
  * so) and the run's other pages go on. The decider's `scan_read_check` is
  * asked where its answer can matter: in shadow it is only logged; live, it
  * stands for the `unverified` rule.
+ *
+ * A DocLang ask (a DocLang Agent's, `produces.doclang`; docs/pipelines.md,
+ * "The DocLang Agent") goes to the DocLang reader alone (runDoclangReader),
+ * behind the same guards: one call a page, one step of the day count. No
+ * worker is `no_worker`; the provider's "not now" (a 503 while the
+ * endpoint wakes) is `provider_<reason>`. Its answer is the raw DocLang, cut
+ * or not; the core reads it (@mantle/content doclang.ts).
  */
 import { llmWorkAllowed } from '@mantle/db';
 import type { PipelineCallAnswer, PipelineManifest } from '@mantle/files';
@@ -86,6 +93,7 @@ import {
   keepBookFigure,
   keepBookPage,
   redrawScanPage,
+  runDoclangReader,
   runScanReader,
   runVisionWorker,
   scanVerdictOf,
@@ -125,6 +133,7 @@ export type PipelineAskDeps = {
   dayCap(): number;
   vision: typeof runVisionWorker;
   scan: typeof runScanReader;
+  doclang: typeof runDoclangReader;
   /** A scanned page the Scan reader's provider refused, drawn again as a
    *  clean picture PDF (redrawScanPage). */
   redraw: typeof redrawScanPage;
@@ -159,6 +168,7 @@ export function pipelineAskOf(
     dayCap: pipelineAsksDayCap,
     vision: runVisionWorker,
     scan: runScanReader,
+    doclang: runDoclangReader,
     redraw: redrawScanPage,
     check: checkScanRead,
     shared: (page) => bookScanTurn(nodeId, page),
@@ -281,10 +291,74 @@ export function pipelineAskOf(
       },
     );
 
+  /** A DocLang ask: the page's DocLang, from the DocLang reader. */
+  const doclangRead = (ask: AgentAsk) =>
+    step(
+      {
+        name: 'pipeline_ask',
+        kind: 'llm_call',
+        input: {
+          pipeline: pipeline.id,
+          key: ask.key,
+          reader: 'doclang_reader',
+          mime: ask.mime,
+          bytes: ask.picture.length,
+        },
+      },
+      async (h): Promise<PipelineCallAnswer> => {
+        const out = await d.doclang({
+          ownerId,
+          bytes: ask.picture,
+          mimeType: ask.mime,
+          // The page by its ask's hash: the same page is the same ask.
+          input: `ask:${ask.hash}`,
+        });
+        // No DocLang reader the box can use: no call, not one of the day
+        // count. The run stops (nothing else can read these pages).
+        if (!out.attempted) {
+          h.setSkipped('no_worker');
+          h.setMeta({ reader: 'doclang_reader', note: out.note });
+          return no('no_worker');
+        }
+        // The provider said "not now": no step of the day count (nothing
+        // billed); the run waits and asks again later.
+        if (!out.ran && out.wait) {
+          h.setSkipped(providerWaitStop(out.wait.reason));
+          h.setMeta({ reader: 'doclang_reader', wait: out.wait.reason, note: out.note });
+          return no(providerWaitStop(out.wait.reason));
+        }
+        h.setMeta({
+          use: PIPELINE_ASK_USE,
+          pipeline: pipeline.id,
+          reader: 'doclang_reader',
+          ran: out.ran,
+          note: out.note,
+          textLength: out.text.length,
+          ...(out.cut ? { cut: true } : {}),
+        });
+        if (!out.text) {
+          h.setError(out.note ?? 'no text');
+          return { ok: false, error: 'failed', reason: 'no_text' };
+        }
+        // A cut answer is kept and says so: the core shows the page read
+        // in part (doclangPagesCut).
+        return {
+          ok: true,
+          output: {
+            values: {},
+            doclang: out.text,
+            ...(out.cut ? { cut: true as const } : {}),
+            model: out.model ?? '',
+          },
+        };
+      },
+    );
+
   const askOne = async (ask: AgentAsk): Promise<PipelineCallAnswer> => {
     const why = await fixedNo();
     if (why) return no(why);
     if ((await d.asksToday()) >= d.dayCap()) return no(DAY_CAP_STOP);
+    if (ask.doclang) return doclangRead(ask);
     // A scanned page (one field, the page's text, with its PDF and line
     // count): the Scan reader alone. Vision only for a figure.
     // The page's read may be shared with a chat turn on the same upload

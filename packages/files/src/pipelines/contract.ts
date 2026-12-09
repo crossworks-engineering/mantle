@@ -62,8 +62,11 @@ export const VISION_WORKER = 'vision';
  *  ../pdf-page-kinds.ts): the box's decider. Its picture is sent with the
  *  step's answer, as a vision ask's. */
 export const DECIDER_WORKER = 'decider';
+/** The AI worker of a DocLang Agent's page ask (docs/pipelines.md, "The
+ *  DocLang Agent"): the box's DocLang reader (IBM Granite Docling V2). */
+export const DOCLANG_WORKER = 'doclang_reader';
 /** The workers whose ask carries a picture (`input.picture`). */
-export const PICTURE_WORKERS: readonly string[] = [VISION_WORKER, DECIDER_WORKER];
+export const PICTURE_WORKERS: readonly string[] = [VISION_WORKER, DECIDER_WORKER, DOCLANG_WORKER];
 /** The limits of one ask of an Agent: its key, its fields, a field's name
  *  and a field's hint, in characters. */
 export const PIPELINE_ASK_KEY_MAX_CHARS = 64;
@@ -110,6 +113,9 @@ export const PIPELINE_ASK_FORM_TEXT_MAX = 200;
  *  pages in the form lane (formLaneMaxOf, packages/content); every other
  *  form page stays in the office lane, so no form page is read by nobody. */
 export const PIPELINE_FORM_PAGES_MAX = 40;
+/** The most pages of one file the DocLang Agent reads in a run
+ *  (pdf-doclang-read: its option `pages` and its worker cap). */
+export const PIPELINE_DOCLANG_PAGES_MAX = 40;
 /** One field of a form page, as the core keeps it. */
 export type PipelineAskFormRow = {
   section: string | null;
@@ -158,9 +164,13 @@ export type PipelineAskOutput = {
   list?: readonly PipelineAskListItem[];
   /** A form ask's fields (`produces.form`): one row a field. */
   form?: readonly PipelineAskFormRow[];
-  /** A form answer that is not whole: the token cap cut it, or it had more
-   *  fields than PIPELINE_ASK_FORM_ROWS_MAX. Its rows are kept, never asked
-   *  again, and the page shows as read in part (agentFormRows). */
+  /** A DocLang ask's answer (`produces.doclang`): the page's DocLang as the
+   *  model wrote it. */
+  doclang?: string;
+  /** A form or DocLang answer that is not whole: the token cap cut it (or
+   *  a form had more fields than PIPELINE_ASK_FORM_ROWS_MAX). It is kept,
+   *  never asked again, and the page shows as read in part (agentFormRows,
+   *  agentDoclangRows). */
   cut?: true;
   model: string;
 };
@@ -264,6 +274,12 @@ export type PipelineManifest = {
      *  page, one row a field, in its one tab (the form columns,
      *  PIPELINE_ASK_FORM_COLUMNS). */
     form?: true;
+    /** A DocLang Agent (docs/pipelines.md, "The DocLang Agent"): each of its
+     *  asks goes to the DocLang reader (DOCLANG_WORKER), names no field and
+     *  names its page. The answer is the page's DocLang. The core writes its
+     *  two tabs: one row a page (the raw DocLang and its text) and one row an
+     *  item the core reads from it (packages/content doclang.ts). */
+    doclang?: true;
   };
   needs: {
     timeMs?: number;

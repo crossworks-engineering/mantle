@@ -794,3 +794,124 @@ describe('the Scan reader of a scanned page', () => {
     expect(checkCalls).toBe(0);
   });
 });
+
+/**
+ * A DocLang ask (a DocLang Agent's, `produces.doclang`): the DocLang reader
+ * alone, behind the same guards. One call a page, one step of the day
+ * count; no worker and the provider's "not now" are no step of it.
+ */
+describe('the DocLang ask of a page', () => {
+  type Doclang = NonNullable<
+    NonNullable<Parameters<typeof import('./pipeline-ask').pipelineAskOf>[3]>['doclang']
+  >;
+  type Read = Awaited<ReturnType<Doclang>>;
+  const DOC = '<doclang><text><location value="1"/>Made-up</text></doclang>';
+  const DOCLANG_AGENT = {
+    id: 'made-up-doclang',
+    version: '1.0.0',
+    produces: { tabs: ['DocLang', 'DocLang items'], doclang: true },
+    needs: { weight: 'heavy', workers: { doclang_reader: 2 } },
+  } as unknown as PipelineManifest;
+  const PAGE_ASK: AgentAsk = {
+    key: 'page-3',
+    worker: 'doclang_reader',
+    fields: [],
+    list: false,
+    doclang: true,
+    page: 3,
+    picture: Buffer.from('89504e470d0a1a0a', 'hex'),
+    mime: 'image/png',
+    hash: 'b'.repeat(64),
+  };
+  let mod: typeof import('./pipeline-ask');
+  let read: Read;
+  let sent: Parameters<Doclang>[0][];
+  let visionCalls: number;
+  const deps = (over: Record<string, unknown> = {}) => ({
+    offHere: async () => false,
+    llmAllowed: async () => true,
+    asksToday: async () => 0,
+    dayCap: () => 500,
+    doclang: (async (opts: Parameters<Doclang>[0]) => {
+      sent.push(opts);
+      return read;
+    }) as Doclang,
+    vision: (async () => {
+      visionCalls += 1;
+      throw new Error('a DocLang ask never calls vision');
+    }) as never,
+    ...over,
+  });
+  const paid = () => h.steps.filter((s) => s.meta.use === PIPELINE_ASK_USE);
+
+  beforeEach(async () => {
+    mod = await import('./pipeline-ask');
+    h.steps.length = 0;
+    sent = [];
+    visionCalls = 0;
+    read = { ran: true, attempted: true, text: DOC, cut: false, model: 'made-up-docling', note: null };
+  });
+
+  it('a paid read: one call with the picture and the ask hash, one step of the day count, the raw DocLang', async () => {
+    const out = await mod.pipelineAskOf('owner', 'node', DOCLANG_AGENT, deps())(PAGE_ASK);
+    expect(out).toEqual({
+      ok: true,
+      output: { values: {}, doclang: DOC, model: 'made-up-docling' },
+    });
+    expect(sent).toEqual([
+      { ownerId: 'owner', bytes: PAGE_ASK.picture, mimeType: 'image/png', input: `ask:${'b'.repeat(64)}` },
+    ]);
+    expect(paid()).toHaveLength(1);
+    expect(paid()[0]!.meta).toMatchObject({ reader: 'doclang_reader', pipeline: 'made-up-doclang' });
+    expect(visionCalls).toBe(0);
+  });
+
+  it('a cut answer is kept and says cut', async () => {
+    read = { ...read, cut: true };
+    const out = await mod.pipelineAskOf('owner', 'node', DOCLANG_AGENT, deps())(PAGE_ASK);
+    expect(out).toMatchObject({ ok: true, output: { doclang: DOC, cut: true } });
+  });
+
+  it('every guard holds before the call: off, no model work, the day cap', async () => {
+    for (const [over, reason] of [
+      [{ offHere: async () => true }, 'off'],
+      [{ llmAllowed: async () => false }, 'no_llm_work'],
+      [{ asksToday: async () => 500 }, 'day_cap'],
+    ] as const) {
+      const out = await mod.pipelineAskOf('owner', 'node', DOCLANG_AGENT, deps(over))(PAGE_ASK);
+      expect(out).toEqual({ ok: false, error: 'not_available', reason });
+    }
+    expect(sent).toHaveLength(0);
+    expect(paid()).toHaveLength(0);
+  });
+
+  it('no DocLang reader worker: no_worker, no call, no step of the day count', async () => {
+    read = { ran: false, attempted: false, text: '', cut: false, model: null, note: 'No DocLang reader worker.' };
+    const out = await mod.pipelineAskOf('owner', 'node', DOCLANG_AGENT, deps())(PAGE_ASK);
+    expect(out).toEqual({ ok: false, error: 'not_available', reason: 'no_worker' });
+    expect(paid()).toHaveLength(0);
+    expect(h.steps[0]!.skipped).toBe('no_worker');
+  });
+
+  it('a cold endpoint (503) is the provider\'s "not now": the run waits, no step of the day count', async () => {
+    read = {
+      ran: false,
+      attempted: true,
+      text: '',
+      cut: false,
+      model: 'made-up-docling',
+      note: 'DocLang reader failed: busy',
+      wait: { reason: 'overloaded' } as Read['wait'],
+    };
+    const out = await mod.pipelineAskOf('owner', 'node', DOCLANG_AGENT, deps())(PAGE_ASK);
+    expect(out).toEqual({ ok: false, error: 'not_available', reason: 'provider_overloaded' });
+    expect(paid()).toHaveLength(0);
+  });
+
+  it('a failed call or an empty answer is failed, and counts: the provider may bill it', async () => {
+    read = { ran: false, attempted: true, text: '', cut: false, model: 'made-up-docling', note: 'DocLang reader failed: 400' };
+    const out = await mod.pipelineAskOf('owner', 'node', DOCLANG_AGENT, deps())(PAGE_ASK);
+    expect(out).toEqual({ ok: false, error: 'failed', reason: 'no_text' });
+    expect(paid()).toHaveLength(1);
+  });
+});

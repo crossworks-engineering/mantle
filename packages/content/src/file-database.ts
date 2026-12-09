@@ -109,6 +109,7 @@ import {
   PAGE_TEXT_ANSWER_MAX_CHARS,
   AGENT_LIST_COLUMNS,
   AGENT_PAGE_COLUMN,
+  agentDoclangRows,
   agentFormRows,
   agentRows,
   agentTextOf,
@@ -116,6 +117,8 @@ import {
   formTextOf,
   askCapOf,
   checkAsks,
+  doclangPagesCut,
+  DOCLANG_RAW_COLUMN,
   type AgentAskFn,
 } from './pipeline-agent';
 import {
@@ -1199,6 +1202,9 @@ async function queueAgentRuns(
 ): Promise<void> {
   for (const agent of agents) {
     if (!agent.match.ext.includes(file.ext)) continue;
+    // An Agent that starts on demand (pdf-doclang-read) never starts at
+    // upload: a person starts it on the file.
+    if (agent.start !== 'upload') continue;
     try {
       if (pipelineOffHere(await pipelineStateOf(file.ownerId, agent), file.home)) continue;
       await notifyPipelineRun(file.fileId, agent.id);
@@ -1400,11 +1406,14 @@ export async function agentInputOf(
   // named: from page 1, as before).
   const office = kind !== undefined && agent.produces.pages === true;
   const forms = kind !== undefined && agent.produces.form === true;
+  // A DocLang Agent (pdf-doclang-read, `produces.doclang`) reads the pages
+  // from page 1, whatever the lanes name: the step picks them.
+  const doclang = agent.produces.doclang === true;
   const visionPages = office ? await bookVisionPagesOf(sqlite, pageLive, formMax) : undefined;
   const scanPages = visionPages?.length ? await bookScanPagesOf(sqlite, formMax) : [];
   const formPages = forms ? await formLanePagesOf(sqlite, formMax) : undefined;
   const drawingPages =
-    kind !== undefined && !office && !forms ? await drawingLanePagesOf(sqlite) : null;
+    kind !== undefined && !office && !forms && !doclang ? await drawingLanePagesOf(sqlite) : null;
   return {
     ...(kind !== undefined ? { kind } : {}),
     state: {
@@ -1588,9 +1597,14 @@ export async function runAgentOnFile(args: {
   // A form Agent (`produces.form`): one row a field of each page, in its one
   // tab (plan page fd3aac43).
   const form = pipeline.produces.form === true;
+  // A DocLang Agent (`produces.doclang`): one row a page in its first tab,
+  // one row an item in its second (docs/pipelines.md, "The DocLang Agent").
+  const doclang = pipeline.produces.doclang === true;
   const out = form
     ? await agentFormRows(tab, asks, storedOf(tab), args.ask)
-    : await agentRows(
+    : doclang && listTab
+      ? await agentDoclangRows(tab, listTab, asks, storedOf(tab), args.ask)
+      : await agentRows(
         tab,
         asks,
         storedOf(tab),
@@ -1614,6 +1628,17 @@ export async function runAgentOnFile(args: {
       );
     }
     whole = not.notAsked.length === 0 && not.cut.length === 0;
+  }
+  // A DocLang run is whole when the step left no page out (each page it
+  // leaves out is a warning) and no answer was cut.
+  if (doclang) {
+    const cut = doclangPagesCut(out.sheet);
+    if (cut.length > 0) {
+      warnings.push(
+        `DocLang pages read in part (the answer was cut at the token cap): ${cut.join(', ')}. The run is not complete.`,
+      );
+    }
+    whole = step.warnings.length === 0 && cut.length === 0;
   }
   const done = {
     status: 'asked' as const,
@@ -1648,8 +1673,9 @@ export async function runAgentOnFile(args: {
     patchFileDatabaseDoc(names.sqlite, {
       replaceTabs: listTab ? [tab, listTab] : [tab],
       tabs: tabsOfSheets(sheets),
-      // A hash is no word to search for.
-      ftsSkipColumns: [AGENT_HASH_COLUMN],
+      // A hash is no word to search for; nor is the raw DocLang (its
+      // Text column holds the words).
+      ftsSkipColumns: doclang ? [AGENT_HASH_COLUMN, DOCLANG_RAW_COLUMN] : [AGENT_HASH_COLUMN],
       // The entry says "every ask has its answer" (and, of a form run,
       // "every page whole"): a stop or a page not read whole takes it out.
       setMeta: {
@@ -1662,9 +1688,13 @@ export async function runAgentOnFile(args: {
     return {
       ...done,
       // A form's text: `Label: Value` lines under each section (formTextOf).
+      // A DocLang run gives the file no text: the file's text stays as its
+      // reader made it, and the words are in the DocLang tab.
       text: form
         ? formTextOf(out.sheet)
-        : pagesGiveText(pipeline, names.sqlite, pipelines)
+        : doclang
+          ? ''
+          : pagesGiveText(pipeline, names.sqlite, pipelines)
           ? ''
           : agentTextOf(sheets),
     };
