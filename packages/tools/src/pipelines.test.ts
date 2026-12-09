@@ -141,6 +141,7 @@ const countsOf = (list: Awaited<ReturnType<typeof listPipelines>>) =>
 const SITE_V = BUILTIN_PIPELINES.find((p) => p.id === 'site-tags')!.version;
 /** The current version of `sheet`: a file read at it is not older. */
 const SHEET_V = BUILTIN_PIPELINES.find((p) => p.id === 'sheet')!.version;
+const CAD_V = BUILTIN_PIPELINES.find((p) => p.id === 'drawing-cad')!.version;
 
 describe('listPipelines', () => {
   it('lists the built-ins, with zero counts on an empty folder', async () => {
@@ -152,7 +153,7 @@ describe('listPipelines', () => {
       id: 'drawing-cad',
       name: 'CAD drawing',
       description: BUILTIN_PIPELINES.find((p) => p.id === 'drawing-cad')!.description,
-      version: '1.0.0',
+      version: '1.1.0',
       source: 'builtin',
       problem: null,
       // P3-2: the problem's fixed word, an addition (null for a built-in).
@@ -369,18 +370,18 @@ describe('listPipelines', () => {
     file(2, 'b.csv', 'b', { id: 'sheet', version: SHEET_V, options: '0a1b2c3d' });
     file(3, 'c.dwg', 'c', {
       id: 'drawing-cad',
-      version: '1.0.0',
+      version: CAD_V,
       after: `site-tags@${SITE_V}#0a1b2c3d`,
     });
     file(4, 'd.dwg', 'd', {
       id: 'drawing-cad',
-      version: '1.0.0',
+      version: CAD_V,
       after: `other@1.0.0,site-tags@${SITE_V}#0a1b2c3d`,
     });
     // A database built before stamps that Site tags patched (pipeline-reread).
     file(5, 'e.dxf', 'e', undefined, 'site-tags@0.9.0');
     // A drawing Site tags never patched: not counted for it.
-    file(6, 'f.dwg', 'f', { id: 'drawing-cad', version: '1.0.0' });
+    file(6, 'f.dwg', 'f', { id: 'drawing-cad', version: CAD_V });
 
     let counts = countsOf(await listPipelines(OWNER));
     expect(counts.sheet).toEqual([2, 2]);

@@ -314,7 +314,7 @@ describe.skipIf(!URL)('the after chain', () => {
       expect(Object.keys(metaOf(file.abs))).toEqual([...PHASE1_KEYS, 'pipelines_after'].sort());
       expect(await fd.readFileDbStamp(file.id, file.sha)).toEqual({
         pipeline_id: 'drawing-cad',
-        pipeline_version: '1.0.0',
+        pipeline_version: '1.1.0',
         pipeline_api: '1',
         shapes: '',
         pipelines_after: `site-tags@${site().version}`,
