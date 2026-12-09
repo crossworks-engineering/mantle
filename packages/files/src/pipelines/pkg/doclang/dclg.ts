@@ -77,6 +77,18 @@ const num = (name: string) => ({ name, type: 'number' as const });
 const text = (name: string) => ({ name, type: 'text' as const });
 const orNull = (s: string | null | undefined): string | null => (s ? s : null);
 
+/** Where a page break starts at `i` (the word `page_break` there): `<` or
+ *  a prefix (`<dl:page_break`) before it, the `<` its start. -1 if none. */
+function breakAt(bytes: Buffer, i: number): number {
+  const before = bytes[i - 1];
+  if (before === 0x3c) return i - 1; // <
+  if (before !== 0x3a) return -1; // :
+  // The `<` of the prefix, looked for in the 64 bytes before (a linear read).
+  const from = Math.max(0, i - 64);
+  const at = bytes.subarray(from, i).lastIndexOf(0x3c);
+  return at >= 0 && bytes[from + at + 1] !== 0x2f ? from + at : -1;
+}
+
 /** The part of the bytes read: all, or the head up to the last page break
  *  before DCLG_READ_MAX_BYTES, with the page breaks of the rest counted. */
 export function dclgHead(
@@ -84,17 +96,23 @@ export function dclgHead(
   max = DCLG_READ_MAX_BYTES,
 ): { src: string; pagesLeft: number } {
   if (bytes.length <= max) return { src: bytes.toString('utf8'), pagesLeft: 0 };
-  const head = bytes.subarray(0, max);
-  const at = head.lastIndexOf('<page_break');
-  const end = at > 0 ? at : max;
-  // The pages past the cut: one, and one more a page break after it.
-  let left = 1;
-  for (
-    let i = bytes.indexOf('<page_break', end + 1);
-    i >= 0;
-    i = bytes.indexOf('<page_break', i + 1)
-  )
-    left += 1;
+  let end = max;
+  for (let i = bytes.lastIndexOf('page_break', max - 10); i > 0;) {
+    const at = breakAt(bytes, i);
+    if (at > 0) {
+      end = at;
+      break;
+    }
+    i = i > 1 ? bytes.lastIndexOf('page_break', i - 1) : -1;
+  }
+  // The pages past the cut: the one after the cut page break, and one more
+  // a page break after it. A head with no page break is one page cut in
+  // two: it is counted as read, and only the page breaks after it add.
+  let left = end < max ? 1 : 0;
+  let i = bytes.indexOf('page_break', end);
+  // The cut page break itself is not counted again.
+  if (end < max && i >= 0) i = bytes.indexOf('page_break', i + 1);
+  for (; i >= 0; i = bytes.indexOf('page_break', i + 1)) if (breakAt(bytes, i) >= 0) left += 1;
   return { src: bytes.subarray(0, end).toString('utf8'), pagesLeft: left };
 }
 
@@ -111,26 +129,44 @@ function columnNames(heads: readonly string[]): string[] {
   });
 }
 
-/** One table's grid from its cell items: rows of texts, every merged cell
- *  given the text of the cell it merges with. */
-function gridOf(cells: readonly DoclangItem[]): { rows: string[][]; tokens: string[][] } {
-  const width = cells.reduce((w, c) => Math.max(w, c.col ?? 0), 0);
-  const height = cells.reduce((h, c) => Math.max(h, c.row ?? 0), 0);
-  const rows = Array.from({ length: height }, () => Array<string>(width).fill(''));
-  const tokens = Array.from({ length: height }, () => Array<string>(width).fill(''));
+/** One table's grid from its cell items: its rows that hold a cell, in
+ *  order, every merged cell given the text of the cell it merges with. A
+ *  row is as long as its own cells, up to DCLG_TABLE_COLUMNS_MAX, so the
+ *  grid is never larger than the cells (a file of many `<nl/>` and one far
+ *  cell gives one row, not a wide empty block). `width` is the widest row
+ *  before the cap. */
+function gridOf(cells: readonly DoclangItem[]): {
+  rows: string[][];
+  tokens: string[][];
+  width: number;
+} {
+  let width = 0;
+  const byRow = new Map<number, { texts: string[]; tokens: string[] }>();
   for (const c of cells) {
     if (!c.row || !c.col) continue;
-    rows[c.row - 1]![c.col - 1] = c.text;
-    tokens[c.row - 1]![c.col - 1] = c.class ?? '';
+    width = Math.max(width, c.col);
+    if (c.col > DCLG_TABLE_COLUMNS_MAX) continue;
+    let r = byRow.get(c.row);
+    if (!r) byRow.set(c.row, (r = { texts: [], tokens: [] }));
+    r.texts[c.col - 1] = c.text;
+    r.tokens[c.col - 1] = c.class ?? '';
   }
-  for (let r = 0; r < height; r += 1) {
-    for (let k = 0; k < width; k += 1) {
-      const t = tokens[r]![k];
-      if (t === 'lcel' || t === 'xcel') rows[r]![k] = k > 0 ? rows[r]![k - 1]! : '';
-      else if (t === 'ucel') rows[r]![k] = r > 0 ? rows[r - 1]![k]! : '';
+  const order = [...byRow.keys()].sort((a, b) => a - b);
+  for (const n of order) {
+    const r = byRow.get(n)!;
+    const above = byRow.get(n - 1);
+    for (let k = 0; k < r.texts.length; k += 1) {
+      const t = (r.tokens[k] ??= '');
+      if (t === 'lcel' || t === 'xcel') r.texts[k] = k > 0 ? r.texts[k - 1]! : '';
+      else if (t === 'ucel') r.texts[k] = above?.texts[k] ?? '';
+      else r.texts[k] ??= '';
     }
   }
-  return { rows, tokens };
+  return {
+    rows: order.map((n) => byRow.get(n)!.texts),
+    tokens: order.map((n) => byRow.get(n)!.tokens),
+    width,
+  };
 }
 
 /** Read a DocLang file's bytes into its text and tabs. Never throws. */
@@ -182,17 +218,17 @@ export function readDclg(bytes: Buffer, max = DCLG_READ_MAX_BYTES): DclgRead {
     for (const [t, own] of byTable) {
       const cells = own.filter((i) => i.kind === 'cell');
       if (cells.length === 0) continue;
-      const { rows, tokens } = gridOf(cells);
+      const { rows, tokens, width: all } = gridOf(cells);
       let heads = 0;
+      // A head row may be shorter than the body: its missing cells are ''.
       while (
         heads < rows.length &&
-        tokens[heads]!.every((k) => HEAD_TOKENS.has(k)) &&
+        tokens[heads]!.every((k) => k === '' || HEAD_TOKENS.has(k)) &&
         tokens[heads]!.some((k) => k === 'ched' || k === 'corn')
       )
         heads += 1;
       const body = rows.slice(heads).filter((r) => r.some((c) => c !== ''));
       if (body.length === 0) continue;
-      const all = rows[0]!.length;
       const width = Math.min(all, DCLG_TABLE_COLUMNS_MAX);
       columnsRead += width;
       columnsTotal += all;
@@ -202,7 +238,7 @@ export function readDclg(bytes: Buffer, max = DCLG_READ_MAX_BYTES): DclgRead {
             ...new Set(
               rows
                 .slice(0, heads)
-                .map((r) => r[k]!)
+                .map((r) => r[k] ?? '')
                 .filter((c) => c !== ''),
             ),
           ].join(' / '),
@@ -285,7 +321,7 @@ export function readDclg(bytes: Buffer, max = DCLG_READ_MAX_BYTES): DclgRead {
       columns: [text('Tab'), text('Title'), text('Pages'), num('Rows'), num('Columns')],
       rows: index,
     });
-    tabs.push(...tableTabs);
+    for (const t of tableTabs) tabs.push(t);
   }
   const more: [string, ReturnType<typeof text | typeof num>[], Cell[][]][] = [
     [

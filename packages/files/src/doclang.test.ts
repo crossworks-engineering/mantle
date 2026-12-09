@@ -367,6 +367,7 @@ describe('a whole DocLang file (doclangPages)', () => {
 
   it('a markup that is never closed is text, read in one pass', () => {
     expect(doclangRead('<doclang><text>a <? b <!-- c</text></doclang>').text).toBe('a <? b <!-- c');
+    expect(doclangRead('<doclang><text>a <!b</text></doclang>').text).toBe('a <!b');
     const t0 = Date.now();
     doclangRead('<?'.repeat(200_000));
     expect(Date.now() - t0).toBeLessThan(2000);

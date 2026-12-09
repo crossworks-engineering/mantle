@@ -222,6 +222,64 @@ describe('readDclg: any file', () => {
     expect(r.pagesLeft).toBeGreaterThan(0);
   });
 
+  it('a prefixed page break is a cut place too; a head with no page break counts as read', () => {
+    const page = '<dl:text>' + 'w'.repeat(90) + '</dl:text>';
+    const src =
+      '<dl:doclang xmlns:dl="https://www.doclang.ai/ns/v0">' +
+      Array.from({ length: 10 }, () => page).join('<dl:page_break/>') +
+      '</dl:doclang>';
+    const r = readDclg(buf(src), 400);
+    expect(r.pages + r.pagesLeft).toBe(10);
+    expect(r.pagesLeft).toBeGreaterThan(1);
+    // One long page: cut in two, read as one page, none left.
+    const one = readDclg(buf(`<doclang><text>${'w'.repeat(1000)}</text></doclang>`), 400);
+    expect(one).toMatchObject({ pages: 1, pagesLeft: 0 });
+  });
+
+  it('a file of very many root elements reads (no spread of a long list)', () => {
+    const r = readDclg(buf(`<doclang>${'<text>a</text>\n'.repeat(100_000)}</doclang>`));
+    expect(r.pages).toBe(1);
+    expect(r.counts.items).toBe(100_000);
+  });
+
+  it('a sparse table is as large as its cells, not as its far corner', () => {
+    const src =
+      '<doclang><table>' +
+      '<fcel/>a'.repeat(20) +
+      '<nl/>'.repeat(20_000) +
+      '<fcel/>x</table></doclang>';
+    const t0 = Date.now();
+    const r = readDclg(buf(src));
+    expect(Date.now() - t0).toBeLessThan(5000);
+    const rows = tab(r, 'Table 1')!;
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({ Page: 1, 'Column 1': 'x' });
+  });
+
+  it('a head row shorter than the body is still the head', () => {
+    const r = readDclg(
+      buf('<doclang><table><ched/>A<ched/>B<nl/><fcel/>1<fcel/>2<fcel/>3<nl/></table></doclang>'),
+    );
+    expect(r.tabs.find((x) => x.name === 'Table 1')!.columns.map((c) => c.name)).toEqual([
+      'Page',
+      'A',
+      'B',
+      'Column 3',
+    ]);
+    expect(tab(r, 'Table 1')).toEqual([{ Page: 1, A: '1', B: '2', 'Column 3': '3' }]);
+  });
+
+  it('a root in a wrapper, or a second root not closed, still splits by page', () => {
+    for (const src of [
+      '<wrap><doclang><text>one</text><page_break/><text>two</text></doclang></wrap>',
+      '<doclang><doclang><text>one</text><page_break/><text>two</text></doclang>',
+    ]) {
+      const r = readDclg(buf(src));
+      expect(r.pages).toBe(2);
+      expect(r.text).toContain('## Page 2\n\ntwo');
+    }
+  });
+
   it('900 pages read in one pass', () => {
     const page =
       `<heading level="2">${loc(1, 2, 3, 4)}Section</heading>` +

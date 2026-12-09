@@ -175,12 +175,13 @@ const ATTR = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 /** A model's special token: `<|end_of_text|>`. No text. */
 const SPECIAL = /<\|[^<>|]{0,64}\|>/y;
 /** The markup that is no element: a comment, a `<?...?>` and a
- *  `<!DOCTYPE ...>` give no text; a CDATA section gives its text. */
+ *  `<!DOCTYPE ...>` give no text; a CDATA section gives its text. Any
+ *  other `<!` is text. */
 const MARKUP: readonly { open: string; close: string; text: boolean }[] = [
   { open: '<!--', close: '-->', text: false },
   { open: '<![CDATA[', close: ']]>', text: true },
   { open: '<?', close: '?>', text: false },
-  { open: '<!', close: '>', text: false },
+  { open: '<!DOCTYPE', close: '>', text: false },
 ];
 
 /** The namespaces declared over an element: its own `xmlns` and
@@ -592,13 +593,20 @@ export function doclangPages(src: string): DoclangFile {
   let version: string | null = null;
   let namespaced = false;
   const flat: (Node | string)[] = [];
-  for (const c of tree.children) {
-    if (isNode(c) && c.tag === 'doclang') {
-      version ??= c.attrs.version?.trim() || null;
-      namespaced ||= c.ns === DOCLANG_NS;
-      flat.push(...c.children);
-    } else flat.push(c);
-  }
+  // The root's children, and those of a root in a root (a second `<doclang>`
+  // not closed) or in an element that wraps it: the page breaks are there.
+  const walk = (kids: readonly (Node | string)[]) => {
+    for (const c of kids) {
+      if (isNode(c) && c.tag === 'doclang') {
+        version ??= c.attrs.version?.trim() || null;
+        namespaced ||= c.ns === DOCLANG_NS;
+        walk(c.children);
+      } else if (isNode(c) && c.children.some((k) => isNode(k) && k.tag === 'doclang')) {
+        walk(c.children);
+      } else flat.push(c);
+    }
+  };
+  walk(tree.children);
   const parts: (Node | string)[][] = [[]];
   for (const c of flat) {
     if (isNode(c) && c.tag === 'page_break') parts.push([]);
@@ -648,12 +656,15 @@ const MANTLE_PREFIX = 'mantle';
 /** A value as an XML attribute: escaped, with no character XML 1.0 has no
  *  place for. */
 function attrValue(v: string): string {
-  return v
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return (
+    v
+      // eslint-disable-next-line no-control-regex -- XML 1.0 has no place for these
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+  );
 }
 
 /** The `<custom>` element of these entries, as the writer puts it in a

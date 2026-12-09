@@ -35,7 +35,7 @@ const DCLG = Buffer.from(
   '<doclang><page_header><layer value="furniture"/>Made-up Running Head</page_header>' +
     '<heading level="1">Valve Register</heading><text>The made-up valves of unit 9.</text>' +
     '<table><caption>Valves</caption><ched/>Tag<ched/>Size<nl/><fcel/>XV-901<fcel/>2 in<nl/>' +
-    '<fcel/>XV-902<fcel/>4 in<nl/></table><page_break/><page_break/>' +
+    '<fcel/>XV-902<fcel/>4 in<nl/><fcel/>XV-903<nl/></table><page_break/><page_break/>' +
     '<field_region><field_item><key>Checked by</key><value>A. Person</value></field_item></field_region>' +
     '<group><custom xmlns:mantle="urn:mantle:doclang:0"><mantle:tag value="FT-903" type="instrument"/>' +
     '</custom></group><text>Page three text.</text></doclang>',
@@ -171,6 +171,8 @@ describe.skipIf(!URL)('the DocLang file reader at upload', () => {
         [
           { Page: 1, Tag: 'XV-901', Size: '2 in' },
           { Page: 1, Tag: 'XV-902', Size: '4 in' },
+          // A short row: its missing cell is empty.
+          { Page: 1, Tag: 'XV-903', Size: null },
         ],
       );
       expect(db.prepare(`SELECT "Page", "Label", "Value" FROM "Form fields"`).all()).toEqual([
