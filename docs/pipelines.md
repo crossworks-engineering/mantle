@@ -2553,8 +2553,8 @@ value. When a sheet is named `Cells`, the tab is `Cells 2`. The whole tab
 has a size (`CELLS_MAX_SIZE`, 16 MB of the answer, `formCellSize`): a form
 whose cells do not fit is left out of `Cells` whole. Nothing of the file is
 lost that way, as its own tab holds every value. A workbook read as a stream
-(past the size check), or read again as a stream because its rows passed the
-read budget, gives no `Cells`: the stream has no merges. A by-hand import
+(past the size check), or an upload's read that goes to a stream because its
+rows passed the read budget, gives no `Cells`: the stream has no merges. A by-hand import
 gives no `Cells` either. An auto Table of the file (a box without
 `MANTLE_NO_AUTO_TABLES`) is made from the database's tabs, so it has the tab
 `Cells` too.

@@ -194,7 +194,9 @@ async function shortenPartLinks(zip: JSZip): Promise<boolean> {
   let changed = false;
   for (const [name, entry] of Object.entries(zip.files)) {
     const m = XL_RELS.exec(name);
-    if (entry.dir || !m) continue;
+    // A name the zip guard measures as a sheet (never held whole) is no
+    // link file to read as a string.
+    if (entry.dir || !m || isStreamedPart(name)) continue;
     const xml = await entry.async('string');
     if (!ROOT_TARGET.test(xml)) continue;
     const up = '../'.repeat(m[1]!.split('/').length - 1);
@@ -429,10 +431,11 @@ export function formCellsOf(
   return over ? null : { cells: out, size };
 }
 
-/** What one form cell costs in a read's answer, about: its value, its
- *  sheet's name, and the rest of its row (address, numbers, JSON). */
+/** What one form cell costs in a read's answer, in bytes: its value and its
+ *  sheet's name as JSON (a quote or a non-Latin letter costs more than one),
+ *  and the rest of its row (address, numbers). */
 export function formCellSize(sheet: string, value: string): number {
-  return value.length + sheet.length + 32;
+  return Buffer.byteLength(JSON.stringify(value)) + Buffer.byteLength(JSON.stringify(sheet)) + 32;
 }
 
 /**
