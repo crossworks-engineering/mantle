@@ -377,11 +377,13 @@ describe('the roles', () => {
     expect(agent.version).toBe('1.0.0');
     // The only built-in that starts on demand, and the only DocLang Agent.
     expect(
-      (BUILTIN_PIPELINES as readonly PipelineManifest[]).filter((p) => p.start !== 'upload').map((p) => p.id),
+      (BUILTIN_PIPELINES as readonly PipelineManifest[])
+        .filter((p) => p.start !== 'upload')
+        .map((p) => p.id),
     ).toEqual(['pdf-doclang-read']);
-    expect(AGENTS.filter((p) => (p as PipelineManifest).produces.doclang).map((p) => p.id)).toEqual([
-      'pdf-doclang-read',
-    ]);
+    expect(AGENTS.filter((p) => (p as PipelineManifest).produces.doclang).map((p) => p.id)).toEqual(
+      ['pdf-doclang-read'],
+    );
   });
 
   it('the form Agent: one tab of form rows, the form-lane pages of any PDF with page types, 40 asks at most', () => {

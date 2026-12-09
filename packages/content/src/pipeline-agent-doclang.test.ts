@@ -11,6 +11,7 @@ import {
   AGENT_DOCLANG_COLUMNS,
   AGENT_DOCLANG_ITEM_COLUMNS,
   AgentAskError,
+  DOCLANG_RAW_MAX_CHARS,
   agentDoclangRows,
   askHashOf,
   checkAsks,
@@ -28,7 +29,12 @@ const DOCLANG_AGENT = {
   produces: { tabs: ['DocLang', 'DocLang items'], doclang: true },
 } as const satisfies Pick<PipelineManifest, 'id' | 'version' | 'needs' | 'produces'>;
 
-const pageCall = (key: string, picture: string, input: Record<string, unknown> = {}, worker = 'doclang_reader') =>
+const pageCall = (
+  key: string,
+  picture: string,
+  input: Record<string, unknown> = {},
+  worker = 'doclang_reader',
+) =>
   ({
     call: 'worker',
     worker,
@@ -57,7 +63,9 @@ describe('checkAsks: a DocLang ask', () => {
       'doclang_reader',
     ]);
     expect(a!.form).toBeUndefined();
-    expect(a!.hash).toBe(askHashOf(DOCLANG_AGENT, 'doclang_reader', [], PNG('a'), false, false, true));
+    expect(a!.hash).toBe(
+      askHashOf(DOCLANG_AGENT, 'doclang_reader', [], PNG('a'), false, false, true),
+    );
     expect(a!.hash).not.toBe(askHashOf(DOCLANG_AGENT, 'doclang_reader', [], PNG('a')));
   });
 
@@ -191,23 +199,85 @@ describe('agentDoclangRows: the DocLang tab is the store of paid answers', () =>
       [2, PAGE_2],
     ]);
     expect([out.made, out.reused]).toEqual([0, 1]);
-    expect((await agentDoclangRows('DocLang', 'DocLang items', changed, [])).stopped).toBe('no_ask');
+    expect((await agentDoclangRows('DocLang', 'DocLang items', changed, [])).stopped).toBe(
+      'no_ask',
+    );
   });
 
   it('a broken answer is kept as written: its words are read, nothing is thrown', async () => {
     const asks = asksOf('a.png');
     const broken = '<doclang><text>Cut here <loca';
-    const out = await agentDoclangRows('DocLang', 'DocLang items', asks, [], counting({ 'page-1': ok(broken, true) }).ask);
+    const out = await agentDoclangRows(
+      'DocLang',
+      'DocLang items',
+      asks,
+      [],
+      counting({ 'page-1': ok(broken, true) }).ask,
+    );
     expect(out.sheet!.rows[0]!.slice(0, 4)).toEqual([1, broken, 'Cut here <loca', 'yes']);
     expect(out.listSheet!.rows).toHaveLength(1);
   });
 
-  it('no asks: no tabs', async () => {
+  it('an answer past the raw cap keeps its start and says cut', async () => {
+    const asks = asksOf('a.png');
+    const long = `<doclang><text>${'x'.repeat(DOCLANG_RAW_MAX_CHARS)}</text></doclang>`;
+    const out = await agentDoclangRows(
+      'DocLang',
+      'DocLang items',
+      asks,
+      [],
+      counting({ 'page-1': ok(long) }).ask,
+    );
+    const row = out.sheet!.rows[0]!;
+    expect((row[1] as string).length).toBe(DOCLANG_RAW_MAX_CHARS);
+    expect(row[3]).toBe('yes');
+  });
+
+  it('a stored page this run does not ask (the option pages set lower) keeps its row', async () => {
+    const both = asksOf('a.png', 'b.png');
+    const first = await agentDoclangRows(
+      'DocLang',
+      'DocLang items',
+      both,
+      [],
+      counting({ 'page-1': ok(PAGE_1), 'page-2': ok(PAGE_2) }).ask,
+    );
+    const again = counting({});
+    const out = await agentDoclangRows(
+      'DocLang',
+      'DocLang items',
+      both.slice(0, 1),
+      storedOf(first.sheet!.rows),
+      again.ask,
+    );
+    expect(again.calls).toEqual([]);
+    expect(out.sheet!.rows).toEqual(first.sheet!.rows);
+    expect(out.listSheet!.rows).toEqual(first.listSheet!.rows);
+  });
+
+  it('no asks and no stored rows: no tabs; no asks: the stored rows stay', async () => {
     expect(await agentDoclangRows('DocLang', 'DocLang items', [], [])).toEqual({
       sheet: null,
       listSheet: null,
       made: 0,
       reused: 0,
     });
+    const first = await agentDoclangRows(
+      'DocLang',
+      'DocLang items',
+      asksOf('a.png'),
+      [],
+      counting({ 'page-1': ok(PAGE_2) }).ask,
+    );
+    const out = await agentDoclangRows(
+      'DocLang',
+      'DocLang items',
+      [],
+      storedOf(first.sheet!.rows),
+      async () => {
+        throw new Error('no ask is made');
+      },
+    );
+    expect(out.sheet!.rows).toEqual(first.sheet!.rows);
   });
 });

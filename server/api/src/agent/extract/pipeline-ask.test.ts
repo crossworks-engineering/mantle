@@ -849,7 +849,14 @@ describe('the DocLang ask of a page', () => {
     h.steps.length = 0;
     sent = [];
     visionCalls = 0;
-    read = { ran: true, attempted: true, text: DOC, cut: false, model: 'made-up-docling', note: null };
+    read = {
+      ran: true,
+      attempted: true,
+      text: DOC,
+      cut: false,
+      model: 'made-up-docling',
+      note: null,
+    };
   });
 
   it('a paid read: one call with the picture and the ask hash, one step of the day count, the raw DocLang', async () => {
@@ -859,10 +866,18 @@ describe('the DocLang ask of a page', () => {
       output: { values: {}, doclang: DOC, model: 'made-up-docling' },
     });
     expect(sent).toEqual([
-      { ownerId: 'owner', bytes: PAGE_ASK.picture, mimeType: 'image/png', input: `ask:${'b'.repeat(64)}` },
+      {
+        ownerId: 'owner',
+        bytes: PAGE_ASK.picture,
+        mimeType: 'image/png',
+        input: `ask:${'b'.repeat(64)}`,
+      },
     ]);
     expect(paid()).toHaveLength(1);
-    expect(paid()[0]!.meta).toMatchObject({ reader: 'doclang_reader', pipeline: 'made-up-doclang' });
+    expect(paid()[0]!.meta).toMatchObject({
+      reader: 'doclang_reader',
+      pipeline: 'made-up-doclang',
+    });
     expect(visionCalls).toBe(0);
   });
 
@@ -886,7 +901,14 @@ describe('the DocLang ask of a page', () => {
   });
 
   it('no DocLang reader worker: no_worker, no call, no step of the day count', async () => {
-    read = { ran: false, attempted: false, text: '', cut: false, model: null, note: 'No DocLang reader worker.' };
+    read = {
+      ran: false,
+      attempted: false,
+      text: '',
+      cut: false,
+      model: null,
+      note: 'No DocLang reader worker.',
+    };
     const out = await mod.pipelineAskOf('owner', 'node', DOCLANG_AGENT, deps())(PAGE_ASK);
     expect(out).toEqual({ ok: false, error: 'not_available', reason: 'no_worker' });
     expect(paid()).toHaveLength(0);
@@ -909,7 +931,14 @@ describe('the DocLang ask of a page', () => {
   });
 
   it('a failed call or an empty answer is failed, and counts: the provider may bill it', async () => {
-    read = { ran: false, attempted: true, text: '', cut: false, model: 'made-up-docling', note: 'DocLang reader failed: 400' };
+    read = {
+      ran: false,
+      attempted: true,
+      text: '',
+      cut: false,
+      model: 'made-up-docling',
+      note: 'DocLang reader failed: 400',
+    };
     const out = await mod.pipelineAskOf('owner', 'node', DOCLANG_AGENT, deps())(PAGE_ASK);
     expect(out).toEqual({ ok: false, error: 'failed', reason: 'no_text' });
     expect(paid()).toHaveLength(1);

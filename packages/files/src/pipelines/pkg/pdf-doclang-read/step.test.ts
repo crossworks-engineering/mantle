@@ -97,8 +97,20 @@ describe('the step of pdf-doclang-read', () => {
     // 144 dots an inch, a scan drawn (large images), the budget share.
     expect(drawn).toHaveLength(1);
     expect(drawn[0]).toMatchObject([
-      { pageNumber: 1, scale: PAGE_DPI / 72, maxSide: MAX_SIDE, maxBytes: PAGE_SHARE_BYTES, largeImages: true },
-      { pageNumber: 2, scale: PAGE_DPI / 72, maxSide: MAX_SIDE, maxBytes: PAGE_SHARE_BYTES, largeImages: true },
+      {
+        pageNumber: 1,
+        scale: PAGE_DPI / 72,
+        maxSide: MAX_SIDE,
+        maxBytes: PAGE_SHARE_BYTES,
+        largeImages: true,
+      },
+      {
+        pageNumber: 2,
+        scale: PAGE_DPI / 72,
+        maxSide: MAX_SIDE,
+        maxBytes: PAGE_SHARE_BYTES,
+        largeImages: true,
+      },
     ]);
     // A Letter page at 144 dpi is 1224 x 1584, a PNG in the job folder.
     const png = readFileSync(path.join(dir, 'page-1.png'));

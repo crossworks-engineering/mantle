@@ -1075,6 +1075,13 @@ export function formTextOf(sheet: ParsedSheet | null): string {
  *  asks again. */
 export const DOCLANG_FORMAT = 1;
 
+/** The longest raw DocLang a page keeps, in characters: far past what the
+ *  token cap (16,384) can write. A longer answer keeps its start and says
+ *  `Cut`. An Agent's stored cells are read back to this length
+ *  (AGENT_CELL_READ_MAX_CHARS), so a run again never cuts a stored row. */
+export const DOCLANG_RAW_MAX_CHARS = 1_000_000;
+export const AGENT_CELL_READ_MAX_CHARS = DOCLANG_RAW_MAX_CHARS;
+
 /** The columns of a DocLang Agent's first tab: one row a page. */
 export const DOCLANG_RAW_COLUMN = 'DocLang';
 export const DOCLANG_CUT_COLUMN = 'Cut';
@@ -1126,8 +1133,10 @@ export function doclangPagesCut(sheet: ParsedSheet | null): number[] {
  * costs nothing. Else `ask` makes the one call; its answer is kept as
  * written, cut or not (never asked again). The first answer that is not ok
  * stops the calls: that ask and each one after it keeps the stored row of
- * its page. With no `ask` no call is made. The text of each page and the
- * second tab (`itemsTab`, one row an item) are read from the raw DocLang
+ * its page. A stored page this run does not ask (the option `pages` set
+ * lower, a page now blank) keeps its row: a paid row is never dropped.
+ * With no `ask` no call is made. The text of each page and the second tab
+ * (`itemsTab`, one row an item) are read from the raw DocLang
  * (doclangRead), on every run.
  */
 export async function agentDoclangRows(
@@ -1138,8 +1147,13 @@ export async function agentDoclangRows(
   ask?: AgentAskFn,
 ): Promise<AgentRows> {
   /** A page's row before its text: page, raw, cut, model, hash. */
-  type Paid = { page: number | null; raw: string; cut: string | null; model: string | null; hash: string | null };
-  if (asks.length === 0) return { sheet: null, listSheet: null, made: 0, reused: 0 };
+  type Paid = {
+    page: number | null;
+    raw: string;
+    cut: string | null;
+    model: string | null;
+    hash: string | null;
+  };
   const cell = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
   const pageOf = (v: unknown): number | null => {
     const n = Number(v);
@@ -1179,10 +1193,11 @@ export async function agentDoclangRows(
       if (answer.ok) {
         made += 1;
         const out = answer.output as PipelineAskOutput;
+        const raw = out.doclang ?? '';
         const paid: Paid = {
           page: a.page,
-          raw: out.doclang ?? '',
-          cut: out.cut === true ? 'yes' : 'no',
+          raw: raw.slice(0, DOCLANG_RAW_MAX_CHARS),
+          cut: out.cut === true || raw.length > DOCLANG_RAW_MAX_CHARS ? 'yes' : 'no',
           model: out.model,
           hash: a.hash,
         };
@@ -1197,6 +1212,10 @@ export async function agentDoclangRows(
     const old = a.page !== null ? byPage.get(a.page) : undefined;
     if (old) pages.push(old);
   }
+  // The stored pages this run did not ask: kept, in page order.
+  const asked = new Set(asks.map((a) => a.page));
+  for (const [page, old] of byPage) if (!asked.has(page)) pages.push(old);
+  pages.sort((a, b) => (a.page ?? Infinity) - (b.page ?? Infinity));
   type Row = (string | number | null)[];
   const rows: Row[] = [];
   const items: Row[] = [];
@@ -1238,7 +1257,13 @@ export async function agentDoclangRows(
     sheet: sheetOf(
       tab,
       AGENT_DOCLANG_COLUMNS,
-      new Set([DOCLANG_RAW_COLUMN, AGENT_TEXT_COLUMN, DOCLANG_CUT_COLUMN, AGENT_MODEL_COLUMN, AGENT_HASH_COLUMN]),
+      new Set([
+        DOCLANG_RAW_COLUMN,
+        AGENT_TEXT_COLUMN,
+        DOCLANG_CUT_COLUMN,
+        AGENT_MODEL_COLUMN,
+        AGENT_HASH_COLUMN,
+      ]),
       rows,
     ),
     listSheet: sheetOf(itemsTab, AGENT_DOCLANG_ITEM_COLUMNS, DOCLANG_TEXT_ITEM_COLUMNS, items),

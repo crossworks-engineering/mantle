@@ -105,8 +105,8 @@ import {
 } from './book-pages';
 import { pagesToRead, windowPagePictures, type BookPagePictures } from './book-page-pictures';
 import {
+  AGENT_CELL_READ_MAX_CHARS,
   AGENT_HASH_COLUMN,
-  PAGE_TEXT_ANSWER_MAX_CHARS,
   AGENT_LIST_COLUMNS,
   AGENT_PAGE_COLUMN,
   agentDoclangRows,
@@ -938,9 +938,9 @@ const AGENT_ROWS_MAX = 64 * 400;
 
 /** One tab of the database at `abs`, whole, every cell as text but in a
  *  number column (the Page of a list tab): an Agent's rows, each cell up to
- *  a page of text (PAGE_TEXT_ANSWER_MAX_CHARS: an Agent of page text keeps
- *  a whole page, and a run again or a re-read must not cut it). Null: no
- *  database, no such tab, or it cannot be read. */
+ *  AGENT_CELL_READ_MAX_CHARS (a whole page of text, a page's raw DocLang:
+ *  a run again or a re-read must not cut it). Null: no database, no such
+ *  tab, or it cannot be read. */
 function textTabAt(abs: string, name: string): ParsedSheet | null {
   try {
     const tab = describeWorkbook(abs).find((t) => t.name === name);
@@ -958,7 +958,7 @@ function textTabAt(abs: string, name: string): ParsedSheet | null {
       abs,
       name,
       columns,
-      { maxRows: AGENT_ROWS_MAX, cellMaxChars: PAGE_TEXT_ANSWER_MAX_CHARS },
+      { maxRows: AGENT_ROWS_MAX, cellMaxChars: AGENT_CELL_READ_MAX_CHARS },
       (row) => {
         rows.push(columns.map((c) => cell(c, row[c])));
         return true;
@@ -1605,12 +1605,12 @@ export async function runAgentOnFile(args: {
     : doclang && listTab
       ? await agentDoclangRows(tab, listTab, asks, storedOf(tab), args.ask)
       : await agentRows(
-        tab,
-        asks,
-        storedOf(tab),
-        args.ask,
-        listTab ? { tab: listTab, stored: storedOf(listTab) } : undefined,
-      );
+          tab,
+          asks,
+          storedOf(tab),
+          args.ask,
+          listTab ? { tab: listTab, stored: storedOf(listTab) } : undefined,
+        );
   // A form run reads every page the core named whole, or it is not
   // complete (its stamp entry is not set) and says which pages it left: a
   // page with no ask (blank, or past the picture budget) and a page whose
@@ -1695,8 +1695,8 @@ export async function runAgentOnFile(args: {
         : doclang
           ? ''
           : pagesGiveText(pipeline, names.sqlite, pipelines)
-          ? ''
-          : agentTextOf(sheets),
+            ? ''
+            : agentTextOf(sheets),
     };
   });
 }

@@ -16,7 +16,12 @@ describe('doclangRead: the spec examples', () => {
       '<doclang><table><ched/>Method<ched/>Accuracy<nl/>\n<fcel/>Baseline<fcel/>0.8<nl/>\n</table></doclang>',
     );
     const [table, ...cells] = r.items;
-    expect(table).toMatchObject({ item: 1, kind: 'table', table: 1, text: 'Method | Accuracy\nBaseline | 0.8' });
+    expect(table).toMatchObject({
+      item: 1,
+      kind: 'table',
+      table: 1,
+      text: 'Method | Accuracy\nBaseline | 0.8',
+    });
     expect(cells.map((c) => [c.class, c.row, c.col, c.text])).toEqual([
       ['ched', 1, 1, 'Method'],
       ['ched', 1, 2, 'Accuracy'],
@@ -202,9 +207,7 @@ describe('doclangRead: boxes, forms, breaks', () => {
   });
 
   it('a page break is an item, and a table after it counts on', () => {
-    const r = doclangRead(
-      '<table><fcel/>a<nl/></table><page_break/><table><fcel/>b<nl/></table>',
-    );
+    const r = doclangRead('<table><fcel/>a<nl/></table><page_break/><table><fcel/>b<nl/></table>');
     expect(r.items.map((i) => [i.kind, i.table])).toEqual([
       ['table', 1],
       ['cell', 1],
@@ -225,7 +228,14 @@ describe('doclangRead: a broken or cut answer', () => {
     const r = doclangRead(
       `<doclang><heading level="1">${loc(1, 2, 3, 4)}Title</heading><table><ched/>A<ched/>B<nl/><fcel/>1<fcel/>2`,
     );
-    expect(r.items.map((i) => i.kind)).toEqual(['heading', 'table', 'cell', 'cell', 'cell', 'cell']);
+    expect(r.items.map((i) => i.kind)).toEqual([
+      'heading',
+      'table',
+      'cell',
+      'cell',
+      'cell',
+      'cell',
+    ]);
     expect(pick(r.items, 'cell').map((c) => c.text)).toEqual(['A', 'B', '1', '2']);
   });
 
@@ -240,6 +250,46 @@ describe('doclangRead: a broken or cut answer', () => {
       ['text', 'Loose words'],
       ['text', 'Inside'],
     ]);
+  });
+
+  it('tokens written with no slash: cells, a row end, a box, an ldiv with its text inside', () => {
+    const r = doclangRead(
+      '<table><ched>Method<ched>Accuracy<nl><fcel>Baseline<fcel>0.8<nl></table>' +
+        '<text><location value="1"><location value="2"><location value="3"><location value="4">Boxed</text>' +
+        '<list><ldiv><marker>-</marker>Item A</ldiv><ldiv>Item B</ldiv></list>',
+    );
+    expect(pick(r.items, 'cell').map((c) => [c.row, c.col, c.text])).toEqual([
+      [1, 1, 'Method'],
+      [1, 2, 'Accuracy'],
+      [2, 1, 'Baseline'],
+      [2, 2, '0.8'],
+    ]);
+    expect(pick(r.items, 'text')[0]).toMatchObject({ text: 'Boxed', box: [1, 2, 3, 4] });
+    expect(pick(r.items, 'list_item').map((i) => i.text)).toEqual(['- Item A', 'Item B']);
+  });
+
+  it('a caption reads before its rows in the text', () => {
+    const r = doclangRead('<table><caption>Made-up caption</caption><fcel/>a<nl/></table>');
+    expect(r.text).toBe('Made-up caption\na');
+  });
+
+  it('an empty level is no level; a lone surrogate stays as written', () => {
+    const r = doclangRead('<heading level="">H</heading><text>&#xD800;x</text>');
+    expect(r.items.map((i) => [i.level, i.text])).toEqual([
+      [null, 'H'],
+      [null, '&#xD800;x'],
+    ]);
+  });
+
+  it('a hostile depth never throws: past the depth cap the text stays with its element', () => {
+    const n = 20_000;
+    for (const tag of ['table', 'text', 'bold', 'list']) {
+      const src = `<${tag}>`.repeat(n) + 'deep' + `</${tag}>`.repeat(n);
+      const t0 = Date.now();
+      const r = doclangRead(src);
+      expect(r.text).toContain('deep');
+      expect(Date.now() - t0).toBeLessThan(2000);
+    }
   });
 
   it('nothing to read: no items, no text, never a throw', () => {

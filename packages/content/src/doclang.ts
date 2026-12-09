@@ -98,6 +98,20 @@ const CELLS: ReadonlySet<string> = new Set([
   'ucel',
   'xcel',
 ]);
+/** The tags that never hold content, written with a `/` or not: the
+ *  cells and the row end, a box value, a label, a page break, a checkbox. */
+const VOID: ReadonlySet<string> = new Set([
+  ...CELLS,
+  'nl',
+  'location',
+  'label',
+  'page_break',
+  'checkbox',
+]);
+/** The deepest an element may sit. A deeper open tag is left out (its text
+ *  stays with the element it is in), so a hostile or looping answer cannot
+ *  make the walk too deep to read. */
+export const DOCLANG_MAX_DEPTH = 64;
 /** The elements read as a table. */
 const TABLES: ReadonlySet<string> = new Set(['table', 'tabular']);
 /** The elements whose text is kept as written (no run of spaces made one). */
@@ -117,7 +131,9 @@ function decode(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (m, e: string) => {
     if (e[0] === '#') {
       const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+      // A lone surrogate is no character: kept as written.
+      const char = Number.isInteger(n) && n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff);
+      return char ? String.fromCodePoint(n) : m;
     }
     return ENTITIES[e.toLowerCase()] ?? m;
   });
@@ -179,7 +195,7 @@ export function doclangTree(src: string): Node {
     }
     const node: Node = { tag, attrs, children: [] };
     top().children.push(node);
-    if (!self) stack.push(node);
+    if (!self && !VOID.has(tag) && stack.length < DOCLANG_MAX_DEPTH) stack.push(node);
   }
   flush();
   return root;
@@ -226,8 +242,9 @@ function classOf(n: Node): string | null {
 }
 
 function levelOf(n: Node): number | null {
-  const l = Number(n.attrs.level);
-  return n.attrs.level !== undefined && Number.isInteger(l) ? l : null;
+  const raw = n.attrs.level?.trim();
+  const l = Number(raw);
+  return raw ? (Number.isInteger(l) ? l : null) : null;
 }
 
 /** Read one DocLang answer into its items and its text. Never throws. */
@@ -330,11 +347,13 @@ export function doclangRead(src: string): DoclangRead {
         const m = c.children.find((x): x is Node => isNode(x) && x.tag === 'marker');
         marker = m ? squeeze(allText(m)) : '';
         markBox = boxOf(c);
-        parts = [];
+        // The text in the `<ldiv>` past its marker is the item's too.
+        parts = c.children.filter(
+          (x) => !isNode(x) || (x.tag !== 'marker' && x.tag !== 'checkbox' && !PARTS.has(x.tag)),
+        );
         // A checkbox in the marker is an item of its own.
-        for (const box of m?.children.filter(
-          (x): x is Node => isNode(x) && x.tag === 'checkbox',
-        ) ?? []) {
+        for (const box of m?.children.filter((x): x is Node => isNode(x) && x.tag === 'checkbox') ??
+          []) {
           add({ ...plain, kind: 'checkbox', text: '', box: boxOf(box), class: classOf(box) });
         }
         continue;
@@ -382,8 +401,10 @@ export function doclangRead(src: string): DoclangRead {
       .filter((r) => r.some((t) => t !== ''))
       .map((r) => r.join(' | '))
       .join('\n');
-    add({ ...plain, kind: n.tag, text, box: boxOf(n), class: classOf(n), table: no });
+    // The caption (and any head element) reads before the rows in the text.
+    add({ ...plain, kind: n.tag, text, box: boxOf(n), class: classOf(n), table: no }, false);
     for (const h of head) element(h, 0, no);
+    if (text !== '') lines.push(text);
     for (const cell of cells) {
       add(
         {
