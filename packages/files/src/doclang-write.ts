@@ -66,7 +66,7 @@ export type DoclangWriteStamp = {
   pagesUnread: readonly number[];
   /** The reads left out (a form or sheet read that was off or failed). */
   leftOut: readonly string[];
-  /** The reads that stopped at their own cap: their rows are in, in part. */
+  /** The reads with rows that are not complete: their rows are in, in part. */
   partial?: readonly string[];
 };
 

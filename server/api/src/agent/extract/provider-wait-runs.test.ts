@@ -21,6 +21,7 @@ const asked = (stopped?: string): PipelineRunResult => ({
   rows: 3,
   made: 1,
   reused: 2,
+  complete: stopped === undefined,
   warnings: [],
   ...(stopped !== undefined ? { stopped } : {}),
 });

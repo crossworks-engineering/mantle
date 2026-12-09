@@ -1479,6 +1479,9 @@ export type FileAgentRun =
       made: number;
       reused: number;
       stopped?: string;
+      /** Every ask has its answer, and a form or DocLang run read each page
+       *  whole: the stamp entry is set. */
+      complete: boolean;
       warnings: string[];
       /** The text of the Agent's tabs as written, for the file's text
        *  (agentTextOf). Left out: the tabs were not written. */
@@ -1704,6 +1707,9 @@ export async function runAgentOnFile(args: {
     }
     whole = step.warnings.length === 0 && cut.length === 0;
   }
+  const stopped = out.stopped !== undefined;
+  /** Every ask has its answer, and a form run read each page whole. */
+  const complete = !stopped && whole;
   const done = {
     status: 'asked' as const,
     rows: out.sheet?.rows.length ?? 0,
@@ -1711,14 +1717,12 @@ export async function runAgentOnFile(args: {
     made: out.made,
     reused: out.reused,
     ...(out.stopped !== undefined ? { stopped: out.stopped } : {}),
+    complete,
     warnings,
   };
   return writeUnderRow(fileId, ownerId, sha256, async (): Promise<FileAgentRun> => {
     const meta = readDocMeta(sqlite, ['pipelines_after']);
     if (!meta) return { status: 'skipped', reason: 'no-database' };
-    const stopped = out.stopped !== undefined;
-    /** Every ask has its answer, and a form run read each page whole. */
-    const complete = !stopped && whole;
     // A stop before any paid call: the tab is not written again, so the
     // older rows stay exactly as they are. On a file with no entry nothing
     // is written. On a file with one, one patch of the meta alone takes the
@@ -2080,6 +2084,8 @@ async function runAgentWindowed(args: {
     made,
     reused,
     ...(stopped !== undefined ? { stopped } : lost ? { stopped: 'window_failed' } : {}),
+    // As the stamp entry of the last write.
+    complete: stopped === undefined && !lost && noScanReader === 0,
     warnings,
     ...(pagePictures ? { pictures: picturesSaved } : {}),
     // An Agent of page text gives the file's passages by page (P3), not the

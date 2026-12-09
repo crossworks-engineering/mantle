@@ -2514,11 +2514,13 @@ money rule), at the end of a complete DocLang run of a mixed book
 1. **D4, the form and sheet reads.** `pdf-form-read` reads the form pages
    and `pdf-sheet-read` the drawing pages, in the same database, through
    the guarded ask, with no Agent text. A wait (the provider, the day cap)
-   is the job's wait: the run again takes every page by hash. A read that
-   stops at its own cap keeps the rows it read, and the head stamp names it
-   in `partial`. A read that is off, not on the box, skipped or failed is
-   left out: the file is written without its rows, and the head stamp says
-   which (`left_out`).
+   is the job's wait: the run again takes every page by hash. Else a read
+   is in one of three states, from the `complete` flag and the rows of its
+   run (`runAgentOnFile`). Complete: no word in the head stamp. Rows but
+   not complete (pages past its page cap, or a failure after some rows):
+   its rows are in, and the head stamp names it in `partial`. No rows
+   (off, not on the box, skipped or failed): the file is written without
+   its rows, and the head stamp names it in `left_out`.
 2. **The one writer** (`doclangFileXml`, `packages/files/src/doclang-write.ts`,
    pure) joins the tabs `DocLang`, `Form fields`, `Sheet list` and
    `Title block` (`doclangPagesOf`, `packages/content/src/doclang-file.ts`).

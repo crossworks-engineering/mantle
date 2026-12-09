@@ -74,7 +74,7 @@ describe('doclangPagesOf: the .dclg of a mixed book, from its tabs', () => {
     expect(xml).not.toContain('partial');
   });
 
-  it('a read stopped at its own cap is partial, not left out', () => {
+  it('a read with rows that is not complete is partial, not left out', () => {
     const { xml } = doclangPagesOf(
       (n) => TABS[n] ?? null,
       { pages: [1, 2, 3, 4], last: 5 },

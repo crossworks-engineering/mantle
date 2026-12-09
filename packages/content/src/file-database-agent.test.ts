@@ -384,7 +384,13 @@ describe('an Agent run on a file database', () => {
     h.events.length = 0;
     fail = (a) =>
       a.key === 'right-side' ? { ok: false, error: 'failed', reason: 'no_json' } : null;
-    expect(await run()).toMatchObject({ status: 'asked', made: 1, reused: 0, stopped: 'no_json' });
+    expect(await run()).toMatchObject({
+      status: 'asked',
+      made: 1,
+      reused: 0,
+      stopped: 'no_json',
+      complete: false,
+    });
     const now = rowsOf('Title block');
     expect(now[0]!.slice(0, 2)).toEqual(['sheet', 'L-sheet-15']);
     // The older row of the failed ask is still there, as it was.
@@ -715,7 +721,7 @@ describe('an Agent run on a file database', () => {
 
     it('a cut answer is kept and marked, the run is not complete, and a run again pays nothing and says it again', async () => {
       const first = await runForm();
-      expect(first).toMatchObject({ status: 'asked', made: 2 });
+      expect(first).toMatchObject({ status: 'asked', made: 2, complete: false });
       expect(first.status === 'asked' && first.warnings).toEqual([
         'Form pages read in part (the answer was cut, so some fields may be missing): 2. The run is not complete.',
       ]);
@@ -737,7 +743,12 @@ describe('an Agent run on a file database', () => {
 
     it('no page cut: the run is complete', async () => {
       h.calls = [formAsk(1, 'sheet.png')];
-      expect(await runForm()).toMatchObject({ status: 'asked', made: 1, warnings: [] });
+      expect(await runForm()).toMatchObject({
+        status: 'asked',
+        made: 1,
+        complete: true,
+        warnings: [],
+      });
       expect(entry()).toBe('made-up-form-reader@1.0.0');
     });
   });

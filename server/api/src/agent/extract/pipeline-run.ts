@@ -321,17 +321,16 @@ async function runOnce(
 /** The reads of a mixed book's form and drawing pages (D4). */
 const MIXED_FORM_READ = 'pdf-form-read';
 const MIXED_SHEET_READ = 'pdf-sheet-read';
-/** The stop of a read at the asks cap of its manifest (runAgentWindowed). */
-const OWN_CAP_STOP = 'cap';
 
 /**
  * The end of a complete DocLang run of a mixed book (DocLang phase 2): the
  * form and sheet reads of its pages (D4), then its `.dclg` and D6
  * (@mantle/content doclang-file.ts). A form or sheet read that waits (the
  * provider, the day cap) gives its stop: the job waits, and its run again
- * takes every page by hash. One that stops at its own cap keeps the rows
- * it read, and the head stamp names it in `partial`. One that is off or
- * stops for another reason is left out, and the head stamp says so.
+ * takes every page by hash. Else a read is in one of three states:
+ * complete (no word in the head stamp); rows but not complete, as pages
+ * past its cap or a failure after some rows (`partial`); no rows, as off,
+ * skipped or failed (`left_out`).
  */
 async function finishMixed(
   ownerId: string,
@@ -373,20 +372,19 @@ async function finishMixed(
     if (stopped !== undefined && (stopped === DAY_CAP_STOP || providerWaitOfStop(stopped))) {
       return { stopped, warnings };
     }
-    if (out?.status === 'asked' && stopped === undefined) {
-      warnings.push(...out.warnings);
-      continue;
-    }
-    // Stopped at its own cap (not a wait): the rows it read are in, the
-    // head stamp says the read is in part (`partial`, not `left_out`).
-    if (stopped === OWN_CAP_STOP) {
+    if (out?.status === 'asked') warnings.push(...out.warnings);
+    if (out?.status === 'asked' && out.complete) continue;
+    // Not complete, with rows: the rows it read are in, and the head stamp
+    // says the read is in part.
+    if (out?.status === 'asked' && out.rows > 0) {
       partial.push(id);
-      warnings.push(...(out?.status === 'asked' ? out.warnings : []));
-      warnings.push(`${id} stopped at its cap: its rows are in, in part.`);
+      const why = stopped !== undefined ? ` (stopped: ${stopped})` : '';
+      warnings.push(`${id} is not complete${why}: its rows are in, in part.`);
       continue;
     }
-    // Off, not on this box, failed, or skipped: the file is written
-    // without its rows, and its head stamp says which read is left out.
+    // No rows (off, not on this box, failed, or skipped): the file is
+    // written without its rows, and its head stamp says which read is left
+    // out.
     leftOut.push(id);
     if (out && out.status !== 'asked') warnings.push(`${id} did not run: ${out.reason}.`);
     else if (stopped !== undefined) warnings.push(`${id} stopped: ${stopped}.`);

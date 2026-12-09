@@ -16,9 +16,11 @@
  *  - an Agent of page text that paid for a page of a file whose extract
  *    ended `body_too_short` (a one-page scan read before its Agent) says
  *    `extractAgain`, and no other run does;
- *  - a mixed book (DocLang phase 2): a form read stopped at its own cap is
- *    `partial` in the stamp, not left out; a wait is the run's wait; the
- *    writer's warning names the step that failed.
+ *  - a mixed book (DocLang phase 2): a form read with rows that is not
+ *    complete (pages past its page cap, a failure after some rows) is
+ *    `partial` in the stamp; one with no rows is left out; a complete one
+ *    is neither; a wait is the run's wait; the writer's warning names the
+ *    step that failed.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -39,8 +41,11 @@ const h = vi.hoisted(() => ({
   skip: undefined as string | undefined,
   /** The DocLang run reads a mixed book with a form page (DocLang phase 2). */
   mixed: false,
-  /** The stop of the form read of a mixed book, or none. */
+  /** The form read of a mixed book: its stop or none, its rows, and
+   *  whether it is complete. */
   formStop: undefined as string | undefined,
+  formRows: 1,
+  formComplete: true,
   /** The DocLang writer's calls, and its throw, or none. */
   writes: [] as Record<string, unknown>[],
   writeThrows: null as Error | null,
@@ -115,9 +120,10 @@ vi.mock('@mantle/content/file-database', () => ({
     if (h.mixed && p.id === 'pdf-form-read') {
       return {
         status: 'asked',
-        rows: 1,
+        rows: h.formRows,
         made: 1,
         reused: 0,
+        complete: h.formComplete,
         warnings: [],
         ...(h.formStop ? { stopped: h.formStop } : {}),
       };
@@ -218,6 +224,8 @@ beforeEach(() => {
   h.skip = undefined;
   h.mixed = false;
   h.formStop = undefined;
+  h.formRows = 1;
+  h.formComplete = true;
   h.writes = [];
   h.writeThrows = null;
 });
@@ -400,18 +408,35 @@ describe('the job of a run on demand', () => {
     await expect(runPipelineJob(OWNER, DXF, 'site-tags')).resolves.toEqual({ status: 'failed' });
   });
 
-  it("a mixed book: a form read stopped at its own cap is partial in the stamp, not left out; a wait is the run's wait", async () => {
+  it('a mixed book: a complete form read has no word in the stamp', async () => {
     h.mixed = true;
-    h.formStop = 'cap';
-    const out = await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
+    await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
     expect(h.writes).toHaveLength(1);
+    expect(h.writes[0]).toMatchObject({ leftOut: [], partial: [] });
+  });
+
+  it('a mixed book: a form read past its page cap, with no stop, is partial in the stamp', async () => {
+    h.mixed = true;
+    h.formComplete = false;
+    const out = await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
     expect(h.writes[0]).toMatchObject({ leftOut: [], partial: ['pdf-form-read'] });
     expect(out.status === 'asked' && out.warnings).toContain(
-      'pdf-form-read stopped at its cap: its rows are in, in part.',
+      'pdf-form-read is not complete: its rows are in, in part.',
     );
-    // Another stop that is no wait: left out.
+  });
+
+  it("a mixed book: a form read that fails after some rows is partial; with no rows it is left out; a wait is the run's wait", async () => {
+    h.mixed = true;
+    h.formComplete = false;
+    h.formStop = 'no_json';
+    const out = await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
+    expect(h.writes[0]).toMatchObject({ leftOut: [], partial: ['pdf-form-read'] });
+    expect(out.status === 'asked' && out.warnings).toContain(
+      'pdf-form-read is not complete (stopped: no_json): its rows are in, in part.',
+    );
+    // The same failure with no rows: left out.
     h.writes = [];
-    h.formStop = 'no_ask';
+    h.formRows = 0;
     await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
     expect(h.writes[0]).toMatchObject({ leftOut: ['pdf-form-read'], partial: [] });
     // A wait: no .dclg, the run waits.
