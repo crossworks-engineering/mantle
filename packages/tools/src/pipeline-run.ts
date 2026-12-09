@@ -69,7 +69,7 @@ import {
   fileDataExt,
   fileDataRows,
   fileDataRowsIn,
-  fileDbSqlitePath,
+  fileDbOf,
   asksMaxOf,
   fileSha256Of,
   folderById,
@@ -146,27 +146,36 @@ async function filesOf(
   return { rows: got, next: total > got.length ? got[got.length - 1]!.id : null };
 }
 
+/** The tabs of a file's database, and whether that database is the kept
+ *  pre-doclang copy of a mixed PDF (`pre`; fileDbOf). */
+type LookTabs = { tabs: { name: string; columns: string[] }[]; pre: boolean };
+
 /** One file, looked at once for every pipeline: its row as it stands now,
  *  and the tabs of its database. */
 type Look = {
   now: () => ReturnType<typeof readFileRowNow>;
-  tabs: () => Promise<{ name: string; columns: string[] }[] | null>;
+  tabs: () => Promise<LookTabs | null>;
 };
 
 function lookAt(ownerId: string, row: FileDataRow): Look {
   let now: ReturnType<typeof readFileRowNow> | undefined;
-  let tabs: Promise<{ name: string; columns: string[] }[] | null> | undefined;
+  let tabs: Promise<LookTabs | null> | undefined;
   return {
     now: () => (now ??= readFileRowNow(row.id, ownerId)),
     tabs: () =>
       (tabs ??= (async () => {
-        const abs = await fileDbSqlitePath(row.id, fileSha256Of(row));
-        if (!abs) return null;
+        // The one rule of where a file's database is (fileDbOf): the live
+        // one, else the kept pre-doclang copy of a mixed PDF.
+        const found = await fileDbOf(row.id, fileSha256Of(row));
+        if (!found) return null;
         try {
-          return describeWorkbook(abs).map((t) => ({
-            name: t.name,
-            columns: t.columns.map((c) => c.name),
-          }));
+          return {
+            tabs: describeWorkbook(found.sqlite).map((t) => ({
+              name: t.name,
+              columns: t.columns.map((c) => c.name),
+            })),
+            pre: found.pre,
+          };
         } catch {
           return null;
         }
@@ -196,10 +205,12 @@ async function skipOf(
   if (now.isPrivate) return 'private';
   if (pipelineOffHere(state, now.home)) return 'not-attached';
   if (!onDatabase) return null;
-  const tabs = await look.tabs();
-  if (!tabs) return 'no-database';
+  const db = await look.tabs();
+  // A kept pre-doclang copy is the DocLang Agent's only (its run again of a
+  // mixed PDF, in place): for any other pipeline the PDF has no database.
+  if (!db || (db.pre && p.produces.doclang !== true)) return 'no-database';
   // An Agent reads the file's bytes, so it has no shape to match.
-  return role === 'agent' || afterMatches(p, ext, tabs) ? null : 'no-match';
+  return role === 'agent' || afterMatches(p, ext, db.tabs) ? null : 'no-match';
 }
 
 /**

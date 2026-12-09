@@ -18,7 +18,8 @@
  *    refusal sends nothing. It spends nothing, and it is MCP only.
  *  - An Agent: it takes a file of its extensions that has a database, with
  *    no shape to match; its choice says the most asks (`asksMax`); the
- *    tool queues and asks no model itself.
+ *    tool queues and asks no model itself. A mixed PDF whose database is
+ *    its kept pre-doclang copy (fileDbOf) is the DocLang Agent's only.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_PIPELINES, asksMaxOf, isAgent, type FileDataRow } from '@mantle/files';
@@ -39,6 +40,8 @@ const h = vi.hoisted(() => ({
   home: new Map<string, string | null>(),
   privateIds: new Set<string>(),
   withDb: new Set<string>(),
+  /** Files whose database is a kept pre-doclang copy (fileDbOf). */
+  pre: new Set<string>(),
   /** The off list every pipeline but a router gets. */
   offIn: [] as string[],
   asked: [] as string[],
@@ -71,8 +74,8 @@ vi.mock('@mantle/files', async (orig) => ({
   folderById: vi.fn(async (args: { folderId: string }) =>
     args.folderId === FOLDER ? { id: FOLDER, path: 'files.drawings' } : null,
   ),
-  fileDbSqlitePath: vi.fn(async (id: string) =>
-    h.withDb.has(id) ? `/made-up/${id}.sqlite` : null,
+  fileDbOf: vi.fn(async (id: string) =>
+    h.withDb.has(id) ? { sqlite: `/made-up/${id}.sqlite`, pre: h.pre.has(id) } : null,
   ),
 }));
 
@@ -127,6 +130,7 @@ beforeEach(() => {
   h.home.clear();
   h.privateIds.clear();
   h.withDb.clear();
+  h.pre.clear();
   h.offIn = [];
   h.asked = [];
   h.refuse = false;
@@ -404,6 +408,25 @@ describe('an Agent', () => {
     h.rows = [one];
     const dry = await run({ file_id: one.id, pipeline: AGENT.id });
     expect(dry).toMatchObject({ skipped: {}, choices: [{ files: 1, asksMax: asksMaxOf(AGENT) }] });
+  });
+
+  it('a mixed PDF whose database is its kept pre-doclang copy: the DocLang Agent takes it, no other pipeline does', async () => {
+    const pdf = file('book.pdf');
+    h.withDb.add(pdf.id);
+    h.pre.add(pdf.id);
+    h.rows = [pdf];
+    const doclang = BUILTIN_PIPELINES.find((p) => p.produces.doclang === true)!;
+    const taken = await run({ file_id: pdf.id, pipeline: doclang.id, apply: true });
+    expect(taken).toMatchObject({ skipped: {}, queued: 1 });
+    expect(h.notified).toEqual([{ nodeId: pdf.id, pipelineId: doclang.id }]);
+    for (const id of ['pdf-form-read', 'pdf-sheet-read', 'pdf-page-read']) {
+      const other = await run({ file_id: pdf.id, pipeline: id });
+      expect(other.skipped, id).toEqual({ 'no-database': 1 });
+    }
+    // The live database of the same PDF: every Agent of a PDF takes it.
+    h.pre.clear();
+    const live = await run({ file_id: pdf.id, pipeline: 'pdf-form-read' });
+    expect(live.skipped).toEqual({});
   });
 
   it('apply queues one notify for each file it takes, and the tool itself asks nothing', async () => {
