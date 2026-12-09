@@ -12,6 +12,7 @@ import {
   doclangPages,
   doclangRead,
   doclangTree,
+  isDoclangNs,
   type DoclangCustom,
   type DoclangItem,
   type DoclangNode,
@@ -360,21 +361,50 @@ describe('a whole DocLang file (doclangPages)', () => {
     ]);
   });
 
+  it('the DocLang namespace is matched as a family: v0, v1, ... and nothing else', () => {
+    for (const v of ['v0', 'v1', 'v12']) {
+      expect(isDoclangNs(`https://www.doclang.ai/ns/${v}`)).toBe(true);
+    }
+    for (const ns of [
+      undefined,
+      '',
+      'https://www.doclang.ai/ns/',
+      'https://www.doclang.ai/ns/v1/x',
+      'http://www.doclang.ai/ns/v0',
+      'https://www.doclang.ai/ns/vX',
+    ]) {
+      expect(isDoclangNs(ns)).toBe(false);
+    }
+    const f = doclangPages(
+      '<doclang xmlns="https://www.doclang.ai/ns/v2"><p:text xmlns:p="https://www.doclang.ai/ns/v1">a</p:text></doclang>',
+    );
+    expect(f.namespaced).toBe(true);
+    expect(f.pages[0]!.read.items.map((i) => i.kind)).toEqual(['text']);
+  });
+
   it('an element of another namespace keeps its prefix, and is an item', () => {
     const r = doclangRead('<doclang><o:note xmlns:o="urn:o">x</o:note></doclang>');
     expect(r.items.map((i) => [i.kind, i.text])).toEqual([['o:note', 'x']]);
   });
 
-  it('a markup that is never closed is text, read in one pass', () => {
-    expect(doclangRead('<doclang><text>a <? b <!-- c</text></doclang>').text).toBe('a <? b <!-- c');
-    expect(doclangRead('<doclang><text>a <!b</text></doclang>').text).toBe('a <!b');
+  it('in a file, a markup that is never closed is text, read in one pass', () => {
+    const textOf = (src: string) => doclangPages(src).pages.map((p) => p.read.text);
+    expect(textOf('<doclang><text>a <? b <!-- c</text></doclang>')).toEqual(['a <? b <!-- c']);
+    expect(textOf('<doclang><text>a <!b</text></doclang>')).toEqual(['a <!b']);
+    expect(textOf('<doclang><text>a <![CDATA[b</text></doclang>')).toEqual(['a <![CDATA[b']);
+    // Closed, they are markup: a <?...?> and a lower-case doctype give no text.
+    expect(textOf('<!doctype doclang><doclang><code><?php echo 1; ?></code></doclang>')).toEqual([
+      '',
+    ]);
     // A model's answer keeps code as written; only a whole file reads markup.
     expect(doclangRead('<doclang><code><?php echo 1; ?></code></doclang>').text).toBe(
       '<?php echo 1; ?>',
     );
-    const t0 = Date.now();
-    doclangRead('<?'.repeat(200_000));
-    expect(Date.now() - t0).toBeLessThan(2000);
+    for (const open of ['<?', '<!--', '<![CDATA[', '<!DOCTYPE']) {
+      const t0 = Date.now();
+      doclangPages(open.repeat(200_000));
+      expect(Date.now() - t0).toBeLessThan(2000);
+    }
   });
 
   it('the furniture layer is out of the body text, in the items with its layer', () => {

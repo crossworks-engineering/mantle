@@ -6,9 +6,10 @@
  * (docs/pipelines.md, "The DocLang file reader"); its tab Pages gives the
  * file's passages by page (`produces.pages`).
  *
- * - A file with no item (empty, or no DocLang): a write with no tabs and no
- *   text, so the database is the word `no-rows` and the file keeps the
- *   default text.
+ * - A file with no item and none of our data (empty, or no DocLang): a
+ *   write with no tabs and no text, so the database is the word `no-rows`
+ *   and the file keeps the default text. A file of our data alone (tags,
+ *   title block) writes its tabs (Pages, Tags, Title block) and no text.
  * - A long file is read in part, never refused whole: past
  *   DCLG_READ_MAX_BYTES its last pages are left out (`doclang_pages`), a
  *   table past DCLG_TABLE_COLUMNS_MAX columns keeps its first ones in its tab
@@ -32,10 +33,11 @@ export const step: PipelineStep = async (_req, job) => {
     rows: t.rows.filter((r) => keeper.take(r, t.name)),
   }));
   const readCuts: Record<string, ReadCutValue> = { ...(keeper.cut() ?? {}) };
-  if (read.pagesLeft > 0) {
+  if (read.pagesLeft > 0 || read.pageCut) {
+    // A page cut in two is read in part: it counts as not read.
     readCuts.doclang_pages = {
       what: 'pages',
-      read: read.pages,
+      read: read.pages - (read.pageCut ? 1 : 0),
       total: read.pages + read.pagesLeft,
       limit: DCLG_READ_MAX_BYTES / (1024 * 1024),
     };
@@ -71,7 +73,7 @@ export function dclgDescription(read: DclgRead): string {
   const of = (n: number, one: string, many = `${one}s`) =>
     `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
   const parts = [
-    `A DocLang document of ${of(read.pages, 'page')}${read.pagesLeft > 0 ? ' read' : ''}` +
+    `A DocLang document of ${of(read.pages, 'page')}${read.pagesLeft > 0 || read.pageCut ? ' read' : ''}` +
       ` (version ${read.version ?? 'not given'}${read.namespaced ? '' : ', no DocLang namespace'}):` +
       ` ${of(c.items, 'item')}, ${of(c.tables, 'table')}, ${of(c.fields, 'form field')},` +
       ` ${of(c.tags, 'tag')}, ${of(c.titles, 'title block field')}.`,

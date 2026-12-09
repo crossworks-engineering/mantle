@@ -2424,8 +2424,10 @@ person uploads. It asks no model. It reads with the one DocLang parser
 DocLang Agent's answers.
 
 The file: a `<doclang>` root, with the DocLang namespace
-(`https://www.doclang.ai/ns/v0`) and a `version`, or with neither, as the
-model writes it; both read the same. The pages are split by `<page_break/>`,
+(`https://www.doclang.ai/ns/v0`, or a later `v<N>` of the same family,
+matched in one place: `isDoclangNs`) and a `version`, or with neither, as
+the model writes it; both read the same. A file in UTF-16 LE with its
+byte-order mark reads as its text (`codeTextOf`); a UTF-8 mark is dropped. The pages are split by `<page_break/>`,
 which the spec puts in the root only, so a page break closes every element
 still open in its page (a page the model cut ends there); a blank page is a
 page with no item. `<head>` gives no item and no row: content in it that the
@@ -2453,7 +2455,8 @@ after it (its `match.ext` holds `dclg` since 1.1.0).
 | `Title block`   | one of our title entries: `Page`, `Field`, `Value`                                                                                     |
 
 A table tab: the first rows whose cells are all column heads (`ched`,
-`corn`, and the merges in them) name the columns, joined by `/` when there
+`corn`, an empty cell `ecel`, and the merges in them; at least one `ched`
+or `corn`) name the columns, joined by `/` when there
 are two; a merged cell (`lcel`, `ucel`, `xcel`) takes the value of the cell
 it merges with; an empty head is `Column N`. A table with no row past its
 heads has no tab: its cells are in `DocLang items`. A form field's `Section`
@@ -2481,11 +2484,14 @@ namespace declared on the root counts on every page.
 Bounds, each said on the file (docs/files.md, "Read in part"): a file is
 read up to 32 MB (`DCLG_READ_MAX_BYTES`, about 5,000 pages; a 6 MB file is
 about 900), cut at the last page break before it, the pages left counted
-(the cut `doclang_pages`); a table tab holds at most 256 columns (the cut
+(the cut `doclang_pages`; a file with no page break before the cap has its
+one page cut in two, read in part and counted as not read); a table tab holds at most 256 columns (the cut
 `doclang_columns`; every cell stays in `DocLang items`); the rows are kept
 by the file database read's keeper (`fileDbRowKeeper`: `database_rows`,
 `database_size`), the small tabs first and `DocLang items` last. A file with
-no item gives no tab and no text (the word `no-rows`).
+no item and none of our data gives no tab and no text (the word `no-rows`).
+A file of our data alone (tags, a title block) gives its tabs (`Pages`,
+`Tags`, `Title block`) and no text.
 
 ## The spreadsheet reader as a package
 

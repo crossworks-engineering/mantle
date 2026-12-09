@@ -33,11 +33,11 @@
  * reader") is read by the same rules (doclangPages): its pages are split by
  * `<page_break/>`, which the spec puts only in the root, so a page break
  * closes every element still open in its page (a page the model cut ends
- * there). The root may carry the DocLang namespace or none. A tag with a
- * prefix is read by its namespace: the DocLang namespace is the tag itself,
- * another is kept as `prefix:name`. `<head>` is never read for items. A
- * comment, a `<?...?>` and a `<!DOCTYPE>` are no text; a CDATA section is
- * text.
+ * there). The root may carry the DocLang namespace (any version,
+ * isDoclangNs) or none. A tag with a prefix is read by its namespace: the
+ * DocLang namespace is the tag itself, another is kept as `prefix:name`.
+ * `<head>` is never read for items. A comment, a `<?...?>` and a
+ * `<!DOCTYPE>` are no text; a CDATA section is text.
  *
  * Our own data in a file (the tags and title block of a drawing page, the
  * kind of a form field) is a `<custom>` element in our namespace,
@@ -45,8 +45,16 @@
  * to write it, doclangCustomOf to read it).
  */
 
-/** The namespace of a valid DocLang file's root. The model leaves it out. */
+/** The namespace of a valid DocLang file's root, as our writer writes it.
+ *  The model leaves it out. */
 export const DOCLANG_NS = 'https://www.doclang.ai/ns/v0';
+/** The DocLang namespace family: `https://www.doclang.ai/ns/v<N>`. */
+const DOCLANG_NS_FAMILY = /^https:\/\/www\.doclang\.ai\/ns\/v\d+$/;
+/** Whether a namespace is DocLang's, of any version (v0, v1, ...). The one
+ *  place the reader matches it. */
+export function isDoclangNs(ns: string | undefined): boolean {
+  return ns !== undefined && DOCLANG_NS_FAMILY.test(ns);
+}
 /** Our namespace in a DocLang file: the head stamp and our `<custom>` data. */
 export const DOCLANG_MANTLE_NS = 'urn:mantle:doclang:0';
 
@@ -216,7 +224,7 @@ export function doclangTree(src: string, markup = false): Node {
     const colon = name.indexOf(':');
     if (colon < 0) return { tag: name, ns: nsIn(scope, 'xmlns') };
     const ns = nsIn(scope, `xmlns:${name.slice(0, colon)}`) ?? '';
-    return { tag: ns === DOCLANG_NS ? name.slice(colon + 1) : name, ns };
+    return { tag: isDoclangNs(ns) ? name.slice(colon + 1) : name, ns };
   };
   const absent = new Set<string>();
   let i = 0;
@@ -613,7 +621,7 @@ export function doclangPages(src: string): DoclangFile {
     for (const c of kids) {
       if (isNode(c) && c.tag === 'doclang') {
         version ??= c.attrs.version?.trim() || null;
-        namespaced ||= c.ns === DOCLANG_NS;
+        namespaced ||= isDoclangNs(c.ns);
         walk(c.children);
       } else if (isNode(c) && holders.has(c)) {
         walk(c.children);

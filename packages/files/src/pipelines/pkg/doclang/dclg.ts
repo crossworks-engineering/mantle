@@ -23,7 +23,11 @@
  * Bounds: the bytes read (DCLG_READ_MAX_BYTES, cut at a page break; the
  * pages left out are counted) and the file database's rows (the caller's
  * keeper). Nothing is cut silently.
+ *
+ * A file in UTF-16 LE with a byte-order mark (as Windows tools write) is
+ * decoded by codeTextOf (../../../code-text.ts); a UTF-8 mark is dropped.
  */
+import { codeTextOf } from '../../../code-text';
 import {
   doclangCustomOf,
   doclangPages,
@@ -63,8 +67,12 @@ export type DclgRead = {
   tabs: ParsedSheet[];
   text: string;
   pages: number;
-  /** The pages left out past DCLG_READ_MAX_BYTES (0: none). */
+  /** The pages left out past DCLG_READ_MAX_BYTES, none of them read (0:
+   *  none). */
   pagesLeft: number;
+  /** The last page read is cut in two (a head with no page break): it is
+   *  read in part. */
+  pageCut: boolean;
   counts: { items: number; tables: number; fields: number; tags: number; titles: number };
   /** The columns of the table tabs, read of all: a table wider than
    *  DCLG_TABLE_COLUMNS_MAX keeps its first columns. */
@@ -89,13 +97,24 @@ function breakAt(bytes: Buffer, i: number): number {
   return at >= 0 && bytes[from + at + 1] !== 0x2f ? from + at : -1;
 }
 
+/** The file's bytes as UTF-8: a UTF-16 LE file (its byte-order mark FF FE)
+ *  decoded by codeTextOf, a UTF-8 byte-order mark dropped, else as they are
+ *  (no copy). */
+export function dclgUtf8(bytes: Buffer): Buffer {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return Buffer.from(codeTextOf(bytes) ?? '', 'utf8');
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return bytes.subarray(3);
+  return bytes;
+}
+
 /** The part of the bytes read: all, or the head up to the last page break
- *  before DCLG_READ_MAX_BYTES, with the page breaks of the rest counted. */
+ *  before DCLG_READ_MAX_BYTES, with the pages of the rest counted. A head
+ *  with no page break is one page cut in two (`pageCut`): it is in the
+ *  head, and the pages left are those after it. */
 export function dclgHead(
   bytes: Buffer,
   max = DCLG_READ_MAX_BYTES,
-): { src: string; pagesLeft: number } {
-  if (bytes.length <= max) return { src: bytes.toString('utf8'), pagesLeft: 0 };
+): { src: string; pagesLeft: number; pageCut: boolean } {
+  if (bytes.length <= max) return { src: bytes.toString('utf8'), pagesLeft: 0, pageCut: false };
   let end = max;
   for (let i = bytes.lastIndexOf('page_break', max - 10); i > 0;) {
     const at = breakAt(bytes, i);
@@ -105,25 +124,32 @@ export function dclgHead(
     }
     i = i > 1 ? bytes.lastIndexOf('page_break', i - 1) : -1;
   }
-  // The pages past the cut: one (the page after the cut page break, or the
-  // rest of a page cut in two when the head has none), and one more a page
-  // break after it. A cut is always said.
-  let left = 1;
+  const pageCut = end === max;
+  // The pages past the cut: the page after the cut page break (none when
+  // the head has no page break: its page is cut, not left), and one more a
+  // page break after it.
+  let left = pageCut ? 0 : 1;
   let i = bytes.indexOf('page_break', end);
   // The cut page break itself is not counted again.
-  if (end < max && i >= 0) i = bytes.indexOf('page_break', i + 1);
+  if (!pageCut && i >= 0) i = bytes.indexOf('page_break', i + 1);
   for (; i >= 0; i = bytes.indexOf('page_break', i + 1)) if (breakAt(bytes, i) >= 0) left += 1;
-  return { src: bytes.subarray(0, end).toString('utf8'), pagesLeft: left };
+  return { src: bytes.subarray(0, end).toString('utf8'), pagesLeft: left, pageCut };
 }
 
 /** The column names of a table tab: Page, then its heads; an empty head is
- *  `Column N`, a second of a name gets ` (2)` (the book reader's rule). */
-function columnNames(heads: readonly string[]): string[] {
+ *  `Column N`, a second of a name gets ` (2)` (the book reader's rule).
+ *  The next number of each name is kept, so many equal heads read in one
+ *  pass. */
+export function columnNames(heads: readonly string[]): string[] {
   const seen = new Set(['page']);
+  const next = new Map<string, number>();
   return heads.map((h, i) => {
     const base = h.replace(/\s+/g, ' ').trim().slice(0, COLUMN_NAME_MAX) || `Column ${i + 1}`;
+    const key = base.toLowerCase();
     let name = base;
-    for (let k = 2; seen.has(name.toLowerCase()); k += 1) name = `${base} (${k})`;
+    let k = next.get(key) ?? 2;
+    for (; seen.has(name.toLowerCase()); k += 1) name = `${base} (${k})`;
+    next.set(key, k);
     seen.add(name.toLowerCase());
     return name;
   });
@@ -171,7 +197,7 @@ function gridOf(cells: readonly DoclangItem[]): {
 
 /** Read a DocLang file's bytes into its text and tabs. Never throws. */
 export function readDclg(bytes: Buffer, max = DCLG_READ_MAX_BYTES): DclgRead {
-  const { src, pagesLeft } = dclgHead(bytes, max);
+  const { src, pagesLeft, pageCut } = dclgHead(dclgUtf8(bytes), max);
   const file = doclangPages(src);
 
   const pageRows: Cell[][] = [];
@@ -369,6 +395,7 @@ export function readDclg(bytes: Buffer, max = DCLG_READ_MAX_BYTES): DclgRead {
     text: itemRows.length > 0 ? texts.join('\n\n') : '',
     pages: file.pages.length,
     pagesLeft,
+    pageCut,
     counts: {
       items: itemRows.length,
       tables: index.length,

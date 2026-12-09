@@ -12,7 +12,13 @@ import { describe, expect, it } from 'vitest';
 import { doclangCustomXml } from '../../../doclang';
 import { cutMakesPartial, readCutHint } from '../../../read-cut';
 import type { FileTabsWriteInput, PipelineStepRequest, StepJob } from '../../contract';
-import { DCLG_TABLE_COLUMNS_MAX, dclgHead, readDclg } from './dclg';
+import {
+  columnNames,
+  DCLG_READ_MAX_BYTES,
+  DCLG_TABLE_COLUMNS_MAX,
+  dclgHead,
+  readDclg,
+} from './dclg';
 import { step } from './step';
 
 const loc = (...v: number[]) => v.map((n) => `<location value="${n}"/>`).join('');
@@ -220,6 +226,17 @@ describe('readDclg: any file', () => {
     expect(r.pages + r.pagesLeft).toBe(10);
     expect(pagesLeft).toBe(r.pagesLeft);
     expect(r.pagesLeft).toBeGreaterThan(0);
+    expect(r.pageCut).toBe(false);
+  });
+
+  it('a first page past the cap is cut in two: counted once, as read in part', () => {
+    const src =
+      `<doclang><text>${'w'.repeat(1000)}</text>` +
+      Array.from({ length: 9 }, () => '<page_break/><text>x</text>').join('') +
+      '</doclang>';
+    const r = readDclg(buf(src), 400);
+    expect(r).toMatchObject({ pages: 1, pagesLeft: 9, pageCut: true });
+    expect(r.pages + r.pagesLeft).toBe(10);
   });
 
   it('a prefixed page break is a cut place too; a head with no page break counts as read', () => {
@@ -231,9 +248,49 @@ describe('readDclg: any file', () => {
     const r = readDclg(buf(src), 400);
     expect(r.pages + r.pagesLeft).toBe(10);
     expect(r.pagesLeft).toBeGreaterThan(1);
-    // One long page: cut in two, the rest of it left (the cut is said).
+    // One long page: cut in two, no page left, the cut is said.
     const one = readDclg(buf(`<doclang><text>${'w'.repeat(1000)}</text></doclang>`), 400);
-    expect(one).toMatchObject({ pages: 1, pagesLeft: 1 });
+    expect(one).toMatchObject({ pages: 1, pagesLeft: 0, pageCut: true });
+  });
+
+  it('a UTF-16 file reads as its text; a UTF-8 byte-order mark is dropped', () => {
+    const src = `<doclang xmlns="https://www.doclang.ai/ns/v0"><text>Café 1</text><page_break/><text>Two</text></doclang>`;
+    const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(src, 'utf16le')]);
+    const utf8Mark = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), buf(src)]);
+    for (const b of [utf16, utf8Mark]) {
+      const r = readDclg(b);
+      expect(r).toMatchObject({ pages: 2, namespaced: true });
+      expect(tab(r, 'Pages')!.map((p) => p.Text)).toEqual(['Café 1', 'Two']);
+    }
+  });
+
+  it('a later DocLang namespace (v1) reads as v0; another namespace does not', () => {
+    const v1 = readDclg(
+      buf('<dl:doclang xmlns:dl="https://www.doclang.ai/ns/v1"><dl:text>a</dl:text></dl:doclang>'),
+    );
+    expect(v1).toMatchObject({ namespaced: true, counts: { items: 1 } });
+    expect(tab(v1, 'DocLang items')![0]!.Kind).toBe('text');
+    const other = readDclg(
+      buf('<doclang xmlns="https://example.com/ns/v1"><text>a</text></doclang>'),
+    );
+    expect(other.namespaced).toBe(false);
+  });
+
+  it('many equal column heads get their numbers in one pass, never a name twice', () => {
+    const names = columnNames([
+      'A',
+      'a (2)',
+      ...Array.from({ length: 5000 }, () => 'A'),
+      '',
+      'Page',
+    ]);
+    expect(names.slice(0, 5)).toEqual(['A', 'a (2)', 'A (3)', 'A (4)', 'A (5)']);
+    expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(names.length);
+    expect(names.at(-2)).toBe('Column 5003');
+    expect(names.at(-1)).toBe('Page (2)');
+    const t0 = Date.now();
+    columnNames(Array.from({ length: 50_000 }, () => 'same'));
+    expect(Date.now() - t0).toBeLessThan(1000);
   });
 
   it('a file of very many root elements reads (no spread of a long list)', () => {
@@ -347,6 +404,25 @@ describe('the step of doclang', () => {
 
   it('no item: no tabs and no text, the word no-rows', async () => {
     expect(await writeOf('<doclang></doclang>')).toEqual({ tabs: [] });
+  });
+
+  it('a page cut in two is said: it counts as not read, the pages counted once', async () => {
+    // A first page longer than the read cap, then 3 short pages.
+    const src =
+      `<doclang><text>${'w'.repeat(DCLG_READ_MAX_BYTES)}</text>` +
+      Array.from({ length: 3 }, () => '<page_break/><text>x</text>').join('') +
+      '</doclang>';
+    const w = await writeOf(src);
+    expect(w.readCuts?.doclang_pages).toEqual({ what: 'pages', read: 0, total: 4, limit: 32 });
+    expect(w.description).toMatch(/^A DocLang document of 1 page read /);
+  });
+
+  it('a file of our data alone writes its tabs and no text', async () => {
+    const w = await writeOf(
+      `<doclang>${doclangCustomXml([{ el: 'tag', value: 'P-1' }])}</doclang>`,
+    );
+    expect(w.tabs.map((t) => t.name)).toEqual(['Pages', 'Tags']);
+    expect(w.text).toBe('');
   });
 
   it('the model shape says it has no namespace', async () => {
