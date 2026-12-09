@@ -1282,23 +1282,28 @@ decider; the two together are not measured yet.
 
 The `doclang_reader` kind, since 2026-12-09 (plan v1). It reads one page
 picture into DocLang, the markup of IBM Granite Docling
-(`ibm-granite/granite-docling-v2-500m`, `DOCLANG_READER_MODEL` in the
-manifest). Only the Agent `pdf-doclang-read` asks it, on demand
+(`ibm-granite/granite-docling-v2-500m`, the id its vLLM server serves;
+always name it, as Docling's own default moved between releases). Only
+the Agent `pdf-doclang-read` asks it, on demand
 (docs/pipelines.md, "The DocLang Agent").
 
-**The route is the worker's.** The manifest worker uses the provider
-`custom`: an OpenAI-compatible `/chat/completions` at the worker's Base
+**The route is the worker's.** In practice the provider `custom`: an
+OpenAI-compatible `/chat/completions` at the worker's Base
 URL, with its key. Today that is a hosted endpoint that runs vLLM; later
 it can be our own GPU box, with no code change. Nothing in the code is
 particular to a host. A vLLM server gives the route at `/v1/chat/completions`,
 so the worker's Base URL ends in `/v1`. A vLLM older than the model card
 wants may fail the read: that is a fault of the endpoint, not of the code.
 
-**It is OFF by default** and fresh brains only (`required: false`,
-`enabled: false`). The manifest names no host, so a System user sets the
-Base URL and the key (Settings, AI workers, or `ai_worker_set`), then turns
-it on. A box with no usable DocLang reader answers each DocLang ask
-`not_available`, reason `no_worker`, and pays nothing.
+**No brain ships one.** The system manifest has no DocLang reader worker:
+its host is the owner's own endpoint, which a manifest cannot name, and a
+`custom` key on the brain may be another route's (an Azure route is one),
+so a seeded row could take the wrong key. A System user makes the worker
+by hand (Settings, AI workers, or `ai_worker_set`): kind
+`doclang_reader`, provider `custom`, the model above, the endpoint's Base
+URL and its key. A box with no usable DocLang reader answers each DocLang
+ask `not_available`, reason `no_worker`, and pays nothing. The kind has no
+curated model pool (its model is the endpoint's).
 
 **The request** is the model card's (`runDoclangReader`,
 `packages/runtime/src/agent/doclang-reader.ts`): the picture, then the
@@ -1315,8 +1320,7 @@ later; no step of the day count.
 (`@mantle/db` answer-cache, kind `doclang_reader`): a try again pays
 nothing twice. The key holds the provider, the model and the Base URL, so
 a new endpoint reads again. The spend is on the trace step, as for every
-chat call; an endpoint billed by the hour has no price a token, so the
-priced-defaults test leaves `custom` routes out.
+chat call; an endpoint billed by the hour has no price a token.
 
 ## 5e. Embedding: the cross-cutting kind
 

@@ -917,11 +917,6 @@ describe('every shipped default model is a closed lab model', () => {
   const OPEN_WEIGHT_NAMES =
     /gemma|gpt-oss|whisper|r1-1776|grok-[12](?![0-9])|command-r|command-a|aya|c4ai/;
   const placeOf = (d: { where: string; model: string }) => `${d.where} ships ${d.model}`;
-  /** The routes whose host the owner sets, not the manifest: a `custom`
-   *  route has no default host (a Base URL is required), so no third party
-   *  is named by the default. The DocLang reader's open model runs on the
-   *  owner's own endpoint. */
-  const OWNER_HOSTED = new Set(['custom']);
   const SHIPPED_ROWS = CURATED_MODEL_POOLS.filter((r) => r.note?.startsWith('the shipped'));
 
   /** Each default: where it ships, its route's provider, its model id. */
@@ -931,7 +926,7 @@ describe('every shipped default model is a closed lab model', () => {
       provider: 'openrouter',
       model: a.model,
     })),
-    ...MANIFEST_WORKERS.filter((w) => !OWNER_HOSTED.has(w.provider)).flatMap((w) => [
+    ...MANIFEST_WORKERS.flatMap((w) => [
       { where: `worker ${w.kind}`, provider: w.provider, model: w.model },
       ...(w.altModel
         ? [{ where: `worker ${w.kind} alt`, provider: w.altProvider ?? '', model: w.altModel }]
@@ -963,13 +958,6 @@ describe('every shipped default model is a closed lab model', () => {
     if (id.includes('/')) return id.split('/')[0]!;
     return d.provider === 'xai' ? 'x-ai' : d.provider;
   };
-
-  it('leaves out only the owner-hosted DocLang reader', () => {
-    const owner = MANIFEST_WORKERS.filter((w) => OWNER_HOSTED.has(w.provider));
-    expect(owner.map((w) => [w.kind, w.enabled, w.required])).toEqual([
-      ['doclang_reader', false, false],
-    ]);
-  });
 
   it('finds the defaults it checks, the Scan reader and the Translator params among them', () => {
     expect(defaults.some((d) => d.where === 'worker scan_reader')).toBe(true);
