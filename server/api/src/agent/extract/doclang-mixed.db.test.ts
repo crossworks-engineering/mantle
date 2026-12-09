@@ -188,7 +188,7 @@ describe.skipIf(!URL)('the DocLang writer: the .dclg beside a mixed PDF, and D6'
 
   /** A PDF with a live database (a made-up run's), and the writer's first
    *  write of its .dclg. */
-  const mixedPdf = async (name: string, beforeWrite?: (id: string) => Promise<void>) => {
+  const mixedPdf = async (name: string, beforeWrite?: (id: string) => Promise<unknown>) => {
     const bytes = Buffer.from(`%PDF-1.4\n% a made-up mixed book ${randomUUID()}\n`);
     const pdf = await upload(name, bytes);
     const sha = String((await dataOf(pdf.id)).sha256);
