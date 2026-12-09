@@ -373,6 +373,27 @@ def _place_text(t: list, o, plan) -> list:
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
+# MicroStation's own (RSC) fonts draw some ASCII codes as symbols. The one
+# map of them, in order: "N^" is "Nº", "m^2" is "m²", any other "^" is
+# "°", and "~" is "Ø". The glyphs at bytes 0x81 to 0x83 have no known
+# meaning: each becomes its byte code in braces ("{129}"), so it is never
+# lost and an agent can see it (V8 reads them as cp1252, V7 as latin-1).
+RSC_FONTS = 256  # a font number below this is an RSC font, else TrueType
+_NUMERO = re.compile(r"(?<=[Nn])\^")
+_POWER = re.compile(r"(?<=[A-Za-z])\^([23])(?!\d)")
+_GLYPHS = str.maketrans({"\x81": "{129}", "\x82": "{130}", "‚": "{130}",
+                         "\x83": "{131}", "ƒ": "{131}", "^": "°", "~": "Ø"})
+
+
+def _symbols(text: str, font) -> str:
+    """A DGN text as its font draws it. A font this reader cannot place
+    (None) counts as RSC; a TrueType font keeps its text as it is."""
+    if font is not None and font >= RSC_FONTS:
+        return text
+    text = _NUMERO.sub("º", text)
+    text = _POWER.sub(lambda m: "²" if m.group(1) == "2" else "³", text)
+    return text.translate(_GLYPHS)
+
 
 def _text_of(value) -> str:
     """A property, tag name or value as text: bytes are read as UTF-8."""
@@ -619,6 +640,7 @@ def _v8_tree(doc, definitions=None) -> tuple[list, dict]:
             n.g["o"] = _p3(d.origin.master)
         if kind == "TEXT":
             n.g["text"] = d.text
+            n.g["font"] = d.font_id
             n.g["h"] = d.height_master
             n.g["w"] = d.width_master
         if kind == "CELL":
@@ -660,7 +682,9 @@ def _v8_tree(doc, definitions=None) -> tuple[list, dict]:
                     n.g["items"] = _items(e, item_budget)
             elif kind == "TAG":
                 found = tag_defs.get(d.tag_set_element_id, {}).get(d.tag_id)
-                n.g.update(tag=found.name if found is not None else None, value=d.value,
+                # A text value is drawn in a font as a TEXT is (_symbols).
+                value = _symbols(d.value, d.font_id) if isinstance(d.value, str) else d.value
+                n.g.update(tag=found.name if found is not None else None, value=value,
                            host=d.host_element_id)
         return n
 
@@ -775,6 +799,7 @@ def _v7_tree(drawing) -> tuple[list, dict]:
             # V7 names no code page; latin-1 never fails and keeps ASCII.
             # The index says so (`text_encoding`).
             g["text"] = e.decode_text("latin-1")
+            g["font"] = e.font_id
         elif kind in ("CELL", "SHARED_CELL_INSTANCE", "TEXT_NODE"):
             g["o"] = _p3(pick(e.origin_master, e.origin_uor))
             g["name"] = getattr(e, "name", "") or ""
@@ -1206,10 +1231,9 @@ class _Ops:
             wf = abs(w) / h if w is not None else 1.0
             # ezdxf drops a line break from a TEXT, joining the words; a
             # space keeps them apart, as the registry's space folding does.
-            # MicroStation's own fonts draw "^" as the degree sign, so a
-            # DGN text "90^C" is "90°C" on the sheet. This also keeps the
-            # text clear of DXF's "^x" control codes.
-            text = re.sub(r"[\r\n]+", " ", str(text)).replace("^", "°")
+            # The font's symbols (_symbols: "90^C" is "90°C" on the sheet).
+            # This also keeps an RSC text clear of DXF's "^x" control codes.
+            text = _symbols(re.sub(r"[\r\n]+", " ", str(text)), g.get("font"))
             self.texts += 1
             if texts is not None:
                 # A cell's text: an ATTRIB of the top insert, where it stands.

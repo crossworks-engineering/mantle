@@ -294,6 +294,41 @@ class BuildDocumentTests(unittest.TestCase):
         index = cad.dwg_registry(doc, "ezdgn")
         self.assertEqual(sorted(t["text"] for t in index["texts"]), ["45°C", "90°", "°F"])
 
+    def test_the_symbol_map_of_an_rsc_font(self):
+        s = dgn_read._symbols
+        # "^" after N or n is the numero sign.
+        self.assertEqual(s("N^1 / n^ 2 / N^", 1), "Nº1 / nº 2 / Nº")
+        # "^" between a letter and 2 or 3 is a power.
+        self.assertEqual(s("5 kg/cm^2, 9 m^3", 3), "5 kg/cm², 9 m³")
+        # Not a power: a digit after it, or no letter before it.
+        self.assertEqual(s("X^25 7^2", 0), "X°25 7°2")
+        # Any other "^" is the degree sign; "~" is the diameter sign.
+        self.assertEqual(s("90^C ^F ~ 4 ~i 10", None), "90°C °F Ø 4 Øi 10")
+        # The glyphs with no known meaning keep their code, never dropped
+        # (V8 reads them as cp1252, V7 as latin-1).
+        self.assertEqual(s("1\x81. ƒ-A 2‚", 3), "1{129}. {131}-A 2{130}")
+        self.assertEqual(s("\x83-A 2\x82", 0), "{131}-A 2{130}")
+        # A TrueType font draws its text as it is.
+        self.assertEqual(s("N^1 m^2 90^C ~ ƒ", 1024), "N^1 m^2 90^C ~ ƒ")
+        self.assertEqual(s("90^C", 255), "90°C")
+        self.assertEqual(s("90^C", 256), "90^C")
+
+    def test_the_symbol_map_follows_the_font_of_each_text(self):
+        import cad  # noqa: PLC0415
+
+        rsc, tt = text("N^1 m^2 ~ 4", 0, 0), text("N^1 m^2 ~ 4", 0, 5)
+        rsc.g["font"], tt.g["font"] = 1, 1024
+        doc, _ = self.build([rsc, tt])
+        index = cad.dwg_registry(doc, "ezdgn")
+        self.assertEqual(sorted(t["text"] for t in index["texts"]), ["N^1 m^2 ~ 4", "Nº1 m² Ø 4"])
+
+    def test_a_glyph_code_reaches_the_registry(self):
+        import cad  # noqa: PLC0415
+
+        doc, _ = self.build([text("12\x81.5", 0, 0)])
+        index = cad.dwg_registry(doc, "ezdgn")
+        self.assertEqual([t["text"] for t in index["texts"]], ["12{129}.5"])
+
     def test_level_names_with_dxf_bad_characters_become_layers(self):
         n = line(0, 0, 1, 1, layer=dgn_read._layer('A/B:"C"'))
         doc, _ = self.build([n])
@@ -584,7 +619,7 @@ def v8_data(**kw):
     base = dict(vertices=(), center=None, origin=None, text=None, height_master=None,
                 width_master=None, name=None, rotation_degrees=0.0, orientation=(),
                 primary_axis_master=None, secondary_axis_master=None,
-                start_angle_degrees=None, sweep_angle_degrees=None)
+                start_angle_degrees=None, sweep_angle_degrees=None, font_id=None)
     base.update(kw)
     return NS(**base)
 
@@ -1190,6 +1225,13 @@ class DataReaderTests(unittest.TestCase):
         self.assertEqual((info["gap"], info["records"], info["elements"]), (0, 10, 10))
         self.assertEqual([(m["kind"], m["count"]) for m in info["not_converted"]], [("TAG", 2)])
         self.assertEqual(source.tag_set_reads, 1)  # once a file, not once a tag
+
+    def test_a_tag_value_takes_the_symbol_map(self):
+        sets = [tag_set(900, (1, "TAGA"), (2, "TAGB"))]
+        els = [v8_inst("GLYPH", 50, 60, eid=7), v8_tag("90^C ~ 4", 900, 1, host=7), v8_tag(42, 900, 2, host=7)]
+        doc, _ = self.build(V8Doc([v8_model("Model", 2, els)], sets))
+        got = {a.dxf.tag: a.dxf.text for a in self.insert(doc, "GLYPH").attribs}
+        self.assertEqual(got, {"TAGA": "90°C Ø 4", "TAGB": "42"})
 
     def test_a_shared_cell_is_its_definition_placed_by_the_instance_matrix(self):
         import cad  # noqa: PLC0415

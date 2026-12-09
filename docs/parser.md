@@ -564,9 +564,16 @@ image of both wheel stages is pinned by its multi-arch index digest.
   of cells inside it, are attributes of the top insert, so the registry reads
   them. A V8 cell's name comes from its name linkage (ezdgn 0.3.2 leaves it
   empty).
-- **Degree sign.** MicroStation's own fonts draw `^` as the degree sign, so
-  every `^` in a DGN text is read as `°` (`90^C` is `90°C`). A true caret in
-  a DGN text is rare and also becomes `°`.
+- **Font symbols.** MicroStation's own (RSC) fonts draw some ASCII codes
+  as symbols. In a DGN text or tag value with an RSC font (font number below
+  256, or not known), one map (`_symbols` in `dgn_read.py`) reads them, in
+  this order: `^` after `N` or `n` is `º` (`N^1` is `Nº1`); `^` between a
+  letter and `2` or `3` is `²` or `³` (`cm^2` is `cm²`); any other `^` is
+  `°` (`90^C` is `90°C`); `~` is `Ø`. The glyphs at bytes 0x81, 0x82 and
+  0x83 have no known meaning: each becomes its byte code in braces
+  (`{129}`, `{130}`, `{131}`), so it is never lost. A true caret or tilde
+  in an RSC text is rare and is mapped too. A TrueType font (256 and up)
+  keeps its text as it is.
 - **Shared cells** with ezdgn 0.3.2 are not expanded: each instance is an
   insert of an empty block with the shared cell's name, at its origin.
   Counted in `shared_cells_not_expanded` and `shared_cell_names`. With the
