@@ -413,6 +413,7 @@ describe('an Agent run on a file database', () => {
       made: 0,
       reused: 0,
       stopped: 'day_cap',
+      complete: false,
       warnings: [],
     });
     // The ask function said no one time, and the run asked nothing after it.
