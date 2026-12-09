@@ -215,7 +215,7 @@ describe('testPipeline: a reader', () => {
     expect(r).toMatchObject({
       status: 'ok',
       pipeline: 'sheet',
-      version: '1.0.0',
+      version: BUILTIN_PIPELINES.find((p) => p.id === 'sheet')!.version,
       writes: ['file_tabs_write'],
       word: null,
       warnings: [],
