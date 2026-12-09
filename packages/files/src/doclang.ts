@@ -600,9 +600,10 @@ export type DoclangFile = {
 /** Read a whole DocLang file (a `.dclg`) by page: one tree, split at each
  *  `<page_break/>` of the root (a page break closes every element open in
  *  its page, doclangTree). Text outside the root is read as part of the
- *  page it sits by. `<head>` gives no item. Never throws. */
-export function doclangPages(src: string): DoclangFile {
-  const tree = doclangTree(src, true);
+ *  page it sits by. `<head>` gives no item. Never throws. `markup` false:
+ *  a model's answer (comments and `<?` are text), as the writer reads one. */
+export function doclangPages(src: string, markup = true): DoclangFile {
+  const tree = doclangTree(src, markup);
   let version: string | null = null;
   let namespaced = false;
   // The elements that hold a root at any depth (one pass of the tree).
@@ -674,6 +675,75 @@ const CUSTOM_ATTRS = {
 /** The prefix the writer gives our namespace. A reader goes by the
  *  namespace, never the prefix. */
 const MANTLE_PREFIX = 'mantle';
+
+// ─── the tree as XML (the writer, ./doclang-write.ts) ─────────────────────
+
+/** An XML name with at most one prefix. */
+const XML_NAME = /^[A-Za-z_][\w.-]*(?::[A-Za-z_][\w.-]*)?$/;
+
+/** Text as XML content: escaped, with no character XML 1.0 has no place
+ *  for. */
+export function xmlText(v: string): string {
+  return (
+    v
+      // eslint-disable-next-line no-control-regex -- XML 1.0 has no place for these
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+  );
+}
+
+/**
+ * Elements of a tree (doclangTree) as well-formed XML: what the parser read,
+ * written again, so a file read gives the same items. Text and values are
+ * escaped; a tag of the DocLang namespace has no prefix (it is the file's
+ * default namespace); a prefix is declared on the element that needs it
+ * (`xmlns:p`, from the element's namespace), and a prefix with no namespace
+ * becomes part of the name (`p_name`). An attribute with a prefix other than
+ * `xml` is left out (its namespace may not be declared). An element with no
+ * child is written empty (`<nl/>`). Never throws.
+ */
+export function doclangXml(
+  nodes: readonly (Node | string)[],
+  declared: ReadonlySet<string> = new Set(),
+): string {
+  let out = '';
+  for (const c of nodes) {
+    if (!isNode(c)) {
+      out += xmlText(c);
+      continue;
+    }
+    let tag = c.tag;
+    const colon = tag.indexOf(':');
+    const decl = new Set(declared);
+    const attrs: string[] = [];
+    if (colon > 0) {
+      const prefix = tag.slice(0, colon);
+      if (!c.ns) tag = tag.replace(':', '_');
+      else if (!decl.has(prefix)) {
+        attrs.push(` xmlns:${prefix}="${attrValue(c.ns)}"`);
+        decl.add(prefix);
+      }
+    }
+    if (!XML_NAME.test(tag)) continue;
+    for (const [k, v] of Object.entries(c.attrs)) {
+      if (!XML_NAME.test(k)) continue;
+      const kc = k.indexOf(':');
+      const kp = kc > 0 ? k.slice(0, kc) : '';
+      // A default namespace of DocLang is the file's own; another stays,
+      // and so does a prefix declared here.
+      if (k === 'xmlns' && (v === '' || isDoclangNs(v))) continue;
+      if (kp === 'xmlns') decl.add(k.slice(kc + 1));
+      else if (kp !== '' && kp !== 'xml') continue;
+      if (attrs.some((a) => a.startsWith(` ${k}=`))) continue;
+      attrs.push(` ${k}="${attrValue(v)}"`);
+    }
+    const inner = doclangXml(c.children, decl);
+    out += inner ? `<${tag}${attrs.join('')}>${inner}</${tag}>` : `<${tag}${attrs.join('')}/>`;
+  }
+  return out;
+}
 
 /** A value as an XML attribute: escaped, with no character XML 1.0 has no
  *  place for. */

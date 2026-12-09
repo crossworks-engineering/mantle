@@ -137,6 +137,64 @@ export function pageLanesOf(rows: readonly LaneRow[], live = false, formMax = 0)
   return { office, scan, drawing: scan.length > 0 ? notScanned : null, form };
 }
 
+/** The page groups of a PDF (DocLang phase 2, D1; docs/pipelines.md, "The
+ *  DocLang writer"). */
+export type PdfGroups = {
+  /** The pages fall in 2 or more groups: the DocLang Agent reads it whole
+   *  and writes its `.dclg`. */
+  mixed: boolean;
+  /** Every page that is not blank, in order. */
+  pages: number[];
+  typed: number[];
+  scan: number[];
+  form: number[];
+  drawing: number[];
+};
+
+/** The Method of a blank page of a book (pdf_pages.py): in no group. */
+const BLANK_METHOD = 'blank';
+
+/**
+ * The mixed test (D1), one rule on the rows of a PDF's tab Pages after the
+ * page types. Only a book (`kind`, the router's) can be mixed. A blank page
+ * (`Method` blank) is in no group. The lane of a page is pageLanesOf's,
+ * with no cap on the form pages (D1 counts the groups, not what the form
+ * Agent reads): form, drawing, and of the office lane a scanned page (Why
+ * `scan`); every other page is typed. Mixed: 2 or more groups. Pure.
+ */
+export function pdfGroupsOf(rows: readonly LaneRow[], kind: string | undefined): PdfGroups {
+  const lanes = pageLanesOf(rows, false, Number.MAX_SAFE_INTEGER);
+  const blank = new Set(
+    rows.filter((r) => r.Method === BLANK_METHOD).map((r) => Number(r[PAGE_COLUMN])),
+  );
+  const pages = [
+    ...new Set(
+      rows
+        .map((r) => Number(r[PAGE_COLUMN]))
+        .filter((n) => Number.isInteger(n) && n >= 1 && !blank.has(n)),
+    ),
+  ].sort((a, b) => a - b);
+  const keep = (of: readonly number[] | null) => (of ?? []).filter((n) => !blank.has(n));
+  const form = keep(lanes.form);
+  const drawing = keep(lanes.drawing);
+  const scan = keep(lanes.scan);
+  const other = new Set([...form, ...drawing, ...scan]);
+  const typed = pages.filter((n) => !other.has(n));
+  const groups = [typed, scan, form, drawing].filter((g) => g.length > 0).length;
+  return { mixed: kind === 'book' && groups >= 2, pages, typed, scan, form, drawing };
+}
+
+/** The page groups of the PDF database at `sqlite` (pdfGroupsOf of its tab
+ *  Pages). Read only, no model. A database with no tab Pages: not mixed. */
+export function pdfGroupsAt(sqlite: string, kind: string | undefined): PdfGroups {
+  try {
+    const [rows] = readTabColumns(sqlite, [{ tab: PAGES_TAB, columns: LANE_COLUMNS }]);
+    return pdfGroupsOf(rows ?? [], kind);
+  } catch {
+    return pdfGroupsOf([], kind);
+  }
+}
+
 /** The lanes of the PDF database at `sqlite` (pageLanesOf of its tab
  *  Pages). Read only, with no model and no parser job: the database is the
  *  record. Throws what the read throws. */

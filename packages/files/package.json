@@ -15,6 +15,7 @@
     "./mspdi-sniff": "./src/mspdi-sniff.ts",
     "./slug": "./src/slug.ts",
     "./doclang": "./src/doclang.ts",
+    "./doclang-write": "./src/doclang-write.ts",
     "./shapes": "./src/pipelines/shapes.ts",
     "./dwg": "./src/dwg.ts",
     "./extraction-status": "./src/extraction-status.ts",
