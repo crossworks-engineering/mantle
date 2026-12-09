@@ -12,7 +12,7 @@
  *     makes no second file, and a new read is a new version (file
  *     history); the same bytes write nothing. The first write never writes
  *     over a file: `<pdf base name>.dclg` beside the PDF, or the first free
- *     name (`<base>-2.dclg`, dedupeFilename) when a file has that name.
+ *     name (`<base>-2.dclg`, freeName) when a file has that name.
  *     The new node takes the PDF's rights once (createPartOfFile: its home,
  *     its grants, the login it is private to). Its upload's ingest reads it
  *     (the Reader `doclang`): text, passages, its own database.
@@ -34,6 +34,7 @@ import {
   fileById,
   fileNameTaken,
   moveToPreDoclang,
+  sanitizeFilename,
   upsertFile,
   type FileRow,
 } from '@mantle/files';
@@ -46,7 +47,6 @@ import {
 } from '@mantle/files/doclang-write';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PdfGroups } from './book-pages';
-import { dedupeFilename } from './dedupe-filename';
 import {
   AGENT_HASH_COLUMN,
   AGENT_KEY_COLUMN,
@@ -82,8 +82,8 @@ const pageOfKey = (key: unknown): number | null => {
 /**
  * The pages of the `.dclg`, from the tabs of the run's database (`tabOf`,
  * the core's read of a tab) and the page groups. Pure. `leftOut`: the form
- * or sheet reads that did not run; `partial`: those that stopped at their
- * own cap, their rows in (both said in the head stamp).
+ * or sheet reads with no rows; `partial`: those with rows that are not
+ * complete, their rows in (both said in the head stamp).
  */
 export function doclangPagesOf(
   tabOf: (name: string) => ParsedSheet | null,
@@ -199,14 +199,22 @@ const stepOf = async <T>(step: DoclangFileStep, dclg: string | null, fn: () => P
 /** The names a free-name look tries, at most: then the write is refused. */
 const FREE_NAME_TRIES = 1000;
 
-/** The first name of `want` no file in the folder has (dedupeFilename's
- *  names; fileNameTaken asks each, whatever the caller reads). */
+/** The stem of a numbered name: sanitizeFilename cuts a stem at 180
+ *  characters, so its `-<n>` stays in the name. */
+const FREE_NAME_STEM = 170;
+
+/** The first name of `want` no file in the folder has: `want`, then
+ *  `<stem>-2`, `<stem>-3` and so on. Each name is cleaned by
+ *  sanitizeFilename, as upsertFile does, before fileNameTaken asks it
+ *  (whatever the caller reads), so the name we check is the name written. */
 async function freeName(ownerId: string, parentPath: string, want: string): Promise<string> {
-  const taken = new Set<string>();
-  for (let i = 0; i < FREE_NAME_TRIES; i += 1) {
-    const name = dedupeFilename(want, taken);
+  const clean = sanitizeFilename(want) ?? 'document.dclg';
+  const dot = clean.lastIndexOf('.');
+  const stem = (dot > 0 ? clean.slice(0, dot) : clean).slice(0, FREE_NAME_STEM);
+  const ext = dot > 0 ? clean.slice(dot) : '';
+  for (let i = 1; i <= FREE_NAME_TRIES; i += 1) {
+    const name = sanitizeFilename(i === 1 ? clean : `${stem}-${i}${ext}`) ?? clean;
     if (!(await fileNameTaken(ownerId, parentPath, name))) return name;
-    taken.add(name);
   }
   throw new Error(`no free name for ${want} in its folder`);
 }
@@ -224,7 +232,7 @@ export async function writeDoclangFile(args: {
   pre: boolean;
   groups: PdfGroups;
   leftOut: readonly string[];
-  /** The form or sheet reads that stopped at their own cap (rows in). */
+  /** The form or sheet reads with rows that are not complete (rows in). */
   partial?: readonly string[];
   tabOf: (name: string) => ParsedSheet | null;
 }): Promise<DoclangFileWrite> {

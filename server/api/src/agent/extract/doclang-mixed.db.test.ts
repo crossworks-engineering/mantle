@@ -18,7 +18,8 @@
  *    nothing moves. New answers: a new version of the same file node.
  *  - M2: the first write never writes over a file: a PDF renamed, and a new
  *    PDF of the old name, gets a second .dclg under a free name; the first
- *    is as it was.
+ *    is as it was. A base of 180 characters too: the free name is the name
+ *    written (sanitizeFilename), so the write gives no 409.
  *  - M3: a new .dclg takes the PDF's rights once: a hand grant to another
  *    workspace (a member of it reads the .dclg) and the login the PDF is
  *    private to.
@@ -325,6 +326,17 @@ describe.skipIf(!URL)('the DocLang writer: the .dclg beside a mixed PDF, and D6'
     expect(after.updatedAt).toEqual(before.updatedAt);
     expect((await f.doclangFileOf(anchor, a.pdf.id, a.sha))?.file.id).toBe(a.dclg.id);
     expect((await f.doclangFileOf(anchor, b.pdf.id, b.sha))?.file.id).toBe(b.dclg.id);
+  }, 120_000);
+
+  it('M2: a base of 180 characters with its .dclg there: the second .dclg gets a free name, no 409', async () => {
+    const id8 = randomUUID().slice(0, 8);
+    const stem = `long-${id8}-`.padEnd(180, 'x');
+    const a = await mixedPdf(`${stem}.pdf`);
+    expect(a.dclg.filename).toBe(`${stem}.dclg`);
+    await f.renameFileById({ ownerId: anchor, fileId: a.pdf.id, newStem: `long-${id8}-b` });
+    const b = await mixedPdf(`${stem}.pdf`);
+    expect(b.dclg.id).not.toBe(a.dclg.id);
+    expect(b.dclg.filename).toBe(`${stem.slice(0, 170)}-2.dclg`);
   }, 120_000);
 
   it("M3: a new .dclg takes the PDF's rights once: a hand grant, and the login it is private to", async () => {
