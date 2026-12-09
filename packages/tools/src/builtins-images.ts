@@ -30,7 +30,13 @@
 import { fileById, readFileById } from '@mantle/files';
 import { accountForSurface, sendPhoto } from '@mantle/telegram';
 import { nodeUrl } from '@mantle/content';
-import type { BuiltinToolDef, ToolArtifact, ToolHandlerResult, ToolPrecondition } from './types';
+import type {
+  BuiltinToolDef,
+  ToolArtifact,
+  ToolHandlerResult,
+  ToolModelImage,
+  ToolPrecondition,
+} from './types';
 import { str } from './coerce';
 import { notFound, toolError } from './errors';
 
@@ -65,7 +71,7 @@ const show_image: BuiltinToolDef = {
   },
   name: 'Show an image',
   description:
-    "Display a stored image to the person you're talking to; returns the file's metadata and renders the picture BELOW your reply, not at the point you called it. Use for a one-off visual answer (a diagram, a chart, a screenshot someone asked to see) and on Telegram, which this is the only way to reach. **To place a picture at a chosen spot in the reply or in a page, write `![alt](media:<file-id>)` there instead; to quote a document's text use `file_read`.** Images pulled out of documents (tagged `extracted-image`) are the common case: locate one with `search_nodes`. Re-serves stored bytes only; generates nothing.",
+    "Display a stored image to the person you're talking to, and let you see it too: returns the file's metadata, renders the picture BELOW your reply (not at the point you called it), and hands the picture to you when your model reads images (PNG, JPEG, WebP, GIF). Use it to look at an uploaded picture before you describe or redraw it. Use for a one-off visual answer (a diagram, a chart, a screenshot someone asked to see) and on Telegram, which this is the only way to reach. **To place a picture at a chosen spot in the reply or in a page, write `![alt](media:<file-id>)` there instead; to quote a document's text use `file_read`.** Images pulled out of documents (tagged `extracted-image`) are the common case: locate one with `search_nodes`. Re-serves stored bytes only; generates nothing.",
   preconditions: IMAGE_FILE_ID_PRE,
   inputSchema: {
     type: 'object',
@@ -153,10 +159,16 @@ const show_image: BuiltinToolDef = {
       producedBy: 'show_image',
     };
 
+    // The model sees what it showed (2026-12-09): an agent asked to describe or
+    // redraw an uploaded picture had only its metadata and could not. The bytes
+    // go as a model image, never in `output`; the tool loop gates it like a
+    // user's attachment (a text-only model gets a note, a picture past the
+    // model's limit is left out with a note, at most a few per turn).
+    const modelMime = modelImageMime(mimeType);
     return {
       ok: true,
-      // Metadata only — the LLM should reason about "I showed them the
-      // diagram", not carry a megabyte of base64 it can't read.
+      // Metadata only in the text the model reads; the picture itself rides
+      // in `modelImages` below.
       output: {
         shown: true,
         fileId,
@@ -169,8 +181,18 @@ const show_image: BuiltinToolDef = {
           : { deliveredVia: 'web', note: 'Rendered inline in the assistant reply.' }),
       },
       artifacts: [artifact],
+      ...(modelMime ? { modelImages: [{ mimeType: modelMime, base64: artifact.base64 }] } : {}),
     };
   },
 };
+
+/** The image types a model reads (ToolModelImage); others are shown to the
+ *  person only. `image/jpg` is a common mislabel of JPEG. */
+function modelImageMime(mime: string): ToolModelImage['mimeType'] | null {
+  const m = mime.toLowerCase();
+  if (m === 'image/png' || m === 'image/webp' || m === 'image/gif') return m;
+  if (m === 'image/jpeg' || m === 'image/jpg') return 'image/jpeg';
+  return null;
+}
 
 export const IMAGE_TOOLS: readonly BuiltinToolDef[] = [show_image];
