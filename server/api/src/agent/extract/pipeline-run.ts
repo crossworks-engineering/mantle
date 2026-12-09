@@ -68,7 +68,7 @@ import {
   isAgent,
   readFileNodeBytes,
 } from '@mantle/files';
-import { writeDoclangFile } from '@mantle/content/doclang-file';
+import { DoclangFileError, writeDoclangFile } from '@mantle/content/doclang-file';
 import {
   buildFileDatabase,
   patchFileDatabase,
@@ -249,7 +249,12 @@ async function runOnce(
       const read = { sha256, bytes: loaded.bytes, filename: loaded.filename };
       const finished = await finishMixed(ownerId, nodeId, read, out.mixed, pipelines).catch(
         (err: unknown) => {
-          done.warnings.push(`the DocLang file was not written: ${errorMessage(err)}`);
+          // The writer's error names its step (write, move, pointer).
+          done.warnings.push(
+            err instanceof DoclangFileError
+              ? err.message
+              : `the DocLang file was not written: ${errorMessage(err)}`,
+          );
           return null;
         },
       );
@@ -316,14 +321,17 @@ async function runOnce(
 /** The reads of a mixed book's form and drawing pages (D4). */
 const MIXED_FORM_READ = 'pdf-form-read';
 const MIXED_SHEET_READ = 'pdf-sheet-read';
+/** The stop of a read at the asks cap of its manifest (runAgentWindowed). */
+const OWN_CAP_STOP = 'cap';
 
 /**
  * The end of a complete DocLang run of a mixed book (DocLang phase 2): the
  * form and sheet reads of its pages (D4), then its `.dclg` and D6
  * (@mantle/content doclang-file.ts). A form or sheet read that waits (the
  * provider, the day cap) gives its stop: the job waits, and its run again
- * takes every page by hash. One that is off or stops for another reason is
- * left out, and the file's head stamp says so.
+ * takes every page by hash. One that stops at its own cap keeps the rows
+ * it read, and the head stamp names it in `partial`. One that is off or
+ * stops for another reason is left out, and the head stamp says so.
  */
 async function finishMixed(
   ownerId: string,
@@ -335,6 +343,7 @@ async function finishMixed(
   const { sha256 } = read;
   const warnings: string[] = [];
   const leftOut: string[] = [];
+  const partial: string[] = [];
   // D4: the form pages get their fields, the drawing pages their tags and
   // title block, in the same database. Their text is in the .dclg, so no
   // Agent text is written.
@@ -368,6 +377,14 @@ async function finishMixed(
       warnings.push(...out.warnings);
       continue;
     }
+    // Stopped at its own cap (not a wait): the rows it read are in, the
+    // head stamp says the read is in part (`partial`, not `left_out`).
+    if (stopped === OWN_CAP_STOP) {
+      partial.push(id);
+      warnings.push(...(out?.status === 'asked' ? out.warnings : []));
+      warnings.push(`${id} stopped at its cap: its rows are in, in part.`);
+      continue;
+    }
     // Off, not on this box, failed, or skipped: the file is written
     // without its rows, and its head stamp says which read is left out.
     leftOut.push(id);
@@ -382,6 +399,7 @@ async function finishMixed(
     pre: mixed.pre,
     groups: mixed.groups,
     leftOut,
+    partial,
     tabOf: (name) => textTabAt(mixed.sqlite, name),
   });
   warnings.push(

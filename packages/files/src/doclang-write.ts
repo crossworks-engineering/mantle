@@ -66,6 +66,8 @@ export type DoclangWriteStamp = {
   pagesUnread: readonly number[];
   /** The reads left out (a form or sheet read that was off or failed). */
   leftOut: readonly string[];
+  /** The reads that stopped at their own cap: their rows are in, in part. */
+  partial?: readonly string[];
 };
 
 const attr = (k: string, v: string) => ` ${k}="${xmlText(v).replace(/"/g, '&quot;')}"`;
@@ -144,6 +146,7 @@ export function doclangFileXml(
     list('pages_cut', stamp.pagesCut) +
     list('pages_unread', stamp.pagesUnread) +
     list('left_out', stamp.leftOut) +
+    list('partial', stamp.partial ?? []) +
     '/></head>';
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +

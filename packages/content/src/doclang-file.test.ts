@@ -71,5 +71,17 @@ describe('doclangPagesOf: the .dclg of a mixed book, from its tabs', () => {
     expect(xml).toContain('pages_unread="1,2"');
     expect(xml).not.toContain('model=');
     expect(xml).not.toContain('left_out');
+    expect(xml).not.toContain('partial');
+  });
+
+  it('a read stopped at its own cap is partial, not left out', () => {
+    const { xml } = doclangPagesOf(
+      (n) => TABS[n] ?? null,
+      { pages: [1, 2, 3, 4], last: 5 },
+      [],
+      ['pdf-form-read'],
+    );
+    expect(xml).toContain('partial="pdf-form-read"');
+    expect(xml).not.toContain('left_out');
   });
 });
