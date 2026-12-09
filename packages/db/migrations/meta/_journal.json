@@ -2843,6 +2843,13 @@
       "when": 1792400001000,
       "tag": "0406_app_draft_updated_by",
       "breakpoints": true
+    },
+    {
+      "idx": 407,
+      "version": "7",
+      "when": 1792410000000,
+      "tag": "0407_ai_worker_kind_doclang_reader",
+      "breakpoints": true
     }
   ]
 }

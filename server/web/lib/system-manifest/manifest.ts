@@ -1638,6 +1638,13 @@ export const SCAN_READER_MODEL = 'openai/gpt-6-luna';
  *  (output modality `rerank`) on 2026-11-30. */
 export const RERANKER_MODEL = 'cohere/rerank-5-fast';
 
+/** The DocLang reader's model (the `doclang_reader` worker): IBM Granite
+ *  Docling V2 500M, the id its vLLM server serves (the model card). Always
+ *  named: Docling's own default moved between releases. The route is the
+ *  owner's own endpoint (`custom`: a Base URL and a key), so the manifest
+ *  names no host (docs/ai-workers.md, "The DocLang reader"). */
+export const DOCLANG_READER_MODEL = 'ibm-granite/granite-docling-v2-500m';
+
 // ── Agents ───────────────────────────────────────────────────────────────────
 
 const SHIPPED_AGENTS: readonly ManifestAgent[] = [
@@ -2378,6 +2385,20 @@ const SHIPPED_WORKERS: readonly ManifestWorker[] = [
     provider: 'openrouter',
     model: RERANKER_MODEL,
     params: { pool: 30, timeout_ms: 1500 },
+  },
+  // DocLang reader: reads one page picture into one DocLang document, for the
+  // Agent pdf-doclang-read (on demand only; docs/ai-workers.md, "The DocLang
+  // reader"). OFF and optional: an existing brain gets none, and a fresh one
+  // gets a switched-off row only when it holds a `custom` key. Its route is
+  // the owner's own OpenAI-compatible endpoint (a Base URL and a key), set
+  // by hand. A brain with no enabled row runs nothing.
+  {
+    kind: 'doclang_reader',
+    name: 'DocLang reader',
+    required: false,
+    enabled: false,
+    provider: 'custom',
+    model: DOCLANG_READER_MODEL,
   },
   {
     kind: 'image_gen',

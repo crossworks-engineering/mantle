@@ -82,6 +82,10 @@ function shippedRoutes(): Route[] {
     });
   }
   for (const w of MANIFEST_WORKERS) {
+    // The owner's own endpoint (`custom`, the DocLang reader): billed by the
+    // hour of the endpoint, not by the call, so a call has no price to
+    // record; its tokens are recorded as every call's.
+    if (w.provider === 'custom') continue;
     const capability = WORKER_CAPABILITY[w.kind] ?? 'chat';
     const what = `worker ${w.kind}`;
     routes.push({ what, provider: w.provider, model: w.model, capability });

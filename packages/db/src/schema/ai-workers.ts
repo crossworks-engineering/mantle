@@ -95,6 +95,12 @@ export const aiWorkerKind = pgEnum('ai_worker_kind', [
   // it off. No trigger: it runs only when a search runs. See migration 0405
   // and docs/ai-workers.md, "The Reranker".
   'reranker',
+  // DocLang reader: reads one page picture into one DocLang document (IBM
+  // Granite Docling V2 on the owner's own OpenAI-compatible endpoint, the
+  // `custom` provider: a Base URL and a key). OFF: no brain gets a row by
+  // itself. Only the Agent pdf-doclang-read asks it, on demand. See migration
+  // 0407 and docs/ai-workers.md, "The DocLang reader".
+  'doclang_reader',
 ]);
 
 export type AiWorkerKind = (typeof aiWorkerKind.enumValues)[number];
@@ -173,6 +179,12 @@ export type DocumentParams = {
  *  @mantle/runtime), and the worker's model is the text model behind it; the
  *  page goes as a one-page PDF and its text is the parser's. */
 export type ScanReaderParams = Record<string, never>;
+
+/** Params for `kind='doclang_reader'` workers: none. The prompt, the answer
+ *  cap and the sampling are the model's own (runDoclangReader in
+ *  @mantle/runtime): the prompt `<doclang>`, temperature 0, 16,384 tokens,
+ *  special tokens kept. */
+export type DoclangReaderParams = Record<string, never>;
 
 /** Params for `kind='reranker'` workers (packages/search rerank.ts). */
 export type RerankerParams = {
@@ -422,6 +434,7 @@ export type AiWorkerParams =
   | DocumentParams
   | ScanReaderParams
   | RerankerParams
+  | DoclangReaderParams
   | ImageGenParams
   | ReflectorParams
   | ExtractorParams

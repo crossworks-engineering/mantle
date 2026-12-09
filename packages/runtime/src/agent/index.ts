@@ -119,6 +119,14 @@ export {
   type ScanReaderResult,
 } from './scan-reader';
 export {
+  runDoclangReader,
+  DOCLANG_PROMPT,
+  DOCLANG_MAX_TOKENS,
+  DOCLANG_TEMPERATURE,
+  DOCLANG_REQUEST_EXTRA,
+  type DoclangReaderResult,
+} from './doclang-reader';
+export {
   readScannedPdf,
   redrawScanPage,
   scanVerdictOf,

@@ -3,7 +3,7 @@ import { aiWorkerKind } from '@mantle/db';
 import { MODEL_POOLS, MODEL_POOL_IDS } from './model-pools';
 
 describe('MODEL_POOLS', () => {
-  it("is 'agents' plus every ai_worker kind except embedding", () => {
+  it("is 'agents' plus every ai_worker kind except embedding and the DocLang reader", () => {
     const kinds = new Set<string>(aiWorkerKind.enumValues);
     for (const pool of MODEL_POOLS) {
       if (pool.id === 'agents') continue;
@@ -12,9 +12,11 @@ describe('MODEL_POOLS', () => {
     // Embedding is locked to the 768-dim singleton — never curatable.
     expect(MODEL_POOL_IDS.has('embedding')).toBe(false);
     // Drift tripwire: a NEW worker kind should get a pool (or an explicit
-    // exclusion here). embedding is the only sanctioned exclusion.
+    // exclusion here). embedding, and the DocLang reader: its model runs on
+    // the owner's own endpoint (`custom`), no catalog to curate.
+    expect(MODEL_POOL_IDS.has('doclang_reader')).toBe(false);
     for (const kind of kinds) {
-      if (kind === 'embedding') continue;
+      if (kind === 'embedding' || kind === 'doclang_reader') continue;
       expect(MODEL_POOL_IDS.has(kind), `worker kind '${kind}' has no curated pool`).toBe(true);
     }
   });
