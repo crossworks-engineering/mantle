@@ -128,9 +128,7 @@ export async function loadWorkbook(buf: Buffer): Promise<ExcelJS.Workbook> {
   }
   const zip = bytes === null ? null : await JSZip.loadAsync(buf);
   const input =
-    zip && (await unprefixMainNamespace(zip))
-      ? await zip.generateAsync({ type: 'nodebuffer' })
-      : buf;
+    zip && (await normalizePackage(zip)) ? await zip.generateAsync({ type: 'nodebuffer' }) : buf;
   const wb = new ExcelJS.Workbook();
   // exceljs's types want an ArrayBuffer-ish; a Node Buffer works at runtime.
   await wb.xlsx.load(input as unknown as ArrayBuffer);
@@ -177,6 +175,42 @@ async function unprefixMainNamespace(zip: JSZip): Promise<boolean> {
   return true;
 }
 
+/** A link file of a part under `xl/` (`xl/_rels/workbook.xml.rels`,
+ *  `xl/worksheets/_rels/sheet1.xml.rels`): its folder below `xl/` is group 1. */
+const XL_RELS = /^xl\/((?:[^/]+\/)*)_rels\/[^/]+\.rels$/;
+
+/**
+ * A link may name its part from the package root (`/xl/tables/table1.xml`),
+ * as the .NET Open XML SDK writes it. That is valid OOXML, but exceljs finds
+ * a part only by the short link it writes itself: a table by
+ * `../tables/table1.xml` from a sheet (it throws on `table.name` when it
+ * finds none), a sheet by `worksheets/sheet1.xml` in the stream reader. So
+ * each such link under `xl/` is written the short way, from its own folder:
+ * the same part. Returns whether it did.
+ */
+async function shortenPartLinks(zip: JSZip): Promise<boolean> {
+  let changed = false;
+  for (const [name, entry] of Object.entries(zip.files)) {
+    const m = XL_RELS.exec(name);
+    if (entry.dir || !m) continue;
+    const xml = await entry.async('string');
+    if (!xml.includes('Target="/xl/')) continue;
+    const up = '../'.repeat(m[1]!.split('/').length - 1);
+    zip.file(name, xml.replaceAll('Target="/xl/', `Target="${up}`));
+    changed = true;
+  }
+  return changed;
+}
+
+/** The fixes exceljs needs to read a valid workbook some producers write
+ *  (unprefixMainNamespace, shortenPartLinks), in place in `zip`. Returns
+ *  whether any part changed. A workbook that needs none costs a look at its
+ *  workbook part and its link files. */
+async function normalizePackage(zip: JSZip): Promise<boolean> {
+  const unprefixed = await unprefixMainNamespace(zip);
+  return (await shortenPartLinks(zip)) || unprefixed;
+}
+
 /**
  * The rows of every sheet of an OOXML workbook, read as a stream (exceljs's
  * `stream.xlsx.WorkbookReader`), one row at a time: a workbook past
@@ -208,18 +242,7 @@ export async function streamWorkbookRows(
   visit: (sheet: string, cells: RawCell[], sheetNo: number) => boolean,
 ): Promise<{ sheets: number }> {
   const zip = await JSZip.loadAsync(buf);
-  await unprefixMainNamespace(zip);
-  // The stream reader finds a sheet's name by its link target written as
-  // `worksheets/sheetN.xml`. A link may also be written from the package
-  // root (`/xl/worksheets/sheetN.xml`, as the Open XML SDK writes it):
-  // the same part, so it is written the short way.
-  const rels = zip.files['xl/_rels/workbook.xml.rels'];
-  if (rels) {
-    const xml = await rels.async('string');
-    if (xml.includes('Target="/xl/')) {
-      zip.file('xl/_rels/workbook.xml.rels', xml.replaceAll('Target="/xl/', 'Target="'));
-    }
-  }
+  await normalizePackage(zip);
   const ordered = new JSZip();
   const files = ordered.files as Record<string, JSZip.JSZipObject>;
   for (const name of [
@@ -321,6 +344,76 @@ export function rawCellValue(value: ExcelJS.CellValue): RawCell {
   return null;
 }
 
+/** One cell as text. Dates become ISO: under SheetJS they came out as
+ *  whatever Excel's display format happened to be ("1/15/26"), which is both
+ *  ambiguous and locale-dependent; ISO sorts, parses, and matches a query
+ *  containing a real date. A pure date (midnight UTC) drops its time half. */
+export function cellText(v: RawCell): string {
+  if (v === null) return '';
+  if (v instanceof Date) {
+    const iso = v.toISOString();
+    return v.getUTCHours() === 0 && v.getUTCMinutes() === 0 && v.getUTCSeconds() === 0
+      ? iso.slice(0, 10)
+      : iso;
+  }
+  if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+  return String(v);
+}
+
+/** The most cells with a value a sheet may have to be read as a form. */
+export const FORM_CELLS_MAX = 20_000;
+
+/** One cell of a form: its address (`B7`), row, column letters (`B`), value
+ *  as text (cellText), and, on the first cell of a merge, the merge's range
+ *  (`B7:F7`). */
+export type FormCell = {
+  cell: string;
+  row: number;
+  column: string;
+  value: string;
+  merged: string | null;
+};
+
+/**
+ * The cells of a sheet that is a form, or null. A form is a sheet with a
+ * merged cell and at most FORM_CELLS_MAX cells with a value: a datasheet
+ * laid out for a person, not a table. Its row 1 is no header, and a merge
+ * fills every cell it spans in the grid. So each cell with a value is given
+ * once, at its real address, a merge at its first cell with its range; the
+ * other cells of a merge are not given. A larger sheet is a table: its own
+ * tab holds every value.
+ */
+export function formCellsOf(ws: ExcelJS.Worksheet): FormCell[] | null {
+  if (!ws.hasMerges) return null;
+  // exceljs keeps a sheet's merges by the address of the first cell; it has
+  // no public reader for a merge's range.
+  const merges = (ws as unknown as { _merges: Record<string, { range?: string } | undefined> })
+    ._merges;
+  const out: FormCell[] = [];
+  let over = false;
+  ws.eachRow({ includeEmpty: false }, (row, r) => {
+    if (over) return;
+    row.eachCell({ includeEmpty: false }, (cell) => {
+      if (over || cell.type === ExcelJS.ValueType.Merge) return;
+      const value = cellText(rawCellValue(cell.value));
+      if (value.trim() === '') return;
+      if (out.length >= FORM_CELLS_MAX) {
+        over = true;
+        return;
+      }
+      const address = cell.address;
+      out.push({
+        cell: address,
+        row: r,
+        column: address.replace(/\d+$/, ''),
+        value,
+        merged: merges[address]?.range ?? null,
+      });
+    });
+  });
+  return over ? null : out;
+}
+
 /**
  * Read a worksheet as an array of rows, each row an array of {@link RawCell}
  * aligned to column 1..width. Trailing empty rows and columns are not emitted;
@@ -331,7 +424,14 @@ export function rawCellValue(value: ExcelJS.CellValue): RawCell {
  */
 export function worksheetToRows(
   ws: ExcelJS.Worksheet,
-  opts: { maxRows: number; maxCols: number },
+  opts: {
+    maxRows: number;
+    maxCols: number;
+    /** A merged cell's value once a row, in its first column: the other
+     *  columns of the merge are blank (the text read). Unset, every cell of
+     *  a merge has its value, as the grid has always read it. */
+    mergedOnce?: boolean;
+  },
 ): {
   rows: RawCell[][];
   truncated: boolean;
@@ -358,7 +458,13 @@ export function worksheetToRows(
     }
     const out: RawCell[] = new Array(width).fill(null);
     for (let c = 1; c <= width; c++) {
-      out[c - 1] = rawCellValue(row.getCell(c).value);
+      const cell = row.getCell(c);
+      out[c - 1] =
+        opts.mergedOnce &&
+        cell.type === ExcelJS.ValueType.Merge &&
+        cell.master.fullAddress.col !== c
+          ? null
+          : rawCellValue(cell.value);
     }
     rows.push(out);
   });

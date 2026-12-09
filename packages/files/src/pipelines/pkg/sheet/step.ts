@@ -41,7 +41,10 @@ export const step: PipelineStep = async (req, job) => {
         spilled: [],
       }
     : undefined;
-  const tabs = await readSpreadsheetGrid(await job.bytes(), req.file?.ext ?? '', keep, to);
+  // `cells`: a workbook's forms also give the tab Cells (../../../sheet-grid.ts).
+  const tabs = await readSpreadsheetGrid(await job.bytes(), req.file?.ext ?? '', keep, to, {
+    cells: true,
+  });
   const readCuts = to?.spill ? to.spill.cut() : keep.cut();
   const spilled = to?.spill ? to.spilled : undefined;
   return {

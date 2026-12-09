@@ -11,6 +11,7 @@
  */
 import { envNum } from '@mantle/config';
 import { LEGACY_SHEET_EXTS } from './slug';
+import type { FormCell } from './sheet-read';
 import type { RowsSpill, SpilledTab } from './sheet-spill';
 import {
   GridFold,
@@ -161,12 +162,13 @@ export async function readSpreadsheetGrid(
   ext: string,
   keep?: RowKeeper,
   to?: SpillTo,
+  opts?: GridOpts,
 ): Promise<ParsedSheet[]> {
   // Bytes that are no workbook are delimited text, under any name but a
   // legacy one (readsAsDelimited), read as a stream. Past what memory takes,
   // a read that may (`to`) writes its rows to a file.
   if (readsAsDelimited(buf, ext)) return readDelimitedGrid(buf, keep, to);
-  if (!LEGACY_SHEET_EXTS.has(ext.toLowerCase())) return parseSheetToGrid(buf, keep, to);
+  if (!LEGACY_SHEET_EXTS.has(ext.toLowerCase())) return parseSheetToGrid(buf, keep, to, opts);
   // Loaded here, not at the top: delimited text (a CSV job) never needs
   // exceljs, which both of these files load.
   const { convertLegacySheetToXlsx } = await import('./legacy-sheet');
@@ -176,7 +178,46 @@ export async function readSpreadsheetGrid(
       `could not convert legacy .${ext} workbook: the file is not a readable spreadsheet`,
     );
   }
-  return parseSheetToGrid(converted.xlsx, keep, to);
+  return parseSheetToGrid(converted.xlsx, keep, to, opts);
+}
+
+/** What a grid read gives besides a tab a sheet. `cells`: the tab
+ *  {@link CELLS_TAB} of the sheets that are forms (a file database read). */
+export type GridOpts = { cells?: boolean };
+
+/** The tab of the cells of a workbook's forms (formCellsOf in
+ *  ./sheet-read.ts): one row a cell with a value, at its real address. It is
+ *  added after the sheets' own tabs, which do not change: an app or agent
+ *  that reads them reads what it did. */
+export const CELLS_TAB = 'Cells';
+
+const CELLS_COLUMNS: ParsedSheet['columns'] = [
+  { name: 'Sheet', type: 'text' },
+  { name: 'Cell', type: 'text' },
+  { name: 'Row', type: 'number' },
+  { name: 'Column', type: 'text' },
+  { name: 'Value', type: 'text' },
+  { name: 'Merged', type: 'text' },
+];
+
+/** The Cells tab of `forms` (sheet name and its cells), or null for none.
+ *  Its name is CELLS_TAB, or `Cells 2` and on when a sheet has that name
+ *  (a database's names are one in any case). */
+function cellsTab(
+  forms: readonly { sheet: string; cells: readonly FormCell[] }[],
+  sheetNames: readonly string[],
+): ParsedSheet | null {
+  if (forms.length === 0) return null;
+  const taken = new Set(sheetNames.map((n) => n.toLowerCase()));
+  let name = CELLS_TAB;
+  for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${CELLS_TAB} ${i}`;
+  return {
+    name,
+    columns: CELLS_COLUMNS,
+    rows: forms.flatMap((f) =>
+      f.cells.map((c) => [f.sheet, c.cell, c.row, c.column, c.value, c.merged]),
+    ),
+  };
 }
 
 /**
@@ -209,6 +250,7 @@ export async function parseSheetToGrid(
   buf: Buffer,
   keep?: RowKeeper,
   to?: SpillTo,
+  opts?: GridOpts,
 ): Promise<ParsedSheet[]> {
   if (bytesLookLikeLegacyBiff(buf)) {
     throw new Error(
@@ -216,8 +258,13 @@ export async function parseSheetToGrid(
     );
   }
   if (!looksLikeWorkbook(buf)) return readDelimitedGrid(buf, keep, to);
-  const { loadWorkbook, worksheetToRows, streamWorkbookRows, SpreadsheetTooLargeError } =
-    await import('./sheet-read');
+  const {
+    loadWorkbook,
+    worksheetToRows,
+    streamWorkbookRows,
+    formCellsOf,
+    SpreadsheetTooLargeError,
+  } = await import('./sheet-read');
   let wb;
   try {
     wb = await loadWorkbook(buf);
@@ -244,6 +291,7 @@ export async function parseSheetToGrid(
     return [...sheets.values()].flatMap((s) => parseSheet(s.name, s.rows));
   }
   const out: ParsedSheet[] = [];
+  const forms: { sheet: string; cells: FormCell[] }[] = [];
   for (const ws of wb.worksheets) {
     const { rows } = worksheetToRows(ws, {
       maxRows: GRID_MAX_ROWS_PER_SHEET,
@@ -252,12 +300,18 @@ export async function parseSheetToGrid(
     out.push(
       ...parseSheet(ws.name, keep ? rows.filter((r) => keep.take(r, ws)) : (rows as unknown[][])),
     );
+    const cells = opts?.cells ? formCellsOf(ws) : null;
+    if (cells && cells.length > 0) forms.push({ sheet: ws.name, cells });
   }
   // A read that may write its rows to a file is never cut for memory: a
   // workbook under the size check whose cells pass the budget (its shared
   // strings) is read again as a stream, its rows to the file.
   if (to && keep?.cut()?.database_size) return spillWorkbook(buf, to);
-  return out;
+  const cells = cellsTab(
+    forms,
+    wb.worksheets.map((ws) => ws.name),
+  );
+  return cells ? [...out, cells] : out;
 }
 
 function bytesLookLikeLegacyBiff(buf: Buffer): boolean {

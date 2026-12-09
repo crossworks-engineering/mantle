@@ -32,6 +32,7 @@
 
 import { noteReadCut } from './read-cut-sink';
 import {
+  cellText,
   loadWorkbook,
   SpreadsheetTooLargeError,
   streamWorkbookRows,
@@ -54,22 +55,6 @@ const MAX_COLS_PER_SHEET = 256;
  *  here only widens chunk/retrieval coverage, it doesn't grow token cost. */
 const MAX_TEXT_CHARS = 1_000_000;
 const TRUNCATION_NOTE = '[spreadsheet truncated for indexing — large or sparse workbook]';
-
-/** Render one cell for CSV. Dates become ISO — under SheetJS they came out as
- *  whatever Excel's display format happened to be ("1/15/26"), which is both
- *  ambiguous and locale-dependent; ISO sorts, parses, and matches a query
- *  containing a real date. A pure date (midnight UTC) drops its time half. */
-function cellText(v: RawCell): string {
-  if (v === null) return '';
-  if (v instanceof Date) {
-    const iso = v.toISOString();
-    return v.getUTCHours() === 0 && v.getUTCMinutes() === 0 && v.getUTCSeconds() === 0
-      ? iso.slice(0, 10)
-      : iso;
-  }
-  if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
-  return String(v);
-}
 
 /** RFC 4180 quoting: quote when the value carries a comma, quote or newline. */
 function csvField(s: string): string {
@@ -109,7 +94,13 @@ async function sheetsOf(buf: Buffer): Promise<{ sheets: SheetRows[]; total: numb
   try {
     const wb = await loadWorkbook(buf);
     const sheets = wb.worksheets.map((ws) => {
-      const s = worksheetToRows(ws, { maxRows: MAX_ROWS_PER_SHEET, maxCols: MAX_COLS_PER_SHEET });
+      // A merged cell once a row (mergedOnce): a form's wide merges gave
+      // its text the same value in every column they span.
+      const s = worksheetToRows(ws, {
+        maxRows: MAX_ROWS_PER_SHEET,
+        maxCols: MAX_COLS_PER_SHEET,
+        mergedOnce: true,
+      });
       return { name: ws.name, rows: s.rows, rowsTotal: s.rowsTotal, colsTotal: s.colsTotal };
     });
     return { sheets, total: sheets.length };

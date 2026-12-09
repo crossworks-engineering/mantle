@@ -25,6 +25,10 @@
  *   Now the step reads it in part (the ingest program): the first rows
  *   to the read budget or the import ceiling, and the cut in its write. So
  *   it has no golden file: its case says the head and the cut.
+ * - sheets.xlsx: its sheet Merged is a form (a merged cell), so since 1.1.0
+ *   (2026-12-09) the read adds the tab Cells, last. The golden file was
+ *   written again from the new read in that change's own commit: the tabs
+ *   of the sheets are the same, the tab Cells is new.
  * - macro.xlsm: `.xlsm` is not in the reader's match list, so no upload
  *   reaches the reader with it, before or after. Its golden file is the old
  *   adapter's code on its bytes, and the step is given the extension `xlsm`.
@@ -161,7 +165,7 @@ describe('sheet: the step gives what the old path gave', () => {
     expect((parsed as { readCuts?: unknown }).readCuts).toBeUndefined();
   });
 
-  it('the stamp is the same: the id and the version did not move', async () => {
+  it('the stamp: the id, and the version 1.1.0 of the tab Cells', async () => {
     const parsed = await readInProcess('sheets.xlsx');
     if (parsed.kind !== 'sheets') throw new Error('no sheets');
     expect(
@@ -171,7 +175,7 @@ describe('sheet: the step gives what the old path gave', () => {
       ),
     ).toEqual({
       pipeline_id: 'sheet',
-      pipeline_version: '1.0.0',
+      pipeline_version: '1.1.0',
       pipeline_api: '1',
       shapes: '',
     });
