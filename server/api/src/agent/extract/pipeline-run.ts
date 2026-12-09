@@ -246,7 +246,8 @@ async function runOnce(
     // A mixed book read whole (DocLang phase 2): its .dclg, then the PDF's
     // one pointer passage. A wait of a form or sheet read is the run's wait.
     if (out.mixed && done.stopped === undefined && typeof sha256 === 'string') {
-      const finished = await finishMixed(ownerId, nodeId, sha256, out.mixed, pipelines).catch(
+      const read = { sha256, bytes: loaded.bytes, filename: loaded.filename };
+      const finished = await finishMixed(ownerId, nodeId, read, out.mixed, pipelines).catch(
         (err: unknown) => {
           done.warnings.push(`the DocLang file was not written: ${errorMessage(err)}`);
           return null;
@@ -312,6 +313,10 @@ async function runOnce(
   });
 }
 
+/** The reads of a mixed book's form and drawing pages (D4). */
+const MIXED_FORM_READ = 'pdf-form-read';
+const MIXED_SHEET_READ = 'pdf-sheet-read';
+
 /**
  * The end of a complete DocLang run of a mixed book (DocLang phase 2): the
  * form and sheet reads of its pages (D4), then its `.dclg` and D6
@@ -323,12 +328,52 @@ async function runOnce(
 async function finishMixed(
   ownerId: string,
   nodeId: string,
-  sha256: string,
+  read: { sha256: string; bytes: Buffer; filename: string },
   mixed: NonNullable<Extract<FileAgentRun, { status: 'asked' }>['mixed']>,
-  _pipelines: Awaited<ReturnType<typeof boxPipelines>>,
+  pipelines: Awaited<ReturnType<typeof boxPipelines>>,
 ): Promise<{ stopped?: string; warnings: string[] }> {
+  const { sha256 } = read;
   const warnings: string[] = [];
   const leftOut: string[] = [];
+  // D4: the form pages get their fields, the drawing pages their tags and
+  // title block, in the same database. Their text is in the .dclg, so no
+  // Agent text is written.
+  const reads = [
+    ...(mixed.groups.form.length > 0 ? [MIXED_FORM_READ] : []),
+    ...(mixed.groups.drawing.length > 0 ? [MIXED_SHEET_READ] : []),
+  ];
+  for (const id of reads) {
+    const agent = pipelines.byId(id);
+    const out = agent
+      ? await runAgentOnFile({
+          fileId: nodeId,
+          ownerId,
+          sha256,
+          bytes: read.bytes,
+          filename: read.filename,
+          pipeline: agent,
+          pipelines,
+          ask: pipelineAskOf(ownerId, nodeId, agent),
+          inMixedRun: true,
+        }).catch((err: unknown) => {
+          warnings.push(`${id} failed: ${errorMessage(err)}`);
+          return null;
+        })
+      : null;
+    const stopped = out?.status === 'asked' ? out.stopped : undefined;
+    if (stopped !== undefined && (stopped === DAY_CAP_STOP || providerWaitOfStop(stopped))) {
+      return { stopped, warnings };
+    }
+    if (out?.status === 'asked' && stopped === undefined) {
+      warnings.push(...out.warnings);
+      continue;
+    }
+    // Off, not on this box, failed, or skipped: the file is written
+    // without its rows, and its head stamp says which read is left out.
+    leftOut.push(id);
+    if (out && out.status !== 'asked') warnings.push(`${id} did not run: ${out.reason}.`);
+    else if (stopped !== undefined) warnings.push(`${id} stopped: ${stopped}.`);
+  }
   const wrote = await writeDoclangFile({
     ownerId,
     pdfId: nodeId,
