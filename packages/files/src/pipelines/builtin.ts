@@ -37,6 +37,7 @@ import { CAD_EXTS } from '../slug';
 import {
   PIPELINE_API,
   PIPELINE_ASK_PAGE_MAX,
+  PIPELINE_DOCLANG_PAGES_MAX,
   PIPELINE_FORM_PAGES_MAX,
   PIPELINE_WINDOW_DEFAULT,
   type PipelineManifest,
@@ -649,6 +650,56 @@ export const BUILTIN_PIPELINES = [
     // drawn in the parser's pdfjs child. The 40 asks are the cap of a file.
     needs: { weight: 'heavy', timeMs: 240_000, workers: { vision: PIPELINE_FORM_PAGES_MAX } },
   }),
+  // The DocLang Agent (docs/pipelines.md, "The DocLang Agent"): each page
+  // from page 1 drawn and read by the DocLang reader (IBM Granite Docling),
+  // into the tab DocLang (one row a page, the store) and the tab DocLang
+  // items (one row an item, read from the DocLang by the core). On demand
+  // only: no run at upload. With no DocLang reader worker on the box its
+  // run stops at the first ask, `no_worker`, and nothing is paid.
+  {
+    ...pkgAgent({
+      id: 'pdf-doclang-read',
+      name: 'PDF DocLang read',
+      description:
+        'Reads the pages of a PDF with the DocLang reader into the tab DocLang (one row a page: the DocLang, its text in reading order, whether it was cut) and the tab DocLang items (one row an item: its kind, level, text, box on the page, class, and table cell). Runs on demand only; one ask a page.',
+      version: '1.0.0',
+      // The kinds whose PDF has a database (pdf-form-read's).
+      match: {
+        ext: ['pdf'],
+        kind: [
+          'book',
+          'pid',
+          'pfd',
+          'isometric',
+          'equipment_drawing',
+          'datasheet',
+          'table',
+          'scan',
+          'other_drawing',
+          'unsure',
+        ],
+      },
+      options: {
+        pages: {
+          type: 'number',
+          label: 'Pages to read',
+          help: 'The most pages of a file to read, from page 1. One ask a page. A page past it is not read, and the run says so.',
+          default: PIPELINE_DOCLANG_PAGES_MAX,
+          min: 1,
+          max: PIPELINE_DOCLANG_PAGES_MAX,
+        },
+      },
+      produces: { tabs: ['DocLang', 'DocLang items'], doclang: true },
+      // One step and no model in it: the pictures of up to 40 pages, drawn
+      // in the parser's pdfjs child. The 40 asks are the cap of a file.
+      needs: {
+        weight: 'heavy',
+        timeMs: 240_000,
+        workers: { doclang_reader: PIPELINE_DOCLANG_PAGES_MAX },
+      },
+    }),
+    start: 'demand' as const,
+  },
 ] as const;
 
 /** A built-in, with its id as a literal. */

@@ -351,6 +351,7 @@ describe('listPipelines', () => {
       'pdf-pages': [0, 0],
       'pdf-page-read': [0, 0],
       'pdf-form-read': [0, 0],
+      'pdf-doclang-read': [0, 0],
     });
     expect(list.countsPartial).toBe(false);
     // Numbers only: no file name, no id.
