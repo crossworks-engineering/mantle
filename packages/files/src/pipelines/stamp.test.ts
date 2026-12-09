@@ -12,7 +12,8 @@ import {
   withAfterEntry,
 } from './stamp';
 
-const cad = readerFor(BUILTIN_PIPELINES, 'dxf')!;
+// Pinned at 1.0.0, as `site` below, so a version bump does not move this test.
+const cad = { ...readerFor(BUILTIN_PIPELINES, 'dxf')!, version: '1.0.0' };
 /** The built-in at a fixed version, so the entries below do not follow
  *  each raise of its version. */
 const site = { ...BUILTIN_PIPELINES.find((p) => p.id === 'site-tags')!, version: '1.0.0' };
