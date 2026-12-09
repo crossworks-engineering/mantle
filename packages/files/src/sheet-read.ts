@@ -178,6 +178,8 @@ async function unprefixMainNamespace(zip: JSZip): Promise<boolean> {
 /** A link file of a part under `xl/` (`xl/_rels/workbook.xml.rels`,
  *  `xl/worksheets/_rels/sheet1.xml.rels`): its folder below `xl/` is group 1. */
 const XL_RELS = /^xl\/((?:[^/]+\/)*)_rels\/[^/]+\.rels$/;
+/** A link target written from the package root, into `xl/`. */
+const ROOT_TARGET = /Target\s*=\s*(["'])\/xl\//;
 
 /**
  * A link may name its part from the package root (`/xl/tables/table1.xml`),
@@ -194,9 +196,16 @@ async function shortenPartLinks(zip: JSZip): Promise<boolean> {
     const m = XL_RELS.exec(name);
     if (entry.dir || !m) continue;
     const xml = await entry.async('string');
-    if (!xml.includes('Target="/xl/')) continue;
+    if (!ROOT_TARGET.test(xml)) continue;
     const up = '../'.repeat(m[1]!.split('/').length - 1);
-    zip.file(name, xml.replaceAll('Target="/xl/', `Target="${up}`));
+    // A link out of the package (TargetMode="External") is no part: kept.
+    const out = xml.replace(/<Relationship\b[^>]*>/g, (tag) =>
+      /TargetMode\s*=\s*["']External["']/.test(tag)
+        ? tag
+        : tag.replace(ROOT_TARGET, (_, q: string) => `Target=${q}${up}`),
+    );
+    if (out === xml) continue;
+    zip.file(name, out);
     changed = true;
   }
   return changed;
@@ -381,15 +390,20 @@ export type FormCell = {
  * fills every cell it spans in the grid. So each cell with a value is given
  * once, at its real address, a merge at its first cell with its range; the
  * other cells of a merge are not given. A larger sheet is a table: its own
- * tab holds every value.
+ * tab holds every value. `room`: what its cells may cost in all
+ * (formCellSize); past it, null, and its own tab holds every value too.
  */
-export function formCellsOf(ws: ExcelJS.Worksheet): FormCell[] | null {
+export function formCellsOf(
+  ws: ExcelJS.Worksheet,
+  room: number = Number.POSITIVE_INFINITY,
+): { cells: FormCell[]; size: number } | null {
   if (!ws.hasMerges) return null;
   // exceljs keeps a sheet's merges by the address of the first cell; it has
   // no public reader for a merge's range.
   const merges = (ws as unknown as { _merges: Record<string, { range?: string } | undefined> })
     ._merges;
   const out: FormCell[] = [];
+  let size = 0;
   let over = false;
   ws.eachRow({ includeEmpty: false }, (row, r) => {
     if (over) return;
@@ -397,7 +411,8 @@ export function formCellsOf(ws: ExcelJS.Worksheet): FormCell[] | null {
       if (over || cell.type === ExcelJS.ValueType.Merge) return;
       const value = cellText(rawCellValue(cell.value));
       if (value.trim() === '') return;
-      if (out.length >= FORM_CELLS_MAX) {
+      size += formCellSize(ws.name, value);
+      if (out.length >= FORM_CELLS_MAX || size > room) {
         over = true;
         return;
       }
@@ -411,7 +426,13 @@ export function formCellsOf(ws: ExcelJS.Worksheet): FormCell[] | null {
       });
     });
   });
-  return over ? null : out;
+  return over ? null : { cells: out, size };
+}
+
+/** What one form cell costs in a read's answer, about: its value, its
+ *  sheet's name, and the rest of its row (address, numbers, JSON). */
+export function formCellSize(sheet: string, value: string): number {
+  return value.length + sheet.length + 32;
 }
 
 /**

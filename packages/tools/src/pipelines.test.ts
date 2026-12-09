@@ -139,6 +139,8 @@ const countsOf = (list: Awaited<ReturnType<typeof listPipelines>>) =>
 
 /** Site tags at the version of the code: its entry is current. */
 const SITE_V = BUILTIN_PIPELINES.find((p) => p.id === 'site-tags')!.version;
+/** The current version of `sheet`: a file read at it is not older. */
+const SHEET_V = BUILTIN_PIPELINES.find((p) => p.id === 'sheet')!.version;
 
 describe('listPipelines', () => {
   it('lists the built-ins, with zero counts on an empty folder', async () => {
@@ -317,14 +319,14 @@ describe('listPipelines', () => {
   });
 
   it('counts by the stamp, an unstamped database by its extension, and only names at the bytes of a row it reads', async () => {
-    file(1, 'a.csv', 'a', { id: 'sheet', version: '1.0.0' });
+    file(1, 'a.csv', 'a', { id: 'sheet', version: SHEET_V });
     file(2, 'b.xlsx', 'b', { id: 'sheet', version: '0.9.0' });
     file(3, 'c.dwg', 'c');
     // A database of older bytes only: the row now has other bytes.
     file(4, 'd.pdf', 'd', { id: 'drawing-pdf', version: '1.0.0' });
     h.rows.get(id(4))!.data.sha256 = sha('e');
     // A database with no row the caller reads.
-    file(5, 'e.csv', 'f', { id: 'sheet', version: '1.0.0' });
+    file(5, 'e.csv', 'f', { id: 'sheet', version: SHEET_V });
     h.rows.delete(id(5));
     // A word only: no database.
     writeFileSync(fileDbPaths(id(6), sha('6'))!.none, 'no-rows\n');
@@ -363,8 +365,8 @@ describe('listPipelines', () => {
 
   it('counts with the options in force: a file read with other options is older, and the count follows a set at once', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    file(1, 'a.csv', 'a', { id: 'sheet', version: '1.0.0', options: '0a1b2c3d' });
-    file(2, 'b.csv', 'b', { id: 'sheet', version: '1.0.0', options: '0a1b2c3d' });
+    file(1, 'a.csv', 'a', { id: 'sheet', version: SHEET_V, options: '0a1b2c3d' });
+    file(2, 'b.csv', 'b', { id: 'sheet', version: SHEET_V, options: '0a1b2c3d' });
     file(3, 'c.dwg', 'c', {
       id: 'drawing-cad',
       version: '1.0.0',
@@ -396,9 +398,9 @@ describe('listPipelines', () => {
   });
 
   it('stops at its cap and says so', async () => {
-    file(1, 'a.csv', 'a', { id: 'sheet', version: '1.0.0' });
-    file(2, 'b.csv', 'b', { id: 'sheet', version: '1.0.0' });
-    file(3, 'c.csv', 'c', { id: 'sheet', version: '1.0.0' });
+    file(1, 'a.csv', 'a', { id: 'sheet', version: SHEET_V });
+    file(2, 'b.csv', 'b', { id: 'sheet', version: SHEET_V });
+    file(3, 'c.csv', 'c', { id: 'sheet', version: SHEET_V });
     const list = await listPipelines(OWNER, { max: 2 });
     expect(list.countsPartial).toBe(true);
     expect(countsOf(list).sheet).toEqual([2, 0]);
@@ -408,9 +410,9 @@ describe('listPipelines', () => {
   it('keeps its counts for a while: a second call inside the window does not look again', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const t0 = Date.now();
-    file(1, 'a.csv', 'a', { id: 'sheet', version: '1.0.0' });
+    file(1, 'a.csv', 'a', { id: 'sheet', version: SHEET_V });
     const first = await listPipelines(OWNER);
-    file(2, 'b.csv', 'b', { id: 'sheet', version: '1.0.0' });
+    file(2, 'b.csv', 'b', { id: 'sheet', version: SHEET_V });
     vi.setSystemTime(t0 + PIPELINE_COUNTS_TTL_MS - 1);
     expect(await listPipelines(OWNER)).toEqual(first);
     expect(h.asked).toHaveLength(1);
@@ -445,7 +447,7 @@ describe('pipeline_list', () => {
   });
 
   it('gives the same list as listPipelines', async () => {
-    file(1, 'a.csv', 'a', { id: 'sheet', version: '1.0.0' });
+    file(1, 'a.csv', 'a', { id: 'sheet', version: SHEET_V });
     file(3, 'c.dxf', 'c');
     const out = await pipeline_list.handler({}, { ownerId: OWNER } as ToolHandlerContext);
     expect(out).toEqual({ ok: true, output: await listPipelines(OWNER) });
@@ -454,7 +456,7 @@ describe('pipeline_list', () => {
 
 describe('fileReadBy', () => {
   it("gives the stamp's pipeline and version, and null before stamps or with no database", async () => {
-    file(1, 'a.csv', 'a', { id: 'sheet', version: '1.0.0' });
+    file(1, 'a.csv', 'a', { id: 'sheet', version: SHEET_V });
     file(2, 'b.dwg', 'b');
     expect(await fileReadBy(OWNER, id(1))).toEqual({ pipeline: 'sheet', version: '1.0.0' });
     expect(await fileReadBy(OWNER, id(2))).toBeNull();

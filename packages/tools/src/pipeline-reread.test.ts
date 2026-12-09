@@ -21,7 +21,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fileDbPaths, fileDbsDir } from '@mantle/files';
+import { BUILTIN_PIPELINES, fileDbPaths, fileDbsDir } from '@mantle/files';
 import { writeDocFile } from '@mantle/tabledb/write';
 import type { ToolHandlerContext } from './types';
 
@@ -193,6 +193,9 @@ function bare(n: number, filename: string, state: Record<string, unknown> = READ
     data: { filename, sha256: sha(n), ...state },
   });
 }
+/** The current version of `sheet`: a file read at it is not older. */
+const SHEET_V = BUILTIN_PIPELINES.find((p) => p.id === 'sheet')!.version;
+
 const READ = { extract_completed_at: '2026-06-01T00:00:00Z' };
 
 const older = async (pid: string) =>
@@ -200,10 +203,10 @@ const older = async (pid: string) =>
 
 describe('rereadPipeline', () => {
   it('the dry run sends nothing, and its number is the list’s older', async () => {
-    file(1, 'a.csv', { id: 'sheet', version: '1.0.0' });
+    file(1, 'a.csv', { id: 'sheet', version: SHEET_V });
     file(2, 'b.csv', { id: 'sheet', version: '0.9.0' });
     file(3, 'c.xlsx');
-    file(4, 'd.csv', { id: 'sheet', version: '1.0.0', options: '0a1b2c3d' });
+    file(4, 'd.csv', { id: 'sheet', version: SHEET_V, options: '0a1b2c3d' });
     file(5, 'e.dwg', { id: 'drawing-cad', version: '0.9.0' });
     const res = await rereadPipeline(OWNER, 'sheet', {});
     expect(res).toEqual({
@@ -237,7 +240,7 @@ describe('rereadPipeline', () => {
   });
 
   it('apply sends one notify for each older file and none for a current one', async () => {
-    file(1, 'a.csv', { id: 'sheet', version: '1.0.0' });
+    file(1, 'a.csv', { id: 'sheet', version: SHEET_V });
     file(2, 'b.csv', { id: 'sheet', version: '0.9.0' });
     file(3, 'c.xlsx');
     const res = await rereadPipeline(OWNER, 'sheet', { apply: true });
@@ -279,11 +282,11 @@ describe('rereadPipeline', () => {
 
   it('looks at no more than its budget of ids a call, and gives next when it found fewer than limit', async () => {
     h.max = 3;
-    file(1, 'a.csv', { id: 'sheet', version: '1.0.0' });
-    file(2, 'b.csv', { id: 'sheet', version: '1.0.0' });
+    file(1, 'a.csv', { id: 'sheet', version: SHEET_V });
+    file(2, 'b.csv', { id: 'sheet', version: SHEET_V });
     file(3, 'c.csv', { id: 'sheet', version: '0.9.0' });
     file(4, 'd.csv', { id: 'sheet', version: '0.9.0' });
-    file(5, 'e.csv', { id: 'sheet', version: '1.0.0' });
+    file(5, 'e.csv', { id: 'sheet', version: SHEET_V });
     const first = await rereadPipeline(OWNER, 'sheet', { limit: 100 });
     expect(first.ok && [first.answer.choices[0]!.files, first.answer.next]).toEqual([1, id(3)]);
     const second = await rereadPipeline(OWNER, 'sheet', { limit: 100, after: id(3) });

@@ -22,8 +22,8 @@ import {
   rootLinkedTableWorkbookBuffer,
   workbookBuffer,
 } from './sheet-fixtures.test-helper';
-import { CELLS_TAB, parseSheetToGrid, readSpreadsheetGrid } from './sheet-grid';
-import { FORM_CELLS_MAX, loadWorkbook, streamWorkbookRows } from './sheet-read';
+import { CELLS_MAX_SIZE, CELLS_TAB, parseSheetToGrid, readSpreadsheetGrid } from './sheet-grid';
+import { FORM_CELLS_MAX, formCellsOf, loadWorkbook, streamWorkbookRows } from './sheet-read';
 import { fileDbRowKeeper } from './sheet-to-grid';
 import { parseXlsx } from './xlsx';
 
@@ -126,6 +126,33 @@ describe('a datasheet form', () => {
     expect(tabs[0]!.rows).toHaveLength(FORM_CELLS_MAX);
   });
 
+  it('the tab Cells has a size for the whole workbook: a form past it is left out whole', async () => {
+    // Three forms, each eight cells of one long shared string (about 8.4 MB
+    // a form in the answer): the first fits, the next two do not.
+    const long = 'x'.repeat(1024 * 1024);
+    const wb = new ExcelJS.Workbook();
+    for (const name of ['A', 'B', 'C']) {
+      const ws = wb.addWorksheet(name);
+      ws.getCell('A1').value = 'Title';
+      ws.mergeCells('A1:B1');
+      for (let r = 2; r <= 9; r++) ws.getCell(r, 1).value = long;
+    }
+    const buf = Buffer.from(await wb.xlsx.writeBuffer());
+    const tabs = await parseSheetToGrid(buf, fileDbRowKeeper(), undefined, { cells: true });
+    expect(tabs.map((t) => t.name)).toEqual(['A', 'B', 'C', CELLS_TAB]);
+    const cells = tabs[3]!;
+    expect(new Set(cells.rows.map((r) => r[0]))).toEqual(new Set(['A']));
+    expect(cells.rows).toHaveLength(9);
+    expect(9 * long.length).toBeLessThan(CELLS_MAX_SIZE);
+    // Every value is still in its sheet's own tab.
+    expect(tabs[1]!.rows).toHaveLength(8);
+    expect(tabs[2]!.rows).toHaveLength(8);
+    // The room of one form: past it, no cells.
+    const one = (await loadWorkbook(buf)).worksheets[0]!;
+    expect(formCellsOf(one, 1000)).toBeNull();
+    expect(formCellsOf(one)!.cells).toHaveLength(9);
+  });
+
   it('the text gives a merged cell once a row, in its first column', async () => {
     const text = await parseXlsx(await datasheetFormBuffer());
     expect(text.split('\n\n# Sheet: Data')[0]).toBe(
@@ -153,6 +180,11 @@ describe('a sheet that links its Excel Table from the package root', () => {
       ['T-1', 50],
       ['T-2', 80],
     ]);
+  });
+
+  it('reads when the link is in single quotes', async () => {
+    const buf = await rootLinkedTableWorkbookBuffer({ singleQuote: true });
+    expect(await parseXlsx(buf)).toBe('# Sheet: Register\nTag,Size\nT-1,50\nT-2,80');
   });
 
   it('reads with a prefixed main namespace too (both at once)', async () => {

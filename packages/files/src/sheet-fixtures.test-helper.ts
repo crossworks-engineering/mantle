@@ -157,7 +157,9 @@ export async function prefixedWorkbookBuffer(
  * (`/xl/tables/table1.xml`) instead of `../tables/table1.xml`. Valid OOXML;
  * before the fix exceljs threw on `table.name`. Made-up data only.
  */
-export async function rootLinkedTableWorkbookBuffer(): Promise<Buffer> {
+export async function rootLinkedTableWorkbookBuffer(
+  opts: { singleQuote?: boolean } = {},
+): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Register');
   ws.addTable({
@@ -173,7 +175,12 @@ export async function rootLinkedTableWorkbookBuffer(): Promise<Buffer> {
   const rels = 'xl/worksheets/_rels/sheet1.xml.rels';
   const xml = await zip.file(rels)!.async('string');
   if (!xml.includes('Target="../tables/')) throw new Error('fixture has no table link');
-  zip.file(rels, xml.replaceAll('Target="../tables/', 'Target="/xl/tables/'));
+  zip.file(
+    rels,
+    opts.singleQuote
+      ? xml.replace(/Target="\.\.\/tables\/([^"]+)"/g, "Target='/xl/tables/$1'")
+      : xml.replaceAll('Target="../tables/', 'Target="/xl/tables/'),
+  );
   return zip.generateAsync({ type: 'nodebuffer' });
 }
 

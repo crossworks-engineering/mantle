@@ -191,6 +191,12 @@ export type GridOpts = { cells?: boolean };
  *  that reads them reads what it did. */
 export const CELLS_TAB = 'Cells';
 
+/** What the tab Cells may cost in a read's answer, in all (formCellSize in
+ *  ./sheet-read.ts): a small part of the parser's 96 MB answer, whatever the
+ *  workbook. A form whose cells do not fit is left out of Cells whole; its
+ *  own tab still holds every value, so nothing of the file is lost. */
+export const CELLS_MAX_SIZE = 16 * 1024 * 1024;
+
 const CELLS_COLUMNS: ParsedSheet['columns'] = [
   { name: 'Sheet', type: 'text' },
   { name: 'Cell', type: 'text' },
@@ -292,6 +298,7 @@ export async function parseSheetToGrid(
   }
   const out: ParsedSheet[] = [];
   const forms: { sheet: string; cells: FormCell[] }[] = [];
+  let room = CELLS_MAX_SIZE;
   for (const ws of wb.worksheets) {
     const { rows } = worksheetToRows(ws, {
       maxRows: GRID_MAX_ROWS_PER_SHEET,
@@ -300,8 +307,11 @@ export async function parseSheetToGrid(
     out.push(
       ...parseSheet(ws.name, keep ? rows.filter((r) => keep.take(r, ws)) : (rows as unknown[][])),
     );
-    const cells = opts?.cells ? formCellsOf(ws) : null;
-    if (cells && cells.length > 0) forms.push({ sheet: ws.name, cells });
+    const form = opts?.cells ? formCellsOf(ws, room) : null;
+    if (form && form.cells.length > 0) {
+      forms.push({ sheet: ws.name, cells: form.cells });
+      room -= form.size;
+    }
   }
   // A read that may write its rows to a file is never cut for memory: a
   // workbook under the size check whose cells pass the budget (its shared

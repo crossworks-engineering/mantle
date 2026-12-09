@@ -2549,9 +2549,15 @@ row a cell with a value of each form: `Sheet`, `Cell` (`B7`), `Row` (the
 sheet's own row number), `Column` (`B`), `Value` (as text, a date as ISO)
 and `Merged` (`B7:F7` on the first cell of a merge). The other cells of a
 merge are not in it. A larger sheet is a table: its own tab holds every
-value. When a sheet is named `Cells`, the tab is `Cells 2`. A workbook read
-as a stream (past the size check) gives no `Cells`: the stream has no
-merges. A by-hand import gives no `Cells` either.
+value. When a sheet is named `Cells`, the tab is `Cells 2`. The whole tab
+has a size (`CELLS_MAX_SIZE`, 16 MB of the answer, `formCellSize`): a form
+whose cells do not fit is left out of `Cells` whole. Nothing of the file is
+lost that way, as its own tab holds every value. A workbook read as a stream
+(past the size check), or read again as a stream because its rows passed the
+read budget, gives no `Cells`: the stream has no merges. A by-hand import
+gives no `Cells` either. An auto Table of the file (a box without
+`MANTLE_NO_AUTO_TABLES`) is made from the database's tabs, so it has the tab
+`Cells` too.
 
 The text for search gives a merged cell once a row, in its first column
 (`mergedOnce`); before, the same value was in every column of the merge. A

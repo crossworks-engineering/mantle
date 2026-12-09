@@ -130,7 +130,9 @@ describe.skipIf(!URL)('GET /api/pipelines: the settings area is the check', () =
         },
       );
     database(csv, sha, '0.9.0', 'P-101');
-    database(teamCsv, teamSha, '1.0.0', 'V-201');
+    // The current version of `sheet`: this file is not older.
+    const { BUILTIN_PIPELINES } = await import('@mantle/files');
+    database(teamCsv, teamSha, BUILTIN_PIPELINES.find((p) => p.id === 'sheet')!.version, 'V-201');
     const tokens = await import('@/lib/auth/tokens');
     cookieOf = (id) => `mantle_session=${tokens.buildSessionCookie(id).value}`;
     const { createApp } = await import('@/server/app');
