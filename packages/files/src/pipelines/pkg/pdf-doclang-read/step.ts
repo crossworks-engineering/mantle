@@ -101,7 +101,7 @@ export const step: PipelineStep = async (req, job) => {
   // The pages past the option: not read, never in silence.
   if (count > last) {
     warnings.push(
-      `Pages ${last + 1} to ${count} are past the pages option (${last}), and are not read.`,
+      `Pages ${last + 1} to ${count} are past the pages option (${last}): this run does not read them.`,
     );
   }
   /** The bytes of pictures the run may still send (the parser's budget). */

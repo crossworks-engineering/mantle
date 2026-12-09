@@ -99,15 +99,8 @@ const CELLS: ReadonlySet<string> = new Set([
   'xcel',
 ]);
 /** The tags that never hold content, written with a `/` or not: the
- *  cells and the row end, a box value, a label, a page break, a checkbox. */
-const VOID: ReadonlySet<string> = new Set([
-  ...CELLS,
-  'nl',
-  'location',
-  'label',
-  'page_break',
-  'checkbox',
-]);
+ *  cells and the row end, a box value, a label, a page break. */
+const VOID: ReadonlySet<string> = new Set([...CELLS, 'nl', 'location', 'label', 'page_break']);
 /** The deepest an element may sit. A deeper open tag is left out (its text
  *  stays with the element it is in), so a hostile or looping answer cannot
  *  make the walk too deep to read. */
@@ -396,7 +389,11 @@ export function doclangRead(src: string): DoclangRead {
     const textOf = (cell: Cell) =>
       squeeze(cell.parts.map((c) => (isNode(c) ? allText(c) : c)).join(' '));
     const rows = new Map<number, string[]>();
-    for (const cell of cells) rows.set(cell.row, [...(rows.get(cell.row) ?? []), textOf(cell)]);
+    for (const cell of cells) {
+      const row = rows.get(cell.row);
+      if (row) row.push(textOf(cell));
+      else rows.set(cell.row, [textOf(cell)]);
+    }
     const text = [...rows.values()]
       .filter((r) => r.some((t) => t !== ''))
       .map((r) => r.join(' | '))

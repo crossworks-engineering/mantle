@@ -292,6 +292,13 @@ describe('doclangRead: a broken or cut answer', () => {
     }
   });
 
+  it('a long table row reads in one pass', () => {
+    const t0 = Date.now();
+    const r = doclangRead(`<table>${'<fcel/>x'.repeat(100_000)}</table>`);
+    expect(pick(r.items, 'cell')).toHaveLength(100_000);
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+
   it('nothing to read: no items, no text, never a throw', () => {
     expect(doclangRead('')).toEqual({ items: [], text: '' });
     expect(doclangRead('<<<>>>&&&;').items.map((i) => i.text)).toEqual(['<<<>>>&&&;']);

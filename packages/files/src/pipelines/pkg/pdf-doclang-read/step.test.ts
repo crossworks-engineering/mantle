@@ -133,7 +133,7 @@ describe('the step of pdf-doclang-read', () => {
     const result = await step(request('unsure', { pages: 2 }), job);
     expect(asks(result.calls).map((a) => a.key)).toEqual(['page-1', 'page-2']);
     expect(result.warnings).toEqual([
-      'Pages 3 to 4 are past the pages option (2), and are not read.',
+      'Pages 3 to 4 are past the pages option (2): this run does not read them.',
     ]);
   });
 
