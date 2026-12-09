@@ -458,7 +458,7 @@ describe('fileReadBy', () => {
   it("gives the stamp's pipeline and version, and null before stamps or with no database", async () => {
     file(1, 'a.csv', 'a', { id: 'sheet', version: SHEET_V });
     file(2, 'b.dwg', 'b');
-    expect(await fileReadBy(OWNER, id(1))).toEqual({ pipeline: 'sheet', version: '1.0.0' });
+    expect(await fileReadBy(OWNER, id(1))).toEqual({ pipeline: 'sheet', version: SHEET_V });
     expect(await fileReadBy(OWNER, id(2))).toBeNull();
     expect(await fileReadBy(OWNER, id(9))).toBeNull();
   });
