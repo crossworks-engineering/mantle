@@ -297,7 +297,7 @@ class BuildDocumentTests(unittest.TestCase):
     def test_the_symbol_map_of_an_rsc_font(self):
         s = dgn_read._symbols
         # "^" after N or n is the numero sign.
-        self.assertEqual(s("N^1 / n^ 2 / N^ / PIPE N^2", 1), "Nº1 / nº 2 / Nº / PIPE Nº2")
+        self.assertEqual(s("N^1 / n^ 2 / N^ / PIPE N^2 / N.^5", 1), "Nº1 / nº 2 / Nº / PIPE Nº2 / N.º5")
         # An n at the end of a word is not the numero sign: a power.
         self.assertEqual(s("150 lb/in^2, 3 IN^3, kN^2, TURN^", 1), "150 lb/in², 3 IN³, kN², TURN°")
         # "^" between a letter and 2 or 3 is a power.
@@ -1982,7 +1982,8 @@ def write_v7(path: str, three_d: bool = False) -> None:
     msp.add_arc((60, 90), 10, start_angle=90, sweep_angle=-60, dgnattribs={"level": 3})
     msp.add_circle((90, 60), 5, dgnattribs={"level": 3})
     msp.add_ellipse((90, 90), 8, 4, rotation=30, dgnattribs={"level": 3})
-    msp.add_text("PUMP P-101", (5, 80), height=3, dgnattribs={"level": 4})
+    # A caret: a V7 text is in an RSC font, so it takes the symbol map.
+    msp.add_text("PUMP P-101 90^C", (5, 80), height=3, dgnattribs={"level": 4})
     msp.add_text("LINE 25-01", (5, 90), height=2.5, rotation=90, dgnattribs={"level": 4})
     data = doc.to_bytes()
     if three_d:
@@ -2014,7 +2015,7 @@ class V7FileTests(unittest.TestCase):
         kinds = sorted(e.dxftype() for e in doc.modelspace())
         self.assertEqual(kinds, ["ARC", "ARC", "CIRCLE", "ELLIPSE", "LINE", "LWPOLYLINE", "LWPOLYLINE", "TEXT", "TEXT"])
         index = cad.dwg_registry(doc, converter)
-        self.assertEqual(sorted(t["text"] for t in index["texts"]), ["LINE 25-01", "PUMP P-101"])
+        self.assertEqual(sorted(t["text"] for t in index["texts"]), ["LINE 25-01", "PUMP P-101 90°C"])
         self.assertEqual(sorted(layer["name"] for layer in index["layers"]), ["1", "2", "3", "4"])
         self.assertIsNone(index["geometry_error"])
         rotated = [e for e in doc.modelspace().query("TEXT") if e.dxf.text.startswith("LINE")][0]

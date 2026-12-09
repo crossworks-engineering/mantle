@@ -176,9 +176,10 @@ RUN maturin build --release --locked --interpreter python3.15 --out /wheels
 # ── 1a⅚. ezdgn-build: the DGN reader's wheel, from our fork (upstream + 1 fix)
 # THE ONE PLACE OF THE DGN READER'S SOURCE. This is upstream ezdgn
 # (github.com/monozukuri-ai/ezdgn, MIT, clean room, Rust core), main at
-# 08d1092, plus one fix on our fork (below): 0.3.2 plus the V8 data reader (item data, tags, shared cell
-# definitions: pull requests 6 and 12) and upstream's other V8 work since
-# (packed geometry, mesh paths, level groups, shared row strings). It is not
+# 08d1092, plus one fix on our fork (below): 0.3.2 plus the V8 data reader
+# (item data, tags, shared cell definitions: pull requests 6 and 12) and
+# upstream's other V8 work since (packed geometry, mesh paths, level groups,
+# shared row strings). It is not
 # released yet. The wheel still calls itself ezdgn 0.3.2; the commit
 # (EZDGN_COMMIT, at the top of this file) is on the parser image as the label
 # `mantle.ezdgn.commit`. The archive is pinned by the full commit id and its

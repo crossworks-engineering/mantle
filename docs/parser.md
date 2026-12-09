@@ -567,18 +567,19 @@ image of both wheel stages is pinned by its multi-arch index digest.
   of cells inside it, are attributes of the top insert, so the registry reads
   them. A V8 cell's name comes from its name linkage (ezdgn 0.3.2 leaves it
   empty).
-- **Font symbols.** MicroStation's own (RSC) fonts draw some ASCII codes
-  as symbols. In a DGN text or tag value with an RSC font (font number below
+- **Font symbols.** MicroStation's own (RSC) fonts draw some ASCII codes as
+  symbols. In a DGN text or tag value with an RSC font (font number below
   256, or not known), one map (`_symbols` in `dgn_read.py`) reads them, in
-  this order: `^` after an `N` or `n` with no letter before it is `º` (`N^1`
-  is `Nº1`); `^` between a letter and `2` or `3`, with no digit after, is
-  `²` or `³` (`cm^2` is `cm²`, `in^2` is `in²`); any other `^` is `°`
-  (`90^C` is `90°C`); `~` is `Ø`. The glyphs at bytes 0x81, 0x82 and 0x83
-  have no known meaning: each becomes its byte code in braces (`{129}`,
-  `{130}`, `{131}`), so it is never lost. A true caret or tilde in an RSC
-  text is rare and is mapped too. A TrueType font (256 and up) keeps its
-  text as it is. ezdgn gives a tag no font number, so a tag value always
-  takes the map.
+  this order: `^` after an `N` or `n` (or `N.`) with no letter before it is
+  `º` (`N^1` is `Nº1`, `N.^1` is `N.º1`); `^` between a letter and `2` or
+  `3`, with no digit after, is `²` or `³` (`cm^2` is `cm²`, `in^2` is
+  `in²`); any other `^` is `°` (`90^C` is `90°C`); `~` is `Ø`. The glyphs at
+  bytes 0x81, 0x82 and 0x83 have no known meaning: each becomes its byte
+  code in braces (`{129}`, `{130}`, `{131}`), so it is never lost. A true
+  caret or tilde in an RSC text is rare and is mapped too. A V8 TrueType
+  font (256 and up) keeps its text as it is; a V7 font number is always
+  below 256, so a V7 text always takes the map. ezdgn gives a tag no font
+  number, so a tag value always takes the map.
 - **Shared cells** with ezdgn 0.3.2 are not expanded: each instance is an
   insert of an empty block with the shared cell's name, at its origin.
   Counted in `shared_cells_not_expanded` and `shared_cell_names`. With the

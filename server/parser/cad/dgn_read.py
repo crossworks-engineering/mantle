@@ -374,13 +374,13 @@ def _place_text(t: list, o, plan) -> list:
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 # MicroStation's own (RSC) fonts draw some ASCII codes as symbols. The one
-# map of them, in order: "N^" (no letter before the N) is "Nº", "m^2" is
-# "m²" ("in^2" too), any other "^" is "°", and "~" is "Ø". The glyphs at
+# map of them, in order: "N^" or "N.^" (no letter before the N) is "Nº",
+# "m^2" is "m²" ("in^2" too), any other "^" is "°", and "~" is "Ø". The glyphs at
 # bytes 0x81 to 0x83 have no known meaning: each becomes its byte code in
 # braces ("{129}"), so it is never lost and an agent can see it (V8 reads
 # them as cp1252, V7 as latin-1).
-RSC_FONTS = 256  # a font number below this is an RSC font, else TrueType
-_NUMERO = re.compile(r"(?<![A-Za-z])([Nn])\^")
+RSC_FONTS = 256  # V8: a font number below this is RSC, else TrueType (V7: always below)
+_NUMERO = re.compile(r"(?<![A-Za-z])([Nn]\.?)\^")
 _POWER = re.compile(r"(?<=[A-Za-z])\^([23])(?!\d)")
 _GLYPHS = str.maketrans({"\x81": "{129}", "\x82": "{130}", "\u201a": "{130}",
                          "\x83": "{131}", "\u0192": "{131}", "^": "°", "~": "Ø"})
