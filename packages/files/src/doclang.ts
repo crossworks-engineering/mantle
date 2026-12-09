@@ -28,7 +28,27 @@
  *    what follows its token.
  * An element this file does not know is an item too, by its tag: nothing
  * the model wrote is left out.
+ *
+ * A whole DocLang file (a `.dclg`, docs/pipelines.md "The DocLang file
+ * reader") is read by the same rules (doclangPages): its pages are split by
+ * `<page_break/>`, which the spec puts only in the root, so a page break
+ * closes every element still open in its page (a page the model cut ends
+ * there). The root may carry the DocLang namespace or none. A tag with a
+ * prefix is read by its namespace: the DocLang namespace is the tag itself,
+ * another is kept as `prefix:name`. `<head>` is never read for items. A
+ * comment, a `<?...?>` and a `<!DOCTYPE>` are no text; a CDATA section is
+ * text.
+ *
+ * Our own data in a file (the tags and title block of a drawing page, the
+ * kind of a form field) is a `<custom>` element in our namespace,
+ * DOCLANG_MANTLE_NS: its one shape is here (DoclangCustom, doclangCustomXml
+ * to write it, doclangCustomOf to read it).
  */
+
+/** The namespace of a valid DocLang file's root. The model leaves it out. */
+export const DOCLANG_NS = 'https://www.doclang.ai/ns/v0';
+/** Our namespace in a DocLang file: the head stamp and our `<custom>` data. */
+export const DOCLANG_MANTLE_NS = 'urn:mantle:doclang:0';
 
 /** One item of a page, as the tab DocLang items keeps it. */
 export type DoclangItem = {
@@ -50,6 +70,10 @@ export type DoclangItem = {
   table: number | null;
   row: number | null;
   col: number | null;
+  /** The layer: the element's own `<layer value>` (`body` with no value),
+   *  else the layer of the element it is in; a `page_header` and a
+   *  `page_footer` with none are `furniture`. `body` at the top. */
+  layer: string;
 };
 
 export type DoclangRead = {
@@ -57,6 +81,9 @@ export type DoclangRead = {
   /** The page's text in reading order, one line an item (a table as its
    *  rows); no cell twice. */
   text: string;
+  /** The same with no line of the furniture layer (running heads, page
+   *  numbers): the text a search reads. */
+  body: string;
 };
 
 /** The parts of an element: no item, no text. */
@@ -110,7 +137,15 @@ const TABLES: ReadonlySet<string> = new Set(['table', 'tabular']);
 /** The elements whose text is kept as written (no run of spaces made one). */
 const RAW_TEXT: ReadonlySet<string> = new Set(['code', 'formula']);
 
-type Node = { tag: string; attrs: Record<string, string>; children: (Node | string)[] };
+/** One element of the tree. `ns`: its namespace, when it has a prefix or a
+ *  default namespace is declared over it ('' with neither). */
+export type DoclangNode = {
+  tag: string;
+  attrs: Record<string, string>;
+  children: (DoclangNode | string)[];
+  ns?: string;
+};
+type Node = DoclangNode;
 
 const ENTITIES: Readonly<Record<string, string>> = {
   amp: '&',
@@ -134,29 +169,72 @@ function decode(s: string): string {
 
 /** A tag at the place it is tried (sticky): `<name attr="v" ...>`,
  *  `</name>`, `<name/>`. */
-const TAG = /<(\/?)([A-Za-z_][\w.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/y;
+const TAG =
+  /<(\/?)([A-Za-z_][\w.-]*(?::[A-Za-z_][\w.-]*)?)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/y;
 const ATTR = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 /** A model's special token: `<|end_of_text|>`. No text. */
 const SPECIAL = /<\|[^<>|]{0,64}\|>/y;
+/** The markup that is no element: a comment, a `<?...?>` and a
+ *  `<!DOCTYPE ...>` give no text; a CDATA section gives its text. */
+const MARKUP: readonly { open: string; close: string; text: boolean }[] = [
+  { open: '<!--', close: '-->', text: false },
+  { open: '<![CDATA[', close: ']]>', text: true },
+  { open: '<?', close: '?>', text: false },
+  { open: '<!', close: '>', text: false },
+];
 
-/** The tree of a DocLang answer, forgiving (see the file's head). */
+/** The namespaces declared over an element: its own `xmlns` and
+ *  `xmlns:prefix` attributes, then those of the scope it is in. */
+type Scope = { decl: Readonly<Record<string, string>>; up: Scope | null };
+
+function nsIn(scope: Scope | null, key: string): string | undefined {
+  for (let s = scope; s; s = s.up) if (key in s.decl) return s.decl[key];
+  return undefined;
+}
+
+/** The tree of a DocLang answer or file, forgiving (see the file's head). */
 export function doclangTree(src: string): Node {
   const root: Node = { tag: '#root', attrs: {}, children: [] };
   const stack: Node[] = [root];
+  const scopes: (Scope | null)[] = [null];
   const top = () => stack[stack.length - 1]!;
   let text = '';
   const flush = () => {
     if (text) top().children.push(decode(text));
     text = '';
   };
+  /** A tag's name in the tree, and its namespace: a prefix of the DocLang
+   *  namespace is left out; another stays (`mantle:tag`). */
+  const nameOf = (raw: string, scope: Scope | null): { tag: string; ns: string | undefined } => {
+    const name = raw.toLowerCase();
+    const colon = name.indexOf(':');
+    if (colon < 0) return { tag: name, ns: nsIn(scope, 'xmlns') };
+    const ns = nsIn(scope, `xmlns:${name.slice(0, colon)}`) ?? '';
+    return { tag: ns === DOCLANG_NS ? name.slice(colon + 1) : name, ns };
+  };
+  const absent = new Set<string>();
   let i = 0;
-  while (i < src.length) {
+  scan: while (i < src.length) {
     const lt = src.indexOf('<', i);
     if (lt < 0) {
       text += src.slice(i);
       break;
     }
     text += src.slice(i, lt);
+    for (const k of MARKUP) {
+      if (!src.startsWith(k.open, lt)) continue;
+      // Not closed: no markup, so its `<` is text below (nothing is lost).
+      // A close not found once is not looked for again (a linear read).
+      const end = absent.has(k.close) ? -1 : src.indexOf(k.close, lt + k.open.length);
+      if (end < 0) {
+        absent.add(k.close);
+        break;
+      }
+      // Its text is kept as written: decode() leaves an `&amp;` an `&`.
+      if (k.text) text += src.slice(lt + k.open.length, end).replace(/&/g, '&amp;');
+      i = end + k.close.length;
+      continue scan;
+    }
     SPECIAL.lastIndex = lt;
     const special = SPECIAL.exec(src);
     if (special) {
@@ -173,22 +251,41 @@ export function doclangTree(src: string): Node {
     }
     flush();
     const [whole, close, name, attrText, self] = m;
-    const tag = name!.toLowerCase();
     i = lt + whole.length;
     if (close) {
       // Close the nearest open element of this tag, and every one inside
       // it; a close with no open element of its tag is left out.
+      const { tag } = nameOf(name!, scopes[scopes.length - 1]!);
       const at = stack.map((n) => n.tag).lastIndexOf(tag);
-      if (at > 0) stack.length = at;
+      if (at > 0) {
+        stack.length = at;
+        scopes.length = at;
+      }
       continue;
     }
     const attrs: Record<string, string> = {};
     for (const a of (attrText ?? '').matchAll(ATTR)) {
       attrs[a[1]!.toLowerCase()] = decode(a[2] ?? a[3] ?? '');
     }
-    const node: Node = { tag, attrs, children: [] };
+    const decl = Object.fromEntries(
+      Object.entries(attrs).filter(([k]) => k === 'xmlns' || k.startsWith('xmlns:')),
+    );
+    const up = scopes[scopes.length - 1]!;
+    const scope = Object.keys(decl).length > 0 ? { decl, up } : up;
+    const { tag, ns } = nameOf(name!, scope);
+    if (tag === 'page_break') {
+      // The spec puts a page break in the root only: every element still
+      // open in the page ends here (a page the model cut).
+      const at = stack.map((n) => n.tag).lastIndexOf('doclang');
+      stack.length = Math.max(1, at + 1);
+      scopes.length = stack.length;
+    }
+    const node: Node = { tag, attrs, children: [], ...(ns !== undefined ? { ns } : {}) };
     top().children.push(node);
-    if (!self && !VOID.has(tag) && stack.length < DOCLANG_MAX_DEPTH) stack.push(node);
+    if (!self && !VOID.has(tag) && stack.length < DOCLANG_MAX_DEPTH) {
+      stack.push(node);
+      scopes.push(scope);
+    }
   }
   flush();
   return root;
@@ -240,14 +337,42 @@ function levelOf(n: Node): number | null {
   return raw ? (Number.isInteger(l) ? l : null) : null;
 }
 
+/** The layer an element sets: its own `<layer value>` (`body` with no
+ *  value); with none, `furniture` for a page header or footer; else null,
+ *  the layer of the element it is in. */
+function layerOf(n: Node): string | null {
+  const own = n.children.find((c): c is Node => isNode(c) && c.tag === 'layer');
+  if (own) return own.attrs.value?.trim().toLowerCase() || 'body';
+  return n.tag === 'page_header' || n.tag === 'page_footer' ? 'furniture' : null;
+}
+
+/** The layer whose lines are not in `body`. */
+const FURNITURE = 'furniture';
+
+/** All the text of an element (its parts left out), on one line. */
+export function doclangText(n: Node): string {
+  return squeeze(allText(n));
+}
+
 /** Read one DocLang answer into its items and its text. Never throws. */
 export function doclangRead(src: string): DoclangRead {
+  return doclangReadNodes(doclangTree(src).children);
+}
+
+/** Read a run of elements (an answer's, or one page of a file's) into its
+ *  items and its text. Never throws. */
+export function doclangReadNodes(nodes: readonly (Node | string)[]): DoclangRead {
   const items: DoclangItem[] = [];
-  const lines: string[] = [];
+  const lines: { text: string; layer: string }[] = [];
   let tables = 0;
-  const add = (it: Omit<DoclangItem, 'item'>, line = true) => {
-    items.push({ item: items.length + 1, ...it });
-    if (line && it.text !== '') lines.push(it.text);
+  /** The layer of the element in hand (layerOf, held down the walk). */
+  let layer = 'body';
+  const line = (text: string) => {
+    if (text !== '') lines.push({ text, layer });
+  };
+  const add = (it: Omit<DoclangItem, 'item' | 'layer'>, isLine = true) => {
+    items.push({ item: items.length + 1, ...it, layer });
+    if (isLine) line(it.text);
   };
   const plain = { level: null, class: null, table: null, row: null, col: null } as const;
 
@@ -275,6 +400,18 @@ export function doclangRead(src: string): DoclangRead {
   };
 
   const element = (n: Node, depth: number, table: number | null) => {
+    const own = PARTS.has(n.tag) ? null : layerOf(n);
+    if (own === null) return elementIn(n, depth, table);
+    const was = layer;
+    layer = own;
+    try {
+      elementIn(n, depth, table);
+    } finally {
+      layer = was;
+    }
+  };
+
+  const elementIn = (n: Node, depth: number, table: number | null) => {
     if (PARTS.has(n.tag)) return;
     if (n.tag === 'doclang') return walk(n.children, depth, table);
     if (INLINE.has(n.tag)) {
@@ -401,7 +538,7 @@ export function doclangRead(src: string): DoclangRead {
     // The caption (and any head element) reads before the rows in the text.
     add({ ...plain, kind: n.tag, text, box: boxOf(n), class: classOf(n), table: no }, false);
     for (const h of head) element(h, 0, no);
-    if (text !== '') lines.push(text);
+    line(text);
     for (const cell of cells) {
       add(
         {
@@ -419,6 +556,142 @@ export function doclangRead(src: string): DoclangRead {
     }
   };
 
-  walk(doclangTree(src).children, 0, null);
-  return { items, text: lines.join('\n') };
+  walk(nodes, 0, null);
+  return {
+    items,
+    text: lines.map((l) => l.text).join('\n'),
+    body: lines
+      .filter((l) => l.layer !== FURNITURE)
+      .map((l) => l.text)
+      .join('\n'),
+  };
+}
+
+// ─── a whole file ──────────────────────────────────────────────────────
+
+/** One page of a DocLang file: its elements and what they read as. */
+export type DoclangPage = { page: number; nodes: (Node | string)[]; read: DoclangRead };
+
+/** A DocLang file, read: its pages in order (a blank page has no item), and
+ *  what its root says. */
+export type DoclangFile = {
+  pages: DoclangPage[];
+  /** The root's `version`, or null (the model writes none). */
+  version: string | null;
+  /** The root is in the DocLang namespace (a valid file; the model leaves
+   *  it out). */
+  namespaced: boolean;
+};
+
+/** Read a whole DocLang file (a `.dclg`) by page: one tree, split at each
+ *  `<page_break/>` of the root (a page break closes every element open in
+ *  its page, doclangTree). Text outside the root is read as part of the
+ *  page it sits by. `<head>` gives no item. Never throws. */
+export function doclangPages(src: string): DoclangFile {
+  const tree = doclangTree(src);
+  let version: string | null = null;
+  let namespaced = false;
+  const flat: (Node | string)[] = [];
+  for (const c of tree.children) {
+    if (isNode(c) && c.tag === 'doclang') {
+      version ??= c.attrs.version?.trim() || null;
+      namespaced ||= c.ns === DOCLANG_NS;
+      flat.push(...c.children);
+    } else flat.push(c);
+  }
+  const parts: (Node | string)[][] = [[]];
+  for (const c of flat) {
+    if (isNode(c) && c.tag === 'page_break') parts.push([]);
+    else parts[parts.length - 1]!.push(c);
+  }
+  return {
+    pages: parts.map((nodes, i) => ({ page: i + 1, nodes, read: doclangReadNodes(nodes) })),
+    version,
+    namespaced,
+  };
+}
+
+// ─── our own data: <custom> in DOCLANG_MANTLE_NS ──────────────────────────
+
+/**
+ * Our data in a DocLang file, the one shape (docs/pipelines.md, "The
+ * DocLang file reader"). The writer puts it in a `<custom>` element (the
+ * spec allows one in the head of any element: a `<group>` that holds only
+ * it is fine), each entry an empty element in DOCLANG_MANTLE_NS with its
+ * values as attributes (doclangCustomXml). The reader takes it from any
+ * `<custom>` of a page, but `<head>` (doclangCustomOf):
+ *  - `tag`: a tag, line number or other code read on a drawing page: a row
+ *    of the tab Tags (Page, Tag, Type, Region);
+ *  - `title`: one field of a drawing's title block: a row of the tab Title
+ *    block (Page, Field, Value);
+ *  - `form`: in the `<custom>` of a `<field_item>` only, the kind of that
+ *    form field (text, date, number, check, choice, signature) and how sure
+ *    the read was: its Kind and Sure in the tab Form fields.
+ * An entry with no `value` (tag) or no `name` (title) is no entry; an
+ * element of another name or namespace is left out.
+ */
+export type DoclangCustom =
+  | { el: 'tag'; value: string; type?: string; region?: string }
+  | { el: 'title'; name: string; value?: string }
+  | { el: 'form'; kind?: string; sure?: string };
+
+/** The attributes of each entry, in the order they are written. */
+const CUSTOM_ATTRS = {
+  tag: ['value', 'type', 'region'],
+  title: ['name', 'value'],
+  form: ['kind', 'sure'],
+} as const satisfies Record<DoclangCustom['el'], readonly string[]>;
+/** The prefix the writer gives our namespace. A reader goes by the
+ *  namespace, never the prefix. */
+const MANTLE_PREFIX = 'mantle';
+
+/** A value as an XML attribute: escaped, with no character XML 1.0 has no
+ *  place for. */
+function attrValue(v: string): string {
+  return v
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** The `<custom>` element of these entries, as the writer puts it in a
+ *  file ('' for none). */
+export function doclangCustomXml(entries: readonly DoclangCustom[]): string {
+  if (entries.length === 0) return '';
+  const inner = entries
+    .map((e) => {
+      const values = e as Readonly<Record<string, string | undefined>>;
+      const attrs = CUSTOM_ATTRS[e.el]
+        .filter((a) => values[a] !== undefined)
+        .map((a) => ` ${a}="${attrValue(values[a]!)}"`)
+        .join('');
+      return `<${MANTLE_PREFIX}:${e.el}${attrs}/>`;
+    })
+    .join('');
+  return `<custom xmlns:${MANTLE_PREFIX}="${DOCLANG_MANTLE_NS}">${inner}</custom>`;
+}
+
+/** The entries of one `<custom>` element (see DoclangCustom). */
+export function doclangCustomOf(custom: Node): DoclangCustom[] {
+  const out: DoclangCustom[] = [];
+  for (const c of custom.children) {
+    if (!isNode(c) || c.ns !== DOCLANG_MANTLE_NS) continue;
+    const el = c.tag.slice(c.tag.indexOf(':') + 1);
+    const a = (k: string) => {
+      const v = c.attrs[k]?.trim();
+      return v ? v : undefined;
+    };
+    const keep = <T extends object>(o: T) =>
+      Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+    if (el === 'tag' && a('value')) {
+      out.push(keep({ el: 'tag', value: a('value')!, type: a('type'), region: a('region') }));
+    } else if (el === 'title' && a('name')) {
+      out.push(keep({ el: 'title', name: a('name')!, value: a('value') }));
+    } else if (el === 'form') {
+      out.push(keep({ el: 'form', kind: a('kind'), sure: a('sure') }));
+    }
+  }
+  return out;
 }

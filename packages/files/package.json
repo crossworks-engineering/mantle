@@ -14,6 +14,7 @@
     "./image-probe": "./src/image-probe.ts",
     "./mspdi-sniff": "./src/mspdi-sniff.ts",
     "./slug": "./src/slug.ts",
+    "./doclang": "./src/doclang.ts",
     "./shapes": "./src/pipelines/shapes.ts",
     "./dwg": "./src/dwg.ts",
     "./extraction-status": "./src/extraction-status.ts",

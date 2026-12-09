@@ -5,7 +5,17 @@
  * answer and a broken one.
  */
 import { describe, expect, it } from 'vitest';
-import { doclangRead, type DoclangItem } from './doclang';
+import {
+  DOCLANG_MANTLE_NS,
+  doclangCustomOf,
+  doclangCustomXml,
+  doclangPages,
+  doclangRead,
+  doclangTree,
+  type DoclangCustom,
+  type DoclangItem,
+  type DoclangNode,
+} from './doclang';
 
 const loc = (...v: number[]) => v.map((n) => `<location value="${n}"/>`).join('');
 const pick = (items: DoclangItem[], kind: string) => items.filter((i) => i.kind === kind);
@@ -48,6 +58,7 @@ describe('doclangRead: the spec examples', () => {
         table: null,
         row: null,
         col: null,
+        layer: 'body',
       },
     ]);
   });
@@ -300,7 +311,7 @@ describe('doclangRead: a broken or cut answer', () => {
   });
 
   it('nothing to read: no items, no text, never a throw', () => {
-    expect(doclangRead('')).toEqual({ items: [], text: '' });
+    expect(doclangRead('')).toEqual({ items: [], text: '', body: '' });
     expect(doclangRead('<<<>>>&&&;').items.map((i) => i.text)).toEqual(['<<<>>>&&&;']);
   });
 
@@ -310,5 +321,120 @@ describe('doclangRead: a broken or cut answer', () => {
     const r = doclangRead(`<doclang><table>${rows}</table></doclang>`);
     expect(r.items).toHaveLength(1 + 8000);
     expect(Date.now() - t0).toBeLessThan(2000);
+  });
+});
+
+describe('a whole DocLang file (doclangPages)', () => {
+  const NS = 'xmlns="https://www.doclang.ai/ns/v0" version="0.9"';
+
+  it('reads a file with the namespace and one without the same way, page by page', () => {
+    const body = `<text>${loc(1, 2, 3, 4)}Page one.</text><page_break/><page_break/><heading level="1">Two</heading>`;
+    const withNs = doclangPages(`<?xml version="1.0"?>\n<doclang ${NS}>${body}</doclang>\n`);
+    const without = doclangPages(`<doclang>${body}</doclang>`);
+    expect(withNs).toMatchObject({ version: '0.9', namespaced: true });
+    expect(without).toMatchObject({ version: null, namespaced: false });
+    for (const f of [withNs, without]) {
+      expect(f.pages.map((p) => [p.page, p.read.text])).toEqual([
+        [1, 'Page one.'],
+        [2, ''],
+        [3, 'Two'],
+      ]);
+    }
+  });
+
+  it('a page break closes what a cut page left open', () => {
+    const f = doclangPages('<doclang><text>cut here<page_break/><text>next</text></doclang>');
+    expect(f.pages.map((p) => p.read.text)).toEqual(['cut here', 'next']);
+  });
+
+  it('a prefix of the DocLang namespace is the tag; head content, comments and DOCTYPE are no text', () => {
+    const f = doclangPages(
+      '<!DOCTYPE doclang><dl:doclang xmlns:dl="https://www.doclang.ai/ns/v0">' +
+        '<dl:head><dl:default_resolution width="512" height="512"/><x:any xmlns:x="urn:other">secret</x:any>' +
+        '<mantle:stamp xmlns:mantle="urn:mantle:doclang:0" model="m"/></dl:head>' +
+        '<!-- a note --><dl:text>Body <![CDATA[a < b & c]]></dl:text></dl:doclang>',
+    );
+    expect(f.namespaced).toBe(true);
+    expect(f.pages[0]!.read.items.map((i) => [i.kind, i.text])).toEqual([
+      ['text', 'Body a < b & c'],
+    ]);
+  });
+
+  it('an element of another namespace keeps its prefix, and is an item', () => {
+    const r = doclangRead('<doclang><o:note xmlns:o="urn:o">x</o:note></doclang>');
+    expect(r.items.map((i) => [i.kind, i.text])).toEqual([['o:note', 'x']]);
+  });
+
+  it('a markup that is never closed is text, read in one pass', () => {
+    expect(doclangRead('<doclang><text>a <? b <!-- c</text></doclang>').text).toBe('a <? b <!-- c');
+    const t0 = Date.now();
+    doclangRead('<?'.repeat(200_000));
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+
+  it('the furniture layer is out of the body text, in the items with its layer', () => {
+    const r = doclangRead(
+      '<doclang><page_header>Running head</page_header><text>Body</text>' +
+        '<page_footer><layer value="body"/>Kept foot</page_footer>' +
+        '<text><layer value="furniture"/>Page 7<footnote>inside</footnote></text></doclang>',
+    );
+    expect(r.text).toBe('Running head\nBody\nKept foot\nPage 7\ninside');
+    expect(r.body).toBe('Body\nKept foot');
+    expect(r.items.map((i) => [i.kind, i.layer])).toEqual([
+      ['page_header', 'furniture'],
+      ['text', 'body'],
+      ['page_footer', 'body'],
+      ['text', 'furniture'],
+      ['footnote', 'furniture'],
+    ]);
+  });
+});
+
+describe('our <custom> data: one shape, written and read', () => {
+  const customOf = (xml: string) => {
+    const find = (n: DoclangNode): DoclangNode | null => {
+      if (n.tag === 'custom') return n;
+      for (const c of n.children) if (typeof c !== 'string') return find(c) ?? null;
+      return null;
+    };
+    return doclangCustomOf(find(doclangTree(xml))!);
+  };
+
+  it('what the writer writes, the reader reads, values escaped', () => {
+    const entries: DoclangCustom[] = [
+      { el: 'tag', value: 'FT-101', type: 'instrument', region: 'body' },
+      { el: 'title', name: 'Drawing number', value: 'A & B <1> "2"' },
+      { el: 'form', kind: 'date', sure: 'yes' },
+    ];
+    const xml = doclangCustomXml(entries);
+    expect(xml.startsWith(`<custom xmlns:mantle="${DOCLANG_MANTLE_NS}">`)).toBe(true);
+    expect(customOf(`<doclang><group>${xml}</group></doclang>`)).toEqual(entries);
+    expect(doclangCustomXml([])).toBe('');
+  });
+
+  it('goes by the namespace, never the prefix; an entry with no value is none', () => {
+    expect(
+      customOf(
+        `<custom xmlns:m="${DOCLANG_MANTLE_NS}" xmlns:mantle="urn:other">` +
+          '<m:tag value="P-1"/><mantle:tag value="NO"/><m:tag type="x"/><m:other value="y"/>' +
+          `<tag xmlns="${DOCLANG_MANTLE_NS}" value="P-2"/></custom>`,
+      ),
+    ).toEqual([
+      { el: 'tag', value: 'P-1' },
+      { el: 'tag', value: 'P-2' },
+    ]);
+  });
+
+  it('a namespace on the root reaches a custom on a later page', () => {
+    const f = doclangPages(
+      `<doclang xmlns:mantle="${DOCLANG_MANTLE_NS}"><text>a</text><page_break/>` +
+        '<group><custom><mantle:tag value="V-9"/></custom></group></doclang>',
+    );
+    const group = f.pages[1]!.nodes.find((n): n is DoclangNode => typeof n !== 'string')!;
+    expect(doclangCustomOf(group.children[0] as DoclangNode)).toEqual([
+      { el: 'tag', value: 'V-9' },
+    ]);
+    // The custom gives no text and no item of its own.
+    expect(f.pages[1]!.read.text).toBe('');
   });
 });

@@ -1392,7 +1392,7 @@ export const RECALL_PROMPTS = {
     title:
       'Build an app or tool that reads data from files: drawings, P&IDs, isometrics, DWGs, PDFs, spreadsheets',
     useWhen:
-      'Build an app, a tool or a report that reads data from uploaded files: tags, line numbers, equipment, blocks or text on P&IDs, isometrics and other drawings (pdf, dwg, dxf, dgn, dwf, dwfx, tif, tiff, smf, 000), rows of a spreadsheet register or plan (xlsx, xls, csv, xml, mpp, mpt), the messages of an email or mailbox (eml, msg, mbox), or the tables of an Access database (accdb, mdb).',
+      'Build an app, a tool or a report that reads data from uploaded files: tags, line numbers, equipment, blocks or text on P&IDs, isometrics and other drawings (pdf, dwg, dxf, dgn, dwf, dwfx, tif, tiff, smf, 000), rows of a spreadsheet register or plan (xlsx, xls, csv, xml, mpp, mpt), the messages of an email or mailbox (eml, msg, mbox), the tables of an Access database (accdb, mdb), or the pages, tables and form fields of a DocLang document (dclg).',
     bodyMd: `A sheet, plan or drawing read at upload has its own file database: every row of a sheet, every word, tag and line number of a drawing, with its place on the sheet. Read it with \`file_sql\`. It costs no model. Do not build a vision reader for it.
 
 1. Find the files: \`folder_list\`, \`file_list\` (\`data: true\` lists every file with a database), or \`search\` with \`type: 'file'\`.
@@ -1408,6 +1408,7 @@ The main tabs (step 3 shows the real ones):
 - Raster drawings (tif, tiff, smf, 000): the sheet's size and title.
 - Email and mailboxes (eml, msg, mbox): Mail, one row a message (Message, From, To, Cc, Bcc, Date, Subject, Attachments). The bodies are the file's text: read them with \`file_read\` or \`search\`. Attachments are named, not read.
 - Access databases (accdb, mdb): one tab a table, with the table's own name and column types. The description names the columns not read (attachments, OLE objects).
+- DocLang documents (dclg): Pages (each page's text), Tables with one tab a table (Table N), DocLang items (one row an element, with its box and layer), Form fields, Tags and Title block.
 
 Use vision (\`model_call\` with a picture) only for what the database does not hold: the symbols on a PDF drawing, what a line connects on a PDF, and text a Gaps row marks as not read. Send a small cut-out area, not the whole sheet, and keep the answer in \`host.db\`, so it is asked once.`,
   },

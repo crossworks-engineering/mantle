@@ -614,6 +614,9 @@ export function mimeForExt(ext: string): string {
     case 'accdb':
     case 'mdb':
       return 'application/vnd.ms-access';
+    // ── DocLang documents (the Reader `doclang`): XML text.
+    case 'dclg':
+      return 'application/xml; charset=utf-8';
     // ── Archives.
     case 'zip':
       return 'application/zip';

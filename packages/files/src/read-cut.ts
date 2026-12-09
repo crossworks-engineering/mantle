@@ -248,6 +248,12 @@ const HINTS: Readonly<Record<string, (c: ReadCutValue) => string>> = {
     `${ofTotal(c)} rows could be read. The others could not (the file may be damaged): compact and repair it in Access and upload it again.`,
   access_password: () =>
     'It is protected by a password, so its tables were not read. Remove the password in Access and upload the file again.',
+  // A DocLang file (the Reader `doclang`): its last pages past the bytes one
+  // read takes, and the columns of a table past a tab's width.
+  doclang_pages: (c) =>
+    `${ofTotal(c)} pages were read (a read takes at most ${limitText(c, 'MB', '32 MB')} of a file). The other pages are not in search nor in its database: split the file and upload its parts.`,
+  doclang_columns: (c) =>
+    `${ofTotal(c)} columns of its tables are in their table tabs (at most ${limitText(c, 'columns', '256 columns')} a tab). Every cell is in the tab DocLang items and in search.`,
   description: (c) =>
     c.read === 0
       ? `Its description (${n(c.total ?? 0)} characters) was left out: the feed was too large to send with it.`
@@ -324,6 +330,8 @@ export const DETAIL_ONLY_CUT_REASONS: readonly string[] = [
   'archive',
   'archive_sealed',
   'mail_attachments',
+  // A wide DocLang table: every cell is in DocLang items and in search.
+  'doclang_columns',
   'model_text',
 ];
 

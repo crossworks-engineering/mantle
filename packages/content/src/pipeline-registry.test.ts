@@ -37,6 +37,7 @@ const READER_OF: Record<string, string> = {
   mbox: 'mail',
   accdb: 'access',
   mdb: 'access',
+  dclg: 'doclang',
 };
 
 describe('the registry of a box with the built-ins only', () => {

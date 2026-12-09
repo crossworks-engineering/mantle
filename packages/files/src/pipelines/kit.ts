@@ -56,4 +56,7 @@ export const PIPELINE_KIT_FILES: readonly string[] = [
   // package's body read (an HTML body; an Outlook RTF body).
   'markup.ts',
   'anydoc.ts',
+  // The one DocLang parser: the core reads the DocLang Agent's answers
+  // with it, the package doclang reads a .dclg file with it.
+  'doclang.ts',
 ];

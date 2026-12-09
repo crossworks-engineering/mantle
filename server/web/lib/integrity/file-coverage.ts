@@ -119,6 +119,7 @@ const NAMED_TYPES: ReadonlySet<string> = new Set([
   'mbox',
   'accdb',
   'mdb',
+  'dclg',
   'mpp',
   'ifc',
   'stp',

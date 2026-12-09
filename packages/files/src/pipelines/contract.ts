@@ -278,7 +278,7 @@ export type PipelineManifest = {
      *  asks goes to the DocLang reader (DOCLANG_WORKER), names no field and
      *  names its page. The answer is the page's DocLang. The core writes its
      *  two tabs: one row a page (the raw DocLang and its text) and one row an
-     *  item the core reads from it (packages/content doclang.ts). */
+     *  item the core reads from it (packages/files doclang.ts). */
     doclang?: true;
   };
   needs: {

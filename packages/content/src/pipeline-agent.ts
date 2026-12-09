@@ -30,7 +30,7 @@
  * (`produces.doclang`) asks the DocLang reader for each page, with no fields
  * of its own. Its first tab holds one row a page, with the raw DocLang and
  * the input hash of its ask, and is the store; its second tab, one row an
- * item, is read again from the raw DocLang on every run (./doclang.ts), so a
+ * item, is read again from the raw DocLang on every run (@mantle/files doclang.ts), so a
  * better parse later costs no model call.
  */
 import { createHash } from 'node:crypto';
@@ -62,7 +62,7 @@ import {
 } from '@mantle/files';
 import type { ParsedSheet } from '@mantle/files/sheet-to-grid';
 import { PROVIDER_WAIT_REASONS, type ProviderWaitReason } from '@mantle/std';
-import { doclangRead } from './doclang';
+import { doclangRead } from '@mantle/files/doclang';
 
 /** The reason of an ask the box cannot answer now with no stop of the run:
  *  a scanned page of a book on a brain with no Scan reader (its pages stay

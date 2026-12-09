@@ -15,7 +15,7 @@
  * `<doclang>` (the whole page, with each element's box), temperature 0, an
  * answer cap of 16,384 tokens, and `skip_special_tokens: false`, or vLLM
  * drops the table and box tokens. The answer is kept as it is: the parser
- * (@mantle/content doclang.ts) reads it later, so a better parse costs no
+ * (@mantle/files doclang.ts) reads it later, so a better parse costs no
  * model call.
  *
  * One call a page. A provider's "not now" (a 503 while the endpoint wakes

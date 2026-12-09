@@ -370,6 +370,22 @@ export const BUILTIN_PIPELINES = [
     // reaches it keeps the rows it read, with the cut said.
     needs: { weight: 'light', timeMs: 240_000 },
   }),
+  // A DocLang file (.dclg), any: ours beside a mixed PDF (DocLang phase 2)
+  // or one a person uploads (./pkg/doclang). No model. The core has no
+  // text route for it, so this Reader's text is the file's text, by page
+  // (docs/pipelines.md, "The DocLang file reader"). Links runs after it.
+  pkg({
+    id: 'doclang',
+    name: 'DocLang document',
+    description:
+      'Reads a DocLang document (.dclg) with no model: its text page by page with no running heads, the tabs Pages, Tables with one tab a table, DocLang items (one row an element, with its box), Form fields, Tags and Title block.',
+    version: '1.0.0',
+    match: { ext: ['dclg'] },
+    produces: { text: true, table: false, pages: true },
+    // One parse of at most DCLG_READ_MAX_BYTES: a 6 MB file of 900 pages
+    // reads in a few seconds.
+    needs: { weight: 'light', timeMs: 240_000 },
+  }),
   // An `after` pipeline: it reads the Texts tab of a drawing's database and
   // adds the tab `Site tags`. Model-free, a package (./pkg/site-tags), one
   // parser job a run. On in every workspace, as every pipeline is.
@@ -430,9 +446,10 @@ export const BUILTIN_PIPELINES = [
     id: 'links',
     name: 'Links',
     description:
-      "Reads the pages, tables and rows of a PDF's database and adds the tabs Links and Link nodes: which page holds which table, which row names which code, tag or line number, and, for a piping specification, which class a page, row, code and material belong to. It asks no model.",
-    version: '1.0.0',
-    match: { ext: ['pdf'], after: 'pages-v1' },
+      "Reads the pages, tables and rows of a PDF's or a DocLang file's database and adds the tabs Links and Link nodes: which page holds which table, which row names which code, tag or line number, and, for a piping specification, which class a page, row, code and material belong to. It asks no model.",
+    // 1.1.0 (2026-12-09): a DocLang file's pages too (the Reader doclang).
+    version: '1.1.0',
+    match: { ext: ['pdf', 'dclg'], after: 'pages-v1' },
     produces: { tabs: ['Links', 'Link nodes'] },
     // The time of the light parser jobs. A book of 1,000 pages and 2,436
     // tables took about a second of rules.

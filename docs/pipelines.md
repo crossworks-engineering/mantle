@@ -1046,8 +1046,9 @@ patched.
 The second Transformer, `links` (`pkg/links/`). It reads a PDF's database
 (the shape `pages-v1`: a `Pages` tab with a `Page` column; also `Page text`,
 `Tables` with every table tab it names, `Tags` and `Lines` when they are
-there) and adds two tabs. It runs after the book reader (`pdf-pages`) and
-after the drawing reader (`drawing-pdf`): both write `Pages`. It asks no
+there) and adds two tabs. It runs after the book reader (`pdf-pages`),
+the drawing reader (`drawing-pdf`) and the DocLang file reader (`doclang`,
+a `.dclg`, since 1.1.0): all write `Pages`. It asks no
 model and calls no paid service.
 
 | Tab          | Columns                                      | One row for            |
@@ -1737,7 +1738,7 @@ lane and the file's text read as before.
     the top left of the page), Class (a picture's class, a list's, a cell's
     token such as `ched` or `fcel`), Table, Row, Col (a cell's place, from
     1). It is read again from the raw DocLang on every run
-    (`doclangRead`, `packages/content/src/doclang.ts`), so a better parser
+    (`doclangRead`, `packages/files/src/doclang.ts`), so a better parser
     later costs no model call.
 - **The parser forgives.** A cut or broken answer is kept as written; what
   is open is closed at the end, a stray tag is left out, a lone `<` is
@@ -2412,6 +2413,79 @@ Files uploaded before this Reader have the default text (their name), as the
 mail types had. A re-read of the Reader (`pipeline_reread`) builds their
 database with no model; their text needs a re-extract (`file_reindex`),
 which asks the model for the summary.
+
+## The DocLang file reader
+
+The built-in Reader `doclang` (`packages/files/src/pipelines/pkg/doclang/`,
+1.0.0, 2026-12-09) reads a DocLang file (`.dclg`): ours, the one file of
+truth beside a mixed PDF (DocLang phase 2, plan page 6d35eef0), or any one a
+person uploads. It asks no model. It reads with the one DocLang parser
+(`packages/files/src/doclang.ts`, `doclangPages`), the same that reads the
+DocLang Agent's answers.
+
+The file: a `<doclang>` root, with the DocLang namespace
+(`https://www.doclang.ai/ns/v0`) and a `version`, or with neither, as the
+model writes it; both read the same. The pages are split by `<page_break/>`,
+which the spec puts in the root only, so a page break closes every element
+still open in its page (a page the model cut ends there); a blank page is a
+page with no item. `<head>` gives no item and no row: content in it that the
+parser does not know (our stamp, any other namespace) is left out. A tag
+with a prefix is read by its namespace. A comment, a `<?...?>` and a
+`<!DOCTYPE>` are no text; a CDATA section is text.
+
+One step, one write. The core has no text route for `.dclg`, so the Reader's
+text is the file's text (see "Text and pictures from every Reader"):
+`## Page N` and each page's text in reading order, with no line of the
+furniture layer (a running head, a page number: an element with
+`<layer value="furniture"/>`, or a `page_header` or `page_footer` with no
+layer). `produces.pages`: the file's passages are its pages, one section
+`Page N` a page. `table: false`: the upload makes no Table. Links runs
+after it (its `match.ext` holds `dclg` since 1.1.0).
+
+| Tab             | One row for                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `Pages`         | a page: `Page`, `Items`, `Text` (no furniture)                                                                                         |
+| `Tables`        | a table tab: `Tab`, `Title` (its caption), `Pages`, `Rows`, `Columns`                                                                  |
+| `Table N`       | a row of table N (numbered over the file): `Page`, then its columns                                                                    |
+| `DocLang items` | an element (the DocLang Agent's rules): `Page`, `Item`, `Kind`, `Level`, `Text`, `X0` to `Y1`, `Class`, `Layer`, `Table`, `Row`, `Col` |
+| `Form fields`   | a `<field_item>`: `Page`, `Region`, `Section`, `Label`, `Value`, `Kind`, `Sure`                                                        |
+| `Tags`          | one of our tag entries: `Page`, `Tag`, `Type`, `Region` (the shape `pages-v1` reads it)                                                |
+| `Title block`   | one of our title entries: `Page`, `Field`, `Value`                                                                                     |
+
+A table tab: the first rows whose cells are all column heads (`ched`,
+`corn`, and the merges in them) name the columns, joined by `/` when there
+are two; a merged cell (`lcel`, `ucel`, `xcel`) takes the value of the cell
+it merges with; an empty head is `Column N`. A table with no row past its
+heads has no tab: its cells are in `DocLang items`. A form field's `Section`
+is the `<field_heading>` before it in its `<field_region>`; its `Value` is
+the text of its `<value>`, or with none the state of its checkbox.
+
+Our own data (the tags and title block of a drawing page, the kind of a form
+field) is a `<custom>` element in our namespace `urn:mantle:doclang:0`, one
+shape (`DoclangCustom` in doclang.ts; `doclangCustomXml` writes it,
+`doclangCustomOf` reads it). The writer (P2) puts it in the head of any
+element of the page (a `<group>` that holds only it is fine):
+
+    <group><custom xmlns:mantle="urn:mantle:doclang:0">
+      <mantle:tag value="FT-101" type="instrument" region="body"/>
+      <mantle:title name="Drawing number" value="D-100"/>
+    </custom></group>
+    <field_item><key>Date</key><value>2026-12-09</value>
+      <custom xmlns:mantle="urn:mantle:doclang:0"><mantle:form kind="date" sure="yes"/></custom>
+    </field_item>
+
+`tag` needs `value`, `title` needs `name`; `form` counts only in a
+`<field_item>`. The reader goes by the namespace, never the prefix, and a
+namespace declared on the root counts on every page.
+
+Bounds, each said on the file (docs/files.md, "Read in part"): a file is
+read up to 32 MB (`DCLG_READ_MAX_BYTES`, about 5,000 pages; a 6 MB file is
+about 900), cut at the last page break before it, the pages left counted
+(the cut `doclang_pages`); a table tab holds at most 256 columns (the cut
+`doclang_columns`; every cell stays in `DocLang items`); the rows are kept
+by the file database read's keeper (`fileDbRowKeeper`: `database_rows`,
+`database_size`), the small tabs first and `DocLang items` last. A file with
+no item gives no tab and no text (the word `no-rows`).
 
 ## The spreadsheet reader as a package
 

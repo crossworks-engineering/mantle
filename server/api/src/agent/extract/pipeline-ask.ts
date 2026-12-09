@@ -59,7 +59,7 @@
  * behind the same guards: one call a page, one step of the day count. No
  * worker is `no_worker`; the provider's "not now" (a 503 while the
  * endpoint wakes) is `provider_<reason>`. Its answer is the raw DocLang, cut
- * or not; the core reads it (@mantle/content doclang.ts).
+ * or not; the core reads it (@mantle/files doclang.ts).
  */
 import { llmWorkAllowed } from '@mantle/db';
 import type { PipelineCallAnswer, PipelineManifest } from '@mantle/files';

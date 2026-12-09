@@ -193,7 +193,7 @@ describe('the built-in pipelines', () => {
     expect(site.produces.tabs).toEqual(['Site tags']);
     expect(site.produces.shapes).toBeUndefined();
     const links = AFTER[1]!;
-    expect(links.match).toEqual({ ext: ['pdf'], after: 'pages-v1' });
+    expect(links.match).toEqual({ ext: ['pdf', 'dclg'], after: 'pages-v1' });
     expect(links.produces.tabs).toEqual(['Links', 'Link nodes']);
     expect(links.produces.shapes).toBeUndefined();
   });
@@ -228,7 +228,7 @@ describe('the built-in pipelines', () => {
     expect(afterMatches(readerFor(BUILTIN_PIPELINES, 'dxf')!, 'dxf', texts)).toBe(false);
   });
 
-  it("dbExtsOf is the nine extensions FILE_DB_EXTS held before, in the same order, with Project's two native types after xml and DWFx after dwf, then the raster reader's four, the mail reader's three and the Access reader's two", () => {
+  it("dbExtsOf is the nine extensions FILE_DB_EXTS held before, in the same order, with Project's two native types after xml and DWFx after dwf, then the raster reader's four, the mail reader's three, the Access reader's two and the DocLang reader's one", () => {
     expect([...dbExtsOf(BUILTIN_PIPELINES)]).toEqual([
       'xlsx',
       'xls',
@@ -251,6 +251,7 @@ describe('the built-in pipelines', () => {
       'mbox',
       'accdb',
       'mdb',
+      'dclg',
     ]);
   });
 });
@@ -269,6 +270,7 @@ describe('the roles', () => {
       'drawing-raster': 'reader',
       mail: 'reader',
       access: 'reader',
+      doclang: 'reader',
       'site-tags': 'after',
       'iso-title-block': 'agent',
       links: 'after',

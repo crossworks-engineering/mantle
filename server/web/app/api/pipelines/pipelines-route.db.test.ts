@@ -170,6 +170,7 @@ describe.skipIf(!URL)('GET /api/pipelines: the settings area is the check', () =
       'drawing-raster',
       'mail',
       'access',
+      'doclang',
       'site-tags',
       'links',
       'iso-title-block',
