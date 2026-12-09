@@ -1754,6 +1754,14 @@ lane and the file's text read as before.
 - **To ask again**, raise `DOCLANG_FORMAT` (`pipeline-agent.ts`): the hash of
   every DocLang ask changes. Do so when the request changes
   (`DOCLANG_PROMPT`, its cap or its sampling).
+- **A mixed book** (1.1.0, DocLang phase 2): a book whose pages that are not
+  blank fall in two or more groups (typed, scan, form, drawing;
+  `pdfGroupsOf`, `packages/content/src/book-pages.ts`) is read whole: every
+  page that is not blank, in page windows of 15 (`DOCLANG_WINDOW`, the same
+  windows as "Page windows"), up to `PIPELINE_ASK_PAGE_MAX` pages. The
+  option `pages` is for other files. A complete run of a mixed book goes on
+  to the writer (next section). The raise to 1.1.0 asks again once for the
+  pages phase 1 read (the hash holds the version).
 
 ## The fields in the file's text
 
@@ -2466,15 +2474,17 @@ the text of its `<value>`, or with none the state of its checkbox.
 Our own data (the tags and title block of a drawing page, the kind of a form
 field) is a `<custom>` element in our namespace `urn:mantle:doclang:0`, one
 shape (`DoclangCustom` in doclang.ts; `doclangCustomXml` writes it,
-`doclangCustomOf` reads it). The writer (P2) puts it in the head of any
-element of the page (a `<group>` that holds only it is fine):
+`doclangCustomOf` reads it). The writer puts it first, in the head of an
+element of the page, as the XSD 0.9 wants it (a `<group>` that holds only it
+is fine):
 
     <group><custom xmlns:mantle="urn:mantle:doclang:0">
       <mantle:tag value="FT-101" type="instrument" region="body"/>
       <mantle:title name="Drawing number" value="D-100"/>
     </custom></group>
-    <field_item><key>Date</key><value>2026-12-09</value>
+    <field_item>
       <custom xmlns:mantle="urn:mantle:doclang:0"><mantle:form kind="date" sure="yes"/></custom>
+      <key>Date</key><value>2026-12-09</value>
     </field_item>
 
 `tag` needs `value`, `title` needs `name`; `form` counts only in a
@@ -2492,6 +2502,60 @@ by the file database read's keeper (`fileDbRowKeeper`: `database_rows`,
 no item and none of our data gives no tab and no text (the word `no-rows`).
 A file of our data alone (tags, a title block) gives its tabs (`Pages`,
 `Tags`, `Title block`) and no text.
+
+## The DocLang writer
+
+DocLang phase 2 (plan page 6d35eef0). A mixed PDF gets one file of truth
+beside it: `<base>.dclg`, read by the Reader `doclang` above. The core
+writes it after the paid calls, with no model and no pipeline code (the
+money rule), at the end of a complete DocLang run of a mixed book
+(`finishMixed`, `server/api/src/agent/extract/pipeline-run.ts`):
+
+1. **D4, the form and sheet reads.** `pdf-form-read` reads the form pages
+   and `pdf-sheet-read` the drawing pages, in the same database, through
+   the guarded ask, with no Agent text. A wait (the provider, the day cap)
+   is the job's wait: the run again takes every page by hash. A read that
+   is off, not on the box, skipped or failed is left out: the file is
+   written without its rows, and the head stamp says which (`left_out`).
+2. **The one writer** (`doclangFileXml`, `packages/files/src/doclang-write.ts`,
+   pure) joins the tabs `DocLang`, `Form fields`, `Sheet list` and
+   `Title block` (`doclangPagesOf`, `packages/content/src/doclang-file.ts`).
+   Each answer is written from the parser's tree, never copied, so the file
+   is well-formed; an answer's own wrapper, `<head>` and `<page_break/>` are
+   left out, so the pages of the file are the pages of the PDF (a blank or
+   unread page is an empty part). The form rows of a page are one
+   `<field_region>`; its tags and title block one `<group>` of our
+   `<custom>`. The root is `<doclang version="0.9">` in the DocLang
+   namespace; its `<head>` holds the 512 grid and our stamp
+   (`<mantle:stamp>`: `model`, `format`, `pages_read`, `pages_cut`,
+   `pages_unread`, `left_out`). The output passes the XSD 0.9
+   (`doclang validate`).
+3. **The file node** (`writeDoclangFile`). It is found by
+   `data.sourceFileId` (`doclangFileOf`, `packages/files/src/doclang-file-of.ts`),
+   never by its name: a rename makes no second file. A new read is a new
+   version of it (file history); the same bytes write nothing. A new one is
+   homed where the PDF is. Its data: `source: 'doclang'`, `sourceFileId`,
+   `sourceSha256` (the PDF's bytes it was made from: `current`). Its upload's
+   ingest reads it (text, passages, its own database).
+4. **D6, the PDF.** Its live database moves to
+   `.file-dbs/pre-doclang/<id>.<sha16>.sqlite` (link, then unlink; a second
+   move takes `.<n>`, never over a copy; the lists of databases do not see
+   the folder). The PDF keeps its metadata and one pointer as its text (its
+   Agent texts go: they are in the `.dclg`), and its passages are that one
+   pointer. With a current `.dclg`, its database is not built again
+   (`buildFileDatabase`: `doclang`) and its extract reads the pointer
+   (`loadExtractableBody`). `file_sql` on the PDF names the `.dclg`.
+
+**One rule for a PDF's database** (`fileDbOf`, `packages/files/src/file-dbs.ts`):
+its live `.sqlite`, else its newest pre-doclang copy for the same id and
+sha16. A read again (a person's run, a new version of the Agent) runs in
+place on that copy: the asks it holds are free, the same answers write the
+same bytes and no version. The copy gains new paid rows and is never deleted
+or overwritten. Only the DocLang run and its form and sheet reads take a
+kept copy; another Agent on such a PDF has no database.
+
+A step that throws leaves what is done: the next run is free (every page by
+hash) and ends the same.
 
 ## The spreadsheet reader as a package
 

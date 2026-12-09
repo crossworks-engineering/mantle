@@ -195,7 +195,9 @@ describe.skipIf(!URL)('the DocLang writer: the .dclg beside a mixed PDF, and D6'
     expect(kept).toEqual({ sqlite: first.moved, pre: true });
 
     const dclg = await nodeRow(first.file.id);
-    expect(String(dclg.path).startsWith(`${FOLDER}.`)).toBe(true);
+    // Beside the PDF: the same folder.
+    const parentOf = (p: unknown) => String(p).split('.').slice(0, -1).join('.');
+    expect(parentOf(dclg.path)).toBe(parentOf((await nodeRow(pdf.id)).path));
     expect(dclg.data).toMatchObject({ source: 'doclang', sourceFileId: pdf.id, sourceSha256: sha });
     expect(await f.doclangFileOf(anchor, pdf.id, sha)).toMatchObject({ current: true });
 
