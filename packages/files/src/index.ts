@@ -179,7 +179,12 @@ export {
   writeWindowStage,
 } from './file-dbs';
 export type { FileDbNoneWord } from './file-dbs';
-export { doclangFileOf, doclangPointerText, type DoclangFileOf } from './doclang-file-of';
+export {
+  doclangFileOf,
+  doclangHolds,
+  doclangPointerText,
+  type DoclangFileOf,
+} from './doclang-file-of';
 // A missing file database: one rule for the coverage check and the build
 // of the missing ones (pipeline_reread `missing`).
 export {

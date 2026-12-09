@@ -32,7 +32,7 @@ import { db, itemHomeSql, nodes, notifyPipelineRun } from '@mantle/db';
 import {
   PAGE_ASK_KEY_PREFIX,
   PIPELINE_WINDOW_DEFAULT,
-  doclangFileOf,
+  doclangHolds,
   afterEntryIn,
   afterMatches,
   effectiveOptions,
@@ -1073,9 +1073,10 @@ export async function buildFileDatabase(args: BuildArgs): Promise<FileDbBuild> {
   const names = fileDbPaths(fileId, sha256);
   if (!names || !isFileSha256(sha256)) return { status: 'skipped', reason: 'no-sha' };
   const ext = extOf(args.filename);
-  // A mixed PDF whose .dclg is written keeps only its metadata and a
-  // pointer (DocLang phase 2, D6): its database is not built again.
-  if (ext === 'pdf' && (await doclangFileOf(ownerId, fileId, sha256))?.current) {
+  // A mixed PDF whose DocLang holds (doclangHolds, the one condition)
+  // keeps only its metadata and a pointer (DocLang phase 2, D6): its
+  // database is not built again.
+  if (ext === 'pdf' && (await doclangHolds(ownerId, fileId, sha256))) {
     return { status: 'skipped', reason: 'doclang' };
   }
   const pipelines = args.pipelines ?? (await boxPipelines(ownerId));

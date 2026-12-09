@@ -7,29 +7,37 @@
  *  1. Its pages are read from the file database the run wrote: the tab
  *     DocLang (one raw answer a page), Form fields, Sheet list and Title
  *     block. The one writer joins them (@mantle/files doclang-write.ts).
- *  2. The file node `<pdf base name>.dclg` beside the PDF is written: found
- *     by `data.sourceFileId` first (doclangFileOf), so a rename makes no
- *     second file and a new read is a new version (file history); the same
- *     bytes write nothing. Its upload's ingest reads it (the Reader
- *     `doclang`): text, passages, its own database.
+ *  2. The `.dclg` file node is written. A later write finds it by its link
+ *     key `data.doclangOf` (doclangFileOf), never by its name: a rename
+ *     makes no second file, and a new read is a new version (file
+ *     history); the same bytes write nothing. The first write never writes
+ *     over a file: `<pdf base name>.dclg` beside the PDF, or the first free
+ *     name (`<base>-2.dclg`, dedupeFilename) when a file has that name.
+ *     The new node takes the PDF's rights once (createPartOfFile: its home,
+ *     its grants, the login it is private to). Its upload's ingest reads it
+ *     (the Reader `doclang`): text, passages, its own database.
  *  3. D6: the PDF's live database moves to `pre-doclang/` (kept, never
- *     overwritten; a read again runs on that copy: fileDbOf), and the PDF
- *     keeps its metadata and one pointer as its text. The caller writes its
- *     passages again (one pointer passage).
+ *     deleted; a read again patches that copy in place: fileDbOf), and the
+ *     PDF keeps its metadata and one pointer as its text. The caller writes
+ *     its passages again (one pointer passage).
  *
- * A step that throws leaves what is done: the next run is free (every page
- * by hash) and ends the same.
+ * A step that throws leaves what is done, and its error names the step
+ * (write, move, pointer): the next run is free (every page by hash) and
+ * ends the same.
  */
-import { db, nodes, withCreateHome } from '@mantle/db';
+import { createPartOfFile, db, nodes } from '@mantle/db';
 import {
+  deleteFileById,
   doclangPointerText,
   doclangFileOf,
   extOf,
   fileById,
+  fileNameTaken,
   moveToPreDoclang,
   upsertFile,
   type FileRow,
 } from '@mantle/files';
+import { errorMessage } from '@mantle/std';
 import type { DoclangCustom } from '@mantle/files/doclang';
 import {
   doclangFileXml,
@@ -38,7 +46,7 @@ import {
 } from '@mantle/files/doclang-write';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PdfGroups } from './book-pages';
-import { readFileRowNow } from './file-database';
+import { dedupeFilename } from './dedupe-filename';
 import {
   AGENT_HASH_COLUMN,
   AGENT_KEY_COLUMN,
@@ -74,12 +82,14 @@ const pageOfKey = (key: unknown): number | null => {
 /**
  * The pages of the `.dclg`, from the tabs of the run's database (`tabOf`,
  * the core's read of a tab) and the page groups. Pure. `leftOut`: the form
- * or sheet reads that did not run (said in the head stamp).
+ * or sheet reads that did not run; `partial`: those that stopped at their
+ * own cap, their rows in (both said in the head stamp).
  */
 export function doclangPagesOf(
   tabOf: (name: string) => ParsedSheet | null,
   groups: Pick<PdfGroups, 'pages' | 'last'>,
   leftOut: readonly string[],
+  partial: readonly string[] = [],
 ): { pages: DoclangWritePage[]; xml: string } {
   const byPage = new Map<number, DoclangWritePage>();
   const at = (n: number) => {
@@ -144,6 +154,7 @@ export function doclangPagesOf(
     pagesCut: [...new Set(cut)].sort((a, b) => a - b),
     pagesUnread: groups.pages.filter((n) => !read.has(n)),
     leftOut,
+    partial,
   });
   return { pages, xml };
 }
@@ -157,9 +168,53 @@ export type DoclangFileWrite = {
   moved: string | null;
 };
 
+/** The steps of writeDoclangFile, as its error names them. */
+export type DoclangFileStep = 'write' | 'move' | 'pointer';
+
+/** A throw of writeDoclangFile: the step that failed, and what is done. */
+export class DoclangFileError extends Error {
+  constructor(
+    readonly step: DoclangFileStep,
+    cause: unknown,
+    dclg: string | null,
+  ) {
+    super(
+      step === 'write'
+        ? `the DocLang file was not written: ${errorMessage(cause)}`
+        : step === 'move'
+          ? `the DocLang file ${dclg} is written, but the PDF's database did not move to pre-doclang: ${errorMessage(cause)}`
+          : `the DocLang file ${dclg} is written and the PDF's database moved, but the PDF's pointer was not written: ${errorMessage(cause)}`,
+    );
+  }
+}
+
+const stepOf = async <T>(step: DoclangFileStep, dclg: string | null, fn: () => Promise<T>) => {
+  try {
+    return await fn();
+  } catch (err) {
+    throw new DoclangFileError(step, err, dclg);
+  }
+};
+
+/** The names a free-name look tries, at most: then the write is refused. */
+const FREE_NAME_TRIES = 1000;
+
+/** The first name of `want` no file in the folder has (dedupeFilename's
+ *  names; fileNameTaken asks each, whatever the caller reads). */
+async function freeName(ownerId: string, parentPath: string, want: string): Promise<string> {
+  const taken = new Set<string>();
+  for (let i = 0; i < FREE_NAME_TRIES; i += 1) {
+    const name = dedupeFilename(want, taken);
+    if (!(await fileNameTaken(ownerId, parentPath, name))) return name;
+    taken.add(name);
+  }
+  throw new Error(`no free name for ${want} in its folder`);
+}
+
 /**
  * Write the `.dclg` of the mixed PDF `pdfId` (see the file's head) from the
  * run's database at `sqlite` (`pre`: its kept copy already; nothing moves).
+ * Throws a DoclangFileError that names the step.
  */
 export async function writeDoclangFile(args: {
   ownerId: string;
@@ -169,50 +224,79 @@ export async function writeDoclangFile(args: {
   pre: boolean;
   groups: PdfGroups;
   leftOut: readonly string[];
+  /** The form or sheet reads that stopped at their own cap (rows in). */
+  partial?: readonly string[];
   tabOf: (name: string) => ParsedSheet | null;
 }): Promise<DoclangFileWrite> {
   const { ownerId, pdfId, sha256 } = args;
-  const pdf = await fileById({ ownerId, fileId: pdfId });
-  if (!pdf) throw new Error(`the PDF ${pdfId} is gone`);
-  const { xml } = doclangPagesOf(args.tabOf, args.groups, args.leftOut);
-  const old = await doclangFileOf(ownerId, pdfId, sha256);
-  const base = pdf.filename.slice(0, pdf.filename.length - extOf(pdf.filename).length - 1);
-  // A new .dclg is homed where the PDF is (a version keeps its own home).
-  const home = (await readFileRowNow(pdfId, ownerId))?.home ?? null;
-  const write = () =>
-    upsertFile({
+  const saved = await stepOf('write', null, async () => {
+    const pdf = await fileById({ ownerId, fileId: pdfId });
+    if (!pdf) throw new Error(`the PDF ${pdfId} is gone`);
+    const { xml } = doclangPagesOf(args.tabOf, args.groups, args.leftOut, args.partial);
+    const old = await doclangFileOf(ownerId, pdfId, sha256);
+    const common = {
       ownerId,
-      parentPath: old?.file.parentPath ?? pdf.parentPath,
-      filename: old?.file.filename ?? `${base || 'document'}.dclg`,
       bytes: Buffer.from(xml, 'utf8'),
-      overwrite: true,
-      skipSameBytes: true,
-      ...(old ? { expectId: old.file.id } : {}),
-      data: { source: 'doclang', sourceFileId: pdfId, sourceSha256: sha256 },
+      // Its own link key, not sourceFileId: the .dclg is no part made from
+      // the PDF (doclang-file-of.ts).
+      data: { source: 'doclang', doclangOf: pdfId, sourceSha256: sha256 },
       tags: ['doclang'],
-    });
-  const saved = home
-    ? await withCreateHome({ createWs: home, privateWs: null }, write)
-    : await write();
-  // The same bytes from new PDF bytes (the same pages): no new version, but
-  // the link names the PDF's bytes now, so it is current.
-  if (saved.skipped === true && old?.current !== true) {
-    await db
-      .update(nodes)
-      .set({
-        data: sql`coalesce(${nodes.data}, '{}'::jsonb) || jsonb_build_object('sourceSha256', ${sha256}::text)`,
-      })
-      .where(and(eq(nodes.id, saved.id), eq(nodes.ownerId, ownerId)));
-  }
-  const moved = args.pre ? null : await moveToPreDoclang(pdfId, sha256);
+    };
+    if (old) {
+      // A new version of the node found by its link key, where it is now.
+      const written = await upsertFile({
+        ...common,
+        parentPath: old.file.parentPath,
+        filename: old.file.filename,
+        overwrite: true,
+        skipSameBytes: true,
+        expectId: old.file.id,
+      });
+      // The same bytes from new PDF bytes (the same pages): no new version,
+      // but the link names the PDF's bytes now, so it is current.
+      if (written.skipped === true && !old.current) {
+        await db
+          .update(nodes)
+          .set({
+            data: sql`coalesce(${nodes.data}, '{}'::jsonb) || jsonb_build_object('sourceSha256', ${sha256}::text)`,
+          })
+          .where(and(eq(nodes.id, written.id), eq(nodes.ownerId, ownerId)));
+      }
+      return written;
+    }
+    // The first write: beside the PDF, under a free name (never over a
+    // file), with the PDF's rights, once.
+    const base = pdf.filename.slice(0, pdf.filename.length - extOf(pdf.filename).length - 1);
+    const filename = await freeName(ownerId, pdf.parentPath, `${base || 'document'}.dclg`);
+    const [row] = await db
+      .select({ loginId: nodes.loginId })
+      .from(nodes)
+      .where(and(eq(nodes.id, pdfId), eq(nodes.ownerId, ownerId)));
+    return createPartOfFile(
+      pdfId,
+      () =>
+        upsertFile({
+          ...common,
+          parentPath: pdf.parentPath,
+          filename,
+          ...(row?.loginId ? { loginId: row.loginId } : {}),
+        }),
+      (f) => deleteFileById({ ownerId, fileId: f.id }).then((r) => r.ok),
+    );
+  });
+  const moved = args.pre
+    ? null
+    : await stepOf('move', saved.filename, () => moveToPreDoclang(pdfId, sha256));
   // The PDF keeps its metadata and one pointer: its text is the .dclg's now
   // (its bytes still give it again), and its Agents' texts are in the .dclg.
-  await db
-    .update(nodes)
-    .set({
-      data: sql`(coalesce(${nodes.data}, '{}'::jsonb) - 'agent_text') || jsonb_build_object('text', ${doclangPointerText(saved)}::text)`,
-    })
-    .where(and(eq(nodes.id, pdfId), eq(nodes.ownerId, ownerId)));
+  await stepOf('pointer', saved.filename, () =>
+    db
+      .update(nodes)
+      .set({
+        data: sql`(coalesce(${nodes.data}, '{}'::jsonb) - 'agent_text') || jsonb_build_object('text', ${doclangPointerText(saved)}::text)`,
+      })
+      .where(and(eq(nodes.id, pdfId), eq(nodes.ownerId, ownerId))),
+  );
   return {
     file: { id: saved.id, filename: saved.filename },
     written: saved.skipped !== true,

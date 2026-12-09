@@ -25,9 +25,8 @@ import {
   parserText,
   parseDocumentBytes,
   defaultFileText,
-  doclangFileOf,
+  doclangHolds,
   doclangPointerText,
-  fileDbOf,
   isDefaultFileText,
   INGESTABLE_EXTS,
   isDrawingExt,
@@ -495,17 +494,12 @@ export async function loadExtractableBody(
   worker: AiWorker,
   existingData: Record<string, unknown>,
 ): Promise<{ ok: true; rawBody: string } | { ok: false }> {
-  // A mixed PDF whose .dclg is written (DocLang phase 2, D6): its text is
-  // one pointer to that file, which holds its pages; nothing else is read.
-  // Its database is then a kept pre-doclang copy (fileDbOf), a look on disk
-  // first, so any other PDF reads no row for it.
-  if (
-    node.type === 'file' &&
-    /\.pdf$/i.test(String(existingData.filename ?? node.title)) &&
-    (await fileDbOf(node.id, existingData.sha256))?.pre === true
-  ) {
-    const dclg = await doclangFileOf(ownerId, node.id, existingData.sha256);
-    if (dclg?.current) return { ok: true, rawBody: doclangPointerText(dclg.file) };
+  // A mixed PDF whose DocLang holds (doclangHolds, the one condition;
+  // DocLang phase 2, D6): its text is one pointer to its .dclg, which holds
+  // its pages; nothing else is read.
+  if (node.type === 'file' && /\.pdf$/i.test(String(existingData.filename ?? node.title))) {
+    const dclg = await doclangHolds(ownerId, node.id, existingData.sha256);
+    if (dclg) return { ok: true, rawBody: doclangPointerText(dclg) };
   }
   // A file's stored default text is not a read of the file: it is made again
   // each time, so a Reader installed later for the type gives its own text
