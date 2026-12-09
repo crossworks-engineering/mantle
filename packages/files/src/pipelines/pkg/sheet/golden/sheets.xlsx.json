@@ -116,6 +116,93 @@
           "stray"
         ]
       ]
+    },
+    {
+      "columns": [
+        {
+          "name": "Sheet",
+          "type": "text"
+        },
+        {
+          "name": "Cell",
+          "type": "text"
+        },
+        {
+          "name": "Row",
+          "type": "number"
+        },
+        {
+          "name": "Column",
+          "type": "text"
+        },
+        {
+          "name": "Value",
+          "type": "text"
+        },
+        {
+          "name": "Merged",
+          "type": "text"
+        }
+      ],
+      "name": "Cells",
+      "rows": [
+        [
+          "Merged",
+          "A1",
+          1,
+          "A",
+          "Valve",
+          null
+        ],
+        [
+          "Merged",
+          "B1",
+          1,
+          "B",
+          "Rating",
+          "B1:C1"
+        ],
+        [
+          "Merged",
+          "A2",
+          2,
+          "A",
+          "V-1",
+          null
+        ],
+        [
+          "Merged",
+          "B2",
+          2,
+          "B",
+          "150",
+          null
+        ],
+        [
+          "Merged",
+          "C2",
+          2,
+          "C",
+          "300",
+          null
+        ],
+        [
+          "Merged",
+          "A3",
+          3,
+          "A",
+          "V-2",
+          null
+        ],
+        [
+          "Merged",
+          "B3",
+          3,
+          "B",
+          "600",
+          "B3:C3"
+        ]
+      ]
     }
   ]
 }
