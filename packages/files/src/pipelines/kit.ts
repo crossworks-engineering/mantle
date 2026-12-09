@@ -59,4 +59,7 @@ export const PIPELINE_KIT_FILES: readonly string[] = [
   // The one DocLang parser: the core reads the DocLang Agent's answers
   // with it, the package doclang reads a .dclg file with it.
   'doclang.ts',
+  // The text of code and log files: the core's code read, and the package
+  // doclang's read of a UTF-16 .dclg file.
+  'code-text.ts',
 ];

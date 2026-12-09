@@ -1494,6 +1494,9 @@ export type FileAgentRun =
       reason: 'no-sha' | 'no-database' | 'no-match' | 'not-agent' | RowSkip['reason'];
     };
 
+/** The pages of a window of a mixed book's DocLang run (pdf-page-read's). */
+const DOCLANG_WINDOW_PAGES = 15;
+
 /**
  * Run an Agent on one file (docs/pipelines.md, "Agents"): the one way its
  * tab is written. The order is the money rule:
@@ -1603,7 +1606,13 @@ export async function runAgentOnFile(args: {
     if (groups.mixed) {
       return runAgentWindowed({
         ...args,
-        pipeline: { ...pipeline, needs: { ...pipeline.needs, window: DOCLANG_WINDOW } },
+        pipeline: {
+          ...pipeline,
+          needs: {
+            ...pipeline.needs,
+            window: { pages: DOCLANG_WINDOW_PAGES, mb: PIPELINE_WINDOW_DEFAULT.mb },
+          },
+        },
         pipelines,
         ext,
         sqlite,
@@ -1771,9 +1780,6 @@ export async function runAgentOnFile(args: {
  * warning, and its stored rows stay. The stamp entry is set only when every
  * ask of every window has its answer; else it is taken out.
  */
-/** The page window of a mixed book's DocLang run (pdf-page-read's). */
-export const DOCLANG_WINDOW = { pages: 15, mb: PIPELINE_WINDOW_DEFAULT.mb } as const;
-
 async function runAgentWindowed(args: {
   fileId: string;
   ownerId: string;
