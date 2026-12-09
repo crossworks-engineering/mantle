@@ -231,9 +231,9 @@ describe('readDclg: any file', () => {
     const r = readDclg(buf(src), 400);
     expect(r.pages + r.pagesLeft).toBe(10);
     expect(r.pagesLeft).toBeGreaterThan(1);
-    // One long page: cut in two, read as one page, none left.
+    // One long page: cut in two, the rest of it left (the cut is said).
     const one = readDclg(buf(`<doclang><text>${'w'.repeat(1000)}</text></doclang>`), 400);
-    expect(one).toMatchObject({ pages: 1, pagesLeft: 0 });
+    expect(one).toMatchObject({ pages: 1, pagesLeft: 1 });
   });
 
   it('a file of very many root elements reads (no spread of a long list)', () => {
@@ -269,8 +269,27 @@ describe('readDclg: any file', () => {
     expect(tab(r, 'Table 1')).toEqual([{ Page: 1, A: '1', B: '2', 'Column 3': '3' }]);
   });
 
+  it('a head row with an empty corner (ecel) is the head', () => {
+    const r = readDclg(
+      buf(
+        '<doclang><table><ecel/><ched/>Q1<ched/>Q2<nl/><rhed/>Sales<fcel/>1<fcel/>2<nl/></table></doclang>',
+      ),
+    );
+    expect(tab(r, 'Table 1')).toEqual([{ Page: 1, 'Column 1': 'Sales', Q1: '1', Q2: '2' }]);
+  });
+
+  it('our data alone, in a root custom, still gives its rows', () => {
+    const r = readDclg(
+      buf(
+        '<doclang><custom xmlns:m="urn:mantle:doclang:0"><m:tag value="P-1"/></custom></doclang>',
+      ),
+    );
+    expect(tab(r, 'Tags')).toEqual([{ Page: 1, Tag: 'P-1', Type: null, Region: null }]);
+  });
+
   it('a root in a wrapper, or a second root not closed, still splits by page', () => {
     for (const src of [
+      '<html><body><doclang><text>one</text><page_break/><text>two</text></doclang></body></html>',
       '<wrap><doclang><text>one</text><page_break/><text>two</text></doclang></wrap>',
       '<doclang><doclang><text>one</text><page_break/><text>two</text></doclang>',
     ]) {

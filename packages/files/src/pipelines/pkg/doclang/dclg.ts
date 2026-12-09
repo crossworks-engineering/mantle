@@ -54,7 +54,7 @@ export const DCLG_TABLE_COLUMNS_MAX = 256;
 /** The longest column name of a table tab, as the book reader's. */
 const COLUMN_NAME_MAX = 60;
 /** The OTSL tokens of a column head (and the merges inside one). */
-const HEAD_TOKENS: ReadonlySet<string> = new Set(['ched', 'corn', 'lcel', 'ucel', 'xcel']);
+const HEAD_TOKENS: ReadonlySet<string> = new Set(['ched', 'corn', 'ecel', 'lcel', 'ucel', 'xcel']);
 
 type Cell = string | number | null;
 
@@ -105,10 +105,10 @@ export function dclgHead(
     }
     i = i > 1 ? bytes.lastIndexOf('page_break', i - 1) : -1;
   }
-  // The pages past the cut: the one after the cut page break, and one more
-  // a page break after it. A head with no page break is one page cut in
-  // two: it is counted as read, and only the page breaks after it add.
-  let left = end < max ? 1 : 0;
+  // The pages past the cut: one (the page after the cut page break, or the
+  // rest of a page cut in two when the head has none), and one more a page
+  // break after it. A cut is always said.
+  let left = 1;
   let i = bytes.indexOf('page_break', end);
   // The cut page break itself is not counted again.
   if (end < max && i >= 0) i = bytes.indexOf('page_break', i + 1);
@@ -363,8 +363,9 @@ export function readDclg(bytes: Buffer, max = DCLG_READ_MAX_BYTES): DclgRead {
   for (const [name, columns, rows] of more) if (rows.length > 0) tabs.push({ name, columns, rows });
 
   return {
-    // A file with no item at all has no rows: its pages say nothing.
-    tabs: itemRows.length > 0 ? tabs : [],
+    // A file with no item and none of our data has no rows: its pages say
+    // nothing.
+    tabs: itemRows.length + tagRows.length + titleRows.length > 0 ? tabs : [],
     text: itemRows.length > 0 ? texts.join('\n\n') : '',
     pages: file.pages.length,
     pagesLeft,

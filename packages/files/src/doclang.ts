@@ -176,12 +176,15 @@ const ATTR = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const SPECIAL = /<\|[^<>|]{0,64}\|>/y;
 /** The markup that is no element: a comment, a `<?...?>` and a
  *  `<!DOCTYPE ...>` give no text; a CDATA section gives its text. Any
- *  other `<!` is text. */
+ *  other `<!` is text. Read so in a whole file only (doclangPages): in a
+ *  model's answer all of it is text, as a page of code holds `<?php` or
+ *  `<!--` as written. */
 const MARKUP: readonly { open: string; close: string; text: boolean }[] = [
   { open: '<!--', close: '-->', text: false },
   { open: '<![CDATA[', close: ']]>', text: true },
   { open: '<?', close: '?>', text: false },
   { open: '<!DOCTYPE', close: '>', text: false },
+  { open: '<!doctype', close: '>', text: false },
 ];
 
 /** The namespaces declared over an element: its own `xmlns` and
@@ -193,8 +196,10 @@ function nsIn(scope: Scope | null, key: string): string | undefined {
   return undefined;
 }
 
-/** The tree of a DocLang answer or file, forgiving (see the file's head). */
-export function doclangTree(src: string): Node {
+/** The tree of a DocLang answer or file, forgiving (see the file's head).
+ *  `markup`: read comments, `<?...?>`, DOCTYPE and CDATA as markup (a file),
+ *  not as text (an answer). */
+export function doclangTree(src: string, markup = false): Node {
   const root: Node = { tag: '#root', attrs: {}, children: [] };
   const stack: Node[] = [root];
   const scopes: (Scope | null)[] = [null];
@@ -222,7 +227,7 @@ export function doclangTree(src: string): Node {
       break;
     }
     text += src.slice(i, lt);
-    for (const k of MARKUP) {
+    for (const k of markup ? MARKUP : []) {
       if (!src.startsWith(k.open, lt)) continue;
       // Not closed: no markup, so its `<` is text below (nothing is lost).
       // A close not found once is not looked for again (a linear read).
@@ -589,9 +594,18 @@ export type DoclangFile = {
  *  its page, doclangTree). Text outside the root is read as part of the
  *  page it sits by. `<head>` gives no item. Never throws. */
 export function doclangPages(src: string): DoclangFile {
-  const tree = doclangTree(src);
+  const tree = doclangTree(src, true);
   let version: string | null = null;
   let namespaced = false;
+  // The elements that hold a root at any depth (one pass of the tree).
+  const holders = new Set<Node>();
+  const mark = (n: Node): boolean => {
+    let has = false;
+    for (const k of n.children) if (isNode(k) && (mark(k) || k.tag === 'doclang')) has = true;
+    if (has) holders.add(n);
+    return has;
+  };
+  mark(tree);
   const flat: (Node | string)[] = [];
   // The root's children, and those of a root in a root (a second `<doclang>`
   // not closed) or in an element that wraps it: the page breaks are there.
@@ -601,7 +615,7 @@ export function doclangPages(src: string): DoclangFile {
         version ??= c.attrs.version?.trim() || null;
         namespaced ||= c.ns === DOCLANG_NS;
         walk(c.children);
-      } else if (isNode(c) && c.children.some((k) => isNode(k) && k.tag === 'doclang')) {
+      } else if (isNode(c) && holders.has(c)) {
         walk(c.children);
       } else flat.push(c);
     }
