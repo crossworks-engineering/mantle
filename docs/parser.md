@@ -509,12 +509,15 @@ becomes (converter `ezdgn`). From there the registry, bones, circuits,
 picture and crops are the DWG path. The reply's `dgn` key states what was read
 and what was not, and the digest repeats it in words.
 
-**The ezdgn in the parser image.** The image holds a build of upstream ezdgn
-(MIT, clean room: `github.com/monozukuri-ai/ezdgn`, branch `main`, the commit
-in `EZDGN_COMMIT` at the top of the `Dockerfile`): 0.3.2 plus the V8 data
+**The ezdgn in the parser image.** The image holds a build of ezdgn (MIT,
+clean room: `github.com/monozukuri-ai/ezdgn`) from our fork
+`crossworks-engineering/ezdgn`, the commit in `EZDGN_COMMIT` at the top of
+the `Dockerfile`: upstream `main` at 08d1092 plus one fix (a V8 model index
+description length is a u16; upstream pull request 19). When upstream merges
+it, the pin goes back to upstream `main`. Upstream is 0.3.2 plus the V8 data
 reader (item data, tags, shared cell definitions; ours, merged upstream) and
 upstream's later V8 work, not yet released. The `ezdgn-build` stage builds its
-abi3 wheel from upstream's archive, pinned by the full commit id and a checksum, the way the
+abi3 wheel from the fork's archive, pinned by the full commit id and a checksum, the way the
 `ezdwg-build` stage builds ezdwg. The wheel still calls itself ezdgn 0.3.2, so
 `/healthz` says `ezdgn 0.3.2`; the commit is the image's label
 `mantle.ezdgn.commit` (`docker inspect --format '{{index .Config.Labels
@@ -567,13 +570,15 @@ image of both wheel stages is pinned by its multi-arch index digest.
 - **Font symbols.** MicroStation's own (RSC) fonts draw some ASCII codes
   as symbols. In a DGN text or tag value with an RSC font (font number below
   256, or not known), one map (`_symbols` in `dgn_read.py`) reads them, in
-  this order: `^` after `N` or `n` is `º` (`N^1` is `Nº1`); `^` between a
-  letter and `2` or `3` is `²` or `³` (`cm^2` is `cm²`); any other `^` is
-  `°` (`90^C` is `90°C`); `~` is `Ø`. The glyphs at bytes 0x81, 0x82 and
-  0x83 have no known meaning: each becomes its byte code in braces
-  (`{129}`, `{130}`, `{131}`), so it is never lost. A true caret or tilde
-  in an RSC text is rare and is mapped too. A TrueType font (256 and up)
-  keeps its text as it is.
+  this order: `^` after an `N` or `n` with no letter before it is `º` (`N^1`
+  is `Nº1`); `^` between a letter and `2` or `3`, with no digit after, is
+  `²` or `³` (`cm^2` is `cm²`, `in^2` is `in²`); any other `^` is `°`
+  (`90^C` is `90°C`); `~` is `Ø`. The glyphs at bytes 0x81, 0x82 and 0x83
+  have no known meaning: each becomes its byte code in braces (`{129}`,
+  `{130}`, `{131}`), so it is never lost. A true caret or tilde in an RSC
+  text is rare and is mapped too. A TrueType font (256 and up) keeps its
+  text as it is. ezdgn gives a tag no font number, so a tag value always
+  takes the map.
 - **Shared cells** with ezdgn 0.3.2 are not expanded: each instance is an
   insert of an empty block with the shared cell's name, at its origin.
   Counted in `shared_cells_not_expanded` and `shared_cell_names`. With the

@@ -297,7 +297,9 @@ class BuildDocumentTests(unittest.TestCase):
     def test_the_symbol_map_of_an_rsc_font(self):
         s = dgn_read._symbols
         # "^" after N or n is the numero sign.
-        self.assertEqual(s("N^1 / n^ 2 / N^", 1), "Nº1 / nº 2 / Nº")
+        self.assertEqual(s("N^1 / n^ 2 / N^ / PIPE N^2", 1), "Nº1 / nº 2 / Nº / PIPE Nº2")
+        # An n at the end of a word is not the numero sign: a power.
+        self.assertEqual(s("150 lb/in^2, 3 IN^3, kN^2, TURN^", 1), "150 lb/in², 3 IN³, kN², TURN°")
         # "^" between a letter and 2 or 3 is a power.
         self.assertEqual(s("5 kg/cm^2, 9 m^3", 3), "5 kg/cm², 9 m³")
         # Not a power: a digit after it, or no letter before it.
@@ -306,10 +308,10 @@ class BuildDocumentTests(unittest.TestCase):
         self.assertEqual(s("90^C ^F ~ 4 ~i 10", None), "90°C °F Ø 4 Øi 10")
         # The glyphs with no known meaning keep their code, never dropped
         # (V8 reads them as cp1252, V7 as latin-1).
-        self.assertEqual(s("1\x81. ƒ-A 2‚", 3), "1{129}. {131}-A 2{130}")
+        self.assertEqual(s("1\x81. \u0192-A 2\u201a", 3), "1{129}. {131}-A 2{130}")
         self.assertEqual(s("\x83-A 2\x82", 0), "{131}-A 2{130}")
         # A TrueType font draws its text as it is.
-        self.assertEqual(s("N^1 m^2 90^C ~ ƒ", 1024), "N^1 m^2 90^C ~ ƒ")
+        self.assertEqual(s("N^1 m^2 90^C ~ \u0192", 1024), "N^1 m^2 90^C ~ \u0192")
         self.assertEqual(s("90^C", 255), "90°C")
         self.assertEqual(s("90^C", 256), "90^C")
 
@@ -321,6 +323,14 @@ class BuildDocumentTests(unittest.TestCase):
         doc, _ = self.build([rsc, tt])
         index = cad.dwg_registry(doc, "ezdgn")
         self.assertEqual(sorted(t["text"] for t in index["texts"]), ["N^1 m^2 ~ 4", "Nº1 m² Ø 4"])
+
+    def test_a_truetype_text_keeps_a_last_caret(self):
+        import cad  # noqa: PLC0415
+
+        last = text("R^", 0, 0)
+        last.g["font"] = 1024
+        doc, _ = self.build([last])
+        self.assertEqual([t["text"] for t in cad.dwg_registry(doc, "ezdgn")["texts"]], ["R^"])
 
     def test_a_glyph_code_reaches_the_registry(self):
         import cad  # noqa: PLC0415
@@ -783,6 +793,18 @@ class V8StandInTests(unittest.TestCase):
         self.assertEqual((ref.dxf.name, tuple(ref.dxf.insert)[:2]), ("BOX-A", (10.0, 10.0)))
         self.assertEqual(len(doc.blocks.get("BOX-A")), 2)
         self.assertEqual([e.dxf.text for e in doc.modelspace().query("TEXT")], ["NODE LINE"])
+
+    def test_a_v8_text_takes_the_map_of_its_own_font(self):
+        # The font number comes from ezdgn, for a text alone and in a node.
+        def t(s, y, font, parent=None):
+            return v8_el("TEXT", 1, v8_data(text=s, origin=pt(0, y), height_master=1.0, width_master=1.0,
+                                            font_id=font), etype=17, parent=parent)
+
+        els = [t("90^C", 0, 1), t("90^C", 2, 1024),
+               v8_el("TEXT_NODE", 1, v8_data(origin=pt(0, 5)), etype=7, kids=(3,)), t("N^1", 5, 3, parent=2)]
+        doc, _ = self.build(v8_doc((v8_model("Model", 2, els),)))
+        got = sorted(e.dxf.text for e in doc.modelspace().query("TEXT"))
+        self.assertEqual(got, ["90^C", "90°C", "Nº1"])
 
     def test_components_past_the_depth_limit_are_counted(self):
         els = [

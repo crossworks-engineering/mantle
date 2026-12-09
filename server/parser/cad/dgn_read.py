@@ -374,15 +374,16 @@ def _place_text(t: list, o, plan) -> list:
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 # MicroStation's own (RSC) fonts draw some ASCII codes as symbols. The one
-# map of them, in order: "N^" is "Nº", "m^2" is "m²", any other "^" is
-# "°", and "~" is "Ø". The glyphs at bytes 0x81 to 0x83 have no known
-# meaning: each becomes its byte code in braces ("{129}"), so it is never
-# lost and an agent can see it (V8 reads them as cp1252, V7 as latin-1).
+# map of them, in order: "N^" (no letter before the N) is "Nº", "m^2" is
+# "m²" ("in^2" too), any other "^" is "°", and "~" is "Ø". The glyphs at
+# bytes 0x81 to 0x83 have no known meaning: each becomes its byte code in
+# braces ("{129}"), so it is never lost and an agent can see it (V8 reads
+# them as cp1252, V7 as latin-1).
 RSC_FONTS = 256  # a font number below this is an RSC font, else TrueType
-_NUMERO = re.compile(r"(?<=[Nn])\^")
+_NUMERO = re.compile(r"(?<![A-Za-z])([Nn])\^")
 _POWER = re.compile(r"(?<=[A-Za-z])\^([23])(?!\d)")
-_GLYPHS = str.maketrans({"\x81": "{129}", "\x82": "{130}", "‚": "{130}",
-                         "\x83": "{131}", "ƒ": "{131}", "^": "°", "~": "Ø"})
+_GLYPHS = str.maketrans({"\x81": "{129}", "\x82": "{130}", "\u201a": "{130}",
+                         "\x83": "{131}", "\u0192": "{131}", "^": "°", "~": "Ø"})
 
 
 def _symbols(text: str, font) -> str:
@@ -390,7 +391,7 @@ def _symbols(text: str, font) -> str:
     (None) counts as RSC; a TrueType font keeps its text as it is."""
     if font is not None and font >= RSC_FONTS:
         return text
-    text = _NUMERO.sub("º", text)
+    text = _NUMERO.sub(r"\1º", text)
     text = _POWER.sub(lambda m: "²" if m.group(1) == "2" else "³", text)
     return text.translate(_GLYPHS)
 
@@ -682,8 +683,9 @@ def _v8_tree(doc, definitions=None) -> tuple[list, dict]:
                     n.g["items"] = _items(e, item_budget)
             elif kind == "TAG":
                 found = tag_defs.get(d.tag_set_element_id, {}).get(d.tag_id)
-                # A text value is drawn in a font as a TEXT is (_symbols).
-                value = _symbols(d.value, d.font_id) if isinstance(d.value, str) else d.value
+                # A text value takes the font map of a TEXT (_symbols). ezdgn
+                # gives a tag no font number: not known, so RSC.
+                value = _symbols(d.value, None) if isinstance(d.value, str) else d.value
                 n.g.update(tag=found.name if found is not None else None, value=value,
                            host=d.host_element_id)
         return n
@@ -1234,6 +1236,11 @@ class _Ops:
             # The font's symbols (_symbols: "90^C" is "90°C" on the sheet).
             # This also keeps an RSC text clear of DXF's "^x" control codes.
             text = _symbols(re.sub(r"[\r\n]+", " ", str(text)), g.get("font"))
+            if text.endswith("^"):
+                # A TrueType text keeps its "^". DXF reads "^x" as a control
+                # code and ezdxf drops a last "^"; "^ " is DXF's own literal
+                # caret, and the registry's space folding gives it back.
+                text += " "
             self.texts += 1
             if texts is not None:
                 # A cell's text: an ATTRIB of the top insert, where it stands.
