@@ -1206,12 +1206,10 @@ class _Ops:
             wf = abs(w) / h if w is not None else 1.0
             # ezdxf drops a line break from a TEXT, joining the words; a
             # space keeps them apart, as the registry's space folding does.
-            text = re.sub(r"[\r\n]+", " ", str(text))
-            if text.endswith("^"):
-                # DXF reads "^x" as a control code and ezdxf drops a last
-                # "^"; "^ " is DXF's own literal caret, and the registry's
-                # space folding gives back the DGN text.
-                text += " "
+            # MicroStation's own fonts draw "^" as the degree sign, so a
+            # DGN text "90^C" is "90°C" on the sheet. This also keeps the
+            # text clear of DXF's "^x" control codes.
+            text = re.sub(r"[\r\n]+", " ", str(text)).replace("^", "°")
             self.texts += 1
             if texts is not None:
                 # A cell's text: an ATTRIB of the top insert, where it stands.

@@ -286,12 +286,13 @@ class BuildDocumentTests(unittest.TestCase):
         self.assertEqual((e.dxf.height, e.dxf.text_generation_flag), (2.0, 4))
         self.assertEqual(info["not_converted_total"], 0)
 
-    def test_a_last_caret_survives_into_the_registry(self):
+    def test_a_caret_is_the_degree_sign_in_the_registry(self):
+        # MicroStation's fonts draw "^" as the degree sign.
         import cad  # noqa: PLC0415
 
-        doc, _ = self.build([text("R^", 0, 0), text("X^2", 0, 5), cell("C", 9, 9, [line(0, 0, 1, 1), text("Q^", 9, 9)])])
+        doc, _ = self.build([text("90^", 0, 0), text("45^C", 0, 5), cell("C", 9, 9, [line(0, 0, 1, 1), text("^F", 9, 9)])])
         index = cad.dwg_registry(doc, "ezdgn")
-        self.assertEqual(sorted(t["text"] for t in index["texts"]), ["Q^", "R^", "X^2"])
+        self.assertEqual(sorted(t["text"] for t in index["texts"]), ["45°C", "90°", "°F"])
 
     def test_level_names_with_dxf_bad_characters_become_layers(self):
         n = line(0, 0, 1, 1, layer=dgn_read._layer('A/B:"C"'))

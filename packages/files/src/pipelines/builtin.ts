@@ -297,7 +297,7 @@ export const BUILTIN_PIPELINES = [
     name: 'CAD drawing',
     description:
       'Reads a DWG, DXF or DGN drawing and writes its texts, blocks, layers and lines as tabs, with the circuit tabs when the drawing has circuit layers.',
-    version: '1.0.0',
+    version: '1.1.0',
     // The CAD list of ../slug.ts, so a new CAD format is still one line there.
     match: { ext: [...CAD_EXTS] },
     produces: { shapes: ['drawing-v1', 'circuit-v1'] },

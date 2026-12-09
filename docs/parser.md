@@ -564,6 +564,9 @@ image of both wheel stages is pinned by its multi-arch index digest.
   of cells inside it, are attributes of the top insert, so the registry reads
   them. A V8 cell's name comes from its name linkage (ezdgn 0.3.2 leaves it
   empty).
+- **Degree sign.** MicroStation's own fonts draw `^` as the degree sign, so
+  every `^` in a DGN text is read as `°` (`90^C` is `90°C`). A true caret in
+  a DGN text is rare and also becomes `°`.
 - **Shared cells** with ezdgn 0.3.2 are not expanded: each instance is an
   insert of an empty block with the shared cell's name, at its origin.
   Counted in `shared_cells_not_expanded` and `shared_cell_names`. With the

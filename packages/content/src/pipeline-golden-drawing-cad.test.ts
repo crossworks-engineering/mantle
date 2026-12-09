@@ -127,6 +127,6 @@ describe('drawing-cad: the step gives what the old path gave', () => {
         CAD,
         parsed.sheets.map((s) => ({ name: s.name, columns: s.columns.map((c) => c.name) })),
       ),
-    ).toMatchObject({ pipeline_id: 'drawing-cad', pipeline_version: '1.0.0', pipeline_api: '1' });
+    ).toMatchObject({ pipeline_id: 'drawing-cad', pipeline_version: '1.1.0', pipeline_api: '1' });
   });
 });
