@@ -10,6 +10,13 @@
  * default). A page past the option is not read, and a warning names them,
  * so the core shows the run as not complete (runAgentOnFile).
  *
+ * A mixed PDF (DocLang phase 2, docs/pipelines.md "The DocLang writer"):
+ * the core reads it in page windows and names every page that is not
+ * blank (`state.doclangPages`). The step then reads the named pages of its
+ * window (`pageFrom` to `pageTo`; the body is the window's PDF, its pages
+ * from 1), keyed by their page in the file. The option `pages` does not
+ * count there: every named page is read.
+ *
  * Its one step draws each page whole at 144 dots an inch (the model card's
  * size; a Letter page is 1224 x 1584) in the parser's pdfjs child, and asks
  * the DocLang reader one ask a page, keyed `page-<N>`. The picture budget
@@ -25,6 +32,7 @@ import { withPdf } from '../../../pdf-open';
 import {
   DOCLANG_WORKER,
   PAGE_ASK_KEY_PREFIX,
+  PIPELINE_PAGE_NUMBER_MAX,
   PIPELINE_DOCLANG_PAGES_MAX,
   PIPELINE_PICTURES_MAX_BYTES,
   type PipelineCall,
@@ -67,11 +75,24 @@ export function pagesOf(options: Readonly<Record<string, unknown>>): number {
     : PAGES_MAX;
 }
 
+/** The pages the core names in a mixed run (`state.doclangPages`), each a
+ *  whole number from 1, once each, in order; null when none are named. */
+export function doclangPagesOf(state: unknown): number[] | null {
+  const raw = (state as { doclangPages?: unknown } | null)?.doclangPages;
+  if (!Array.isArray(raw)) return null;
+  const pages = raw.filter(
+    (n): n is number => Number.isInteger(n) && n >= 1 && n <= PIPELINE_PAGE_NUMBER_MAX,
+  );
+  return [...new Set(pages)].sort((a, b) => a - b);
+}
+
 export const step: PipelineStep = async (req, job) => {
   const ext = (req.file?.ext ?? '').toLowerCase();
   if (ext !== 'pdf' || req.kind === undefined || !KINDS.includes(req.kind)) {
     return { status: 'not_mine' };
   }
+  const named = doclangPagesOf(req.state);
+  if (named && req.pageFrom !== undefined) return windowStep(req, job, named);
   const count = await withPdf(await job.bytes(), {}, async ({ doc }) => doc.numPages).catch(
     () => null,
   );
@@ -96,7 +117,6 @@ export const step: PipelineStep = async (req, job) => {
   const lost = pages.findIndex((_, i) => !drawn[i]);
   if (lost >= 0) return failed(`Page ${pages[lost]} could not be drawn.`);
 
-  const calls: PipelineCall[] = [];
   const warnings: string[] = [];
   // The pages past the option: not read, never in silence.
   if (count > last) {
@@ -104,6 +124,44 @@ export const step: PipelineStep = async (req, job) => {
       `Pages ${last + 1} to ${count} are past the pages option (${last}): this run does not read them.`,
     );
   }
+  return asksOf(job, pages, drawn, warnings);
+};
+
+/** A window of a mixed run: the named pages in it, drawn from the window's
+ *  PDF (its page 1 is `pageFrom`), keyed by their page in the file. */
+const windowStep = async (
+  req: Parameters<PipelineStep>[0],
+  job: Parameters<PipelineStep>[1],
+  named: readonly number[],
+): ReturnType<PipelineStep> => {
+  const from = req.pageFrom!;
+  const to = req.pageTo ?? from;
+  const pages = named.filter((n) => n >= from && n <= to);
+  if (pages.length === 0) return { status: 'ok', calls: [] };
+  const drawn = await job.pdfPictures(
+    pages.map((n) => ({
+      pageNumber: n - from + 1,
+      scale: PAGE_DPI / 72,
+      maxSide: MAX_SIDE,
+      maxBytes: PAGE_SHARE_BYTES,
+      largeImages: true,
+    })),
+    job.deadline,
+  );
+  const lost = pages.findIndex((_, i) => !drawn[i]);
+  if (lost >= 0) return { status: 'failed', warnings: [`Page ${pages[lost]} could not be drawn.`] };
+  return asksOf(job, pages, drawn, []);
+};
+
+/** The asks of drawn pages: one a page, keyed `page-<N>`; a blank picture
+ *  or one past the budget is not asked, with a warning. */
+async function asksOf(
+  job: Parameters<PipelineStep>[1],
+  pages: readonly number[],
+  drawn: Awaited<ReturnType<Parameters<PipelineStep>[1]['pdfPictures']>>,
+  warnings: string[],
+): ReturnType<PipelineStep> {
+  const calls: PipelineCall[] = [];
   /** The bytes of pictures the run may still send (the parser's budget). */
   let left = PIPELINE_PICTURES_MAX_BYTES;
   for (const [i, n] of pages.entries()) {
@@ -130,4 +188,4 @@ export const step: PipelineStep = async (req, job) => {
     });
   }
   return { status: 'ok', calls, ...(warnings.length > 0 ? { warnings } : {}) };
-};
+}

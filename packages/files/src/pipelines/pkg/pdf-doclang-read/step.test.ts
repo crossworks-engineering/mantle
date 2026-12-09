@@ -15,6 +15,7 @@ import { BUILTIN_PIPELINES, asksMaxOf } from '../../builtin';
 import {
   DOCLANG_WORKER,
   PIPELINE_API,
+  PIPELINE_ASK_PAGE_MAX,
   PIPELINE_PICTURES_MAX_BYTES,
   type PictureAskInput,
   type PipelineStepRequest,
@@ -178,10 +179,35 @@ describe('the step of pdf-doclang-read', () => {
     });
   });
 
+  it('a window of a mixed book: the named pages in it, keyed by their page in the file', async () => {
+    // The window is pages 3 to 5 of the file: its PDF holds those 3 pages.
+    const { job, drawn } = jobOf(reportPdf(3));
+    const result = await step(
+      { ...request('book'), pageFrom: 3, pageTo: 5, state: { doclangPages: [1, 3, 5, 9] } },
+      job,
+    );
+    expect(result.status).toBe('ok');
+    expect(asks(result.calls).map((a) => [a.key, a.page, a.picture])).toEqual([
+      ['page-3', 3, 'page-3.png'],
+      ['page-5', 5, 'page-5.png'],
+    ]);
+    expect(drawn[0]!.map((w) => w.pageNumber)).toEqual([1, 3]);
+    // A window with no named page asks nothing and draws nothing.
+    const none = jobOf(reportPdf(2));
+    const empty = await step(
+      { ...request('book'), pageFrom: 6, pageTo: 7, state: { doclangPages: [1] } },
+      none.job,
+    );
+    expect(empty).toEqual({ status: 'ok', calls: [] });
+    expect(none.drawn).toHaveLength(0);
+  });
+
   it("its kinds and caps are the manifest's", () => {
     const agent = BUILTIN_PIPELINES.find((p) => p.id === 'pdf-doclang-read')!;
     expect(agent.match.kind).toEqual(KINDS);
-    expect(asksMaxOf(agent)).toBe(PAGES_MAX);
+    // A mixed book reads every page not blank: the page cap of an ask; the
+    // option still caps a run of any other file.
+    expect(asksMaxOf(agent)).toBe(PIPELINE_ASK_PAGE_MAX);
     expect(PAGES_MAX * PAGE_SHARE_BYTES).toBeLessThanOrEqual(PIPELINE_PICTURES_MAX_BYTES);
     const pages = agent.options!.pages!;
     expect(pages.type === 'number' && [pages.default, pages.max]).toEqual([PAGES_MAX, PAGES_MAX]);

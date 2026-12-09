@@ -1137,7 +1137,9 @@ export function doclangPagesCut(sheet: ParsedSheet | null): number[] {
  * lower, a page now blank) keeps its row: a paid row is never dropped.
  * With no `ask` no call is made. The text of each page and the second tab
  * (`itemsTab`, one row an item) are read from the raw DocLang
- * (doclangRead), on every run.
+ * (doclangRead), on every run. `keepUnasked` false (one window of a mixed
+ * run, runAgentWindowed): the stored pages this call does not ask are left
+ * to the run's write, which keeps them.
  */
 export async function agentDoclangRows(
   tab: string,
@@ -1145,6 +1147,7 @@ export async function agentDoclangRows(
   asks: readonly AgentAsk[],
   stored: StoredRows,
   ask?: AgentAskFn,
+  keepUnasked = true,
 ): Promise<AgentRows> {
   /** A page's row before its text: page, raw, cut, model, hash. */
   type Paid = {
@@ -1214,7 +1217,7 @@ export async function agentDoclangRows(
   }
   // The stored pages this run did not ask: kept, in page order.
   const asked = new Set(asks.map((a) => a.page));
-  for (const [page, old] of byPage) if (!asked.has(page)) pages.push(old);
+  if (keepUnasked) for (const [page, old] of byPage) if (!asked.has(page)) pages.push(old);
   pages.sort((a, b) => (a.page ?? Infinity) - (b.page ?? Infinity));
   type Row = (string | number | null)[];
   const rows: Row[] = [];

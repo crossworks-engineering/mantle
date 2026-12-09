@@ -255,6 +255,29 @@ describe('agentDoclangRows: the DocLang tab is the store of paid answers', () =>
     expect(out.listSheet!.rows).toEqual(first.listSheet!.rows);
   });
 
+  it('one window of a mixed run (keepUnasked false): only the pages it asks', async () => {
+    const both = asksOf('a.png', 'b.png');
+    const first = await agentDoclangRows(
+      'DocLang',
+      'DocLang items',
+      both,
+      [],
+      counting({ 'page-1': ok(PAGE_1), 'page-2': ok(PAGE_2) }).ask,
+    );
+    const again = counting({});
+    const out = await agentDoclangRows(
+      'DocLang',
+      'DocLang items',
+      both.slice(1),
+      storedOf(first.sheet!.rows),
+      again.ask,
+      false,
+    );
+    expect(again.calls).toEqual([]);
+    expect(out.sheet!.rows).toEqual(first.sheet!.rows.slice(1));
+    expect(out.reused).toBe(1);
+  });
+
   it('no asks and no stored rows: no tabs; no asks: the stored rows stay', async () => {
     expect(await agentDoclangRows('DocLang', 'DocLang items', [], [])).toEqual({
       sheet: null,

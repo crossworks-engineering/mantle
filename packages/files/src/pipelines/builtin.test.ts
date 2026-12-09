@@ -363,7 +363,7 @@ describe('the roles', () => {
     expect(ids.indexOf('pdf-doclang-read')).toBeGreaterThan(ids.indexOf('pdf-pages'));
   });
 
-  it('the DocLang Agent: two tabs, the DocLang reader one ask a page, 40 at most, on demand only', () => {
+  it('the DocLang Agent: two tabs, the DocLang reader one ask a page, 40 a run but a mixed book, on demand only', () => {
     const agent = AGENTS.find((p) => p.id === 'pdf-doclang-read')! as PipelineManifest;
     const form = AGENTS.find((p) => p.id === 'pdf-form-read')!;
     expect(agent.match).toEqual(form.match);
@@ -371,12 +371,13 @@ describe('the roles', () => {
     expect(agent.needs).toEqual({
       weight: 'heavy',
       timeMs: 240_000,
-      workers: { doclang_reader: 40 },
+      // A mixed book reads every page that is not blank (DocLang phase 2).
+      workers: { doclang_reader: 10_000 },
     });
-    expect(asksMaxOf(agent)).toBe(40);
+    expect(asksMaxOf(agent)).toBe(10_000);
     const pages = agent.options!.pages!;
     expect(pages.type === 'number' && [pages.default, pages.max]).toEqual([40, 40]);
-    expect(agent.version).toBe('1.0.0');
+    expect(agent.version).toBe('1.1.0');
     // The only built-in that starts on demand, and the only DocLang Agent.
     expect(
       (BUILTIN_PIPELINES as readonly PipelineManifest[])

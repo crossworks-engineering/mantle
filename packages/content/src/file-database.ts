@@ -31,6 +31,7 @@ import {
 import { db, itemHomeSql, nodes, notifyPipelineRun } from '@mantle/db';
 import {
   PAGE_ASK_KEY_PREFIX,
+  PIPELINE_WINDOW_DEFAULT,
   afterEntryIn,
   afterMatches,
   effectiveOptions,
@@ -102,6 +103,8 @@ import {
   bookVisionPagesOf,
   drawingLanePagesOf,
   formLanePagesOf,
+  pdfGroupsAt,
+  type PdfGroups,
 } from './book-pages';
 import { pagesToRead, windowPagePictures, type BookPagePictures } from './book-page-pictures';
 import {
@@ -1465,6 +1468,10 @@ export type FileAgentRun =
       text?: string;
       /** A book's page pictures saved by this run (G1). */
       pictures?: number;
+      /** A mixed book read by the DocLang Agent (DocLang phase 2): its page
+       *  groups, and the file database the run wrote, for the writer
+       *  (./doclang-file.ts). */
+      mixed?: { groups: PdfGroups; sqlite: string };
     }
   | {
       status: 'skipped';
@@ -1560,6 +1567,24 @@ export async function runAgentOnFile(args: {
   }
 
   const state = await pipelineStateOf(ownerId, pipeline);
+  // A mixed book (DocLang phase 2, D1; ./book-pages.ts pdfGroupsOf): the
+  // DocLang Agent reads every page that is not blank, in page windows. Any
+  // other file: phase 1, below.
+  if (pipeline.produces.doclang === true && ext === 'pdf') {
+    const groups = pdfGroupsAt(names.sqlite, (await storedPdfOf(names.sqlite))?.kind);
+    if (groups.mixed) {
+      return runAgentWindowed({
+        ...args,
+        pipeline: { ...pipeline, needs: { ...pipeline.needs, window: DOCLANG_WINDOW } },
+        pipelines,
+        ext,
+        sqlite: names.sqlite,
+        state,
+        formMax,
+        groups,
+      });
+    }
+  }
   if (readsInWindows(pipeline, ext)) {
     return runAgentWindowed({
       ...args,
@@ -1717,6 +1742,9 @@ export async function runAgentOnFile(args: {
  * warning, and its stored rows stay. The stamp entry is set only when every
  * ask of every window has its answer; else it is taken out.
  */
+/** The page window of a mixed book's DocLang run (pdf-page-read's). */
+export const DOCLANG_WINDOW = { pages: 15, mb: PIPELINE_WINDOW_DEFAULT.mb } as const;
+
 async function runAgentWindowed(args: {
   fileId: string;
   ownerId: string;
@@ -1731,11 +1759,19 @@ async function runAgentWindowed(args: {
   pagePictures?: BookPagePictures;
   pageLive?: boolean;
   formMax: number;
+  /** A mixed book's DocLang run: its page groups (every page not blank is
+   *  read). Its one tab is DocLang, the store; DocLang items is not
+   *  written (the .dclg Reader gives the items). */
+  groups?: PdfGroups;
 }): Promise<FileAgentRun> {
-  const { fileId, ownerId, bytes, pipeline, ext, sqlite, state } = args;
+  const { fileId, ownerId, bytes, pipeline, ext, sqlite, state, groups } = args;
   const sha256 = args.sha256 as string;
+  const doclang = groups !== undefined;
   const tab = pipeline.produces.tabs![0]!;
-  const listTab = pipeline.produces.tabs?.[1];
+  const listTab = doclang ? undefined : pipeline.produces.tabs?.[1];
+  /** A row's ask key: a DocLang row has none, its page names it. */
+  const keyOf = (r: Readonly<Record<string, unknown>>) =>
+    doclang ? `${PAGE_ASK_KEY_PREFIX}${String(r[AGENT_PAGE_COLUMN])}` : String(r.Key ?? '');
   const storedOf = (name: string) => {
     const t = textTabAt(sqlite, name);
     return (t?.rows ?? []).map((r) =>
@@ -1758,14 +1794,17 @@ async function runAgentWindowed(args: {
   // drawn nor asked again. The step gets every marked page (its option
   // `pages` counts them all) and the done ones; only the windows that hold
   // a page to read are cut.
-  const marked = input.state.visionPages;
-  const pagePictures = marked ? args.pagePictures : undefined;
+  const marked = groups ? groups.pages : input.state.visionPages;
+  const pagePictures = marked && !doclang ? args.pagePictures : undefined;
   const toRead =
     marked && pagePictures ? pagesToRead(marked, await pagePictures.done(), stored) : marked;
   const reading = new Set(toRead ?? []);
   const donePages = marked ? marked.filter((n) => !reading.has(n)) : [];
-  const stepInput =
-    donePages.length === 0 ? input : { ...input, state: { ...input.state, donePages } };
+  const stepInput = groups
+    ? { ...input, state: { ...input.state, doclangPages: groups.pages } }
+    : donePages.length === 0
+      ? input
+      : { ...input, state: { ...input.state, donePages } };
   let picturesSaved = 0;
   const file = stepFileOf(bytes, ext);
   let sheet = null as ParsedSheet | null;
@@ -1802,7 +1841,7 @@ async function runAgentWindowed(args: {
     all: boolean,
   ) =>
     to
-      ? keptUnseenRows(rows, seen, all ? 'all' : stillMarked).map((r) =>
+      ? keptUnseenRows(rows, seen, all || doclang ? 'all' : stillMarked, keyOf).map((r) =>
           to.columns.map((c) => (r[c.name] ?? null) as string | number | null),
         )
       : [];
@@ -1823,7 +1862,8 @@ async function runAgentWindowed(args: {
       patchFileDatabaseDoc(sqlite, {
         replaceTabs: sheets.map((t) => t.name),
         tabs: tabsOfSheets(sheets),
-        ftsSkipColumns: [AGENT_HASH_COLUMN],
+        // A hash is no word to search for; nor is the raw DocLang.
+        ftsSkipColumns: doclang ? [AGENT_HASH_COLUMN, DOCLANG_RAW_COLUMN] : [AGENT_HASH_COLUMN],
         setMeta: {
           pipelines_after: done
             ? withAfterEntry(meta.pipelines_after, pipeline, state.optionsHash)
@@ -1904,13 +1944,22 @@ async function runAgentWindowed(args: {
     });
     for (const a of asks) seen.add(a.key);
     // Read: each ask from the tab by hash, else one paid call.
-    const out = await agentRows(
-      tab,
-      room,
-      stored,
-      stopped === undefined ? args.ask : undefined,
-      listTab ? { tab: listTab, stored: storedList } : undefined,
-    );
+    const out = doclang
+      ? await agentDoclangRows(
+          tab,
+          pipeline.produces.tabs![1]!,
+          room,
+          stored,
+          stopped === undefined ? args.ask : undefined,
+          false,
+        )
+      : await agentRows(
+          tab,
+          room,
+          stored,
+          stopped === undefined ? args.ask : undefined,
+          listTab ? { tab: listTab, stored: storedList } : undefined,
+        );
     made += out.made;
     reused += out.reused;
     noScanReader += out.skipped ?? 0;
@@ -1918,7 +1967,7 @@ async function runAgentWindowed(args: {
     if (room.length < asks.length) stopped ??= 'cap';
     // The asks past the cap keep their stored rows.
     const capped = asks.filter((a) => !room.includes(a));
-    const kept = capped.flatMap((a) => stored.filter((r) => String(r.Key ?? '') === a.key));
+    const kept = capped.flatMap((a) => stored.filter((r) => keyOf(r) === a.key));
     if (out.sheet || kept.length > 0) {
       const cols: ParsedSheet['columns'] | undefined = out.sheet?.columns ?? sheet?.columns;
       if (cols) {
@@ -1934,18 +1983,20 @@ async function runAgentWindowed(args: {
     // ... and their stored list rows, paid as well.
     const cappedKeys = new Set(capped.map((a) => a.key));
     const keptList = storedList.filter((r) => cappedKeys.has(String(r.Key ?? '')));
-    const listOut: ParsedSheet | null = out.listSheet
-      ? out.listSheet
-      : keptList.length > 0 && listTab
-        ? {
-            name: listTab,
-            columns: AGENT_LIST_COLUMNS.map((name) => ({
-              name,
-              type: name === AGENT_PAGE_COLUMN ? ('number' as const) : ('text' as const),
-            })),
-            rows: [],
-          }
-        : null;
+    const listOut: ParsedSheet | null = doclang
+      ? null
+      : out.listSheet
+        ? out.listSheet
+        : keptList.length > 0 && listTab
+          ? {
+              name: listTab,
+              columns: AGENT_LIST_COLUMNS.map((name) => ({
+                name,
+                type: name === AGENT_PAGE_COLUMN ? ('number' as const) : ('text' as const),
+              })),
+              rows: [],
+            }
+          : null;
     if (listOut) {
       const rows: ParsedSheet['rows'] = [
         ...listOut.rows,
@@ -1995,8 +2046,10 @@ async function runAgentWindowed(args: {
     ...(pagePictures ? { pictures: picturesSaved } : {}),
     // An Agent of page text gives the file's passages by page (P3), not the
     // text of its tab: no copy of every page in the node's data. Only where
-    // the file's Reader gives pages too (a book; pagesGiveText).
-    text: pagesGiveText(pipeline, sqlite, args.pipelines) ? '' : agentTextOf(sheets),
+    // the file's Reader gives pages too (a book; pagesGiveText). A DocLang
+    // run gives none: its words go to the .dclg.
+    text: doclang || pagesGiveText(pipeline, sqlite, args.pipelines) ? '' : agentTextOf(sheets),
+    ...(groups ? { mixed: { groups, sqlite } } : {}),
   };
 }
 
@@ -2013,9 +2066,10 @@ export function keptUnseenRows<R extends Readonly<Record<string, unknown>>>(
   rows: readonly R[],
   seen: ReadonlySet<string>,
   keep: 'all' | ReadonlySet<string>,
+  keyOf: (r: R) => string = (r) => String(r.Key ?? ''),
 ): R[] {
   return rows.filter((r) => {
-    const key = String(r.Key ?? '');
+    const key = keyOf(r);
     return !seen.has(key) && (keep === 'all' || keep.has(key));
   });
 }

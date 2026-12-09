@@ -50,5 +50,6 @@
   "pdf-page-read@1.2.0": "856bb0b0182d05d5",
   "pdf-page-read@1.3.0": "a6058f4f04a6c160",
   "pdf-form-read@1.0.0": "ec6a5f4450d2265a",
-  "pdf-doclang-read@1.0.0": "d74678cb7adcf6ce"
+  "pdf-doclang-read@1.0.0": "d74678cb7adcf6ce",
+  "pdf-doclang-read@1.1.0": "d74678cb7adcf6ce"
 }
