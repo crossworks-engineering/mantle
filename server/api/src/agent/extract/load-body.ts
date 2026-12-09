@@ -26,6 +26,7 @@ import {
   parseDocumentBytes,
   defaultFileText,
   doclangHolds,
+  isDoclangPointerText,
   doclangPointerText,
   isDefaultFileText,
   INGESTABLE_EXTS,
@@ -504,11 +505,12 @@ export async function loadExtractableBody(
   // A file's stored default text is not a read of the file: it is made again
   // each time, so a Reader installed later for the type gives its own text
   // on the next extract (new bytes, or a re-read a person starts). Every
-  // step below sees the row without it.
+  // step below sees the row without it. The same for a pointer to a .dclg
+  // that no longer holds (it was deleted): the PDF is read again.
   if (
     node.type === 'file' &&
     typeof existingData.text === 'string' &&
-    isDefaultFileText(existingData.text)
+    (isDefaultFileText(existingData.text) || isDoclangPointerText(existingData.text))
   ) {
     existingData = { ...existingData };
     delete existingData.text;

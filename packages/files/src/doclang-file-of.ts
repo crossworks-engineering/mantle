@@ -76,10 +76,19 @@ export async function doclangHolds(
 
 /** The one passage of a mixed PDF once its `.dclg` is written: where its
  *  text and rows are. */
+const POINTER_HEAD = 'This PDF was read into its DocLang file ';
+
 export function doclangPointerText(dclg: Pick<FileRow, 'id' | 'filename'>): string {
   return (
-    `This PDF was read into its DocLang file ${dclg.filename} (file id ${dclg.id}), beside it. ` +
+    `${POINTER_HEAD}${dclg.filename} (file id ${dclg.id}), beside it. ` +
     'Its text, tables, form fields and tags are in that file: search it, read it with file_read, ' +
     'and query its rows with file_sql.'
   );
+}
+
+/** True when a PDF's stored text is a pointer to its `.dclg`. Once the
+ *  DocLang does not hold (its `.dclg` deleted), that text is not a read of
+ *  the PDF: the next extract reads the PDF again, as for default text. */
+export function isDoclangPointerText(text: unknown): boolean {
+  return typeof text === 'string' && text.startsWith(POINTER_HEAD);
 }

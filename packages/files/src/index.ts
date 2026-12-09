@@ -183,6 +183,7 @@ export {
   doclangFileOf,
   doclangHolds,
   doclangPointerText,
+  isDoclangPointerText,
   type DoclangFileOf,
 } from './doclang-file-of';
 // A missing file database: one rule for the coverage check and the build

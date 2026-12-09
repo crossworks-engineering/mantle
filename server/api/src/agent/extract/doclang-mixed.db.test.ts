@@ -129,6 +129,8 @@ describe.skipIf(!URL)('the DocLang writer: the .dclg beside a mixed PDF, and D6'
     process.env.DATABASE_URL = scratch.url;
     process.env.TABLE_DB_DIR = path.join(root, 'tables');
     process.env.MANTLE_FILES_ROOT = path.join(root, 'files');
+    // ONE key for every viewer DB test: roles are cluster-wide (28P01).
+    process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     mkdirSync(process.env.MANTLE_FILES_ROOT, { recursive: true });
     m = await import('@mantle/db');
     f = await import('@mantle/files');
@@ -139,9 +141,9 @@ describe.skipIf(!URL)('the DocLang writer: the .dclg beside a mixed PDF, and D6'
     ({ buildFileDatabase } = await import('@mantle/content/file-database'));
     const admin = (m.systemDb as unknown as { $client: Parameters<typeof m.ensureViewerRoles>[0] })
       .$client;
-    // ONE key for every viewer DB test: roles are cluster-wide (28P01).
-    process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
-    await m.ensureViewerRoles(admin, process.env.MANTLE_MASTER_KEY);
+    await (
+      await import('@mantle/db/test-support')
+    ).ensureTestViewerRoles(URL!, process.env.MANTLE_MASTER_KEY!);
     anchor = await ensureTestAnchor(admin);
     await su(sqlTag`insert into workspaces (id, owner_id, name)
       values (${team}, ${anchor}, ${`team ${team.slice(0, 8)}`}),
@@ -177,6 +179,11 @@ describe.skipIf(!URL)('the DocLang writer: the .dclg beside a mixed PDF, and D6'
     vi.stubGlobal('fetch', async (input: unknown, init?: RequestInit) => {
       const n = Number(new Headers(init?.headers).get('x-parser-opts-length') ?? 0);
       const body = Buffer.from(await new Response(init?.body ?? null).arrayBuffer());
+      // The parser's text read of a PDF: a made-up text (no parser here).
+      if (String(input).endsWith('/text')) {
+        jobs.push('text');
+        return Response.json({ text: 'Made-up text of the PDF, read again.' });
+      }
       jobs.push((JSON.parse(body.subarray(0, n).toString('utf8')) as { id: string }).id);
       return run(input, { ...init, body });
     });
@@ -381,9 +388,9 @@ describe.skipIf(!URL)('the DocLang writer: the .dclg beside a mixed PDF, and D6'
     // The kept copy is still there (never deleted), but it holds no more.
     expect(await f.fileDbOf(pdf.id, sha)).toMatchObject({ pre: true });
     const got = await extract(pdf.id);
+    // The stale pointer is dropped: the extract reads the PDF again.
     expect(got.ok && got.rawBody).not.toContain('read into its DocLang file');
-    // The extract read the PDF again (its router ran: a parser job).
-    expect(jobs.length).toBeGreaterThan(0);
+    expect(jobs).toContain('text');
     const built = await buildFileDatabase({
       fileId: pdf.id,
       ownerId: anchor,

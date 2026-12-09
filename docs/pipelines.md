@@ -2562,7 +2562,9 @@ built again (`buildFileDatabase`: `doclang`, and the extract's
 `maybeAutoTableSpreadsheet`) and its extract reads the pointer
 (`loadExtractableBody`). No other condition is asked at those three places.
 When the `.dclg` is deleted, the condition is false: the next extract of
-the PDF reads it and builds its database again.
+the PDF reads it and builds its database again. Its stored pointer is then
+not a read of the PDF (`isDoclangPointerText`), so the extract drops it, as
+it drops a file's default text.
 
 **One rule for a PDF's database** (`fileDbOf`, `packages/files/src/file-dbs.ts`):
 its live `.sqlite`, else its newest pre-doclang copy for the same id and
