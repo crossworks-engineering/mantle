@@ -404,7 +404,9 @@ the item landed (`landedIn`).
   part by hand. A row its folder passes and the file does not hold is "Removed
   here", so an image in Auto-filed does not reach Admin unless the file does.
   A part of a file private to one login is private to that login too. Each
-  file has its own images, in a folder named after the file's id. Items made
+  file has its own images, in a folder named after the file's id. The
+  `.dclg` the DocLang writer makes beside a mixed PDF takes the PDF's rows
+  the same way, once (docs/pipelines.md, "The DocLang writer"). Items made
   before this stay as they are until the `part-repair` task runs. It changes
   only an item with the untouched Admin default, and leaves anything changed by
   hand, or whose file gives it nothing more than the Admin default.

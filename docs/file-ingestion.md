@@ -330,8 +330,9 @@ root.
 
 A mixed PDF whose DocLang file is written (docs/pipelines.md, "The DocLang
 writer") keeps its database as a copy in `.file-dbs/pre-doclang/`, never
-deleted or overwritten; its rows and text are in the `.dclg` beside it, and
-its own text is one pointer to that file.
+deleted (a read again patches it in place, its paid rows kept); its rows
+and text are in the `.dclg` beside it, and its own text is one pointer to
+that file.
 
 **A long sheet.** A sheet of millions of rows is kept whole, never held
 whole in memory (the ingest program, 2026-11-24). A read for the database

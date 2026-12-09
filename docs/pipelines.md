@@ -1757,7 +1757,7 @@ lane and the file's text read as before.
 - **A mixed book** (1.1.0, DocLang phase 2): a book whose pages that are not
   blank fall in two or more groups (typed, scan, form, drawing;
   `pdfGroupsOf`, `packages/content/src/book-pages.ts`) is read whole: every
-  page that is not blank, in page windows of 15 (`DOCLANG_WINDOW`, the same
+  page that is not blank, in page windows of 15 (`DOCLANG_WINDOW_PAGES`, the same
   windows as "Page windows"), up to `PIPELINE_ASK_PAGE_MAX` pages. The
   option `pages` is for other files. A complete run of a mixed book goes on
   to the writer (next section). The raise to 1.1.0 asks again once for the
@@ -2515,8 +2515,10 @@ money rule), at the end of a complete DocLang run of a mixed book
    and `pdf-sheet-read` the drawing pages, in the same database, through
    the guarded ask, with no Agent text. A wait (the provider, the day cap)
    is the job's wait: the run again takes every page by hash. A read that
-   is off, not on the box, skipped or failed is left out: the file is
-   written without its rows, and the head stamp says which (`left_out`).
+   stops at its own cap keeps the rows it read, and the head stamp names it
+   in `partial`. A read that is off, not on the box, skipped or failed is
+   left out: the file is written without its rows, and the head stamp says
+   which (`left_out`).
 2. **The one writer** (`doclangFileXml`, `packages/files/src/doclang-write.ts`,
    pure) joins the tabs `DocLang`, `Form fields`, `Sheet list` and
    `Title block` (`doclangPagesOf`, `packages/content/src/doclang-file.ts`).
@@ -2528,34 +2530,55 @@ money rule), at the end of a complete DocLang run of a mixed book
    `<custom>`. The root is `<doclang version="0.9">` in the DocLang
    namespace; its `<head>` holds the 512 grid and our stamp
    (`<mantle:stamp>`: `model`, `format`, `pages_read`, `pages_cut`,
-   `pages_unread`, `left_out`). The output passes the XSD 0.9
+   `pages_unread`, `left_out`, `partial`). The output passes the XSD 0.9
    (`doclang validate`).
-3. **The file node** (`writeDoclangFile`). It is found by
-   `data.sourceFileId` (`doclangFileOf`, `packages/files/src/doclang-file-of.ts`),
-   never by its name: a rename makes no second file. A new read is a new
-   version of it (file history); the same bytes write nothing. A new one is
-   homed where the PDF is. Its data: `source: 'doclang'`, `sourceFileId`,
-   `sourceSha256` (the PDF's bytes it was made from: `current`). Its upload's
-   ingest reads it (text, passages, its own database).
+3. **The file node** (`writeDoclangFile`). It is found by its own link key
+   `data.doclangOf`, the PDF's id (`doclangFileOf`,
+   `packages/files/src/doclang-file-of.ts`), never by its name: a rename
+   makes no second file. A new read is a new version of it (file history);
+   the same bytes write nothing. The first write never writes over a file:
+   it is `<base>.dclg` in the PDF's folder, or the first free name
+   (`<base>-2.dclg`, `dedupeFilename`) when a file has that name. A new one
+   takes the PDF's rights once, as a part of a file does
+   (`createPartOfFile`, docs/workspaces.md "Parts of a file"): its home,
+   its grants with their Write switch, and the login it is private to.
+   After that it is an ordinary item. Its data: `source: 'doclang'`,
+   `doclangOf`, `sourceSha256` (the PDF's bytes it was made from:
+   `current`). It has no `sourceFileId`: it is no part made from the PDF,
+   so it is not deleted with the PDF, it is listed in the Library, and the
+   PDF's image pass does not count it. Its upload's ingest reads it (text,
+   passages, its own database).
 4. **D6, the PDF.** Its live database moves to
    `.file-dbs/pre-doclang/<id>.<sha16>.sqlite` (link, then unlink; a second
    move takes `.<n>`, never over a copy; the lists of databases do not see
    the folder). The PDF keeps its metadata and one pointer as its text (its
    Agent texts go: they are in the `.dclg`), and its passages are that one
-   pointer. With a current `.dclg`, its database is not built again
-   (`buildFileDatabase`: `doclang`) and its extract reads the pointer
-   (`loadExtractableBody`). `file_sql` on the PDF names the `.dclg`.
+   pointer. `file_sql` on the PDF names the `.dclg`.
+
+**One condition, "the PDF's DocLang holds"** (`doclangHolds`,
+`packages/files/src/doclang-file-of.ts`): its database is a kept
+pre-doclang copy AND its current `.dclg` is there. Then its database is not
+built again (`buildFileDatabase`: `doclang`, and the extract's
+`maybeAutoTableSpreadsheet`) and its extract reads the pointer
+(`loadExtractableBody`). No other condition is asked at those three places.
+When the `.dclg` is deleted, the condition is false: the next extract of
+the PDF reads it and builds its database again.
 
 **One rule for a PDF's database** (`fileDbOf`, `packages/files/src/file-dbs.ts`):
 its live `.sqlite`, else its newest pre-doclang copy for the same id and
-sha16. A read again (a person's run, a new version of the Agent) runs in
-place on that copy: the asks it holds are free, the same answers write the
-same bytes and no version. The copy gains new paid rows and is never deleted
-or overwritten. Only the DocLang run and its form and sheet reads take a
-kept copy; another Agent on such a PDF has no database.
+sha16. A read again (a person's run, a new version of the Agent) patches
+that copy in place: the asks it holds are free, the same answers write the
+same bytes and no version. The copy is never deleted, and its paid rows are
+kept; a read again adds its new paid rows. Only the DocLang run and its form
+and sheet reads take a kept copy: the Run button and `pipeline_run` queue
+the DocLang Agent on such a PDF (`skipOf`, `packages/tools/src/pipeline-run.ts`),
+and any other pipeline skips it (`no-database`). `pipeline_reread` reaches
+it for nothing: its older files are the live databases, an Agent is refused
+there, and `missing` leaves PDFs out.
 
-A step that throws leaves what is done: the next run is free (every page by
-hash) and ends the same.
+A step that throws leaves what is done, and the run's warning names the step
+that failed (the write, the move, the pointer): the next run is free (every
+page by hash) and ends the same.
 
 ## The spreadsheet reader as a package
 
