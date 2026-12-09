@@ -128,7 +128,7 @@ describe('a datasheet form', () => {
 
   it('the text gives a merged cell once a row, in its first column', async () => {
     const text = await parseXlsx(await datasheetFormBuffer());
-    expect(text.split('\n# Sheet: Data')[0]).toBe(
+    expect(text.split('\n\n# Sheet: Data')[0]).toBe(
       [
         '# Sheet: Datasheet',
         'DOC,1,REV,ITEM No.:,X-100',

@@ -557,7 +557,7 @@ describe('the stamp', () => {
       pipelineStampOf(readerFor(BUILTIN_PIPELINES, 'csv')!, [{ name: 'Sheet1', columns: ['A'] }]),
     ).toEqual({
       pipeline_id: 'sheet',
-      pipeline_version: '1.0.0',
+      pipeline_version: '1.1.0',
       pipeline_api: String(PIPELINE_API),
       shapes: '',
     });
