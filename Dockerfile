@@ -248,7 +248,7 @@ RUN apt-get update \
 # parser's health says the version (`mpxj`).
 # The jars and our class: Maven and the JDK, pinned by their multi-arch
 # index digests (amd64 and arm64).
-FROM maven:3.9.16-eclipse-temurin-25@sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976 AS mpxj-jars
+FROM maven:3.10.0-eclipse-temurin-27@sha256:a83dca2f65c72ace081f55a63231adbd6d88741caa4fdc68f7d5c9e450d1070c AS mpxj-jars
 WORKDIR /mpp
 COPY server/parser/mpp/pom.xml server/parser/mpp/MppToMspdi.java ./
 RUN mvn -B -q dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=/jars \
