@@ -390,4 +390,80 @@ describe.skipIf(!URL)('app data over a login MCP', () => {
     expect(String(logs[0]?.detail.sql)).toContain('INSERT INTO items');
     expect(String(logs[0]?.detail.me)).toMatch(/^u_/);
   });
+
+  it('the one MCP surface fills :host_me_id, :host_me_name and :host_me_kind as the app does', async () => {
+    const onMcp: ToolHandlerContext = {
+      ownerId: anchor,
+      surface: {
+        kind: 'owner',
+        via: 'mcp',
+        loginId: member,
+        mcp: { ...mcp(true), role: 'member' },
+      },
+    };
+    const WHO = 'json_array(:host_me_id, :host_me_name, :host_me_kind)';
+    const check = async (name: string | null) => {
+      // What the app itself gets for this login (the browser's binder).
+      const inApp = await broker.appViewerFor(anchor, ids['a team']!, {
+        kind: 'member',
+        loginId: member,
+      });
+      expect(inApp).toMatchObject({ name, kind: 'member' });
+      const want = [inApp.id, name, 'member'];
+      // Query: all three, and each one alone.
+      const q = out<{ rows: { who: string; id: string; name: string | null; kind: string }[] }>(
+        await call(
+          'app_data_query',
+          {
+            app_id: ids['a team'],
+            sql: `SELECT ${WHO} AS who, :host_me_id AS id, :host_me_name AS name, :host_me_kind AS kind`,
+          },
+          onMcp,
+        ),
+      ).rows[0]!;
+      expect(JSON.parse(q.who)).toEqual(want);
+      expect([q.id, q.name, q.kind]).toEqual(want);
+      // Write: the stored row holds the same three.
+      const mark = `who-${randomUUID()}`;
+      out(
+        await call(
+          'app_data_write',
+          {
+            app_id: ids['a team'],
+            sql: `INSERT INTO items (name, by_id) VALUES (?, ${WHO})`,
+            params: [mark],
+          },
+          onMcp,
+        ),
+      );
+      out(
+        await call(
+          'app_data_write',
+          {
+            app_id: ids['a team'],
+            sql: 'UPDATE items SET name = :host_me_name WHERE name = ? AND by_id IS NOT NULL',
+            params: [mark],
+          },
+          onMcp,
+        ),
+      );
+      const rows = await broker.appDbQuery(
+        anchor,
+        ids['a team']!,
+        'SELECT name, by_id FROM items WHERE by_id = ?',
+        [JSON.stringify(want)],
+      );
+      expect(rows).toHaveLength(1);
+      expect(JSON.parse(String(rows[0]!.by_id))).toEqual(want);
+      // A login with no display name stores NULL, as in the app.
+      expect(rows[0]!.name).toBe(name);
+    };
+    await check('Pat Member');
+    await asSuperuser()`update auth.users set display_name = null where id = ${member}`;
+    try {
+      await check(null);
+    } finally {
+      await asSuperuser()`update auth.users set display_name = 'Pat Member' where id = ${member}`;
+    }
+  });
 });
