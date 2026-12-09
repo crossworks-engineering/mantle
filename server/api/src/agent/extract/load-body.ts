@@ -27,6 +27,7 @@ import {
   defaultFileText,
   doclangFileOf,
   doclangPointerText,
+  fileDbOf,
   isDefaultFileText,
   INGESTABLE_EXTS,
   isDrawingExt,
@@ -496,7 +497,13 @@ export async function loadExtractableBody(
 ): Promise<{ ok: true; rawBody: string } | { ok: false }> {
   // A mixed PDF whose .dclg is written (DocLang phase 2, D6): its text is
   // one pointer to that file, which holds its pages; nothing else is read.
-  if (node.type === 'file' && /\.pdf$/i.test(String(existingData.filename ?? node.title))) {
+  // Its database is then a kept pre-doclang copy (fileDbOf), a look on disk
+  // first, so any other PDF reads no row for it.
+  if (
+    node.type === 'file' &&
+    /\.pdf$/i.test(String(existingData.filename ?? node.title)) &&
+    (await fileDbOf(node.id, existingData.sha256))?.pre === true
+  ) {
     const dclg = await doclangFileOf(ownerId, node.id, existingData.sha256);
     if (dclg?.current) return { ok: true, rawBody: doclangPointerText(dclg.file) };
   }
