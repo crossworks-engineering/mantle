@@ -1218,11 +1218,19 @@ export async function agentDoclangRows(
       ]);
     }
   }
-  const sheetOf = (name: string, columns: readonly string[], text: ReadonlySet<string>, of: Row[]) =>
+  const sheetOf = (
+    name: string,
+    columns: readonly string[],
+    text: ReadonlySet<string>,
+    of: Row[],
+  ): ParsedSheet | null =>
     of.length > 0
       ? {
           name,
-          columns: columns.map((c) => ({ name: c, type: text.has(c) ? 'text' : 'number' })),
+          columns: columns.map((c) => ({
+            name: c,
+            type: text.has(c) ? ('text' as const) : ('number' as const),
+          })),
           rows: of,
         }
       : null;

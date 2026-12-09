@@ -1290,7 +1290,9 @@ manifest). Only the Agent `pdf-doclang-read` asks it, on demand
 `custom`: an OpenAI-compatible `/chat/completions` at the worker's Base
 URL, with its key. Today that is a hosted endpoint that runs vLLM; later
 it can be our own GPU box, with no code change. Nothing in the code is
-particular to a host.
+particular to a host. A vLLM server gives the route at `/v1/chat/completions`,
+so the worker's Base URL ends in `/v1`. A vLLM older than the model card
+wants may fail the read: that is a fault of the endpoint, not of the code.
 
 **It is OFF by default** and fresh brains only (`required: false`,
 `enabled: false`). The manifest names no host, so a System user sets the
