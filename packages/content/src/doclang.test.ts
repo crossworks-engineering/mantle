@@ -1,0 +1,257 @@
+/**
+ * doclangRead: DocLang to items and text. The spec's own table line, and
+ * made-up pages (no client data): headings, lists, tables with spans,
+ * pictures with a class, formulas, code, forms, boxes, a page break, a cut
+ * answer and a broken one.
+ */
+import { describe, expect, it } from 'vitest';
+import { doclangRead, type DoclangItem } from './doclang';
+
+const loc = (...v: number[]) => v.map((n) => `<location value="${n}"/>`).join('');
+const pick = (items: DoclangItem[], kind: string) => items.filter((i) => i.kind === kind);
+
+describe('doclangRead: the spec examples', () => {
+  it("reads the spec's table: a header row and a row of full cells", () => {
+    const r = doclangRead(
+      '<doclang><table><ched/>Method<ched/>Accuracy<nl/>\n<fcel/>Baseline<fcel/>0.8<nl/>\n</table></doclang>',
+    );
+    const [table, ...cells] = r.items;
+    expect(table).toMatchObject({ item: 1, kind: 'table', table: 1, text: 'Method | Accuracy\nBaseline | 0.8' });
+    expect(cells.map((c) => [c.class, c.row, c.col, c.text])).toEqual([
+      ['ched', 1, 1, 'Method'],
+      ['ched', 1, 2, 'Accuracy'],
+      ['fcel', 2, 1, 'Baseline'],
+      ['fcel', 2, 2, '0.8'],
+    ]);
+    expect(cells.every((c) => c.kind === 'cell' && c.table === 1)).toBe(true);
+    // The text holds a table once, as its rows, never cell by cell again.
+    expect(r.text).toBe('Method | Accuracy\nBaseline | 0.8');
+  });
+
+  it('reads a heading with its level and its box on the 512 grid', () => {
+    const r = doclangRead(
+      `<doclang><heading level="2">${loc(48, 40, 420, 72)}\n  Made-up Summary\n</heading></doclang>`,
+    );
+    expect(r.items).toEqual([
+      {
+        item: 1,
+        kind: 'heading',
+        level: 2,
+        text: 'Made-up Summary',
+        box: [48, 40, 420, 72],
+        class: null,
+        table: null,
+        row: null,
+        col: null,
+      },
+    ]);
+  });
+});
+
+describe('doclangRead: made-up pages', () => {
+  const PAGE = [
+    '<doclang>',
+    `<page_header>${loc(10, 4, 200, 14)}MADE-UP CO. REPORT</page_header>`,
+    `<heading level="1">${loc(20, 30, 490, 60)}1. Pump test</heading>`,
+    `<text>${loc(20, 70, 490, 110)}The pump ran for <bold>four</bold> hours &amp; held 10 &lt; 12 bar.</text>`,
+    `<list class="ordered">${loc(20, 120, 490, 170)}`,
+    '<ldiv><marker>1.</marker></ldiv>Open the valve.',
+    `<ldiv><marker>2.</marker></ldiv><text>${loc(30, 140, 480, 150)}Start the pump.</text>`,
+    '<list><ldiv><marker>-</marker></ldiv>Check the seal.<ldiv/>Check the gauge.</list>',
+    '</list>',
+    `<table>${loc(20, 180, 490, 260)}<caption>${loc(20, 172, 300, 179)}Table 1. Made-up readings</caption>`,
+    '<ched/>Tag<ched/>Flow<lcel/><nl/>',
+    '<rhed/>P-101<fcel/>12<fcel/>m3/h<nl/>',
+    '<ucel/><fcel/>13<ecel/><nl/>',
+    '<xcel/><xcel/><fcel/>end<nl/>',
+    '</table>',
+    `<picture class="chart">${loc(20, 270, 300, 400)}<label value="bar_chart"/><caption>Figure 1. Flow</caption><description>Bars of flow by hour.</description></picture>`,
+    `<formula>${loc(20, 410, 200, 430)}Q = \\frac{V}{t}</formula>`,
+    `<code>${loc(20, 440, 300, 470)}<label value="Python"/><content>def flow(v, t):\n    return v / t</content></code>`,
+    `<page_footer>${loc(10, 500, 100, 508)}Page 7</page_footer>`,
+    '</doclang>',
+  ].join('\n');
+
+  const r = doclangRead(PAGE);
+
+  it('keeps every element, in reading order, numbered from 1', () => {
+    expect(r.items.map((i) => i.item)).toEqual(r.items.map((_, n) => n + 1));
+    expect(r.items.map((i) => i.kind).filter((k) => k !== 'cell')).toEqual([
+      'page_header',
+      'heading',
+      'text',
+      'list',
+      'list_item',
+      'list_item',
+      'list',
+      'list_item',
+      'list_item',
+      'table',
+      'caption',
+      'picture',
+      'caption',
+      'formula',
+      'code',
+      'page_footer',
+    ]);
+  });
+
+  it('a text keeps its marks and its entities', () => {
+    expect(pick(r.items, 'text')[0]!.text).toBe('The pump ran for four hours & held 10 < 12 bar.');
+  });
+
+  it('a list item has its marker, its depth and the box it has', () => {
+    const items = pick(r.items, 'list_item');
+    expect(items.map((i) => [i.level, i.text])).toEqual([
+      [1, '1. Open the valve.'],
+      [1, '2. Start the pump.'],
+      [2, '- Check the seal.'],
+      [2, 'Check the gauge.'],
+    ]);
+    expect(items[1]!.box).toEqual([30, 140, 480, 150]);
+    expect(pick(r.items, 'list')[0]).toMatchObject({ level: 1, class: 'ordered' });
+  });
+
+  it('a table with spans: every token is a cell, the spans with no text', () => {
+    const cells = pick(r.items, 'cell');
+    expect(cells.map((c) => `${c.row}.${c.col}:${c.class}:${c.text}`)).toEqual([
+      '1.1:ched:Tag',
+      '1.2:ched:Flow',
+      '1.3:lcel:',
+      '2.1:rhed:P-101',
+      '2.2:fcel:12',
+      '2.3:fcel:m3/h',
+      '3.1:ucel:',
+      '3.2:fcel:13',
+      '3.3:ecel:',
+      '4.1:xcel:',
+      '4.2:xcel:',
+      '4.3:fcel:end',
+    ]);
+    const table = pick(r.items, 'table')[0]!;
+    expect(table.box).toEqual([20, 180, 490, 260]);
+    // The caption is the table's, with its own box.
+    expect(r.items[table.item]).toMatchObject({
+      kind: 'caption',
+      table: 1,
+      text: 'Table 1. Made-up readings',
+      box: [20, 172, 300, 179],
+    });
+  });
+
+  it('a picture has its class and sub-label, its description as text, its caption after it', () => {
+    const pic = pick(r.items, 'picture')[0]!;
+    expect(pic).toMatchObject({
+      class: 'chart/bar_chart',
+      text: 'Bars of flow by hour.',
+      box: [20, 270, 300, 400],
+    });
+    expect(r.items[pic.item]).toMatchObject({ kind: 'caption', text: 'Figure 1. Flow' });
+  });
+
+  it('a formula and a code keep their text as written; a code has its language', () => {
+    expect(pick(r.items, 'formula')[0]!.text).toBe('Q = \\frac{V}{t}');
+    expect(pick(r.items, 'code')[0]).toMatchObject({
+      class: 'Python',
+      text: 'def flow(v, t):\n    return v / t',
+    });
+  });
+
+  it('the text is one line an item, in reading order, no cell twice', () => {
+    expect(r.text.split('\n').slice(0, 6)).toEqual([
+      'MADE-UP CO. REPORT',
+      '1. Pump test',
+      'The pump ran for four hours & held 10 < 12 bar.',
+      '1. Open the valve.',
+      '2. Start the pump.',
+      '- Check the seal.',
+    ]);
+    expect(r.text.match(/P-101/g)).toHaveLength(1);
+    expect(r.text.endsWith('Page 7')).toBe(true);
+  });
+});
+
+describe('doclangRead: boxes, forms, breaks', () => {
+  it('an 8-value shape is the box around it; another count is no box', () => {
+    const r = doclangRead(
+      `<text>${loc(10, 20, 100, 15, 110, 60, 5, 70)}Tilted</text><text>${loc(1, 2, 3)}Odd</text>`,
+    );
+    expect(r.items.map((i) => i.box)).toEqual([[5, 15, 110, 70], null]);
+  });
+
+  it('a form: checkboxes, keys and values with their class', () => {
+    const r = doclangRead(
+      [
+        '<field_region>',
+        '<field_heading level="1">Made-up permit</field_heading>',
+        '<field_item><key>Name</key><value class="fillable">A. Person</value></field_item>',
+        '<list><ldiv><marker><checkbox class="selected"/></marker></ldiv>Hot work</list>',
+        '</field_region>',
+      ].join(''),
+    );
+    expect(r.items.map((i) => [i.kind, i.level, i.class, i.text])).toEqual([
+      ['field_region', null, null, ''],
+      ['field_heading', 1, null, 'Made-up permit'],
+      ['field_item', null, null, ''],
+      ['key', null, null, 'Name'],
+      ['value', null, 'fillable', 'A. Person'],
+      ['list', 1, null, ''],
+      ['checkbox', null, 'selected', ''],
+      ['list_item', 1, null, 'Hot work'],
+    ]);
+  });
+
+  it('a page break is an item, and a table after it counts on', () => {
+    const r = doclangRead(
+      '<table><fcel/>a<nl/></table><page_break/><table><fcel/>b<nl/></table>',
+    );
+    expect(r.items.map((i) => [i.kind, i.table])).toEqual([
+      ['table', 1],
+      ['cell', 1],
+      ['page_break', null],
+      ['table', 2],
+      ['cell', 2],
+    ]);
+  });
+
+  it('an element it does not know is an item by its tag', () => {
+    const r = doclangRead('<doclang><signature_block>J. Doe</signature_block></doclang>');
+    expect(r.items).toMatchObject([{ kind: 'signature_block', text: 'J. Doe' }]);
+  });
+});
+
+describe('doclangRead: a broken or cut answer', () => {
+  it('a cut answer: what is open is closed at the end, and kept', () => {
+    const r = doclangRead(
+      `<doclang><heading level="1">${loc(1, 2, 3, 4)}Title</heading><table><ched/>A<ched/>B<nl/><fcel/>1<fcel/>2`,
+    );
+    expect(r.items.map((i) => i.kind)).toEqual(['heading', 'table', 'cell', 'cell', 'cell', 'cell']);
+    expect(pick(r.items, 'cell').map((c) => c.text)).toEqual(['A', 'B', '1', '2']);
+  });
+
+  it('a cut tag and a lone less-than sign are text; a stray close tag is left out', () => {
+    const r = doclangRead('<text>a < b</text></heading><text>tail <loca');
+    expect(r.items.map((i) => i.text)).toEqual(['a < b', 'tail <loca']);
+  });
+
+  it('no root, text outside an element, and special tokens', () => {
+    const r = doclangRead('Loose words <text>Inside</text><|end_of_text|>');
+    expect(r.items.map((i) => [i.kind, i.text])).toEqual([
+      ['text', 'Loose words'],
+      ['text', 'Inside'],
+    ]);
+  });
+
+  it('nothing to read: no items, no text, never a throw', () => {
+    expect(doclangRead('')).toEqual({ items: [], text: '' });
+    expect(doclangRead('<<<>>>&&&;').items.map((i) => i.text)).toEqual(['<<<>>>&&&;']);
+  });
+
+  it('a long answer reads in one pass', () => {
+    const rows = Array.from({ length: 4000 }, (_, i) => `<fcel/>r${i}<fcel/>v${i}<nl/>`).join('');
+    const t0 = Date.now();
+    const r = doclangRead(`<doclang><table>${rows}</table></doclang>`);
+    expect(r.items).toHaveLength(1 + 8000);
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+});
