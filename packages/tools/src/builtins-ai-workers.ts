@@ -15,7 +15,7 @@
  * and read no brain item. None of them runs a model: a worker's test
  * (POST /api/ai-workers/:id/test/*) is a person's paid call, not a tool.
  */
-import { aiWorkerKind } from '@mantle/db';
+import { NEW_AI_WORKER_KINDS } from '@mantle/db';
 import { isUuid } from '@mantle/std';
 import {
   getAiWorker,
@@ -160,7 +160,7 @@ export const ai_worker_set: BuiltinToolDef = {
       id: { type: 'string', description: 'The worker to change. Omit to make a new one.' },
       kind: {
         type: 'string',
-        enum: [...aiWorkerKind.enumValues],
+        enum: [...NEW_AI_WORKER_KINDS],
         description: 'What the new worker does, e.g. `summarizer` or `vision`.',
       },
       slug: { type: 'string', description: "A new worker's slug; omit for `<kind>-<name>`." },
@@ -213,9 +213,9 @@ export const ai_worker_set: BuiltinToolDef = {
         const kind = input.kind;
         if (
           typeof kind !== 'string' ||
-          !(aiWorkerKind.enumValues as readonly string[]).includes(kind)
+          !(NEW_AI_WORKER_KINDS as readonly string[]).includes(kind)
         ) {
-          return refusal(`\`kind\` must be one of: ${aiWorkerKind.enumValues.join(', ')}.`);
+          return refusal(`\`kind\` must be one of: ${NEW_AI_WORKER_KINDS.join(', ')}.`);
         }
         for (const need of ['name', 'provider', 'model'] as const) {
           if (fields[need] === undefined) {

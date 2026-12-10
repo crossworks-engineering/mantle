@@ -95,11 +95,11 @@ describe('the built-in pipelines', () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
   });
 
-  it('each is a package (bun, step.ts; or python, a file of the CAD tier), at upload (the DocLang Agent on demand), on this contract, with a semver version', () => {
+  it('each is a package (bun, step.ts; or python, a file of the CAD tier), at upload, on this contract, with a semver version', () => {
     for (const p of BUILTIN_PIPELINES) {
       const m = p as PipelineManifest;
       expect(['bun', 'python']).toContain(m.runtime);
-      expect(p.start, p.id).toBe(p.id === 'pdf-doclang-read' ? 'demand' : 'upload');
+      expect(p.start, p.id).toBe('upload');
       expect(p.api).toBe(PIPELINE_API);
       if (m.runtime === 'bun') expect(m.entry).toBe('step.ts');
       else {
@@ -278,7 +278,6 @@ describe('the roles', () => {
       'pdf-pages': 'reader',
       'pdf-page-read': 'agent',
       'pdf-form-read': 'agent',
-      'pdf-doclang-read': 'agent',
     });
   });
 
@@ -296,7 +295,6 @@ describe('the roles', () => {
       'pdf-sheet-read',
       'pdf-page-read',
       'pdf-form-read',
-      'pdf-doclang-read',
     ]);
     for (const p of AGENTS as readonly PipelineManifest[]) {
       expect(p.input, p.id).toBe('file');
@@ -335,7 +333,6 @@ describe('the roles', () => {
       // by the kind `book`).
       'pdf-page-read': 'drawing-pdf',
       'pdf-form-read': 'drawing-pdf',
-      'pdf-doclang-read': 'drawing-pdf',
     };
     for (const p of AGENTS) {
       expect(isReader(p)).toBe(false);
@@ -360,33 +357,6 @@ describe('the roles', () => {
     expect(ids.indexOf('pdf-sheet-read')).toBeGreaterThan(ids.indexOf('drawing-pdf'));
     expect(ids.indexOf('pdf-page-read')).toBeGreaterThan(ids.indexOf('pdf-pages'));
     expect(ids.indexOf('pdf-form-read')).toBeGreaterThan(ids.indexOf('pdf-pages'));
-    expect(ids.indexOf('pdf-doclang-read')).toBeGreaterThan(ids.indexOf('pdf-pages'));
-  });
-
-  it('the DocLang Agent: two tabs, the DocLang reader one ask a page, 40 a run but a mixed book, on demand only', () => {
-    const agent = AGENTS.find((p) => p.id === 'pdf-doclang-read')! as PipelineManifest;
-    const form = AGENTS.find((p) => p.id === 'pdf-form-read')!;
-    expect(agent.match).toEqual(form.match);
-    expect(agent.produces).toEqual({ tabs: ['DocLang', 'DocLang items'], doclang: true });
-    expect(agent.needs).toEqual({
-      weight: 'heavy',
-      timeMs: 240_000,
-      // A mixed book reads every page that is not blank (DocLang phase 2).
-      workers: { doclang_reader: 10_000 },
-    });
-    expect(asksMaxOf(agent)).toBe(10_000);
-    const pages = agent.options!.pages!;
-    expect(pages.type === 'number' && [pages.default, pages.max]).toEqual([40, 40]);
-    expect(agent.version).toBe('1.1.0');
-    // The only built-in that starts on demand, and the only DocLang Agent.
-    expect(
-      (BUILTIN_PIPELINES as readonly PipelineManifest[])
-        .filter((p) => p.start !== 'upload')
-        .map((p) => p.id),
-    ).toEqual(['pdf-doclang-read']);
-    expect(AGENTS.filter((p) => (p as PipelineManifest).produces.doclang).map((p) => p.id)).toEqual(
-      ['pdf-doclang-read'],
-    );
   });
 
   it('the form Agent: one tab of form rows, the form-lane pages of any PDF with page types, 40 asks at most', () => {

@@ -12,7 +12,11 @@
  *   first rows whose cells are all column heads name the columns; a merged
  *   cell (`lcel`, `ucel`, `xcel`) takes the value of the cell it merges with.
  *   A table with no row past its heads has no tab (its text and cells are
- *   in `DocLang items`).
+ *   in `DocLang items`). The parts of a table that runs on over pages (the
+ *   same `<thread>`, as wide as the first part) are one tab, its `Pages`
+ *   the first to the last; a part of another width is a table of its own.
+ *   A table's `Title` is its caption, else the heading before it on its
+ *   page.
  * - `DocLang items`: one row an item (doclangRead's rules), with its box,
  *   its layer and the file's number of its table.
  * - `Form fields`: one row a `<field_item>`: its region, the heading before
@@ -59,6 +63,8 @@ export const DCLG_TABLE_COLUMNS_MAX = 256;
 const COLUMN_NAME_MAX = 60;
 /** The OTSL tokens of a column head (and the merges inside one). */
 const HEAD_TOKENS: ReadonlySet<string> = new Set(['ched', 'corn', 'ecel', 'lcel', 'ucel', 'xcel']);
+/** The items of a table (the parser's: a chart's `tabular` too). */
+const TABLE_KINDS: ReadonlySet<string> = new Set(['table', 'tabular']);
 
 type Cell = string | number | null;
 
@@ -209,6 +215,8 @@ export function readDclg(bytes: Buffer, max = DCLG_READ_MAX_BYTES): DclgRead {
   const titleRows: Cell[][] = [];
   const texts: string[] = [];
   let tables = 0;
+  /** The first part of each table that runs on over pages, by its thread. */
+  const threads = new Map<number, { tab: ParsedSheet; index: Cell[]; first: number }>();
   let regions = 0;
   let columnsRead = 0;
   let columnsTotal = 0;
@@ -219,7 +227,13 @@ export function readDclg(bytes: Buffer, max = DCLG_READ_MAX_BYTES): DclgRead {
     // The tables of the page, by their number in the file.
     const first = tables;
     const byTable = new Map<number, DoclangItem[]>();
+    // The heading before each table on the page: its title when it has no
+    // caption.
+    const headingOf = new Map<number, string>();
+    let heading = '';
     for (const i of read.items) {
+      if (i.kind === 'heading' && i.table === null) heading = i.text;
+      else if (TABLE_KINDS.has(i.kind) && i.table !== null) headingOf.set(first + i.table, heading);
       const table = i.table === null ? null : first + i.table;
       if (table !== null) {
         tables = Math.max(tables, table);
@@ -270,17 +284,33 @@ export function readDclg(bytes: Buffer, max = DCLG_READ_MAX_BYTES): DclgRead {
           ].join(' / '),
         ),
       );
+      const tabRows = body.map((r) => [page, ...r.slice(0, width).map((c) => orNull(c))]);
+      // A part of a table that runs on over pages (the same thread, as
+      // wide): its rows go on in the tab of the first part.
+      const thread = own.find((i) => TABLE_KINDS.has(i.kind))?.thread;
+      const on = thread === undefined ? undefined : threads.get(thread);
+      if (on && on.tab.columns.length === width + 1) {
+        on.tab.rows.push(...tabRows);
+        on.index[2] = `${on.first}-${page}`;
+        on.index[3] = on.tab.rows.length;
+        continue;
+      }
       const tab = `Table ${t}`;
-      const title = own
-        .filter((i) => i.kind === 'caption')
-        .map((i) => i.text)
-        .join(' ');
-      tableTabs.push({
+      const title =
+        own
+          .filter((i) => i.kind === 'caption')
+          .map((i) => i.text)
+          .join(' ') ||
+        (headingOf.get(t) ?? '');
+      const sheet: ParsedSheet = {
         name: tab,
         columns: [num('Page'), ...names.map(text)],
-        rows: body.map((r) => [page, ...r.slice(0, width).map((c) => orNull(c))]),
-      });
-      index.push([tab, orNull(title), String(page), body.length, all]);
+        rows: tabRows,
+      };
+      const line: Cell[] = [tab, orNull(title), String(page), body.length, all];
+      tableTabs.push(sheet);
+      index.push(line);
+      if (thread !== undefined) threads.set(thread, { tab: sheet, index: line, first: page });
     }
 
     // Form fields and our <custom> data: one walk of the page's elements.

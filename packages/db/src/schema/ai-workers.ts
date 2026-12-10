@@ -95,15 +95,26 @@ export const aiWorkerKind = pgEnum('ai_worker_kind', [
   // it off. No trigger: it runs only when a search runs. See migration 0405
   // and docs/ai-workers.md, "The Reranker".
   'reranker',
-  // DocLang reader: reads one page picture into one DocLang document (IBM
-  // Granite Docling V2 on the owner's own OpenAI-compatible endpoint, the
-  // `custom` provider: a Base URL and a key). OFF: no brain gets a row by
-  // itself. Only the Agent pdf-doclang-read asks it, on demand. See migration
-  // 0407 and docs/ai-workers.md, "The DocLang reader".
+  // DocLang reader: RETIRED (2026-12-10, RETIRED_AI_WORKER_KINDS). It read
+  // one page picture into one DocLang document (IBM Granite Docling V2) for
+  // the Agent pdf-doclang-read, which is gone: a mixed PDF's .dclg is written
+  // from our own read, with no model. The value stays in the type (a
+  // Postgres enum value is not dropped, and a row of it stays as it is,
+  // unused); no code asks it and no new worker of it is made. See migration
+  // 0407 and docs/ai-workers.md, "The DocLang reader (retired)".
   'doclang_reader',
 ]);
 
 export type AiWorkerKind = (typeof aiWorkerKind.enumValues)[number];
+
+/** The kinds no code asks any more: kept in the type for the rows that have
+ *  them, never made new (the ai-workers route and ai_worker_set). */
+export const RETIRED_AI_WORKER_KINDS: readonly AiWorkerKind[] = ['doclang_reader'];
+
+/** The kinds a new worker may have: every kind but the retired ones. */
+export const NEW_AI_WORKER_KINDS: readonly AiWorkerKind[] = aiWorkerKind.enumValues.filter(
+  (k) => !RETIRED_AI_WORKER_KINDS.includes(k),
+);
 
 // ─── Per-kind params types ───────────────────────────────────────────
 //
@@ -180,10 +191,8 @@ export type DocumentParams = {
  *  page goes as a one-page PDF and its text is the parser's. */
 export type ScanReaderParams = Record<string, never>;
 
-/** Params for `kind='doclang_reader'` workers: none. The prompt, the answer
- *  cap and the sampling are the model's own (runDoclangReader in
- *  @mantle/runtime): the prompt `<doclang>`, temperature 0, 16,384 tokens,
- *  special tokens kept. */
+/** Params for `kind='doclang_reader'` workers (retired: no code asks it):
+ *  none. */
 export type DoclangReaderParams = Record<string, never>;
 
 /** Params for `kind='reranker'` workers (packages/search rerank.ts). */

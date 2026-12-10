@@ -15,12 +15,7 @@
  *    the run once (sendWaiting), and a person runs it again;
  *  - an Agent of page text that paid for a page of a file whose extract
  *    ended `body_too_short` (a one-page scan read before its Agent) says
- *    `extractAgain`, and no other run does;
- *  - a mixed book (DocLang phase 2): a form read with rows that is not
- *    complete (pages past its page cap, a failure after some rows) is
- *    `partial` in the stamp; one with no rows is left out; a complete one
- *    is neither; a wait is the run's wait; the writer's warning names the
- *    step that failed.
+ *    `extractAgain`, and no other run does.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -39,16 +34,6 @@ const h = vi.hoisted(() => ({
   made: 2,
   /** The file's extract skip stamp, or none. */
   skip: undefined as string | undefined,
-  /** The DocLang run reads a mixed book with a form page (DocLang phase 2). */
-  mixed: false,
-  /** The form read of a mixed book: its stop or none, its rows, and
-   *  whether it is complete. */
-  formStop: undefined as string | undefined,
-  formRows: 1,
-  formComplete: true,
-  /** The DocLang writer's calls, and its throw, or none. */
-  writes: [] as Record<string, unknown>[],
-  writeThrows: null as Error | null,
 }));
 
 /** The made-up file name of an id, by its first letter. */
@@ -91,43 +76,8 @@ vi.mock('@mantle/content/file-database', () => ({
     if (h.patchThrows) throw new Error('the database changed during the patch');
     return { status: 'patched', tabs: 1, rows: 3, warnings: [] };
   }),
-  textTabAt: vi.fn(() => null),
   runAgentOnFile: vi.fn(async (args: Record<string, unknown>) => {
     h.agents.push(args);
-    const p = args.pipeline as { id: string; produces: { doclang?: boolean } };
-    if (h.mixed && p.produces.doclang === true) {
-      return {
-        status: 'asked',
-        rows: 2,
-        made: 2,
-        reused: 0,
-        warnings: [],
-        mixed: {
-          groups: {
-            mixed: true,
-            pages: [1, 2],
-            last: 2,
-            typed: [1],
-            scan: [],
-            form: [2],
-            drawing: [],
-          },
-          sqlite: '/made-up.sqlite',
-          pre: false,
-        },
-      };
-    }
-    if (h.mixed && p.id === 'pdf-form-read') {
-      return {
-        status: 'asked',
-        rows: h.formRows,
-        made: 1,
-        reused: 0,
-        complete: h.formComplete,
-        warnings: [],
-        ...(h.formStop ? { stopped: h.formStop } : {}),
-      };
-    }
     return {
       status: 'asked',
       rows: 2,
@@ -173,23 +123,6 @@ vi.mock('@mantle/db', async (orig) => ({
   notifyNodeIngested: vi.fn(spend),
   resignalNode: vi.fn(spend),
   markContentChanged: vi.fn(spend),
-  // No Postgres here: the passages of a mixed book are written again with a
-  // read of the node, which fails (a warning of the run).
-  db: {
-    select: () => {
-      throw new Error('no database in this test');
-    },
-  },
-}));
-
-// The DocLang writer (DocLang phase 2): its calls, and its throw.
-vi.mock('@mantle/content/doclang-file', async (orig) => ({
-  ...(await orig<typeof import('@mantle/content/doclang-file')>()),
-  writeDoclangFile: vi.fn(async (args: Record<string, unknown>) => {
-    h.writes.push(args);
-    if (h.writeThrows) throw h.writeThrows;
-    return { file: { id: 'f-dclg', filename: 'plan.dclg' }, written: true, moved: null };
-  }),
 }));
 
 vi.mock('@mantle/db/answer-cache', async (orig) => ({
@@ -222,12 +155,6 @@ beforeEach(() => {
   h.metas = [];
   h.made = 2;
   h.skip = undefined;
-  h.mixed = false;
-  h.formStop = undefined;
-  h.formRows = 1;
-  h.formComplete = true;
-  h.writes = [];
-  h.writeThrows = null;
 });
 
 describe('the job of a run on demand', () => {
@@ -406,61 +333,6 @@ describe('the job of a run on demand', () => {
   it('a throw of the patch is a failed run, and the job does not throw', async () => {
     h.patchThrows = true;
     await expect(runPipelineJob(OWNER, DXF, 'site-tags')).resolves.toEqual({ status: 'failed' });
-  });
-
-  it('a mixed book: a complete form read has no word in the stamp', async () => {
-    h.mixed = true;
-    await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
-    expect(h.writes).toHaveLength(1);
-    expect(h.writes[0]).toMatchObject({ leftOut: [], partial: [] });
-  });
-
-  it('a mixed book: a form read past its page cap, with no stop, is partial in the stamp', async () => {
-    h.mixed = true;
-    h.formComplete = false;
-    const out = await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
-    expect(h.writes[0]).toMatchObject({ leftOut: [], partial: ['pdf-form-read'] });
-    expect(out.status === 'asked' && out.warnings).toContain(
-      'pdf-form-read is not complete: its rows are in, in part.',
-    );
-  });
-
-  it("a mixed book: a form read that fails after some rows is partial; with no rows it is left out; a wait is the run's wait", async () => {
-    h.mixed = true;
-    h.formComplete = false;
-    h.formStop = 'no_json';
-    const out = await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
-    expect(h.writes[0]).toMatchObject({ leftOut: [], partial: ['pdf-form-read'] });
-    expect(out.status === 'asked' && out.warnings).toContain(
-      'pdf-form-read is not complete (stopped: no_json): its rows are in, in part.',
-    );
-    // The same failure with no rows: left out.
-    h.writes = [];
-    h.formRows = 0;
-    await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
-    expect(h.writes[0]).toMatchObject({ leftOut: ['pdf-form-read'], partial: [] });
-    // A wait: no .dclg, the run waits.
-    h.writes = [];
-    h.formStop = 'day_cap';
-    expect(await runPipelineJob(OWNER, PDF, 'pdf-doclang-read')).toMatchObject({
-      stopped: 'day_cap',
-    });
-    expect(h.writes).toEqual([]);
-  });
-
-  it("a mixed book: the writer's warning names the step that failed", async () => {
-    h.mixed = true;
-    const { DoclangFileError } = await import('@mantle/content/doclang-file');
-    h.writeThrows = new DoclangFileError('move', new Error('made-up disk'), 'plan.dclg');
-    const out = await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
-    expect(out.status === 'asked' && out.warnings).toContain(
-      "the DocLang file plan.dclg is written, but the PDF's database did not move to pre-doclang: made-up disk",
-    );
-    h.writeThrows = new Error('made-up');
-    const other = await runPipelineJob(OWNER, PDF, 'pdf-doclang-read');
-    expect(other.status === 'asked' && other.warnings).toContain(
-      'the DocLang file was not written: made-up',
-    );
   });
 
   it('an unknown pipeline writes nothing', async () => {

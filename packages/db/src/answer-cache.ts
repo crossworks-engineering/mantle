@@ -45,7 +45,7 @@ import { aiAnswerCache } from './schema/ai-answer-cache';
 
 /** The kinds of answer kept. `decider`: the page ask of the PDF router's
  *  page types (server/api extract/pdf-kind.ts). `doclang_reader`: a page's
- *  DocLang (@mantle/runtime doclang-reader.ts). */
+ *  DocLang (retired 2026-12-10: no new row; the rows it has stay). */
 export type AnswerKind = 'vision' | 'scan_reader' | 'extractor' | 'decider' | 'doclang_reader';
 
 /** A surrogate with no pair (a cut inside a pair, a provider's bad bytes). */

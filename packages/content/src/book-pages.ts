@@ -140,8 +140,8 @@ export function pageLanesOf(rows: readonly LaneRow[], live = false, formMax = 0)
 /** The page groups of a PDF (DocLang phase 2, D1; docs/pipelines.md, "The
  *  DocLang writer"). */
 export type PdfGroups = {
-  /** The pages fall in 2 or more groups: the DocLang Agent reads it whole
-   *  and writes its `.dclg`. */
+  /** The pages fall in 2 or more groups: the core writes its `.dclg` from
+   *  its own read (./doclang-file.ts). */
   mixed: boolean;
   /** Every page that is not blank, in order. */
   pages: number[];

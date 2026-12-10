@@ -37,7 +37,6 @@ import { CAD_EXTS } from '../slug';
 import {
   PIPELINE_API,
   PIPELINE_ASK_PAGE_MAX,
-  PIPELINE_DOCLANG_PAGES_MAX,
   PIPELINE_FORM_PAGES_MAX,
   PIPELINE_WINDOW_DEFAULT,
   type PipelineManifest,
@@ -381,7 +380,10 @@ export const BUILTIN_PIPELINES = [
     name: 'DocLang document',
     description:
       'Reads a DocLang document (.dclg) with no model: its text page by page with no running heads, the tabs Pages, Tables with one tab a table, DocLang items (one row an element, with its box), Form fields, Tags and Title block.',
-    version: '1.0.0',
+    // 1.1.0 (2026-12-10): the parts of a table over pages (one thread, as
+    // wide) are one tab; a table's title is its caption, else the heading
+    // before it on its page.
+    version: '1.1.0',
     match: { ext: ['dclg'] },
     produces: { text: true, table: false, pages: true },
     // One parse of at most DCLG_READ_MAX_BYTES: a 6 MB file of 900 pages
@@ -669,60 +671,6 @@ export const BUILTIN_PIPELINES = [
     // drawn in the parser's pdfjs child. The 40 asks are the cap of a file.
     needs: { weight: 'heavy', timeMs: 240_000, workers: { vision: PIPELINE_FORM_PAGES_MAX } },
   }),
-  // The DocLang Agent (docs/pipelines.md, "The DocLang Agent"): each page
-  // from page 1 drawn and read by the DocLang reader (IBM Granite Docling),
-  // into the tab DocLang (one row a page, the store) and the tab DocLang
-  // items (one row an item, read from the DocLang by the core). On demand
-  // only: no run at upload. With no DocLang reader worker on the box its
-  // run stops at the first ask, `no_worker`, and nothing is paid.
-  {
-    ...pkgAgent({
-      id: 'pdf-doclang-read',
-      name: 'PDF DocLang read',
-      description:
-        'Reads the pages of a PDF with the DocLang reader into the tabs DocLang (one row a page) and DocLang items (one row an item, with its box). A mixed book (pages of two or more kinds) is read whole into a DocLang file (.dclg) beside it. Runs on demand only; one ask a page.',
-      // 1.1.0 (2026-12-09, DocLang phase 2): a mixed book is read in page
-      // windows, every page that is not blank, into its .dclg file.
-      version: '1.1.0',
-      // The kinds whose PDF has a database (pdf-form-read's).
-      match: {
-        ext: ['pdf'],
-        kind: [
-          'book',
-          'pid',
-          'pfd',
-          'isometric',
-          'equipment_drawing',
-          'datasheet',
-          'table',
-          'scan',
-          'other_drawing',
-          'unsure',
-        ],
-      },
-      options: {
-        pages: {
-          type: 'number',
-          label: 'Pages to read',
-          help: 'The most pages of a file to read, from page 1. One ask a page. A page past it is not read, and the run says so.',
-          default: PIPELINE_DOCLANG_PAGES_MAX,
-          min: 1,
-          max: PIPELINE_DOCLANG_PAGES_MAX,
-        },
-      },
-      produces: { tabs: ['DocLang', 'DocLang items'], doclang: true },
-      // One step and no model in it: the pictures of up to 40 pages, drawn
-      // in the parser's pdfjs child (the option `pages` caps a run). A mixed
-      // book is read in windows of 15 pages, every page not blank: the cap
-      // of a file is the page cap of an ask, and the box's day cap holds.
-      needs: {
-        weight: 'heavy',
-        timeMs: 240_000,
-        workers: { doclang_reader: PIPELINE_ASK_PAGE_MAX },
-      },
-    }),
-    start: 'demand' as const,
-  },
 ] as const;
 
 /** A built-in, with its id as a literal. */

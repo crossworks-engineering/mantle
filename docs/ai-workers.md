@@ -1278,49 +1278,20 @@ docs/benchmarks.md ("The brain's reranker"). On a fresh brain both ship
 on, so a turn pays both. The plant set measured the reranker without the
 decider; the two together are not measured yet.
 
-## The DocLang reader
+## The DocLang reader (retired)
 
-The `doclang_reader` kind, since 2026-12-09 (plan v1). It reads one page
-picture into DocLang, the markup of IBM Granite Docling
-(`ibm-granite/granite-docling-v2-500m`, the id its vLLM server serves;
-always name it, as Docling's own default moved between releases). Only
-the Agent `pdf-doclang-read` asks it, on demand
-(docs/pipelines.md, "The DocLang Agent").
+The `doclang_reader` kind ran from 2026-12-09 to 2026-12-10. It read one
+page picture into DocLang with IBM Granite Docling, for the Agent
+`pdf-doclang-read` (docs/pipelines.md, "The DocLang Agent (retired)"). A
+mixed PDF's `.dclg` is now written from our own read, with no model
+(docs/pipelines.md, "The DocLang writer").
 
-**The route is the worker's.** In practice the provider `custom`: an
-OpenAI-compatible `/chat/completions` at the worker's Base
-URL, with its key. Today that is a hosted endpoint that runs vLLM; later
-it can be our own GPU box, with no code change. Nothing in the code is
-particular to a host. A vLLM server gives the route at `/v1/chat/completions`,
-so the worker's Base URL ends in `/v1`. A vLLM older than the model card
-wants may fail the read: that is a fault of the endpoint, not of the code.
-
-**No brain ships one.** The system manifest has no DocLang reader worker:
-its host is the owner's own endpoint, which a manifest cannot name, and a
-`custom` key on the brain may be another route's (an Azure route is one),
-so a seeded row could take the wrong key. A System user makes the worker
-by hand (Settings, AI workers, or `ai_worker_set`): kind
-`doclang_reader`, provider `custom`, the model above, the endpoint's Base
-URL and its key. A box with no usable DocLang reader answers each DocLang
-ask `not_available`, reason `no_worker`, and pays nothing. The kind has no
-curated model pool (its model is the endpoint's).
-
-**The request** is the model card's (`runDoclangReader`,
-`packages/runtime/src/agent/doclang-reader.ts`): the picture, then the
-fixed prompt `<doclang>` (the whole page, with each element's box),
-temperature 0, an answer cap of 16,384 tokens, and
-`skip_special_tokens: false`, or vLLM drops the table and box tokens. An
-answer stopped at the cap is kept and says `cut`.
-
-**Not now.** A 503 while the endpoint wakes from zero, a 429, no credit:
-the provider's "not now" (`providerWaitOf`). The run waits and asks again
-later; no step of the day count.
-
-**Paid once.** A paid answer is kept by its bytes before it is returned
-(`@mantle/db` answer-cache, kind `doclang_reader`): a try again pays
-nothing twice. The key holds the provider, the model and the Base URL, so
-a new endpoint reads again. The spend is on the trace step, as for every
-chat call; an endpoint billed by the hour has no price a token.
+The value stays in the type (`ai_worker_kind`, migration 0407): a Postgres
+enum value is not dropped, and a row of it stays as it is. Nothing asks it:
+its call is gone, and no Agent asks for it. No new worker of it is made:
+the ai-workers route and `ai_worker_set` take only `NEW_AI_WORKER_KINDS`
+(`RETIRED_AI_WORKER_KINDS`, `packages/db/src/schema/ai-workers.ts`). Its
+kept answers (`ai_answer_cache`, kind `doclang_reader`) stay, unread.
 
 ## 5e. Embedding: the cross-cutting kind
 

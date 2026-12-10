@@ -180,7 +180,6 @@ describe.skipIf(!URL)('GET /api/pipelines: the settings area is the check', () =
       'pdf-pages',
       'pdf-page-read',
       'pdf-form-read',
-      'pdf-doclang-read',
     ]);
     const sheet = body.pipelines.find((p) => p.id === 'sheet')!;
     expect({ files: sheet.files, older: sheet.older }).toEqual({ files: 2, older: 1 });

@@ -25,9 +25,6 @@ import {
   parserText,
   parseDocumentBytes,
   defaultFileText,
-  doclangHolds,
-  isDoclangPointerText,
-  doclangPointerText,
   isDefaultFileText,
   INGESTABLE_EXTS,
   isDrawingExt,
@@ -495,22 +492,14 @@ export async function loadExtractableBody(
   worker: AiWorker,
   existingData: Record<string, unknown>,
 ): Promise<{ ok: true; rawBody: string } | { ok: false }> {
-  // A mixed PDF whose DocLang holds (doclangHolds, the one condition;
-  // DocLang phase 2, D6): its text is one pointer to its .dclg, which holds
-  // its pages; nothing else is read.
-  if (node.type === 'file' && /\.pdf$/i.test(String(existingData.filename ?? node.title))) {
-    const dclg = await doclangHolds(ownerId, node.id, existingData.sha256);
-    if (dclg) return { ok: true, rawBody: doclangPointerText(dclg) };
-  }
   // A file's stored default text is not a read of the file: it is made again
   // each time, so a Reader installed later for the type gives its own text
   // on the next extract (new bytes, or a re-read a person starts). Every
-  // step below sees the row without it. The same for a pointer to a .dclg
-  // that no longer holds (it was deleted): the PDF is read again.
+  // step below sees the row without it.
   if (
     node.type === 'file' &&
     typeof existingData.text === 'string' &&
-    (isDefaultFileText(existingData.text) || isDoclangPointerText(existingData.text))
+    isDefaultFileText(existingData.text)
   ) {
     existingData = { ...existingData };
     delete existingData.text;

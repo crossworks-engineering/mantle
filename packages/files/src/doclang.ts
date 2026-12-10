@@ -1,15 +1,15 @@
 /**
- * DocLang to rows (docs/pipelines.md, "The DocLang Agent"): pure, no I/O, no
- * dependency. DocLang is the XML markup IBM Granite Docling V2 writes for
- * one page (spec 0.11, doclang.ai): elements in reading order, each with an
- * optional box of `<location value="N"/>` elements on a 512 grid from the
- * top left, tables in OTSL cell tokens.
+ * DocLang to rows (docs/pipelines.md, "The DocLang file reader"): pure, no
+ * I/O, no dependency. DocLang is the XML page markup of doclang.ai (spec
+ * 0.11): elements in reading order, each with an optional box of
+ * `<location value="N"/>` elements on a 512 grid from the top left, tables
+ * in OTSL cell tokens. Our writer writes it (./doclang-write.ts); a person
+ * may upload one written by any tool or model.
  *
- * The answer is the model's, so it may be cut or not well formed. The read
- * is forgiving: a tag that is not closed is closed at the end, a close tag
- * with no open one is left out, a `<|special|>` token is no text, and text
- * outside any element is still text. The raw answer is always kept by the
- * caller (the tab DocLang), so a better parse later costs no model call.
+ * A file not ours may be cut or not well formed. The read is forgiving: a
+ * tag that is not closed is closed at the end, a close tag with no open one
+ * is left out, a `<|special|>` token is no text, and text outside any
+ * element is still text.
  *
  * One rule makes the items: every element is an item (one row of the tab
  * DocLang items), in document order, but for
@@ -25,7 +25,8 @@
  *    with its Table, Row and Col from 1, its token as its class (`ched`,
  *    `fcel`, `ecel`, `rhed`, `corn`, `srow`, and the span tokens `lcel`,
  *    `ucel`, `xcel`, which hold no text). A cell's text is all the text of
- *    what follows its token.
+ *    what follows its token. A table's `<thread thread_id>` (a table that
+ *    runs on over pages) is its item's `thread`.
  * An element this file does not know is an item too, by its tag: nothing
  * the model wrote is left out.
  *
@@ -82,6 +83,10 @@ export type DoclangItem = {
    *  else the layer of the element it is in; a `page_header` and a
    *  `page_footer` with none are `furniture`. `body` at the top. */
   layer: string;
+  /** A table's `<thread thread_id>`: the parts of one table that runs on
+   *  over pages share it (the spec's "Page break with continuation"). Set
+   *  on a table item that has one only. */
+  thread?: number;
 };
 
 export type DoclangRead = {
@@ -345,6 +350,13 @@ function classOf(n: Node): string | null {
   return parts.length > 0 ? parts.join('/') : null;
 }
 
+/** An element's `<thread thread_id>`, a whole number 1 or more; else null. */
+function threadOf(n: Node): number | null {
+  const t = n.children.find((c): c is Node => isNode(c) && c.tag === 'thread');
+  const id = Number(t?.attrs.thread_id);
+  return Number.isInteger(id) && id >= 1 ? id : null;
+}
+
 function levelOf(n: Node): number | null {
   const raw = n.attrs.level?.trim();
   const l = Number(raw);
@@ -550,7 +562,19 @@ export function doclangReadNodes(nodes: readonly (Node | string)[]): DoclangRead
       .map((r) => r.join(' | '))
       .join('\n');
     // The caption (and any head element) reads before the rows in the text.
-    add({ ...plain, kind: n.tag, text, box: boxOf(n), class: classOf(n), table: no }, false);
+    const thread = threadOf(n);
+    add(
+      {
+        ...plain,
+        kind: n.tag,
+        text,
+        box: boxOf(n),
+        class: classOf(n),
+        table: no,
+        ...(thread !== null ? { thread } : {}),
+      },
+      false,
+    );
     for (const h of head) element(h, 0, no);
     line(text);
     for (const cell of cells) {

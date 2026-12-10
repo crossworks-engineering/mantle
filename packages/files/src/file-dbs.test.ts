@@ -9,7 +9,6 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fileDbNameExists,
-  fileDbOf,
   fileDbPaths,
   fileDbSqlitePath,
   fileDbsDir,
@@ -17,8 +16,6 @@ import {
   finishedFileDbNames,
   isFileSha256,
   listFileDbFolder,
-  moveToPreDoclang,
-  preDoclangDir,
   readFileDbNone,
   readFileDbNoneStamp,
   readWindowStage,
@@ -292,43 +289,5 @@ describe('the window stage', () => {
     expect((await readWindowStage(ID, SHA_A, RUN)).size).toBe(0);
     await removeWindowStage(ID, SHA_A);
     await removeOtherWindowStages(ID, SHA_A);
-  });
-});
-
-describe('pre-doclang: a mixed PDF database kept (DocLang phase 2, D6)', () => {
-  const sha16 = SHA_A.slice(0, 16);
-  it('a move keeps the database under a new name, never over one; fileDbOf reads it back', async () => {
-    expect(await fileDbOf(ID, SHA_A)).toBeNull();
-    expect(await moveToPreDoclang(ID, SHA_A)).toBeNull();
-    touch(`${ID}.${sha16}.sqlite`);
-    touch(`${ID}.${sha16}.sqlite-wal`);
-    expect(await fileDbOf(ID, SHA_A)).toEqual({
-      sqlite: path.join(fileDbsDir(), `${ID}.${sha16}.sqlite`),
-      pre: false,
-    });
-    const first = await moveToPreDoclang(ID, SHA_A);
-    expect(first).toBe(path.join(preDoclangDir(), `${ID}.${sha16}.sqlite`));
-    expect(left()).toEqual(['pre-doclang']);
-    expect(await fileDbOf(ID, SHA_A)).toEqual({ sqlite: first, pre: true });
-    // The lists of databases do not see the kept folder.
-    expect(await fileIdsWithDatabase()).toEqual([]);
-    expect(await fileDbNameExists(ID, SHA_A)).toBe(false);
-    // A live database that came back: its move takes the next name, and the
-    // first copy is not touched.
-    writeFileSync(path.join(fileDbsDir(), `${ID}.${sha16}.sqlite`), 'second');
-    const second = await moveToPreDoclang(ID, SHA_A);
-    expect(second).toBe(path.join(preDoclangDir(), `${ID}.${sha16}.2.sqlite`));
-    expect(readdirSync(preDoclangDir()).sort()).toEqual([
-      `${ID}.${sha16}.2.sqlite`,
-      `${ID}.${sha16}.sqlite`,
-      `${ID}.${sha16}.sqlite-wal`,
-    ]);
-    // The newest copy is the one read; other bytes or another file: none.
-    expect(await fileDbOf(ID, SHA_A)).toEqual({ sqlite: second, pre: true });
-    expect(await fileDbOf(ID, SHA_B)).toBeNull();
-    expect(await fileDbOf(OTHER, SHA_A)).toBeNull();
-    // A delete of the file's names leaves the kept copies.
-    await removeFileDbNames(ID);
-    expect(readdirSync(preDoclangDir())).toHaveLength(3);
   });
 });

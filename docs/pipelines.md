@@ -1692,76 +1692,18 @@ writes its fields as rows.
   and the input-hash store. Only an upload's build or a named re-read runs
   it; it starts no build.
 
-## The DocLang Agent
+## The DocLang Agent (retired)
 
-`pdf-doclang-read` reads the pages of a PDF into DocLang with the DocLang
-reader (the worker kind `doclang_reader`; docs/ai-workers.md, "The DocLang
-reader"). DocLang is the markup IBM Granite Docling writes: each element of
-a page (a heading, a text, a list item, a table cell, a picture, a formula,
-a form field) with its kind and its box on the page. It is plan v1: one
-more way to read a page, beside the ones of today. Nothing of today
-changes: the router, the deciders, the lanes, the Scan reader, the form
-lane and the file's text read as before.
-
-- **On demand only.** Its manifest says `start: 'demand'`, the only
-  built-in that does. The upload's build queues no run of it
-  (`queueAgentRuns` skips an Agent whose start is not `upload`): a person
-  starts it on a file (`pipeline_run`, the Run button). No trigger, cron or
-  timer starts it. A person's run on the older files (`pipeline_reread`)
-  is a person's run too.
-- **The pages.** Any PDF with a database (a book, and every PDF drawing
-  kind: `pdf-form-read`'s kinds). From page 1, up to the option `pages`
-  (40 at most and by default, `PIPELINE_DOCLANG_PAGES_MAX`). The lanes do
-  not choose its pages (`agentInputOf` gives it none).
-- **The step** (`packages/files/src/pipelines/pkg/pdf-doclang-read`) draws
-  each page whole at 144 dots an inch (a Letter page is 1224 x 1584) and
-  asks the DocLang reader one ask a page, keyed `page-<N>`. The picture
-  budget is `pdf-form-read`'s: a PNG, or a colour JPEG of quality 90 past
-  its share of the run's 64 MB. A DocLang ask names no field, no list
-  part, and its page; it goes to the DocLang reader only, and no other
-  Agent may ask that worker (`checkAsks`).
-- **The call.** The paid ask (`server/api/src/agent/extract/pipeline-ask.ts`)
-  keeps every guard of an Agent's ask: the off list, `llmWorkAllowed`, the
-  day cap, and the provider's "not now". A box with no DocLang reader
-  worker stops at the first ask with `no_worker`, and pays nothing. One call
-  is one step of the day count, with its spend on the trace step.
-- **Two tabs**, written by the core (`agentDoclangRows`,
-  `packages/content/src/pipeline-agent.ts`):
-  - `DocLang`: one row a page. Page, DocLang (the answer as the model wrote
-    it), Text (the page's words in reading order), Cut (`yes` when the
-    answer stopped at the token cap), Model, Input hash. It is the store:
-    an ask whose hash is in it is never paid again.
-  - `DocLang items`: one row an item. Page, Item (its place on the page,
-    from 1), Kind (the element: `heading`, `text`, `list_item`, `table`,
-    `cell`, `picture`, `formula`, ...), Level (of a heading, or the depth
-    of a list), Text, X0, Y0, X1, Y1 (its box on the model's 512 grid, from
-    the top left of the page), Class (a picture's class, a list's, a cell's
-    token such as `ched` or `fcel`), Table, Row, Col (a cell's place, from
-    1). It is read again from the raw DocLang on every run
-    (`doclangRead`, `packages/files/src/doclang.ts`), so a better parser
-    later costs no model call.
-- **The parser forgives.** A cut or broken answer is kept as written; what
-  is open is closed at the end, a stray tag is left out, a lone `<` is
-  text. It never throws.
-- **Complete or not.** A run is complete only when the step left no page
-  out (each page it leaves out, past the option, blank or past the budget,
-  is a warning) and no answer was cut. Else the stamp entry is not set, and
-  the run says which pages. A run again pays only for what the tab does not
-  hold.
-- **The file's text** does not change: the run gives no text. The words are
-  in the tab `DocLang` (its Text column is searched; the raw DocLang and the
-  hash are not).
-- **To ask again**, raise `DOCLANG_FORMAT` (`pipeline-agent.ts`): the hash of
-  every DocLang ask changes. Do so when the request changes
-  (`DOCLANG_PROMPT`, its cap or its sampling).
-- **A mixed book** (1.1.0, DocLang phase 2): a book whose pages that are not
-  blank fall in two or more groups (typed, scan, form, drawing;
-  `pdfGroupsOf`, `packages/content/src/book-pages.ts`) is read whole: every
-  page that is not blank, in page windows of 15 (`DOCLANG_WINDOW_PAGES`, the same
-  windows as "Page windows"), up to `PIPELINE_ASK_PAGE_MAX` pages. The
-  option `pages` is for other files. A complete run of a mixed book goes on
-  to the writer (next section). The raise to 1.1.0 asks again once for the
-  pages phase 1 read (the hash holds the version).
+`pdf-doclang-read` read the pages of a PDF into DocLang with a model (IBM
+Granite Docling, the worker kind `doclang_reader`), on demand, from
+2026-12-09. It is retired since 2026-12-10 (owner's word): a mixed PDF's
+`.dclg` is written from our own read, with no model ("The DocLang
+writer"). The Agent, its step and its asks are gone. What a box holds of it
+stays, unused: a `doclang_reader` worker row, its kept answers
+(`ai_answer_cache`), and the tabs `DocLang` and `DocLang items` in a PDF's
+database (a read again of the PDF keeps an Agent's tabs it does not
+write). No code asks that worker again, and no new one is made
+(docs/ai-workers.md, "The DocLang reader (retired)").
 
 ## The fields in the file's text
 
@@ -2425,19 +2367,20 @@ which asks the model for the summary.
 ## The DocLang file reader
 
 The built-in Reader `doclang` (`packages/files/src/pipelines/pkg/doclang/`,
-1.0.0, 2026-12-09) reads a DocLang file (`.dclg`): ours, the one file of
-truth beside a mixed PDF (DocLang phase 2, plan page 6d35eef0), or any one a
-person uploads. It asks no model. It reads with the one DocLang parser
-(`packages/files/src/doclang.ts`, `doclangPages`), the same that reads the
-DocLang Agent's answers.
+1.1.0, 2026-12-10) reads a DocLang file (`.dclg`) a person uploads, written
+by any tool or model. It asks no model. It reads with the one DocLang parser
+(`packages/files/src/doclang.ts`, `doclangPages`), the same our writer's
+tests read with. The `.dclg` our writer makes beside a mixed PDF is not
+read by it at upload: that file has no database of its own ("The DocLang
+writer").
 
 The file: a `<doclang>` root, with the DocLang namespace
 (`https://www.doclang.ai/ns/v0`, or a later `v<N>` of the same family,
 matched in one place: `isDoclangNs`) and a `version`, or with neither, as
-the model writes it; both read the same. A file in UTF-16 LE with its
+a model writes it; both read the same. A file in UTF-16 LE with its
 byte-order mark reads as its text (`codeTextOf`); a UTF-8 mark is dropped. The pages are split by `<page_break/>`,
 which the spec puts in the root only, so a page break closes every element
-still open in its page (a page the model cut ends there); a blank page is a
+still open in its page (a page a model cut ends there); a blank page is a
 page with no item. `<head>` gives no item and no row: content in it that the
 parser does not know (our stamp, any other namespace) is left out. A tag
 with a prefix is read by its namespace. A comment, a `<?...?>` and a
@@ -2452,22 +2395,27 @@ layer). `produces.pages`: the file's passages are its pages, one section
 `Page N` a page. `table: false`: the upload makes no Table. Links runs
 after it (its `match.ext` holds `dclg` since 1.1.0).
 
-| Tab             | One row for                                                                                                                            |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `Pages`         | a page: `Page`, `Items`, `Text` (no furniture)                                                                                         |
-| `Tables`        | a table tab: `Tab`, `Title` (its caption), `Pages`, `Rows`, `Columns`                                                                  |
-| `Table N`       | a row of table N (numbered over the file): `Page`, then its columns                                                                    |
-| `DocLang items` | an element (the DocLang Agent's rules): `Page`, `Item`, `Kind`, `Level`, `Text`, `X0` to `Y1`, `Class`, `Layer`, `Table`, `Row`, `Col` |
-| `Form fields`   | a `<field_item>`: `Page`, `Region`, `Section`, `Label`, `Value`, `Kind`, `Sure`                                                        |
-| `Tags`          | one of our tag entries: `Page`, `Tag`, `Type`, `Region` (the shape `pages-v1` reads it)                                                |
-| `Title block`   | one of our title entries: `Page`, `Field`, `Value`                                                                                     |
+| Tab             | One row for                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Pages`         | a page: `Page`, `Items`, `Text` (no furniture)                                                                                     |
+| `Tables`        | a table tab: `Tab`, `Title` (its caption, else the heading before it), `Pages`, `Rows`, `Columns`                                  |
+| `Table N`       | a row of table N (numbered over the file): `Page`, then its columns                                                                |
+| `DocLang items` | an element (`doclangRead`'s rules): `Page`, `Item`, `Kind`, `Level`, `Text`, `X0` to `Y1`, `Class`, `Layer`, `Table`, `Row`, `Col` |
+| `Form fields`   | a `<field_item>`: `Page`, `Region`, `Section`, `Label`, `Value`, `Kind`, `Sure`                                                    |
+| `Tags`          | one of our tag entries: `Page`, `Tag`, `Type`, `Region` (the shape `pages-v1` reads it)                                            |
+| `Title block`   | one of our title entries: `Page`, `Field`, `Value`                                                                                 |
 
 A table tab: the first rows whose cells are all column heads (`ched`,
 `corn`, an empty cell `ecel`, and the merges in them; at least one `ched`
 or `corn`) name the columns, joined by `/` when there
 are two; a merged cell (`lcel`, `ucel`, `xcel`) takes the value of the cell
 it merges with; an empty head is `Column N`. A table with no row past its
-heads has no tab: its cells are in `DocLang items`. A form field's `Section`
+heads has no tab: its cells are in `DocLang items`. A table that runs on
+over pages (1.1.0): its parts share one `<thread thread_id="N"/>` (the
+spec's "Page break with continuation"), and a part as wide as the first
+part adds its rows to the first part's tab, whose `Pages` is then the
+first to the last page; a part of another width is a table of its own.
+Its `Title` is its caption, else the heading before it on its page. A form field's `Section`
 is the `<field_heading>` before it in its `<field_region>`; its `Value` is
 the text of its `<value>`, or with none the state of its checkbox.
 
@@ -2475,7 +2423,7 @@ Our own data (the tags and title block of a drawing page, the kind of a form
 field) is a `<custom>` element in our namespace `urn:mantle:doclang:0`, one
 shape (`DoclangCustom` in doclang.ts; `doclangCustomXml` writes it,
 `doclangCustomOf` reads it). The writer puts it first, in the head of an
-element of the page, as the XSD 0.9 wants it (a `<group>` that holds only it
+element of the page, as the XSD 0.11 wants it (a `<group>` that holds only it
 is fine):
 
     <group><custom xmlns:mantle="urn:mantle:doclang:0">
@@ -2505,84 +2453,87 @@ A file of our data alone (tags, a title block) gives its tabs (`Pages`,
 
 ## The DocLang writer
 
-DocLang phase 2 (plan page 6d35eef0). A mixed PDF gets one file of truth
-beside it: `<base>.dclg`, read by the Reader `doclang` above. The core
-writes it after the paid calls, with no model and no pipeline code (the
-money rule), at the end of a complete DocLang run of a mixed book
-(`finishMixed`, `server/api/src/agent/extract/pipeline-run.ts`):
+A mixed PDF gets a copy of our own read of it in the DocLang standard
+(doclang.ai, spec 0.11): `<base>.dclg` beside it. No model and no pipeline
+code write it (plan page 6d35eef0, section 13; owner's word 2026-12-10).
+The PDF stays the source: its text, its passages and its database are as
+its readers made them. The `.dclg` is the standard form of that read, for a
+person or a tool outside Mantle.
 
-1. **D4, the form and sheet reads.** `pdf-form-read` reads the form pages
-   and `pdf-sheet-read` the drawing pages, in the same database, through
-   the guarded ask, with no Agent text. A wait (the provider, the day cap)
-   is the job's wait: the run again takes every page by hash. Else a read
-   is in one of three states, from the `complete` flag and the rows of its
-   run (`runAgentOnFile`). Complete: no word in the head stamp. Rows but
-   not complete (pages past its page cap, or a failure after some rows):
-   its rows are in, and the head stamp names it in `partial`. No rows
-   (off, not on the box, skipped or failed): the file is written without
-   its rows, and the head stamp names it in `left_out`.
-2. **The one writer** (`doclangFileXml`, `packages/files/src/doclang-write.ts`,
-   pure) joins the tabs `DocLang`, `Form fields`, `Sheet list` and
-   `Title block` (`doclangPagesOf`, `packages/content/src/doclang-file.ts`).
-   Each answer is written from the parser's tree, never copied, so the file
-   is well-formed; an answer's own wrapper, `<head>` and `<page_break/>` are
-   left out, so the pages of the file are the pages of the PDF (a blank or
-   unread page is an empty part). The form rows of a page are one
-   `<field_region>`; its tags and title block one `<group>` of our
-   `<custom>`. The root is `<doclang version="0.9">` in the DocLang
-   namespace; its `<head>` holds the 512 grid and our stamp
-   (`<mantle:stamp>`: `model`, `format`, `pages_read`, `pages_cut`,
-   `pages_unread`, `left_out`, `partial`). The output passes the XSD 0.9
-   (`doclang validate`).
-3. **The file node** (`writeDoclangFile`). It is found by its own link key
-   `data.doclangOf`, the PDF's id (`doclangFileOf`,
-   `packages/files/src/doclang-file-of.ts`), never by its name: a rename
-   makes no second file. A new read is a new version of it (file history);
-   the same bytes write nothing. The first write never writes over a file:
-   it is `<base>.dclg` in the PDF's folder, or the first free name
-   (`<base>-2.dclg`, `dedupeFilename`) when a file has that name. A new one
-   takes the PDF's rights once, as a part of a file does
-   (`createPartOfFile`, docs/workspaces.md "Parts of a file"): its home,
-   its grants with their Write switch, and the login it is private to.
-   After that it is an ordinary item. Its data: `source: 'doclang'`,
-   `doclangOf`, `sourceSha256` (the PDF's bytes it was made from:
-   `current`). It has no `sourceFileId`: it is no part made from the PDF,
-   so it is not deleted with the PDF, it is listed in the Library, and the
-   PDF's image pass does not count it. Its upload's ingest reads it (text,
-   passages, its own database).
-4. **D6, the PDF.** Its live database moves to
-   `.file-dbs/pre-doclang/<id>.<sha16>.sqlite` (link, then unlink; a second
-   move takes `.<n>`, never over a copy; the lists of databases do not see
-   the folder). The PDF keeps its metadata and one pointer as its text (its
-   Agent texts go: they are in the `.dclg`), and its passages are that one
-   pointer. `file_sql` on the PDF names the `.dclg`.
+**When.** At the end of each read of the PDF, it is written again
+(`writeDoclangOfPdf`, `packages/content/src/doclang-file.ts`): after the
+upload build (`server/api/src/agent/extract/gates.ts`) and after each run of
+a pipeline on the file (`runPipelineJob`,
+`server/api/src/agent/extract/pipeline-run.ts`; an Agent's run, a Reader's
+read again). Both go through `doclangAfterRead`
+(`server/api/src/agent/extract/doclang-after.ts`), which never throws: a
+failed write is a word on the trace, and the next read writes it again. A
+new version only when the bytes change.
 
-**One condition, "the PDF's DocLang holds"** (`doclangHolds`,
-`packages/files/src/doclang-file-of.ts`): its database is a kept
-pre-doclang copy AND its current `.dclg` is there. Then its database is not
-built again (`buildFileDatabase`: `doclang`, and the extract's
-`maybeAutoTableSpreadsheet`) and its extract reads the pointer
-(`loadExtractableBody`). No other condition is asked at those three places.
-When the `.dclg` is deleted, the condition is false: the next extract of
-the PDF reads it and builds its database again. Its stored pointer is then
-not a read of the PDF (`isDoclangPointerText`), so the extract drops it, as
-it drops a file's default text.
+**Which PDF.** A mixed book only: its pages that are not blank fall in two
+or more groups (typed, scan, form, drawing; `pdfGroupsOf`,
+`packages/content/src/book-pages.ts`). Any other PDF gets no `.dclg`.
 
-**One rule for a PDF's database** (`fileDbOf`, `packages/files/src/file-dbs.ts`):
-its live `.sqlite`, else its newest pre-doclang copy for the same id and
-sha16. A read again (a person's run, a new version of the Agent) patches
-that copy in place: the asks it holds are free, the same answers write the
-same bytes and no version. The copy is never deleted, and its paid rows are
-kept; a read again adds its new paid rows. Only the DocLang run and its form
-and sheet reads take a kept copy: the Run button and `pipeline_run` queue
-the DocLang Agent on such a PDF (`skipOf`, `packages/tools/src/pipeline-run.ts`),
-and any other pipeline skips it (`no-database`). `pipeline_reread` reaches
-it for nothing: its older files are the live databases, an Agent is refused
-there, and `missing` leaves PDFs out.
+**The pages** (`doclangOwnPagesOf`, `packages/content/src/doclang-own.ts`,
+pure), from the tabs of the PDF's database:
 
-A step that throws leaves what is done, and the run's warning names the step
-that failed (the write, the move, the pointer): the next run is free (every
-page by hash) and ends the same.
+- a typed page (`Pages`, the book reader's text layer): a `<text>` a line.
+  Each of its tables (`Tables`, and one tab a table) is an OTSL `<table>`
+  where its first row is in the text, and the lines that are its rows are
+  left out, so a word is in one place. The line that is its title (the
+  heading the book reader named it by) is its `<caption>`, in its head (the
+  spec: a title above a table is a caption). A table found in no line goes
+  at the end of its page;
+- a scanned page (`Page text`, the Scan reader's): a `<text>` a line; a run
+  of two or more lines of cells split by `|`, the same count a line, is a
+  table;
+- the form fields (`Form fields`): one `<field_region>`, a
+  `<field_heading>` where the section changes, our `form` entry (kind, how
+  sure) in each `<field_item>`;
+- the tags (`Sheet list`) and the title block (`Title block`): one
+  `<group>` of our `<custom>`.
+
+A table that runs on over pages is one part a page, each with the same
+`<thread thread_id="N"/>`: the Reader `doclang` joins them again. Column
+heads are `<ched/>`, an empty cell `<ecel/>`, and every row is as wide as
+the widest. No element has a box: our read keeps none of a line.
+
+**The file** (`doclangFileXml`, `packages/files/src/doclang-write.ts`,
+pure): `<doclang version="0.11">` in the DocLang namespace, a `<head>` with
+the 512 grid and our stamp (`<mantle:stamp>`: `format`, the
+`DOCLANG_OWN_FORMAT` of the pages, raised when the same tabs would give
+other markup; `pages_read`; `pages_unread`, a page of a group with nothing
+read), then each page, a `<page_break/>` between two. Every text is
+escaped. The output passes the official XSD 0.11
+(`packages/files/src/pipelines/pkg/doclang/fixtures/doclang-0.11.xsd`, a
+test with `xmllint`) and `doclang validate` (XSD and Schematron).
+
+**The file node.** It is found by its own link key `data.doclangOf`, the
+PDF's id (`doclangFileOf`, `packages/files/src/doclang-file-of.ts`), never by
+its name: a rename makes no second file. A new read is a new version of it
+(file history); the same bytes write nothing. The first write never writes
+over a file: `<base>.dclg` in the PDF's folder, or the first free name
+(`<base>-2.dclg`) when a file has that name. A new one takes the PDF's
+rights once, as a part of a file does (`createPartOfFile`,
+docs/workspaces.md "Parts of a file"): its home, its grants with their
+Write switch, and the login it is private to. After that it is an ordinary
+item. Its data: `source: 'doclang'`, `doclangOf`, `sourceSha256` (the PDF's
+bytes it was made from: `current`). It has no `sourceFileId`: it is no part
+made from the PDF, so it is not deleted with the PDF, it is listed in the
+Library, and the PDF's image pass does not count it.
+
+**Its ingest: a page map, no model** (`isDoclangOwnNode`, the extract gate).
+No database of its own (the word `no-rows`: its rows are the PDF's), no
+summary, no facts, no entities, no picture read, no parser job. Its text is
+its page map (`doclangPageMapOf`, `packages/files/src/doclang-page-map.ts`):
+a head that names the PDF's id and says where its rows are, then one short
+entry a page: its headings, its tables (title and column names), its form
+field labels, its tags, its title block, and the words of its text with a
+digit that name a thing (`P-101`, `2026-12-09`). Its passages and its vector
+come from that text on the embedder alone. A phrase only in the body text
+of a page is not in the map: keyword search finds it on the PDF (its own
+text and passages), and an agent reads it with `file_sql` on the PDF (the
+tabs `Pages` and `Page text`). `file_read` reads the `.dclg` whole.
 
 ## The spreadsheet reader as a package
 

@@ -177,10 +177,4 @@ describe("an Agent's paid page text is kept for a page still marked (L3, audit r
       'page-40',
     ]);
   });
-
-  it('a row with no Key is named by its page (a DocLang row, a mixed run)', () => {
-    const pages = [{ Page: 3 }, { Page: 9 }];
-    const keyOf = (r: { Page: number }) => `page-${r.Page}`;
-    expect(keptUnseenRows(pages, new Set(['page-3']), 'all', keyOf)).toEqual([{ Page: 9 }]);
-  });
 });

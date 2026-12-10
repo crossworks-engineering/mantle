@@ -68,17 +68,16 @@ import {
   isAgent,
   readFileNodeBytes,
 } from '@mantle/files';
-import { DoclangFileError, writeDoclangFile } from '@mantle/content/doclang-file';
 import {
   buildFileDatabase,
   patchFileDatabase,
   runAgentOnFile,
-  textTabAt,
   type FileAgentRun,
   type FileDbBuild,
   type FilePatch,
 } from '@mantle/content/file-database';
 import { boxPipelines } from '@mantle/content/pipeline-registry';
+import { doclangAfterRead } from './doclang-after';
 import { filePagesOf } from '@mantle/content/page-passages';
 import { startTrace, step } from '@mantle/tracing';
 import { errorMessage } from '@mantle/std';
@@ -243,30 +242,6 @@ async function runOnce(
         });
       }
     }
-    // A mixed book read whole (DocLang phase 2): its .dclg, then the PDF's
-    // one pointer passage. A wait of a form or sheet read is the run's wait.
-    if (out.mixed && done.stopped === undefined && typeof sha256 === 'string') {
-      const read = { sha256, bytes: loaded.bytes, filename: loaded.filename };
-      const finished = await finishMixed(ownerId, nodeId, read, out.mixed, pipelines).catch(
-        (err: unknown) => {
-          // The writer's error names its step (write, move, pointer).
-          done.warnings.push(
-            err instanceof DoclangFileError
-              ? err.message
-              : `the DocLang file was not written: ${errorMessage(err)}`,
-          );
-          return null;
-        },
-      );
-      if (finished?.stopped !== undefined) return { ...done, stopped: finished.stopped };
-      if (finished) {
-        done.warnings.push(...finished.warnings);
-        await passagesAgain(ownerId, nodeId).catch((err: unknown) => {
-          done.warnings.push(`the passages were not written again: ${errorMessage(err)}`);
-        });
-      }
-      return done;
-    }
     // New page text, paid for in this run, on a file whose extract found
     // too little text (a book of scanned pages only, read before its Agent
     // ran): the extract runs once more, and the Agent's text is the file's
@@ -318,96 +293,6 @@ async function runOnce(
   });
 }
 
-/** The reads of a mixed book's form and drawing pages (D4). */
-const MIXED_FORM_READ = 'pdf-form-read';
-const MIXED_SHEET_READ = 'pdf-sheet-read';
-
-/**
- * The end of a complete DocLang run of a mixed book (DocLang phase 2): the
- * form and sheet reads of its pages (D4), then its `.dclg` and D6
- * (@mantle/content doclang-file.ts). A form or sheet read that waits (the
- * provider, the day cap) gives its stop: the job waits, and its run again
- * takes every page by hash. Else a read is in one of three states:
- * complete (no word in the head stamp); rows but not complete, as pages
- * past its cap or a failure after some rows (`partial`); no rows, as off,
- * skipped or failed (`left_out`).
- */
-async function finishMixed(
-  ownerId: string,
-  nodeId: string,
-  read: { sha256: string; bytes: Buffer; filename: string },
-  mixed: NonNullable<Extract<FileAgentRun, { status: 'asked' }>['mixed']>,
-  pipelines: Awaited<ReturnType<typeof boxPipelines>>,
-): Promise<{ stopped?: string; warnings: string[] }> {
-  const { sha256 } = read;
-  const warnings: string[] = [];
-  const leftOut: string[] = [];
-  const partial: string[] = [];
-  // D4: the form pages get their fields, the drawing pages their tags and
-  // title block, in the same database. Their text is in the .dclg, so no
-  // Agent text is written.
-  const reads = [
-    ...(mixed.groups.form.length > 0 ? [MIXED_FORM_READ] : []),
-    ...(mixed.groups.drawing.length > 0 ? [MIXED_SHEET_READ] : []),
-  ];
-  for (const id of reads) {
-    const agent = pipelines.byId(id);
-    const out = agent
-      ? await runAgentOnFile({
-          fileId: nodeId,
-          ownerId,
-          sha256,
-          bytes: read.bytes,
-          filename: read.filename,
-          pipeline: agent,
-          pipelines,
-          ask: pipelineAskOf(ownerId, nodeId, agent),
-          inMixedRun: true,
-        }).catch((err: unknown) => {
-          warnings.push(`${id} failed: ${errorMessage(err)}`);
-          return null;
-        })
-      : null;
-    const stopped = out?.status === 'asked' ? out.stopped : undefined;
-    if (stopped !== undefined && (stopped === DAY_CAP_STOP || providerWaitOfStop(stopped))) {
-      return { stopped, warnings };
-    }
-    if (out?.status === 'asked') warnings.push(...out.warnings);
-    if (out?.status === 'asked' && out.complete) continue;
-    // Not complete, with rows: the rows it read are in, and the head stamp
-    // says the read is in part.
-    if (out?.status === 'asked' && out.rows > 0) {
-      partial.push(id);
-      const why = stopped !== undefined ? ` (stopped: ${stopped})` : '';
-      warnings.push(`${id} is not complete${why}: its rows are in, in part.`);
-      continue;
-    }
-    // No rows (off, not on this box, failed, or skipped): the file is
-    // written without its rows, and its head stamp says which read is left
-    // out.
-    leftOut.push(id);
-    if (out && out.status !== 'asked') warnings.push(`${id} did not run: ${out.reason}.`);
-    else if (stopped !== undefined) warnings.push(`${id} stopped: ${stopped}.`);
-  }
-  const wrote = await writeDoclangFile({
-    ownerId,
-    pdfId: nodeId,
-    sha256,
-    sqlite: mixed.sqlite,
-    pre: mixed.pre,
-    groups: mixed.groups,
-    leftOut,
-    partial,
-    tabOf: (name) => textTabAt(mixed.sqlite, name),
-  });
-  warnings.push(
-    wrote.written
-      ? `The DocLang file ${wrote.file.filename} is written (file id ${wrote.file.id}).`
-      : `The DocLang file ${wrote.file.filename} is as it was (the same bytes).`,
-  );
-  return { warnings };
-}
-
 /** What a run reads for the page asks: a stand-in in a test. */
 export type RunDeps = { pageDecider: typeof pdfPageDeciderOf };
 
@@ -451,6 +336,18 @@ export async function runPipelineJob(
         async (h): Promise<PipelineRunResult & { wait?: RunWait; extractAgain?: true }> => {
           try {
             const out = await runOnce(ownerId, nodeId, pipelineId, pages, d);
+            // A mixed PDF's .dclg after a run that read it (doclang-after.ts).
+            const row =
+              out.status === 'skipped' || out.status === 'failed'
+                ? null
+                : await fileDataRow(ownerId, nodeId).catch(() => null);
+            const doclang = row
+              ? await doclangAfterRead(ownerId, {
+                  id: nodeId,
+                  ext: fileDataExt(row),
+                  sha256: fileSha256Of(row),
+                })
+              : null;
             // A read of the wait that fails is no wait: the run stops as a
             // stop always did, and a person runs it again.
             const wait = await runWaitOf(ownerId, out).catch(() => null);
@@ -459,6 +356,7 @@ export async function runPipelineJob(
             // so its trace says no wait.
             h.setMeta({
               ...out,
+              ...(doclang ? { doclang } : {}),
               ...(wait && !answerKeepFailed()
                 ? {
                     waiting:

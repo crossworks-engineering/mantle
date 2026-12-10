@@ -78,18 +78,25 @@ import { digestEmbedText, embed } from '@mantle/embeddings';
 import {
   effectiveBrainDepth,
   isParserUnavailable,
+  extOf,
+  isDoclangOwnNode,
+  isFileSha256,
+  readFileNodeBytes,
   removeFileDbNames,
   removeOtherWindowStages,
+  writeFileDbNone,
   resolveEffectiveIndexing,
   metadataSpineText,
   readByStampOf,
 } from '@mantle/files';
+import { doclangPageMapOf } from '@mantle/files/doclang-page-map';
 import { log, recordSkippedTrace } from '@mantle/tracing';
 import { errorMessage } from '@mantle/std';
 import { EXTRACT_KINDS } from '@mantle/client-types/kind-lists';
 import { resolveChatKey } from '@mantle/runtime/agent';
 import { resolveExtractor } from './model';
 import { maybeAutoTableSpreadsheet } from './auto-table';
+import { doclangAfterRead } from './doclang-after';
 import { maybeExtractEmbeddedImages } from './images';
 import { recordTerminalSkip, type SkipInit } from './terminal';
 import { readNodeBodyLocal } from './load-body';
@@ -114,8 +121,10 @@ async function indexLocalOnly(
   ownerId: string,
   /** More keys for the same data write (the re-fold stamp). */
   extra: Record<string, unknown> = {},
+  /** The body, when the caller made it (a DocLang page map); else read. */
+  given?: string,
 ): Promise<{ chunked: boolean; embedded: boolean }> {
-  const body = (await readNodeBodyLocal(node)).trim();
+  const body = (given ?? (await readNodeBodyLocal(node))).trim();
   if (body) await writeRetrievalChunks(node, ownerId, body, null);
   const vec = await embed(ownerId, [node.title, body.slice(0, 2000)].filter(Boolean).join('\n\n'));
   // A file whose local read gave its name only (a scan: no OCR without a
@@ -152,6 +161,23 @@ async function indexLocalOnly(
   });
   if (!notRead) await notifyReadPartial(node);
   return { chunked: !!body, embedded: true };
+}
+
+/**
+ * The index of a `.dclg` our writer made from a PDF: its page map
+ * (doclangPageMapOf, read from its bytes) as its text, its passages and its
+ * vector, on the embedder alone, and the word `no-rows` for its database (its
+ * rows are the PDF's), so no build and no missing-database check makes one.
+ */
+async function indexDoclangPageMap(
+  node: typeof nodes.$inferSelect,
+  ownerId: string,
+): Promise<{ chunked: boolean; embedded: boolean }> {
+  const data = (node.data ?? {}) as Record<string, unknown>;
+  const loaded = await readFileNodeBytes(node);
+  const text = loaded ? doclangPageMapOf(loaded.bytes, String(data.doclangOf)) : node.title;
+  if (isFileSha256(data.sha256)) await writeFileDbNone(node.id, data.sha256, 'no-rows');
+  return indexLocalOnly(node, ownerId, { text }, text);
 }
 
 /**
@@ -577,6 +603,28 @@ export async function admitForExtraction(
     await removeOtherWindowStages(node.id, (node.data as Record<string, unknown> | null)?.sha256);
   }
 
+  // A .dclg our writer made from a PDF (isDoclangOwnNode): its page map is
+  // its text and its passages, on the embedder, with no model call of any
+  // kind and no database of its own (the PDF holds the rows; docs/pipelines.md,
+  // "The DocLang writer").
+  if (!isPrivate && node.type === 'file' && isDoclangOwnNode(node.data)) {
+    const indexed = await indexDoclangPageMap(node, ownerId);
+    await recordSkippedTrace({
+      kind: 'extractor_run',
+      ownerId,
+      subjectId: node.id,
+      subjectKind: 'node',
+      disposition: 'doclang_page_map',
+      details: {
+        worker_slug: worker.slug,
+        node_type: node.type,
+        ...indexed,
+        hint: "A DocLang file written from a PDF's own read: indexed by its page map on the local embedder, no model call; its rows are the PDF's.",
+      },
+    });
+    return { proceed: false };
+  }
+
   // The file's database, and a Table on a box that still makes them, independent
   // of the text-extraction allowlist below (registers should reach /tables even
   // if 'file' isn't in target_types). Best-effort: never let it block or fail the
@@ -590,6 +638,18 @@ export async function admitForExtraction(
       if ((err as { fatalToExtract?: boolean })?.fatalToExtract || retryableRead(err)) throw err;
       log('extractor').error(`auto-table failed: ${errorMessage(err)}`);
     });
+    // A mixed PDF's .dclg from the read just built (doclang-after.ts): no
+    // model, a new version only when its bytes change.
+    if (node.type === 'file') {
+      const d = (node.data ?? {}) as Record<string, unknown>;
+      const name = typeof d.filename === 'string' ? d.filename : node.title;
+      const doclang = await doclangAfterRead(ownerId, {
+        id: node.id,
+        ext: extOf(name),
+        sha256: d.sha256,
+      });
+      if (doclang?.startsWith('failed')) log('extractor').error(`the DocLang file: ${doclang}`);
+    }
   }
 
   // target_types is the new home for the type allowlist. We still

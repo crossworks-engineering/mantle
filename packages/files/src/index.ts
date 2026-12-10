@@ -151,7 +151,6 @@ export {
   filesRootMounted,
   FILE_DB_NONE_WORDS,
   fileDbNameExists,
-  fileDbOf,
   fileDbPaths,
   fileDbRowsPath,
   removeFileDbRows,
@@ -163,8 +162,6 @@ export {
   fileDbWordOf,
   isFileSha256,
   listFileDbFolder,
-  moveToPreDoclang,
-  preDoclangDir,
   readFileDbNone,
   readFileDbNoneStamp,
   readWindowStage,
@@ -179,13 +176,7 @@ export {
   writeWindowStage,
 } from './file-dbs';
 export type { FileDbNoneWord } from './file-dbs';
-export {
-  doclangFileOf,
-  doclangHolds,
-  doclangPointerText,
-  isDoclangPointerText,
-  type DoclangFileOf,
-} from './doclang-file-of';
+export { doclangFileOf, isDoclangOwnNode, type DoclangFileOf } from './doclang-file-of';
 // A missing file database: one rule for the coverage check and the build
 // of the missing ones (pipeline_reread `missing`).
 export {
@@ -212,8 +203,6 @@ export {
   PIPELINE_ASK_FORM_ROWS_MAX,
   PIPELINE_ASK_FORM_TEXT_MAX,
   PIPELINE_FORM_PAGES_MAX,
-  PIPELINE_DOCLANG_PAGES_MAX,
-  DOCLANG_WORKER,
   PIPELINE_ASK_HINT_MAX,
   PIPELINE_ASK_KEY_MAX_CHARS,
   PIPELINE_ASK_LIST_CLASSES,

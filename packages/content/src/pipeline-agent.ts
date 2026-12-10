@@ -25,18 +25,10 @@
  * fields of its own. Its one tab holds one row a field, with the page and
  * the input hash of its ask, and is the store the same way: an ask whose
  * hash is there takes its rows by that hash.
- *
- * The DocLang part (docs/pipelines.md, "The DocLang Agent"): a DocLang Agent
- * (`produces.doclang`) asks the DocLang reader for each page, with no fields
- * of its own. Its first tab holds one row a page, with the raw DocLang and
- * the input hash of its ask, and is the store; its second tab, one row an
- * item, is read again from the raw DocLang on every run (@mantle/files doclang.ts), so a
- * better parse later costs no model call.
  */
 import { createHash } from 'node:crypto';
 import {
   AFTER_CELL_MAX_CHARS,
-  DOCLANG_WORKER,
   PIPELINE_ASK_FIELDS_MAX,
   PIPELINE_ASK_FIELD_NAME_MAX,
   PIPELINE_ASK_FORM_COLUMNS,
@@ -62,7 +54,6 @@ import {
 } from '@mantle/files';
 import type { ParsedSheet } from '@mantle/files/sheet-to-grid';
 import { PROVIDER_WAIT_REASONS, type ProviderWaitReason } from '@mantle/std';
-import { doclangRead } from '@mantle/files/doclang';
 
 /** The reason of an ask the box cannot answer now with no stop of the run:
  *  a scanned page of a book on a brain with no Scan reader (its pages stay
@@ -122,9 +113,6 @@ export type AgentAsk = {
   /** A form ask (`produces.form`): every filled-in field of the page, one
    *  row a field. It names no field and no list part. */
   form?: true;
-  /** A DocLang ask (`produces.doclang`): the page's DocLang, from the
-   *  DocLang reader. It names no field and no list part. */
-  doclang?: true;
   /** The page of the file the picture is of, when the step named one. */
   page: number | null;
   picture: Buffer;
@@ -190,7 +178,6 @@ export function askHashOf(
   picture: Buffer,
   list = false,
   form = false,
-  doclang = false,
 ): string {
   const question = JSON.stringify([
     ASK_FORMAT,
@@ -200,7 +187,6 @@ export function askHashOf(
     fields.map((f) => [f.name, f.hint ?? '']),
     ...(list ? [['list', LIST_FORMAT, PIPELINE_ASK_LIST_CLASSES]] : []),
     ...(form ? [['form', FORM_FORMAT, PIPELINE_ASK_FORM_COLUMNS, PIPELINE_ASK_FORM_KINDS]] : []),
-    ...(doclang ? [['doclang', DOCLANG_FORMAT]] : []),
   ]);
   return createHash('sha256').update(question).update('\0').update(picture).digest('hex');
 }
@@ -244,13 +230,11 @@ function fieldsOf(raw: unknown): readonly PipelineAskField[] | string {
  * ask's (one tab has one set of columns), a list part from an Agent with no
  * second tab, or a page that is not a page number. A form Agent's ask
  * (`produces.form`, one tab) names no field and no list part, and names its
- * page. A DocLang Agent's ask (`produces.doclang`, two tabs) goes to the
- * DocLang reader alone, names no field and no list part, and names its
  * page.
  */
 export function checkAsks(
   pipeline: Pick<PipelineManifest, 'id' | 'version' | 'needs'> & {
-    produces?: Pick<PipelineManifest['produces'], 'tabs' | 'form' | 'doclang'>;
+    produces?: Pick<PipelineManifest['produces'], 'tabs' | 'form'>;
   },
   calls: readonly (PipelineCall & { call: 'worker' })[],
   pictures: ReadonlyMap<string, Buffer>,
@@ -264,31 +248,21 @@ export function checkAsks(
   let names: string | undefined;
   const form = pipeline.produces?.form === true;
   if (form && pipeline.produces?.tabs?.length !== 1) refuse('a form Agent writes one tab');
-  const doclang = pipeline.produces?.doclang === true;
-  if (doclang && (form || pipeline.produces?.tabs?.length !== 2)) {
-    refuse('a DocLang Agent writes two tabs, and is no form Agent');
-  }
-  /** The asks of a DocLang Agent: no field, its page. */
-  const pageOnly = form || doclang;
   for (const call of calls) {
     const n = (asked.get(call.worker) ?? 0) + 1;
     if (n > askCapOf(pipeline, call.worker)) {
       refuse(`more asks of the worker ${call.worker.slice(0, 40)} than the manifest allows`);
     }
     asked.set(call.worker, n);
-    // The one worker kind an Agent may ask: the DocLang reader for a
-    // DocLang Agent, the vision worker for every other.
-    if (doclang && call.worker !== DOCLANG_WORKER) {
-      refuse('a DocLang Agent asks the DocLang reader only');
-    }
-    if (!doclang && call.worker !== VISION_WORKER) refuse('an Agent asks the vision worker only');
+    // The one worker kind an Agent may ask now.
+    if (call.worker !== VISION_WORKER) refuse('an Agent asks the vision worker only');
     if (call.key === undefined || keys.has(call.key)) refuse('each ask needs a key of its own');
     keys.add(call.key!);
     const input = isObject(call.input) ? call.input : {};
     const noFields =
       input.fields === undefined || (Array.isArray(input.fields) && input.fields.length === 0);
-    if (pageOnly && !noFields) refuse('a form or DocLang ask names no field');
-    const fields = pageOnly ? [] : fieldsOf(input.fields);
+    if (form && !noFields) refuse('a form ask names no field');
+    const fields = form ? [] : fieldsOf(input.fields);
     if (typeof fields === 'string') refuse(fields);
     const picture = typeof input.picture === 'string' ? pictures.get(input.picture) : undefined;
     if (!picture) refuse('the picture of an ask is not in the step answer');
@@ -301,8 +275,8 @@ export function checkAsks(
     if (these !== names) refuse('every ask of one step names the same fields');
     if (input.list !== undefined && input.list !== true) refuse('the list part of an ask is true');
     const list = input.list === true;
-    if (pageOnly && list) refuse('a form or DocLang ask has no list part');
-    if (pageOnly && input.page === undefined) refuse('a form or DocLang ask names its page');
+    if (form && list) refuse('a form ask has no list part');
+    if (form && input.page === undefined) refuse('a form ask names its page');
     if (list && (pipeline.produces?.tabs?.length ?? 0) < 2) {
       refuse('a list part needs the second tab of the Agent');
     }
@@ -331,11 +305,10 @@ export function checkAsks(
       fields: named,
       list,
       ...(form ? { form: true as const } : {}),
-      ...(doclang ? { doclang: true as const } : {}),
       page: typeof page === 'number' ? page : null,
       picture: picture!,
       mime: mime!,
-      hash: askHashOf(pipeline, call.worker, named, picture!, list, form, doclang),
+      hash: askHashOf(pipeline, call.worker, named, picture!, list, form),
       ...(pdfOk ? { pdf } : {}),
     });
   }
@@ -1065,213 +1038,4 @@ export function formTextOf(sheet: ParsedSheet | null): string {
     lines.push(`${name === null || name === undefined ? '' : String(name)}: ${String(v)}${unsure}`);
   }
   return lines.length > 0 ? `${sheet.name}\n${lines.join('\n')}` : '';
-}
-
-// ─── The DocLang part (docs/pipelines.md, "The DocLang Agent") ───────────────
-
-/** The form of the DocLang ask. Raise it when the DocLang reader's request
- *  changes (DOCLANG_PROMPT, its cap or its sampling in @mantle/runtime
- *  doclang-reader.ts): the hash of every DocLang ask then differs, and a run
- *  asks again. */
-export const DOCLANG_FORMAT = 1;
-
-/** The longest raw DocLang a page keeps, in characters: far past what the
- *  token cap (16,384) can write. A longer answer keeps its start and says
- *  `Cut`. An Agent's stored cells are read back to this length
- *  (AGENT_CELL_READ_MAX_CHARS), so a run again never cuts a stored row. */
-export const DOCLANG_RAW_MAX_CHARS = 1_000_000;
-export const AGENT_CELL_READ_MAX_CHARS = DOCLANG_RAW_MAX_CHARS;
-
-/** The columns of a DocLang Agent's first tab: one row a page. */
-export const DOCLANG_RAW_COLUMN = 'DocLang';
-export const DOCLANG_CUT_COLUMN = 'Cut';
-export const AGENT_DOCLANG_COLUMNS = [
-  AGENT_PAGE_COLUMN,
-  DOCLANG_RAW_COLUMN,
-  AGENT_TEXT_COLUMN,
-  DOCLANG_CUT_COLUMN,
-  AGENT_MODEL_COLUMN,
-  AGENT_HASH_COLUMN,
-] as const;
-/** The columns of a DocLang Agent's second tab: one row an item. The box is
- *  on the model's 512 grid, from the top left of the page. */
-export const AGENT_DOCLANG_ITEM_COLUMNS = [
-  AGENT_PAGE_COLUMN,
-  'Item',
-  'Kind',
-  'Level',
-  AGENT_TEXT_COLUMN,
-  'X0',
-  'Y0',
-  'X1',
-  'Y1',
-  AGENT_CLASS_COLUMN,
-  'Table',
-  'Row',
-  'Col',
-] as const;
-const DOCLANG_TEXT_ITEM_COLUMNS: ReadonlySet<string> = new Set([
-  'Kind',
-  AGENT_TEXT_COLUMN,
-  AGENT_CLASS_COLUMN,
-]);
-
-/** The pages whose DocLang answer was cut at the token cap (`Cut` is
- *  `yes`): read in part, so the run is not complete. */
-export function doclangPagesCut(sheet: ParsedSheet | null): number[] {
-  if (!sheet) return [];
-  const page = sheet.columns.findIndex((c) => c.name === AGENT_PAGE_COLUMN);
-  const cut = sheet.columns.findIndex((c) => c.name === DOCLANG_CUT_COLUMN);
-  const out = sheet.rows.filter((r) => r[cut] === 'yes').map((r) => Number(r[page]));
-  return [...new Set(out.filter((n) => Number.isInteger(n)))].sort((a, b) => a - b);
-}
-
-/**
- * Answer the DocLang asks, in order, and give the DocLang Agent's two tabs:
- * the money rule of agentRows, one row a page in the first tab (the store).
- * An ask whose hash is in `stored` takes that row with its own page and
- * costs nothing. Else `ask` makes the one call; its answer is kept as
- * written, cut or not (never asked again). The first answer that is not ok
- * stops the calls: that ask and each one after it keeps the stored row of
- * its page. A stored page this run does not ask (the option `pages` set
- * lower, a page now blank) keeps its row: a paid row is never dropped.
- * With no `ask` no call is made. The text of each page and the second tab
- * (`itemsTab`, one row an item) are read from the raw DocLang
- * (doclangRead), on every run. `keepUnasked` false (one window of a mixed
- * run, runAgentWindowed): the stored pages this call does not ask are left
- * to the run's write, which keeps them.
- */
-export async function agentDoclangRows(
-  tab: string,
-  itemsTab: string,
-  asks: readonly AgentAsk[],
-  stored: StoredRows,
-  ask?: AgentAskFn,
-  keepUnasked = true,
-): Promise<AgentRows> {
-  /** A page's row before its text: page, raw, cut, model, hash. */
-  type Paid = {
-    page: number | null;
-    raw: string;
-    cut: string | null;
-    model: string | null;
-    hash: string | null;
-  };
-  const cell = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
-  const pageOf = (v: unknown): number | null => {
-    const n = Number(v);
-    return v !== null && v !== undefined && v !== '' && Number.isInteger(n) ? n : null;
-  };
-  const byHash = new Map<string, Paid>();
-  const byPage = new Map<number, Paid>();
-  for (const r of stored) {
-    const paid: Paid = {
-      page: pageOf(r[AGENT_PAGE_COLUMN]),
-      raw: cell(r[DOCLANG_RAW_COLUMN]) ?? '',
-      cut: cell(r[DOCLANG_CUT_COLUMN]),
-      model: cell(r[AGENT_MODEL_COLUMN]),
-      hash: cell(r[AGENT_HASH_COLUMN]),
-    };
-    if (paid.hash !== null && !byHash.has(paid.hash)) byHash.set(paid.hash, paid);
-    if (paid.page !== null && !byPage.has(paid.page)) byPage.set(paid.page, paid);
-  }
-  const pages: Paid[] = [];
-  let made = 0;
-  let reused = 0;
-  let stopped: string | undefined;
-  for (const a of asks) {
-    const hit = byHash.get(a.hash);
-    if (hit) {
-      pages.push({ ...hit, page: a.page });
-      reused += 1;
-      continue;
-    }
-    if (ask && stopped === undefined) {
-      let answer: PipelineCallAnswer;
-      try {
-        answer = await ask(a);
-      } catch {
-        answer = { ok: false, error: 'failed' };
-      }
-      if (answer.ok) {
-        made += 1;
-        const out = answer.output as PipelineAskOutput;
-        const raw = out.doclang ?? '';
-        const paid: Paid = {
-          page: a.page,
-          raw: raw.slice(0, DOCLANG_RAW_MAX_CHARS),
-          cut: out.cut === true || raw.length > DOCLANG_RAW_MAX_CHARS ? 'yes' : 'no',
-          model: out.model,
-          hash: a.hash,
-        };
-        pages.push(paid);
-        byHash.set(a.hash, paid);
-        continue;
-      }
-      stopped = answer.reason ?? answer.error;
-    } else if (!ask) {
-      stopped ??= 'no_ask';
-    }
-    const old = a.page !== null ? byPage.get(a.page) : undefined;
-    if (old) pages.push(old);
-  }
-  // The stored pages this run did not ask: kept, in page order.
-  const asked = new Set(asks.map((a) => a.page));
-  if (keepUnasked) for (const [page, old] of byPage) if (!asked.has(page)) pages.push(old);
-  pages.sort((a, b) => (a.page ?? Infinity) - (b.page ?? Infinity));
-  type Row = (string | number | null)[];
-  const rows: Row[] = [];
-  const items: Row[] = [];
-  for (const p of pages) {
-    const read = doclangRead(p.raw);
-    rows.push([p.page, p.raw, read.text, p.cut, p.model, p.hash]);
-    for (const i of read.items) {
-      items.push([
-        p.page,
-        i.item,
-        i.kind,
-        i.level,
-        i.text,
-        ...(i.box ?? [null, null, null, null]),
-        i.class,
-        i.table,
-        i.row,
-        i.col,
-      ]);
-    }
-  }
-  const sheetOf = (
-    name: string,
-    columns: readonly string[],
-    text: ReadonlySet<string>,
-    of: Row[],
-  ): ParsedSheet | null =>
-    of.length > 0
-      ? {
-          name,
-          columns: columns.map((c) => ({
-            name: c,
-            type: text.has(c) ? ('text' as const) : ('number' as const),
-          })),
-          rows: of,
-        }
-      : null;
-  return {
-    sheet: sheetOf(
-      tab,
-      AGENT_DOCLANG_COLUMNS,
-      new Set([
-        DOCLANG_RAW_COLUMN,
-        AGENT_TEXT_COLUMN,
-        DOCLANG_CUT_COLUMN,
-        AGENT_MODEL_COLUMN,
-        AGENT_HASH_COLUMN,
-      ]),
-      rows,
-    ),
-    listSheet: sheetOf(itemsTab, AGENT_DOCLANG_ITEM_COLUMNS, DOCLANG_TEXT_ITEM_COLUMNS, items),
-    made,
-    reused,
-    ...(stopped !== undefined ? { stopped } : {}),
-  };
 }
