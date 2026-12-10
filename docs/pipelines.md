@@ -2548,6 +2548,43 @@ of a page is not in the map: keyword search finds it on the PDF (its own
 text and passages), and an agent reads it with `file_sql` on the PDF (the
 tabs `Pages` and `Page text`).
 
+## The DocLang viewer
+
+A person reads a PDF's `.dclg` in Files, beside its Data view, page by page
+(the client's DocLang view; owner's word 2026-12-10, "Own simple viewer").
+No outside viewer and no redraw: a picture, a chart or a sketch shows its
+caption and a placeholder, never a drawing.
+
+One route, read only: `GET /api/files/files/:id/doclang` (`:id` the PDF).
+Two reads, both in the caller's scope, as a person opens a file by hand: the
+PDF (a 404 for one the caller does not read), then its `.dclg`
+(`doclangFileOf`; `{ kind: 'none' }` when there is none, or the caller does
+not read it). With no query it names the `.dclg` (`file`: id, name, size)
+and whether it is `current`; the client downloads it on the file's own byte
+route (`GET /api/files/files/<its id>?raw=1`). With `?read=1` it adds
+`view`, the pages (`doclangViewOfBytes`,
+`packages/files/src/doclang-view.ts`, pure). It reads with the one DocLang
+parser (`doclangPages`), as the Reader `doclang` does:
+
+- a heading, a line of text, a list item (its level); any other element
+  with text (a code, a formula, a footnote) is a text block with its kind.
+  A block of the furniture layer says so, and the viewer dims it;
+- a table: its column names from its head rows (as the Reader names them),
+  its rows past them, a merged cell (`lcel`, `ucel`, `xcel`) shown once, its
+  caption above it. A table that runs on over pages (the same `<thread>`,
+  as wide) is one table on its first page; a later page has a note that
+  points to it. Up to 256 columns, the rest counted;
+- a picture: its caption, its description and its kind; its `<src uri>`
+  only when it is a web address;
+- the form fields of a `<field_region>`: label, value, kind, section;
+- our `<custom>` data: the tags and the title block.
+
+Bounds: 8 MB of the file (`DOCLANG_VIEW_MAX_BYTES`, about 1,500 pages of
+ours), cut at the last page break before it (`dclgHead`); the pages left
+are counted (`pagesLeft`), and the whole file is there to download. The
+route has no MCP tool: the `.dclg` is a copy of the PDF's own read, which
+an agent reads at its source (`file_sql`, `file_read` on the PDF).
+
 ## The spreadsheet reader as a package
 
 `sheet` moved in MV3, so that the read of a spreadsheet is a pipeline: the

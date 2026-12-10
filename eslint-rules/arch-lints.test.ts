@@ -589,7 +589,9 @@ describe('the architecture ratchets (pinned counts)', () => {
     // area).
     // Search languages (+3 with a caller): GET (+HEAD) and PUT
     // /api/settings/search-languages (owner, the settings area).
-    expect(base.filter((r) => r.caller).length).toBe(914);
+    // The DocLang view (+2 with a caller): GET (+HEAD)
+    // /api/files/files/:id/doclang (owner, the PDF's read).
+    expect(base.filter((r) => r.caller).length).toBe(916);
     // 894 + the 13 call rows above + the public webhook + the 8 documents
     // rows + the 2 call log rows + the description row + the 3 sounds rows
     // + the keys import row + the 2 policy rows + the 15 company sign-in rows
@@ -658,7 +660,8 @@ describe('the architecture ratchets (pinned counts)', () => {
     //   /api/fleet/keys/test).
     // + the 3 search languages rows (GET, HEAD and PUT
     //   /api/settings/search-languages).
-    expect(base.length).toBe(1035);
+    // + the 2 DocLang view rows (GET and HEAD /api/files/files/:id/doclang).
+    expect(base.length).toBe(1037);
   });
 
   it("buildRouteRow's stand-in escape is named only where it is defined; tests pass it (fix round 1 M1)", () => {

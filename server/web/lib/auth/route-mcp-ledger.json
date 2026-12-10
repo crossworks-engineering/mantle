@@ -239,6 +239,9 @@
     },
     "GET /api/files/files": { "tool": "file_list", "gap": "no recent view across folders" },
     "GET /api/files/files/:id": ["file_get", "file_read"],
+    "GET /api/files/files/:id/doclang": {
+      "none": "a person's view of a PDF's .dclg, a copy of the PDF's own read: an agent reads that read at its source, the PDF's rows (file_sql) and text (file_read)"
+    },
     "GET /api/files/files/:id/extract": "file_extract_archive",
     "GET /api/files/files/:id/history": "file_history_list",
     "GET /api/files/files/:id/history/:sid/download": {
