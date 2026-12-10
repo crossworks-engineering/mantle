@@ -769,7 +769,9 @@ shows; an answer's lines are the more of its own lines and its characters
 over 45, as the engine writes a prose paragraph as one line; not made on a
 drawing sheet, a page whose longer side is past A3, 420 mm, by the column
 Paper of the tab Pages (`isSheetPaper`), as its ink bands are drawing lines,
-not text: owner decision 2026-12-04, said as `sheet: true` in the step);
+not text: owner decision 2026-12-04, said as `sheet: true` in the step;
+and not made when the engine found a figure on the page, as the figure's
+ink bands count as lines too: owner, 2026-12-10);
 `illegible`
 (over 5% of the words are `[?]`); `unverified` (more lines than 1.5 times
 the picture shows, and over 10, counting a paragraph by its characters over

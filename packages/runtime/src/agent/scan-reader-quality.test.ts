@@ -190,6 +190,35 @@ describe('scanReadQualityOf', () => {
     });
   });
 
+  it('a page with a figure: the text around it over the figure ink bands stands', () => {
+    // An A4 page of a sketch and a small table: the sketch made most of its
+    // 32 ink bands, the read holds the table's 13 lines.
+    const table = [
+      'MADE-UP TAG 000-X-000',
+      'TABLE OF BENDS',
+      'QTY | LENGTH | RADIUS | TOTAL',
+      ...Array.from({ length: 9 }, (_, i) => `${10 + i} | ${4000 + i} | ${20 + i} | ${90000 + i}`),
+      'DETAIL OF PITCH',
+    ].join('\n');
+    expect(scanReadQualityOf(table, { expectedLines: 32 }).reasons).toEqual(['too_few_lines']);
+    expect(scanReadQualityOf(table, { expectedLines: 32, pictures: 0 }).reasons).toEqual([
+      'too_few_lines',
+    ]);
+    expect(scanReadQualityOf(table, { expectedLines: 32, pictures: 3 })).toMatchObject({
+      ok: true,
+      reasons: [],
+    });
+  });
+
+  it('a page with a figure keeps every other check: a loop, made-up text, no text', () => {
+    const loop = [...ROWS.slice(0, 3), ...Array(6).fill(ROWS[0])].join('\n');
+    expect(scanReadQualityOf(loop, { expectedLines: 60, pictures: 1 }).reasons).toEqual(['loop']);
+    expect(scanReadQualityOf(PAGE, { expectedLines: 14, pictures: 1 }).reasons).toEqual([
+      'unverified',
+    ]);
+    expect(scanReadQualityOf('', { expectedLines: 60, pictures: 1 }).reasons).toEqual(['no_text']);
+  });
+
   it('a drawing sheet keeps every other check: a loop, made-up text', () => {
     const loop = [...ROWS.slice(0, 3), ...Array(6).fill(ROWS[0])].join('\n');
     expect(scanReadQualityOf(loop, { expectedLines: 60, sheet: true }).reasons).toEqual(['loop']);

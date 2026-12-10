@@ -138,6 +138,13 @@ describe('runScanReader', () => {
     expect(await read({ expectedLines: 2 })).toMatchObject({ text: 'FIG 1', pictures: 1 });
   });
 
+  it('a page with a figure: its ink bands make no too_few_lines', async () => {
+    h.plan = ['figure'];
+    const out = await read({ expectedLines: 30 });
+    expect(out.pictures).toBe(1);
+    expect(out.quality).toMatchObject({ ok: true, reasons: [] });
+  });
+
   it('no Scan reader worker: nothing is called, model null, not attempted', async () => {
     h.route = 'none';
     const out = await read();

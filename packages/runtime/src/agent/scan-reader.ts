@@ -197,11 +197,12 @@ export async function runScanReader(opts: {
   // with this caller's evidence (its words, its line count).
   const resultOf = (a: KeptScanRead): ScanReaderResult => {
     const text = cleanParsedText(a.raw);
+    const pictures = parsedPictureCount(a.raw);
     return {
       ran: true,
       attempted: true,
       text,
-      pictures: parsedPictureCount(a.raw),
+      pictures,
       note: text ? null : 'Scan reader returned no text.',
       model: worker.model,
       engine: SCAN_READER_ENGINE,
@@ -214,6 +215,7 @@ export async function runScanReader(opts: {
         ocrWords: opts.ocrWords ?? [],
         expectedLines: opts.expectedLines ?? null,
         ...(opts.sheet ? { sheet: true } : {}),
+        pictures,
       }),
     };
   };

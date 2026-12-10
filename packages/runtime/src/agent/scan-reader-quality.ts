@@ -29,7 +29,11 @@
  *    short. A count that finds too few lines (a very bad scan) only weakens
  *    this check. Not made on a drawing sheet (`sheet`, isSheetPaper): most
  *    of its ink bands are drawing lines, not text, so a true read of its
- *    labels looks short (owner decision 2026-12-04).
+ *    labels looks short (owner decision 2026-12-04). Not made either when
+ *    the engine found a figure on the page (`pictures`): the ink bands of
+ *    the figure count as lines too, so a true read of the text around it
+ *    looks short (owner, 2026-12-10: an A4 page of a sketch and a table,
+ *    32 bands, 13 true lines read, dropped).
  *  - `illegible`: more than SCAN_READ_ILLEGIBLE_MAX of the words are the
  *    `[?]` the prompt asks for in place of a word the model cannot read: its
  *    own word that the page is hard for it.
@@ -159,6 +163,8 @@ export function scanReadQualityOf(
     ocrWords?: readonly OcrWord[];
     expectedLines?: number | null;
     sheet?: boolean;
+    /** The figures the engine found on the page (parsedPictureCount). */
+    pictures?: number;
   } = {},
 ): ScanReadQuality {
   const reasons: ScanReadBadReason[] = [];
@@ -195,6 +201,7 @@ export function scanReadQualityOf(
   const nonspace = text.replace(/\s/g, '').length;
   if (
     !opts.sheet &&
+    !((opts.pictures ?? 0) > 0) &&
     expected >= SCAN_READ_LINES_MIN_EXPECTED &&
     Math.max(lines.length, Math.ceil(nonspace / SCAN_READ_CHARS_PER_LINE)) <
       SCAN_READ_LINES_MIN_SHARE * expected
