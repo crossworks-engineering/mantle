@@ -172,3 +172,22 @@ export function sameTopLevel(
     JSON.stringify(Object.entries(o ?? {}).sort(([x], [y]) => x.localeCompare(y)));
   return norm(a) === norm(b);
 }
+
+/**
+ * The decider's params with every use the manifest names and the live row
+ * lacks added (owner, 2026-12-10). A use the row has, on, off, live or in
+ * shadow, is the owner's and stays as it is. Null: nothing is missing.
+ * Pure.
+ */
+export function deciderParamsWithMissingUses(
+  manifest: Record<string, unknown> | null | undefined,
+  live: Record<string, unknown> | null | undefined,
+): Record<string, unknown> | null {
+  const shipped = (manifest?.uses ?? {}) as Record<string, unknown>;
+  const have = (live?.uses ?? {}) as Record<string, unknown>;
+  const missing = Object.keys(shipped).filter((use) => have[use] === undefined);
+  if (missing.length === 0) return null;
+  const uses = { ...have };
+  for (const use of missing) uses[use] = shipped[use];
+  return { ...(live ?? {}), uses };
+}

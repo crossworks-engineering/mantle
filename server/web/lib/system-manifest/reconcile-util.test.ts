@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import {
   OWNER_PARAM_KEYS,
   convergeManifestSkills,
+  deciderParamsWithMissingUses,
   groupsForAgent,
   missingPersonaGroups,
   promptHistoryIsShippedOnly,
@@ -224,5 +225,42 @@ describe('sameTopLevel', () => {
     expect(sameTopLevel({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);
     expect(sameTopLevel({ a: 1 }, { a: 2 })).toBe(false);
     expect(sameTopLevel(null, {})).toBe(true);
+  });
+});
+
+describe('deciderParamsWithMissingUses', () => {
+  const manifest = {
+    zdr: true,
+    uses: {
+      pdf_kind: { enabled: true, mode: 'live' },
+      scan_read_check: { enabled: true, mode: 'live', threshold: 0.5 },
+    },
+  };
+
+  it('adds a use the row lacks, as the manifest ships it', () => {
+    const live = { zdr: true, timeout_ms: 900, uses: { pdf_kind: { enabled: true, mode: 'live' } } };
+    expect(deciderParamsWithMissingUses(manifest, live)).toEqual({
+      zdr: true,
+      timeout_ms: 900,
+      uses: {
+        pdf_kind: { enabled: true, mode: 'live' },
+        scan_read_check: { enabled: true, mode: 'live', threshold: 0.5 },
+      },
+    });
+  });
+
+  it("keeps a use the row has: the owner's switch, off or in shadow", () => {
+    const live = {
+      uses: {
+        pdf_kind: { enabled: false },
+        scan_read_check: { enabled: true, mode: 'shadow' },
+      },
+    };
+    expect(deciderParamsWithMissingUses(manifest, live)).toBeNull();
+  });
+
+  it('a row with no uses gets every use', () => {
+    expect(deciderParamsWithMissingUses(manifest, {})?.uses).toEqual(manifest.uses);
+    expect(deciderParamsWithMissingUses(manifest, null)?.uses).toEqual(manifest.uses);
   });
 });

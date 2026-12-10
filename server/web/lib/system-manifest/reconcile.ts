@@ -67,6 +67,7 @@ import {
 import {
   ASSISTANT_CONTENT_KIND_GROUPS,
   MANIFEST_AGENTS,
+  MANIFEST_WORKERS,
   MANIFEST_SKILL_SLUGS,
   PERSONA_MANIFEST,
   PERSONA_TOOL_GROUP_SLUGS,
@@ -77,6 +78,7 @@ import {
 } from './manifest';
 import {
   convergeManifestSkills,
+  deciderParamsWithMissingUses,
   groupsForAgent,
   missingPersonaGroups,
   promptHistoryIsShippedOnly,
@@ -87,6 +89,7 @@ import {
   TEAM_RESPONDER_SLUG,
 } from './reconcile-util';
 import { listProseVersions, saveProse } from '../studio/prompt-versions';
+import { listAiWorkers, updateAiWorker } from '@/lib/ai-workers';
 import { env, feature } from '@mantle/config';
 import { errorMessage } from '@mantle/std';
 import { log } from '@mantle/tracing';
@@ -662,6 +665,25 @@ export async function disableRetiredManifestItems(ownerId: string): Promise<stri
 }
 
 /**
+ * Give each decider every use the manifest names and it lacks (owner,
+ * 2026-12-10): a decider made before a use was shipped never had it, so
+ * the use was off on that box. A use the row has is the owner's and is kept
+ * (deciderParamsWithMissingUses). Returns the deciders changed.
+ */
+export async function fillDeciderUses(ownerId: string): Promise<string[]> {
+  const shipped = MANIFEST_WORKERS.find((w) => w.kind === 'decider')?.params ?? null;
+  const changed: string[] = [];
+  for (const w of await listAiWorkers(ownerId)) {
+    if (w.kind !== 'decider') continue;
+    const next = deciderParamsWithMissingUses(shipped, w.params as Record<string, unknown> | null);
+    if (!next) continue;
+    await updateAiWorker(ownerId, w.id, { params: next as typeof w.params });
+    changed.push(w.id);
+  }
+  return changed;
+}
+
+/**
  * Create any manifest specialist agent the brain is missing (a NEW specialist
  * shipped this version), and wire the persona's delegation to it. Keyed on
  * existence (not enabled) so an operator-disabled specialist is never recreated.
@@ -711,6 +733,8 @@ export async function reconcileOwner(ownerId: string) {
   // overwritten (operator cost choices stand); optional media workers are left
   // to onboarding.
   const { created: workersCreated } = await seedManifestWorkers(ownerId, { requiredOnly: true });
+  // A decider made before a use shipped: the use it lacks, as shipped.
+  const deciderUsesFilled = await fillDeciderUses(ownerId);
   // The shipped Recall maps, once per brain (seedManifestRecallMaps). Last,
   // and never in the way of the steps above: a failure is retried on the
   // next version's reconcile.
@@ -737,6 +761,7 @@ export async function reconcileOwner(ownerId: string) {
     promptsUpgraded,
     retired,
     workersCreated,
+    deciderUsesFilled,
     recallMapsSeeded,
     editionPipelines,
   };

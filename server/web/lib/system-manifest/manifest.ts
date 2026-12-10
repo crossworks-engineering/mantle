@@ -2498,7 +2498,10 @@ const SHIPPED_WORKERS: readonly ManifestWorker[] = [
   {
     kind: 'decider',
     name: 'Decider (typed decisions)',
-    required: false,
+    // Required (owner, 2026-12-10): every box has one, a new box too, made
+    // at boot once an OpenRouter key is there. A use the manifest gains
+    // later reaches an existing decider at boot (fillDeciderUses).
+    required: true,
     enabled: true,
     provider: 'openrouter',
     model: '~typesafe/jev-latest',
@@ -2516,9 +2519,10 @@ const SHIPPED_WORKERS: readonly ManifestWorker[] = [
         history_recall: { enabled: true, mode: 'live', threshold: 1.0 },
         journal_recall: { enabled: true, mode: 'live', threshold: 1.5 },
         rule_reconcile: { enabled: true, mode: 'live', threshold: 0.8 },
-        // New (2026-11): measured in shadow first. The answer is stored in
-        // the file's database and not used until this is set to live.
-        pdf_kind: { enabled: true, mode: 'shadow' },
+        // The page types of a PDF. Measured in shadow from 2026-11, LIVE on
+        // every box (owner, 2026-12-10): in shadow its answer is only
+        // stored, so a book's form pages were never read as forms.
+        pdf_kind: { enabled: true, mode: 'live' },
         // New (2026-11-19): is the Scan reader's text of a scanned book page
         // faithful to the page picture? LIVE at 0.5 (owner decision
         // 2026-11-19): a read it rejects is stored as unread, never as
