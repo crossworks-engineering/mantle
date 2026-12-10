@@ -175,7 +175,7 @@ async function indexDoclangPageMap(
 ): Promise<{ chunked: boolean; embedded: boolean }> {
   const data = (node.data ?? {}) as Record<string, unknown>;
   const loaded = await readFileNodeBytes(node);
-  const text = loaded ? doclangPageMapOf(loaded.bytes, String(data.doclangOf)) : node.title;
+  const text = loaded ? doclangPageMapOf(loaded.bytes, String(data.sourceFileId)) : node.title;
   if (isFileSha256(data.sha256)) await writeFileDbNone(node.id, data.sha256, 'no-rows');
   return indexLocalOnly(node, ownerId, { text }, text);
 }

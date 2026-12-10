@@ -122,7 +122,7 @@ describe.skipIf(!URL)('a .dclg written from a PDF: its ingest', () => {
         parentPath: FOLDER,
         filename: 'register.dclg',
         bytes: DCLG,
-        data: { source: 'doclang', doclangOf: pdfId, sourceSha256: 'a'.repeat(64) },
+        data: { source: 'doclang', sourceFileId: pdfId, sourceSha256: 'a'.repeat(64) },
       }),
     );
     const r = await m.runAsSystem('queue:extract', () => admitForExtraction(file.id, anchor));

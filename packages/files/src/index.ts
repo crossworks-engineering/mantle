@@ -176,7 +176,8 @@ export {
   writeWindowStage,
 } from './file-dbs';
 export type { FileDbNoneWord } from './file-dbs';
-export { doclangFileOf, isDoclangOwnNode, type DoclangFileOf } from './doclang-file-of';
+export { doclangFileOf, type DoclangFileOf } from './doclang-file-of';
+export { doclangPartSql, isDoclangOwnNode } from './doclang-part';
 // A missing file database: one rule for the coverage check and the build
 // of the missing ones (pipeline_reread `missing`).
 export {
@@ -439,6 +440,7 @@ export {
   emptyDerivedCounts,
   derivedBucketForType,
   derivedCountsOf,
+  derivedKindSql,
   describeDerivedCounts,
   type DerivedCounts,
 } from './derived-counts';

@@ -35,7 +35,7 @@ import {
   stageSpooled,
   type StagedFile,
 } from '../disk';
-import { derivedCountsOf, type DerivedCounts } from '../derived-counts';
+import { derivedCountsOf, derivedKindSql, type DerivedCounts } from '../derived-counts';
 import { deleteThumbnailsFor } from '../thumbnail';
 import {
   assertItemRight,
@@ -1015,12 +1015,15 @@ async function countDerivedFromFile(args: {
   // step's own).
   const rows = await systemStep('derived-items', { items: [args.fileId], need: 'manage' }, () =>
     db
-      .select({ kind: sql<string>`${nodes.type}::text`, n: sql<number>`count(*)::int` })
+      .select({
+        kind: derivedKindSql(sql`${nodes.type}`, sql`${nodes.data}`),
+        n: sql<number>`count(*)::int`,
+      })
       .from(nodes)
       .where(
         and(eq(nodes.ownerId, args.ownerId), sql`${nodes.data}->>'sourceFileId' = ${args.fileId}`),
       )
-      .groupBy(nodes.type),
+      .groupBy(sql`1`),
   );
   return derivedCountsOf(rows);
 }

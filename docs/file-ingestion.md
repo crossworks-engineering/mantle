@@ -329,7 +329,7 @@ watcher. Only web, api, `worker_files` and `worker_maintenance` mount the files
 root.
 
 A mixed PDF keeps its database and its text as its readers made them; the
-`.dclg` beside it (docs/pipelines.md, "The DocLang writer") is a copy of
+`.dclg`, a hidden part of it (docs/pipelines.md, "The DocLang writer"), is a copy of
 that read in the DocLang standard, with no database of its own (the word
 `no-rows`) and a page map as its text.
 

@@ -1,12 +1,12 @@
 /**
- * The `.dclg` of a mixed PDF (docs/pipelines.md, "The DocLang writer"): the
- * file node beside the PDF that holds its DocLang, written from our own read
- * of the PDF (@mantle/content doclang-file.ts). It is found by its own link
- * key `data.doclangOf` (the PDF's id; a rename makes no second file), never
- * by its name. No column, no flag: the link is the node's data. It is not
- * `data.sourceFileId`: the `.dclg` is no part made from the PDF (no image,
- * no import table). It is not deleted with the PDF, it is listed in the
- * Library, and the PDF's image pass does not count it.
+ * The `.dclg` of a mixed PDF (docs/pipelines.md, "The DocLang writer"): a
+ * hidden part of the PDF (docs/workspaces.md, "Parts of a file"), written
+ * from our own read of it (@mantle/content doclang-file.ts). Its data names
+ * the PDF as any part does (`data.sourceFileId`), with `source: 'doclang'`:
+ * the Library does not list it, the PDF's file status lists it, it is
+ * deleted with the PDF, and it is found by the PDF (doclangFileOf), never
+ * by its name. The PDF's picture passes leave it out (doclangPartSql,
+ * ./doclang-part.ts).
  *
  * It is current when it was made from the PDF's bytes now
  * (`data.sourceSha256`). The PDF keeps its own read and its database: the
@@ -38,7 +38,7 @@ export async function doclangFileOf(
       and(
         eq(nodes.ownerId, ownerId),
         eq(nodes.type, 'file'),
-        sql`${nodes.data}->>'doclangOf' = ${pdfId}`,
+        sql`${nodes.data}->>'sourceFileId' = ${pdfId}`,
         sql`${nodes.data}->>'source' = 'doclang'`,
       ),
     )
@@ -50,12 +50,4 @@ export async function doclangFileOf(
     file: fileRowFromNode(row),
     current: typeof sha256 === 'string' && data.sourceSha256 === sha256,
   };
-}
-
-/** True for a `.dclg` our writer made from a PDF (its link key): it has no
- *  database of its own and its text is a page map, built with no model. A
- *  `.dclg` a person uploads has no link key and is read as any file. */
-export function isDoclangOwnNode(data: unknown): boolean {
-  const d = (data ?? {}) as Record<string, unknown>;
-  return d.source === 'doclang' && typeof d.doclangOf === 'string';
 }

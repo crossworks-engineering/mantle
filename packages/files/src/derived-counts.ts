@@ -11,6 +11,9 @@
  * `countDerivedFromFile` in ops.ts runs the actual GROUP BY.
  */
 
+import { sql, type SQL } from 'drizzle-orm';
+import { doclangPartSql } from './doclang-part';
+
 export type DerivedCounts = {
   images: number;
   tables: number;
@@ -24,8 +27,9 @@ export function emptyDerivedCounts(): DerivedCounts {
   return { images: 0, tables: 0, pages: 0, notes: 0, other: 0, total: 0 };
 }
 
-/** Which user-facing bucket a derived node of this type lands in. A derived
- *  `file` node is always an extracted image — the only file-spawning path. */
+/** Which user-facing bucket a derived node of this kind lands in: its node
+ *  type, or `doclang` for a PDF's `.dclg` (derivedKindSql), counted with
+ *  the other nodes. Every other derived `file` node is an extracted image. */
 export function derivedBucketForType(type: string): Exclude<keyof DerivedCounts, 'total'> {
   switch (type) {
     case 'file':
@@ -39,6 +43,13 @@ export function derivedBucketForType(type: string): Exclude<keyof DerivedCounts,
     default:
       return 'other';
   }
+}
+
+/** The kind of a derived node for derivedBucketForType: its node type, or
+ *  `doclang` for a PDF's `.dclg` part (./doclang-file-of.ts). */
+export function derivedKindSql(type: SQL, data: SQL): SQL<string> {
+  return sql<string>`case when ${type} = 'file' and ${doclangPartSql(data)} then 'doclang'
+    else ${type}::text end`;
 }
 
 export function derivedCountsOf(rows: Array<{ kind: string; n: number }>): DerivedCounts {

@@ -2370,7 +2370,7 @@ The built-in Reader `doclang` (`packages/files/src/pipelines/pkg/doclang/`,
 1.1.0, 2026-12-10) reads a DocLang file (`.dclg`) a person uploads, written
 by any tool or model. It asks no model. It reads with the one DocLang parser
 (`packages/files/src/doclang.ts`, `doclangPages`), the same our writer's
-tests read with. The `.dclg` our writer makes beside a mixed PDF is not
+tests read with. The `.dclg` our writer makes of a mixed PDF (its part) is not
 read by it at upload: that file has no database of its own ("The DocLang
 writer").
 
@@ -2454,7 +2454,7 @@ A file of our data alone (tags, a title block) gives its tabs (`Pages`,
 ## The DocLang writer
 
 A mixed PDF gets a copy of our own read of it in the DocLang standard
-(doclang.ai, spec 0.11): `<base>.dclg` beside it. No model and no pipeline
+(doclang.ai, spec 0.11): `<base>.dclg`, a hidden part of it. No model and no pipeline
 code write it (plan page 6d35eef0, section 13; owner's word 2026-12-10).
 The PDF stays the source: its text, its passages and its database are as
 its readers made them. The `.dclg` is the standard form of that read, for a
@@ -2508,19 +2508,32 @@ escaped. The output passes the official XSD 0.11
 (`packages/files/src/pipelines/pkg/doclang/fixtures/doclang-0.11.xsd`, a
 test with `xmllint`) and `doclang validate` (XSD and Schematron).
 
-**The file node.** It is found by its own link key `data.doclangOf`, the
-PDF's id (`doclangFileOf`, `packages/files/src/doclang-file-of.ts`), never by
-its name: a rename makes no second file. A new read is a new version of it
-(file history); the same bytes write nothing. The first write never writes
-over a file: `<base>.dclg` in the PDF's folder, or the first free name
-(`<base>-2.dclg`) when a file has that name. A new one takes the PDF's
-rights once, as a part of a file does (`createPartOfFile`,
-docs/workspaces.md "Parts of a file"): its home, its grants with their
-Write switch, and the login it is private to. After that it is an ordinary
-item. Its data: `source: 'doclang'`, `doclangOf`, `sourceSha256` (the PDF's
-bytes it was made from: `current`). It has no `sourceFileId`: it is no part
-made from the PDF, so it is not deleted with the PDF, it is listed in the
-Library, and the PDF's image pass does not count it.
+**The file node: a hidden part of the PDF** (owner's word 2026-12-10;
+docs/workspaces.md, "Parts of a file"). Its data names the PDF as any part
+does: `sourceFileId` (the PDF's id), with `source: 'doclang'` and
+`sourceSha256` (the PDF's bytes it was made from: `current`). So:
+
+- the Library does not list it (a file with `sourceFileId`), and the PDF's
+  file status lists it with the PDF's other parts;
+- it is deleted with the PDF (`reapDerivedFromFile`); the delete counts it
+  with the other nodes, not as an image (`derivedKindSql`);
+- it is found by the PDF (`doclangFileOf`,
+  `packages/files/src/doclang-file-of.ts`), never by its name: a rename
+  makes no second file. A new read is a new version of it (file history);
+  the same bytes write nothing;
+- the first write puts it in the PDF's parts folder, the folder of its
+  pictures (Auto-filed, Extracted images, `file <id>`), named after the
+  PDF: `<base>.dclg`;
+- it has the PDF's rights: the first write makes it a part
+  (`createPartOfFile`), and each read gives it the PDF's rows again
+  (`copyFileRows`): its home, its grants with their Write switch, and the
+  login it is private to. A share changed on the PDF reaches the `.dclg` at
+  the next read of the PDF;
+- the PDF's picture pass leaves it out (`doclangPartSql`,
+  `server/api/src/agent/extract/images.ts`): it is no picture, so it
+  never stops the PDF's pictures from being read;
+- `file_read` of it reads it whole, and its note names the PDF's database
+  (`file_sql` on the PDF).
 
 **Its ingest: a page map, no model** (`isDoclangOwnNode`, the extract gate).
 No database of its own (the word `no-rows`: its rows are the PDF's), no
@@ -2533,7 +2546,7 @@ digit that name a thing (`P-101`, `2026-12-09`). Its passages and its vector
 come from that text on the embedder alone. A phrase only in the body text
 of a page is not in the map: keyword search finds it on the PDF (its own
 text and passages), and an agent reads it with `file_sql` on the PDF (the
-tabs `Pages` and `Page text`). `file_read` reads the `.dclg` whole.
+tabs `Pages` and `Page text`).
 
 ## The spreadsheet reader as a package
 

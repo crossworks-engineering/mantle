@@ -9,27 +9,29 @@
  *     gets no `.dclg`, and nothing is written;
  *  2. reads the tabs of that database and builds the pages
  *     (./doclang-own.ts) and the file (@mantle/files doclang-write.ts);
- *  3. writes the `.dclg` file node. A later write finds it by its link key
- *     `data.doclangOf` (doclangFileOf), never by its name: a rename makes no
- *     second file, and a new read is a new version (file history); the same
- *     bytes write nothing. The first write never writes over a file:
- *     `<pdf base name>.dclg` beside the PDF, or the first free name
- *     (`<base>-2.dclg`, freeName). The new node takes the PDF's rights once
- *     (createPartOfFile: its home, its grants, the login it is private to).
+ *  3. writes the `.dclg`, a hidden part of the PDF (docs/workspaces.md,
+ *     "Parts of a file"): `data.sourceFileId` names the PDF, so the Library
+ *     does not list it and it is deleted with the PDF. It is found by the
+ *     PDF (doclangFileOf), never by its name: a new read is a new version
+ *     (file history), and the same bytes write nothing. The first write
+ *     puts it in the PDF's own parts folder (Auto-filed, the folder its
+ *     pictures go to), named after the PDF.
+ *  4. gives it the PDF's rows again (copyFileRows): its home, its grants
+ *     and the login it is private to. So at each read the `.dclg` has the
+ *     PDF's rights, whatever changed on the PDF since the last read.
  *
  * The PDF keeps its own read: its text, its passages and its database stay
  * as they are. The `.dclg` has no database of its own: its ingest gives it
  * a page map only (server/api extract/gates.ts, isDoclangOwnNode).
  */
-import { createPartOfFile, db, nodes } from '@mantle/db';
+import { copyFileRows, createPartOfFile, db, nodes } from '@mantle/db';
 import {
   deleteFileById,
   doclangFileOf,
+  ensureExtractedImagesFolder,
   extOf,
   fileById,
   fileDbSqlitePath,
-  fileNameTaken,
-  sanitizeFilename,
   upsertFile,
   type FileRow,
 } from '@mantle/files';
@@ -45,29 +47,6 @@ export type DoclangFileWrite = {
   /** False: the same bytes were there (no new version). */
   written: boolean;
 };
-
-/** The names a free-name look tries, at most: then the write is refused. */
-const FREE_NAME_TRIES = 1000;
-
-/** The stem of a numbered name: sanitizeFilename cuts a stem at 180
- *  characters, so its `-<n>` stays in the name. */
-const FREE_NAME_STEM = 170;
-
-/** The first name of `want` no file in the folder has: `want`, then
- *  `<stem>-2`, `<stem>-3` and so on. Each name is cleaned by
- *  sanitizeFilename, as upsertFile does, before fileNameTaken asks it
- *  (whatever the caller reads), so the name we check is the name written. */
-async function freeName(ownerId: string, parentPath: string, want: string): Promise<string> {
-  const clean = sanitizeFilename(want) ?? 'document.dclg';
-  const dot = clean.lastIndexOf('.');
-  const stem = (dot > 0 ? clean.slice(0, dot) : clean).slice(0, FREE_NAME_STEM);
-  const ext = dot > 0 ? clean.slice(dot) : '';
-  for (let i = 1; i <= FREE_NAME_TRIES; i += 1) {
-    const name = sanitizeFilename(i === 1 ? clean : `${stem}-${i}${ext}`) ?? clean;
-    if (!(await fileNameTaken(ownerId, parentPath, name))) return name;
-  }
-  throw new Error(`no free name for ${want} in its folder`);
-}
 
 /**
  * Write the `.dclg` of the PDF `pdfId` at the bytes `sha256` (see the
@@ -92,9 +71,8 @@ export async function writeDoclangOfPdf(args: {
   const common = {
     ownerId,
     bytes: Buffer.from(xml, 'utf8'),
-    // Its own link key, not sourceFileId: the .dclg is no part made from
-    // the PDF (@mantle/files doclang-file-of.ts).
-    data: { source: 'doclang', doclangOf: pdfId, sourceSha256: sha256 },
+    // A part of the PDF (@mantle/files doclang-file-of.ts).
+    data: { source: 'doclang', sourceFileId: pdfId, sourceSha256: sha256 },
     tags: ['doclang'],
   };
   let saved;
@@ -118,11 +96,19 @@ export async function writeDoclangOfPdf(args: {
         })
         .where(and(eq(nodes.id, saved.id), eq(nodes.ownerId, ownerId)));
     }
+    // The PDF's rows again: its rights now, not those of the first write.
+    await copyFileRows(saved.id, pdfId);
   } else {
-    // The first write: beside the PDF, under a free name (never over a
-    // file), with the PDF's rights, once.
+    // The first write: in the PDF's parts folder (the folder of its
+    // pictures, named by the PDF's id so no name of it shows there), with
+    // the PDF's rows.
+    const key = `file ${pdfId.slice(0, 8)}`;
+    const parentPath = await ensureExtractedImagesFolder({
+      ownerId,
+      sourceSlug: key,
+      sourceTitle: key,
+    });
     const base = pdf.filename.slice(0, pdf.filename.length - extOf(pdf.filename).length - 1);
-    const filename = await freeName(ownerId, pdf.parentPath, `${base || 'document'}.dclg`);
     const [row] = await db
       .select({ loginId: nodes.loginId })
       .from(nodes)
@@ -132,8 +118,8 @@ export async function writeDoclangOfPdf(args: {
       () =>
         upsertFile({
           ...common,
-          parentPath: pdf.parentPath,
-          filename,
+          parentPath,
+          filename: `${base || 'document'}.dclg`,
           ...(row?.loginId ? { loginId: row.loginId } : {}),
         }),
       (f) => deleteFileById({ ownerId, fileId: f.id }).then((r) => r.ok),

@@ -16,6 +16,7 @@ import {
   MAX_EMBEDDED_IMAGES_PER_DOC,
   PDF_MAX_BYTES,
   deleteFileById,
+  doclangPartSql,
   extOf,
   ensureExtractedImagesFolder,
   isCadExt,
@@ -109,6 +110,11 @@ const IMAGE_BEARING_EXTS = new Set([
   ...NEW_UPLOAD_ONLY_IMAGE_EXTS,
 ]);
 
+/** A part of a file that is no picture: its `.dclg` (@mantle/files
+ *  doclang-file-of.ts). The queries below that read a file's parts as its
+ *  pictures leave it out. */
+const notDoclangPart = sql`not ${doclangPartSql(sql`${nodes.data}`)}`;
+
 /** Tag marking a file node as derived from a document rather than uploaded.
  *  The lookup path for "show me the pictures from that manual". */
 const EXTRACTED_IMAGE_TAG = 'extracted-image';
@@ -190,6 +196,7 @@ export async function maybeExtractEmbeddedImages(
         eq(nodes.ownerId, ownerId),
         eq(nodes.type, 'file'),
         sql`${nodes.data}->>'sourceFileId' = ${node.id}`,
+        notDoclangPart,
         sql`((${nodes.data}->'olderVersion') is not null) = ${current}`,
       ),
     )
@@ -212,7 +219,7 @@ export async function maybeExtractEmbeddedImages(
              and ${nodes.data}->>'provenance' = 'sidecar_render') as render_at
       from ${nodes}
      where ${nodes.ownerId} = ${ownerId} and ${nodes.type} = 'file'
-       and ${nodes.data}->>'sourceFileId' = ${node.id}`)) as unknown as {
+       and ${nodes.data}->>'sourceFileId' = ${node.id} and ${notDoclangPart}`)) as unknown as {
     cur: number;
     total: number;
     render_at: Date | string | null;
@@ -1075,6 +1082,7 @@ async function extractedPicturesOf(
         eq(nodes.ownerId, ownerId),
         eq(nodes.type, 'file'),
         sql`${nodes.data}->>'sourceFileId' = ${fileId}`,
+        notDoclangPart,
         current,
       ),
     );
@@ -1251,7 +1259,7 @@ export function bookPagePicturesFor(
       const [older] = (await db.execute(sql`
         select exists (select 1 from ${nodes}
           where ${nodes.ownerId} = ${ownerId} and ${nodes.type} = 'file'
-            and ${nodes.data}->>'sourceFileId' = ${fileId}
+            and ${nodes.data}->>'sourceFileId' = ${fileId} and ${notDoclangPart}
             and ${nodes.data}->>'sourceSha256' is distinct from ${sha}) as older`)) as unknown as {
         older: boolean;
       }[];

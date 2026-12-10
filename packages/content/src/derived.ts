@@ -31,6 +31,7 @@ import {
   deleteFileById,
   deleteFolder,
   derivedBucketForType,
+  derivedKindSql,
   emptyDerivedCounts,
   fileDeleteBlock,
   EXTRACTED_IMAGES_SLUG,
@@ -129,12 +130,19 @@ export async function reapDerivedFromFile(
   );
 }
 
-type DerivedRow = { id: string; type: string; path: string };
+/** `kind`: its bucket's kind (derivedKindSql: a PDF's `.dclg` is
+ *  `doclang`, counted with the other nodes). */
+type DerivedRow = { id: string; type: string; kind: string; path: string };
 
 /** The nodes derived from file `fileId`, on the system pool. */
 async function derivedOf(ownerId: string, fileId: string): Promise<DerivedRow[]> {
   return db
-    .select({ id: nodes.id, type: sql<string>`${nodes.type}::text`, path: nodes.path })
+    .select({
+      id: nodes.id,
+      type: sql<string>`${nodes.type}::text`,
+      kind: derivedKindSql(sql`${nodes.type}`, sql`${nodes.data}`),
+      path: nodes.path,
+    })
     .from(nodes)
     .where(and(eq(nodes.ownerId, ownerId), sql`${nodes.data}->>'sourceFileId' = ${fileId}`));
 }
@@ -185,7 +193,7 @@ async function reapDerived(
       ok = false;
     }
     if (ok) {
-      reaped[derivedBucketForType(row.type)] += 1;
+      reaped[derivedBucketForType(row.kind)] += 1;
       reaped.total += 1;
     } else {
       skipped += 1;
