@@ -1,0 +1,39 @@
+{
+  "kind": "sheets",
+  "sheets": [
+    {
+      "columns": [
+        {
+          "name": "Tag",
+          "type": "text"
+        },
+        {
+          "name": "Area",
+          "type": "text"
+        },
+        {
+          "name": "Reading",
+          "type": "number"
+        }
+      ],
+      "name": "Sheet1",
+      "rows": [
+        [
+          "T-1",
+          "North & East",
+          13.5
+        ],
+        [
+          "T-2",
+          "South",
+          7
+        ],
+        [
+          null,
+          "West",
+          2.25
+        ]
+      ]
+    }
+  ]
+}
