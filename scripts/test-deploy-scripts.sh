@@ -1620,6 +1620,9 @@ case "$1" in
     case "$last" in *"${FAKE_NO_MANIFEST:-no-such-image-name}"*) echo "no such manifest: $last" >&2; exit 1 ;; esac
     exit 0 ;;
   compose)
+    # `config --images postgres`: the Postgres image the box would run,
+    # FAKE_PG_IMAGE (a pinned one unless set).
+    case "$*" in *"config --images postgres"*) echo "${FAKE_PG_IMAGE:-pgvector/pgvector:pg18@sha256:0123abcd}"; exit 0 ;; esac
     # `config -q`: refused, as compose does, when a later file names a
     # service (tika, media) the first one no longer defines (no image).
     first=""; later=""
@@ -2330,6 +2333,16 @@ printf 'services:\n  parser:\n    mem_limit: 3g\n' > "$RS/stack/docker-compose.o
 ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.400.21
 check "compose check: an override the release's compose takes rolls" \
   sh -c "test '$rc' = 0 && grep -q 'compose: the release.s compose (from v0.400.21) loads with this box' '$RS/out' && test -z \"\$(ls -A '$RS/tmp')\""
+
+check "postgres check: a pinned image rolls, and says so" \
+  grep -q 'postgres: pinned image (pgvector/pgvector:pg18, by digest)' "$RS/out"
+
+roll_box ppg-float
+FAKE_PG_IMAGE=pgvector/pgvector:pg18 ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.400.21
+check "postgres check: a floating tag (override or .env) is refused before anything" \
+  sh -c "test '$rc' = 1 && grep -q 'this box would run pgvector/pgvector:pg18, a tag with no digest' '$RS/out' && ! grep -q '^db-dump' '$RS/calls' && test ! -e '$RS/request.seen' && test -z \"\$(ls -A '$RS/tmp')\""
+check "postgres check: read with the same files as the compose check" \
+  sh -c "grep -q \"^docker compose --project-directory $RS/stack --env-file .env -f $RS/tmp/mantle-roll-compose\\.[A-Za-z0-9]*/docker-compose.yml config --images postgres\" '$RS/calls'"
 
 printf 'services:\n  worker_email: {profiles: [full]}\n' > "$RG/docker-compose.core.yml"
 git -C "$RG" add -A

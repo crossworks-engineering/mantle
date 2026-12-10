@@ -673,13 +673,30 @@ EOF
     # The override only when .env sets no COMPOSE_FILE: compose does not load
     # it on its own then.
     CC_RC=0
-    CC_OUT=$(rsh "cd '$STACK' && if [ -f docker-compose.override.yml ] && ! grep -q '^COMPOSE_FILE=' .env 2>/dev/null; then o='-f docker-compose.override.yml'; else o=''; fi && docker compose --project-directory '$STACK' --env-file .env $CC_FILES \$o config -q 2>&1") || CC_RC=$?
+    CC_CMD="cd '$STACK' && if [ -f docker-compose.override.yml ] && ! grep -q '^COMPOSE_FILE=' .env 2>/dev/null; then o='-f docker-compose.override.yml'; else o=''; fi && docker compose --project-directory '$STACK' --env-file .env $CC_FILES \$o config"
+    CC_OUT=$(rsh "$CC_CMD -q 2>&1") || CC_RC=$?
+    # The Postgres image the box runs after the roll, read with the same files.
+    PG_IMG=""
+    [ "$CC_RC" -ne 0 ] || PG_IMG=$(rsh "$CC_CMD --images postgres 2>/dev/null") || PG_IMG=""
     cc_clean
     if [ "$CC_RC" -ne 0 ]; then
       printf '%s\n' "$CC_OUT" | sed 's/^/    /' >&2
       die "the release's compose (from $CC_FROM) does not load with this box's docker-compose.override.yml and .env (docker compose config, above), so every compose command would fail after the roll. Fix the override (a service the release no longer has, such as tika or media, must go from it) or .env, then roll again."
     fi
-    echo "compose: the release's compose (from $CC_FROM) loads with this box's override and .env" ;;
+    echo "compose: the release's compose (from $CC_FROM) loads with this box's override and .env"
+
+    # Postgres stays on a pinned image. The release compose pins pgvector by
+    # digest, so every box runs the same Postgres on the same glibc. A box that
+    # names its own tag (an image: in the override, or POSTGRES_IMAGE_TAG in
+    # .env) floats with the registry: on 2026-12-08 pg18 moved from glibc 2.36
+    # to 2.41, and 4 boxes came back with text indexes sorted by other rules
+    # than their data (collation version mismatch).
+    PG_IMG=$(printf '%s' "$PG_IMG" | tr -d '\r' | head -1)
+    case "$PG_IMG" in
+      *@sha256:*) echo "postgres: pinned image (${PG_IMG%%@*}, by digest)" ;;
+      '') die "could not read the Postgres image this box would run (docker compose config --images postgres)" ;;
+      *) die "postgres: this box would run $PG_IMG, a tag with no digest, so its Postgres can change under it on any roll (glibc, and so the sort order of every text index). Take the image: line for postgres out of docker-compose.override.yml and POSTGRES_IMAGE_TAG out of .env, so the release's pinned image applies, then roll again." ;;
+    esac ;;
 esac
 
 # ── 2g. the images exist ────────────────────────────────────────────────────

@@ -127,12 +127,13 @@ docker run --rm -v "$(pwd)/data:/d" alpine sh -c \
 ```
 
 Keeping `postgres.pg17.bak` is the instant rollback: if anything goes wrong, put it
-back and unset `POSTGRES_IMAGE_TAG`.
+back and set `POSTGRES_IMAGE_TAG=pg17` (step 5).
 
 ### 3. Bring up pg18 on the fresh dir, then restore into PRISTINE databases
 
-Set `POSTGRES_IMAGE_TAG=pg18` in the box env (with `PGDATA` already pinned in the
-compose, per above), then bring Postgres up on the empty dir:
+Take `POSTGRES_IMAGE_TAG` out of the box env, so the compose's own pg18 image
+applies (pinned by digest, with `PGDATA` already pinned, per above), then bring
+Postgres up on the empty dir:
 
 ```bash
 docker compose up -d postgres --wait        # fresh initdb; init scripts run
@@ -185,14 +186,20 @@ docker exec <pg> psql -U postgres -tAc "select datname from pg_database where no
 Start the app **only after** these pass. Gate the app behind DB verification, if
 `auth.users` is empty/short, roll back (step 5) rather than starting the app.
 
-Then persist the flag so it survives a reboot/redeploy, add `POSTGRES_IMAGE_TAG=pg18`
-to the box's env file (the same place `MANTLE_IMAGE_TAG` etc. live).
+Then leave it so: no `POSTGRES_IMAGE_TAG` in the env file, and no `image:` for
+postgres in `docker-compose.override.yml`. The compose pins the image by digest,
+so every box runs the same Postgres on the same glibc. A plain tag such as `pg18`
+floats with the registry: on 2026-12-08 it moved glibc from 2.36 to 2.41, and the
+boxes that named it came back with text indexes sorted by other rules than their
+data (collation version mismatch; fixed by going back to the digest and a
+`REINDEX` of the text indexes). `scripts/roll.sh` refuses to roll a box whose
+Postgres image has no digest.
 
 ### 5. Rollback (if verification fails)
 
 ```bash
 docker compose down
-unset POSTGRES_IMAGE_TAG        # and remove it from the env file
+export POSTGRES_IMAGE_TAG=pg17  # and put POSTGRES_IMAGE_TAG=pg17 in the env file until you retry
 docker run --rm -v "$(pwd)/data:/d" alpine sh -c 'rm -rf /d/postgres && mv /d/postgres.pg17.bak /d/postgres'
 docker compose up -d --wait     # back on pg17, original cluster intact
 ```
