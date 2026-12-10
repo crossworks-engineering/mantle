@@ -736,7 +736,8 @@ describe('sheet through a real parser job (the move MV3)', () => {
   const SHEET = BUILTIN_PIPELINES.find((p) => p.id === 'sheet')!;
 
   it('the fixed set gives the golden files of the old path, by one pipelineRun job a file', async () => {
-    expect(names).toHaveLength(22);
+    // 23 since html-page.xls (sheet 1.1.1): a web page saved as .xls.
+    expect(names).toHaveLength(23);
     for (const name of names.filter((n) => n !== 'macro.xlsm' && n !== 'over-cap.csv')) {
       resetParserFailures();
       const bytes = fixture(name);
