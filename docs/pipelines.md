@@ -406,12 +406,11 @@ shadow the route of the file does not change.
 
 - **Where.** At an upload's extract (the file database pass, where its
   bytes have no database), and at a person's run of one file (below), for a file that may have model work, on a box
-  whose decider params hold `uses.pdf_kind.pages: true` (an operator's key
-  that the manifest never ships) with `pdf_kind` on (`pdfPageDeciderOf`,
+  whose decider params hold `uses.pdf_kind.pages: true` (shipped on every
+  box since 2026-12-10, the owner's word) with `pdf_kind` on (`pdfPageDeciderOf`,
   `server/api/src/agent/extract/pdf-kind.ts`; docs/decisions.md `pdf_kind`
-  has the operator step). A client
-  box asks none: no window is cut, no picture drawn, and its rows are as
-  before (no new column). A read again (`pipeline_reread`, a Reader's
+  has the operator step). A box with `pages` off asks none: no window is
+  cut, no picture drawn, and its rows are as before (no new column). A read again (`pipeline_reread`, a Reader's
   `pipeline_run` of a folder, `file_reindex`, the `after` chain's run) and
   the sketch read ask none: they read the page types of the tab `Pages`
   back and put them in again (`pdfReadAgainOf`, `storedPageKindsOf`), fail
@@ -468,7 +467,7 @@ cap` (past the box's day cap of paid asks), `rules: not drawn` (no picture:
   after the Reader, or a read that fails after its asks, keeps its answer
   in the answer cache only, and a try again takes it free.
 - **Live (M4).** On a box whose `uses.pdf_kind.mode` is `live` (the
-  operator's, box by box; the manifest ships `shadow`) the page asks come
+  manifest ships `live` since 2026-12-10; an operator may set `shadow`) the page asks come
   before the Reader, and the lanes of the pages name it
   (`pdfFrameKindOf`, Jason's Q4): pages with ink vote by the route of
   their `Kind` (a used answer's, else the rules kind: document, table,

@@ -608,7 +608,7 @@ through. "Same" alone reads as "same rule", its extra yeses were "extends"
 had carried side by side for weeks. A 4-way choice was no better. Jev cost
 $0.01 for all 387 pairs, ~330-400 ms per 20-pair request.
 
-### `pdf_kind` (built; ships `shadow`)
+### `pdf_kind` (built; ships `live` with its page asks)
 
 What kind of document is a PDF that reads as a drawing, but that the no-model
 rules could not name? The file database pass of the extract asks
@@ -689,13 +689,15 @@ and what it is not: `pid`, `pfd`, `isometric`, `equipment_drawing`,
     one that may have model work. M4 dropped the model pin: any decider
     model asks, a model with no pictures skips each ask (`no_pictures`) and
     the file's asks stop. The answer cache key holds the box's decider
-    model. The system manifest never ships `pages`, and an adopt keeps an
-    operator's value and adds none, so a roll or a seed sends no page
-    picture (Jason, 2026-11-21: in shadow, page pictures leave only dev and
-    the bench).
+    model. The system manifest ships `pages: true` (owner, 2026-12-10: page
+    pictures to the decider on every box; until then, from 2026-11-21, they
+    left only dev and the bench). An adopt keeps an operator's use as it
+    is.
   - **Live (M4).** Routing by the page answers is live only with
-    `uses.pdf_kind.mode: 'live'` too. The manifest ships `shadow`; the
-    operator sets `live` box by box. The same mode makes the file's one ask
+    `uses.pdf_kind.mode: 'live'` too. The manifest ships `live` (owner,
+    2026-12-10); migration 0408 moved every decider with the use on to
+    `live` with `pages`, and the boot reconcile adds the use to a decider
+    that lacks it (`fillDeciderUses`, docs below). The same mode makes the file's one ask
     of part 1 used (as it was before M4).
   - **Operator step.** Shadow (dev and the bench): add `"pages": true` to
     `uses.pdf_kind` in the decider worker's params (`"pdf_kind": {

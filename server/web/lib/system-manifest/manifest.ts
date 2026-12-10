@@ -2520,9 +2520,11 @@ const SHIPPED_WORKERS: readonly ManifestWorker[] = [
         journal_recall: { enabled: true, mode: 'live', threshold: 1.5 },
         rule_reconcile: { enabled: true, mode: 'live', threshold: 0.8 },
         // The page types of a PDF. Measured in shadow from 2026-11, LIVE on
-        // every box (owner, 2026-12-10): in shadow its answer is only
-        // stored, so a book's form pages were never read as forms.
-        pdf_kind: { enabled: true, mode: 'live' },
+        // every box with its page asks on (owner, 2026-12-10): in shadow its
+        // answer is only stored, so a book's form pages were never read as
+        // forms. `pages` sends a picture of an unsure page to the decider
+        // (its route above, zdr): the owner's word for every box.
+        pdf_kind: { enabled: true, mode: 'live', pages: true },
         // New (2026-11-19): is the Scan reader's text of a scanned book page
         // faithful to the page picture? LIVE at 0.5 (owner decision
         // 2026-11-19): a read it rejects is stored as unread, never as
