@@ -144,7 +144,9 @@ describe('adoptWorkerParams', () => {
     const shipped = (decider.params as { uses: Record<string, Record<string, unknown>> }).uses;
     expect(shipped.pdf_kind).toEqual({ enabled: true, mode: 'live', pages: true });
     const fresh = adoptWorkerParams('decider', null, decider.params) as typeof decider.params;
-    expect((fresh as { uses: Record<string, { pages?: boolean }> }).uses.pdf_kind!.pages).toBe(true);
+    expect((fresh as { uses: Record<string, { pages?: boolean }> }).uses.pdf_kind!.pages).toBe(
+      true,
+    );
     const dev = { uses: { pdf_kind: { enabled: true, mode: 'shadow' as const, pages: true } } };
     const out = adoptWorkerParams('decider', dev, decider.params) as typeof dev;
     expect(out.uses.pdf_kind).toEqual({ enabled: true, mode: 'shadow', pages: true });

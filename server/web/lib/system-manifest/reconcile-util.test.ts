@@ -238,7 +238,11 @@ describe('deciderParamsWithMissingUses', () => {
   };
 
   it('adds a use the row lacks, as the manifest ships it', () => {
-    const live = { zdr: true, timeout_ms: 900, uses: { pdf_kind: { enabled: true, mode: 'live' } } };
+    const live = {
+      zdr: true,
+      timeout_ms: 900,
+      uses: { pdf_kind: { enabled: true, mode: 'live' } },
+    };
     expect(deciderParamsWithMissingUses(manifest, live)).toEqual({
       zdr: true,
       timeout_ms: 900,
