@@ -192,14 +192,14 @@ the tour of how it is built is [docs/architecture.md](./docs/architecture.md).
 ![migrations](https://img.shields.io/badge/migrations-407-336791?logo=postgresql&logoColor=white)
 ![built-in tools](https://img.shields.io/badge/built--in%20tools-413-6b4fbb)
 ![docs](https://img.shields.io/badge/docs-131%20guides-4c8eda)
-![releases](https://img.shields.io/badge/releases-772-blue)
+![releases](https://img.shields.io/badge/releases-773-blue)
 
 Counted from this tree on every release. A fresh brain ships with 0 agents, 0 skills, 413 built-in tools and 0 background AI workers, all on one Postgres database. Test counts are cases *declared*; table-driven tests expand to more when they run.
 
-Version 0.803.33: 10,170 commits and 772 releases since 2026-05-14, about 48 commits a day.
+Version 0.803.34: 10,172 commits and 773 releases since 2026-05-14, about 48 commits a day.
 
 ```
-commits/week, last 26 weeks   ▁▁▃▂▂▂▃▂▂▂▂▂▂▁▂▆▄██▆▄▄▆▄▃▂   peak 1147
+commits/week, last 26 weeks   ▁▂▃▂▂▂▃▂▂▂▂▂▁▁▂▆▃█▇▆▄▄▆▄▃▂   peak 1222
 ```
 
 <!-- stats:end -->
