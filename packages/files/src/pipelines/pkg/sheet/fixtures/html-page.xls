@@ -1,0 +1,12 @@
+
+  <html xmlns:o="urn:schemas-microsoft-com:office:office">
+<head><meta charset="utf-8"><style>td { mso-number-format: "@"; }</style></head>
+<body>
+<h1>Made-up export</h1>
+<table border="1">
+<tr><th>Tag</th><th>Area</th><th>Reading</th></tr>
+<tr><td>T-1</td><td>North &amp; East</td><td>13.5</td></tr>
+<tr><td>T-2</td><td><b>South</b></td><td>7</td>
+<tr><td></td><td>West</td><td>2.25</td></tr>
+</table>
+</body></html>

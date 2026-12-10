@@ -68,7 +68,13 @@ vi.mock('@mantle/content/reader-passes', () => ({
   standingReaderText: vi.fn(async () => null),
 }));
 
-import { defaultFileText, isDefaultFileText, ParserError } from '@mantle/files';
+import {
+  defaultFileText,
+  isDefaultFileText,
+  mimeForExt,
+  ParserError,
+  sheetBytesExt,
+} from '@mantle/files';
 import { loadExtractableBody, readNodeBodyLocal } from './load-body';
 
 const WORKER = { id: 'w1', slug: 'extractor', params: {}, apiKeyId: null };
@@ -470,6 +476,62 @@ describe('loadExtractableBody: terminal skips', () => {
     });
     await run(fileNode('scan.pdf', 'application/pdf'));
     expect(plain()).toBe('pdf_unreadable');
+    expect(h.recordTerminalSkip).not.toHaveBeenCalled();
+  });
+});
+
+/** What readFileNodeBytes gives for these bytes under this name: the type
+ *  of the bytes for a legacy sheet name over a page or a picture
+ *  (@mantle/files sheet-sniff.ts). */
+function loadedAs(filename: string, bytes: Buffer) {
+  const nameExt = filename.slice(filename.lastIndexOf('.') + 1);
+  const ext = sheetBytesExt(bytes, nameExt);
+  return { bytes, filename, ext, mime: mimeForExt(ext) };
+}
+
+// One box, 2026-12-10: four "export to Excel" web pages and one photo, each
+// saved as .xls, indexed by their name only (`no_parser`). Made-up bytes.
+describe('loadExtractableBody: a legacy sheet name is read by what its bytes are', () => {
+  it('an HTML page saved as .xls is read by the markup reader', async () => {
+    const page = Buffer.from(
+      '\r\n  <html><body><table><tr><td>Tag</td><td>Area</td></tr>' +
+        '<tr><td>T-1</td><td>North</td></tr></table></body></html>',
+    );
+    h.loadFileBytes.mockResolvedValue(loadedAs('made-up-export.xls', page));
+    h.parseDocumentBytes.mockResolvedValueOnce('Tag\tArea\nT-1\tNorth unit pump readings');
+    const res = await run(fileNode('made-up-export.xls', 'application/vnd.ms-excel'));
+    expect(res.ok && res.rawBody).toContain('T-1\tNorth');
+    expect(h.parseDocumentBytes).toHaveBeenCalledWith(page, 'html', undefined);
+    expect(h.recordTerminalSkip).not.toHaveBeenCalled();
+    expect(h.visionIngestImageNode).not.toHaveBeenCalled();
+  });
+
+  it('a JPEG saved as .xls goes to vision, as any picture', async () => {
+    const photo = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(2000, 7)]);
+    h.loadFileBytes.mockResolvedValue(loadedAs('made-up-photo.xls', photo));
+    h.visionIngestImageNode.mockResolvedValue({
+      text: 'A photo of a made-up pump skid with two valves.',
+      failure: null,
+      ran: true,
+    });
+    const res = await run(fileNode('made-up-photo.xls', 'application/vnd.ms-excel'));
+    expect(h.visionIngestImageNode).toHaveBeenCalledTimes(1);
+    expect(res.ok).toBe(true);
+    expect(h.parseDocumentBytes).not.toHaveBeenCalled();
+    expect(h.recordTerminalSkip).not.toHaveBeenCalled();
+  });
+
+  it('a real .xls (a compound file) is read as a workbook, as before', async () => {
+    const cfb = Buffer.concat([
+      Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
+      Buffer.alloc(504, 0),
+    ]);
+    h.loadFileBytes.mockResolvedValue(loadedAs('made-up-workbook.xls', cfb));
+    h.parseDocumentBytes.mockResolvedValueOnce('## Orders\nItem\tQty\nWidget\t3 made-up rows');
+    const res = await run(fileNode('made-up-workbook.xls', 'application/vnd.ms-excel'));
+    expect(res.ok && res.rawBody).toContain('Widget');
+    expect(h.parseDocumentBytes).toHaveBeenCalledWith(cfb, 'xls', undefined);
+    expect(h.visionIngestImageNode).not.toHaveBeenCalled();
     expect(h.recordTerminalSkip).not.toHaveBeenCalled();
   });
 });

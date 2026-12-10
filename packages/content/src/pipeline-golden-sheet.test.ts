@@ -29,6 +29,11 @@
  *   (2026-12-09) the read adds the tab Cells, last. The golden file was
  *   written again from the new read in that change's own commit: the tabs
  *   of the sheets are the same, the tab Cells is new.
+ * - html-page.xls: a made-up web page saved with an .xls name (an "export
+ *   to Excel" of a web tool). The old path called it unreadable (no
+ *   workbook to convert). Since 1.1.1 (2026-12-10) its tables' rows are one
+ *   tab. A new fixture, its golden file written from the new read in that
+ *   change's own commit.
  * - macro.xlsm: `.xlsm` is not in the reader's match list, so no upload
  *   reaches the reader with it, before or after. Its golden file is the old
  *   adapter's code on its bytes, and the step is given the extension `xlsm`.
@@ -86,7 +91,7 @@ async function readInProcess(name: string): Promise<ParsedFile> {
 }
 
 describe('sheet: the step gives what the old path gave', () => {
-  it('the fixed set is the twenty-two made-up files, and sheet is a package', () => {
+  it('the fixed set is the twenty-three made-up files, and sheet is a package', () => {
     expect(FIXTURES).toEqual([
       'bad-date.xlsx',
       'bom.csv',
@@ -94,6 +99,7 @@ describe('sheet: the step gives what the old path gave', () => {
       'comma.csv',
       'empty.csv',
       'header-only.csv',
+      'html-page.xls',
       'large.xlsx',
       'legacy.xls',
       'macro.xlsm',
@@ -165,7 +171,7 @@ describe('sheet: the step gives what the old path gave', () => {
     expect((parsed as { readCuts?: unknown }).readCuts).toBeUndefined();
   });
 
-  it('the stamp: the id, and the version 1.1.0 of the tab Cells', async () => {
+  it('the stamp: the id, and the version 1.1.1 of the HTML page as .xls', async () => {
     const parsed = await readInProcess('sheets.xlsx');
     if (parsed.kind !== 'sheets') throw new Error('no sheets');
     expect(
@@ -175,7 +181,7 @@ describe('sheet: the step gives what the old path gave', () => {
       ),
     ).toEqual({
       pipeline_id: 'sheet',
-      pipeline_version: '1.1.0',
+      pipeline_version: '1.1.1',
       pipeline_api: '1',
       shapes: '',
     });

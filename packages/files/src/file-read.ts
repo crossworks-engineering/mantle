@@ -13,6 +13,7 @@ import type { Node } from '@mantle/db';
 import { contentKey, getContent } from '@mantle/storage';
 import { diskPathForFile } from './paths';
 import { extOf, mimeForExt } from './slug';
+import { sheetBytesExt } from './sheet-sniff';
 import { foldedFilePath } from './space-disk';
 import { maxStreamedUploadBytes } from './limits';
 
@@ -52,21 +53,27 @@ export function fileTooLargeToRead(
  * The whole bytes of a file row, or null when neither place has them (or the
  * row is past the read cap, fileTooLargeToRead). Ext and mime derive from
  * `data.filename` when present, else the title (which IS the filename for an
- * attachment) and `data.mimeType`.
+ * attachment) and `data.mimeType`. A legacy sheet name over a page or a
+ * picture takes the type of its bytes (./sheet-sniff.ts).
  */
 export async function readFileNodeBytes(node: FileReadNode): Promise<LoadedFileBytes | null> {
   const data = (node.data ?? {}) as Record<string, unknown>;
   if (fileTooLargeToRead(data)) return null;
   const nameForExt = typeof data.filename === 'string' ? data.filename : node.title;
-  const ext = extOf(nameForExt);
-  const mime = typeof data.mimeType === 'string' ? data.mimeType : mimeForExt(ext);
+  const nameExt = extOf(nameForExt);
+  const typed = (bytes: Buffer, filename: string): LoadedFileBytes => {
+    const ext = sheetBytesExt(bytes, nameExt);
+    const mime =
+      ext === nameExt && typeof data.mimeType === 'string' ? data.mimeType : mimeForExt(ext);
+    return { bytes, filename, ext, mime };
+  };
   // 1) Local disk: uploads, the disk-sync watcher, MCP file_upload.
   if (typeof data.filename === 'string') {
     const diskPath = diskPathOf(node, data.filename);
     if (diskPath) {
       try {
         const { promises: fs } = await import('node:fs');
-        return { bytes: await fs.readFile(diskPath), filename: data.filename, ext, mime };
+        return typed(await fs.readFile(diskPath), data.filename);
       } catch {
         // fall through to object storage
       }
@@ -80,7 +87,7 @@ export async function readFileNodeBytes(node: FileReadNode): Promise<LoadedFileB
       for await (const chunk of body as AsyncIterable<Buffer | string>) {
         chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
       }
-      return { bytes: Buffer.concat(chunks), filename: nameForExt, ext, mime };
+      return typed(Buffer.concat(chunks), nameForExt);
     } catch {
       // unreachable storage / missing object: the caller decides
     }

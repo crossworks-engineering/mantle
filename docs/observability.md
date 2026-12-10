@@ -280,7 +280,10 @@ reason: 'facts_deferred', why, deferred, processed, at }` until the last
   `video_ingest` with the file's id.
 - `no_parser`, a file of a type WITH a reader whose bytes are not that type
   (a renamed CAD or DWF file, a damaged legacy sheet), so its body fell back
-  to its own filename (the hollow-body guard, `isHollowFilenameBody`). A type
+  to its own filename (the hollow-body guard, `isHollowFilenameBody`). A
+  legacy sheet name (`.xls`, `.xlsb`) over a web page or a picture is no
+  skip: it is read as what its bytes are, the page as HTML, the picture by
+  vision (packages/files/src/sheet-sniff.ts). A type
   no reader takes is not a skip: it gets the default text (a `default_text`
   step: name, type, size, archive entry names; docs/parser.md, "A file no
   reader takes") and is indexed. Older traces carry `no_parser` for those

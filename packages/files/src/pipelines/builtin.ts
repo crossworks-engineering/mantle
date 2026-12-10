@@ -133,7 +133,10 @@ export const BUILTIN_PIPELINES = [
       'Reads an Excel workbook or a CSV file and writes one tab for each sheet, with its rows and columns as they are in the file. A sheet laid out as a form also gives each cell, by its address, in the tab Cells.',
     // 1.1.0 (2026-12-09): a form's cells in the tab Cells (sheet-grid.ts).
     // The tabs of the sheets did not change (the golden files hold that).
-    version: '1.1.0',
+    // 1.1.1 (2026-12-10): a web page saved with an .xls name (an "export to
+    // Excel" of a web tool) gives its tables' rows as one tab, where it was
+    // an unreadable workbook (sheet-sniff.ts). Real workbooks read as before.
+    version: '1.1.1',
     match: { ext: ['xlsx', 'xls', 'csv'] },
     produces: {},
     // The job's whole time (PARSER_JOB_TIMEOUT_MS.pipelineRun): a file

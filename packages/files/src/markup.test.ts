@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { htmlToText, parseMarkupBytes, xmlToText } from './markup';
+import { htmlTableRows, htmlToText, parseMarkupBytes, xmlToText } from './markup';
 import { readDocumentText } from './read-document';
 
 describe('htmlToText', () => {
@@ -113,5 +113,27 @@ describe('htmlToText on mail bodies (email_get, a message with no text part)', (
 
   it('drops Outlook conditional comments', () => {
     expect(htmlToText('a<!--[if mso]>junk<![endif]-->b')).toBe('a b');
+  });
+});
+
+describe('htmlTableRows (a web page saved as a sheet)', () => {
+  it('gives each row its cells, closed or not, with entities and tags read', () => {
+    const html =
+      '<html><body><h1>Made-up export</h1><table>' +
+      '<tr><th>Tag</th><th>Area</th></tr>' +
+      '<tr><td>T-1</td><td>North &amp; <b>East</b></td></tr>' +
+      '<tr><td>T-2<td>South' +
+      '<tr><td></td><td>West</td></tr>' +
+      '</table><p>Not a row</p></body></html>';
+    expect(htmlTableRows(html)).toEqual([
+      ['Tag', 'Area'],
+      ['T-1', 'North & East'],
+      ['T-2', 'South'],
+      ['', 'West'],
+    ]);
+  });
+
+  it('a page with no table has no rows', () => {
+    expect(htmlTableRows('<html><body><p>Hello</p></body></html>')).toEqual([]);
   });
 });

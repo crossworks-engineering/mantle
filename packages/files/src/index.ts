@@ -146,6 +146,7 @@ export {
 } from './paths';
 
 export { fileTooLargeToRead, readFileNodeBytes, loadFileHead } from './file-read';
+export { isHtmlBytes, sheetBytesExt } from './sheet-sniff';
 export type { FileReadNode, LoadedFileBytes } from './file-read';
 export {
   filesRootMounted,

@@ -32,6 +32,7 @@ import {
   parserRouteForExt,
   exportHintForExt,
   fileTooLargeToRead,
+  LEGACY_SHEET_EXTS,
   type ParserError,
 } from '@mantle/files';
 import { log, recordSkippedTrace, step } from '@mantle/tracing';
@@ -520,9 +521,17 @@ export async function loadExtractableBody(
   // gate and indexed as filename-only summaries.
   const fileNameForType =
     typeof existingData.filename === 'string' ? existingData.filename : node.title;
-  const fileExt = extOf(fileNameForType);
+  // A legacy sheet name over a page or a picture (an "export to Excel" web
+  // page, a photo saved as .xls) is the type of its bytes
+  // (@mantle/files sheet-sniff.ts): the page is read as HTML, the picture
+  // by vision, never the no_parser skip of a workbook that is none.
+  const nameExt = extOf(fileNameForType);
+  const sheetBytes =
+    node.type === 'file' && LEGACY_SHEET_EXTS.has(nameExt) ? await loadFileBytes(node) : null;
+  const fileExt = sheetBytes?.ext ?? nameExt;
   const fileMime =
-    typeof existingData.mimeType === 'string' ? existingData.mimeType : mimeForExt(fileExt);
+    sheetBytes?.mime ??
+    (typeof existingData.mimeType === 'string' ? existingData.mimeType : mimeForExt(fileExt));
 
   // Formats we can identify but deliberately can't read, where the fix is an
   // export rather than a retry or a code change (Microsoft Project today).

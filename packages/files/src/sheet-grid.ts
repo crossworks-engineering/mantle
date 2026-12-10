@@ -11,6 +11,7 @@
  */
 import { envNum } from '@mantle/config';
 import { LEGACY_SHEET_EXTS } from './slug';
+import { isHtmlBytes } from './sheet-sniff';
 import type { FormCell } from './sheet-read';
 import type { RowsSpill, SpilledTab } from './sheet-spill';
 import {
@@ -169,6 +170,13 @@ export async function readSpreadsheetGrid(
   // a read that may (`to`) writes its rows to a file.
   if (readsAsDelimited(buf, ext)) return readDelimitedGrid(buf, keep, to);
   if (!LEGACY_SHEET_EXTS.has(ext.toLowerCase())) return parseSheetToGrid(buf, keep, to, opts);
+  // A web page saved with a legacy sheet name (./sheet-sniff.ts): its
+  // tables' rows are the one tab, kept as a CSV's are.
+  if (isHtmlBytes(buf)) {
+    const { htmlTableRows } = await import('./markup');
+    const rows = htmlTableRows(buf.toString('utf8')).filter((r) => !keep || keep.take(r));
+    return rows.length > 0 ? parseSheet('Sheet1', rows) : [];
+  }
   // Loaded here, not at the top: delimited text (a CSV job) never needs
   // exceljs, which both of these files load.
   const { convertLegacySheetToXlsx } = await import('./legacy-sheet');

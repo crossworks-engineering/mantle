@@ -227,6 +227,26 @@ export function htmlToText(html: string): string {
   return tidy(decodeEntities(out.join('').replace(/\r\n?/g, '\n')));
 }
 
+/**
+ * The rows of an HTML page's tables, each row its cells' text: the grid of a
+ * page saved with a sheet name (an "export to Excel" of a web tool,
+ * ./sheet-sniff.ts). Every `<tr>` is a row and every `<td>`/`<th>` in it a
+ * cell, in page order; a row ends at the next row or the end of its table,
+ * a cell at the next cell or the end of its row (HTML lets both go
+ * unclosed). A row with no cell is left out. Spans and nested tables are not
+ * laid out: each cell is one value where it stands.
+ */
+export function htmlTableRows(html: string): string[][] {
+  const rows: string[][] = [];
+  for (const tr of html.matchAll(/<tr\b[^>]*>([\s\S]*?)(?=<tr\b|<\/table\s*>|$)/gi)) {
+    const cells = [...tr[1]!.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)(?=<t[dh]\b|<\/tr\s*>|$)/gi)].map(
+      (td) => htmlToText(td[1]!).replace(/\s+/g, ' ').trim(),
+    );
+    if (cells.length > 0) rows.push(cells);
+  }
+  return rows;
+}
+
 /** Readable text from an XML document: each element's own text, one per line. */
 export function xmlToText(xml: string): string {
   return xmlRead([[xml, xml.length]], Infinity)?.text ?? htmlToText(xml);
