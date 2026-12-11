@@ -23,7 +23,7 @@ password and becomes a member, in no workspace but their own private one.
 Select an open invite to **Revoke** it or make a **New link**.
 
 **Add user** takes an **Email**, a **Starting password** and an optional
-**Display name**. The email is the login and cannot be changed later. Pass the
+**Display name**. The email is the name the person signs in with. Pass the
 password on yourself. Steps for both: [Add users](../05-admin/07-logins.md).
 
 Every new password must pass [the rule](../../policy.md#passwords): at least 8
@@ -36,6 +36,13 @@ Select a login to:
 
 - change its **Display name** and **Description** (who they are to the team,
   shown on their card to everyone, agents too), then **Save user**;
+- **Change email**: the person signs in with the new email at once. Sessions,
+  devices and the company sign-in link stay. The person is told, and the
+  audit log names both emails;
+- see its **Company sign-in** link (when company sign-in is on): linked or
+  not, when, and last used. **Remove link** removes it and ends the login's
+  sessions; the **Outside person** switch lets someone outside the company
+  keep a password in required mode;
 - switch on **Disabled** to block it;
 - **Reset password**. The old password stops working the moment you save;
 - see its **Devices** and **Revoke** one, or **Sign out everywhere**: every

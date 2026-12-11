@@ -494,7 +494,7 @@ export const NARROW_WRITES: Readonly<Record<string, NarrowWrite>> = Object.freez
   'auth.users': {
     update: ['disabled_at', 'session_epoch'],
     delete: false,
-    why: "the users area disables a login and ends its sessions (endLoginSessions bumps session_epoch). A new login, a role, a password, a contact link, an enable and a login's delete (DELETE /api/users/:id: its foreign keys cascade, and the memory core owner's would cascade the memory core) run at the spot login-credential (round 12; 0321 also refuses the narrow role the owner's and an Admin user's row). Round 13b (item F): a rename too (display_name reaches the prompts as the user's name)",
+    why: "the users area disables a login and ends its sessions (endLoginSessions bumps session_epoch). A new login, a role, a password, a contact link, an enable and a login's delete (DELETE /api/users/:id: its foreign keys cascade, and the memory core owner's would cascade the memory core) run at the spot login-credential (round 12; 0321 also refuses the narrow role the owner's and an Admin user's row). Round 13b (item F): a rename too (display_name reaches the prompts as the user's name), and an email change (its sign-in name)",
   },
   'public.access_keys': {
     update: ['revoked_at', 'revoked_by'],

@@ -407,6 +407,7 @@ describe.skipIf(!URL)('the System workspace: areas, routes and recovery', () => 
       ['DELETE', `/api/users/${sys2}/devices/${randomUUID()}`],
       ['PUT', `/api/users/${sys2}/agent`, { name: `${tag} assistant` }],
       ['DELETE', `/api/users/${sys2}/agent`],
+      ['PATCH', `/api/users/${sys2}/email`, { email: `${tag}-renamed@example.invalid` }],
     ];
     for (const [method, path, body] of acts) {
       const r = await call(adm, method, path, body);
@@ -461,6 +462,20 @@ describe.skipIf(!URL)('the System workspace: areas, routes and recovery', () => 
     r = await call(sys, 'PATCH', `/api/users/${sys2}`, { disabled: true });
     expect(r.status, JSON.stringify(r.json)).toBe(200);
     r = await call(sys, 'PATCH', `/api/users/${sys2}`, { disabled: false });
+    expect(r.status, JSON.stringify(r.json)).toBe(200);
+    // An email change of a System user, by a System user: allowed (and put
+    // back, so the rest of the file signs sys2 in as before).
+    const [sys2Row] = await sql<{ email: string }[]>`
+      select email from auth.users where id = ${sys2}`;
+    const sys2Email = sys2Row!.email;
+    r = await call(sys, 'PATCH', `/api/users/${sys2}/email`, {
+      email: `${tag}-moved@example.invalid`,
+    });
+    expect([r.status, r.json.email], JSON.stringify(r.json)).toEqual([
+      200,
+      `${tag}-moved@example.invalid`,
+    ]);
+    r = await call(sys, 'PATCH', `/api/users/${sys2}/email`, { email: sys2Email });
     expect(r.status, JSON.stringify(r.json)).toBe(200);
     // The assistant route goes past the check for a System user (sys2 has
     // no assistant to rename or release: 400 and 404, never 403).

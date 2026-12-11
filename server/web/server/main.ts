@@ -78,6 +78,12 @@ installBoxStatusProvider();
 const { installServicesProvider } = await import('../lib/services');
 installServicesProvider();
 
+// Settings > Users over MCP (user_email_set, user_sso_list, user_sso_set):
+// the email change and the company sign-in link live in server/web
+// (packages/tools login-admin-bridge.ts).
+const { installLoginAdminProvider } = await import('../lib/login-admin');
+installLoginAdminProvider();
+
 // The model check over MCP (config_models_check): it reads the system
 // manifest, which lives in server/web (packages/tools model-check-bridge.ts).
 const { installModelCheckProvider } = await import('../lib/system-manifest/model-check-db');

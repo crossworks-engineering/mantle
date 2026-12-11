@@ -724,6 +724,12 @@ unlinked login confirms with its password.
 | `PATCH /api/users/:id/oidc` `{ outside }`                                | the users area                       | marks or clears an outside person                                                                 |
 | `DELETE /api/users/:id/oidc`                                             | the users area                       | removes a login's link                                                                            |
 
+The three users-area routes are the **Company sign-in** part of a login on
+Settings > Users, and the MCP tools `user_sso_list` (the summary) and
+`user_sso_set` (`unlink`, `outside-on`, `outside-off`), which call the same
+functions (`lib/oidc/flow.ts` `oidcUnlinkCore`, `oidcSetOutsideCore`) with the
+same System user rule.
+
 The types are in `packages/client-types/src/dto/auth.ts` (`OidcConfigDTO`,
 `OidcStatusDTO`, `OidcRefusal`, `OidcAdminSummaryDTO` and the rest).
 

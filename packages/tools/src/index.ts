@@ -536,6 +536,14 @@ export {
   type ModelCheckProvider,
 } from './model-check-bridge';
 export {
+  registerLoginAdminProvider,
+  getLoginAdminProvider,
+  LOGIN_ADMIN_UNAVAILABLE,
+  type LoginAdminAnswer,
+  type LoginAdminProvider,
+  type SsoAction,
+} from './login-admin-bridge';
+export {
   registerBoxStatusProvider,
   getBoxStatusProvider,
   shapeBoxStatus,

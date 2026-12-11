@@ -49,6 +49,7 @@ import { CS } from './client-sourced-rule';
 import { ownerSurfaceLoginId } from './surface';
 import type { BuiltinToolDef, ToolHandlerContext } from './types';
 import { toolError } from './errors';
+import { LOGIN_ADMIN_TOOLS } from './builtins-login-admin';
 
 /** The most logins one users_list page holds. A page also stops at
  *  USERS_ANSWER_BUDGET characters of JSON, whichever comes first. */
@@ -471,4 +472,10 @@ export const workspace_user_set: BuiltinToolDef = {
   },
 };
 
-export const USERS_TOOLS: readonly BuiltinToolDef[] = [users_list, workspace_user_set];
+/** The users area's tools: these two, and the login's own sign-in
+ *  (builtins-login-admin.ts: user_email_set, user_sso_list, user_sso_set). */
+export const USERS_TOOLS: readonly BuiltinToolDef[] = [
+  users_list,
+  workspace_user_set,
+  ...LOGIN_ADMIN_TOOLS,
+];

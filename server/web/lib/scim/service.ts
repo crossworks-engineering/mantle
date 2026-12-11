@@ -28,10 +28,11 @@
  *    handed on never finds the leaver's login.
  *  - The original account is never seen nor changed: it is the emergency
  *    admin, outside the provider's reach.
- *  - The email a login was made with is kept: a userName the provider
- *    renames is accepted and left as it was (the Users screen cannot change
- *    an email either), so a rename never blocks the disable in the same
- *    change.
+ *  - SCIM never changes a login's email: a userName the provider renames
+ *    is accepted and left as it was, so a rename never blocks the disable
+ *    in the same change. An admin changes an email on the Users screen
+ *    (lib/login-email.ts), and the directory's own name is then the old
+ *    one until the directory is changed too.
  *  - Every change writes the users area's own audit row (user.create,
  *    user.update) with `scim` as the actor and `via: 'scim'`.
  */

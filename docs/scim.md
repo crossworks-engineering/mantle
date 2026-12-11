@@ -107,7 +107,7 @@ printf '%s' "$token" | sha256sum
 | set `active` to true                           | enables the login again, only if the provider itself disabled it and it is not an Admin user. Otherwise the login stays disabled, and the audit row says `enableKept`. |
 | change `displayName` (or `name.formatted`)     | renames the login, unless it is an Admin user (whose name reaches the prompts): the audit row says `renameKept`                                                        |
 | set `externalId`                               | keeps the provider's id for the person, once. A different one later, or removing it, is a 409 `mutability`: the id names the person.                                   |
-| change `userName`                              | accepted and left as it was: a login keeps the email it was made with (the Users screen cannot change one either). The audit row says `userNameKept`.                  |
+| change `userName`                              | accepted and left as it was: SCIM never changes a login's email. The audit row says `userNameKept`. An admin changes it on the Users screen.                           |
 | PUT with no `active`                           | leaves the login active or disabled as it is                                                                                                                           |
 | anything else (emails, name parts, title, ...) | accepted and left alone                                                                                                                                                |
 

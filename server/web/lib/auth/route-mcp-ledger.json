@@ -93,7 +93,7 @@
     "DELETE /api/users/:id": { "planned": "user_delete" },
     "DELETE /api/users/:id/agent": { "planned": "user_agent_set" },
     "DELETE /api/users/:id/devices/:jti": { "planned": "user_device_end" },
-    "DELETE /api/users/:id/oidc": { "planned": "user_sso_unlink" },
+    "DELETE /api/users/:id/oidc": "user_sso_set",
     "DELETE /api/workspaces/:id/resources/:kind/:refId": { "planned": "workspace_resource_remove" },
     "DELETE /api/workspaces/:id/users/:loginId": { "planned": "workspace_user_remove" },
     "DELETE /scim/v2/Users/:id": { "none": "outside: the identity provider calls this" },
@@ -493,7 +493,7 @@
     "GET /api/users": { "planned": "user_list" },
     "GET /api/users/:id/devices": { "planned": "user_device_list" },
     "GET /api/users/:id/left-behind": { "planned": "user_left_behind" },
-    "GET /api/users/oidc": { "planned": "user_list" },
+    "GET /api/users/oidc": "user_sso_list",
     "GET /api/users/scim": { "planned": "sso_status" },
     "GET /api/users/sso-setup": { "planned": "sso_status" },
     "GET /api/v1/contacts": { "none": "outside: the API key surface, a door beside MCP" },
@@ -621,7 +621,8 @@
     },
     "PATCH /api/tree/:kind/folders/:id": "tree_folder_update",
     "PATCH /api/users/:id": { "planned": "user_update" },
-    "PATCH /api/users/:id/oidc": { "planned": "user_update" },
+    "PATCH /api/users/:id/email": "user_email_set",
+    "PATCH /api/users/:id/oidc": "user_sso_set",
     "PATCH /api/v1/pages/:id": { "none": "outside: the API key surface, a door beside MCP" },
     "PATCH /api/v1/tables/:id/rows/:rowId": {
       "none": "outside: the API key surface, a door beside MCP"

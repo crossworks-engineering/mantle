@@ -98,6 +98,7 @@ export type AuditEntry = {
     | 'user.update'
     | 'user.delete'
     | 'user.password_reset'
+    | 'user.email_change'
     // A login's personal assistant (migration 0143): bound, renamed, or
     // released. `release` never deletes the agent — the archive outlives the
     // binding, so the trail must say which agent was orphaned.

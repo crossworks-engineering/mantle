@@ -979,16 +979,33 @@ export function freshConsentStart(
 }
 
 // ── The users area ──────────────────────────────────────────────────────────
+//
+// Each change has its core (a plain answer, no Request): the routes and the
+// admin tools (user_sso_list, user_sso_set, lib/login-admin.ts) call the
+// same one.
 
-/** GET /api/users/oidc: who is linked, with the counts. */
-export async function oidcAdminSummary(): Promise<NextResponse> {
+/** Who made a users-area change, and how: the request's address and agent
+ *  for a route, `via` for a tool. */
+export type AdminChangeBy = {
+  actor: { id: string; email: string };
+  meta?: { ip: string | null; userAgent: string | null };
+  via?: 'mcp';
+};
+
+/** A users-area answer: the body, with its status. */
+export type AdminAnswer<T> =
+  | { ok: true; body: T }
+  | { ok: false; status: 400 | 403 | 404 | 409; error: string; code?: string };
+
+/** The summary itself: who is linked, with the counts. */
+export async function oidcAdminSummaryBody(): Promise<OidcAdminSummaryDTO> {
   const s = oidcSettings();
-  if (s.mode === 'off') return json<OidcAdminSummaryDTO>({ mode: 'off' });
+  if (s.mode === 'off') return { mode: 'off' };
   const logins = await activeLoginsWithLinks(issuerKey(s.issuer));
   // Counted with the rule's own predicate (hold.ts): a mark the operator
   // does not allow, or one on an Admin user, keeps no password.
   const honoured = (l: (typeof logins)[number]) => outsideHonoured(s, l);
-  const body: OidcAdminSummaryDTO = {
+  return {
     mode: s.mode,
     label: s.label,
     outsideAllowed: s.outsideAllowed,
@@ -1000,33 +1017,35 @@ export async function oidcAdminSummary(): Promise<NextResponse> {
     },
     logins: logins.map((l) => ({ ...l })),
   };
-  return json(body);
+}
+
+/** GET /api/users/oidc: who is linked, with the counts. */
+export async function oidcAdminSummary(): Promise<NextResponse> {
+  return json(await oidcAdminSummaryBody());
 }
 
 const OutsideBody = z.object({ outside: z.boolean() });
 
-/** PATCH /api/users/:id/oidc { outside }: mark or clear an outside person. */
-export async function oidcAdminSetOutside(
-  req: Request,
+/** Mark or clear an outside person. Mode off: 404, as the routes answer. */
+export async function oidcSetOutsideCore(
   targetId: string,
-  actor: { id: string; email: string },
-): Promise<NextResponse> {
+  outside: boolean,
+  by: AdminChangeBy,
+): Promise<AdminAnswer<{ ok: true; outside: boolean }>> {
   const s = oidcSettings();
-  if (s.mode === 'off') return oidcOffAnswer();
-  const parsed = OutsideBody.safeParse((await readJson(req)) ?? {});
-  if (!parsed.success) return json({ error: 'Send { outside: true or false }.' }, 400);
+  if (s.mode === 'off') return { ok: false, status: 404, error: 'Not found.' };
   const row = await oidcLoginRow(targetId);
-  if (!row) return json({ error: 'User not found.' }, 404);
+  if (!row) return { ok: false, status: 404, error: 'User not found.' };
   // The mark gives a login its password back in required mode, so it is
   // for people outside the company only (decision D3): never the caller
   // itself, an Admin user (admins sign in with the company account; the
   // original account keeps its password anyway), or a login linked to a
   // company account. Clearing it is always allowed. The policy itself is
   // the operator's (.env); the boot names how many are marked.
-  if (parsed.data.outside) {
+  if (outside) {
     const why = !s.outsideAllowed
       ? 'Outside logins are turned off on this box (MANTLE_OIDC_OUTSIDE=off).'
-      : targetId === actor.id
+      : targetId === by.actor.id
         ? 'You cannot mark your own login outside.'
         : row.isOwner
           ? 'The original account keeps its password already.'
@@ -1035,59 +1054,88 @@ export async function oidcAdminSetOutside(
             : (await loginLinked(targetId, issuerKey(s.issuer)))
               ? 'This login is linked to a company account: remove the link first.'
               : null;
-    if (why) return json({ error: why }, 409);
+    if (why) return { ok: false, status: 409, error: why };
   }
-  await setOutside(targetId, parsed.data.outside);
+  await setOutside(targetId, outside);
   forgetHolds(targetId);
   // A mark cleared in required mode: the login's password sessions end now
   // (its links and keys stay), never only paused by the hold.
-  if (!parsed.data.outside && s.mode === 'required') {
-    await endSessionsOf(targetId, actor.id);
+  if (!outside && s.mode === 'required') {
+    await endSessionsOf(targetId, by.actor.id);
   }
   auditFireAndForget({
-    actorId: actor.id,
-    actorEmail: actor.email,
+    actorId: by.actor.id,
+    actorEmail: by.actor.email,
     action: 'users.oidc_outside',
     method: 'PATCH',
     path: `/api/users/${targetId}/oidc`,
-    detail: { targetId, outside: parsed.data.outside },
-    ...requestMetaFrom(req),
+    detail: { targetId, outside, ...(by.via ? { via: by.via } : {}) },
+    ...(by.meta ?? {}),
   });
-  return json({ ok: true, outside: parsed.data.outside });
+  return { ok: true, body: { ok: true, outside } };
 }
 
-/** DELETE /api/users/:id/oidc: remove a login's link (it signs in with its
- *  password again; in required mode it is asked to link). */
-export async function oidcAdminUnlink(
+/** PATCH /api/users/:id/oidc { outside }: mark or clear an outside person. */
+export async function oidcAdminSetOutside(
   req: Request,
   targetId: string,
   actor: { id: string; email: string },
 ): Promise<NextResponse> {
+  if (oidcSettings().mode === 'off') return oidcOffAnswer();
+  const parsed = OutsideBody.safeParse((await readJson(req)) ?? {});
+  if (!parsed.success) return json({ error: 'Send { outside: true or false }.' }, 400);
+  const done = await oidcSetOutsideCore(targetId, parsed.data.outside, {
+    actor,
+    meta: requestMetaFrom(req),
+  });
+  return done.ok ? json(done.body) : json({ error: done.error }, done.status);
+}
+
+/** Remove a login's link (it signs in with its password again; in required
+ *  mode it is asked to link). Mode off: 404, as the routes answer. */
+export async function oidcUnlinkCore(
+  targetId: string,
+  by: AdminChangeBy,
+): Promise<AdminAnswer<{ ok: true; unlinked: boolean }>> {
   const s = oidcSettings();
-  if (s.mode === 'off') return oidcOffAnswer();
+  if (s.mode === 'off') return { ok: false, status: 404, error: 'Not found.' };
   const row = await oidcLoginRow(targetId);
-  if (!row) return json({ error: 'User not found.' }, 404);
+  if (!row) return { ok: false, status: 404, error: 'User not found.' };
   // The password is the way back in (plan section 17.4): a login with none
   // would be left with no way to sign in.
   if (!(await loginHasPassword(targetId))) {
-    return json({ error: 'This user has no password. Set one before you remove the link.' }, 409);
+    return {
+      ok: false,
+      status: 409,
+      error: 'This user has no password. Set one before you remove the link.',
+    };
   }
   const removed = await removeLink(targetId, issuerKey(s.issuer));
   forgetHolds(targetId);
   // Always a row, written before the session end (which may fail and be
   // retried): whether a link went, and that the sessions end.
   auditFireAndForget({
-    actorId: actor.id,
-    actorEmail: actor.email,
+    actorId: by.actor.id,
+    actorEmail: by.actor.email,
     action: 'users.oidc_unlinked',
     method: 'DELETE',
     path: `/api/users/${targetId}/oidc`,
-    detail: { targetId, removed },
-    ...requestMetaFrom(req),
+    detail: { targetId, removed, ...(by.via ? { via: by.via } : {}) },
+    ...(by.meta ?? {}),
   });
   // A session the link made would live on for its hours: the login's
   // sessions end too (its keys stay; End sessions ends those), whether or
   // not a row went now (a retry after a failed end still ends them).
-  await endSessionsOf(targetId, actor.id);
-  return json({ ok: true, unlinked: removed });
+  await endSessionsOf(targetId, by.actor.id);
+  return { ok: true, body: { ok: true, unlinked: removed } };
+}
+
+/** DELETE /api/users/:id/oidc: remove a login's link. */
+export async function oidcAdminUnlink(
+  req: Request,
+  targetId: string,
+  actor: { id: string; email: string },
+): Promise<NextResponse> {
+  const done = await oidcUnlinkCore(targetId, { actor, meta: requestMetaFrom(req) });
+  return done.ok ? json(done.body) : json({ error: done.error }, done.status);
 }
