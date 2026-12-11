@@ -72,7 +72,9 @@ const ADMIN_EXTRA: ReadonlySet<string> = new Set(['workspaces_list']);
  * workspace is refused: who is an Admin is a role), never sets a password
  * or makes a login. A users-area tool not named here stays out of `admin`
  * (and tool-channel.test.ts fails until it is reviewed). The Fleet users
- * screen's two (docs/control-center.md).
+ * screen's two (docs/control-center.md). Not the login's own sign-in
+ * (user_email_set, user_sso_list, user_sso_set): an email change reaches
+ * the box owner's login too, so a box Admin calls them over the box's MCP.
  */
 export const REVIEWED_USERS_TOOLS: ReadonlySet<string> = new Set([
   'users_list',

@@ -8751,6 +8751,69 @@
   }
  },
  {
+  "name": "user_email_set",
+  "description": "Change a login's email, its sign-in name (Settings > Users, Change email). The person signs in with the new email at once; the old one stops working. Sessions, device tokens, keys and company sign-in links stay (none is keyed on the email). The person is told and the audit log names both addresses. Refused: not a valid email, the same email, one another login uses (any case), a former client's, a System user's login unless you are one. `scim: true` in the answer: the company directory manages this login and still holds the old name: change it there too. Ids from `users_list`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "loginId": {
+     "type": "string",
+     "description": "The login, from users_list."
+    },
+    "email": {
+     "type": "string",
+     "description": "The new email, e.g. 'pat@example.com'."
+    }
+   },
+   "required": [
+    "loginId",
+    "email"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "user_email_set",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "user_sso_set",
+  "description": "Change one login's company sign-in (SSO), as Settings > Users does. `unlink` removes its link and **ends all its sessions**; in required mode the person then signs in with their password and must link again (refused when the login has no password: set one first). `outside-on` marks an outside person, who keeps a password in required mode (refused for yourself, the original account, an Admin user, a linked login, or when the box turns marks off); `outside-off` clears it (in required mode their password sessions end). Refused when company sign-in is off. See the state first with `user_sso_list`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "loginId": {
+     "type": "string",
+     "description": "The login, from user_sso_list or users_list."
+    },
+    "action": {
+     "type": "string",
+     "enum": [
+      "unlink",
+      "outside-on",
+      "outside-off"
+     ],
+     "description": "unlink, outside-on or outside-off."
+    }
+   },
+   "required": [
+    "loginId",
+    "action"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "user_sso_set",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "video_ingest",
   "description": "Turn an uploaded video or audio file (a file node in Files) into a searchable transcript page: the audio is extracted and transcribed by the speech-to-text worker. The extracted audio is kept as a file beside the source. This tool does not fetch links: for a video on the web, ask the user to download it and upload the file, then pass its file_node_id. For the user's own reference material. Long-running: up to several minutes for a long recording.",
   "inputSchema": {
@@ -15408,6 +15471,22 @@
   },
   "annotations": {
    "title": "tree_list",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "user_sso_list",
+  "description": "Company sign-in (SSO) for the users area: the mode (`off`, `optional`, `required`), the button label, whether outside marks are allowed, the counts, and each active login with `linked`, `linkedAt`, `lastUsedAt` and its `outside` mark. Disabled logins are not listed. Mode off answers `{ mode: 'off' }` only. Read-only. To remove a link or set the mark use `user_sso_set`; for every login with its workspaces use `users_list`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "user_sso_list",
    "readOnlyHint": true,
    "destructiveHint": false,
    "idempotentHint": true,

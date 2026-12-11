@@ -278,6 +278,9 @@ const NO_WRITE_FOUND: readonly string[] = [
   'workspaces_list',
   // The users area's read: auth.users and workspace seats, no write.
   'users_list',
+  // Company sign-in for the users area: auth.users, the links and the
+  // outside marks, through the login admin bridge; no write.
+  'user_sso_list',
   // The messenger's reads (0335): its login's rows only; messenger_wait
   // holds a LISTEN and writes nothing.
   'messenger_list',

@@ -253,7 +253,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "997a57739908a56c6b64de1482c0b2ea37e043e16b5e41ddefee24dc61c18a29",
+  "sha256": "8992ae93239219a3f24c8cd62a6371a987e1023800368169f5cc46180115d6f1",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -435,6 +435,8 @@
    "update_notice_off",
    "update_notice_on",
    "update_persona",
+   "user_email_set",
+   "user_sso_set",
    "video_ingest",
    "worker_group_ensure",
    "workspace_user_set",
@@ -638,6 +640,7 @@
    "tool_group_list",
    "tree_folders",
    "tree_list",
+   "user_sso_list",
    "users_list",
    "worker_group_list",
    "workspaces_list"
@@ -4262,7 +4265,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "d5007469da046d8091db8d1bd2689f0c373ae8eeb224cfb03212bbda59451dc8",
+  "sha256": "7d088a995c5b8b2d53948901782c99212c911a04ba6a037ba2e3dcddb63a0d4d",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4401,6 +4404,7 @@
    "tool_group_list",
    "tree_folders",
    "tree_list",
+   "user_sso_list",
    "users_list",
    "worker_group_list",
    "workspaces_list"
@@ -6331,7 +6335,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "997a57739908a56c6b64de1482c0b2ea37e043e16b5e41ddefee24dc61c18a29",
+  "sha256": "8992ae93239219a3f24c8cd62a6371a987e1023800368169f5cc46180115d6f1",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6513,6 +6517,8 @@
    "update_notice_off",
    "update_notice_on",
    "update_persona",
+   "user_email_set",
+   "user_sso_set",
    "video_ingest",
    "worker_group_ensure",
    "workspace_user_set",
@@ -6716,6 +6722,7 @@
    "tool_group_list",
    "tree_folders",
    "tree_list",
+   "user_sso_list",
    "users_list",
    "worker_group_list",
    "workspaces_list"
@@ -10340,7 +10347,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "d5007469da046d8091db8d1bd2689f0c373ae8eeb224cfb03212bbda59451dc8",
+  "sha256": "7d088a995c5b8b2d53948901782c99212c911a04ba6a037ba2e3dcddb63a0d4d",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10479,6 +10486,7 @@
    "tool_group_list",
    "tree_folders",
    "tree_list",
+   "user_sso_list",
    "users_list",
    "worker_group_list",
    "workspaces_list"

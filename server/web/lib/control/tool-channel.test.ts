@@ -165,6 +165,10 @@ describe('the lists', () => {
   });
 
   const MAIL_TOOLS = ['email_get', 'email_list', 'email_page', 'email_send'];
+  /** A login's own sign-in (email, company sign-in link): not reviewed for
+   *  the owner rule (an email change reaches the box owner's login too), so
+   *  they stay out of admin; a box Admin calls them over the box's MCP. */
+  const SIGN_IN_TOOLS = ['user_email_set', 'user_sso_list', 'user_sso_set'];
 
   it('never: a login tool only once reviewed for the owner rule; a vault value stays sealed', () => {
     // A builtin of the users area, or one named for logins, users, members
@@ -181,6 +185,11 @@ describe('the lists', () => {
       // System workspace: not reviewed, so they stay out of admin, as they
       // did under connectors.
       if (MAIL_TOOLS.includes(d.slug)) {
+        expect(area, d.slug).toBe('users');
+        expect(toolAllowed('admin', d), d.slug).toBe(false);
+        continue;
+      }
+      if (SIGN_IN_TOOLS.includes(d.slug)) {
         expect(area, d.slug).toBe('users');
         expect(toolAllowed('admin', d), d.slug).toBe(false);
         continue;

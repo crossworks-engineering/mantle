@@ -61,6 +61,7 @@ export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   tool: 'tool groups, and the tools a recipe can use',
   tree: 'the notes tree: its folders and where items sit',
   update: 'the box-wide update notice, and how the assistant behaves with the user',
+  user: "a login's sign-in email and its company sign-in link",
   web: 'web search, page fetch, crawl or map a site',
   worker: 'worker groups, or panels, for background runs',
 };

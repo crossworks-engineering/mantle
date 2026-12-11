@@ -368,6 +368,10 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   // Fleet users: new since main's table, MCP only; a client-sourced call
   // always waits for the owner.
   workspace_user_set: always('it adds or removes logins in workspaces'),
+  // A login's own sign-in (Settings > Users): new since main's table, MCP
+  // only; a client-sourced call always waits for the owner.
+  user_email_set: always("changes a login's sign-in email"),
+  user_sso_set: always("removes a login's company sign-in link or sets its outside mark"),
 
   // ── Runs, sandboxes, the terminal: targets the input does not name ────────
   run_plan: always(LATER),

@@ -42,6 +42,8 @@ const OWNER_FREE: Record<string, string> = {
     "the box's service gateway registry and call log: one per box, no owner column (0358); the connectors area gates it",
   gateway_service_set:
     "the box's service gateway registry: one per box, no owner column (0358); the connectors area gates it and the row records the acting login",
+  user_sso_list:
+    "company sign-in's links and outside marks: one per login on the box, no owner's data; the users area gates it",
   service_set:
     "the box's optional services (Settings > Services): one switch per box, no owner's data; the settings area gates it",
   sync_status:
@@ -147,8 +149,9 @@ describe('the OWNER_FREE list', () => {
     // the image, like canvas_library. 12 with service_set: the box's
     // service switch, one per box. 21 with the nine sync_* tools (Sync plan
     // M3): the Sync service's accounts, whose data the sidecar lands under
-    // the brain owner it resolves itself.
-    expect(Object.keys(OWNER_FREE).length).toBeLessThanOrEqual(21);
+    // the brain owner it resolves itself. 22 with user_sso_list: company
+    // sign-in's links, one per login on the box.
+    expect(Object.keys(OWNER_FREE).length).toBeLessThanOrEqual(22);
     for (const [slug, why] of Object.entries(OWNER_FREE)) {
       expect(why.length, `${slug} needs a real reason, not a placeholder`).toBeGreaterThan(25);
     }

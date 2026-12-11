@@ -138,6 +138,11 @@ describe('mcpOnly builtins', () => {
         'workspaces_list',
         'users_list',
         'workspace_user_set',
+        // A login's own sign-in (Settings > Users): its email and its
+        // company sign-in link, by the routes' own functions.
+        'user_email_set',
+        'user_sso_list',
+        'user_sso_set',
       ].sort(),
     );
   });
