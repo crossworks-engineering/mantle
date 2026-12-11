@@ -155,6 +155,8 @@ export const FULL_ROUTE_SPOT_FILES = Object.freeze({
   'server/web/lib/auth/session.ts': ['login-credential'],
   'server/web/lib/login-create.ts': ['login-credential'],
   'server/web/lib/login-update.ts': ['login-credential'],
+  // An admin's change of a login's email (its sign-in name).
+  'server/web/lib/login-email.ts': ['login-credential'],
   // SCIM: a login the identity provider creates, and its scim_users row.
   'server/web/lib/scim/store.ts': ['login-credential'],
   // Control Center: the CC's disable markers and an archive's stamp.
