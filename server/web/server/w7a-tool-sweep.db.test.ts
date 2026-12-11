@@ -138,6 +138,9 @@ const EXPECTED: ReadonlyArray<readonly [string, RegExp]> = [
     'context',
     /No one to act for|only runs on the team surface|can only run inside an agent turn|no heartbeat context|missing parent agent context|no agent to delegate from|No enabled assistant agent|made by Mantle and found by its path|only the brain's owner pairs a Telegram chat|only the brain's owner works the Telegram inbox/i,
   ],
+  // The login admin tools: company sign-in is off in the sweep, and a turn
+  // that names no login cannot change one.
+  ['login admin', /Company sign-in is off on this box|This connection names no login/],
   // A switch W7b retired (agent and tool group levels) says so.
   ['retired', /Agents and tool groups have no level any more/],
   ['item rights', ITEM_RIGHTS],
@@ -309,6 +312,10 @@ describe.skipIf(!URL)('W7a: the Admin assistant and the Admin MCP run in a scope
     installServicesProvider();
     // The model check (config_models_check), as the web process installs it
     // at boot: the sweep runs its read of the workers and agents in the scope.
+    // A login's email and company sign-in link (user_email_set,
+    // user_sso_list, user_sso_set), as the web process installs it at boot.
+    const { installLoginAdminProvider } = await import('../lib/login-admin');
+    installLoginAdminProvider();
     const { installModelCheckProvider } = await import('../lib/system-manifest/model-check-db');
     installModelCheckProvider();
     await asSuperuser()(sql`insert into auth.users (id, email, password_hash, is_owner, role, display_name) values

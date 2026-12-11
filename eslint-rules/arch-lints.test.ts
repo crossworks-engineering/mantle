@@ -591,7 +591,9 @@ describe('the architecture ratchets (pinned counts)', () => {
     // /api/settings/search-languages (owner, the settings area).
     // The DocLang view (+2 with a caller): GET (+HEAD)
     // /api/files/files/:id/doclang (owner, the PDF's read).
-    expect(base.filter((r) => r.caller).length).toBe(916);
+    // A login's email (+1 with a caller): PATCH /api/users/:id/email
+    // (owner, the users area).
+    expect(base.filter((r) => r.caller).length).toBe(917);
     // 894 + the 13 call rows above + the public webhook + the 8 documents
     // rows + the 2 call log rows + the description row + the 3 sounds rows
     // + the keys import row + the 2 policy rows + the 15 company sign-in rows

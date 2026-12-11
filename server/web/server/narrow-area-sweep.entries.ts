@@ -289,6 +289,7 @@ export const NARROW_SWEEP_ENTRIES: Readonly<Record<string, NarrowSweepEntry>> = 
   'DELETE /api/users/:id/agent': {},
   'DELETE /api/users/:id/devices/:jti': {},
   'POST /api/users/:id/password': { body: { newPassword: 'Sweep-pass-2026' } },
+  'PATCH /api/users/:id/email': { body: { email: 'sweep-new@example.invalid' } },
   // The setup screen (lib/oidc/sso-setup.ts): the sweep runs with the mode off,
   // where all three answer 403 before any write.
   'PUT /api/users/sso-setup': { body: { secret: 'sweep', password: 'Sweep-pass-2026' } },

@@ -773,6 +773,7 @@ describe.skipIf(!URL)('the narrow area-route sweep: every writing area row', () 
     'POST /api/ai-workers/:id/default': ['model-route'],
     'PATCH /api/docs/collections/:id': ['docs-root'],
     'POST /api/users/:id/password': ['login-credential'],
+    'PATCH /api/users/:id/email': ['login-credential'],
     // 0327's hold on grants: a live grant of the owner rides on the client.
     'DELETE /api/mcp-clients/:id': ['login-credential'],
     'DELETE /api/mcp-connectors/:slug': ['tool-group-grant'],

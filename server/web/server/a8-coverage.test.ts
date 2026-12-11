@@ -335,6 +335,8 @@ const A8_EXEMPT_TOOLS: readonly string[] = [
   'update_notice_off',
   'update_notice_on',
   'update_persona',
+  'user_email_set',
+  'user_sso_set',
   'web_crawl',
   'web_fetch',
   'web_map',
