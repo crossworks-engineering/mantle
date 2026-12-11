@@ -663,7 +663,8 @@ describe('the architecture ratchets (pinned counts)', () => {
     // + the 3 search languages rows (GET, HEAD and PUT
     //   /api/settings/search-languages).
     // + the 2 DocLang view rows (GET and HEAD /api/files/files/:id/doclang).
-    expect(base.length).toBe(1037);
+    // + the email row (PATCH /api/users/:id/email).
+    expect(base.length).toBe(1038);
   });
 
   it("buildRouteRow's stand-in escape is named only where it is defined; tests pass it (fix round 1 M1)", () => {

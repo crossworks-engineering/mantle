@@ -274,7 +274,7 @@ m272 500 content-type=application/json cache-control=no-store  [pipeline:login o
 m273 500 content-type=application/json cache-control=no-store  [pipeline:login ok {"email":"admin-5555@example.invalid","kind":"admin","loginId":"55555555-5555-4555-8555-555555555555","sessionEpoch":0,"source":"api","user.actor":{"id":"55555555-5555-4555-8555-555555555555","email":"admin-5555@example.invalid","displayName":"admin 5555","isOwner":false},"user.email":"admin-5555@example.invalid","user.id":"33333333-3333-4333-8333-333333333333"} actor=login:rw:55555555-5555-4555-8555-555555555555 out=user:false]
 m274 500 content-type=application/json cache-control=no-store  [pipeline:login ok {"email":"member-2222@example.invalid","kind":"member","loginId":"22222222-2222-4222-8222-222222222222","member.anchorId":"33333333-3333-4333-8333-333333333333","member.contactId":null,"member.displayName":"member 2222","member.email":"member-2222@example.invalid","member.loginId":"22222222-2222-4222-8222-222222222222","member.role":"member","sessionEpoch":0,"source":"api"} actor=login:rw:22222222-2222-4222-8222-222222222222 out=user:false]
 
-# cells whose guard entry moved to the pipeline: 11097
+# cells whose guard entry moved to the pipeline: 11109
 first GET /api/access-keys owner-cookie=m1
 first GET /api/access-keys admin-cookie=m2
 first GET /api/access-keys limited-cookie=m3
@@ -6041,6 +6041,13 @@ first DELETE /api/users/:id/devices/:jti member-cookie=m24
 first DELETE /api/users/:id/devices/:jti admin-bearer=m38
 first DELETE /api/users/:id/devices/:jti member-bearer=m26
 first DELETE /api/users/:id/devices/:jti revoked-bearer=m27
+first PATCH /api/users/:id/email owner-cookie=m35
+first PATCH /api/users/:id/email admin-cookie=m36
+first PATCH /api/users/:id/email limited-cookie=m62
+first PATCH /api/users/:id/email member-cookie=m24
+first PATCH /api/users/:id/email admin-bearer=m38
+first PATCH /api/users/:id/email member-bearer=m26
+first PATCH /api/users/:id/email revoked-bearer=m27
 first GET /api/users/:id/left-behind owner-cookie=m35
 first GET /api/users/:id/left-behind admin-cookie=m36
 first GET /api/users/:id/left-behind limited-cookie=m62
@@ -10922,6 +10929,11 @@ more DELETE /api/users/:id/devices/:jti bumped-cookie=m27
 more DELETE /api/users/:id/devices/:jti gone-cookie=m27
 more DELETE /api/users/:id/devices/:jti rotated-bearer=m27
 more DELETE /api/users/:id/devices/:jti expired-bearer=m27
+more PATCH /api/users/:id/email disabled-cookie=m27
+more PATCH /api/users/:id/email bumped-cookie=m27
+more PATCH /api/users/:id/email gone-cookie=m27
+more PATCH /api/users/:id/email rotated-bearer=m27
+more PATCH /api/users/:id/email expired-bearer=m27
 more GET /api/users/:id/left-behind disabled-cookie=m27
 more GET /api/users/:id/left-behind bumped-cookie=m27
 more GET /api/users/:id/left-behind gone-cookie=m27

@@ -3037,3 +3037,10 @@ PUT /api/settings/search-languages owner empty => 400 application/json {"error":
 PUT /api/settings/search-languages owner nul => 400 application/json {"error":"languages: Invalid input: expected array, received undefined"}
 PUT /api/settings/search-languages owner array => 400 application/json {"error":"Invalid input: expected object, received array"}
 PUT /api/settings/search-languages owner chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+# 2026-12-11 (a login's email, Settings > Users): PATCH /api/users/:id/email had no route on main; its cells are the branch's own answers (no valid body is kept for it: the sweep's body names no `email`, so valid, empty and nul are the 400 of its body; narrow-area-sweep.entries.ts drives a real write).
+PATCH /api/users/:id/email owner valid => 400 application/json {"error":"Enter a valid email address."}
+PATCH /api/users/:id/email owner malformed => 400 application/json {"error":"invalid JSON"}
+PATCH /api/users/:id/email owner empty => 400 application/json {"error":"Enter a valid email address."}
+PATCH /api/users/:id/email owner nul => 400 application/json {"error":"Enter a valid email address."}
+PATCH /api/users/:id/email owner array => 400 application/json {"error":"Enter a valid email address."}
+PATCH /api/users/:id/email owner chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
