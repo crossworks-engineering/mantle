@@ -170,7 +170,10 @@ A login matches a ban when ANY key matches:
   on the login has the ban's issuer and object id.
 
 An alias or a `+tag` address does not match: a box Admin disables that by
-hand. Before you make a ban, the Fleet screen (or `control_ban` with
+hand. A box Admin can change a login's email (Settings > Users, Change
+email), so a ban by email alone no longer matches a login moved off it,
+and does match a login moved onto it. A disable already made stays. To hold
+a person whatever their email, give the ban the company sign-in id too. Before you make a ban, the Fleet screen (or `control_ban` with
 `preview: true`) shows its matches on each box, from each box's last login
 list.
 

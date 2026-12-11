@@ -10,8 +10,9 @@
  *
  * `mcpOnly`: an Admin user's own client; no in-brain agent is granted them.
  * The users area, run whole on the system pool (a login row is the box's,
- * not a workspace's). The call acts as the caller's own login (the owner
- * on a path that names none).
+ * not a workspace's). The call acts as the caller's own login: a path
+ * that names none (a linked brain bound to no login) is refused, so the
+ * audit row and the System user rule always name the real caller.
  */
 import { isUuid } from '@mantle/std';
 import type { OidcAdminSummaryDTO } from '@mantle/client-types';
@@ -24,7 +25,10 @@ import { ownerSurfaceLoginId } from './surface';
 import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from './types';
 import { CS } from './client-sourced-rule';
 
-const actingOf = (ctx: ToolHandlerContext) => ownerSurfaceLoginId(ctx.surface) ?? ctx.ownerId;
+const actingOf = (ctx: ToolHandlerContext) => ownerSurfaceLoginId(ctx.surface);
+
+const NO_LOGIN =
+  'This connection names no login, so it cannot change a login. Call it over an MCP connection or API key of an Admin login.';
 
 const BAD_LOGIN =
   '`loginId` must be a login id: find it with `users_list` (or `user_sso_list`), then call again.';
@@ -70,7 +74,9 @@ export const user_email_set: BuiltinToolDef = {
     if (typeof input.email !== 'string' || input.email.trim() === '') {
       return { ok: false, error: "`email` must be the new address, e.g. 'pat@example.com'." };
     }
-    const res = await p.emailSet(String(input.loginId).toLowerCase(), input.email, actingOf(ctx));
+    const acting = actingOf(ctx);
+    if (!acting) return { ok: false, error: NO_LOGIN };
+    const res = await p.emailSet(String(input.loginId).toLowerCase(), input.email, acting);
     if (!res.ok) return { ok: false, error: res.error };
     return { ok: true, output: res.body };
   },
@@ -135,7 +141,9 @@ export const user_sso_set: BuiltinToolDef = {
     if (!SSO_ACTIONS.includes(action)) {
       return { ok: false, error: '`action` must be unlink, outside-on or outside-off.' };
     }
-    const res = await p.ssoSet(String(input.loginId).toLowerCase(), action, actingOf(ctx));
+    const acting = actingOf(ctx);
+    if (!acting) return { ok: false, error: NO_LOGIN };
+    const res = await p.ssoSet(String(input.loginId).toLowerCase(), action, acting);
     if (!res.ok) {
       return {
         ok: false,

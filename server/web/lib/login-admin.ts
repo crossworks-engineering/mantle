@@ -11,6 +11,7 @@ import { changeLoginEmail } from '@/lib/login-email';
 import { oidcAdminSummaryBody, oidcSetOutsideCore, oidcUnlinkCore } from '@/lib/oidc/flow';
 import type { AdminChangeBy } from '@/lib/oidc/flow';
 import { systemUserTarget } from '@/lib/system-workspace';
+import { oidcSettings } from '@/lib/oidc/settings';
 
 /** The acting login as a change's author, or null when it is gone. */
 async function byLogin(loginId: string): Promise<AdminChangeBy | null> {
@@ -33,8 +34,10 @@ export const loginAdminProvider: LoginAdminProvider = {
   async ssoSet(targetId, action, actingLoginId) {
     const by = await byLogin(actingLoginId);
     if (!by) return NO_ACTOR;
-    // The System user rule, as the routes ask it before the core (a System
-    // user's sign-in is changed by a System user only, or by itself).
+    // As the routes ask: mode off first (the core's 404), then the System
+    // user rule (a System user's sign-in is changed by a System user only,
+    // or by itself).
+    if (oidcSettings().mode === 'off') return { ok: false, status: 404, error: 'Not found.' };
     const notSystem = await systemUserTarget(by.actor.id, targetId);
     if (notSystem) return { ok: false, status: 403, error: notSystem.error };
     return action === 'unlink'

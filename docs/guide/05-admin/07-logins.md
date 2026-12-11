@@ -62,6 +62,8 @@ The email is the name a person signs in with. To change it, open **Settings > Us
 - You may change your own email, the original account's and an admin's. Only a System user changes a System user's email.
 - A login the company's directory (SCIM) manages keeps the new email, but the directory still has the old name. Change it in the directory too, or the directory may add a second login for the old address.
 - An open invite for the new address stops working: revoke it.
+- The memory core takes email from every login's address. After the change it takes email from the new address, and from the old one only if a contact lists it.
+- A Control Center ban by email alone does not follow the change. To hold a person whatever their email, the ban also names their company sign-in id.
 
 ## Give them access
 

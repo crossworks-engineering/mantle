@@ -15,7 +15,13 @@ import type { ToolHandlerContext } from './types';
 
 const OWNER = '11111111-1111-4111-8111-111111111111';
 const LOGIN = '22222222-2222-4222-8222-222222222222';
-const ctx = { ownerId: OWNER } as ToolHandlerContext;
+const ACTING = '33333333-3333-4333-8333-333333333333';
+const ctx = {
+  ownerId: OWNER,
+  surface: { kind: 'owner', via: 'mcp', loginId: ACTING },
+} as unknown as ToolHandlerContext;
+/** A linked brain bound to no login: its surface names none. */
+const noLogin = { ownerId: OWNER } as ToolHandlerContext;
 
 function fake(): { calls: unknown[][]; p: LoginAdminProvider } {
   const calls: unknown[][] = [];
@@ -53,7 +59,7 @@ describe('login admin tools', () => {
     }
   });
 
-  it('user_email_set passes the login, the email and the acting login (the owner here)', async () => {
+  it('user_email_set passes the login, the email and the acting login', async () => {
     const f = fake();
     registerLoginAdminProvider(f.p);
     const r = await user_email_set.handler(
@@ -61,7 +67,15 @@ describe('login admin tools', () => {
       ctx,
     );
     expect(r).toMatchObject({ ok: true, output: { email: 'new@x.test' } });
-    expect(f.calls).toEqual([['emailSet', LOGIN, 'New@X.test', OWNER]]);
+    expect(f.calls).toEqual([['emailSet', LOGIN, 'New@X.test', ACTING]]);
+    // A path that names no login never acts as the owner in its place.
+    expect(
+      await user_email_set.handler({ loginId: LOGIN, email: 'a@b.test' }, noLogin),
+    ).toMatchObject({ ok: false, error: expect.stringContaining('names no login') });
+    expect(await user_sso_set.handler({ loginId: LOGIN, action: 'unlink' }, noLogin)).toMatchObject(
+      { ok: false, error: expect.stringContaining('names no login') },
+    );
+    expect(f.calls).toHaveLength(1);
     expect(await user_email_set.handler({ loginId: 'nope', email: 'a@b.test' }, ctx)).toMatchObject(
       { ok: false, error: expect.stringContaining('users_list') },
     );
@@ -86,8 +100,8 @@ describe('login admin tools', () => {
       error: 'Company sign-in is off on this box: there is no link to change.',
     });
     expect(f.calls).toEqual([
-      ['ssoSet', LOGIN, 'unlink', OWNER],
-      ['ssoSet', LOGIN, 'outside-on', OWNER],
+      ['ssoSet', LOGIN, 'unlink', ACTING],
+      ['ssoSet', LOGIN, 'outside-on', ACTING],
     ]);
   });
 

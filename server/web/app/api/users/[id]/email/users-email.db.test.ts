@@ -9,7 +9,8 @@
  *     row names both addresses;
  *   - refused: not an email, the same email, another login's (any case), a
  *     former client's; nothing changes;
- *   - the original account and your own login may change;
+ *   - your own login may change (the original account too: no rule
+ *     names it; a box has one, so the route test does not make another);
  *   - a SCIM-managed login answers `scim: true`;
  *   - the tool's provider runs the same rules as the acting login.
  *
@@ -49,9 +50,12 @@ type Row = Record<string, unknown>;
 
 describe.skipIf(!URL)('an admin changes a login email', () => {
   let m: typeof import('@mantle/db');
-  let admin: Parameters<typeof m.ensureViewerRoles>[0];
+  /** Fixtures, reads and cleanup on a superuser client of its own: in the
+   *  runtime-role lane the app pool logs in as the runtime role, which the
+   *  fixture writes are not for. */
+  let su: ReturnType<typeof import('@mantle/db/test-support').superuserClient>;
   const tag = `email-${randomUUID().slice(0, 8)}`;
-  const anchor = randomUUID(); // the original account, the caller
+  const anchor = randomUUID(); // an Admin and System user, the caller
   const ann = randomUUID(); // member, changed below
   const bob = randomUUID(); // member, holds an address
   const scim = randomUUID(); // member, SCIM manages it
@@ -88,8 +92,8 @@ describe.skipIf(!URL)('an admin changes a login email', () => {
   };
   const rowOf = async (id: string) =>
     (
-      await admin<Row[]>`select email, session_epoch::int as epoch, disabled_at
-                         from auth.users where id = ${id}`
+      await su<Row[]>`select email, session_epoch::int as epoch, disabled_at
+                      from auth.users where id = ${id}`
     )[0];
 
   beforeAll(async () => {
@@ -97,36 +101,32 @@ describe.skipIf(!URL)('an admin changes a login email', () => {
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     process.env.SESSION_SECRET ??= 'users-email-db-test-secret-at-least-32-chars';
     m = await import('@mantle/db');
-    admin = (m.systemDb as unknown as { $client: typeof admin }).$client;
     const { ensureAdminUsers, superuserClient } = await import('@mantle/db/test-support');
-    const su = superuserClient(URL!);
-    try {
-      for (const id of logins) {
-        const role = id === anchor ? 'admin' : 'member';
-        await asSuperuser()`insert into auth.users (id, email, password_hash, role)
-                 values (${id}, ${mail(id)}, 'x', ${role})`;
-      }
-      await ensureAdminUsers(su, [anchor]);
-    } finally {
-      await su.end();
+    su = superuserClient(URL!);
+    for (const id of logins) {
+      const role = id === anchor ? 'admin' : 'member';
+      await asSuperuser()`insert into auth.users (id, email, password_hash, role)
+               values (${id}, ${mail(id)}, 'x', ${role})`;
     }
-    await admin`insert into oidc_signin_links (login_id, issuer, subject)
+    await ensureAdminUsers(su, [anchor]);
+    await su`insert into oidc_signin_links (login_id, issuer, subject)
                 values (${ann}, ${ISSUER}, ${`${tag}-subject`})`;
-    await admin`insert into scim_users (login_id, external_id, made_by_scim)
+    await su`insert into scim_users (login_id, external_id, made_by_scim)
                 values (${scim}, ${randomUUID()}, true)`;
-    await admin`update auth.users set disabled_at = now() where id = ${former}`;
-    await admin`insert into archive_client_logins (login_id, email, created_at, session_epoch)
+    await su`update auth.users set disabled_at = now() where id = ${former}`;
+    await su`insert into archive_client_logins (login_id, email, created_at, session_epoch)
       select id, email, created_at, session_epoch from auth.users where id = ${former}`;
     await import('./route');
   }, 60_000);
 
   afterAll(async () => {
-    if (!admin) return;
-    await admin`delete from oidc_signin_links where login_id in ${admin(logins)}`;
-    await admin`delete from scim_users where login_id in ${admin(logins)}`;
-    await admin`delete from archive_client_logins where login_id = ${former}`;
-    await admin`delete from spaces where login_id in ${admin(logins)} or id in ${admin(logins)}`;
-    await admin`delete from auth.users where id in ${admin(logins)}`;
+    if (!su) return;
+    await su`delete from oidc_signin_links where login_id in ${su(logins)}`;
+    await su`delete from scim_users where login_id in ${su(logins)}`;
+    await su`delete from archive_client_logins where login_id = ${former}`;
+    await su`delete from spaces where login_id in ${su(logins)} or id in ${su(logins)}`;
+    await su`delete from auth.users where id in ${su(logins)}`;
+    await su.end();
     await m.closeDb();
   });
 
@@ -147,7 +147,7 @@ describe.skipIf(!URL)('an admin changes a login email', () => {
     ]);
     const after = await rowOf(ann);
     expect(after).toEqual({ ...before, email: want });
-    const [link] = await admin<Row[]>`select subject from oidc_signin_links
+    const [link] = await su<Row[]>`select subject from oidc_signin_links
                                       where login_id = ${ann} and issuer = ${ISSUER}`;
     expect(link).toEqual({ subject: `${tag}-subject` });
     expect(h.audits.map((a) => [a.action, a.detail])).toEqual([
@@ -181,7 +181,7 @@ describe.skipIf(!URL)('an admin changes a login email', () => {
     expect(r.status).toBe(404);
   });
 
-  it('changes the original account and your own login', async () => {
+  it('changes your own login (an Admin and System user)', async () => {
     const own = `${tag}-anchor-moved@example.invalid`;
     const r = await patch(anchor, { email: own });
     expect([r.status, r.json.email]).toEqual([200, own]);
