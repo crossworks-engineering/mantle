@@ -16,12 +16,11 @@
  * a white page is blank (no paid call for it), and a scanned page gets its
  * line count by the ink bands of its picture (`Lines`), the free evidence of
  * the Scan reader's check. Each scanned page is then cut as a one-page PDF
- * (qpdf; a cut past PIPELINE_ASK_PICTURE_MAX_BYTES, a large scanned drawing,
- * is drawn again by the parser under it at fewer dots: `fitMb`), drawn as
+ * (qpdf; a cut past PIPELINE_ASK_PICTURE_MAX_BYTES, or one that holds an
+ * image past what the rasterizer takes, a large scanned drawing, is drawn
+ * again by the parser as a clean picture under both: `fitMb`), drawn as
  * its picture (pagePicture, one time a page: the Scan reader, the decider's
- * check and a figure's vision call take the same picture; a cut that draws
- * nothing, its embedded image past what the rasterizer takes, is cut once
- * more as a clean picture PDF, `redraw`, and that is drawn; a picture past
+ * check and a figure's vision call take the same picture; a picture past
  * SCAN_PICTURE_MAX_BYTES is made a JPEG, scanPictureFit) and read by the Scan
  * reader, one paid call a page (two only when the provider gave no answer
  * at all: runScanReader `tries: 2`).
@@ -247,9 +246,6 @@ export type ScanPdfDeps = {
   /** A cut page as its picture (the rasterizer); null or a throw: it drew
    *  nothing. */
   draw(pdf: Buffer): Promise<ScanPagePicture | null>;
-  /** A cut page that drew nothing, cut once more as a clean picture PDF
-   *  (the parser's pdfium draw); null when it made none. */
-  redraw(pdf: Buffer, page: number): Promise<Buffer | null>;
   /** A picture as a JPEG of at most `maxSide` pixels (scanPictureFit). */
   shrink(bytes: Buffer, mimeType: string, maxSide: number): Promise<Buffer | null>;
   scan: typeof runScanReader;
@@ -281,9 +277,12 @@ const defaultDeps: ScanPdfDeps = {
     return pageMarksOf(write);
   },
   cut: async (part, page) => {
-    // Past what one call may send (a large scanned drawing), the parser
-    // draws the page again under it, at fewer dots: read, not too large.
-    // Said in the trace, with the dots and the size of the cut before.
+    // Past what one call may send, or holding an image past the
+    // rasterizer's pixel limit (a large scanned drawing; a large bitonal
+    // sheet is few bytes and many pixels), the parser draws the page again
+    // under both, at fewer dots: read, not too large, and never drawn
+    // without its scan. Said in the trace, with the dots and the size of
+    // the cut before.
     const one = await parserPdfSplit(part.bytes, {
       from: page - part.pageFrom + 1,
       pages: 1,
@@ -305,35 +304,6 @@ const defaultDeps: ScanPdfDeps = {
   draw: async (pdf) => {
     const [p] = await parserRasterizePdf(pdf, { maxPages: 1 });
     return p ? { bytes: p.png, mimeType: p.mime } : null;
-  },
-  redraw: async (pdf, page) => {
-    // The rasterizer drops an embedded image past its pixel limit (a large
-    // bitonal sheet: few bytes, many pixels) and the page then draws
-    // nothing. The parser draws it with pdfium as one JPEG under that limit
-    // (pdfSplit `redraw`, pdf_fit.py). Said in the trace.
-    const one = await parserPdfSplit(pdf, {
-      from: 1,
-      pages: 1,
-      mb: 64,
-      fitMb: PIPELINE_ASK_PICTURE_MAX_BYTES / (1024 * 1024),
-      redraw: true,
-    });
-    if (one.drawnDpi === undefined) return null;
-    await step(
-      {
-        name: 'scan_page_redrawn',
-        kind: 'compute',
-        input: {
-          page,
-          dpi: one.drawnDpi,
-          from_bytes: one.fromBytes,
-          bytes: one.bytes.length,
-          undrawn: true,
-        },
-      },
-      async () => {},
-    );
-    return one.bytes;
   },
   shrink: (bytes, mimeType, maxSide) => parserThumbnail(bytes, mimeType, maxSide),
   // Called through, not taken at load: ./attachments.ts imports this module.
@@ -695,27 +665,19 @@ async function readMine(
 }
 
 /**
- * The picture of one cut page for its read: the cut drawn; a cut that draws
- * nothing (its embedded image is past what the rasterizer takes) is cut once
- * more as a clean picture PDF (`redraw`: one more parser trip, no paid call)
- * and that is drawn; a picture past the size of one call is made a JPEG
- * (scanPictureFit). Null: no picture this time (the page is `failed`, not
- * final). Throws only a parser busy or unavailable (isParserUnavailable).
+ * The picture of one cut page for its read: the cut drawn (a cut whose
+ * image is past what the rasterizer takes was drawn again by the parser, in
+ * the cut's own trip: defaultDeps.cut); a picture past the size of one call
+ * is made a JPEG (scanPictureFit). Null: no picture this time (the page is
+ * `failed`, not final). Throws only a parser busy or unavailable
+ * (isParserUnavailable).
  */
-async function pagePicture(
-  pdf: Buffer,
-  page: number,
-  d: ScanPdfDeps,
-): Promise<ScanPagePicture | null> {
+async function pagePicture(pdf: Buffer, d: ScanPdfDeps): Promise<ScanPagePicture | null> {
   const none = (err: unknown) => {
     if (isParserUnavailable(err)) throw err;
     return null;
   };
-  let pic = await d.draw(pdf).catch(none);
-  if (!pic) {
-    const again = await d.redraw(pdf, page).catch(none);
-    pic = again ? await d.draw(again).catch(none) : null;
-  }
+  const pic = await d.draw(pdf).catch(none);
   return pic ? scanPictureFit(pic, d.shrink).catch(none) : null;
 }
 
@@ -742,7 +704,7 @@ async function readPage(
   // figure's.
   let drawn: Promise<ScanPagePicture | null> | undefined;
   const picture = () =>
-    (drawn ??= pagePicture(pdf, page, d).catch((err: unknown) => {
+    (drawn ??= pagePicture(pdf, d).catch((err: unknown) => {
       waits.onBusy(err);
       return null;
     }));

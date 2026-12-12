@@ -1409,11 +1409,15 @@ dpi. A page held by the pixel cap is drawn to 97 percent of it
 pixels past the cap is dropped by pdfjs. The picture is tested against the
 cap itself before it is written. The page keeps its size on paper. The meta
 says `drawnDpi` and the cut's size before (`fromBytes`). `pdfSplit` with
-`redraw: true` (and `fitMb`) draws a one-page cut again even when it is
-under `fitMb`. The scanned PDF read asks for it for a cut that draws nothing
-(its embedded image is past `PDF_MAX_IMAGE_PIXELS`, so pdfjs drops it): the
-page drawn again is under that cap, and that is drawn as the read's picture
-(`pagePicture`, docs/ai-workers.md). A large scanned drawing (an A0 sheet at 300
+`fitMb` draws a one-page cut again the same way when it holds an image past
+`PDF_MAX_IMAGE_PIXELS`, whatever its bytes (`declaresOversizeImage`, the
+test the rasterizer uses): a bitonal scan of a large sheet is few bytes and
+many pixels, and pdfjs drops such an image and draws what else the page
+holds (a stamp, or nothing of a hidden text layer). The page drawn again is
+one picture under that cap, in the cut's own job, so the scanned PDF read
+draws every cut it gets with its scan (`pagePicture`, docs/ai-workers.md).
+Such a cut that cannot be drawn again fails the job (`failed`): it is never
+sent as cut. A large scanned drawing (an A0 sheet at 300
 dpi, one picture of about 114 M pixels in 14 to 48 MB) is read this way;
 before, each such page was `too_large` and a file of them was skipped as
 `pdf_too_large`. pypdfium2 draws a picture of any size, as the Reader

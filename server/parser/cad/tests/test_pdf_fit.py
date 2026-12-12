@@ -4,7 +4,9 @@ by this test (the repo is public): an A0-size page holding one 300 dpi grey
 scan of noise and lines, about 114 M pixels and past 10 MB, as a large
 scanned drawing is; and clean sheets (white paper, dark lines, no grain) of
 the large paper sizes, which fit the bytes at the first try and so are held
-by the pixel cap alone.
+by the pixel cap alone; and a 1-bit A0 sheet of few bytes (a bitonal scan)
+with a stamp or a hidden text layer over it, which the fit must draw with
+its scan.
 
 Run (stdlib unittest; skipped when pypdfium2 or Pillow is missing, unless
 PARSER_TESTS_REQUIRE_CAD is set):
@@ -21,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -205,6 +208,121 @@ class FitCleanLargeSheet(unittest.TestCase):
         got = picture_px(out)
         self.assertEqual(got, (r["width_px"], r["height_px"]))
         self.assertLessEqual(got[0] * got[1], pdf_fit.MAX_PIXELS)
+
+
+# A 1-bit A0 sheet at 300 dpi and its page in points.
+BITONAL_PX = (9933, 14043)
+BITONAL_PT = (2384, 3370)
+# What is drawn over the scan: nothing, a visible stamp, a hidden text layer
+# (text render mode 3, as an OCR layer is).
+BITONAL_PAGES = (
+    ("the scan alone", ""),
+    ("a visible stamp", "BT /F1 60 Tf 150 150 Td (MADE UP STAMP) Tj ET\n"),
+    ("a hidden text layer", "BT 3 Tr /F1 40 Tf 300 3000 Td (MADE UP TEXT) Tj ET\n"),
+)
+
+
+def bitonal_bits():
+    """The sheet's 1-bit rows, deflated: white paper (1) with a grid of dark
+    lines (0), and the share of its pixels that are dark."""
+    w, h = BITONAL_PX
+    arr = np.ones((h, w), dtype=np.uint8)
+    for y in range(400, h - 400, 300):
+        arr[y : y + 8, 300 : w - 300] = 0
+    for x in range(400, w - 400, 450):
+        arr[300 : h - 300, x : x + 8] = 0
+    return zlib.compress(np.packbits(arr, axis=1).tobytes(), 6), float((arr == 0).mean())
+
+
+def bitonal_pdf(path, bits, more):
+    """A one-page PDF, written by hand: the sheet as one image over the page
+    (few bytes, 139 M pixels), then `more` (content stream text)."""
+    w, h = BITONAL_PX
+    pw, ph = BITONAL_PT
+    content = (f"q {pw} 0 0 {ph} 0 0 cm /Im0 Do Q\n" + more).encode()
+    objs = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        (
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {pw} {ph}] "
+            f"/Resources << /XObject << /Im0 4 0 R >> /Font << /F1 5 0 R >> >> "
+            f"/Contents 6 0 R >>"
+        ).encode(),
+        (
+            f"<< /Type /XObject /Subtype /Image /Width {w} /Height {h} "
+            f"/ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode "
+            f"/Length {len(bits)} >>\nstream\n"
+        ).encode()
+        + bits
+        + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        f"<< /Length {len(content)} >>\nstream\n".encode() + content + b"\nendstream",
+    ]
+    buf = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(buf))
+        buf += f"{i} 0 obj\n".encode() + o + b"\nendobj\n"
+    xref = len(buf)
+    buf += f"xref\n0 {len(objs) + 1}\n".encode() + b"0000000000 65535 f \n"
+    for o in offsets:
+        buf += f"{o:010d} 00000 n \n".encode()
+    buf += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    with open(path, "wb") as f:
+        f.write(buf)
+
+
+def dark_share(path):
+    """The share of dark pixels (grey under 128) of a PDF's first page,
+    drawn at 144 dpi."""
+    pdf = pdfium.PdfDocument(path)
+    try:
+        a = np.asarray(pdf[0].render(scale=2.0, grayscale=True).to_pil().convert("L"))
+        return float((a < 128).mean())
+    finally:
+        pdf.close()
+
+
+@unittest.skipUnless(HAVE, "pypdfium2 or Pillow missing")
+class FitBitonalSheetPastTheCap(unittest.TestCase):
+    """A bitonal scan of a large sheet is few bytes and many pixels: past the
+    pixel cap, never past the bytes. pdfjs drops its picture and draws what
+    else the page holds (a stamp, or nothing of a hidden text layer), so the
+    parser fits such a cut too (pdf-split.ts). The fit must hold the scan."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.mkdtemp(prefix="pdf-fit-")
+        cls.bits, cls.source_dark = bitonal_bits()
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.dir, ignore_errors=True)
+
+    def test_each_page_is_fitted_under_the_cap_with_its_scan(self):
+        self.assertGreater(BITONAL_PX[0] * BITONAL_PX[1], pdf_fit.MAX_PIXELS)
+        self.assertGreater(self.source_dark, 0.03)
+        for name, more in BITONAL_PAGES:
+            with self.subTest(page=name):
+                src = os.path.join(self.dir, "sheet.pdf")
+                out = os.path.join(self.dir, "fit.pdf")
+                bitonal_pdf(src, self.bits, more)
+                # Few bytes: the byte limit alone never sends it to the fit.
+                self.assertLess(os.path.getsize(src), 1024 * 1024)
+                r = pdf_fit.fit(src, out, TEN_MB)
+                self.assertIsNotNone(r["dpi"])
+                self.assertLessEqual(r["bytes"], TEN_MB)
+                # One picture, under the cap, on a page of the same size.
+                got = picture_px(out)
+                self.assertEqual(got, (r["width_px"], r["height_px"]))
+                self.assertLessEqual(got[0] * got[1], pdf_fit.MAX_PIXELS)
+                n, w, h = page_of(out)
+                self.assertEqual(n, 1)
+                self.assertAlmostEqual(w, BITONAL_PT[0], delta=2)
+                self.assertAlmostEqual(h, BITONAL_PT[1], delta=2)
+                # The picture holds the grid of the scan (a stamp alone is a
+                # thousandth dark, a hidden text layer nothing).
+                self.assertGreater(dark_share(out), 0.5 * self.source_dark)
 
 
 @unittest.skipUnless(HAVE, "pypdfium2 or Pillow missing")

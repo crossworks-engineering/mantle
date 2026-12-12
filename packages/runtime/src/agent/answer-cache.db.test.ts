@@ -446,7 +446,6 @@ describe.skipIf(!URL)('the answer cache at the worker gateway', () => {
       cut: async (_part, page) => Buffer.from(`page ${page}`),
       // The picture of a page holds its name, as its cut does.
       draw: async (pdf) => ({ bytes: Buffer.from(pdf.toString()), mimeType: 'image/png' }),
-      redraw: async () => null,
       shrink: async () => null,
       check: (async () => null) as import('./scan-pdf').ScanPdfDeps['check'],
       ...more,

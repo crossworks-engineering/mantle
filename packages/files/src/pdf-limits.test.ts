@@ -14,6 +14,8 @@
  */
 
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { PDFParse } from 'pdf-parse';
@@ -259,6 +261,19 @@ describe('a page whose only content is an image over the cap', () => {
     });
     const pages = await rasterizePdfToPngs(pdf);
     expect(pages.map((p) => p.pageNumber)).toEqual([1]);
+  });
+
+  it('the parser fit (pdf_fit.py) draws a page under the same cap pdfjs drops an image past', () => {
+    // Two constants in two languages: the fit must never write a picture
+    // that pdfjs then drops, so the Python number is read here and held to
+    // PDF_MAX_IMAGE_PIXELS.
+    const py = readFileSync(
+      fileURLToPath(new URL('../../../server/parser/cad/pdf_fit.py', import.meta.url)),
+      'utf8',
+    );
+    const m = /^MAX_PIXELS = ([0-9_]+)$/m.exec(py);
+    expect(m).not.toBeNull();
+    expect(Number(m![1]!.replaceAll('_', ''))).toBe(PDF_MAX_IMAGE_PIXELS);
   });
 
   it('finds the declared size in the raw bytes, and only a direct one', () => {

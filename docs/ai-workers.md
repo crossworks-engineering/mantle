@@ -965,20 +965,20 @@ and the chat turn (`scanPdfForTurn`, ./attachments.ts):
    fails leaves every page to the Scan reader with no line count;
 3. each scanned page cut as a one-page PDF (qpdf); a page past
    `PIPELINE_ASK_PICTURE_MAX_BYTES` (a large scanned drawing: an A0 sheet
-   at 300 dpi is 14 to 48 MB) is drawn again by the parser under it, in
-   grey, at the highest dpi up to 300 that fits and whose picture stays under
-   `PDF_MAX_IMAGE_PIXELS` (`fitPage`, server/parser/cad/pdf_fit.py; the
-   trace step `scan_page_redrawn` says the dpi). Only a page that does not
-   fit even at 72 dpi is not read (`too_large`);
+   at 300 dpi is 14 to 48 MB), or one that holds an image past
+   `PDF_MAX_IMAGE_PIXELS` (a bitonal scan of a large sheet: few bytes, many
+   pixels; the rasterizer drops such an image and would draw the page
+   without its scan), is drawn again by the parser as one clean picture
+   under both, in grey, at the highest dpi up to 300 that fits (`fitPage`,
+   server/parser/cad/pdf_fit.py; the trace step `scan_page_redrawn` says the
+   dpi). All in the cut's own parser trip. Only a page past the bytes that
+   does not fit even at 72 dpi is not read (`too_large`); a page with an
+   image past the pixels that cannot be drawn again is `not_cut` (not
+   final);
 4. the page's cut drawn as its picture by the parser (`pagePicture`:
    `draw`, `parserRasterizePdf`), one time a page: the Scan reader, the
-   decider's check and a figure's vision call take the same picture. The
-   rasterizer drops an embedded image past `PDF_MAX_IMAGE_PIXELS` (a large
-   bitonal sheet: few bytes, many pixels), and such a cut draws nothing: it
-   is cut once more by the parser as a clean picture PDF (`redraw`: pdfSplit
-   `redraw`, pdfium, the trace step `scan_page_redrawn` with `undrawn`) and
-   that is drawn. One more parser trip for such a page, no extra paid call.
-   A page that still gives no picture is `failed` (not final), with no
+   decider's check and a figure's vision call take the same picture. A page
+   that gives no picture is `failed` (not final), with no
    call, a book's pending figure too. A picture past `SCAN_PICTURE_MAX_BYTES` (7 MB; a large PNG of a
    noisy colour scan) is made a JPEG by the parser's shrink
    (`scanPictureFit`); one still past it as a JPEG is `too_large` (final),

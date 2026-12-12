@@ -16,6 +16,10 @@
  * (`fitPage`, cad/pdf_fit.py): a large scanned drawing is read from a
  * picture of fewer dots, not left unread. The answer says the dots an inch
  * it was drawn at (`drawnDpi`) and the size of the cut before (`fromBytes`).
+ * A `fitMb` cut that holds an image past PDF_MAX_IMAGE_PIXELS is drawn again
+ * the same way, whatever its bytes (a large bitonal sheet: few bytes, many
+ * pixels): pdfjs drops such an image, so the cut as it is would be drawn
+ * without its scan. One that cannot be drawn again fails the job.
  *
  * One window a job, not every window in one: the parser's scratch space is
  * a tmpfs counted in its memory (1 GB by default), and it holds the body
@@ -29,6 +33,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { PIPELINE_ASK_PICTURE_MAX_BYTES } from '@mantle/files/pipelines/contract';
+import { declaresOversizeImage } from '@mantle/files/readers/rasterize';
 import { CAD_DIR, pythonOf } from './cad';
 import { JobFailure } from './job-failure';
 import { childEnv, runChild } from './proc';
@@ -134,10 +139,12 @@ export async function fitPage(
 /**
  * The job `pdfSplit`: one window of the body, as the module says. Options:
  * `from` (1-based), `pages` (the most pages) and `mb` (the most MB), and
- * `fitMb`: a one-page window past it is drawn again under it (`fitPage`);
- * with `redraw: true`, a one-page window under it is drawn again as well.
- * A `from` past the last page is a `bad_request`: the brain asks only for
- * pages it was told are there.
+ * `fitMb`: a one-page window past it, or that holds an image past
+ * PDF_MAX_IMAGE_PIXELS (pdfjs draws the page without such an image), is
+ * drawn again under both (`fitPage`); a window with such an image that
+ * cannot be drawn again is `failed`, never sent as cut. A `from` past the
+ * last page is a `bad_request`: the brain asks only for pages it was told
+ * are there.
  */
 export async function runPdfSplitJob(
   opts: Record<string, unknown>,
@@ -148,13 +155,6 @@ export async function runPdfSplitJob(
   const pages = wholeIn(opts.pages, 1, 500, 'pages');
   const mb = wholeIn(opts.mb, 1, 64, 'mb');
   const fitMb = opts.fitMb === undefined ? null : wholeIn(opts.fitMb, 1, 64, 'fitMb');
-  if (opts.redraw !== undefined && typeof opts.redraw !== 'boolean') {
-    throw new JobFailure('bad_request', "'redraw' must be true or false");
-  }
-  if (opts.redraw === true && fitMb === null) {
-    throw new JobFailure('bad_request', "'redraw' needs 'fitMb'");
-  }
-  const redraw = opts.redraw === true;
   const left = () => jobEnd - Date.now();
   const total = await qpdfPageCount(p.input, p.dir, left());
   if (total === null) throw new JobFailure('failed', 'qpdf could not read the PDF');
@@ -172,10 +172,17 @@ export async function runPdfSplitJob(
     const { size } = await fs.stat(p.outBin);
     if (size <= maxBytes || count === 1 || i >= CUTS_MAX) {
       const fitBytes = fitMb === null ? null : fitMb * 1024 * 1024;
-      const drawnDpi =
-        count === 1 && fitBytes !== null && (size > fitBytes || redraw)
-          ? await fitPage(p.outBin, fitBytes, p.dir, left())
-          : null;
+      let drawnDpi: number | null = null;
+      if (count === 1 && fitBytes !== null) {
+        const pastCap = declaresOversizeImage(await fs.readFile(p.outBin));
+        if (size > fitBytes || pastCap) drawnDpi = await fitPage(p.outBin, fitBytes, p.dir, left());
+        if (pastCap && drawnDpi === null) {
+          throw new JobFailure(
+            'failed',
+            `page ${from} holds an image past the pixel cap and could not be drawn again under it`,
+          );
+        }
+      }
       const bytes = drawnDpi === null ? size : (await fs.stat(p.outBin)).size;
       await fs.writeFile(
         p.meta,

@@ -4,7 +4,9 @@
  * is tested in Python (cad/tests/test_pdf_fit.py, on a made-up A0 scan);
  * here a stand-in Python (PARSER_PYTHON) gives each answer the script can
  * give, so what the job takes from it is pinned with no venv. `pdfSplit`'s
- * `redraw` is pinned the same way, with a stand-in qpdf on the PATH.
+ * fit of a cut whose image is past the pixel cap is pinned the same way,
+ * with a stand-in qpdf on the PATH (the real qpdf, pdfium and pdfjs on such
+ * a page: ./pdf-split.cap.test.ts).
  */
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -68,8 +70,15 @@ describe('fitPage', () => {
   });
 });
 
-describe('pdfSplit: redraw (a page the Scan reader refused, drawn again under fitMb)', () => {
+describe('pdfSplit: a one-page cut with an image past the pixel cap is drawn again in the same job', () => {
   const SMALL_CUT = '%PDF-1.7 a one-page cut, under the limit';
+  /** A cut of few bytes that holds one image of `w` x `h` pixels, as a
+   *  bitonal sheet does (its dictionary is all the test reads). */
+  const cutWithImage = (w: number, h: number) =>
+    `%PDF-1.7\n4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} ` +
+    `/ColorSpace /DeviceGray /BitsPerComponent 1 /Length 4 >>\nstream\nscan\nendstream\nendobj\n`;
+  // A0 at 300 dpi: 139,489,119 pixels, past the cap of 75,000,000.
+  const PAST_CAP = cutWithImage(9933, 14043);
   let savedPath: string | undefined;
   const files = () => ({
     input: path.join(dir, 'body.pdf'),
@@ -77,12 +86,13 @@ describe('pdfSplit: redraw (a page the Scan reader refused, drawn again under fi
     outBin: path.join(dir, 'out.bin'),
     meta: path.join(dir, 'meta.json'),
   });
+  const cutFile = () => path.join(dir, 'cut.txt');
   const meta = () => JSON.parse(readFileSync(files().meta, 'utf8')) as Record<string, unknown>;
   const job = (opts: Record<string, unknown>) =>
     runPdfSplitJob({ from: 1, pages: 1, mb: 64, ...opts }, files(), Date.now() + 10_000);
 
   beforeAll(() => {
-    // A stand-in qpdf: a one-page body, and a cut that writes SMALL_CUT.
+    // A stand-in qpdf: a one-page body, and a cut that writes cut.txt.
     const qpdf = path.join(dir, 'qpdf');
     writeFileSync(
       qpdf,
@@ -90,7 +100,7 @@ describe('pdfSplit: redraw (a page the Scan reader refused, drawn again under fi
         '#!/bin/sh',
         'if [ "$1" = "--show-npages" ]; then echo 1; exit 0; fi',
         'for a; do last="$a"; done',
-        `printf '%s' '${SMALL_CUT}' > "$last"`,
+        `cat '${cutFile()}' > "$last"`,
       ].join('\n'),
     );
     chmodSync(qpdf, 0o755);
@@ -101,30 +111,48 @@ describe('pdfSplit: redraw (a page the Scan reader refused, drawn again under fi
   afterAll(() => {
     process.env.PATH = savedPath;
   });
-  beforeEach(() => python(`printf '%%PDF-1.7 drawn' > "$OUT"; echo '{"dpi": 230.4, "bytes": 13}'`));
+  beforeEach(() => {
+    writeFileSync(cutFile(), SMALL_CUT);
+    python(`printf '%%PDF-1.7 drawn' > "$OUT"; echo '{"dpi": 216.7, "bytes": 13}'`);
+  });
 
-  it('a cut under fitMb is sent as cut', async () => {
+  it('a cut under fitMb with no such image is sent as cut', async () => {
     await job({ fitMb: 10 });
     expect(readFileSync(files().outBin, 'utf8')).toBe(SMALL_CUT);
     expect(meta()).not.toHaveProperty('drawnDpi');
+    // An image at the cap is not past it: pdfjs draws it.
+    const atCap = cutWithImage(7500, 10000);
+    writeFileSync(cutFile(), atCap);
+    await job({ fitMb: 10 });
+    expect(readFileSync(files().outBin, 'utf8')).toBe(atCap);
+    expect(meta()).not.toHaveProperty('drawnDpi');
   });
 
-  it('with redraw, the same cut is drawn again, and the answer says so', async () => {
-    await job({ fitMb: 10, redraw: true });
+  it('a cut under fitMb with an image past the cap is drawn again, and the answer says so', async () => {
+    writeFileSync(cutFile(), PAST_CAP);
+    await job({ fitMb: 10 });
     expect(readFileSync(files().outBin, 'utf8')).toBe('%PDF-1.7 drawn');
     expect(meta()).toMatchObject({
       pageFrom: 1,
       pageTo: 1,
-      drawnDpi: 230.4,
-      fromBytes: SMALL_CUT.length,
+      drawnDpi: 216.7,
+      fromBytes: PAST_CAP.length,
       bytes: '%PDF-1.7 drawn'.length,
     });
   });
 
-  it('redraw with no fitMb, or not a boolean, is a bad request', async () => {
-    await expect(job({ redraw: true })).rejects.toMatchObject({ code: 'bad_request' });
-    await expect(job({ fitMb: 10, redraw: 'yes' })).rejects.toMatchObject({
-      code: 'bad_request',
-    });
+  it('such a cut that cannot be drawn again fails the job: it is never sent as cut', async () => {
+    writeFileSync(cutFile(), PAST_CAP);
+    python(`echo '{"dpi": null}'`);
+    await expect(job({ fitMb: 10 })).rejects.toMatchObject({ code: 'failed' });
+    python(`echo boom >&2; exit 1`);
+    await expect(job({ fitMb: 10 })).rejects.toMatchObject({ code: 'failed' });
+  });
+
+  it('a window asked with no fitMb is sent as cut, whatever it holds', async () => {
+    writeFileSync(cutFile(), PAST_CAP);
+    await job({});
+    expect(readFileSync(files().outBin, 'utf8')).toBe(PAST_CAP);
+    expect(meta()).not.toHaveProperty('drawnDpi');
   });
 });

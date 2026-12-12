@@ -78,7 +78,6 @@ function deps(plan: Plan) {
     paid: [] as number[],
     vision: 0,
     draw: 0,
-    redraw: 0,
     shrink: 0,
     check: 0,
     cut: [] as number[],
@@ -132,10 +131,6 @@ function deps(plan: Plan) {
     draw: async () => {
       calls.draw += 1;
       return { bytes: Buffer.from('png'), mimeType: 'image/png' };
-    },
-    redraw: async () => {
-      calls.redraw += 1;
-      return null;
     },
     shrink: async () => {
       calls.shrink += 1;
@@ -399,14 +394,13 @@ describe('readScannedPdf: the page picture of the read', () => {
     }
   });
 
-  it('a cut that draws nothing is cut once more by the parser (redraw) and that is drawn: read, one paid call', async () => {
-    // The rasterizer: nothing for the cut of page 2 (its embedded image is
-    // past its pixel limit), by a null and by a throw; the cut made again
-    // draws.
+  it('a cut that draws nothing has no second parser trip: unread, failed, not final, with no call', async () => {
+    // The parser draws a cut whose image is past the rasterizer's pixel
+    // limit again in the cut's own trip (pdfSplit `fitMb`), so a cut that
+    // draws nothing here (by a null and by a throw) is not cut once more.
     for (const nothing of [null, new Error('PDF pages too large to render')]) {
       const { d, calls } = deps({ total: 3 });
       const drawnFrom: string[] = [];
-      const redrawn: Array<[string, number]> = [];
       d.draw = async (pdf) => {
         drawnFrom.push(pdf.toString());
         if (pdf.toString() === 'page 2') {
@@ -415,35 +409,16 @@ describe('readScannedPdf: the page picture of the read', () => {
         }
         return { bytes: Buffer.from(`png of ${pdf}`), mimeType: 'image/png' };
       };
-      d.redraw = async (pdf, page) => {
-        redrawn.push([pdf.toString(), page]);
-        return Buffer.from(`${pdf} again`);
-      };
-      const sent: string[] = [];
-      const scan = d.scan!;
-      d.scan = (async (o: Parameters<ScanPdfDeps['scan']>[0]) => {
-        const pic = await o.picture();
-        if (pic) sent.push(pic.bytes.toString());
-        return scan(o);
-      }) as ScanPdfDeps['scan'];
       const r = await run(d);
-      expect(r.pages.map((p) => p.method)).toEqual(['scan_reader', 'scan_reader', 'scan_reader']);
-      // One more parser trip for that page only, and no extra paid call.
-      expect(redrawn).toEqual([['page 2', 2]]);
-      expect(drawnFrom.sort()).toEqual(['page 1', 'page 2', 'page 2 again', 'page 3']);
-      expect(sent.sort()).toEqual(['png of page 1', 'png of page 2 again', 'png of page 3']);
-      expect(calls.paid.sort()).toEqual([1, 2, 3]);
+      expect(r.pages.map((p) => p.method)).toEqual(['scan_reader', 'unread', 'scan_reader']);
+      expect(r.pages[1]).toMatchObject({ page: 2, why: 'failed' });
+      expect(scanPageFinal(r.pages[1]!)).toBe(false);
+      // One cut and one draw a page, and no paid call for the page with no
+      // picture.
+      expect(calls.cut.sort()).toEqual([1, 2, 3]);
+      expect(drawnFrom.sort()).toEqual(['page 1', 'page 2', 'page 3']);
+      expect(calls.paid.sort()).toEqual([1, 3]);
     }
-  });
-
-  it('a cut the parser cannot draw again either: unread, failed, not final, with no call', async () => {
-    const { d, calls } = deps({ total: 1 });
-    d.draw = async () => null;
-    const r = await run(d);
-    expect(calls.redraw).toBe(1);
-    expect(r.pages[0]).toMatchObject({ page: 1, method: 'unread', why: 'failed' });
-    expect(scanPageFinal(r.pages[0]!)).toBe(false);
-    expect(calls.paid).toEqual([]);
   });
 
   describe('a parser busy or unavailable on a draw', () => {
@@ -478,8 +453,6 @@ describe('readScannedPdf: the page picture of the read', () => {
         expect(kept[1]).toMatchObject({ page: 2, why: 'failed' });
         expect(scanPageFinal(kept[1]!)).toBe(false);
         expect(calls.paid.sort()).toEqual([1, 3]);
-        // No redraw for a busy parser: it drew nothing because it was busy.
-        expect(calls.redraw).toBe(0);
       }
     });
 
@@ -557,8 +530,8 @@ describe('readScannedPdf: the page picture of the read', () => {
   });
 
   it('a pending figure with no picture for a passing reason is not final either, and the read goes on', async () => {
-    // A draw that fails in passing, the parser not busy (and a redraw that
-    // gives nothing): no picture this time. Before, the page was the final
+    // A draw that fails in passing, the parser not busy: no picture this
+    // time. Before, the page was the final
     // `figure`, which took the pending figure's place for good.
     const { d, calls } = deps({ total: 2 });
     d.draw = async (pdf) => {
@@ -637,8 +610,6 @@ describe('readScannedPdf: the page picture of the read', () => {
     expect(r.pages[0]).toMatchObject({ page: 1, method: 'unread', why: 'failed' });
     expect(scanPageFinal(r.pages[0]!)).toBe(false);
     expect(calls.paid).toEqual([]);
-    // No second cut for a picture that was drawn.
-    expect(calls.redraw).toBe(0);
     const busy = new ParserError('busy', 'busy', { retryable: true, terminal: false });
     d.shrink = async () => {
       throw busy;
