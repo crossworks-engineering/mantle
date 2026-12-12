@@ -181,7 +181,7 @@ describe('ocrIngestPdfNode: the pages and their record', () => {
     expect(r).toMatchObject({ ran: true, pagesTotal: 25 });
     expect(r.unread).toBeUndefined();
     const last = h.sets[h.sets.length - 1];
-    expect(holds(last, 'scan_reader:mistral-ocr')).toBe(true);
+    expect(holds(last, 'scan_reader:picture')).toBe(true);
   });
 
   it('says the pages unread by why, so the file shows partial', async () => {

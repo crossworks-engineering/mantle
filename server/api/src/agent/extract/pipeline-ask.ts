@@ -35,14 +35,15 @@
  * the adapter writes the spend on it (docs/spend-recording.md), and the day
  * count reads it. An answer that is no JSON object is `failed`.
  *
- * A scanned page of a book (an ask of an Agent of page text with the page
- * as a one-page PDF and its line count: `ask.pdf`, `ask.scan`) is read by
- * the Scan reader alone (docs/ai-workers.md, "The Scan reader"; owner
- * decisions 2026-11-19: no local OCR first, no vision backup): one call,
- * its own step of the day count. A read the check judges good is the page's
- * text (the row's Model `scan_reader:mistral-ocr`); a read judged bad is a
- * row with no text, so the page stays unread and a run again pays nothing
- * for it. A page the engine finds mostly a figure goes on to the vision
+ * A scanned page of a book (an ask of an Agent of page text that carries
+ * the page's cut and its line count: `ask.pdf`, `ask.scan`) is read by
+ * the Scan reader alone, from the ask's picture (docs/ai-workers.md, "The
+ * Scan reader"; owner decisions 2026-11-19: no local OCR first, no vision
+ * backup): one call, its own step of the day count. A read the check judges
+ * good is the page's text (the row's Model SCAN_READER_LABEL); a read
+ * judged bad is a row with no text, so the page stays unread and a run
+ * again pays nothing for it. A page the reader finds mostly a figure goes
+ * on to the vision
  * call above (a description of the figure), behind the same guards; when
  * that call waits (the provider's "not now", the day cap), the paid Scan
  * reader read is kept on the file as a pending figure (keepBookFigure:
@@ -85,11 +86,11 @@ import {
   isSheetPaper,
   keepBookFigure,
   keepBookPage,
-  redrawScanPage,
   runScanReader,
   runVisionWorker,
   scanVerdictOf,
-  SCAN_READER_ENGINE,
+  SCAN_READ_KIND,
+  SCAN_READER_LABEL,
   type BookScanTurn,
   type ScanPage,
 } from '@mantle/runtime/agent';
@@ -97,7 +98,9 @@ import { PAGE_ASK_KEY_PREFIX } from '@mantle/files';
 import { step } from '@mantle/tracing';
 
 /** The prefix of the Model of a page row the Scan reader read: the honest
- *  record of which reader read a page (`scan_reader:mistral-ocr`). */
+ *  record of which reader read a page (SCAN_READER_LABEL,
+ *  `scan_reader:picture`; a row of before 2026-12-12 says
+ *  `scan_reader:mistral-ocr`). */
 export const SCAN_READER_MODEL_PREFIX = 'scan_reader:';
 
 /** Under this many characters (not spaces) with a figure found, a scanned
@@ -125,9 +128,6 @@ export type PipelineAskDeps = {
   dayCap(): number;
   vision: typeof runVisionWorker;
   scan: typeof runScanReader;
-  /** A scanned page the Scan reader's provider refused, drawn again as a
-   *  clean picture PDF (redrawScanPage). */
-  redraw: typeof redrawScanPage;
   check: typeof checkScanRead;
   /** The shared reads of one page (bookScanTurn). */
   shared(page: number): Promise<BookScanTurn>;
@@ -159,7 +159,6 @@ export function pipelineAskOf(
     dayCap: pipelineAsksDayCap,
     vision: runVisionWorker,
     scan: runScanReader,
-    redraw: redrawScanPage,
     check: checkScanRead,
     shared: (page) => bookScanTurn(nodeId, page),
     keep: (page) => keepBookPage(nodeId, page),
@@ -188,11 +187,11 @@ export function pipelineAskOf(
    * The Scan reader's read of a scanned page: its text when the check
    * judges it good; an answer with no text when judged bad (the page stays
    * unread, and a run again takes this row by hash: no second paid read);
-   * `figure` when the engine found a figure and next to no text (vision
-   * describes it); a skip with no stop when the brain has no Scan reader; a
+   * `figure` when the model counted a figure and wrote next to no text
+   * (vision describes it); a skip with no stop when the brain has no Scan reader; a
    * failure when the provider failed.
    */
-  const scanRead = (ask: AgentAsk, scan: NonNullable<AgentAsk['scan']>, pdf: Buffer) =>
+  const scanRead = (ask: AgentAsk, scan: NonNullable<AgentAsk['scan']>) =>
     step(
       {
         name: 'pipeline_ask',
@@ -201,24 +200,23 @@ export function pipelineAskOf(
           pipeline: pipeline.id,
           key: ask.key,
           reader: 'scan_reader',
-          mime: 'application/pdf',
-          bytes: pdf.length,
+          mime: ask.mime,
+          bytes: ask.picture.length,
         },
       },
       async (h): Promise<PipelineCallAnswer | 'figure'> => {
         const out = await d.scan({
           ownerId,
-          pdf,
+          // The page's picture, as the book reader drew it for this ask.
+          picture: async () => ({ bytes: ask.picture, mimeType: ask.mime }),
           ...(scan.lines !== null ? { expectedLines: scan.lines } : {}),
           // A drawing sheet: its ink bands are no count of its text lines.
           ...(isSheetPaper(scan.paper) ? { sheet: true } : {}),
           tries: 2,
           // The page by its picture's hash: the same page is the same ask.
           input: `ask:${ask.hash}`,
-          // Refused as unparseable (an old scan): drawn again, sent once more.
-          redraw: (p) => d.redraw(p, pageOfAskKey(ask.key)),
         });
-        // No Scan reader the box can use (none, no key, no engine): no call,
+        // No Scan reader the box can use (none, no key, not wired): no call,
         // not one of the day count; the page stays unread, the run goes on.
         if (!out.attempted) {
           h.setSkipped(ASK_SKIPPED_NO_SCAN_READER);
@@ -238,13 +236,12 @@ export function pipelineAskOf(
           use: PIPELINE_ASK_USE,
           pipeline: pipeline.id,
           reader: 'scan_reader',
-          engine: out.engine,
+          engine: SCAN_READ_KIND,
           ran: out.ran,
           note: out.note,
           textLength: out.text.length,
           pictures: out.pictures,
           quality: out.quality.reasons,
-          ...(out.redrawn ? { redrawn: true } : {}),
           ...(isSheetPaper(scan.paper) ? { sheet: true } : {}),
         });
         if (!out.ran) {
@@ -252,7 +249,7 @@ export function pipelineAskOf(
           return { ok: false, error: 'failed', reason: 'scan_reader_failed' };
         }
         // The verdict, the core's scanned PDFs' too (scanVerdictOf): mostly
-        // a figure (the engine found a picture and next to no text) goes on
+        // a figure (the model counted one and wrote next to no text) goes on
         // to vision (a picture description, not a second read); else the
         // free check, with the decider asked where no free rule can vouch
         // for the read (shadow: logged; live: it stands for `unverified`).
@@ -270,7 +267,7 @@ export function pipelineAskOf(
         const good = v.verdict === 'good';
         h.setMeta({ judged: good ? 'good' : 'bad' });
         const name = ask.fields[0]!.name;
-        const model = `${SCAN_READER_MODEL_PREFIX}${out.engine}`;
+        const model = SCAN_READER_LABEL;
         // Judged bad: the page stays unread (no text), recorded so a run
         // again pays nothing for it.
         if (!good) return { ok: true, output: { values: { [name]: null }, model } };
@@ -315,8 +312,7 @@ export function pipelineAskOf(
         // A figure the chat turn's vision could not describe: this ask's
         // own vision call (its Scan reader read is not made again).
         if (!(k.method === 'unread' && k.why === 'figure')) {
-          const model =
-            k.method === 'vision' ? 'vision' : `${SCAN_READER_MODEL_PREFIX}${SCAN_READER_ENGINE}`;
+          const model = k.method === 'vision' ? 'vision' : SCAN_READER_LABEL;
           return {
             ok: true,
             output: {
@@ -328,7 +324,7 @@ export function pipelineAskOf(
         keptFigure = true;
       } else {
         if ('hooks' in turn) shared = turn;
-        const read = await scanRead(ask, ask.scan, ask.pdf);
+        const read = await scanRead(ask, ask.scan);
         if (read !== 'figure') {
           if (shared && page !== null) await keepShared(shared, pageOfAnswer(page, read, name));
           return read;

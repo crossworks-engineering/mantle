@@ -580,7 +580,7 @@ export const BUILTIN_PIPELINES = [
     id: 'pdf-page-read',
     name: 'PDF page read',
     description:
-      "Reads the scanned pages of a PDF book with the Scan reader (mistral-ocr), its figures and its pages of unsure type with vision, into the tab Page text, and saves each page picture with its text; a drawing's office scan pages too. Runs after an upload and on demand.",
+      "Reads the scanned pages of a PDF book with the Scan reader, its figures and its pages of unsure type with vision, into the tab Page text, and saves each page picture with its text; a drawing's office scan pages too. Runs after an upload and on demand.",
     // 1.1.0 (2026-11-19): every marked page by default (option pages
     // 10,000, from 2,000), and only the windows that hold a marked page.
     // 1.2.0 (2026-11-19): a scanned page goes as a one-page PDF too, for the

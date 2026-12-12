@@ -13,7 +13,7 @@ scans or typed text), one window of pages a job, page by page:
           and marked for the Agent `pdf-page-read`, which reads it (owner
           decision 2026-11-19: no local OCR in a book, the Scan reader reads
           every scanned page). The column Why says how: `scan` (the Scan
-          reader, mistral-ocr; a page it finds mostly a figure goes on to
+          reader, from the picture; a page it finds mostly a figure goes on to
           vision, in the core) or `failed` (pdfium could not draw it:
           vision). Lines is the page's text lines by the ink bands of its
           picture (band_lines), the free evidence of the Scan reader's

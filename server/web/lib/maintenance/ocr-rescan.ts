@@ -34,23 +34,22 @@ import {
   parserPdfPageCount,
   readFileById,
 } from '@mantle/files';
-import { getVisionAdapter, isProviderId, MISTRAL_OCR_PAGE_USD } from '@mantle/voice';
-import { SCAN_READER_ENGINE } from '@mantle/runtime/agent';
+import { getVisionAdapter, isProviderId } from '@mantle/voice';
+import { SCAN_READER_MAX_TOKENS } from '@mantle/runtime/agent';
 import { resolveDefaultWorker } from '@mantle/api-keys';
 import { fallbackCostMicroUsd } from '@mantle/tracing';
 import { sleep as stdSleep } from '@mantle/std';
 import { fetchProviderModels } from '../model-explorer';
 
-/** The Scan reader's price of a page: mistral-ocr's list fee
- *  (MISTRAL_OCR_PAGE_USD, $2 per 1,000 pages) plus the chat model behind
- *  it. Billed on made-up pages, 2026-11-24, with openai/gpt-6-luna:
- *  $0.00204 a light page, $0.00206 a page with two figures, $0.00217 a
- *  dense page; so the fee and $0.0001 a page. The most: the US
- *  region's $2.20 per 1,000, a dense page and 8 cut-out pictures, about
- *  $0.0025. Not in any model catalog: the engine's fee is OpenRouter's, per
- *  page. */
-export const SCAN_READER_PAGE_USD = MISTRAL_OCR_PAGE_USD + 0.0001;
-export const SCAN_READER_PAGE_USD_MAX = 0.0025;
+/** The tokens of one Scan reader read of a page (its model reads the page
+ *  picture), as the bench of 2026-12-12 billed them on 212 pages with Claude
+ *  Haiku 5.5: about 3,000 in (the picture and the prompt); out 740 a page
+ *  on real scans and 1,300 on dense made-up pages, the most 2,736. The
+ *  estimate counts the dense page. Priced with the worker model's own price
+ *  (priceOf), so another model on the worker is another number. */
+export const SCAN_READER_PAGE_TOKENS = { in: 3000, out: 1300 } as const;
+/** The most one read bills: a large picture and an answer at its cap. */
+export const SCAN_READER_PAGE_TOKENS_MAX = { in: 6000, out: SCAN_READER_MAX_TOKENS } as const;
 
 /** The pg-boss queues the extractor consumes (server/api extract-queue.ts):
  *  the main queue and the heavy and book lanes, where a drawing's or a
@@ -174,14 +173,20 @@ export async function pageTokensFromHistory(): Promise<PageTokens> {
 export type Estimate = {
   /** The Scan reader, one call a page, every page (a white page costs
    *  nothing, so this is the most). Null when the brain has no Scan reader:
-   *  nothing is read, the pages stay unread. */
-  scan: { calls: number; usd: number } | null;
+   *  nothing is read, the pages stay unread. `usd` null: its model has no
+   *  known price. */
+  scan: { calls: number; usd: number | null } | null;
   /** What we expect: every page by the Scan reader. */
   expectedUsd: number | null;
-  /** Every page also a figure, described by vision (one more call a page),
-   *  at the US price of the engine. Unknown when vision has no price. */
+  /** Every page at the most a read bills, and also a figure, described by
+   *  vision (one more call a page). Unknown when either model has no
+   *  price. */
   worstUsd: number | null;
 };
+
+/** The price of `pages` calls of `t` tokens each at `p`. */
+const usdOf = (pages: number, t: { in: number; out: number }, p: ModelPrice): number =>
+  (pages * (t.in * p.inPerM + t.out * p.outPerM)) / 1e6;
 
 /** Pure: price the read of the pages. Summary, embedding and facts after it
  *  are a small fraction on top (one cheap text call per document) and are
@@ -190,38 +195,37 @@ export function estimateOcrCost(args: {
   pagesPerDoc: number[];
   tokens: PageTokens;
   scanReader: boolean;
+  /** The price of the Scan reader's model; null when none is known. */
+  scanPrice: ModelPrice | null;
   visionPrice: ModelPrice | null;
 }): Estimate {
   const pages = args.pagesPerDoc.reduce((a, b) => a + b, 0);
   if (!args.scanReader) return { scan: null, expectedUsd: null, worstUsd: null };
-  const scan = { calls: pages, usd: pages * SCAN_READER_PAGE_USD };
+  const s = args.scanPrice;
+  const scan = { calls: pages, usd: s ? usdOf(pages, SCAN_READER_PAGE_TOKENS, s) : null };
   const p = args.visionPrice;
-  const vision = p
-    ? (pages * (args.tokens.in * p.inPerM + args.tokens.out * p.outPerM)) / 1e6
-    : null;
   return {
     scan,
     expectedUsd: scan.usd,
-    worstUsd: vision === null ? null : pages * SCAN_READER_PAGE_USD_MAX + vision,
+    worstUsd:
+      s && p ? usdOf(pages, SCAN_READER_PAGE_TOKENS_MAX, s) + usdOf(pages, args.tokens, p) : null,
   };
 }
 
 /** The workers that will run, as the extractor resolves them: the Scan
- *  reader (usable: its provider has a PDF parser engine) and vision (a page
- *  mostly a figure). */
+ *  reader (usable: its provider is wired to read a picture) and vision (a
+ *  page mostly a figure). */
 export async function ocrWorkers(ownerId: string) {
   // Resolved as runScanReader resolves it: a worker with a key whose
-  // provider has a PDF parser engine, or none.
+  // provider is wired to read a picture, or none.
   const scan = await resolveDefaultWorker(
     ownerId,
     'scan_reader',
-    (w) => typeof getVisionAdapter(w.provider)?.parsePdf === 'function',
+    (w) => getVisionAdapter(w.provider) !== null,
   );
   const vision = await getDefaultWorker(ownerId, 'vision');
   return {
-    scanReader: scan.ok
-      ? { provider: scan.worker.provider, model: scan.worker.model, engine: SCAN_READER_ENGINE }
-      : null,
+    scanReader: scan.ok ? { provider: scan.worker.provider, model: scan.worker.model } : null,
     vision: vision ? { provider: vision.provider, model: vision.model } : null,
   };
 }
@@ -248,11 +252,16 @@ export async function printScanEstimate(
   const visionPrice = workers.vision
     ? await priceOf(ownerId, workers.vision.provider, workers.vision.model)
     : null;
+  const scanPrice = await priceOf(ownerId, workers.scanReader.provider, workers.scanReader.model);
   const tokens = await pageTokensFromHistory();
-  const est = estimateOcrCost({ pagesPerDoc, tokens, scanReader: true, visionPrice });
-  const per1000 = (v: number) => `$${(v * 1000).toFixed(2)}`;
+  const est = estimateOcrCost({ pagesPerDoc, tokens, scanReader: true, scanPrice, visionPrice });
+  const per1000 = (t: { in: number; out: number }) =>
+    scanPrice ? `$${usdOf(1000, t, scanPrice).toFixed(2)}` : 'unknown';
+  const scanPriceSaid = scanPrice
+    ? `$${scanPrice.inPerM}/M in, $${scanPrice.outPerM}/M out (${scanPrice.source})`
+    : 'no known price';
   log(
-    `  Scan reader: ${workers.scanReader.provider} ${workers.scanReader.engine} (chat model ${workers.scanReader.model}), ${per1000(SCAN_READER_PAGE_USD)} per 1,000 pages (at most ${per1000(SCAN_READER_PAGE_USD_MAX)}: the US region, dense pages with pictures)`,
+    `  Scan reader: ${workers.scanReader.provider} ${workers.scanReader.model} reads each page's picture, ${scanPriceSaid}; ${per1000(SCAN_READER_PAGE_TOKENS)} per 1,000 pages at ${SCAN_READER_PAGE_TOKENS.in} tokens in and ${SCAN_READER_PAGE_TOKENS.out} out a page (at most ${per1000(SCAN_READER_PAGE_TOKENS_MAX)}: every answer at its cap)`,
   );
   const visionLine = workers.vision
     ? `  vision worker (a page mostly a figure only): ${workers.vision.provider} ${workers.vision.model}, ${visionPrice ? `$${visionPrice.inPerM}/M in, $${visionPrice.outPerM}/M out (${visionPrice.source})` : 'no known price'}; tokens per page ${tokens.in} in, ${tokens.out} out (${tokens.source})`
@@ -260,7 +269,7 @@ export async function printScanEstimate(
   log(visionLine);
   log(`  Scan reader: ${est.scan?.calls ?? 0} call(s), every page, ${usd(est.expectedUsd)}`);
   log(
-    `  ESTIMATE: expected ${usd(est.expectedUsd)}, worst case ${usd(est.worstUsd)} (every page a figure; the read only, a white page costs nothing; summary + embedding add one small text call per file, the decider's check about $0.0003 a page where the memory core has one)`,
+    `  ESTIMATE: expected ${usd(est.expectedUsd)}, worst case ${usd(est.worstUsd)} (every answer at its cap and every page a figure; the read only, a white page costs nothing; summary + embedding add one small text call per file, the decider's check about $0.0003 a page where the memory core has one)`,
   );
   return true;
 }

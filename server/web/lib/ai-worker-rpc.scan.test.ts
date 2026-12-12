@@ -1,0 +1,143 @@
+/**
+ * The Scan reader's test in Settings (testDocument, ai-worker-rpc.ts): a
+ * PDF in, its first page drawn by the parser and read by the worker's model
+ * with the read's own call (scanReaderCall), so a model that cannot read a
+ * picture shows its provider's error there. A made-up worker, adapter and
+ * parser; no provider, no database.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const h = vi.hoisted(() => ({
+  kind: 'scan_reader' as string,
+  wired: true,
+  pages: [
+    { pageNumber: 1, png: Buffer.from('made-up page picture'), mime: 'image/jpeg' },
+  ] as Array<{
+    pageNumber: number;
+    png: Buffer;
+    mime: string;
+  }>,
+  refuse: false,
+  extract: [] as Array<{ bytes: Buffer; opts: Record<string, unknown> }>,
+  raster: [] as Array<{ bytes: Buffer; opts: Record<string, unknown> }>,
+  parsed: 0,
+}));
+
+vi.mock('@/lib/ai-workers', () => ({
+  getAiWorker: vi.fn(async () => ({
+    id: 'w-1',
+    kind: h.kind,
+    provider: 'made-up',
+    model: 'made-up/picture-model',
+    apiKeyId: 'key-1',
+    params: {},
+    systemPrompt: 'a prompt of the row: the read does not use it',
+  })),
+}));
+vi.mock('@mantle/api-keys', () => ({
+  getApiKeyById: vi.fn(async () => ({ apiKey: 'k' })),
+}));
+vi.mock('@mantle/voice', async (orig) => ({
+  ...(await orig<typeof import('@mantle/voice')>()),
+  getVisionAdapter: () =>
+    h.wired
+      ? {
+          adapterName: 'made-up-vision',
+          extract: async (bytes: Buffer, opts: Record<string, unknown>) => {
+            h.extract.push({ bytes, opts });
+            if (h.refuse) {
+              throw Object.assign(new Error('made-up 400: this model takes no image'), {
+                status: 400,
+              });
+            }
+            return {
+              text: 'MADE-UP PAGE 1\nVALVE | 2-150 | A105\n[figures: 1]',
+              model: 'made-up/picture-model-served',
+              tokensIn: 3000,
+              tokensOut: 20,
+            };
+          },
+          parsePdf: async () => {
+            h.parsed += 1;
+            throw new Error('the Scan reader has no PDF parser path');
+          },
+        }
+      : null,
+}));
+vi.mock('@mantle/files', async (orig) => ({
+  ...(await orig<typeof import('@mantle/files')>()),
+  parserRasterizePdf: vi.fn(async (bytes: Buffer, opts: Record<string, unknown>) => {
+    h.raster.push({ bytes, opts });
+    return h.pages;
+  }),
+}));
+
+import { SCAN_READER_SYSTEM } from '@mantle/runtime/agent';
+import { testDocument, testVision } from './ai-worker-rpc';
+
+const pdf = Buffer.from('%PDF-1.4 made-up scan');
+const run = () => testDocument('u-1', 'w-1', pdf.toString('base64'));
+
+beforeEach(() => {
+  h.kind = 'scan_reader';
+  h.wired = true;
+  h.refuse = false;
+  h.pages = [{ pageNumber: 1, png: Buffer.from('made-up page picture'), mime: 'image/jpeg' }];
+  h.extract = [];
+  h.raster = [];
+  h.parsed = 0;
+});
+
+describe('the Scan reader test in Settings', () => {
+  it("draws the PDF's first page and has the worker's model read the picture, as the read does", async () => {
+    const out = await run();
+    expect(h.raster).toHaveLength(1);
+    expect(h.raster[0]!.bytes.equals(pdf)).toBe(true);
+    expect(h.raster[0]!.opts).toEqual({ maxPages: 1 });
+    expect(h.extract).toHaveLength(1);
+    expect(h.extract[0]!.bytes.toString()).toBe('made-up page picture');
+    expect(h.extract[0]!.opts).toEqual({
+      apiKey: 'k',
+      mimeType: 'image/jpeg',
+      systemPrompt: SCAN_READER_SYSTEM,
+      prompt: 'Transcribe this page.',
+      model: 'made-up/picture-model',
+      maxTokens: 8000,
+      temperature: 0,
+      leastThinking: true,
+    });
+    expect(h.parsed).toBe(0);
+    // The page's text, with the figures line taken off.
+    expect(out).toEqual({
+      ok: true,
+      text: 'MADE-UP PAGE 1\nVALVE | 2-150 | A105',
+      model: 'made-up/picture-model-served',
+      adapter: 'made-up-vision',
+      tokensIn: 3000,
+      tokensOut: 20,
+    });
+  });
+
+  it("a model that cannot read a picture: the provider's error is the test's", async () => {
+    h.refuse = true;
+    await expect(run()).rejects.toThrow('this model takes no image');
+    expect(h.extract).toHaveLength(1);
+  });
+
+  it('a provider that is not wired, a PDF with no page to draw, no PDF: said, no call', async () => {
+    h.wired = false;
+    await expect(run()).rejects.toThrow("isn't wired to read a picture");
+    h.wired = true;
+    h.pages = [];
+    await expect(run()).rejects.toThrow('could not be drawn');
+    await expect(testDocument('u-1', 'w-1', '')).rejects.toThrow('empty PDF buffer');
+    expect(h.extract).toHaveLength(0);
+  });
+
+  it('the picture test of the vision worker sends a Scan reader to the PDF test', async () => {
+    await expect(testVision('u-1', 'w-1', 'AAAA', 'image/png')).rejects.toThrow(
+      'test it with a PDF',
+    );
+    expect(h.extract).toHaveLength(0);
+  });
+});

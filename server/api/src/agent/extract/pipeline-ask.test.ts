@@ -474,8 +474,7 @@ describe('the Scan reader of a scanned page', () => {
       text: 'PAGE 7\nFLANGE | ASTM',
       pictures: 0,
       note: null,
-      model: 'meta-llama/llama-3.1-8b-instruct',
-      engine: 'mistral-ocr',
+      model: 'made-up/scan-model',
       quality: quality(true),
     };
   });
@@ -483,12 +482,20 @@ describe('the Scan reader of a scanned page', () => {
   it('a good read is the page text, recorded as the Scan reader; no vision', async () => {
     expect(await run()).toEqual({
       ok: true,
-      output: { values: { Text: 'PAGE 7\nFLANGE | ASTM' }, model: 'scan_reader:mistral-ocr' },
+      output: { values: { Text: 'PAGE 7\nFLANGE | ASTM' }, model: 'scan_reader:picture' },
     });
     expect(visionCalls).toBe(0);
     expect(paid()).toHaveLength(1);
-    expect(paid()[0]!.meta).toMatchObject({ reader: 'scan_reader', judged: 'good' });
-    expect(scanCalls[0]).toMatchObject({ pdf: PAGE.pdf, expectedLines: 44 });
+    expect(paid()[0]!.meta).toMatchObject({
+      reader: 'scan_reader',
+      engine: 'picture',
+      judged: 'good',
+    });
+    // The read gets the ask's own picture, and no PDF.
+    expect(scanCalls[0]).toMatchObject({ expectedLines: 44, input: `ask:${PAGE.hash}` });
+    expect(await scanCalls[0]!.picture()).toEqual({ bytes: PAGE.picture, mimeType: PAGE.mime });
+    expect(scanCalls[0]).not.toHaveProperty('pdf');
+    expect(scanCalls[0]).not.toHaveProperty('redraw');
     expect(scanCalls[0]).not.toHaveProperty('sheet');
   });
 
@@ -502,7 +509,7 @@ describe('the Scan reader of a scanned page', () => {
     scanOut = { ...scanOut, quality: quality(false, ['loop']) };
     expect(await run()).toEqual({
       ok: true,
-      output: { values: { Text: null }, model: 'scan_reader:mistral-ocr' },
+      output: { values: { Text: null }, model: 'scan_reader:picture' },
     });
     expect(visionCalls).toBe(0);
     expect(paid()).toHaveLength(1);
@@ -523,7 +530,7 @@ describe('the Scan reader of a scanned page', () => {
       pictures: 1,
     };
     expect((await run()) as { output: { model: string } }).toMatchObject({
-      output: { model: 'scan_reader:mistral-ocr' },
+      output: { model: 'scan_reader:picture' },
     });
     expect(visionCalls).toBe(0);
   });
@@ -633,7 +640,7 @@ describe('the Scan reader of a scanned page', () => {
       });
       expect(await run({ shared })).toEqual({
         ok: true,
-        output: { values: { Text: 'READ BY THE CHAT TURN' }, model: 'scan_reader:mistral-ocr' },
+        output: { values: { Text: 'READ BY THE CHAT TURN' }, model: 'scan_reader:picture' },
       });
       expect(scanCalls).toHaveLength(0);
       expect(visionCalls).toBe(0);

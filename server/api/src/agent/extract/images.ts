@@ -40,7 +40,7 @@ import {
   runVisionWorker,
   scanCountsOf,
   scanTextOf,
-  SCAN_READER_ENGINE,
+  SCAN_READER_LABEL,
   type ScanUnreadReason,
 } from '@mantle/runtime/agent';
 import { errorMessage, ProviderWaitError, type ProviderWait } from '@mantle/std';
@@ -829,8 +829,8 @@ const chatReadingSql = () =>
  * yields nothing and `readNodeBodyRaw` falls back to the filename) with the
  * Scan reader, page by page, every page (readScannedPdf, @mantle/runtime
  * scan-pdf.ts; docs/ai-workers.md, "Scanned PDFs outside a book"). A white
- * page costs nothing; a scanned page is one Scan reader call (mistral-ocr on
- * the page as a one-page PDF); a read judged bad leaves the page unread (no
+ * page costs nothing; a scanned page is one Scan reader call (its model on
+ * the picture of the page); a read judged bad leaves the page unread (no
  * vision backup); a page mostly a figure is described by vision. The text is
  * persisted as `data.text` (+ `vision_model`, `ocr`) and RETURNED so
  * extractNode indexes it in the same pass. `data.ocr` says the pages: `true`
@@ -997,7 +997,7 @@ export async function ocrIngestPdfNode(
       });
       const ocrMark = anyUnread ? markObject : 'true';
       const model = pages.some((p) => p.method === 'scan_reader')
-        ? `scan_reader:${SCAN_READER_ENGINE}`
+        ? SCAN_READER_LABEL
         : (read.model ?? '');
       await step({ name: 'persist_vision_text', kind: 'db_write' }, async (h) => {
         await db

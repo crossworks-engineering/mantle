@@ -27,10 +27,10 @@ import { embed, resolveEmbeddingModel, runReembed, type ReembedResult } from '@m
 import {
   chatWithFailover,
   resolveChatRoutes,
-  cleanParsedText,
-  SCAN_READER_ENGINE,
-  SCAN_READER_ENGINE_MAX_TOKENS,
+  figuresLineOff,
+  scanReaderCall,
 } from '@mantle/runtime/agent';
+import { parserRasterizePdf } from '@mantle/files';
 import { getAiWorker } from '@/lib/ai-workers';
 import { testDecisionWorker, type DecisionTestResult } from '@mantle/decisions';
 import { errorMessage, publicErrorMessage } from '@mantle/std';
@@ -291,9 +291,10 @@ export async function testVision(
 }> {
   const worker = await getAiWorker(userId, workerId);
   if (!worker) throw new Error('worker not found');
-  // The Scan reader reads a one-page PDF through its engine: testDocument.
+  // The Scan reader is tested on a PDF, whose first page it reads as the
+  // read does (drawn by the parser): testDocument.
   if (worker.kind === 'scan_reader') {
-    throw new Error('the Scan reader reads a one-page PDF: test it with a PDF');
+    throw new Error('the Scan reader reads a scanned PDF page: test it with a PDF');
   }
   if (worker.kind !== 'vision') throw new Error('worker is not a vision worker');
   if (!worker.apiKeyId) throw new Error('worker has no api_key configured');
@@ -345,7 +346,8 @@ export async function testDocument(
 }> {
   const worker = await getAiWorker(userId, workerId);
   if (!worker) throw new Error('worker not found');
-  // The Scan reader is tested on a (one-page) PDF, through its engine.
+  // The Scan reader is tested on a PDF: its first page, drawn as a picture
+  // and read by the worker's model, the read itself (scanReaderCall).
   const scan = worker.kind === 'scan_reader';
   if (worker.kind !== 'document' && !scan) throw new Error('worker is not a document worker');
   if (!worker.apiKeyId) throw new Error('worker has no api_key configured');
@@ -354,24 +356,25 @@ export async function testDocument(
 
   const adapter = getVisionAdapter(worker.provider);
   if (scan) {
-    if (!adapter?.parsePdf) {
-      throw new Error(`provider '${worker.provider}' has no PDF parser engine`);
+    if (!adapter) {
+      throw new Error(`provider '${worker.provider}' isn't wired to read a picture`);
     }
     const pdf = Buffer.from(pdfBase64, 'base64');
     if (pdf.length === 0) throw new Error('empty PDF buffer');
-    const parsed = await adapter.parsePdf(pdf, {
-      ...credential,
-      engine: SCAN_READER_ENGINE,
-      model: worker.model,
-      maxTokens: SCAN_READER_ENGINE_MAX_TOKENS,
+    const [page] = await parserRasterizePdf(pdf, { maxPages: 1 });
+    if (!page) throw new Error('the first page of the PDF could not be drawn');
+    const read = await scanReaderCall(adapter, credential, worker.model, {
+      bytes: page.png,
+      mimeType: page.mime,
     });
     return {
       ok: true,
-      text: cleanParsedText(parsed.text),
-      model: parsed.model,
+      // The page's text, with the model's `[figures: N]` line taken off.
+      text: figuresLineOff(read.text).text,
+      model: read.model,
       adapter: adapter.adapterName,
-      tokensIn: parsed.tokensIn ?? null,
-      tokensOut: parsed.tokensOut ?? null,
+      tokensIn: read.tokensIn ?? null,
+      tokensOut: read.tokensOut ?? null,
     };
   }
   if (!adapter?.extractDocument) {
