@@ -251,7 +251,7 @@ export async function printScanEstimate(
   const workers = await ocrWorkers(ownerId);
   if (!workers.scanReader) {
     log(
-      '  no Scan reader (an OpenRouter key and the Scan reader worker): scanned pages cannot be read here. Nothing to do.',
+      '  no Scan reader (add a Scan reader worker and a key for its provider): scanned pages cannot be read here. Nothing to do.',
     );
     return false;
   }

@@ -1068,7 +1068,7 @@ export async function loadExtractableBody(
           ...(ocr.pagesTotal !== undefined ? { pages_total: ocr.pagesTotal } : {}),
           ...(ocr.unread ? { unread: ocr.unread } : {}),
           hint: noScanReader
-            ? 'PDF has no text layer, and this memory core has no Scan reader to read its scanned pages: add an OpenRouter key and the Scan reader worker at /settings/ai-workers, then re-extract.'
+            ? 'PDF has no text layer, and this memory core has no Scan reader to read its scanned pages: add a Scan reader worker and a key for its provider at /settings/ai-workers, then re-extract.'
             : `PDF has no extractable text layer and the Scan reader read no text${unreadSaid ? ` (pages: ${unreadSaid})` : ''}. A blank or illegible scan lands here. (A PDF that failed to open is recorded as pdf_unreadable instead.)`,
         },
       };

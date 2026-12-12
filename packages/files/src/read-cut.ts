@@ -72,7 +72,7 @@ export const SCAN_UNREAD_REASONS: readonly ScanUnreadReason[] = [
 const SCAN_UNREAD_SAID: Readonly<Record<ScanUnreadReason, (n: string) => string>> = {
   bad_read: (n) => `${n} read badly by the Scan reader (kept out rather than indexed wrong)`,
   no_scan_reader: (n) =>
-    `${n} not read: this memory core has no Scan reader (an OpenRouter key and the Scan reader worker)`,
+    `${n} not read: this memory core has no Scan reader (add a Scan reader worker and a key for its provider)`,
   failed: (n) => `${n} not read: the reader gave no answer`,
   too_large: (n) => `${n} too large to send to the Scan reader`,
   figure: (n) => `${n} mostly a figure that vision gave no description of`,

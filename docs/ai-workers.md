@@ -686,7 +686,7 @@ book reader"):
    local OCR (Tesseract) first: "quality is of too much importance, let's
    hit the worker always";
 3. a read the check below judges bad: the page is `unread`. No vision call;
-4. a memory core with no Scan reader (no OpenRouter key, or no worker): its
+4. a memory core with no Scan reader (no worker, or no key for its provider): its
    scanned pages are `unread`, and the file's status says why
    (`bookPages.noScanReader`). No Tesseract fallback;
 5. a page the reader finds mostly a figure (it counted a figure, and wrote
@@ -1003,8 +1003,8 @@ that read no text records the `no_text_layer` skip with the reasons (the
 stamp's `pages`), terminal only when every page is final (read, blank, read
 badly, too large, a figure not described); a page with no Scan reader yet,
 no answer or not cut leaves the file to be read again (`scanPageFinal`,
-`SCAN_RETRY_REASONS`). A memory core with no Scan reader says so (an OpenRouter key and
-the worker); nothing falls back to vision or a native read.
+`SCAN_RETRY_REASONS`). A memory core with no Scan reader says so (add a Scan reader
+worker and a key for its provider); nothing falls back to vision or a native read.
 
 **Money.** One paid call a page (two only when the provider gave no answer).
 The parser's work of a window (its cut, marks and page cuts) is done before
