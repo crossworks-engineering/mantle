@@ -44,3 +44,40 @@ describe('openrouter vision: least thinking', () => {
     expect((await bodyOf(false)).reasoning).toBeUndefined();
   });
 });
+
+describe("openrouter vision: the call's own time", () => {
+  /** A provider that never answers: the call ends only when it is cut. */
+  const neverAnswers = () => {
+    globalThis.fetch = ((_url: unknown, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal!.reason as Error));
+      })) as typeof fetch;
+  };
+  const call = (timeoutMs?: number) =>
+    openrouterVisionAdapter.extract(Buffer.from('made-up'), {
+      apiKey: 'made-up-key',
+      mimeType: 'image/png',
+      prompt: 'read it',
+      model: 'made/up-model',
+      ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    });
+
+  it("a caller's `timeoutMs` is the time of the whole exchange (the Scan reader's read sets it)", async () => {
+    neverAnswers();
+    const began = Date.now();
+    await expect(call(40)).rejects.toThrow(/timed out/);
+    expect(Date.now() - began).toBeLessThan(5_000);
+  });
+
+  it("with none, the call keeps the adapter's own time, far past a short one", async () => {
+    neverAnswers();
+    const won = await Promise.race([
+      call().then(
+        () => 'ended',
+        () => 'ended',
+      ),
+      new Promise<string>((r) => setTimeout(() => r('still open'), 300)),
+    ]);
+    expect(won).toBe('still open');
+  });
+});

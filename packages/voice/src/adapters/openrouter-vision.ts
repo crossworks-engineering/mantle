@@ -303,7 +303,7 @@ export const openrouterVisionAdapter: VisionDispatcher = {
           },
         ],
       },
-      PROVIDER_TIMEOUTS.vision,
+      opts.timeoutMs ?? PROVIDER_TIMEOUTS.vision,
     );
     return answered(r);
   },

@@ -114,6 +114,7 @@ export {
   scanReaderCall,
   scanPictureFit,
   figuresLineOff,
+  SCAN_PAGE_TOO_LARGE_LABEL,
   SCAN_PICTURE_MAX_BYTES,
   SCAN_READ_KIND,
   SCAN_READER_LABEL,

@@ -93,7 +93,7 @@ export const openAiVisionAdapter: VisionDispatcher = {
         // Vision calls are usually fast but a big image with high detail
         // can take 15-20s — give a comfortable cap.
       },
-      { timeoutMs: PROVIDER_TIMEOUTS.vision },
+      { timeoutMs: opts.timeoutMs ?? PROVIDER_TIMEOUTS.vision },
     );
     if (!res.ok) {
       const errBody = await res.text().catch(() => '');

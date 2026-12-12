@@ -114,7 +114,7 @@ export const googleVisionAdapter: VisionDispatcher = {
         },
         body: JSON.stringify(body),
       },
-      { timeoutMs: PROVIDER_TIMEOUTS.vision },
+      { timeoutMs: opts.timeoutMs ?? PROVIDER_TIMEOUTS.vision },
     );
     if (!res.ok) {
       const errBody = await res.text().catch(() => '');

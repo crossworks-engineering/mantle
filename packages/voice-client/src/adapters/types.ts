@@ -629,6 +629,10 @@ export interface VisionExtractOptions extends ProviderCredential {
    *  @mantle/std). Sent where the adapter knows the model takes it; other
    *  adapters leave it out, so a model that refuses it never gets a 400. */
   temperature?: number;
+  /** How long the whole exchange of `extract` may take, in ms; the adapter
+   *  aborts and throws past it. Left out: the adapter's own (one image to
+   *  text). The Scan reader's read sets it (a page's whole text). */
+  timeoutMs?: number;
 }
 
 export interface VisionExtractResult {

@@ -111,7 +111,7 @@ export const anthropicVisionAdapter: VisionDispatcher = {
         headers: anthropicHeaders(opts, { 'Content-Type': 'application/json' }),
         body: JSON.stringify(body),
       },
-      { timeoutMs: PROVIDER_TIMEOUTS.vision },
+      { timeoutMs: opts.timeoutMs ?? PROVIDER_TIMEOUTS.vision },
     );
     if (!res.ok) {
       const errBody = await res.text().catch(() => '');
