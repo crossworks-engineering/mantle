@@ -185,10 +185,10 @@ export type DocumentParams = {
   prefer_native?: boolean;
 };
 
-/** Params for `kind='scan_reader'` workers: none. The engine is fixed
- *  (OpenRouter's PDF parser `mistral-ocr`, SCAN_READER_ENGINE in
- *  @mantle/runtime), and the worker's model is the text model behind it; the
- *  page goes as a one-page PDF and its text is the parser's. */
+/** Params for `kind='scan_reader'` workers: none. The worker's model reads
+ *  the page's picture itself, with the read's own prompt and settings
+ *  (@mantle/runtime scan-reader.ts); a box changes its reader by changing
+ *  the model. */
 export type ScanReaderParams = Record<string, never>;
 
 /** Params for `kind='doclang_reader'` workers (retired: no code asks it):

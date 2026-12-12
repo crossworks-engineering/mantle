@@ -289,7 +289,9 @@ export const openrouterVisionAdapter: VisionDispatcher = {
         model,
         max_tokens: opts.maxTokens ?? 2000,
         ...temperatureOf(opts),
-        ...(opts.leastThinking ? { reasoning: { effort: 'minimal' } } : {}),
+        // The least thinking, and none of it sent back: the answer is the
+        // text alone (the Scan reader's read was benched so, 2026-12-12).
+        ...(opts.leastThinking ? { reasoning: { effort: 'minimal', exclude: true } } : {}),
         messages: [
           ...(opts.systemPrompt?.trim() ? [{ role: 'system', content: opts.systemPrompt }] : []),
           {

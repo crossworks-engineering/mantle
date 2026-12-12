@@ -622,7 +622,8 @@ export interface VisionExtractOptions extends ProviderCredential {
    *  thinking model's hidden thinking tokens would fill `maxTokens` and cut
    *  off the answer. Sent where the adapter knows the provider's setting
    *  (OpenRouter: `reasoning.effort` `minimal`, measured 2026-11-11 to keep a
-   *  model with thinking off as it is); other adapters leave it out. */
+   *  model with thinking off as it is, with `exclude`: none of it is sent
+   *  back); other adapters leave it out. */
   leastThinking?: boolean;
   /** The sampling temperature of a reading task (`VISION_READ_TEMPERATURE`,
    *  @mantle/std). Sent where the adapter knows the model takes it; other

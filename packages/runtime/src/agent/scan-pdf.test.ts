@@ -52,10 +52,12 @@ function answer(text: string, opts: { pictures?: number; lines?: number } = {}):
     pictures: opts.pictures ?? 0,
     note: null,
     model: 'm',
-    engine: 'mistral-ocr',
     quality: scanReadQualityOf(text, { expectedLines: opts.lines ?? 12 }),
   };
 }
+
+/** The page of a Scan reader ask, from its `input`. */
+const pageOfInput = (input: string | undefined): number => Number(input?.split('#page-')[1]);
 
 type Plan = {
   total: number;
@@ -127,9 +129,12 @@ function deps(plan: Plan) {
       calls.draw += 1;
       return { bytes: Buffer.from('png'), mimeType: 'image/png' };
     },
-    scan: (async (o: { pdf: Buffer; expectedLines?: number; sheet?: boolean }) => {
-      const page = Number(o.pdf.toString().split(' ')[1]);
+    // As the worker: it draws the page's picture, then reads it. The page
+    // is told by the ask's `input` (`<sha256>#page-<N>`).
+    scan: (async (o: Parameters<ScanPdfDeps['scan']>[0]) => {
+      const page = pageOfInput(o.input);
       calls.scan.push(page);
+      await o.picture();
       calls.sent.set(page, { expectedLines: o.expectedLines, sheet: o.sheet });
       if (plan.delayMs) await new Promise((r) => setTimeout(r, plan.delayMs));
       return plan.scan?.(page) ?? answer(`${ROWS}\nPAGE ${page}`);
@@ -202,7 +207,7 @@ describe('readScannedPdf', () => {
     expect(calls.sent.get(3)).toEqual({ expectedLines: 12, sheet: undefined });
   });
 
-  it('has vision describe a page the engine finds mostly a figure', async () => {
+  it('has vision describe a page the reader finds mostly a figure, from the one picture', async () => {
     const { r, calls } = await read({ total: 1, scan: () => answer('FIG 1', { pictures: 1 }) });
     expect(r.pages[0]).toMatchObject({
       method: 'vision',
@@ -296,7 +301,7 @@ describe('readScannedPdf', () => {
     })) as ScanPdfDeps['vision'];
     const scan = d.scan!;
     d.scan = (async (o: Parameters<ScanPdfDeps['scan']>[0]) => {
-      if (o.pdf.toString() === 'page 2') throw new Error('db down');
+      if (pageOfInput(o.input) === 2) throw new Error('db down');
       return scan(o);
     }) as ScanPdfDeps['scan'];
     const r = await readScannedPdf({
@@ -319,26 +324,7 @@ describe('readScannedPdf', () => {
   });
 });
 
-describe('readScannedPdf: a page the provider refuses as unparseable', () => {
-  /** A Scan reader that refuses page 2 as cut: only its redraw reads. */
-  const refusing = (redraw: ScanPdfDeps['redraw']) => {
-    const { d, calls } = deps({ total: 3 });
-    const sent: { page: number; redraw: boolean }[] = [];
-    d.redraw = redraw;
-    d.scan = (async (o: { pdf: Buffer; redraw?: (pdf: Buffer) => Promise<Buffer | null> }) => {
-      const page = Number(o.pdf.toString().split(' ')[1]);
-      sent.push({ page, redraw: typeof o.redraw === 'function' });
-      if (page !== 2) return answer(`${ROWS}\nPAGE ${page}`);
-      const drawn = await o.redraw!(o.pdf);
-      if (drawn) return { ...answer(`${ROWS}\nPAGE 2 DRAWN`), redrawn: true as const };
-      return {
-        ...answer(''),
-        ran: false,
-        note: 'Scan reader failed: Failed to parse the file',
-      };
-    }) as ScanPdfDeps['scan'];
-    return { d, calls, sent };
-  };
+describe('readScannedPdf: the page picture of the read', () => {
   const run = (d: Partial<ScanPdfDeps>) =>
     readScannedPdf({
       ownerId: 'o1',
@@ -348,25 +334,65 @@ describe('readScannedPdf: a page the provider refuses as unparseable', () => {
       deps: d,
     });
 
-  it('every page is sent with its redraw; a refused page is read from its redraw', async () => {
-    const redraw = vi.fn(async (pdf: Buffer, _page: number) => Buffer.from(`${pdf} drawn`));
-    const { d, sent } = refusing(redraw);
+  it('every page is read from the picture of its own cut, drawn one time', async () => {
+    const { d, calls } = deps({ total: 3 });
+    const drawnFrom: string[] = [];
+    d.draw = async (pdf) => {
+      calls.draw += 1;
+      drawnFrom.push(pdf.toString());
+      return { bytes: Buffer.from(`png of ${pdf}`), mimeType: 'image/png' };
+    };
+    const got: string[] = [];
+    d.scan = (async (o: Parameters<ScanPdfDeps['scan']>[0]) => {
+      // Asked two times: one drawing.
+      const pic = await o.picture();
+      await o.picture();
+      got.push(pic!.bytes.toString());
+      expect(o).not.toHaveProperty('pdf');
+      expect(o).not.toHaveProperty('redraw');
+      return answer(`${ROWS}\nPAGE ${pageOfInput(o.input)}`);
+    }) as ScanPdfDeps['scan'];
     const r = await run(d);
-    expect(sent.every((s) => s.redraw)).toBe(true);
-    expect(redraw).toHaveBeenCalledTimes(1);
-    expect(redraw.mock.calls[0]![0].toString()).toBe('page 2');
-    expect(redraw.mock.calls[0]![1]).toBe(2);
     expect(r.pages.map((p) => p.method)).toEqual(['scan_reader', 'scan_reader', 'scan_reader']);
-    expect(r.pages[1]!.text).toContain('PAGE 2 DRAWN');
+    expect(drawnFrom.sort()).toEqual(['page 1', 'page 2', 'page 3']);
+    expect(got.sort()).toEqual(['png of page 1', 'png of page 2', 'png of page 3']);
+    expect(calls.draw).toBe(3);
   });
 
-  it('no drawing (or refused again): the page stays unread, failed, not final', async () => {
-    const { d } = refusing(async () => null);
+  it('a page the parser cannot draw: unread, failed, not final; the others are read', async () => {
+    const { d } = deps({ total: 3 });
+    d.draw = async (pdf) => {
+      if (pdf.toString() === 'page 2') throw new Error('parser busy');
+      return { bytes: Buffer.from('png'), mimeType: 'image/png' };
+    };
+    // As the worker with no picture: a failed read, no call.
+    d.scan = (async (o: Parameters<ScanPdfDeps['scan']>[0]) =>
+      (await o.picture())
+        ? answer(`${ROWS}\nPAGE ${pageOfInput(o.input)}`)
+        : {
+            ...answer(''),
+            ran: false,
+            note: 'The page could not be drawn as a picture.',
+          }) as ScanPdfDeps['scan'];
     const r = await run(d);
     expect(r.pages[1]).toMatchObject({ page: 2, method: 'unread', why: 'failed' });
     expect(scanPageFinal(r.pages[1]!)).toBe(false);
     expect(r.pages[0]!.method).toBe('scan_reader');
+    expect(r.pages[2]!.method).toBe('scan_reader');
     expect(r.wait).toBeUndefined();
+  });
+
+  it('a picture past the size of one call: too large, for good', async () => {
+    const { r } = await read({
+      total: 2,
+      scan: (n) =>
+        n === 1
+          ? { ...answer(''), ran: false, note: 'past the size', tooLarge: true as const }
+          : answer(ROWS),
+    });
+    expect(r.pages[0]).toMatchObject({ page: 1, method: 'unread', why: 'too_large' });
+    expect(scanPageFinal(r.pages[0]!)).toBe(true);
+    expect(r.pages[1]!.method).toBe('scan_reader');
   });
 });
 

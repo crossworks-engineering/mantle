@@ -30,7 +30,7 @@
  *    this check. Not made on a drawing sheet (`sheet`, isSheetPaper): most
  *    of its ink bands are drawing lines, not text, so a true read of its
  *    labels looks short (owner decision 2026-12-04). Not made either when
- *    the engine found a figure on the page (`pictures`): the ink bands of
+ *    the reader counted a figure on the page (`pictures`): the ink bands of
  *    the figure count as lines too, so a true read of the text around it
  *    looks short (owner, 2026-12-10: an A4 page of a sketch and a table,
  *    32 bands, 13 true lines read, dropped).
@@ -163,7 +163,7 @@ export function scanReadQualityOf(
     ocrWords?: readonly OcrWord[];
     expectedLines?: number | null;
     sheet?: boolean;
-    /** The figures the engine found on the page (parsedPictureCount). */
+    /** The figures the model counted on the page (figuresLineOff). */
     pictures?: number;
   } = {},
 ): ScanReadQuality {

@@ -111,16 +111,21 @@ export {
 
 export {
   runScanReader,
-  refusedAsUnparseable,
-  cleanParsedText,
-  parsedPictureCount,
-  SCAN_READER_ENGINE,
-  SCAN_READER_ENGINE_MAX_TOKENS,
+  scanReaderCall,
+  scanPictureFit,
+  figuresLineOff,
+  SCAN_PICTURE_MAX_BYTES,
+  SCAN_READ_KIND,
+  SCAN_READER_LABEL,
+  SCAN_READER_SYSTEM,
+  SCAN_READER_USER,
+  SCAN_READER_MAX_TOKENS,
+  SCAN_READER_TEMPERATURE,
+  type ScanPagePicture,
   type ScanReaderResult,
 } from './scan-reader';
 export {
   readScannedPdf,
-  redrawScanPage,
   scanVerdictOf,
   scanTextOf,
   scanCountsOf,

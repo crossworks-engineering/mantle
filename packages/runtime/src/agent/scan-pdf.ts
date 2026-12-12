@@ -6,7 +6,7 @@
  * (./attachments.ts). Owner decisions 2026-11-19: every scanned page is the
  * Scan reader's ("quality is of too much importance, let's hit the worker
  * always"), with no local OCR and no vision backup; vision only describes a
- * page the engine finds mostly a figure. Photos, screenshots and drawings
+ * page the reader finds mostly a figure. Photos, screenshots and drawings
  * keep vision (they never come here).
  *
  * Every page is read: no page cap (the standing rule, everything uploaded is
@@ -16,17 +16,18 @@
  * a white page is blank (no paid call for it), and a scanned page gets its
  * line count by the ink bands of its picture (`Lines`), the free evidence of
  * the Scan reader's check. Each scanned page is then cut as a one-page PDF
- * (qpdf; a cut past what one call may send, a large scanned drawing, is
- * drawn again by the parser under it at fewer dots: `fitMb`) and read by the
- * Scan reader, one paid call a page (two only when the provider gave no
- * answer at all: runScanReader `tries: 2`; or when it refused the page as
- * unparseable, an old scan: the page is drawn again as a clean picture PDF,
- * redrawScanPage, and sent one time more).
+ * (qpdf; a cut past PIPELINE_ASK_PICTURE_MAX_BYTES, a large scanned drawing,
+ * is drawn again by the parser under it at fewer dots: `fitMb`), drawn as
+ * its picture (`draw`, one time a page: the Scan reader, the decider's check
+ * and a figure's vision call take the same picture; one past
+ * SCAN_PICTURE_MAX_BYTES is made a JPEG, scanPictureFit) and read by the Scan
+ * reader, one paid call a page (two only when the provider gave no answer
+ * at all: runScanReader `tries: 2`).
  *
  * The verdict of a read is the book path's, one function for both
  * (scanVerdictOf, also in server/api pipeline-ask.ts): judged good, the
  * page's text; judged bad, the page is `unread` (never a second paid read);
- * mostly a figure (a picture link and under FIGURE_TEXT_MAX_CHARS
+ * mostly a figure (a figure counted and under FIGURE_TEXT_MAX_CHARS
  * characters), one vision call describes it from the page's picture. Where
  * no free rule finds fault but `unverified` (no local OCR vouches for any
  * read), the decider's `scan_read_check` is asked with the page's picture.
@@ -41,9 +42,9 @@
  * caller's job (the extract is retried) with no page of that window paid
  * for. What a window paid for is handed to `onWindow` as it ends, so the
  * caller keeps it (the extract: on the node) and a retry starts after it
- * (`startPage`, `known`). A picture drawn after a paid call (a figure, the
- * check) that the parser cannot draw just now is no throw: the page is
- * unread (figure) or the free rule stands (check).
+ * (`startPage`, `known`). A page the parser cannot draw just now is no
+ * throw: it is unread, `failed` (not final: a read again draws it), with no
+ * call.
  *
  * The provider's "not now" (a rate limit, no credit, busy: @mantle/std
  * provider-wait.ts): a short one is waited through on the page
@@ -65,6 +66,7 @@ import {
   PIPELINE_ASK_PICTURE_MAX_BYTES,
   parserPdfSplit,
   parserRasterizePdf,
+  parserThumbnail,
   type FileTabsWriteInput,
   type PipelineManifest,
 } from '@mantle/files';
@@ -91,7 +93,12 @@ import {
   PROVIDER_WAIT_IN_JOB_MS,
   type ProviderWait,
 } from '@mantle/std';
-import { runScanReader, type ScanReaderResult } from './scan-reader';
+import {
+  runScanReader,
+  scanPictureFit,
+  SCAN_READ_KIND,
+  type ScanReaderResult,
+} from './scan-reader';
 import { isSheetPaper } from './scan-reader-quality';
 import { runVisionWorker, type VisionResult } from './attachments';
 import type { ScanShareHooks } from './scan-share';
@@ -135,8 +142,8 @@ export type ScanVerdict = {
 };
 
 /**
- * The verdict of a Scan reader read that ran: `figure` when the engine
- * found a picture and next to no text (vision describes it); else the free
+ * The verdict of a Scan reader read that ran: `figure` when the model
+ * counted a figure and wrote next to no text (vision describes it); else the free
  * check's (`out.quality`), with the decider's `scan_read_check` asked where
  * its answer can matter (no reason, or `unverified` alone): in shadow only
  * logged, live its answer stands for the free rule's. `picture`: the page's picture for
@@ -229,9 +236,6 @@ export type ScanPdfDeps = {
     file: { sha256: string; size: number },
   ): Promise<Map<number, PageMark>>;
   cut(part: PdfWindowPart, page: number): Promise<Buffer>;
-  /** A cut page drawn again as a clean picture PDF, for a page the Scan
-   *  reader's provider refused (redrawScanPage). */
-  redraw(pdf: Buffer, page: number): Promise<Buffer | null>;
   draw(pdf: Buffer): Promise<{ bytes: Buffer; mimeType: string } | null>;
   scan: typeof runScanReader;
   vision: typeof runVisionWorker;
@@ -283,10 +287,12 @@ const defaultDeps: ScanPdfDeps = {
     }
     return one.bytes;
   },
-  redraw: (pdf, page) => redrawScanPage(pdf, page),
   draw: async (pdf) => {
     const [p] = await parserRasterizePdf(pdf, { maxPages: 1 });
-    return p ? { bytes: p.png, mimeType: p.mime } : null;
+    // A picture past what one read may send (a large PNG of a noisy scan)
+    // is made a JPEG by the parser: the read, the check and a figure's
+    // vision call take that one.
+    return p ? scanPictureFit({ bytes: p.png, mimeType: p.mime }, parserThumbnail) : null;
   },
   // Called through, not taken at load: ./attachments.ts imports this module.
   scan: (o) => runScanReader(o),
@@ -297,41 +303,6 @@ const defaultDeps: ScanPdfDeps = {
       ? pdfWindows(bytes, sha256, window)
       : pdfWindowsAt(bytes, sha256, window, needed),
 };
-
-/**
- * A one-page PDF the Scan reader's provider refused as unparseable (an old
- * scan: CCITT, JBIG2 or raw pictures), drawn again by the parser as a clean
- * picture PDF under what one call may send (pdfSplit `redraw`, pdf_fit.py),
- * for one more send. Null when the parser drew nothing. Said in the trace
- * (`scan_page_redrawn`, `refused`). Throws a parser error (the caller takes
- * a throw as no drawing). The book path's page asks use it too (server/api
- * pipeline-ask.ts).
- */
-export async function redrawScanPage(pdf: Buffer, page: number | null): Promise<Buffer | null> {
-  const one = await parserPdfSplit(pdf, {
-    from: 1,
-    pages: 1,
-    mb: 64,
-    fitMb: PIPELINE_ASK_PICTURE_MAX_BYTES / (1024 * 1024),
-    redraw: true,
-  });
-  if (one.drawnDpi === undefined) return null;
-  await step(
-    {
-      name: 'scan_page_redrawn',
-      kind: 'compute',
-      input: {
-        page,
-        dpi: one.drawnDpi,
-        from_bytes: one.fromBytes,
-        bytes: one.bytes.length,
-        refused: true,
-      },
-    },
-    async () => {},
-  );
-  return one.bytes;
-}
 
 /** At most `n` of `jobs` at once, the answers in order. */
 async function inTurn<T>(jobs: (() => Promise<T>)[], n: number): Promise<T[]> {
@@ -683,16 +654,18 @@ async function readPage(
   const { ownerId, page } = at;
   const input = `${at.sha256}#page-${page}`;
   const unreadAs = (why: ScanUnreadReason): ScanPage => ({ page, method: 'unread', text: '', why });
-  // The page's picture, drawn once when the check or a figure needs it.
+  // The page's picture, drawn once: the Scan reader's, the check's and a
+  // figure's.
   let drawn: Promise<{ bytes: Buffer; mimeType: string } | null> | undefined;
   const picture = () => (drawn ??= d.draw(pdf).catch(() => null));
   if (!figureOnly) {
-    const read = await scanPage(ownerId, page, pdf, ev, input, d, saw, waits, picture);
+    const read = await scanPage(ownerId, page, pdf.length, ev, input, d, saw, waits, picture);
     if (!read.out.attempted) return unreadAs('no_scan_reader');
     if (!read.out.ran && read.out.wait) {
       waits.onWait(read.out.wait);
       return unreadAs('failed');
     }
+    if (read.out.tooLarge) return unreadAs('too_large');
     if (!read.verdict) return unreadAs('failed');
     if (read.verdict === 'bad') return unreadAs('bad_read');
     if (read.verdict === 'good') return { page, method: 'scan_reader', text: read.out.text };
@@ -705,7 +678,7 @@ async function readPage(
 async function scanPage(
   ownerId: string,
   page: number,
-  pdf: Buffer,
+  pdfBytes: number,
   ev: ScanEvidence,
   input: string,
   d: ScanPdfDeps,
@@ -717,7 +690,7 @@ async function scanPage(
     {
       name: 'extract_scan_reader',
       kind: 'llm_call',
-      input: { page, mime: 'application/pdf', bytes: pdf.length },
+      input: { page, mime: 'application/pdf', bytes: pdfBytes },
     },
     async (h) => {
       // A throw (not the provider's: runScanReader answers those) is no
@@ -727,12 +700,11 @@ async function scanPage(
         d
           .scan({
             ownerId,
-            pdf,
+            picture,
             ...(ev.lines !== null ? { expectedLines: ev.lines } : {}),
             ...(ev.sheet ? { sheet: true } : {}),
             tries: 2,
             input,
-            redraw: (p) => d.redraw(p, page),
           })
           .catch((err: unknown): ScanReaderResult => ({
             ran: false,
@@ -741,7 +713,6 @@ async function scanPage(
             pictures: 0,
             note: errorMessage(err),
             model: null,
-            engine: 'mistral-ocr',
             quality: {
               ok: false,
               reasons: ['no_text'],
@@ -766,23 +737,17 @@ async function scanPage(
       saw(out.ran, out.model);
       if (!out.ran) {
         h.setError(out.note ?? 'no answer');
-        h.setMeta({
-          page,
-          model: out.model,
-          engine: out.engine,
-          ...(out.redrawn ? { redrawn: true } : {}),
-        });
+        h.setMeta({ page, model: out.model, engine: SCAN_READ_KIND });
         return { out, verdict: null };
       }
       const v = await scanVerdictOf(ownerId, out, picture, d.check);
       h.setMeta({
         page,
         model: out.model,
-        engine: out.engine,
+        engine: SCAN_READ_KIND,
         textLength: out.text.length,
         pictures: out.pictures,
         quality: out.quality.reasons,
-        ...(out.redrawn ? { redrawn: true } : {}),
         ...(ev.sheet ? { sheet: true } : {}),
         judged: v.verdict,
         ...(v.check ? { check: v.check } : {}),

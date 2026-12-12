@@ -63,20 +63,23 @@ vi.mock('@mantle/voice', () => ({
   DEFAULT_VISION_DESCRIBE_PROMPT: 'describe',
   getVisionAdapter: () => ({
     adapterName: 'made-up',
-    parsePdf: async (bytes: Buffer) => {
-      const page = bytes.toString();
-      h.scanCalls.push(page);
-      const next = h.scan.get(page)?.shift() ?? 'read';
-      if (next === 'wait') throw Object.assign(new Error('failed: 429'), { status: 429 });
-      return {
-        text: next === 'figure' ? 'FIG 1\n![img-0.jpeg](img-0.jpeg)' : `${ROWS}\n${page}`,
-        model: 'm',
-        tokensIn: 1300,
-        tokensOut: 16,
-        reportedCostUsd: 0.002,
-      };
-    },
-    extract: async () => {
+    // One method for both workers, as the real adapter: the Scan reader's
+    // read is told by its user text, and its page by the picture's bytes.
+    extract: async (bytes: Buffer, opts: { prompt?: string }) => {
+      if (opts.prompt === 'Transcribe this page.') {
+        const page = bytes.toString();
+        h.scanCalls.push(page);
+        const next = h.scan.get(page)?.shift() ?? 'read';
+        if (next === 'wait') throw Object.assign(new Error('failed: 429'), { status: 429 });
+        return {
+          text: next === 'figure' ? 'FIG 1\n[figures: 1]' : `${ROWS}\n${page}\n[figures: 0]`,
+          model: 'm',
+          finishReason: 'stop',
+          tokensIn: 3000,
+          tokensOut: 900,
+          reportedCostUsd: 0.002,
+        };
+      }
       h.visionCalls += 1;
       const next = h.vision.shift() ?? 'read';
       if (next === 'wait') throw Object.assign(new Error('vision failed: 503'), { status: 503 });
@@ -151,7 +154,11 @@ describe.skipIf(!URL)('the answer cache at the worker gateway', () => {
   });
 
   const readPage = (input: string) =>
-    reader.runScanReader({ ownerId: 'o-1', pdf: Buffer.from('page 1'), input });
+    reader.runScanReader({
+      ownerId: 'o-1',
+      picture: async () => ({ bytes: Buffer.from('page 1'), mimeType: 'image/png' }),
+      input,
+    });
 
   it('a kept answer is taken with no paid call; outside the scope nothing is kept or taken', async () => {
     const input = `${sha}#page-1`;
@@ -195,7 +202,7 @@ describe.skipIf(!URL)('the answer cache at the worker gateway', () => {
     const key = cache.answerKey('scan_reader', [
       'made-up',
       'made-up-scan_reader',
-      'mistral-ocr',
+      reader.SCAN_READ_KIND,
       fresh,
     ]);
     expect(await admin`select 1 from ai_answer_cache where key = ${key}`).toHaveLength(0);
@@ -435,7 +442,8 @@ describe.skipIf(!URL)('the answer cache at the worker gateway', () => {
         return out;
       },
       cut: async (_part, page) => Buffer.from(`page ${page}`),
-      draw: async () => ({ bytes: Buffer.from('png'), mimeType: 'image/png' }),
+      // The picture of a page holds its name, as its cut does.
+      draw: async (pdf) => ({ bytes: Buffer.from(pdf.toString()), mimeType: 'image/png' }),
       check: (async () => null) as import('./scan-pdf').ScanPdfDeps['check'],
     };
     return asSystem(() =>

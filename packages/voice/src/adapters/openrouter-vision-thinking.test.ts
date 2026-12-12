@@ -35,7 +35,7 @@ async function bodyOf(leastThinking?: boolean): Promise<Record<string, unknown>>
 describe('openrouter vision: least thinking', () => {
   it('asks for minimal reasoning when the caller sets it', async () => {
     const body = await bodyOf(true);
-    expect(body.reasoning).toEqual({ effort: 'minimal' });
+    expect(body.reasoning).toEqual({ effort: 'minimal', exclude: true });
     expect(body.max_tokens).toBe(280);
   });
 
