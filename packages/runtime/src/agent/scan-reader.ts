@@ -333,10 +333,12 @@ export async function runScanReader(opts: {
     // time (the carrier's fault, as a dropped line): not kept, not a read to
     // judge. The second one is the page's answer (a model that says nothing
     // of this page each time): kept and judged `no_text`, so the page is
-    // final, a book goes on, and no later read pays for it.
-    if (!emptyBefore && !r.text?.trim() && finishReason !== 'length') {
-      throw new ScanEmptyAnswer();
-    }
+    // final, a book goes on, and no later read pays for it. Never one the
+    // provider marks as its own error (finish reason `error`, a 200 that
+    // carries a fault): that is a failed read each time, not the page's
+    // answer.
+    const empty = !r.text?.trim() && finishReason !== 'length';
+    if (empty && (!emptyBefore || finishReason === 'error')) throw new ScanEmptyAnswer();
     return { ...r, finishReason };
   };
   // One time more only where a second call can help (no answer, the

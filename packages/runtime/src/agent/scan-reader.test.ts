@@ -19,6 +19,7 @@ type Step =
   | 'cut'
   | 'cap'
   | 'empty'
+  | 'emptyerror'
   | 'emptycap'
   | 'noline'
   | 'marks5'
@@ -65,6 +66,8 @@ const extract = async (bytes: Buffer, opts: Record<string, unknown>) => {
   if (next === 'cap') return { ...base, text: `${HEAD}\n${PAGE}`, tokensOut: 8000 };
   // A 200 with no content.
   if (next === 'empty') return { ...base, text: '', tokensOut: 0, finishReason: 'stop' };
+  // A 200 that carries the provider's own fault: no content, `error`.
+  if (next === 'emptyerror') return { ...base, text: '', tokensOut: 0, finishReason: 'error' };
   // A thinking model that spent the whole cap and wrote nothing.
   if (next === 'emptycap') return { ...base, text: '', tokensOut: 8000 };
   if (next === 'marks5' || next === 'marks6') {
@@ -292,6 +295,28 @@ describe('runScanReader', () => {
     h.plan = ['empty', 'server', 'read'];
     expect((await read({ tries: 2 })).ran).toBe(false);
     expect(h.calls).toBe(2);
+  });
+
+  it('a second empty answer the provider marks as its error is a failed read, not the page’s answer', async () => {
+    // A 200 with no content and the finish reason `error` is the provider's
+    // fault each time: never kept, never final. Before, the second one stood
+    // as the page's answer (`no_text`, final).
+    for (const first of ['empty', 'emptyerror'] as const) {
+      h.calls = 0;
+      h.plan = [first, 'emptyerror', 'read'];
+      const out = await read({ tries: 2, expectedLines: 31 });
+      expect(h.calls).toBe(2);
+      expect(out).toMatchObject({ ran: false, attempted: true, text: '' });
+      expect(out.note).toMatch(/^Scan reader failed/);
+    }
+    // An error answer first, then an empty one with no fault: the page's
+    // answer, as for two plain empty answers.
+    h.calls = 0;
+    h.plan = ['emptyerror', 'empty', 'read'];
+    const none = await read({ tries: 2, expectedLines: 31 });
+    expect(h.calls).toBe(2);
+    expect(none.ran).toBe(true);
+    expect(none.quality.reasons).toContain('no_text');
   });
 
   it('an empty answer at the cap is a cut read, not asked again', async () => {
