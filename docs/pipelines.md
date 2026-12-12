@@ -3332,15 +3332,17 @@ Agent's run does three things in one job, with no hand-over to another:
   server/parser/cad/pdf_fit.py; the PDFs
   take what the pictures leave of the answer's budget, and a page whose PDF
   cannot be sent is not asked: unread, with a warning) and read by the Scan
-  reader alone, with its `Lines` from the tab `Pages`
+  reader alone, whose model reads the page's picture (the cut marks the ask
+  as a scanned page; it is not sent), with its `Lines` from the tab `Pages`
   (server/api/src/agent/extract/pipeline-ask.ts): a read the check judges
   good is the page's text; a read judged bad is a row with no text (the page
-  stays unread, and a run again pays nothing for it); a page the engine
-  finds mostly a figure (a picture and under 40 characters) goes on to one
+  stays unread, and a run again pays nothing for it); a page the reader
+  finds mostly a figure (a figure counted and under 40 characters) goes on to one
   vision call, its description; with no Scan reader on the memory core the page
   is skipped with no stop, unread, and the run is not done. No local OCR
   and no vision backup. The row's `Model` says which:
-  `scan_reader:mistral-ocr` or the vision model. Any other marked page
+  `scan_reader:picture` (a row of before 2026-12-12: `scan_reader:mistral-ocr`)
+  or the vision model. Any other marked page
   (Why `failed`, or a book read by an older reader) is read by vision;
 - **save**: the core writes the page's text row, then saves the page's
   picture as one of the book's pictures (a part of the book, in its pictures
@@ -3426,8 +3428,9 @@ the 64 MB of one answer; a window past it fails, and its stored rows stay. The c
 pages the Reader marked `vision` (`state.visionPages`, read from the tab
 `Pages` by `bookVisionPagesOf`, `packages/content/src/book-pages.ts`), so a
 typed page is never asked, and of them the scanned pages
-(`state.scanPages`, Why `scan`, `bookScanPagesOf`), which it sends as
-one-page PDFs for the Scan reader. One ask a page, keyed `page-<N>`,
+(`state.scanPages`, Why `scan`, `bookScanPagesOf`), which it also cuts as
+one-page PDFs: the mark of an ask for the Scan reader, which reads the
+picture. One ask a page, keyed `page-<N>`,
 with the one field `Text`; its text stands over the Reader's for the
 page's passage (P3). An Agent that says `produces.pages` asks with the token
 cap of a list ask (12,000) and keeps up to 60,000 characters of a page
