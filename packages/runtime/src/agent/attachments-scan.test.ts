@@ -39,6 +39,8 @@ vi.mock('./scan-share', () => ({
 }));
 
 import { extractAttachmentForTurn, TURN_SCAN_MS } from './attachments';
+import { SCAN_READER_TIMEOUT_MS } from './scan-reader';
+import { scanShareHooks } from './scan-share';
 
 const page = (n: number, method: ScanPage['method'], text = '', why?: ScanPage['why']) =>
   ({ page: n, method, text, ...(why ? { why } : {}) }) as ScanPage;
@@ -72,6 +74,26 @@ describe('a scanned PDF in chat', () => {
     expect(out.note).toBe('Scanned PDF of 2 pages: 2 read by the Scan reader.');
     const { deadline } = h.readScannedPdf.mock.calls[0]![0] as { deadline: number };
     expect(deadline).toBeGreaterThanOrEqual(before + TURN_SCAN_MS);
+  });
+
+  it('holds its claim on a page for two tries of a read past the turn’s time', async () => {
+    h.readScannedPdf.mockResolvedValue({
+      pages: [page(1, 'scan_reader', 'Invoice 42')],
+      pagesTotal: 1,
+      ran: true,
+      model: 'm',
+    });
+    await send();
+    // A page's call may be made at the turn's last moment, and a provider
+    // that gives no answer is asked one time more: two deadlines of a read.
+    // A shorter claim ends under the second try, and the extract may then
+    // pay for the same page.
+    const twoTries = 2 * SCAN_READER_TIMEOUT_MS;
+    const { deadline } = h.readScannedPdf.mock.calls[0]![0] as { deadline: number };
+    const until = h.setChatReading.mock.calls[0]![2] as number;
+    expect(until - deadline).toBeGreaterThanOrEqual(twoTries);
+    const { claimMs } = vi.mocked(scanShareHooks).mock.calls[0]![0];
+    expect(claimMs()).toBeGreaterThanOrEqual(twoTries);
   });
 
   it('says the pages a long PDF left unread, and that the saved file is read whole', async () => {

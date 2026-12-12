@@ -396,8 +396,10 @@ export type ScanPdfResult = {
 
 /**
  * Read a scanned PDF page by page (see the module note). Throws a parser
- * error the caller handles (busy, a file qpdf cannot open, password) only
- * before a window's first paid call. `deadline` (ms since the epoch): a page
+ * error the caller handles: one of the window's cut or marks (busy, a file
+ * qpdf cannot open, password) before the window's first paid call, and a
+ * parser busy on a page's draw at the window's end, after its read pages
+ * are kept. `deadline` (ms since the epoch): a page
  * not started by then is `unread`, `time` (a chat turn's budget).
  */
 export async function readScannedPdf(opts: {

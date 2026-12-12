@@ -53,6 +53,7 @@ import {
   scanUnreadSentence,
   type ScanPage,
 } from './scan-pdf';
+import { SCAN_READER_TIMEOUT_MS } from './scan-reader';
 import { scanFinalReadOf, scanShareHooks, setChatReading, type ScanShareHooks } from './scan-share';
 
 /** The parser codes that are about the document, not the reader's load. */
@@ -369,9 +370,11 @@ const PROVIDER_WAIT_TURN_TEXT: Readonly<Record<ProviderWait['reason'], string>> 
   overloaded: 'the model provider is busy just now',
 };
 
-/** Beyond its own time, how long a reader's claim on a page holds (one
- *  page call with its one try more). */
-const SCAN_CLAIM_SLACK_MS = 3 * 60_000;
+/** Beyond its own time, how long a reader's claim on a page holds: one
+ *  page call with its one try more (two times the read's deadline), and a
+ *  minute for the page's draw. Shorter, a second try could outlive the
+ *  claim, and the extract would pay for the same page. */
+const SCAN_CLAIM_SLACK_MS = 2 * SCAN_READER_TIMEOUT_MS + 60_000;
 
 /** The shared reads for a chat turn: a store that fails is no share (the
  *  turn reads alone, and goes on), never a failed answer. */
@@ -409,7 +412,7 @@ function readBeforeForTurn(whole: { text: string; ocr: unknown }): { text: strin
  * page by page (readScannedPdf, ./scan-pdf.ts; docs/ai-workers.md, "Scanned
  * PDFs outside a book"): the same read the durable extractor makes of a PDF
  * with no text layer, every page, with no page cap. Per page, not the whole
- * file in one call: the price is the engine's per page either way, and each
+ * file in one call: the model reads one page picture a call, and each
  * page gets the check (a page read badly is left out, never shown as the
  * page), a figure its vision description. A long PDF is read for
  * TURN_SCAN_MS: the pages not reached, and every page not read, are said in
