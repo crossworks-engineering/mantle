@@ -23,14 +23,12 @@ import type {
   VisionExtractOptions,
   VisionExtractResult,
   VisionModelInfo,
-  VisionParsePdfOptions,
   ProviderCredential,
 } from './types';
 import type { DiscoveryResult } from '../discover';
 import { OPENROUTER_BASE_URL, OPENROUTER_VISION_MODELS } from '../catalogs/openrouter';
 import { errorMessage, PROVIDER_TIMEOUTS, ProviderHttpError } from '@mantle/std';
 import { providerFetch } from './provider-fetch';
-import { log } from '@mantle/tracing';
 import { reportedCost } from './reported-cost';
 
 const DEFAULT_MODEL = 'anthropic/claude-sonnet-5';
@@ -38,63 +36,11 @@ const DEFAULT_MODEL = 'anthropic/claude-sonnet-5';
 type OrChatResponse = {
   model?: string;
   choices?: Array<{
-    message?: { content?: unknown; annotations?: unknown };
+    message?: { content?: unknown };
     finish_reason?: string | null;
   }>;
   usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
 };
-
-/**
- * The parsed text of the file annotations of a reply (OpenRouter's PDF
- * parser: `message.annotations[]`, each `{type: 'file', file: {content: [
- * {type: 'text', text}, ...]}}`), joined in order. Pictures the parser cut
- * out are left out.
- */
-export function fileAnnotationText(annotations: unknown): string {
-  if (!Array.isArray(annotations)) return '';
-  const parts: string[] = [];
-  for (const a of annotations) {
-    if (!a || typeof a !== 'object' || (a as { type?: unknown }).type !== 'file') continue;
-    const content = (a as { file?: { content?: unknown } }).file?.content;
-    if (!Array.isArray(content)) continue;
-    for (const c of content) {
-      if (c && typeof c === 'object' && (c as { type?: unknown }).type === 'text') {
-        const t = (c as { text?: unknown }).text;
-        if (typeof t === 'string') parts.push(t);
-      }
-    }
-  }
-  return parts.join('\n');
-}
-
-/** OpenRouter's list fee of its `mistral-ocr` PDF parser: $2 per 1,000
- *  pages ($2.20 in the US region). The cost of a call whose model refused
- *  after the parse: the parser is billed all the same, and the error
- *  reports no cost. The one place this fee is written. */
-export const MISTRAL_OCR_PAGE_USD = 0.002;
-
-/** The parsed text an OpenRouter error body carries for a file the parser
- *  read before the model failed (`error.metadata.file_annotations`). */
-function errorAnnotationText(body: string | undefined): string {
-  if (!body) return '';
-  try {
-    const parsed = JSON.parse(body) as { error?: { metadata?: { file_annotations?: unknown } } };
-    return fileAnnotationText(parsed.error?.metadata?.file_annotations).trim();
-  } catch {
-    return '';
-  }
-}
-
-/** The provider's error code in an OpenRouter error body (`error.code`), or
- *  `none`; never any other part of the body. */
-function errorCodeOf(body: string | undefined): string {
-  try {
-    const code = (JSON.parse(body ?? '') as { error?: { code?: unknown } }).error?.code;
-    return typeof code === 'string' || typeof code === 'number' ? String(code) : 'none';
-  } catch {
-    return 'none';
-  }
-}
 
 function headers(apiKey: string): Record<string, string> {
   return {
@@ -127,7 +73,7 @@ async function post(
   apiKey: string,
   body: Record<string, unknown>,
   timeoutMs: number,
-): Promise<VisionExtractResult & { _model: string; finishReason?: string; annotations?: unknown }> {
+): Promise<VisionExtractResult & { _model: string; finishReason?: string }> {
   const res = await providerFetch(
     `${OPENROUTER_BASE_URL}/chat/completions`,
     {
@@ -150,7 +96,6 @@ async function post(
   const text = replyText(parsed.choices?.[0]?.message?.content).trim();
   const model = parsed.model || String(body.model);
   const finish = parsed.choices?.[0]?.finish_reason;
-  const annotations = parsed.choices?.[0]?.message?.annotations;
   return {
     text,
     model,
@@ -159,7 +104,6 @@ async function post(
     _model: model,
     ...(typeof finish === 'string' && finish ? { finishReason: finish } : {}),
     ...reportedCost(parsed.usage),
-    ...(annotations !== undefined ? { annotations } : {}),
   };
 }
 
@@ -337,73 +281,6 @@ export const openrouterVisionAdapter: VisionDispatcher = {
       PROVIDER_TIMEOUTS.visionDocument,
     );
     return answered(r);
-  },
-
-  async parsePdf(pdf: Buffer, opts: VisionParsePdfOptions): Promise<VisionExtractResult> {
-    if (!opts.apiKey) throw new Error('openrouter-vision: apiKey required');
-    if (!pdf || pdf.length === 0) throw new Error('openrouter-vision: empty PDF buffer');
-    if (!opts.engine) throw new Error('openrouter-vision: a PDF parser engine is required');
-    const dataUrl = `data:application/pdf;base64,${pdf.toString('base64')}`;
-    // The parser reads the file; the model gets its text (and, if the model
-    // takes images, up to 8 pictures the parser cut out) as input, and its
-    // answer (16 tokens) is not used. `usage.include` asks for the billed
-    // cost, which holds the parser's fee.
-    let r: Awaited<ReturnType<typeof post>>;
-    try {
-      r = await post(
-        opts.apiKey,
-        {
-          model: opts.model,
-          max_tokens: opts.maxTokens ?? 16,
-          temperature: 0,
-          usage: { include: true },
-          plugins: [{ id: 'file-parser', pdf: { engine: opts.engine } }],
-          messages: [
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: 'Reply OK.' },
-                {
-                  type: 'file',
-                  file: { filename: opts.filename ?? 'page.pdf', file_data: dataUrl },
-                },
-              ],
-            },
-          ],
-        },
-        PROVIDER_TIMEOUTS.visionDocument,
-      );
-    } catch (err) {
-      // The model refused or failed after the parser read the page: the
-      // error carries the parsed text (`error.metadata.file_annotations`),
-      // and the parser's fee is billed all the same. The text is all the
-      // read needs, so it is the answer (finish `error`); with none, the
-      // error stands. The error reports no cost: the engine's list fee
-      // stands for it (mistral-ocr; none known for another engine).
-      if (!(err instanceof ProviderHttpError)) throw err;
-      const text = errorAnnotationText(err.body);
-      if (!text) throw err;
-      // One line, so a carrier that refuses every page is seen: the status
-      // and the provider's error code only, never the page or its name.
-      log('openrouter-vision').warn(
-        `${opts.model} refused after the PDF parse ` +
-          `(status ${err.status}, code ${errorCodeOf(err.body)}); the parsed text is the read`,
-      );
-      return {
-        text,
-        model: opts.model,
-        finishReason: 'error',
-        ...(opts.engine === 'mistral-ocr' ? { reportedCostUsd: MISTRAL_OCR_PAGE_USD } : {}),
-      };
-    }
-    return {
-      text: fileAnnotationText(r.annotations).trim(),
-      model: r.model,
-      tokensIn: r.tokensIn,
-      tokensOut: r.tokensOut,
-      ...(r.finishReason ? { finishReason: r.finishReason } : {}),
-      ...(r.reportedCostUsd !== undefined ? { reportedCostUsd: r.reportedCostUsd } : {}),
-    };
   },
 
   async discoverModels({ apiKey }: ProviderCredential): Promise<DiscoveryResult<VisionModelInfo>> {

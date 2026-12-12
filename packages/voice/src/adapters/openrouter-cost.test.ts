@@ -96,22 +96,6 @@ const CASES: Array<{
     },
   },
   {
-    name: 'vision: a parsed PDF page',
-    capability: 'vision',
-    run: () => {
-      reply(
-        chatReply({
-          annotations: [{ type: 'file', file: { content: [{ type: 'text', text: 'PAGE' }] } }],
-        }),
-      );
-      return recordingVision(openrouterVisionAdapter).parsePdf!(pdf, {
-        apiKey: 'k',
-        model: MODEL,
-        engine: 'mistral-ocr',
-      });
-    },
-  },
-  {
     name: 'rerank',
     capability: 'rerank',
     run: () => {
