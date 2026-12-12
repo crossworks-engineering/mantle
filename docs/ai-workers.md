@@ -979,7 +979,7 @@ and the chat turn (`scanPdfForTurn`, ./attachments.ts):
    `redraw`, pdfium, the trace step `scan_page_redrawn` with `undrawn`) and
    that is drawn. One more parser trip for such a page, no extra paid call.
    A page that still gives no picture is `failed` (not final), with no
-   call. A picture past `SCAN_PICTURE_MAX_BYTES` (7 MB; a large PNG of a
+   call, a book's pending figure too. A picture past `SCAN_PICTURE_MAX_BYTES` (7 MB; a large PNG of a
    noisy colour scan) is made a JPEG by the parser's shrink
    (`scanPictureFit`); one still past it as a JPEG is `too_large` (final),
    and a shrink that fails is `failed` (not final);

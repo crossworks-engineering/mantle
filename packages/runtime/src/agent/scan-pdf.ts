@@ -739,10 +739,8 @@ async function readPage(
   // The page's picture, drawn once: the Scan reader's, the check's and a
   // figure's.
   let drawn: Promise<ScanPagePicture | null> | undefined;
-  let busy = false;
   const picture = () =>
     (drawn ??= pagePicture(pdf, page, d).catch((err: unknown) => {
-      busy = true;
       waits.onBusy(err);
       return null;
     }));
@@ -758,9 +756,7 @@ async function readPage(
     if (read.verdict === 'bad') return unreadAs('bad_read');
     if (read.verdict === 'good') return { page, method: 'scan_reader', text: read.out.text };
   }
-  const figure = await describeFigure(at, input, d, saw, waits, picture);
-  // A figure with no picture because the parser was busy is not final.
-  return busy ? unreadAs('failed') : figure;
+  return describeFigure(at, input, d, saw, waits, picture);
 }
 
 /** The Scan reader's read of one page and its verdict (scanVerdictOf), in
@@ -849,9 +845,13 @@ async function scanPage(
 }
 
 /** Mostly a figure: one vision call describes it from the page's picture.
- *  A figure vision cannot describe (no picture, no vision worker, no text)
- *  is unread for good (`figure`): its Scan reader read is paid, and a later
- *  read would pay it again to the same end. */
+ *  A figure vision cannot describe (no vision worker, no text) is unread
+ *  for good (`figure`): its Scan reader read is paid, and a later read would
+ *  pay it again to the same end. A figure with no picture this time (a
+ *  book's pending figure whose draw failed, the parser busy or not) is
+ *  `failed`, not final, as a page with no picture for its Scan reader is:
+ *  no call was made, and a later read draws it again and pays only the
+ *  vision call. */
 async function describeFigure(
   at: { ownerId: string; filename: string; page: number },
   input: string,
@@ -863,7 +863,7 @@ async function describeFigure(
   const { ownerId, filename, page } = at;
   const unreadAs = (why: ScanUnreadReason): ScanPage => ({ page, method: 'unread', text: '', why });
   const pic = await picture();
-  if (!pic) return unreadAs('figure');
+  if (!pic) return unreadAs('failed');
   const seen = await step(
     {
       name: 'extract_vision',

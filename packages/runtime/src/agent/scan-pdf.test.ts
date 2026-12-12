@@ -556,6 +556,49 @@ describe('readScannedPdf: the page picture of the read', () => {
     });
   });
 
+  it('a pending figure with no picture for a passing reason is not final either, and the read goes on', async () => {
+    // A draw that fails in passing, the parser not busy (and a redraw that
+    // gives nothing): no picture this time. Before, the page was the final
+    // `figure`, which took the pending figure's place for good.
+    const { d, calls } = deps({ total: 2 });
+    d.draw = async (pdf) => {
+      if (pdf.toString() === 'page 1') throw new Error('the draw failed this time');
+      return { bytes: Buffer.from('png'), mimeType: 'image/png' };
+    };
+    const keptPages: ScanPage[] = [];
+    const share: ScanShareHooks = {
+      claim: async (pages) => ({
+        kept: new Map(),
+        mine: [...pages],
+        theirs: new Map(),
+        // Page 1 is a book's pending figure: only its vision call is left.
+        figures: new Set(pages.filter((n) => n === 1)),
+      }),
+      keep: async (pages) => {
+        keptPages.push(...pages);
+        return true;
+      },
+      wait: async () => new Map(),
+    };
+    const r = await readScannedPdf({
+      ownerId: 'o1',
+      bytes: Buffer.from('%PDF'),
+      sha256: 'a'.repeat(64),
+      filename: 'scan.pdf',
+      deps: d,
+      share,
+    });
+    expect(r.pages.map((p) => [p.page, p.method, p.why])).toEqual([
+      [1, 'unread', 'failed'],
+      [2, 'scan_reader', undefined],
+    ]);
+    expect(r.pages.map(scanPageFinal)).toEqual([false, true]);
+    expect(keptPages.find((p) => p.page === 1)).toMatchObject({ why: 'failed' });
+    // No paid call for the figure page: no Scan reader read, no vision call.
+    expect(calls.scan).toEqual([2]);
+    expect(calls.vision).toBe(0);
+  });
+
   it('a picture past the size is made a JPEG by the parser, one time: the read and the figure take it', async () => {
     const { d, calls } = deps({ total: 1, scan: () => answer('FIG 1', { pictures: 1 }) });
     const big = Buffer.alloc(SCAN_PICTURE_MAX_BYTES + 1);
