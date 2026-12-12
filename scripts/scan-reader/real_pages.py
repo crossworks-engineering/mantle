@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Real scan pages for the Scan reader bench. Real files stay on the bench
 machine: none goes into the repo, and this script prints NUMBERS ONLY (no
-file name, no page text). Its folders (OUT) hold the pages and the reads:
-keep them on the bench, and delete them there.
+file name, no folder name, no page text). Its folders (OUT) hold the pages
+and the reads: keep them on the bench, and delete them there. The paid steps
+send pages out: `hard_set.py run` sends each page to the reader's provider,
+and `judge` sends each page picture and both reads to the judge model's
+provider. Use them only on pages that may go to those providers.
 
   real_pages.py prep FILES_DIR OUT [PER_FILE=4]     (in the parser image)
       PER_FILE pages of each PDF, spread evenly: OUT/<id>.pdf (one page),
@@ -90,7 +93,9 @@ def prep2(root, out):
     import pypdfium2 as pdfium
     os.makedirs(out, exist_ok=True)
     recs = []
-    for site in sorted(os.listdir(root)):
+    # A site is printed as a number (its place among the folder names in
+    # order), never as its folder's name.
+    for num, site in enumerate(sorted(os.listdir(root)), 1):
         lst = os.path.join(root, site, "list.tsv")
         if not os.path.isfile(lst):
             continue
@@ -122,8 +127,8 @@ def prep2(root, out):
                 doc.close()
                 done += 1
             except Exception:  # noqa: BLE001
-                print(site, "one page failed")
-        print(site, "pages", done)
+                print("site", num, "one page failed")
+        print("site", num, "pages", done)
     with open(os.path.join(out, "set.jsonl"), "w") as fh:
         for r in recs:
             fh.write(json.dumps(r) + "\n")
@@ -383,9 +388,11 @@ def verdict(out, file="judge.jsonl"):
     print("pages judged:", len(good), "of", len(rows), "| truer:", dict(Counter(x["truer"] for x in good)))
     print("page kinds:", dict(Counter(x.get("kind") for x in good)))
     site = lambda x: x["id"].split("-")[0]
-    for s_ in sorted({site(x) for x in good}):
+    # A site as a number (its place among the judged sites in order), never
+    # its folder's name.
+    for num, s_ in enumerate(sorted({site(x) for x in good}), 1):
         sub = [x for x in good if site(x) == s_]
-        print(f"  site {s_}: {len(sub)} pages, truer {dict(Counter(x['truer'] for x in sub))}")
+        print(f"  site {num}: {len(sub)} pages, truer {dict(Counter(x['truer'] for x in sub))}")
     for kind in sorted({x.get("kind") for x in good}, key=str):
         sub = [x for x in good if x.get("kind") == kind]
         print(f"  {kind}: {len(sub)} pages, truer {dict(Counter(x['truer'] for x in sub))}")

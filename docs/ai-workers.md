@@ -758,14 +758,21 @@ model, the tokens, the billed cost and the quality. It calls the vision
 adapter's `extract` with the read's own texts and settings
 (`scanReaderCall`): the system text below, the user text "Transcribe this
 page.", temperature 0, the least thinking (none of it sent back), an answer
-cap of 8,000 tokens. The model has no tools. One call a page; with
-`tries: 2` a provider that failed with no answer (a timeout, a 5xx) is asked
-one time more, never on a refusal and never because the answer read badly.
-With no worker it calls nothing and draws nothing (`attempted: false`,
-`model: null`). A page that cannot be drawn is a failed read with no call; a
-picture past `SCAN_PICTURE_MAX_BYTES` (7 MB: a provider takes at most 10 MB
-of base64) is not sent (`too_large`). The
-spend is recorded by the vision adapter on the caller's trace step, at the
+cap of 8,000 tokens, and 120 seconds for the whole exchange
+(`SCAN_READER_TIMEOUT_MS`; a vision call has 60). The model has no tools.
+One call a page; with `tries: 2` a provider that failed with no answer (a
+timeout, a 5xx, a 200 with no content) is asked one time more, never on a
+refusal and never because the answer read badly. An empty answer is no
+read: it is not kept, and the page is `failed` (not final). An answer whose
+tokens reach the cap is `cut`, also from an adapter that names no reason for
+the stop. With no worker it calls nothing and draws nothing
+(`attempted: false`, `model: null`). A page that cannot be drawn is a failed
+read with no call; a picture past `SCAN_PICTURE_MAX_BYTES` (7 MB: a provider
+takes at most 10 MB of base64) is first made a JPEG by the caller
+(`scanPictureFit`, the parser's shrink) and one still past it is not sent
+(`too_large`, final). A shrink that fails is no picture this time: a failed
+read, not final, never `too_large`. A read that sent nothing says `noCall`.
+The spend is recorded by the vision adapter on the caller's trace step, at the
 billed cost (docs/spend-recording.md). Every paid answer is kept before it
 is returned (docs/provider-http.md, "Kept answers"), under a key that holds
 the provider, the model, the read's kind (`picture`) and the page: an
@@ -825,8 +832,12 @@ the decider is optional, an upgrade never adds it, and an operator adds it
 (with `scan_read_check` live) to have Jev check their scanned pages.
 
 **The bench of 2026-12-12** (Claude Haiku 5.5 on the page picture, with the
-system text above, against `mistral-ocr`, the engine shipped until then; the
-real pages stayed on the bench, and only these numbers left it):
+system text above, against `mistral-ocr`, the engine shipped until then. No
+real page, file name or page text went into the repo: only these numbers
+did. The real pages did leave the bench machine for the paid steps: each
+page went to the two readers' providers for its read, and the judge step
+sent each page picture and both reads to the outside judge model's
+provider):
 
 | test                                                              | pages | mistral-ocr           | Haiku 5.5 on the picture |
 | ----------------------------------------------------------------- | ----- | --------------------- | ------------------------ |
@@ -867,14 +878,20 @@ pixels on its long side. The product's read takes the picture its callers
 already draw: the book's page picture (200 dpi; a PNG, or a JPEG past 4 MB),
 or `parserRasterizePdf`'s for a scan outside a book (144 dpi, in colour, at
 most 4,096 by 4,096 pixels; a PNG, or a JPEG when the PNG is past 12 MB).
-A picture of a scan outside a book past `SCAN_PICTURE_MAX_BYTES` is made a
-JPEG by the parser first (`scanPictureFit`). Live on 2026-12-12, with the
+A picture past `SCAN_PICTURE_MAX_BYTES`, a book's or a scan's outside a
+book, is made a JPEG by the parser first (`scanPictureFit`). Live on 2026-12-12, with the
 real adapter and made-up pages: a page of 1,755 by 1,241 pixels billed
 3,080 tokens in, 540 to 1,070 out and $0.0006 to $0.0008, in 3 to 4
 seconds; a PNG of 8.1 MB was refused by the provider (a 400: past 10 MB as
 base64), and the same picture as a JPEG (2,632 by 1,862 pixels) read at
-5,001 tokens in and $0.0008. The dev trial of the release measures the read
-on real pictures of both kinds.
+5,001 tokens in and $0.0008. A second live read that day fitted three
+made-up PNGs past the size with the read's own code (`scanPictureFit` and
+the shrink the parser runs) and sent them: 8.1 MB, 13.7 MB and 28.1 MB
+became JPEGs of 0.4, 0.8 and 1.5 MB, and each read at 5,001 to 5,006 tokens
+in and $0.0008, also the one of 4,096 by 4,096 pixels, the most the product
+draws. The provider caps what one picture costs, so the re-scan estimate's
+worst case of 6,000 tokens in holds (`SCAN_READER_PAGE_TOKENS_MAX`). The
+dev trial of the release measures the read on real pictures of both kinds.
 
 **The bench of 2026-11-19** (made-up pages only; four sets of 12 copies of
 the generated spec book; why the Scan reader exists, and why Tesseract left
@@ -910,14 +927,17 @@ the key (never printed), under a spend cap:
   drawing sheet with a title block, two columns, a stamp and a pen note, a
   page scanned sideways, tiny print) and scores a read against their truth:
   `hard_set.py gen OUT`, `hard_set.py run OUT MODEL_ID`, `hard_set.py
-  report OUT`, `hard_set.py figures OUT NAME`.
-- `real_pages.py` runs the same readers on real scan pages that stay on the
-  bench: `prep` cuts pages and draws their pictures, `hard_set.py run`
-  reads them, `score` applies the read-badly rules, `judge` asks an outside
-  model which of two reads is truer to the page (blind, a random order),
-  `packets` and `unblind` do the same for judges that are no API model, and
-  `verdict` prints the tallies. Its output is counts: no file name and no
-  page text.
+report OUT`, `hard_set.py figures OUT NAME`.
+- `real_pages.py` runs the same readers on real scan pages whose files stay
+  on the bench machine: `prep` cuts pages and draws their pictures,
+  `hard_set.py run` reads them (each page goes to the reader's provider),
+  `score` applies the read-badly rules, `judge` asks an outside model which
+  of two reads is truer to the page (blind, a random order: it sends each
+  page picture and both reads to that model's provider), `packets` and
+  `unblind` do the same for judges that are no API model, and `verdict`
+  prints the tallies. Its output is counts: no file name, no folder name (a
+  site is a number) and no page text. Run the paid steps only on pages that
+  may go to those providers.
 
 ### Scanned PDFs outside a book
 
@@ -946,17 +966,23 @@ and the chat turn (`scanPdfForTurn`, ./attachments.ts):
    `PDF_MAX_IMAGE_PIXELS` (`fitPage`, server/parser/cad/pdf_fit.py; the
    trace step `scan_page_redrawn` says the dpi). Only a page that does not
    fit even at 72 dpi is not read (`too_large`);
-4. the page's cut drawn as its picture by the parser (`draw`,
-   `parserRasterizePdf`), one time a page: the Scan reader, the decider's
-   check and a figure's vision call take the same picture. A page the
-   parser cannot draw just now is `failed` (not final), with no call. A
-   picture past `SCAN_PICTURE_MAX_BYTES` (7 MB; a large PNG of a noisy
-   colour scan) is made a JPEG by the parser's shrink (`scanPictureFit`);
-   one still past it is `too_large`;
+4. the page's cut drawn as its picture by the parser (`pagePicture`:
+   `draw`, `parserRasterizePdf`), one time a page: the Scan reader, the
+   decider's check and a figure's vision call take the same picture. The
+   rasterizer drops an embedded image past `PDF_MAX_IMAGE_PIXELS` (a large
+   bitonal sheet: few bytes, many pixels), and such a cut draws nothing: it
+   is cut once more by the parser as a clean picture PDF (`redraw`: pdfSplit
+   `redraw`, pdfium, the trace step `scan_page_redrawn` with `undrawn`) and
+   that is drawn. One more parser trip for such a page, no extra paid call.
+   A page that still gives no picture is `failed` (not final), with no
+   call. A picture past `SCAN_PICTURE_MAX_BYTES` (7 MB; a large PNG of a
+   noisy colour scan) is made a JPEG by the parser's shrink
+   (`scanPictureFit`); one still past it as a JPEG is `too_large` (final),
+   and a shrink that fails is `failed` (not final);
 5. `runScanReader` on that picture (`tries: 2`), 4 pages at once
    (`SCAN_PAGES_AT_ONCE`). An old scan (CCITT, JBIG2 or raw pictures in an
-   old PDF) needs no second send: the page is always drawn. Then
-   the verdict `scanVerdictOf`, the same function the book's paid ask uses
+   old PDF) needs no second send: the model reads the picture, not the PDF.
+   Then the verdict `scanVerdictOf`, the same function the book's paid ask uses
    (pipeline-ask.ts): judged good, the page's text; judged bad, `unread`;
    mostly a figure, one vision call on the page's picture; the decider's
    `scan_read_check` asked where no free rule finds fault but
@@ -980,8 +1006,12 @@ the worker); nothing falls back to vision or a native read.
 The parser's work of a window (its cut, marks and page cuts) is done before
 the window's first paid call, so a busy parser fails the extract (pg-boss
 retries it) with nothing of that window paid. A page's picture is drawn
-just before its own call: a draw that fails leaves that page `failed` (not
-final) and costs nothing. The final pages are kept on
+just before its own call. A parser busy or unavailable on that draw
+(`isParserUnavailable`, the cut's own test) sends no page after it, lets the
+pages in hand end and be kept, and fails the extract at the window's end:
+the retry reads only the pages not kept, and every paid answer is in the
+answer cache, so nothing is paid twice. Any other draw that fails leaves
+that page `failed` (not final) and costs nothing. The final pages are kept on
 the node as they are read (`data.ocr.scan`, the shared reads below), and a
 read again (a retry after a busy parser, a restart, the job's time, or the
 drain after a Scan reader is added) reads only the pages not kept (`done`,
@@ -1028,7 +1058,7 @@ store is system work (`system(scan:share)`, `ocr` being a key only the memory co
 writes) and only on the turn's own saved file, of the bytes in hand: a node
 of other bytes shares nothing. A turn with no saved file has no background
 read to share with and reads alone. A picture that cannot be drawn is no
-throw: the page is unread (`failed`, not final). No new trigger: the extract runs on an upload as before, and
+throw (but a busy parser, above): the page is unread (`failed`, not final). No new trigger: the extract runs on an upload as before, and
 `ocr-rescan` / `blank-scans` stay person-started (dry run first; their
 estimate is the Scan reader's price for every page, from its model's own
 price and the bench's tokens a page (3,000 in, 1,300 out); the worst case

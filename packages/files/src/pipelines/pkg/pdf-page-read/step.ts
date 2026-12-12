@@ -27,11 +27,18 @@
  *
  * A scanned page (`state.scanPages`, the Reader's Why `scan`) is also cut as
  * a one-page PDF (`job.pdfPage`, qpdf) and named in its ask (`pdf`): the
- * core reads it with the Scan reader alone (docs/ai-workers.md, "The Scan
- * reader"), vision only for a page the engine finds mostly a figure. The
- * PDFs take what the pictures leave of the answer's budget; a page whose PDF
- * does not fit, or cannot be cut, is not asked (no vision backup): it stays
- * unread, with a warning, and a run again tries it.
+ * mark of a scanned page. The core reads such a page with the Scan reader
+ * alone, from the ask's picture (docs/ai-workers.md, "The Scan reader");
+ * the PDF is not sent. Vision only for a page the reader finds mostly a
+ * figure. The PDFs take what the pictures leave of the answer's budget; a
+ * page whose PDF does not fit, or cannot be cut, is not asked (no vision
+ * backup): it stays unread, with a warning, and a run again tries it.
+ *
+ * Since 2026-12-12 nobody reads the cut PDF. A later change that takes the
+ * cut out must NOT raise this pipeline's version: the hash of an ask holds
+ * the version (askHashOf, @mantle/content pipeline-agent.ts), so a new
+ * version makes every stored page row a miss and a run again pays for every
+ * page of every book.
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -201,7 +208,10 @@ export const step: PipelineStep = async (req, job) => {
   }
   // The Scan reader's pages, each as a one-page PDF, in what the pictures
   // left of the budget (the parser sends every picture before any PDF, so a
-  // PDF never takes a picture's place).
+  // PDF never takes a picture's place). The PDF only marks the ask as a
+  // scanned page: the read is from the picture. Taking this cut out later
+  // must not raise the pipeline's version (see the note at the top): the
+  // ask hash holds it, and a new version pays again for every book page.
   const scan = scanPagesOf(req.state);
   const unsent: number[] = [];
   for (const c of calls) {

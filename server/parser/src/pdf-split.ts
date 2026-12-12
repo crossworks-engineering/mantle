@@ -197,9 +197,10 @@ export async function runPdfSplitJob(
 
 /**
  * One page of the PDF at `input` (1-based) as a PDF of its own at `out`
- * (the Scan reader reads a scanned page as a one-page PDF: docs/ai-workers.md,
- * "The Scan reader"), drawn again under what one call may send
- * (PIPELINE_ASK_PICTURE_MAX_BYTES) when the cut is past it (`fitPage`). Its
+ * (the cut of a scanned page: the mark of a book's ask for the Scan reader,
+ * which reads the page's picture, not this PDF: docs/ai-workers.md, "The
+ * Scan reader"), drawn again under PIPELINE_ASK_PICTURE_MAX_BYTES when the
+ * cut is past it (`fitPage`). Its
  * size in bytes, or null when qpdf could not cut it (the page is then left
  * unread, said so). Never throws.
  */

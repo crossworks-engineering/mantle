@@ -3336,7 +3336,10 @@ Agent's run does three things in one job, with no hand-over to another:
   as a scanned page; it is not sent), with its `Lines` from the tab `Pages`
   (server/api/src/agent/extract/pipeline-ask.ts): a read the check judges
   good is the page's text; a read judged bad is a row with no text (the page
-  stays unread, and a run again pays nothing for it); a page the reader
+  stays unread, and a run again pays nothing for it); a picture past 7 MB is
+  first made a JPEG (`scanPictureFit`), and one still past it is a row with
+  no text and the Model `scan_reader:too_large`, with no call and no step of
+  the day count, so the run goes on; a page the reader
   finds mostly a figure (a figure counted and under 40 characters) goes on to one
   vision call, its description; with no Scan reader on the memory core the page
   is skipped with no stop, unread, and the run is not done. No local OCR
@@ -3430,7 +3433,9 @@ pages the Reader marked `vision` (`state.visionPages`, read from the tab
 typed page is never asked, and of them the scanned pages
 (`state.scanPages`, Why `scan`, `bookScanPagesOf`), which it also cuts as
 one-page PDFs: the mark of an ask for the Scan reader, which reads the
-picture. One ask a page, keyed `page-<N>`,
+picture. Nobody reads the cut PDF since 2026-12-12; taking the cut out
+later must not raise the version of `pdf-page-read`, because the ask hash
+holds the version and a new one would pay again for every book page. One ask a page, keyed `page-<N>`,
 with the one field `Text`; its text stands over the Reader's for the
 page's passage (P3). An Agent that says `produces.pages` asks with the token
 cap of a list ask (12,000) and keeps up to 60,000 characters of a page

@@ -82,11 +82,11 @@ export const aiWorkerKind = pgEnum('ai_worker_kind', [
   // only when someone calls the tool: no trigger starts it. When absent the
   // tool falls back to the summarizer's route. See migration 0389.
   'translator',
-  // Scan reader: reads the text of a scanned page, as written, for about half
-  // the vision worker's price (an OCR engine: OpenRouter's mistral-ocr on a
-  // one-page PDF). It reads every scanned page of a PDF book; a brain with
-  // none leaves those pages unread, said so. See migration 0390 and
-  // docs/ai-workers.md, "The Scan reader".
+  // Scan reader: reads the text of a scanned page, as written. Its model
+  // reads the page's picture in one call (since migration 0409; before it,
+  // an OCR engine read a one-page PDF). It reads every scanned page of a
+  // PDF; a brain with none leaves those pages unread, said so. See
+  // migrations 0390 and 0409 and docs/ai-workers.md, "The Scan reader".
   'scan_reader',
   // Reranker: orders the passages a search found by how well each answers
   // the query (a rerank model, OpenRouter's rerank endpoint), after the

@@ -48,7 +48,13 @@ import { fetchProviderModels } from '../model-explorer';
  *  estimate counts the dense page. Priced with the worker model's own price
  *  (priceOf), so another model on the worker is another number. */
 export const SCAN_READER_PAGE_TOKENS = { in: 3000, out: 1300 } as const;
-/** The most one read bills: a large picture and an answer at its cap. */
+/** The most one read bills: the largest picture and an answer at its cap.
+ *  Tokens in: measured live on 2026-12-12 with Claude Haiku 5.5 and the
+ *  read's own call. The provider caps what one picture costs: a made-up page
+ *  of 4.9 M pixels billed 5,001 tokens in, one of 7.9 M pixels 5,001, and
+ *  one of 16.7 M pixels (4,096 by 4,096, the most the product draws) 5,006.
+ *  6,000 holds that with room. Another model on the worker may count a
+ *  picture another way; the answer's cap is the larger part of the figure. */
 export const SCAN_READER_PAGE_TOKENS_MAX = { in: 6000, out: SCAN_READER_MAX_TOKENS } as const;
 
 /** The pg-boss queues the extractor consumes (server/api extract-queue.ts):
