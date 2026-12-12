@@ -29,7 +29,7 @@ const URL = process.env.MANTLE_TEST_DATABASE_URL;
 /** The made-up provider: the answers of each page's Scan reader read and
  *  of the vision call, in turn (`wait`: its "not now"). */
 const h = vi.hoisted(() => ({
-  scan: new Map<string, ('read' | 'figure' | 'wait')[]>(),
+  scan: new Map<string, ('read' | 'figure' | 'wait' | 'empty')[]>(),
   vision: [] as ('read' | 'wait')[],
   /** The vision call's answer text (null: the pump curve). */
   visionText: null as string | null,
@@ -71,6 +71,8 @@ vi.mock('@mantle/voice', () => ({
         h.scanCalls.push(page);
         const next = h.scan.get(page)?.shift() ?? 'read';
         if (next === 'wait') throw Object.assign(new Error('failed: 429'), { status: 429 });
+        // A 200 with no content.
+        if (next === 'empty') return { text: '', model: 'm', finishReason: 'stop', tokensOut: 0 };
         return {
           text: next === 'figure' ? 'FIG 1\n[figures: 1]' : `${ROWS}\n${page}\n[figures: 0]`,
           model: 'm',
@@ -480,6 +482,23 @@ describe.skipIf(!URL)('the answer cache at the worker gateway', () => {
     // bill), one paid.
     expect(h.scanCalls.sort()).toEqual(['page 1', 'page 2']);
     expect(h.visionCalls).toBe(2);
+  });
+
+  it('a page the reader answers empty two times is read badly for good: kept, and not paid again', async () => {
+    h.scan.set('page 2', ['empty', 'empty']);
+    const first = await readScan(3);
+    expect(first.pages.map((p) => [p.method, p.why])).toEqual([
+      ['scan_reader', undefined],
+      ['unread', 'bad_read'],
+      ['scan_reader', undefined],
+    ]);
+    expect(first.pages.map(scan.scanPageFinal)).toEqual([true, true, true]);
+    // Two calls for the empty page, one for each other page.
+    expect(h.scanCalls.sort()).toEqual(['page 1', 'page 2', 'page 2', 'page 3']);
+    // A read again takes the kept answers, the empty one too: no call.
+    const again = await readScan(3);
+    expect(again.pages.map((p) => p.why)).toEqual([undefined, 'bad_read', undefined]);
+    expect(h.scanCalls).toHaveLength(4);
   });
 
   it('a parser busy on a draw fails the read; the try again pays for no page twice', async () => {

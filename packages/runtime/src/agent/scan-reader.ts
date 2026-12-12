@@ -17,7 +17,9 @@
  *
  * One paid call a page (two only with `tries: 2`, when the provider failed
  * with no answer: a timeout, a dropped line, a 5xx, a 200 with no content;
- * never on a refusal, and never because the answer read badly). Whether it
+ * never on a refusal, and never because the answer read badly). A second
+ * answer with no content, after a first one, is the page's answer: kept,
+ * judged `no_text`, final. Whether it
  * read badly comes from the answer and the page's line count from its
  * picture (scanReadQualityOf), never from a second call; an answer that ends
  * at the cap is `cut`. With no Scan reader worker on the brain nothing is
@@ -205,8 +207,12 @@ export function scanReaderCall(
   });
 }
 
-/** The note of a read whose provider answered with no content. */
-const SCAN_EMPTY_ANSWER = 'the provider gave an empty answer';
+/** A read whose provider answered with no content. */
+class ScanEmptyAnswer extends Error {
+  constructor() {
+    super('the provider gave an empty answer');
+  }
+}
 
 /** The answer's last line: `[figures: N]`, in any case, with any spaces. */
 const FIGURES_LINE = /^\[\s*figures\s*:\s*(\d{1,4})\s*\]$/i;
@@ -317,15 +323,20 @@ export async function runScanReader(opts: {
   ]);
   const kept = await keptAnswer<KeptScanRead>(key);
   if (kept) return resultOf(kept);
-  const call = async () => {
+  const call = async (emptyBefore = false) => {
     const r = await scanReaderCall(adapter, credential, worker.model, pic);
     // An answer at the cap is a cut one, also from an adapter that names no
     // reason for the stop (as runVisionWorker's `atCap`).
     const finishReason =
       r.finishReason ?? ((r.tokensOut ?? 0) >= SCAN_READER_MAX_TOKENS ? 'length' : undefined);
-    // A 200 with no content that is not a cut answer is no answer (the
-    // carrier's fault, as a dropped line): not kept, not a read to judge.
-    if (!r.text?.trim() && finishReason !== 'length') throw new Error(SCAN_EMPTY_ANSWER);
+    // A 200 with no content that is not a cut answer is no answer the first
+    // time (the carrier's fault, as a dropped line): not kept, not a read to
+    // judge. The second one is the page's answer (a model that says nothing
+    // of this page each time): kept and judged `no_text`, so the page is
+    // final, a book goes on, and no later read pays for it.
+    if (!emptyBefore && !r.text?.trim() && finishReason !== 'length') {
+      throw new ScanEmptyAnswer();
+    }
     return { ...r, finishReason };
   };
   // One time more only where a second call can help (no answer, the
@@ -333,7 +344,7 @@ export async function runScanReader(opts: {
   const again = (err: unknown) => {
     const status = providerErrorStatus(err);
     if (status !== undefined && status < 500) throw err;
-    return call();
+    return call(err instanceof ScanEmptyAnswer);
   };
   try {
     const r = await (opts.tries === 2 ? call().catch(again) : call());

@@ -249,24 +249,49 @@ describe('runScanReader', () => {
     expect((await read({ expectedLines: 31 })).quality.reasons).not.toContain('cut');
   });
 
-  it('an empty answer is no answer: with tries 2 one call more, at most 2, and it is no read', async () => {
+  it('a first empty answer is asked one time more; a second empty answer is the page’s answer', async () => {
     h.plan = ['empty', 'read'];
     const again = await read({ tries: 2, expectedLines: 31 });
     expect(h.calls).toBe(2);
     expect(again).toMatchObject({ ran: true, text: [HEAD, '', PAGE].join('\n') });
     h.calls = 0;
     h.plan = ['empty', 'empty', 'read'];
-    const none = await read({ tries: 2 });
+    const none = await read({ tries: 2, expectedLines: 31 });
+    // At most 2 calls. The second empty answer stands: a read that ran,
+    // judged `no_text` (a bad read, final), not a failed read that stops a
+    // book at the page and is paid for again by each later read.
     expect(h.calls).toBe(2);
-    // Not a page read badly (final): a failed read, tried again later.
-    expect(none).toMatchObject({ ran: false, attempted: true, text: '' });
-    expect(none.note).toMatch(/^Scan reader failed/);
+    expect(none).toMatchObject({
+      ran: true,
+      attempted: true,
+      text: '',
+      pictures: 0,
+      note: 'Scan reader returned no text.',
+      model: 'made-up-model',
+    });
+    expect(none.quality.ok).toBe(false);
+    expect(none.quality.reasons).toContain('no_text');
     expect(none.noCall).toBeUndefined();
     expect(none.wait).toBeUndefined();
-    h.calls = 0;
+  });
+
+  it('one empty answer with no second is a failed read: one try, or the other call failed', async () => {
     h.plan = ['empty', 'read'];
     expect((await read()).ran).toBe(false);
     expect(h.calls).toBe(1);
+    // The first call gave no answer at all (a timeout), the second one an
+    // empty answer: the first empty one, with no try left. Not final.
+    h.calls = 0;
+    h.plan = ['fail', 'empty', 'read'];
+    const out = await read({ tries: 2 });
+    expect(h.calls).toBe(2);
+    expect(out).toMatchObject({ ran: false, attempted: true, text: '' });
+    expect(out.note).toMatch(/^Scan reader failed/);
+    // An empty answer, then a provider that fails: a failed read too.
+    h.calls = 0;
+    h.plan = ['empty', 'server', 'read'];
+    expect((await read({ tries: 2 })).ran).toBe(false);
+    expect(h.calls).toBe(2);
   });
 
   it('an empty answer at the cap is a cut read, not asked again', async () => {

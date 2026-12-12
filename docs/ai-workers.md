@@ -762,11 +762,15 @@ cap of 8,000 tokens, and 120 seconds for the whole exchange
 (`SCAN_READER_TIMEOUT_MS`; a vision call has 60). The model has no tools.
 One call a page; with `tries: 2` a provider that failed with no answer (a
 timeout, a 5xx, a 200 with no content) is asked one time more, never on a
-refusal and never because the answer read badly. An empty answer is no
-read: it is not kept, and the page is `failed` (not final). An answer whose
-tokens reach the cap is `cut`, also from an adapter that names no reason for
-the stop. With no worker it calls nothing and draws nothing
-(`attempted: false`, `model: null`). A page that cannot be drawn is a failed
+refusal and never because the answer read badly. A first empty answer is
+no read: it is not kept, and it is asked one time more. A second empty
+answer is the page's answer: kept, judged `no_text`, so the page is final
+(read badly), a book goes on to its next page, and no later read pays for
+it. One empty answer with no second (one try, or the other call failed)
+leaves the page `failed`, not final. An answer whose tokens reach the cap
+is `cut`, also from an adapter that names no reason for the stop. With no
+worker it calls nothing and draws nothing (`attempted: false`,
+`model: null`). A page that cannot be drawn is a failed
 read with no call; a picture past `SCAN_PICTURE_MAX_BYTES` (7 MB: a provider
 takes at most 10 MB of base64) is first made a JPEG by the caller
 (`scanPictureFit`, the parser's shrink) and one still past it is not sent
