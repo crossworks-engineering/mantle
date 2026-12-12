@@ -10,7 +10,9 @@ highest dpi that fits two checks, and written as a one-page PDF of one JPEG:
 
   - at most MAX_PIXELS pixels (PDF_MAX_IMAGE_PIXELS in
     packages/files/src/pdf-open.ts), so every reader of ours, pdfjs too,
-    can draw the page it gives;
+    can draw the page it gives. It is drawn to FIT_SHARE of that cap, not
+    to the cap: pypdfium2 rounds each side up, and a picture a few thousand
+    pixels past the cap is dropped by pdfjs, so its page is never read;
   - at most `max_bytes` bytes: from TOP_DPI down by STEP, never below
     MIN_DPI.
 
@@ -34,6 +36,9 @@ from PIL import Image
 
 # PDF_MAX_IMAGE_PIXELS (packages/files/src/pdf-open.ts).
 MAX_PIXELS = 75_000_000
+# The share of MAX_PIXELS a page held by that cap is drawn to. The sides are
+# rounded up when drawn; this keeps the picture under the cap after that.
+FIT_SHARE = 0.97
 # A scanner's usual setting: a page is never drawn finer than this.
 TOP_DPI = 300
 MIN_DPI = 72
@@ -47,7 +52,7 @@ def fit(src: str, out: str, max_bytes: int) -> dict:
         page = pdf[0]
         w_pt, h_pt = page.get_size()
         area = max(1.0, w_pt * h_pt)
-        scale = min(TOP_DPI / 72.0, math.sqrt(MAX_PIXELS / area))
+        scale = min(TOP_DPI / 72.0, math.sqrt(MAX_PIXELS * FIT_SHARE / area))
         drawn = page.render(scale=scale, grayscale=True).to_pil().convert("L")
         page.close()
     finally:
@@ -60,8 +65,12 @@ def fit(src: str, out: str, max_bytes: int) -> dict:
             (max(1, round(drawn.width * k)), max(1, round(drawn.height * k))), Image.BOX
         )
         buf = io.BytesIO()
-        pic.save(buf, "PDF", resolution=dpi, quality=QUALITY)
-        if buf.tell() <= max_bytes:
+        # The picture as it is, against the cap itself: one past it is never
+        # written (it steps down, as one past the bytes does).
+        fits = pic.width * pic.height <= MAX_PIXELS
+        if fits:
+            pic.save(buf, "PDF", resolution=dpi, quality=QUALITY)
+        if fits and buf.tell() <= max_bytes:
             with open(out, "wb") as f:
                 f.write(buf.getvalue())
             return {

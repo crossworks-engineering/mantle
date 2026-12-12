@@ -2,7 +2,9 @@
 one-page PDF that one Scan reader call may send. Every PDF here is made up
 by this test (the repo is public): an A0-size page holding one 300 dpi grey
 scan of noise and lines, about 114 M pixels and past 10 MB, as a large
-scanned drawing is.
+scanned drawing is; and clean sheets (white paper, dark lines, no grain) of
+the large paper sizes, which fit the bytes at the first try and so are held
+by the pixel cap alone.
 
 Run (stdlib unittest; skipped when pypdfium2 or Pillow is missing, unless
 PARSER_TESTS_REQUIRE_CAD is set):
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -53,6 +56,30 @@ def scan_pdf(path, size_px, dpi, seed=1):
     for x in range(400, w - 400, 900):
         arr[300 : h - 300, x : x + 6] = 20
     Image.fromarray(arr, "L").save(path, "PDF", resolution=dpi, quality=92)
+
+
+def clean_pdf(path, size_px, dpi):
+    """A one-page PDF of one clean grey JPEG: white paper with dark lines,
+    no grain, as a clean or bitonal scan of a drawing. A JPEG packs it
+    small, so the fit takes its first try: the one held by the pixel cap."""
+    w, h = size_px
+    arr = np.full((h, w), 255, dtype=np.uint8)
+    for y in range(400, h - 400, 600):
+        arr[y : y + 6, 300 : w - 300] = 20
+    for x in range(400, w - 400, 900):
+        arr[300 : h - 300, x : x + 6] = 20
+    Image.fromarray(arr, "L").save(path, "PDF", resolution=dpi, quality=92)
+
+
+def picture_px(path):
+    """The pixels of the one picture a fitted PDF holds, as the file says
+    them (/Width and /Height): what a reader tests against its cap."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    widths = re.findall(rb"/Width (\d+)", raw)
+    heights = re.findall(rb"/Height (\d+)", raw)
+    assert len(widths) == 1 and len(heights) == 1, (widths, heights)
+    return int(widths[0]), int(heights[0])
 
 
 def page_of(path):
@@ -120,6 +147,64 @@ class FitLargeScan(unittest.TestCase):
         r = json.loads(done.stdout.strip())
         self.assertLessEqual(r["bytes"], TEN_MB)
         self.assertTrue(os.path.exists(out))
+
+
+# Large paper at 300 dpi, each past MAX_PIXELS: (name, pixels wide, high).
+CLEAN_SHEETS = (
+    ("A0", 9933, 14043),  # 841 x 1189 mm
+    ("ANSI E", 10200, 13200),  # 34 x 44 in
+    ("ARCH D", 7200, 10800),  # 24 x 36 in
+)
+
+
+@unittest.skipUnless(HAVE, "pypdfium2 or Pillow missing")
+class FitCleanLargeSheet(unittest.TestCase):
+    """A clean sheet fits the bytes at the first try, so its picture is the
+    one drawn at the pixel cap. Drawn to the cap itself, pypdfium2's rounding
+    put it a few thousand pixels past (A0: 7284 x 10298 = 75,010,632), pdfjs
+    dropped it, and the page was never read."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="pdf-fit-")
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_each_large_sheet_is_fitted_under_the_pixel_cap(self):
+        for name, w, h in CLEAN_SHEETS:
+            with self.subTest(sheet=name):
+                self.assertGreater(w * h, pdf_fit.MAX_PIXELS)
+                src = os.path.join(self.dir, "sheet.pdf")
+                out = os.path.join(self.dir, "fit.pdf")
+                clean_pdf(src, (w, h), 300)
+                r = pdf_fit.fit(src, out, TEN_MB)
+                self.assertIsNotNone(r["dpi"])
+                self.assertLessEqual(r["bytes"], TEN_MB)
+                px = r["width_px"] * r["height_px"]
+                self.assertLessEqual(px, pdf_fit.MAX_PIXELS)
+                # The first try, not a step down (a step is 0.8 a side, 0.64
+                # of the pixels): the case the noise scan never reaches.
+                self.assertGreater(px, 0.9 * pdf_fit.MAX_PIXELS)
+                # And the picture in the file is that one.
+                self.assertEqual(picture_px(out), (r["width_px"], r["height_px"]))
+
+    def test_a_picture_past_the_cap_is_never_written(self):
+        # With no margin the first picture is past the cap (the old fault):
+        # the check after the fit steps it down; it is not written as it is.
+        _, w, h = CLEAN_SHEETS[0]
+        src = os.path.join(self.dir, "sheet.pdf")
+        out = os.path.join(self.dir, "fit.pdf")
+        clean_pdf(src, (w, h), 300)
+        old = pdf_fit.FIT_SHARE
+        pdf_fit.FIT_SHARE = 1.0
+        try:
+            r = pdf_fit.fit(src, out, TEN_MB)
+        finally:
+            pdf_fit.FIT_SHARE = old
+        self.assertIsNotNone(r["dpi"])
+        got = picture_px(out)
+        self.assertEqual(got, (r["width_px"], r["height_px"]))
+        self.assertLessEqual(got[0] * got[1], pdf_fit.MAX_PIXELS)
 
 
 @unittest.skipUnless(HAVE, "pypdfium2 or Pillow missing")
