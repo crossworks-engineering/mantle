@@ -1610,27 +1610,20 @@ export const READ_WORKER_MODEL = 'google/gemini-3.8-flash';
  *  3.8 Flash on the numbers and codes. */
 export const VISION_WORKER_MODEL = 'google/gemini-3.1-flash-lite';
 
-/** The Scan reader's model: the chat model a page parsed by its engine
- *  (OpenRouter's `mistral-ocr`, fixed in @mantle/runtime SCAN_READER_ENGINE:
- *  $2 per 1,000 pages, $2.20 in the US region) rides on. The parser's text
- *  is the model's input; its 16-token answer is not used.
- *  A closed lab model, so the page text goes only to its maker or to Azure,
- *  AWS or Google Cloud, never to a third-party host of an open-weight model
+/** The Scan reader's model: it reads the picture of every scanned page
+ *  itself (@mantle/runtime scan-reader.ts; owner decision 2026-12-12). The
+ *  bench of that day, against the PDF parser engine the reader used before
+ *  (docs/ai-workers.md, "The Scan reader"): the truer read on 86 of 114 real
+ *  scan pages by an outside judge (13 the other way, 15 ties), at about
+ *  $0.81 per 1,000 pages against $2.10.
+ *  A closed lab model, so the page goes only to its maker or to Azure, AWS
+ *  or Google Cloud, never to a third-party host of an open-weight model
  *  (manifest.test.ts holds every default to that rule). OpenRouter endpoints
- *  checked 2026-11-24: OpenAI, Azure, Amazon Bedrock; no expiry date. Also
- *  the fact workers' model, so a box runs one model fewer.
- *  It takes images, so the parser also hands it the pictures it cut out of
- *  the page (at most 8; a text-only model gets none); they go to the same
- *  hosts. OpenRouter has no option to keep them back, and the only text-only
- *  closed lab models it lists are old ones at ten times the price.
- *  Live check 2026-11-24 (made-up scanned pages): the parsed text is the
- *  same, byte for byte, as with the earlier carrier; a page with two
- *  figures sends about 360 tokens of pictures more; reasoning is on and
- *  max_tokens 16 ends in `length`, which the read ignores. A model that
- *  refuses after the parse still gives the page (parsePdf takes the text
- *  from the error). Billed beside the $0.002 parser fee: about $0.00004 a
- *  light page, $0.00017 a dense one, up to about $0.0003 with 8 pictures. */
-export const SCAN_READER_MODEL = 'openai/gpt-6-luna';
+ *  checked 2026-12-12: Anthropic, Amazon Bedrock, Claude Platform on AWS,
+ *  Azure, Google Vertex; $0.10 in and $0.50 out per million tokens; no
+ *  expiry date. Also the light agents' and the default workers' model, so a
+ *  box runs one model fewer. */
+export const SCAN_READER_MODEL = 'anthropic/claude-haiku-5.5';
 
 /** The Reranker's model (the `reranker` worker): Cohere Rerank 5 Fast on
  *  OpenRouter's rerank endpoint, the one measured on the plant set
@@ -2351,9 +2344,9 @@ const SHIPPED_WORKERS: readonly ManifestWorker[] = [
     provider: 'openrouter',
     model: VISION_WORKER_MODEL,
   },
-  // Scan reader: reads every scanned page of a PDF book (docs/ai-workers.md,
-  // "The Scan reader"), with OpenRouter's mistral-ocr; no local OCR first,
-  // no vision backup (owner decisions 2026-11-19). REQUIRED: it reaches
+  // Scan reader: reads every scanned page of a PDF (docs/ai-workers.md,
+  // "The Scan reader"), from the page's picture; no local OCR first, no
+  // vision backup (owner decisions 2026-11-19). REQUIRED: it reaches
   // existing brains on upgrade. A brain with no OpenRouter key gets none,
   // and its scanned book pages stay unread, said so in the file's status.
   {

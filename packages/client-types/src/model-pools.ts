@@ -100,9 +100,9 @@ export const MODEL_POOLS: readonly ModelPoolDef[] = [
     id: 'scan_reader',
     label: 'Scan reader',
     description:
-      'Reads the text of every scanned page of a PDF book through the mistral-ocr PDF parser, at about half the vision price. This is the chat model the parsed page text rides on (its short answer is not used); a model that takes images also gets the pictures the parser cut out of the page.',
+      'Reads the text of every scanned page of a PDF from the picture of the page: this model does the read itself, in one call a page. It must take images.',
     group: 'workers',
-    modality: TEXT_OUT,
+    modality: { input: ['image'], output: 'text' },
   },
   {
     id: 'image_gen',

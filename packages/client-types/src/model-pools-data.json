@@ -1115,23 +1115,23 @@
   {
     "pool": "scan_reader",
     "position": 0,
-    "name": "OpenAI: GPT-6 Luna",
-    "vendor": "OpenAI",
+    "name": "Anthropic: Claude Haiku 5.5",
+    "vendor": "Anthropic",
     "routes": [
       {
         "provider": "openrouter",
-        "model": "openai/gpt-6-luna"
+        "model": "anthropic/claude-haiku-5.5"
       }
     ],
     "pricing": {
       "inputPerM": 0.1,
       "outputPerM": 0.5,
       "currency": "USD",
-      "capturedAt": "2026-11-24T09:00:00.000Z",
+      "capturedAt": "2026-12-12T09:00:00.000Z",
       "source": "openrouter"
     },
     "rating": 5,
-    "note": "the shipped default: the chat model behind the mistral-ocr PDF parser (params.engine), which bills $2 per 1,000 pages; it answers 16 tokens, the text is the parser's; a closed lab model, served only by OpenAI, Azure or Amazon Bedrock"
+    "note": "the shipped default: it reads the picture of each scanned page itself, about $0.81 per 1,000 pages on the bench of 2026-12-12; a closed lab model, served only by Anthropic, Amazon Bedrock, Azure or Google Vertex"
   },
   {
     "pool": "image_gen",

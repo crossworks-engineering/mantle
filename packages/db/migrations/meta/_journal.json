@@ -2857,6 +2857,13 @@
       "when": 1792411000000,
       "tag": "0408_decider_pdf_kind_live",
       "breakpoints": true
+    },
+    {
+      "idx": 409,
+      "version": "7",
+      "when": 1792497600000,
+      "tag": "0409_scan_reader_picture_model",
+      "breakpoints": true
     }
   ]
 }
