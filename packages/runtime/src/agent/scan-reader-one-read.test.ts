@@ -38,13 +38,16 @@ function* sourceFiles(dir: string): Generator<string> {
 }
 
 describe('the Scan reader has one read, the page picture', () => {
-  it('its own files call no PDF parser engine (`parsePdf`) and draw no page again for one', () => {
+  it('its own files call no PDF parser engine (`parsePdf`), and the read draws no page again', () => {
     for (const f of ['scan-reader.ts', 'scan-pdf.ts']) {
       const text = readFileSync(join(__dirname, f), 'utf8');
       expect(text, f).not.toMatch(/parsePdf/);
-      expect(text, f).not.toMatch(/redraw\s*[:(]/);
       expect(text, f).not.toMatch(/file-parser/);
     }
+    // The read itself draws no page again. scan-pdf.ts does, one time, for
+    // a cut the rasterizer cannot draw (its `redraw`): a draw for the
+    // picture read, with no second paid call.
+    expect(readFileSync(join(__dirname, 'scan-reader.ts'), 'utf8')).not.toMatch(/redraw\s*[:(]/);
   });
 
   it('no source file names an export that went with the old path', () => {

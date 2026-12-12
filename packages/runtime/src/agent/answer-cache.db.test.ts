@@ -429,7 +429,7 @@ describe.skipIf(!URL)('the answer cache at the worker gateway', () => {
 
   /** A scanned PDF of `total` pages, each a scanned page, read with the
    *  gateway's own calls (the parser stood in for). */
-  const readScan = (total: number) => {
+  const readScan = (total: number, more: Partial<import('./scan-pdf').ScanPdfDeps> = {}) => {
     const deps: Partial<import('./scan-pdf').ScanPdfDeps> = {
       windows: async function* () {
         yield { part: { bytes: Buffer.from('w'), pageFrom: 1, pageTo: total, pagesTotal: total } };
@@ -444,7 +444,10 @@ describe.skipIf(!URL)('the answer cache at the worker gateway', () => {
       cut: async (_part, page) => Buffer.from(`page ${page}`),
       // The picture of a page holds its name, as its cut does.
       draw: async (pdf) => ({ bytes: Buffer.from(pdf.toString()), mimeType: 'image/png' }),
+      redraw: async () => null,
+      shrink: async () => null,
       check: (async () => null) as import('./scan-pdf').ScanPdfDeps['check'],
+      ...more,
     };
     return asSystem(() =>
       cache.withAnswerCache(
@@ -477,6 +480,26 @@ describe.skipIf(!URL)('the answer cache at the worker gateway', () => {
     // bill), one paid.
     expect(h.scanCalls.sort()).toEqual(['page 1', 'page 2']);
     expect(h.visionCalls).toBe(2);
+  });
+
+  it('a parser busy on a draw fails the read; the try again pays for no page twice', async () => {
+    const { ParserError } = await import('@mantle/files');
+    const busy = new ParserError('busy', 'busy', { retryable: true, terminal: false });
+    let busyNow = true;
+    const draw: import('./scan-pdf').ScanPdfDeps['draw'] = async (pdf) => {
+      if (pdf.toString() === 'page 2' && busyNow) throw busy;
+      return { bytes: Buffer.from(pdf.toString()), mimeType: 'image/png' };
+    };
+    // The job's first try: pages 1 and 3 are read and paid, page 2 has no
+    // picture, and the read throws for the queue's retry.
+    await expect(readScan(3, { draw })).rejects.toBe(busy);
+    expect(h.scanCalls.sort()).toEqual(['page 1', 'page 3']);
+    // The retry (no page kept on a node in this test: every page is read
+    // again): the two paid answers are taken from the cache, page 2 is paid.
+    busyNow = false;
+    const again = await readScan(3, { draw });
+    expect(again.pages.map((p) => p.method)).toEqual(['scan_reader', 'scan_reader', 'scan_reader']);
+    expect(h.scanCalls.sort()).toEqual(['page 1', 'page 2', 'page 3']);
   });
 
   it('waits in turn never pay twice: the Scan reader waits, then the vision call, then all is read', async () => {

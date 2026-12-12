@@ -18,8 +18,10 @@
  * the Scan reader's check. Each scanned page is then cut as a one-page PDF
  * (qpdf; a cut past PIPELINE_ASK_PICTURE_MAX_BYTES, a large scanned drawing,
  * is drawn again by the parser under it at fewer dots: `fitMb`), drawn as
- * its picture (`draw`, one time a page: the Scan reader, the decider's check
- * and a figure's vision call take the same picture; one past
+ * its picture (pagePicture, one time a page: the Scan reader, the decider's
+ * check and a figure's vision call take the same picture; a cut that draws
+ * nothing, its embedded image past what the rasterizer takes, is cut once
+ * more as a clean picture PDF, `redraw`, and that is drawn; a picture past
  * SCAN_PICTURE_MAX_BYTES is made a JPEG, scanPictureFit) and read by the Scan
  * reader, one paid call a page (two only when the provider gave no answer
  * at all: runScanReader `tries: 2`).
@@ -42,9 +44,13 @@
  * caller's job (the extract is retried) with no page of that window paid
  * for. What a window paid for is handed to `onWindow` as it ends, so the
  * caller keeps it (the extract: on the node) and a retry starts after it
- * (`startPage`, `known`). A page the parser cannot draw just now is no
- * throw: it is unread, `failed` (not final: a read again draws it), with no
- * call.
+ * (`startPage`, `known`). A page's picture is drawn just before its call,
+ * so a window is never held as pictures. A parser busy or unavailable then
+ * (isParserUnavailable, the cut's own test) sends no page after it, lets
+ * the pages in hand end and be kept, and throws at the window's end: the
+ * caller's job is retried whole, and takes every page and paid answer kept.
+ * Any other failure of a draw is no throw: the page is unread, `failed` (not
+ * final: a read again draws it), with no call.
  *
  * The provider's "not now" (a rate limit, no credit, busy: @mantle/std
  * provider-wait.ts): a short one is waited through on the page
@@ -64,6 +70,7 @@
 import {
   BUILTIN_PIPELINES,
   PIPELINE_ASK_PICTURE_MAX_BYTES,
+  isParserUnavailable,
   parserPdfSplit,
   parserRasterizePdf,
   parserThumbnail,
@@ -97,6 +104,7 @@ import {
   runScanReader,
   scanPictureFit,
   SCAN_READ_KIND,
+  type ScanPagePicture,
   type ScanReaderResult,
 } from './scan-reader';
 import { isSheetPaper } from './scan-reader-quality';
@@ -236,7 +244,14 @@ export type ScanPdfDeps = {
     file: { sha256: string; size: number },
   ): Promise<Map<number, PageMark>>;
   cut(part: PdfWindowPart, page: number): Promise<Buffer>;
-  draw(pdf: Buffer): Promise<{ bytes: Buffer; mimeType: string } | null>;
+  /** A cut page as its picture (the rasterizer); null or a throw: it drew
+   *  nothing. */
+  draw(pdf: Buffer): Promise<ScanPagePicture | null>;
+  /** A cut page that drew nothing, cut once more as a clean picture PDF
+   *  (the parser's pdfium draw); null when it made none. */
+  redraw(pdf: Buffer, page: number): Promise<Buffer | null>;
+  /** A picture as a JPEG of at most `maxSide` pixels (scanPictureFit). */
+  shrink(bytes: Buffer, mimeType: string, maxSide: number): Promise<Buffer | null>;
   scan: typeof runScanReader;
   vision: typeof runVisionWorker;
   check: typeof checkScanRead;
@@ -289,11 +304,38 @@ const defaultDeps: ScanPdfDeps = {
   },
   draw: async (pdf) => {
     const [p] = await parserRasterizePdf(pdf, { maxPages: 1 });
-    // A picture past what one read may send (a large PNG of a noisy scan)
-    // is made a JPEG by the parser: the read, the check and a figure's
-    // vision call take that one.
-    return p ? scanPictureFit({ bytes: p.png, mimeType: p.mime }, parserThumbnail) : null;
+    return p ? { bytes: p.png, mimeType: p.mime } : null;
   },
+  redraw: async (pdf, page) => {
+    // The rasterizer drops an embedded image past its pixel limit (a large
+    // bitonal sheet: few bytes, many pixels) and the page then draws
+    // nothing. The parser draws it with pdfium as one JPEG under that limit
+    // (pdfSplit `redraw`, pdf_fit.py). Said in the trace.
+    const one = await parserPdfSplit(pdf, {
+      from: 1,
+      pages: 1,
+      mb: 64,
+      fitMb: PIPELINE_ASK_PICTURE_MAX_BYTES / (1024 * 1024),
+      redraw: true,
+    });
+    if (one.drawnDpi === undefined) return null;
+    await step(
+      {
+        name: 'scan_page_redrawn',
+        kind: 'compute',
+        input: {
+          page,
+          dpi: one.drawnDpi,
+          from_bytes: one.fromBytes,
+          bytes: one.bytes.length,
+          undrawn: true,
+        },
+      },
+      async () => {},
+    );
+    return one.bytes;
+  },
+  shrink: (bytes, mimeType, maxSide) => parserThumbnail(bytes, mimeType, maxSide),
   // Called through, not taken at load: ./attachments.ts imports this module.
   scan: (o) => runScanReader(o),
   vision: (o) => runVisionWorker(o),
@@ -387,15 +429,22 @@ export async function readScannedPdf(opts: {
   let model: string | null = null;
   let wait: ProviderWait | undefined;
   let moot = false;
+  // The parser was busy or unavailable on a page's draw: thrown at the
+  // window's end, when its pages in hand are kept.
+  let busy: { err: unknown } | undefined;
   const pauses = opts.waitPauses ?? (opts.deadline !== undefined ? [] : PROVIDER_WAIT_IN_JOB_MS);
+  const held = () => wait !== undefined || moot || busy !== undefined;
   const waits: ScanWaits = {
     pauses,
-    held: () => wait !== undefined || moot,
+    held,
     onWait: (w) => {
       wait ??= w;
     },
     onMoot: () => {
       moot = true;
+    },
+    onBusy: (err) => {
+      busy ??= { err };
     },
   };
   // A moot read has no wait: nothing is tried again for it.
@@ -456,7 +505,8 @@ export async function readScannedPdf(opts: {
       if (m?.method === 'text') free.push({ page: n, method: 'text', text: m.text.trim() });
       else if (m?.method === 'blank') free.push({ page: n, method: 'blank', text: '' });
       // A scanned page, a page the Reader could not draw (`failed`), or no
-      // mark at all: the Scan reader reads it (it needs no drawing).
+      // mark at all: the Scan reader reads it, from its own picture of the
+      // page's cut (pagePicture).
       else scanned.push(n);
     }
 
@@ -506,9 +556,10 @@ export async function readScannedPdf(opts: {
       for (const p of read.pages) got.set(p.page, p);
       for (const [n, until] of read.theirs) claim.theirs.set(n, until);
       if (claim.theirs.size === 0 || !opts.share) break;
-      // The provider said "not now" (or the read is moot): the held pages
-      // are not waited for; they stay the other reader's.
-      if (wait || moot) {
+      // The provider said "not now" (or the read is moot, or the parser
+      // busy): the held pages are not waited for; they stay the other
+      // reader's.
+      if (held()) {
         for (const n of claim.theirs.keys()) {
           got.set(n, { page: n, method: 'unread', text: '', why: 'failed' });
         }
@@ -537,6 +588,9 @@ export async function readScannedPdf(opts: {
     await opts.onWindow?.(window, total);
     // Moot: the node no longer takes this read. Stopped, with no wait.
     if (moot) break;
+    // The parser was busy on a draw: the window's pages in hand are kept;
+    // the caller's job is retried whole and reads only the rest.
+    if (busy) throw busy.err;
     if (wait) {
       // The provider said "not now": no page after it is sent. Said, never
       // cut in silence; a try again reads them.
@@ -552,14 +606,15 @@ export async function readScannedPdf(opts: {
 type ScanEvidence = { lines: number | null; sheet: boolean };
 
 /** The stops across one read: the pauses a page waits through, whether
- *  the read already holds (a wait or a moot read: no page is sent after
- *  it), and where a page's wait, or a keep that did not reach the node, is
- *  told. */
+ *  the read already holds (a wait, a moot read or a busy parser: no page is
+ *  sent after it), and where a page's wait, a keep that did not reach the
+ *  node, or a parser busy on a draw is told. */
 type ScanWaits = {
   pauses: readonly number[];
   held: () => boolean;
   onWait: (wait: ProviderWait) => void;
   onMoot: () => void;
+  onBusy: (err: unknown) => void;
 };
 
 /** The pages a read claimed: each cut (parser work, before any paid call:
@@ -599,8 +654,8 @@ async function readMine(
     const pdf = cuts.get(n)!;
     if (typeof pdf === 'string') return { ...pg, why: pdf };
     if (late()) return { ...pg, why: 'time' };
-    // The provider said "not now" to a page before, or the read is moot:
-    // not sent (a try again reads it).
+    // The provider said "not now" to a page before, the read is moot, or
+    // the parser was busy on a draw: not sent (a try again reads it).
     if (waits.held()) return { ...pg, why: 'failed' };
     const held = renew ? await renew(n) : null;
     if (typeof held === 'number') {
@@ -637,11 +692,38 @@ async function readMine(
   return { pages, theirs };
 }
 
+/**
+ * The picture of one cut page for its read: the cut drawn; a cut that draws
+ * nothing (its embedded image is past what the rasterizer takes) is cut once
+ * more as a clean picture PDF (`redraw`: one more parser trip, no paid call)
+ * and that is drawn; a picture past the size of one call is made a JPEG
+ * (scanPictureFit). Null: no picture this time (the page is `failed`, not
+ * final). Throws only a parser busy or unavailable (isParserUnavailable).
+ */
+async function pagePicture(
+  pdf: Buffer,
+  page: number,
+  d: ScanPdfDeps,
+): Promise<ScanPagePicture | null> {
+  const none = (err: unknown) => {
+    if (isParserUnavailable(err)) throw err;
+    return null;
+  };
+  let pic = await d.draw(pdf).catch(none);
+  if (!pic) {
+    const again = await d.redraw(pdf, page).catch(none);
+    pic = again ? await d.draw(again).catch(none) : null;
+  }
+  return pic ? scanPictureFit(pic, d.shrink).catch(none) : null;
+}
+
 /** One scanned page, as a one-page PDF: the Scan reader, its verdict, and
  *  vision for a figure (`figureOnly`: a book's pending figure, whose Scan
  *  reader read is made; only the vision call). Never throws for a provider
- *  or a picture. Each paid call names the page (its file's sha256 and
- *  number) for its kept answer: a page cut again may be other bytes. */
+ *  or a picture: a parser busy on the draw is told (`waits.onBusy`) and the
+ *  page is `failed`, not final. Each paid call names the page (its file's
+ *  sha256 and number) for its kept answer: a page cut again may be other
+ *  bytes. */
 async function readPage(
   at: { ownerId: string; filename: string; sha256: string; page: number },
   pdf: Buffer,
@@ -656,8 +738,14 @@ async function readPage(
   const unreadAs = (why: ScanUnreadReason): ScanPage => ({ page, method: 'unread', text: '', why });
   // The page's picture, drawn once: the Scan reader's, the check's and a
   // figure's.
-  let drawn: Promise<{ bytes: Buffer; mimeType: string } | null> | undefined;
-  const picture = () => (drawn ??= d.draw(pdf).catch(() => null));
+  let drawn: Promise<ScanPagePicture | null> | undefined;
+  let busy = false;
+  const picture = () =>
+    (drawn ??= pagePicture(pdf, page, d).catch((err: unknown) => {
+      busy = true;
+      waits.onBusy(err);
+      return null;
+    }));
   if (!figureOnly) {
     const read = await scanPage(ownerId, page, pdf.length, ev, input, d, saw, waits, picture);
     if (!read.out.attempted) return unreadAs('no_scan_reader');
@@ -670,7 +758,9 @@ async function readPage(
     if (read.verdict === 'bad') return unreadAs('bad_read');
     if (read.verdict === 'good') return { page, method: 'scan_reader', text: read.out.text };
   }
-  return describeFigure(at, input, d, saw, waits, picture);
+  const figure = await describeFigure(at, input, d, saw, waits, picture);
+  // A figure with no picture because the parser was busy is not final.
+  return busy ? unreadAs('failed') : figure;
 }
 
 /** The Scan reader's read of one page and its verdict (scanVerdictOf), in
@@ -690,7 +780,8 @@ async function scanPage(
     {
       name: 'extract_scan_reader',
       kind: 'llm_call',
-      input: { page, mime: 'application/pdf', bytes: pdfBytes },
+      // The page's cut; its picture is drawn in the step, for the call.
+      input: { page, cut_bytes: pdfBytes },
     },
     async (h) => {
       // A throw (not the provider's: runScanReader answers those) is no
