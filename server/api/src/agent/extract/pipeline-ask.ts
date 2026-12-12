@@ -42,7 +42,11 @@
  * backup): one call, its own step of the day count. A read the check judges
  * good is the page's text (the row's Model SCAN_READER_LABEL); a read
  * judged bad is a row with no text, so the page stays unread and a run
- * again pays nothing for it. A page the reader finds mostly a figure goes
+ * again pays nothing for it. The ask's picture past the size of one read is
+ * first made a JPEG (scanPictureFit, as a scan outside a book); one still
+ * past it is a row with no text too (the Model SCAN_PAGE_TOO_LARGE_LABEL),
+ * with no call and no step of the day count, so the run goes on to the
+ * pages after it. A page the reader finds mostly a figure goes
  * on to the vision
  * call above (a description of the figure), behind the same guards; when
  * that call waits (the provider's "not now", the day cap), the paid Scan
@@ -56,7 +60,7 @@
  * stands for the `unverified` rule.
  */
 import { llmWorkAllowed } from '@mantle/db';
-import type { PipelineCallAnswer, PipelineManifest } from '@mantle/files';
+import { parserThumbnail, type PipelineCallAnswer, type PipelineManifest } from '@mantle/files';
 import { readFileRowNow } from '@mantle/content/file-database';
 import {
   ASK_FORM_QUESTION,
@@ -88,7 +92,9 @@ import {
   keepBookPage,
   runScanReader,
   runVisionWorker,
+  scanPictureFit,
   scanVerdictOf,
+  SCAN_PAGE_TOO_LARGE_LABEL,
   SCAN_READ_KIND,
   SCAN_READER_LABEL,
   type BookScanTurn,
@@ -128,6 +134,9 @@ export type PipelineAskDeps = {
   dayCap(): number;
   vision: typeof runVisionWorker;
   scan: typeof runScanReader;
+  /** A picture past the size of one read as a JPEG (scanPictureFit: the
+   *  parser's shrink). */
+  shrink: Parameters<typeof scanPictureFit>[1];
   check: typeof checkScanRead;
   /** The shared reads of one page (bookScanTurn). */
   shared(page: number): Promise<BookScanTurn>;
@@ -159,6 +168,7 @@ export function pipelineAskOf(
     dayCap: pipelineAsksDayCap,
     vision: runVisionWorker,
     scan: runScanReader,
+    shrink: parserThumbnail,
     check: checkScanRead,
     shared: (page) => bookScanTurn(nodeId, page),
     keep: (page) => keepBookPage(nodeId, page),
@@ -189,7 +199,8 @@ export function pipelineAskOf(
    * unread, and a run again takes this row by hash: no second paid read);
    * `figure` when the model counted a figure and wrote next to no text
    * (vision describes it); a skip with no stop when the brain has no Scan reader; a
-   * failure when the provider failed.
+   * failure when the provider failed. A picture past the size one read may
+   * send, also as a JPEG: an answer with no text, final, with no call.
    */
   const scanRead = (ask: AgentAsk, scan: NonNullable<AgentAsk['scan']>) =>
     step(
@@ -205,10 +216,15 @@ export function pipelineAskOf(
         },
       },
       async (h): Promise<PipelineCallAnswer | 'figure'> => {
+        // The page's picture, as the book reader drew it for this ask; one
+        // past the size of one read as a JPEG (made one time: the read's
+        // and the decider's).
+        let fit: ReturnType<typeof scanPictureFit> | undefined;
+        const picture = () =>
+          (fit ??= scanPictureFit({ bytes: ask.picture, mimeType: ask.mime }, d.shrink));
         const out = await d.scan({
           ownerId,
-          // The page's picture, as the book reader drew it for this ask.
-          picture: async () => ({ bytes: ask.picture, mimeType: ask.mime }),
+          picture,
           ...(scan.lines !== null ? { expectedLines: scan.lines } : {}),
           // A drawing sheet: its ink bands are no count of its text lines.
           ...(isSheetPaper(scan.paper) ? { sheet: true } : {}),
@@ -232,8 +248,9 @@ export function pipelineAskOf(
         }
         h.setMeta({
           // A call went out: one of the day count (a provider that failed
-          // may bill it).
-          use: PIPELINE_ASK_USE,
+          // may bill it). No call (no picture to send, or one past the
+          // size): not one of the count.
+          ...(out.noCall ? {} : { use: PIPELINE_ASK_USE }),
           pipeline: pipeline.id,
           reader: 'scan_reader',
           engine: SCAN_READ_KIND,
@@ -244,6 +261,19 @@ export function pipelineAskOf(
           quality: out.quality.reasons,
           ...(isSheetPaper(scan.paper) ? { sheet: true } : {}),
         });
+        // The picture is past the size one read may send, also as a JPEG:
+        // final. A row with no text and the reason as its Model, taken by
+        // hash on a run again; the asks after it go on.
+        if (out.tooLarge) {
+          h.setSkipped('too_large');
+          return {
+            ok: true,
+            output: {
+              values: { [ask.fields[0]!.name]: null },
+              model: SCAN_PAGE_TOO_LARGE_LABEL,
+            },
+          };
+        }
         if (!out.ran) {
           h.setError(out.note ?? 'no answer');
           return { ok: false, error: 'failed', reason: 'scan_reader_failed' };
@@ -253,12 +283,7 @@ export function pipelineAskOf(
         // to vision (a picture description, not a second read); else the
         // free check, with the decider asked where no free rule can vouch
         // for the read (shadow: logged; live: it stands for `unverified`).
-        const v = await scanVerdictOf(
-          ownerId,
-          out,
-          async () => ({ bytes: ask.picture, mimeType: ask.mime }),
-          d.check,
-        );
+        const v = await scanVerdictOf(ownerId, out, picture, d.check);
         if (v.check) h.setMeta({ check: { faithful: v.check.faithful, mode: v.check.mode } });
         if (v.verdict === 'figure') {
           h.setMeta({ judged: 'figure' });
@@ -481,7 +506,8 @@ function pageOfAskKey(key: string): number | null {
 }
 
 /** A Scan reader answer of the book's ask as a shared page: its text (read),
- *  no text (read badly), or no answer (not final: read again). */
+ *  no text (read badly, or a picture too large), or no answer (not final:
+ *  read again). */
 function pageOfAnswer(page: number, read: PipelineCallAnswer, name: string): ScanPage {
   if (!read.ok) {
     return {
@@ -492,9 +518,9 @@ function pageOfAnswer(page: number, read: PipelineCallAnswer, name: string): Sca
     };
   }
   const text = valueOf(read.output, name);
-  return typeof text === 'string' && text
-    ? { page, method: 'scan_reader', text }
-    : { page, method: 'unread', text: '', why: 'bad_read' };
+  if (typeof text === 'string' && text) return { page, method: 'scan_reader', text };
+  const tooLarge = (read.output as { model?: unknown }).model === SCAN_PAGE_TOO_LARGE_LABEL;
+  return { page, method: 'unread', text: '', why: tooLarge ? 'too_large' : 'bad_read' };
 }
 
 /** Keep a shared page, which also ends the claim. Best effort: a lost write

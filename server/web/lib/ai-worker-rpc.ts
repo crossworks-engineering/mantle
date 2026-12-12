@@ -28,9 +28,10 @@ import {
   chatWithFailover,
   resolveChatRoutes,
   figuresLineOff,
+  scanPictureFit,
   scanReaderCall,
 } from '@mantle/runtime/agent';
-import { parserRasterizePdf } from '@mantle/files';
+import { parserRasterizePdf, parserThumbnail } from '@mantle/files';
 import { getAiWorker } from '@/lib/ai-workers';
 import { testDecisionWorker, type DecisionTestResult } from '@mantle/decisions';
 import { errorMessage, publicErrorMessage } from '@mantle/std';
@@ -363,10 +364,10 @@ export async function testDocument(
     if (pdf.length === 0) throw new Error('empty PDF buffer');
     const [page] = await parserRasterizePdf(pdf, { maxPages: 1 });
     if (!page) throw new Error('the first page of the PDF could not be drawn');
-    const read = await scanReaderCall(adapter, credential, worker.model, {
-      bytes: page.png,
-      mimeType: page.mime,
-    });
+    // As the read: a picture past the size of one call goes as a JPEG.
+    const picture = await scanPictureFit({ bytes: page.png, mimeType: page.mime }, parserThumbnail);
+    if (!picture) throw new Error('the picture of the first page could not be made smaller');
+    const read = await scanReaderCall(adapter, credential, worker.model, picture);
     return {
       ok: true,
       // The page's text, with the model's `[figures: N]` line taken off.

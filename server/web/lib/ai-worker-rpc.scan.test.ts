@@ -21,6 +21,8 @@ const h = vi.hoisted(() => ({
   extract: [] as Array<{ bytes: Buffer; opts: Record<string, unknown> }>,
   raster: [] as Array<{ bytes: Buffer; opts: Record<string, unknown> }>,
   parsed: 0,
+  shrunk: [] as Array<{ bytes: Buffer; mimeType: string; maxSide: number }>,
+  jpeg: Buffer.from('the same page as a JPEG') as Buffer | null,
 }));
 
 vi.mock('@/lib/ai-workers', () => ({
@@ -70,9 +72,13 @@ vi.mock('@mantle/files', async (orig) => ({
     h.raster.push({ bytes, opts });
     return h.pages;
   }),
+  parserThumbnail: vi.fn(async (bytes: Buffer, mimeType: string, maxSide: number) => {
+    h.shrunk.push({ bytes, mimeType, maxSide });
+    return h.jpeg;
+  }),
 }));
 
-import { SCAN_READER_SYSTEM } from '@mantle/runtime/agent';
+import { SCAN_PICTURE_MAX_BYTES, SCAN_READER_SYSTEM } from '@mantle/runtime/agent';
 import { testDocument, testVision } from './ai-worker-rpc';
 
 const pdf = Buffer.from('%PDF-1.4 made-up scan');
@@ -86,6 +92,8 @@ beforeEach(() => {
   h.extract = [];
   h.raster = [];
   h.parsed = 0;
+  h.shrunk = [];
+  h.jpeg = Buffer.from('the same page as a JPEG');
 });
 
 describe('the Scan reader test in Settings', () => {
@@ -105,8 +113,11 @@ describe('the Scan reader test in Settings', () => {
       maxTokens: 8000,
       temperature: 0,
       leastThinking: true,
+      timeoutMs: 120_000,
     });
     expect(h.parsed).toBe(0);
+    // A picture under the size of one call goes as it is.
+    expect(h.shrunk).toHaveLength(0);
     // The page's text, with the figures line taken off.
     expect(out).toEqual({
       ok: true,
@@ -116,6 +127,23 @@ describe('the Scan reader test in Settings', () => {
       tokensIn: 3000,
       tokensOut: 20,
     });
+  });
+
+  it('a first page whose picture is past the size of one call goes as a JPEG, as in the read', async () => {
+    const big = Buffer.alloc(SCAN_PICTURE_MAX_BYTES + 1);
+    h.pages = [{ pageNumber: 1, png: big, mime: 'image/png' }];
+    await run();
+    expect(h.shrunk).toHaveLength(1);
+    expect(h.shrunk[0]!.bytes).toBe(big);
+    expect([h.shrunk[0]!.mimeType, h.shrunk[0]!.maxSide]).toEqual(['image/png', 4096]);
+    expect(h.extract).toHaveLength(1);
+    expect(h.extract[0]!.bytes.toString()).toBe('the same page as a JPEG');
+    expect(h.extract[0]!.opts.mimeType).toBe('image/jpeg');
+    // No JPEG: said, and no call with a picture the provider refuses.
+    h.extract = [];
+    h.jpeg = null;
+    await expect(run()).rejects.toThrow('could not be made smaller');
+    expect(h.extract).toHaveLength(0);
   });
 
   it("a model that cannot read a picture: the provider's error is the test's", async () => {
