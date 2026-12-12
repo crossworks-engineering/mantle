@@ -38,6 +38,7 @@ import { DEFAULT_VISION_DESCRIBE_PROMPT, getVisionAdapter } from '@mantle/voice'
 import { step } from '@mantle/tracing';
 import {
   errorMessage,
+  PROVIDER_TIMEOUTS,
   providerErrorStatus,
   providerWaitOf,
   publicProviderErrorMessage,
@@ -371,10 +372,11 @@ const PROVIDER_WAIT_TURN_TEXT: Readonly<Record<ProviderWait['reason'], string>> 
 };
 
 /** Beyond its own time, how long a reader's claim on a page holds: one
- *  page call with its one try more (two times the read's deadline), and a
- *  minute for the page's draw. Shorter, a second try could outlive the
- *  claim, and the extract would pay for the same page. */
-const SCAN_CLAIM_SLACK_MS = 2 * SCAN_READER_TIMEOUT_MS + 60_000;
+ *  page call with its one try more (two times the read's deadline), the
+ *  vision call of a page that is mostly a figure, and a minute for the
+ *  page's draw. Shorter, a call could outlive the claim, and the extract
+ *  would pay for the same page. */
+const SCAN_CLAIM_SLACK_MS = 2 * SCAN_READER_TIMEOUT_MS + PROVIDER_TIMEOUTS.vision + 60_000;
 
 /** The shared reads for a chat turn: a store that fails is no share (the
  *  turn reads alone, and goes on), never a failed answer. */

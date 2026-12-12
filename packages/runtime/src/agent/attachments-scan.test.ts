@@ -6,6 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ParserError } from '@mantle/files';
+import { PROVIDER_TIMEOUTS } from '@mantle/std';
 import type { ScanPage } from './scan-pdf';
 
 const h = vi.hoisted(() => ({
@@ -76,7 +77,7 @@ describe('a scanned PDF in chat', () => {
     expect(deadline).toBeGreaterThanOrEqual(before + TURN_SCAN_MS);
   });
 
-  it('holds its claim on a page for two tries of a read past the turn’s time', async () => {
+  it('holds its claim on a page for two tries of a read and a figure’s vision call past the turn’s time', async () => {
     h.readScannedPdf.mockResolvedValue({
       pages: [page(1, 'scan_reader', 'Invoice 42')],
       pagesTotal: 1,
@@ -86,9 +87,10 @@ describe('a scanned PDF in chat', () => {
     await send();
     // A page's call may be made at the turn's last moment, and a provider
     // that gives no answer is asked one time more: two deadlines of a read.
-    // A shorter claim ends under the second try, and the extract may then
-    // pay for the same page.
-    const twoTries = 2 * SCAN_READER_TIMEOUT_MS;
+    // A page that is mostly a figure then has its vision call, and the
+    // page is drawn before all of them. A shorter claim ends under a call,
+    // and the extract may then pay for the same page.
+    const twoTries = 2 * SCAN_READER_TIMEOUT_MS + PROVIDER_TIMEOUTS.vision + 60_000;
     const { deadline } = h.readScannedPdf.mock.calls[0]![0] as { deadline: number };
     const until = h.setChatReading.mock.calls[0]![2] as number;
     expect(until - deadline).toBeGreaterThanOrEqual(twoTries);
