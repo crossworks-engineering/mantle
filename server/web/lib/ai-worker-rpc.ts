@@ -376,6 +376,12 @@ export async function testDocument(
       mb: 64,
       fitMb: PIPELINE_ASK_PICTURE_MAX_BYTES / (1024 * 1024),
     });
+    // As the read: a cut still past the size (it could not be drawn again
+    // under it) is too large, and is not drawn: its picture could be
+    // without its scan.
+    if (cut.bytes.length > PIPELINE_ASK_PICTURE_MAX_BYTES) {
+      throw new Error('the first page of the PDF is too large for the Scan reader');
+    }
     const [page] = await parserRasterizePdf(cut.bytes, { maxPages: 1 });
     if (!page) throw new Error('the first page of the PDF could not be drawn');
     // As the read: a picture past the size of one call goes as a JPEG.

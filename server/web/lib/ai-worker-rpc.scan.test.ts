@@ -24,6 +24,8 @@ const h = vi.hoisted(() => ({
   parsed: 0,
   shrunk: [] as Array<{ bytes: Buffer; mimeType: string; maxSide: number }>,
   jpeg: Buffer.from('the same page as a JPEG') as Buffer | null,
+  /** The parser's cut of the first page; null: the made-up CUT. */
+  cut: null as Buffer | null,
 }));
 
 vi.mock('@/lib/ai-workers', () => ({
@@ -71,7 +73,7 @@ vi.mock('@mantle/files', async (orig) => ({
   ...(await orig<typeof import('@mantle/files')>()),
   parserPdfSplit: vi.fn(async (bytes: Buffer, opts: Record<string, unknown>) => {
     h.split.push({ bytes, opts });
-    return { bytes: CUT, pageFrom: 1, pageTo: 1, pagesTotal: 3 };
+    return { bytes: h.cut ?? CUT, pageFrom: 1, pageTo: 1, pagesTotal: 3 };
   }),
   parserRasterizePdf: vi.fn(async (bytes: Buffer, opts: Record<string, unknown>) => {
     h.raster.push({ bytes, opts });
@@ -83,6 +85,7 @@ vi.mock('@mantle/files', async (orig) => ({
   }),
 }));
 
+import { PIPELINE_ASK_PICTURE_MAX_BYTES } from '@mantle/files';
 import { SCAN_PICTURE_MAX_BYTES, SCAN_READER_SYSTEM } from '@mantle/runtime/agent';
 import { testDocument, testVision } from './ai-worker-rpc';
 
@@ -102,6 +105,7 @@ beforeEach(() => {
   h.parsed = 0;
   h.shrunk = [];
   h.jpeg = Buffer.from('the same page as a JPEG');
+  h.cut = null;
 });
 
 describe('the Scan reader test in Settings', () => {
@@ -157,6 +161,20 @@ describe('the Scan reader test in Settings', () => {
     h.jpeg = null;
     await expect(run()).rejects.toThrow('could not be made smaller');
     expect(h.extract).toHaveLength(0);
+  });
+
+  it('a first page still past the size of one call after its cut is too large, as in the read: not drawn, no call', async () => {
+    // The parser could not draw it again under the size (pdfSplit sends
+    // such a cut as it is): the read says `too_large` before any draw.
+    h.cut = Buffer.alloc(PIPELINE_ASK_PICTURE_MAX_BYTES + 1);
+    await expect(run()).rejects.toThrow('too large for the Scan reader');
+    expect(h.raster).toHaveLength(0);
+    expect(h.extract).toHaveLength(0);
+    // At the size it is drawn and read.
+    h.cut = Buffer.alloc(PIPELINE_ASK_PICTURE_MAX_BYTES);
+    await run();
+    expect(h.raster).toHaveLength(1);
+    expect(h.extract).toHaveLength(1);
   });
 
   it("a model that cannot read a picture: the provider's error is the test's", async () => {
