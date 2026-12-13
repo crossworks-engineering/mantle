@@ -67,8 +67,8 @@ export function inProcessStepJob(body: Buffer, dir: string, helpers: StepHelpers
       const n = body.toString('latin1').match(/\/Type\s*\/Page(?![a-zA-Z])/g)?.length ?? 0;
       return n > 0 ? n : null;
     },
-    // No qpdf in a test: no page is cut (the page is read by vision); a test
-    // may give its own.
+    // No qpdf in a test: no page is cut (a scanned page is then not asked);
+    // a test may give its own.
     pdfPage: async () => null,
     pdfPageCut: async () => null,
     cadRender: helpers.cadRender ?? none('cadRender'),

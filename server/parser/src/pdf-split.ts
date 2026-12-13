@@ -19,7 +19,9 @@
  * A `fitMb` cut that holds an image past PDF_MAX_IMAGE_PIXELS is drawn again
  * the same way, whatever its bytes (a large bitonal sheet: few bytes, many
  * pixels): pdfjs drops such an image, so the cut as it is would be drawn
- * without its scan. One that cannot be drawn again fails the job.
+ * without its scan. One under `fitMb` that cannot be drawn again fails the
+ * job; a cut past `fitMb` is not read for the image test, and one that
+ * cannot be drawn again is sent as cut (the brain says it is too large).
  *
  * One window a job, not every window in one: the parser's scratch space is
  * a tmpfs counted in its memory (1 GB by default), and it holds the body

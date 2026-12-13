@@ -144,9 +144,10 @@ export type PictureAskInput = {
   list?: true;
   page?: number;
   /** A scanned page of a book (pdf-page-read): the page as a one-page PDF
-   *  the step wrote in its job folder (`job.pdfPage`). The core reads it
-   *  with the Scan reader alone (docs/ai-workers.md, "The Scan reader"),
-   *  vision only for a page mostly a figure. Left out: vision. */
+   *  the step wrote in its job folder (`job.pdfPageCut`). It is the mark of
+   *  a scanned page: the core reads the ask's picture with the Scan reader
+   *  alone (docs/ai-workers.md, "The Scan reader"), vision only for a page
+   *  mostly a figure. Nobody reads the PDF. Left out: vision. */
   pdf?: string;
 };
 /** One item of an ask's list: the text as the picture shows it, and its
@@ -440,8 +441,12 @@ export type StepJob = {
    *  read it. For a router that must name a file past the size pdfjs opens. */
   pdfPageCount(): Promise<number | null>;
   /** Page `page` of the body (1-based) as a one-page PDF named `file` in the
-   *  job's folder, cut by qpdf with no page decode: its size, or null when
-   *  it could not be cut. For the Scan reader's read of a scanned page. */
+   *  job's folder, cut by qpdf: its size, or null when it could not be cut.
+   *  A cut past PIPELINE_ASK_PICTURE_MAX_BYTES, or one that holds an image
+   *  past PDF_WINDOW_MAX_IMAGE_PIXELS, is drawn again by the parser as one
+   *  grey picture with no text layer (null when such an image cannot be
+   *  drawn again). The mark of a scanned page's ask; the built-in step
+   *  uses `pdfPageCut`. */
   pdfPage(page: number, file: string): Promise<number | null>;
   /** `pdfPage`, for a page whose picture `pdfPictures` drew with
    *  `largeImages`: the cut's size (`bytes`). When the cut held an image

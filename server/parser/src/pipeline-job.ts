@@ -150,9 +150,11 @@ export async function picturesOf(
       out.push({ file: pic.file, bytes_base64: bytes.toString('base64') });
     }
   }
-  // Then each page ask's one-page PDF (the Scan reader's read), after EVERY
-  // picture, so a PDF never takes a picture's place in the budget: past it,
-  // the PDF is the one left out and its page is read by vision.
+  // Then each page ask's one-page PDF (the mark of a scanned page), after
+  // EVERY picture, so a PDF never takes a picture's place in the budget:
+  // past it, the PDF is the one left out. A guard only: the step keeps its
+  // PDFs inside the budget, and does not ask a page whose PDF is past it
+  // (the core would read an ask with no PDF by vision).
   for (const c of calls) {
     const pdf = (c.input as { pdf?: unknown } | undefined)?.pdf;
     if (c.call !== 'worker' || c.worker !== VISION_WORKER || typeof pdf !== 'string') continue;
