@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   refuse: false,
   extract: [] as Array<{ bytes: Buffer; opts: Record<string, unknown> }>,
   raster: [] as Array<{ bytes: Buffer; opts: Record<string, unknown> }>,
+  split: [] as Array<{ bytes: Buffer; opts: Record<string, unknown> }>,
   parsed: 0,
   shrunk: [] as Array<{ bytes: Buffer; mimeType: string; maxSide: number }>,
   jpeg: Buffer.from('the same page as a JPEG') as Buffer | null,
@@ -68,6 +69,10 @@ vi.mock('@mantle/voice', async (orig) => ({
 }));
 vi.mock('@mantle/files', async (orig) => ({
   ...(await orig<typeof import('@mantle/files')>()),
+  parserPdfSplit: vi.fn(async (bytes: Buffer, opts: Record<string, unknown>) => {
+    h.split.push({ bytes, opts });
+    return { bytes: CUT, pageFrom: 1, pageTo: 1, pagesTotal: 3 };
+  }),
   parserRasterizePdf: vi.fn(async (bytes: Buffer, opts: Record<string, unknown>) => {
     h.raster.push({ bytes, opts });
     return h.pages;
@@ -82,6 +87,8 @@ import { SCAN_PICTURE_MAX_BYTES, SCAN_READER_SYSTEM } from '@mantle/runtime/agen
 import { testDocument, testVision } from './ai-worker-rpc';
 
 const pdf = Buffer.from('%PDF-1.4 made-up scan');
+/** The parser's cut of the first page (drawn again when it must be). */
+const CUT = Buffer.from('%PDF-1.4 the first page, cut');
 const run = () => testDocument('u-1', 'w-1', pdf.toString('base64'));
 
 beforeEach(() => {
@@ -91,6 +98,7 @@ beforeEach(() => {
   h.pages = [{ pageNumber: 1, png: Buffer.from('made-up page picture'), mime: 'image/jpeg' }];
   h.extract = [];
   h.raster = [];
+  h.split = [];
   h.parsed = 0;
   h.shrunk = [];
   h.jpeg = Buffer.from('the same page as a JPEG');
@@ -99,8 +107,13 @@ beforeEach(() => {
 describe('the Scan reader test in Settings', () => {
   it("draws the PDF's first page and has the worker's model read the picture, as the read does", async () => {
     const out = await run();
+    // The first page is cut as the read cuts it (drawn again by the parser
+    // past the size or the pixel limit), and the picture is of that cut.
+    expect(h.split).toHaveLength(1);
+    expect(h.split[0]!.bytes.equals(pdf)).toBe(true);
+    expect(h.split[0]!.opts).toEqual({ from: 1, pages: 1, mb: 64, fitMb: 10 });
     expect(h.raster).toHaveLength(1);
-    expect(h.raster[0]!.bytes.equals(pdf)).toBe(true);
+    expect(h.raster[0]!.bytes.equals(CUT)).toBe(true);
     expect(h.raster[0]!.opts).toEqual({ maxPages: 1 });
     expect(h.extract).toHaveLength(1);
     expect(h.extract[0]!.bytes.toString()).toBe('made-up page picture');

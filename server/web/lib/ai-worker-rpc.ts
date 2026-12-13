@@ -31,7 +31,12 @@ import {
   scanPictureFit,
   scanReaderCall,
 } from '@mantle/runtime/agent';
-import { parserRasterizePdf, parserThumbnail } from '@mantle/files';
+import {
+  PIPELINE_ASK_PICTURE_MAX_BYTES,
+  parserPdfSplit,
+  parserRasterizePdf,
+  parserThumbnail,
+} from '@mantle/files';
 import { getAiWorker } from '@/lib/ai-workers';
 import { testDecisionWorker, type DecisionTestResult } from '@mantle/decisions';
 import { errorMessage, publicErrorMessage } from '@mantle/std';
@@ -362,7 +367,16 @@ export async function testDocument(
     }
     const pdf = Buffer.from(pdfBase64, 'base64');
     if (pdf.length === 0) throw new Error('empty PDF buffer');
-    const [page] = await parserRasterizePdf(pdf, { maxPages: 1 });
+    // As the read: the first page cut, and drawn again by the parser when
+    // it is past the size of one call or holds an image past the pixel
+    // limit (a large scanned sheet), so the test reads what the read reads.
+    const cut = await parserPdfSplit(pdf, {
+      from: 1,
+      pages: 1,
+      mb: 64,
+      fitMb: PIPELINE_ASK_PICTURE_MAX_BYTES / (1024 * 1024),
+    });
+    const [page] = await parserRasterizePdf(cut.bytes, { maxPages: 1 });
     if (!page) throw new Error('the first page of the PDF could not be drawn');
     // As the read: a picture past the size of one call goes as a JPEG.
     const picture = await scanPictureFit({ bytes: page.png, mimeType: page.mime }, parserThumbnail);
