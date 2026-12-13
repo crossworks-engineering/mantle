@@ -835,6 +835,20 @@ stands. With no answer (Jev failed, the use off) the free checks decide.
 the decider is optional, an upgrade never adds it, and an operator adds it
 (with `scan_read_check` live) to have Jev check their scanned pages.
 
+**A known limit: small text on a very large sheet.** The decider gets the
+page picture at 1568 px on its long side at most (`DECISION_PICTURE_LIMITS`,
+packages/decisions/src/picture.ts), for a book's page and for a page outside
+a book. On an A0 sheet, text 3 mm high is then 4 px high and text 5 mm high
+is 7 px: the decider cannot confirm it. The bench of 2026-12-13 (made-up A0
+sheets with three large lines and lines of 3 mm and 5 mm text, each read
+word for word right by Claude Haiku 5.5): the check gave 0.19 to 0.58, and
+2 of 15 right reads were kept. With only the three large lines as the text
+it gave 0.74 to 0.76. Large sheets with larger text gave 0.63 to 0.93, all
+kept. So a right read of such a sheet can be stored as unread (`bad_read`):
+the page is never stored wrong, but its text is not in the index. The page
+pictures for the check are the same size on both paths (1109 x 1568 for an
+A0 sheet), so the result does not depend on which path reads the page.
+
 **The bench of 2026-12-12** (Claude Haiku 5.5 on the page picture, with the
 system text above, against `mistral-ocr`, the engine shipped until then. No
 real page, file name or page text went into the repo: only these numbers
