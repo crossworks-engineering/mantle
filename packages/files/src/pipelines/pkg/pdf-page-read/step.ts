@@ -26,7 +26,7 @@
  * docs/pipelines.md, "Agents"). No state, no second step.
  *
  * A scanned page (`state.scanPages`, the Reader's Why `scan`) is also cut as
- * a one-page PDF (`job.pdfPage`, qpdf) and named in its ask (`pdf`): the
+ * a one-page PDF (`job.pdfPageCut`, qpdf) and named in its ask (`pdf`): the
  * mark of a scanned page. The core reads such a page with the Scan reader
  * alone, from the ask's picture (docs/ai-workers.md, "The Scan reader");
  * the PDF is not sent. Vision only for a page the reader finds mostly a
@@ -215,14 +215,24 @@ export const step: PipelineStep = async (req, job) => {
 
   const warnings: string[] = [...capWarning];
   const calls: PipelineCall[] = [];
+  // No vision backup for a scanned page (owner decision 2026-11-19): a page
+  // that cannot go to the Scan reader is not asked. It stays unread, said
+  // so; a run again tries it again.
+  const unsent: number[] = [];
   /** The bytes of pictures the run may still send (the parser's budget). */
   let left = PIPELINE_PICTURES_MAX_BYTES;
   for (const [i, n] of here.entries()) {
+    // A scanned page with no cut is not asked: its picture may be without
+    // its scan, and is not written.
+    if (cuts.get(n) === null) {
+      unsent.push(n);
+      continue;
+    }
     const p = drawn[i] as Picture;
     const key = `${PAGE_ASK_KEY_PREFIX}${n}`;
     // A white picture is never read: the model would answer for a white
-    // page. A scanned page with no cut is said with the pages not cut.
-    if (p.blank && cuts.get(n) !== null) {
+    // page.
+    if (p.blank) {
       warnings.push(`Page ${n} is blank, and is not read.`);
       continue;
     }
@@ -246,20 +256,14 @@ export const step: PipelineStep = async (req, job) => {
   // the read is from the picture. Taking this cut out later must not raise
   // the pipeline's version (see the note at the top): the ask hash holds
   // it, and a new version pays again for every book page.
-  const unsent: number[] = [];
   for (const c of calls) {
     if (c.call !== 'worker') continue;
     const input = c.input as { page: number };
-    if (!scan.has(input.page)) continue;
+    const size = cuts.get(input.page);
+    if (size === undefined || size === null) continue;
     const file = `${c.key}.pdf`;
-    const size = cuts.get(input.page) ?? null;
-    if (size !== null && (size > left || size > PIPELINE_ASK_PICTURE_MAX_BYTES)) {
+    if (size > left || size > PIPELINE_ASK_PICTURE_MAX_BYTES) {
       await fs.rm(path.join(job.dir, file), { force: true });
-    }
-    if (size === null || size > left || size > PIPELINE_ASK_PICTURE_MAX_BYTES) {
-      // No vision backup for a scanned page (owner decision 2026-11-19):
-      // a page that cannot go to the Scan reader is not asked. It stays
-      // unread, said so; a run again tries it again.
       unsent.push(input.page);
       continue;
     }
@@ -267,6 +271,7 @@ export const step: PipelineStep = async (req, job) => {
     (c as { input: Record<string, unknown> }).input = { ...input, pdf: file };
   }
   if (unsent.length > 0) {
+    unsent.sort((x, y) => x - y);
     warnings.push(
       `Pages ${unsent.join(', ')} could not be cut for the Scan reader (or are past the window's answer budget), and are not read.`,
     );

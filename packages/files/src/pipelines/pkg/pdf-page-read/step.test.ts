@@ -4,7 +4,7 @@
  * made-up PDFs drawn by the real pdfjs in this process. No parser, no
  * model. No client file: every PDF is built here.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -602,7 +602,34 @@ describe('the step of pdf-page-read', () => {
     expect(r.warnings).toEqual([
       "Pages 2, 3 could not be cut for the Scan reader (or are past the window's answer budget), and are not read.",
     ]);
+    // A page with no cut has no picture in the job's folder.
+    expect(existsSync(path.join(made.dir, 'page-1.png'))).toBe(true);
+    expect(existsSync(path.join(made.dir, 'page-2.png'))).toBe(false);
     expect(checkStepResult(r)).toMatchObject({ ok: true });
+  });
+
+  it('the pages not sent are said in page order, whatever the reason', async () => {
+    const { job, dir } = jobOf(typedPdf(3), {
+      // Page 1's cut is past what one ask may send; page 2 has no cut.
+      pdfPageCut: async (page, file) => {
+        if (page === 2) return null;
+        writeFileSync(path.join(dir, file), '%PDF-1.4');
+        return { bytes: page === 1 ? 11 * 1024 * 1024 : 8 };
+      },
+    });
+    const r = await step(
+      request({
+        kind: KIND,
+        pageFrom: 1,
+        pageTo: 3,
+        state: { visionPages: [1, 2, 3], scanPages: [1, 2, 3] },
+      }),
+      job,
+    );
+    expect(inputs(r.calls).map((c) => c.key)).toEqual(['page-3']);
+    expect(r.warnings).toEqual([
+      "Pages 1, 2 could not be cut for the Scan reader (or are past the window's answer budget), and are not read.",
+    ]);
   });
 
   // The job's cut of a scanned page comes with a picture of its own when
