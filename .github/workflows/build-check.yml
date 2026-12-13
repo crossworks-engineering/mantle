@@ -174,9 +174,10 @@ jobs:
       # tools: qpdf's cut, the fit (pdfium, in the venv above), then pdfjs,
       # for the chat read and for the book's step. The full test run below
       # skips this file (it has no PARSER_PYTHON). GitHub's runner installs
-      # qpdf here; the workstation runner has no sudo, so its image holds
-      # qpdf (infra/ci-runner/Dockerfile). An image built before that has
-      # none: the step says so and the file skips. About 20 seconds.
+      # qpdf here, and a failed install fails the step: a green run there
+      # ran the test. The workstation runner has no sudo, so its image holds
+      # qpdf (infra/ci-runner/Dockerfile); an image built before that has
+      # none: the step says so and the file skips. About 40 seconds.
       # After the migrate step, with the two database URLs: the test setup
       # (vitest.global-setup.ts) stops a CI run that has none.
       - name: Parser page cap test (qpdf, pdfium, pdfjs)
@@ -186,8 +187,12 @@ jobs:
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
         run: |
           if ! command -v qpdf >/dev/null; then
-            (sudo -n apt-get update -qq && sudo -n apt-get install -y -qq --no-install-recommends qpdf) \
-              || echo "::warning::qpdf is not here and cannot be installed (rebuild the runner image, infra/ci-runner): the page cap test skips"
+            if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then
+              sudo -n apt-get update -qq
+              sudo -n apt-get install -y -qq --no-install-recommends qpdf
+            else
+              echo "::warning::qpdf is not here (rebuild the runner image, infra/ci-runner): the page cap test skips"
+            fi
           fi
           pnpm test server/parser/src/pdf-split.cap.test.ts
 

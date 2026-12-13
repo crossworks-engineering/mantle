@@ -68,8 +68,12 @@ while :; do
   done
   [ "$ready" = 1 ] || { backoff "postgres not ready in 60s"; continue; }
 
-  token=$(gh api -X POST "repos/$REPO/actions/runners/registration-token" --jq .token 2>/dev/null)
-  [ -n "$token" ] || { backoff "no registration token (gh login?)"; continue; }
+  # By gh's exit code: on a refusal gh prints the error's JSON on stdout
+  # and exits not 0, and that text must never be taken as the token.
+  if ! token=$(gh api -X POST "repos/$REPO/actions/runners/registration-token" --jq .token 2>/dev/null) \
+      || [ -z "$token" ] || [ "$token" = null ]; then
+    backoff "no registration token: the gh call failed or gave none (check the host's gh login)"; continue
+  fi
 
   log "waiting for a job"
   started=$(date +%s)
