@@ -175,8 +175,11 @@ describe("the handle's cut of a scanned page (pdfPageCut, pdfPage)", () => {
   it('a cut drawn again under the cap whose picture cannot be drawn is no cut; pdfPage gives its size', async () => {
     writeFileSync(cutFile, PAST_CAP);
     // No time left for the pictures child: none is started.
-    const late = jobHandle(paths(), Date.now() + PICTURES_RESERVE_MS + 2_000);
+    const lp = paths();
+    const late = jobHandle(lp, Date.now() + PICTURES_RESERVE_MS + 2_000);
     expect(await late.pdfPageCut(1, 'page-2.pdf', window)).toBeNull();
+    // The cut was drawn again in that time: the null is from the picture.
+    expect(readFileSync(path.join(lp.dir, 'page-2.pdf'), 'utf8')).toBe(DRAWN);
     // With time: the child runs, and cannot draw the stand-in's file.
     const p = paths();
     const job = jobHandle(p, Date.now() + 120_000);
