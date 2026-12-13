@@ -146,6 +146,23 @@ jobs:
           /tmp/cad-venv/bin/pip install --quiet --only-binary ezdgn,ezdwg "ezdxf @ https://github.com/crossworks-engineering/ezdxf/archive/${EZDXF_COMMIT}.tar.gz" "matplotlib==3.11.2" "ezdgn==0.3.2" "ezdwg==0.19.2" "opencv-python-headless==5.0.0.93" "pdfplumber==0.11.7" "pypdfium2==4.30.1"
           /tmp/cad-venv/bin/python -m unittest discover -s server/parser/cad/tests -v
 
+      # A scanned page whose picture is past the pixel cap, through the real
+      # tools: qpdf's cut, the fit (pdfium, in the venv above), then pdfjs,
+      # for the chat read and for the book's step. The full test run below
+      # skips this file (it has no PARSER_PYTHON). GitHub's runner installs
+      # qpdf here; the workstation runner has no sudo, so its image holds
+      # qpdf (infra/ci-runner/Dockerfile). An image built before that has
+      # none: the step says so and the file skips. About 20 seconds.
+      - name: Parser page cap test (qpdf, pdfium, pdfjs)
+        env:
+          PARSER_PYTHON: /tmp/cad-venv/bin/python
+        run: |
+          if ! command -v qpdf >/dev/null; then
+            (sudo -n apt-get update -qq && sudo -n apt-get install -y -qq --no-install-recommends qpdf) \
+              || echo "::warning::qpdf is not here and cannot be installed (rebuild the runner image, infra/ci-runner): the page cap test skips"
+          fi
+          pnpm test server/parser/src/pdf-split.cap.test.ts
+
       # Boot every server process the way the image does (each compose
       # service's own command) up to the point where its import
       # graph links, then exit (scripts/boot-smoke.mjs). v0.300.64 shipped a
