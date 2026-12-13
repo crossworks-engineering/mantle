@@ -32,6 +32,39 @@ async function bodyOf(leastThinking?: boolean): Promise<Record<string, unknown>>
   return sent;
 }
 
+describe('openrouter vision: a 200 that carries a fault', () => {
+  const finishOf = async (answer: unknown) => {
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify(answer), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as typeof fetch;
+    const r = await openrouterVisionAdapter.extract(Buffer.from('made-up'), {
+      apiKey: 'made-up-key',
+      mimeType: 'image/png',
+      prompt: 'read it',
+      model: 'made/up-model',
+    });
+    return [r.text, r.finishReason];
+  };
+
+  it('a top-level error with no choices is the finish reason `error`, not an empty answer', async () => {
+    expect(await finishOf({ error: { code: 502, message: 'made-up upstream fault' } })).toEqual([
+      '',
+      'error',
+    ]);
+    expect(await finishOf({ error: { code: 502 }, choices: [] })).toEqual(['', 'error']);
+  });
+
+  it('an answer keeps its own finish reason; an empty one with no fault names none', async () => {
+    expect(
+      await finishOf({ choices: [{ message: { content: 'TK-7' }, finish_reason: 'stop' }] }),
+    ).toEqual(['TK-7', 'stop']);
+    expect(await finishOf({ choices: [{ message: { content: '' } }] })).toEqual(['', undefined]);
+    expect(await finishOf({})).toEqual(['', undefined]);
+  });
+});
+
 describe('openrouter vision: least thinking', () => {
   it('asks for minimal reasoning when the caller sets it', async () => {
     const body = await bodyOf(true);

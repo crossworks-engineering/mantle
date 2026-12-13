@@ -40,6 +40,8 @@ type OrChatResponse = {
     finish_reason?: string | null;
   }>;
   usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
+  /** A fault sent with a 200 and no `choices` (an upstream provider's). */
+  error?: unknown;
 };
 
 function headers(apiKey: string): Record<string, string> {
@@ -95,7 +97,11 @@ async function post(
   const parsed = (await res.json()) as OrChatResponse;
   const text = replyText(parsed.choices?.[0]?.message?.content).trim();
   const model = parsed.model || String(body.model);
-  const finish = parsed.choices?.[0]?.finish_reason;
+  // A 200 that carries a fault and no answer is the provider's error, as a
+  // choice it marks `error`: a caller must not take it for an empty answer.
+  const finish =
+    parsed.choices?.[0]?.finish_reason ??
+    (parsed.error && !parsed.choices?.length ? 'error' : undefined);
   return {
     text,
     model,
