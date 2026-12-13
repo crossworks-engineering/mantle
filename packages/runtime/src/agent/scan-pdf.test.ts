@@ -335,6 +335,32 @@ describe('readScannedPdf', () => {
   });
 });
 
+describe('readScannedPdf: the cuts of a window in a chat turn’s time', () => {
+  it('no cut is started past the time: the pages after are not cut, and none is paid for', async () => {
+    // The parser draws a large sheet again inside the cut (pdfSplit
+    // `fitMb`), so one cut can take seconds. Here the first one runs past
+    // the turn's time.
+    const { d, calls } = deps({ total: 5 });
+    d.cut = async (_part, page) => {
+      calls.cut.push(page);
+      await new Promise((r) => setTimeout(r, 500));
+      return Buffer.from(`page ${page}`);
+    };
+    const r = await readScannedPdf({
+      ownerId: 'o1',
+      bytes: Buffer.from('%PDF'),
+      sha256: 'a'.repeat(64),
+      filename: 'scan.pdf',
+      deps: d,
+      deadline: Date.now() + 300,
+    });
+    expect(calls.cut).toEqual([1]);
+    expect(r.pages.map((p) => p.why)).toEqual(['time', 'time', 'time', 'time', 'time']);
+    expect(r.pages.some(scanPageFinal)).toBe(false);
+    expect(calls.scan).toHaveLength(0);
+  });
+});
+
 describe('readScannedPdf: the page picture of the read', () => {
   const run = (d: Partial<ScanPdfDeps>) =>
     readScannedPdf({

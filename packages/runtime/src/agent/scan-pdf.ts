@@ -611,6 +611,12 @@ async function readMine(
   const theirs = new Map<number, number>();
   const cuts = new Map<number, Buffer | ScanUnreadReason>();
   for (const n of mine) {
+    // The draw of a large sheet under the limits is inside the cut, so a
+    // cut can take seconds: none is started past the turn's time.
+    if (late()) {
+      cuts.set(n, 'time');
+      continue;
+    }
     const pdf = await windowJob(() => d.cut(part, n));
     cuts.set(
       n,
