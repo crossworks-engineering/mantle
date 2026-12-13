@@ -630,6 +630,11 @@ describe('the step of pdf-page-read', () => {
     expect(r.warnings).toEqual([
       "Pages 1, 2 could not be cut for the Scan reader (or are past the window's answer budget), and are not read.",
     ]);
+    // Page 2 has no cut: its picture is not written (it may be without its
+    // scan). Page 1 had a cut, so its picture was written before its PDF
+    // was found too large.
+    expect(existsSync(path.join(dir, 'page-2.png'))).toBe(false);
+    expect(existsSync(path.join(dir, 'page-1.png'))).toBe(true);
   });
 
   // The job's cut of a scanned page comes with a picture of its own when
