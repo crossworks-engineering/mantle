@@ -32,7 +32,10 @@
  * the PDF is not sent. Vision only for a page the reader finds mostly a
  * figure. The PDFs take what the pictures leave of the answer's budget; a
  * page whose PDF does not fit, or cannot be cut, is not asked (no vision
- * backup): it stays unread, with a warning, and a run again tries it.
+ * backup): it stays unread, with a warning, and a run again tries it. So
+ * does a page whose cut is not started in the job's time (`job.deadline`:
+ * the cut of a large sheet takes seconds, and a window of such sheets can
+ * use all of it).
  *
  * A scanned page whose cut holds an image past the cap of the draw
  * (PDF_WINDOW_MAX_IMAGE_PIXELS: a large sheet scanned as one picture) is
@@ -197,6 +200,14 @@ export const step: PipelineStep = async (req, job) => {
   const cuts = new Map<number, number | null>();
   for (const [i, n] of here.entries()) {
     if (!scan.has(n)) continue;
+    // Past the job's time no cut is started: the draw of a large sheet is
+    // inside its cut and takes seconds, and the time that is left is the
+    // answer's. The page has no cut: it is unread, said so, and the next
+    // run reads it.
+    if (Date.now() >= job.deadline) {
+      cuts.set(n, null);
+      continue;
+    }
     const cut = await job.pdfPageCut(n - from + 1, `${PAGE_ASK_KEY_PREFIX}${n}.pdf`, windowOf(1));
     if (cut?.picture) drawn[i] = cut.picture;
     cuts.set(n, cut?.bytes ?? null);

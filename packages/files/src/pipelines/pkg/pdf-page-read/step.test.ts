@@ -570,6 +570,41 @@ describe('the step of pdf-page-read', () => {
     expect(r.warnings?.[0]).toMatch(/^Pages 1 could not be cut/);
   });
 
+  it("past the job's time no cut is started: the pages left are unread, said so, and the window ends ok", async () => {
+    const cut: number[] = [];
+    const made = jobOf(typedPdf(4), {
+      // The cut of a large sheet takes seconds: the job's time passes in
+      // the first one.
+      pdfPageCut: async (page, file) => {
+        cut.push(page);
+        writeFileSync(path.join(made.dir, file), '%PDF-1.4');
+        (made.job as { deadline: number }).deadline = Date.now() - 1;
+        return { bytes: 8 };
+      },
+    });
+    const r = await step(
+      request({
+        kind: KIND,
+        pageFrom: 1,
+        pageTo: 4,
+        // Page 4 is not a scanned page: it has no cut, and is asked.
+        state: { visionPages: [1, 2, 3, 4], scanPages: [1, 2, 3] },
+      }),
+      made.job,
+    );
+    expect(cut).toEqual([1]);
+    expect(r.status).toBe('ok');
+    expect(inputs(r.calls).map((c) => c.key)).toEqual(['page-1', 'page-4']);
+    expect((r.calls ?? []).map((c) => (c as { input: PictureAskInput }).input.pdf)).toEqual([
+      'page-1.pdf',
+      undefined,
+    ]);
+    expect(r.warnings).toEqual([
+      "Pages 2, 3 could not be cut for the Scan reader (or are past the window's answer budget), and are not read.",
+    ]);
+    expect(checkStepResult(r)).toMatchObject({ ok: true });
+  });
+
   // The job's cut of a scanned page comes with a picture of its own when
   // the cut held an image past the cap of the draw (`job.pdfPageCut`:
   // server/parser/src/pipeline-job.ts, on real pages in
