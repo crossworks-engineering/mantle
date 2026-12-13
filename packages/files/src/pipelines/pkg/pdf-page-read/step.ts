@@ -273,7 +273,7 @@ export const step: PipelineStep = async (req, job) => {
   if (unsent.length > 0) {
     unsent.sort((x, y) => x - y);
     warnings.push(
-      `Pages ${unsent.join(', ')} could not be cut for the Scan reader (or are past the window's answer budget), and are not read.`,
+      `Pages ${unsent.join(', ')} could not be cut for the Scan reader (or the run's time ended before their cut, or they are past the window's answer budget), and are not read; read the file again for a page the time left out.`,
     );
   }
   const asked = calls.filter(

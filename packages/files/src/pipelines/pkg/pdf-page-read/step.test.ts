@@ -549,7 +549,7 @@ describe('the step of pdf-page-read', () => {
     // be cut: not asked (no vision backup), said so.
     expect(pdfs).toEqual([undefined, 'page-12.pdf']);
     expect(r.warnings).toEqual([
-      "Pages 13 could not be cut for the Scan reader (or are past the window's answer budget), and are not read.",
+      "Pages 13 could not be cut for the Scan reader (or the run's time ended before their cut, or they are past the window's answer budget), and are not read; read the file again for a page the time left out.",
     ]);
     expect(readFileSync(path.join(dir, 'page-12.pdf')).toString()).toBe('%PDF-1.4 page 2');
     expect(checkStepResult(r)).toMatchObject({ ok: true });
@@ -600,7 +600,7 @@ describe('the step of pdf-page-read', () => {
       undefined,
     ]);
     expect(r.warnings).toEqual([
-      "Pages 2, 3 could not be cut for the Scan reader (or are past the window's answer budget), and are not read.",
+      "Pages 2, 3 could not be cut for the Scan reader (or the run's time ended before their cut, or they are past the window's answer budget), and are not read; read the file again for a page the time left out.",
     ]);
     // A page with no cut has no picture in the job's folder.
     expect(existsSync(path.join(made.dir, 'page-1.png'))).toBe(true);
@@ -628,7 +628,7 @@ describe('the step of pdf-page-read', () => {
     );
     expect(inputs(r.calls).map((c) => c.key)).toEqual(['page-3']);
     expect(r.warnings).toEqual([
-      "Pages 1, 2 could not be cut for the Scan reader (or are past the window's answer budget), and are not read.",
+      "Pages 1, 2 could not be cut for the Scan reader (or the run's time ended before their cut, or they are past the window's answer budget), and are not read; read the file again for a page the time left out.",
     ]);
     // Page 2 has no cut: its picture is not written (it may be without its
     // scan). Page 1 had a cut, so its picture was written before its PDF
@@ -754,7 +754,7 @@ describe('the step of pdf-page-read', () => {
       expect(r.status).toBe('ok');
       expect(inputs(r.calls).map((c) => c.key)).toEqual(['page-1']);
       expect(r.warnings).toEqual([
-        "Pages 2, 3 could not be cut for the Scan reader (or are past the window's answer budget), and are not read.",
+        "Pages 2, 3 could not be cut for the Scan reader (or the run's time ended before their cut, or they are past the window's answer budget), and are not read; read the file again for a page the time left out.",
       ]);
       expect(checkStepResult(r)).toMatchObject({ ok: true });
     });
