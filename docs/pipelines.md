@@ -3466,7 +3466,10 @@ pixels): the picture holds the scan, and that picture is the one read and
 saved. When the cut cannot be drawn again, or its picture cannot be drawn,
 the page has no cut: it is not asked, it stays unread with the warning of a
 page that could not be cut, and the other pages of the window are read. It
-is never read from a picture without its scan. A page with an image of 75 M
+is never read from a picture without its scan. A scanned page whose cut is
+not started in the job's time (`job.deadline`) has no cut either: the same
+warning names the time, and a read again of the file reads it.
+A page with an image of 75 M
 to 100 M pixels is not past the cap: its picture is the body's, byte for
 byte as before, so its stored row still answers. The rule is for scanned
 pages (Why `scan`), the only ones cut; a page with a text layer that goes to
