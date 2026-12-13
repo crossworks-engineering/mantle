@@ -1417,10 +1417,12 @@ holds (a stamp, or nothing of a hidden text layer). The page drawn again is
 one picture under that cap, in the cut's own job, so the scanned PDF read
 draws every cut it gets with its scan (`pagePicture`, docs/ai-workers.md).
 Such a cut that cannot be drawn again fails the job (`failed`): it is never
-sent as cut. The book's cut (`job.pdfPage`, `qpdfPage`) has the same rule
-with the cap of the book's pictures, `PDF_WINDOW_MAX_IMAGE_PIXELS` (100 M):
-a cut with an image past it is drawn again whatever its bytes and says
-`pastCap`, the book's step gets the page's picture drawn from that cut
+sent as cut; a cut past `fitMb` is drawn again for its bytes with no image
+test, and one that cannot be is sent as cut (the memory core says too
+large). The book's cut (`job.pdfPage`, `qpdfPage`) has the same rule with
+the cap of the book's pictures, `PDF_WINDOW_MAX_IMAGE_PIXELS` (100 M): a cut
+with an image past it is drawn again whatever its bytes and says `pastCap`,
+the book's step gets the page's picture drawn from that cut
 (`job.pdfPageCut`), and one that cannot be drawn again is no cut
 (docs/pipelines.md, "A scanned page past the cap of the draw"). A large scanned drawing (an A0 sheet at 300
 dpi, one picture of about 114 M pixels in 14 to 48 MB) is read this way;

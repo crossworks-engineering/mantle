@@ -150,6 +150,20 @@ describe('pdfSplit: a one-page cut with an image past the pixel cap is drawn aga
     await expect(job({ fitMb: 10 })).rejects.toMatchObject({ code: 'failed' });
   });
 
+  it('a cut past fitMb that cannot be drawn again is sent as cut, whatever it holds: too large, not failed', async () => {
+    const big = PAST_CAP + ' '.repeat(1024 * 1024);
+    writeFileSync(cutFile(), big);
+    python(`echo '{"dpi": null}'`);
+    await job({ fitMb: 1 });
+    expect(readFileSync(files().outBin, 'utf8')).toBe(big);
+    expect(meta()).toMatchObject({ bytes: big.length });
+    expect(meta()).not.toHaveProperty('drawnDpi');
+    // One that can be drawn again is, as before.
+    python(`printf '%%PDF-1.7 drawn' > "$OUT"; echo '{"dpi": 150, "bytes": 13}'`);
+    await job({ fitMb: 1 });
+    expect(meta()).toMatchObject({ drawnDpi: 150, fromBytes: big.length });
+  });
+
   it('a window asked with no fitMb is sent as cut, whatever it holds', async () => {
     writeFileSync(cutFile(), PAST_CAP);
     await job({});

@@ -144,8 +144,9 @@ export async function fitPage(
  * `from` (1-based), `pages` (the most pages) and `mb` (the most MB), and
  * `fitMb`: a one-page window past it, or that holds an image past
  * PDF_MAX_IMAGE_PIXELS (pdfjs draws the page without such an image), is
- * drawn again under both (`fitPage`); a window with such an image that
- * cannot be drawn again is `failed`, never sent as cut. A `from` past the
+ * drawn again under both (`fitPage`); a window under `fitMb` with such an
+ * image that cannot be drawn again is `failed`, never sent as cut (one past
+ * `fitMb` that cannot is sent as cut: too large). A `from` past the
  * last page is a `bad_request`: the brain asks only for pages it was told
  * are there.
  */
@@ -177,7 +178,10 @@ export async function runPdfSplitJob(
       const fitBytes = fitMb === null ? null : fitMb * 1024 * 1024;
       let drawnDpi: number | null = null;
       if (count === 1 && fitBytes !== null) {
-        const pastCap = declaresOversizeImage(await fs.readFile(p.outBin));
+        // A cut past the bytes is drawn again for its bytes: it is not read
+        // whole for the image test, and one that does not fit is sent as
+        // cut (the brain says it is too large).
+        const pastCap = size <= fitBytes && declaresOversizeImage(await fs.readFile(p.outBin));
         if (size > fitBytes || pastCap) drawnDpi = await fitPage(p.outBin, fitBytes, p.dir, left());
         if (pastCap && drawnDpi === null) {
           throw new JobFailure(
