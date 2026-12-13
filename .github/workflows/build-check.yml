@@ -187,11 +187,11 @@ jobs:
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
         run: |
           if ! command -v qpdf >/dev/null; then
-            if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then
+            if [ "${RUNNER_ENVIRONMENT:-}" = self-hosted ]; then
+              echo "::warning::qpdf is not here (rebuild the runner image, infra/ci-runner): the page cap test skips"
+            else
               sudo -n apt-get update -qq
               sudo -n apt-get install -y -qq --no-install-recommends qpdf
-            else
-              echo "::warning::qpdf is not here (rebuild the runner image, infra/ci-runner): the page cap test skips"
             fi
           fi
           pnpm test server/parser/src/pdf-split.cap.test.ts
