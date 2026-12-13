@@ -6,13 +6,14 @@
  * give, so what the job takes from it is pinned with no venv. `pdfSplit`'s
  * fit of a cut whose image is past the pixel cap is pinned the same way,
  * with a stand-in qpdf on the PATH (the real qpdf, pdfium and pdfjs on such
- * a page: ./pdf-split.cap.test.ts).
+ * a page: ./pdf-split.cap.test.ts). So is the book's cut (`qpdfPage`), whose
+ * cap is the one the book's pictures are drawn with.
  */
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { fitPage, runPdfSplitJob } from './pdf-split';
+import { fitPage, qpdfPage, runPdfSplitJob } from './pdf-split';
 
 let dir: string;
 let saved: string | undefined;
@@ -154,5 +155,53 @@ describe('pdfSplit: a one-page cut with an image past the pixel cap is drawn aga
     await job({});
     expect(readFileSync(files().outBin, 'utf8')).toBe(PAST_CAP);
     expect(meta()).not.toHaveProperty('drawnDpi');
+  });
+
+  describe("qpdfPage, the book's cut: the cap is the one of the book's pictures (100,000,000)", () => {
+    const out = () => path.join(dir, 'page-7.pdf');
+    const cutOf = () => qpdfPage(files().input, 1, out(), dir, 10_000);
+    const DRAWN = '%PDF-1.7 drawn';
+
+    it('a cut with an image the book draws is as cut: 90 M pixels, and 100 M to the pixel', async () => {
+      // No fit is run for such a cut: a Python that fails changes nothing.
+      python(`echo boom >&2; exit 1`);
+      for (const [w, h] of [
+        [9000, 10000],
+        [10000, 10000],
+      ] as const) {
+        const under = cutWithImage(w, h);
+        writeFileSync(cutFile(), under);
+        expect(await cutOf()).toEqual({ bytes: under.length, pastCap: false });
+        expect(readFileSync(out(), 'utf8')).toBe(under);
+      }
+      writeFileSync(cutFile(), SMALL_CUT);
+      expect(await cutOf()).toEqual({ bytes: SMALL_CUT.length, pastCap: false });
+    });
+
+    it('a cut with an image past it is drawn again, whatever its bytes, and says so', async () => {
+      writeFileSync(cutFile(), PAST_CAP);
+      expect(await cutOf()).toEqual({ bytes: DRAWN.length, pastCap: true });
+      expect(readFileSync(out(), 'utf8')).toBe(DRAWN);
+      // One pixel row past 100 M is past it.
+      writeFileSync(cutFile(), cutWithImage(10000, 10001));
+      expect(await cutOf()).toEqual({ bytes: DRAWN.length, pastCap: true });
+    });
+
+    it('such a cut that cannot be drawn again is no cut, and no file is left', async () => {
+      writeFileSync(cutFile(), PAST_CAP);
+      python(`echo '{"dpi": null}'`);
+      expect(await cutOf()).toBeNull();
+      expect(existsSync(out())).toBe(false);
+    });
+
+    it('a cut past the bytes with no such image is drawn again as before, and is not past the cap', async () => {
+      const big = SMALL_CUT + ' '.repeat(10 * 1024 * 1024);
+      writeFileSync(cutFile(), big);
+      expect(await cutOf()).toEqual({ bytes: DRAWN.length, pastCap: false });
+      // One that does not fit stays as cut, with its size: the step leaves
+      // it out by its bytes.
+      python(`echo '{"dpi": null}'`);
+      expect(await cutOf()).toEqual({ bytes: big.length, pastCap: false });
+    });
   });
 });

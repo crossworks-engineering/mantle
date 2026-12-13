@@ -75,6 +75,8 @@ import { childEnv, runChild } from './proc';
  *  write after the child. */
 export function jobHandle(p: JobPaths, jobEnd: number): StepJob {
   const end = jobEnd - PICTURES_RESERVE_MS;
+  const pageCut = (page: number, file: string) =>
+    qpdfPage(p.input, page, path.join(p.dir, path.basename(file)), p.dir, end - Date.now());
   return {
     bytes: () => fs.readFile(p.input),
     tabRows: (tab) =>
@@ -85,8 +87,19 @@ export function jobHandle(p: JobPaths, jobEnd: number): StepJob {
     pdfPictures: pdfPictures(p.input, p.dir, jobEnd),
     pdfPagePieces: (png, widthMm, name) => pdfPagePieces(png, widthMm, p.dir, name, end),
     pdfPageCount: () => qpdfPageCount(p.input, p.dir, end - Date.now()),
-    pdfPage: (page, file) =>
-      qpdfPage(p.input, page, path.join(p.dir, path.basename(file)), p.dir, end - Date.now()),
+    pdfPage: async (page, file) => (await pageCut(page, file))?.bytes ?? null,
+    pdfPageCut: async (page, file, window) => {
+      const cut = await pageCut(page, file);
+      if (!cut?.pastCap) return cut && { bytes: cut.bytes };
+      // The cut held an image pdfjs left out of the body's picture, and is
+      // under the cap now: the page's picture is drawn from it.
+      const [picture] = await pdfPictures(
+        path.join(p.dir, path.basename(file)),
+        p.dir,
+        jobEnd,
+      )([{ ...window, pageNumber: 1 }], end);
+      return picture ? { bytes: cut.bytes, picture } : null;
+    },
     cadRender: async (opts) => {
       const out = path.join(p.dir, 'cad-render.json');
       await dwgRender(p.input, { ...opts }, p.dir, out, end - Date.now());

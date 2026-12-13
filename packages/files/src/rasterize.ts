@@ -33,7 +33,7 @@ import {
   withPdf,
 } from './pdf-open';
 
-export { declaresOversizeImage, isPdfLimitError, PdfLimitError };
+export { declaresOversizeImage, isPdfLimitError, PdfLimitError, PDF_WINDOW_MAX_IMAGE_PIXELS };
 
 /** Default page cap: bounds rasterization memory + per-page vision spend.
  *  A passport is one page; a long scanned doc is capped here. */

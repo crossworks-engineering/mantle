@@ -30,6 +30,11 @@ export function jobEndOf(jobTimeoutMs: number): number {
 /** Under this much time, no child is started. */
 const PICTURES_MIN_MS = 3_000;
 
+/** The pictures folders this job process made: a count for all its render
+ *  functions (the body's, and one for a cut of a page), so no two share a
+ *  folder. */
+let n = 0;
+
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
 /**
@@ -39,7 +44,6 @@ const positive = (v: unknown): v is number => typeof v === 'number' && Number.is
  * is killed, the pictures it finished are kept and the others are null.
  */
 export function pdfPictures(input: string, workdir: string, jobEnd: number): RenderFn {
-  let n = 0;
   return async (windows, deadline) => {
     const none = windows.map(() => null);
     const timeoutMs = Math.min(deadline, jobEnd - PICTURES_RESERVE_MS) - Date.now();

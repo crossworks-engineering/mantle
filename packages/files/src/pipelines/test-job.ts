@@ -44,6 +44,7 @@ export type StepHelpers = Partial<
     | 'sheetPictures'
     | 'pdfPageCount'
     | 'pdfPage'
+    | 'pdfPageCut'
     | 'mppToMspdi'
   >
 >;
@@ -69,6 +70,7 @@ export function inProcessStepJob(body: Buffer, dir: string, helpers: StepHelpers
     // No qpdf in a test: no page is cut (the page is read by vision); a test
     // may give its own.
     pdfPage: async () => null,
+    pdfPageCut: async () => null,
     cadRender: helpers.cadRender ?? none('cadRender'),
     dwfRender: none('dwfRender'),
     sheetPictures: none('sheetPictures'),

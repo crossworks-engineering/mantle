@@ -34,6 +34,13 @@
  * page whose PDF does not fit, or cannot be cut, is not asked (no vision
  * backup): it stays unread, with a warning, and a run again tries it.
  *
+ * A scanned page whose cut holds an image past the cap of the draw
+ * (PDF_WINDOW_MAX_IMAGE_PIXELS: a large sheet scanned as one picture) is
+ * drawn without that image, so its picture is the one of its cut, which
+ * the parser drew again under the cap (`job.pdfPageCut`). When that cannot
+ * be done the page stays unread, the same way: it is never read from a
+ * picture without its scan.
+ *
  * Since 2026-12-12 nobody reads the cut PDF. A later change that takes the
  * cut out must NOT raise this pipeline's version: the hash of an ask holds
  * the version (askHashOf, @mantle/content pipeline-agent.ts), so a new
@@ -167,18 +174,33 @@ export const step: PipelineStep = async (req, job) => {
     return { status: 'ok', calls: [], ...(capWarning.length > 0 ? { warnings: capWarning } : {}) };
   }
 
+  const windowOf = (pageNumber: number) => ({
+    pageNumber,
+    scale: PAGE_DPI / 72,
+    maxSide: MAX_SIDE,
+    maxBytes: PICTURE_MAX_BYTES,
+    largeImages: true,
+  });
   const drawn = await job.pdfPictures(
-    here.map((n) => ({
-      pageNumber: n - from + 1,
-      scale: PAGE_DPI / 72,
-      maxSide: MAX_SIDE,
-      maxBytes: PICTURE_MAX_BYTES,
-      largeImages: true,
-    })),
+    here.map((n) => windowOf(n - from + 1)),
     job.deadline,
   );
   const lost = here.findIndex((_, i) => !drawn[i]);
   if (lost >= 0) return failed(`Page ${here[lost]} could not be drawn.`);
+
+  // The Scan reader's pages, each cut as a one-page PDF: its bytes, or null
+  // for a page with no cut. A cut that held an image past the cap of the
+  // draw comes with a picture of its own: the picture above is without that
+  // image, so the cut's stands for it. With no such picture there is no
+  // cut: the page is not read without its scan.
+  const scan = scanPagesOf(req.state);
+  const cuts = new Map<number, number | null>();
+  for (const [i, n] of here.entries()) {
+    if (!scan.has(n)) continue;
+    const cut = await job.pdfPageCut(n - from + 1, `${PAGE_ASK_KEY_PREFIX}${n}.pdf`, windowOf(1));
+    if (cut?.picture) drawn[i] = cut.picture;
+    cuts.set(n, cut?.bytes ?? null);
+  }
 
   const warnings: string[] = [...capWarning];
   const calls: PipelineCall[] = [];
@@ -187,8 +209,9 @@ export const step: PipelineStep = async (req, job) => {
   for (const [i, n] of here.entries()) {
     const p = drawn[i] as Picture;
     const key = `${PAGE_ASK_KEY_PREFIX}${n}`;
-    // A white picture is never read: the model would answer for a white page.
-    if (p.blank) {
+    // A white picture is never read: the model would answer for a white
+    // page. A scanned page with no cut is said with the pages not cut.
+    if (p.blank && cuts.get(n) !== null) {
       warnings.push(`Page ${n} is blank, and is not read.`);
       continue;
     }
@@ -206,20 +229,19 @@ export const step: PipelineStep = async (req, job) => {
       input: { picture: file, fields: FIELDS, page: n },
     });
   }
-  // The Scan reader's pages, each as a one-page PDF, in what the pictures
-  // left of the budget (the parser sends every picture before any PDF, so a
-  // PDF never takes a picture's place). The PDF only marks the ask as a
-  // scanned page: the read is from the picture. Taking this cut out later
-  // must not raise the pipeline's version (see the note at the top): the
-  // ask hash holds it, and a new version pays again for every book page.
-  const scan = scanPagesOf(req.state);
+  // The cuts of the Scan reader's pages, in what the pictures left of the
+  // budget (the parser sends every picture before any PDF, so a PDF never
+  // takes a picture's place). The PDF only marks the ask as a scanned page:
+  // the read is from the picture. Taking this cut out later must not raise
+  // the pipeline's version (see the note at the top): the ask hash holds
+  // it, and a new version pays again for every book page.
   const unsent: number[] = [];
   for (const c of calls) {
     if (c.call !== 'worker') continue;
     const input = c.input as { page: number };
     if (!scan.has(input.page)) continue;
     const file = `${c.key}.pdf`;
-    const size = await job.pdfPage(input.page - from + 1, file);
+    const size = cuts.get(input.page) ?? null;
     if (size !== null && (size > left || size > PIPELINE_ASK_PICTURE_MAX_BYTES)) {
       await fs.rm(path.join(job.dir, file), { force: true });
     }

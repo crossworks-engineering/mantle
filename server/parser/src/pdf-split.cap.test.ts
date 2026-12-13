@@ -12,6 +12,12 @@
  * visible stamp, (c) with a hidden text layer. The picture of each must
  * hold the grid: its share of dark pixels, not only "it drew".
  *
+ * The book path (the Agent `pdf-page-read`) draws its pictures with the
+ * cap PDF_WINDOW_MAX_IMAGE_PIXELS, and reads a scanned page from its
+ * picture: the same three pages through the real step and the real job
+ * handle (qpdf's cut, the fit, the pictures child), and a sheet of 90 M
+ * pixels, under that cap, whose picture must stay the body's (audit 4, R1).
+ *
  * Needs the parser image's tools (qpdf, and the CAD tier's venv with
  * pypdfium2, Pillow and numpy): run where PARSER_PYTHON is set (the image,
  * or a bench), skipped elsewhere, as ./pipeline-job-own.test.ts does. The
@@ -23,17 +29,25 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { declaresOversizeImage, rasterizePdfToPngs } from '@mantle/files/readers/rasterize';
+import { PIPELINE_API, type PictureAskInput } from '@mantle/files/pipelines/contract';
+import { PIPELINE_PACKAGES, stepLoaderOf } from '@mantle/files/pipelines/pkg';
+import {
+  PDF_WINDOW_MAX_IMAGE_PIXELS,
+  declaresOversizeImage,
+  rasterizePdfToPngs,
+} from '@mantle/files/readers/rasterize';
+import { jobPaths } from './jobs';
 import { runPdfSplitJob } from './pdf-split';
+import { pdfPictures } from './pictures';
+import { jobHandle } from './pipeline-job';
 
 /** A0 at 300 dpi, and the same sheet in points. */
-const W = 9933;
-const H = 14043;
+const A0 = [9933, 14043] as const;
 const PAGE_PT = [2384, 3370] as const;
 
 /** The sheet's 1-bit rows, deflated: white (1) with dark (0) lines 8 pixels
  *  wide, every 300 pixels down and every 450 across. About 4 percent dark. */
-function sheetBits(): Buffer {
+function sheetBits([W, H]: readonly [number, number] = A0): Buffer {
   const stride = Math.ceil(W / 8);
   const white = Buffer.alloc(stride, 0xff);
   const dark = (row: Buffer, from: number, to: number) => {
@@ -53,7 +67,7 @@ function sheetBits(): Buffer {
 }
 
 /** A one-page PDF: the sheet as one image over the page, then `more`. */
-function sheetPdf(bits: Buffer, more: string): Buffer {
+function sheetPdf(bits: Buffer, more: string, [W, H]: readonly [number, number] = A0): Buffer {
   const content = Buffer.from(`q ${PAGE_PT[0]} 0 0 ${PAGE_PT[1]} 0 0 cm /Im0 Do Q\n${more}`);
   const objects: Buffer[] = [
     Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
@@ -158,5 +172,90 @@ describe.skipIf(!python || !haveQpdf)(
       },
       180_000,
     );
+  },
+);
+
+describe.skipIf(!python || !haveQpdf)(
+  'a scanned book page past the cap of the book draw: the step reads it from its cut, drawn again',
+  () => {
+    let root: string;
+    beforeAll(() => {
+      root = mkdtempSync(path.join(os.tmpdir(), 'pdf-cap-book-'));
+    });
+    afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+    /** The real step on a one-page body, with the job's real handle. */
+    async function bookRun(name: string, body: Buffer) {
+      const p = jobPaths(mkdtempSync(path.join(root, `${name}-`)));
+      writeFileSync(p.input, body);
+      const jobEnd = Date.now() + 240_000;
+      const { step: bookStep } = await stepLoaderOf(PIPELINE_PACKAGES, 'pdf-page-read')!();
+      const r = await bookStep(
+        {
+          api: PIPELINE_API,
+          step: 1,
+          file: { name: 'book.pdf', ext: 'pdf', size: body.length, sha256: '0'.repeat(64) },
+          options: {},
+          asks: true,
+          kind: 'book',
+          pageFrom: 1,
+          pageTo: 1,
+          state: { visionPages: [1], scanPages: [1] },
+        },
+        jobHandle(p, jobEnd),
+      );
+      return { r, p, jobEnd };
+    }
+
+    it.each(PAGES)(
+      '%s',
+      async (name, more) => {
+        const body = sheetPdf(sheetBits(), more);
+        expect(declaresOversizeImage(body, PDF_WINDOW_MAX_IMAGE_PIXELS)).toBe(true);
+        const { r, p } = await bookRun(name.replaceAll(' ', '-'), body);
+        expect(r).toMatchObject({ status: 'ok' });
+        expect(r.warnings).toBeUndefined();
+        // One ask, of a scanned page, whose picture holds the grid.
+        expect(r.calls).toHaveLength(1);
+        const input = (r.calls![0] as { input: PictureAskInput }).input;
+        expect(input.pdf).toBe('page-1.pdf');
+        expect(declaresOversizeImage(readFileSync(path.join(p.dir, 'page-1.pdf')))).toBe(false);
+        expect(darkShare(path.join(p.dir, input.picture))).toBeGreaterThan(0.02);
+      },
+      240_000,
+    );
+
+    it('a sheet of 90 M pixels, which the book draws, keeps the picture of the body byte for byte', async () => {
+      const size = [9000, 10000] as const;
+      const body = sheetPdf(sheetBits(size), PAGES[1]![1], size);
+      expect(declaresOversizeImage(body)).toBe(true);
+      expect(declaresOversizeImage(body, PDF_WINDOW_MAX_IMAGE_PIXELS)).toBe(false);
+      const { r, p, jobEnd } = await bookRun('under-the-cap', body);
+      expect(r).toMatchObject({ status: 'ok' });
+      const input = (r.calls![0] as { input: PictureAskInput }).input;
+      // The cut is as qpdf cut it: not drawn again.
+      expect(declaresOversizeImage(readFileSync(path.join(p.dir, 'page-1.pdf')))).toBe(true);
+      // The picture is the body's, by the window the step drew with before
+      // this rule (written out here), and it holds the grid.
+      const [before] = await pdfPictures(
+        p.input,
+        p.dir,
+        jobEnd,
+      )(
+        [
+          {
+            pageNumber: 1,
+            scale: 200 / 72,
+            maxSide: 4000,
+            maxBytes: 4 * 1024 * 1024,
+            largeImages: true,
+          },
+        ],
+        jobEnd,
+      );
+      const picture = readFileSync(path.join(p.dir, input.picture));
+      expect(before && picture.equals(before.png)).toBe(true);
+      expect(darkShare(path.join(p.dir, input.picture))).toBeGreaterThan(0.02);
+    }, 240_000);
   },
 );

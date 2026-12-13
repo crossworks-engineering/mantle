@@ -2010,7 +2010,7 @@ checks its result, and writes `{ ok: true, result, pictures }`. The code is
 **The job handle.** `bytes()`, `dir` (the job's folder, the only place a
 step may write), `deadline`, `tabRows(tab)` for a Transformer, and the
 native helpers of the parser: `pdfEye`, `pdfPictures`, `pdfPagePieces`,
-`cadRender`, `dwfRender`. A step that does not need a helper does not touch
+`pdfPage` (and `pdfPageCut`, the book's), `cadRender`, `dwfRender`. A step that does not need a helper does not touch
 it. A picture a write call names is a file in `dir`; the job sends its bytes,
 under the picture budget.
 
@@ -3327,9 +3327,11 @@ Agent's run does three things in one job, with no hand-over to another:
   (200 dpi, a PNG, or a JPEG past 4 MB), with no model;
 - **read**: the core answers the page's ask, from the tab `Page text` by the
   hash of the picture when it is there, else with one paid call. A page of
-  Why `scan` is cut as a one-page PDF too (`job.pdfPage`, qpdf; a cut past
-  `PIPELINE_ASK_PICTURE_MAX_BYTES` is drawn again under it at fewer dots,
-  server/parser/cad/pdf_fit.py; the PDFs
+  Why `scan` is cut as a one-page PDF too (`job.pdfPageCut`, qpdf; a cut
+  past `PIPELINE_ASK_PICTURE_MAX_BYTES` is drawn again under it at fewer
+  dots, server/parser/cad/pdf_fit.py; a cut that holds an image past 100 M
+  pixels is drawn again too, and the page's picture is drawn from it: "A
+  scanned page past the cap of the draw", below; the PDFs
   take what the pictures leave of the answer's budget, and a page whose PDF
   cannot be sent is not asked: unread, with a warning) and read by the Scan
   reader alone, whose model reads the page's picture (the cut marks the ask
@@ -3448,6 +3450,32 @@ page past the window before, so one vision page in a 1,679-page book is one
 cut, not 112. The box's day cap bounds a run. A
 marked page that cannot be drawn ends the window `failed` (no ask); a blank
 picture is not read.
+
+**A scanned page past the cap of the draw.** The pictures of this Agent are
+drawn with the cap `PDF_WINDOW_MAX_IMAGE_PIXELS` (100 M pixels,
+`largeImages`). pdfjs leaves an image past it out and draws what else the
+page holds: a stamp, a footer, or nothing. A large sheet scanned as one
+picture is such an image (A0, ANSI E or ARCH E at 300 dpi; A1 or ANSI D at
+400 dpi). So the step cuts each scanned page before it looks at the
+pictures, and the cut knows when it held such an image (`pastCap`, one test:
+`declaresOversizeImage` on the cut, with that same cap, in `qpdfPage`,
+`server/parser/src/pdf-split.ts`). Such a cut is drawn again under 75 M
+pixels by `fitPage`, whatever its bytes, in the same job, and the job draws
+the page's picture from it (`job.pdfPageCut`, the same 200 dpi and 4000
+pixels): the picture holds the scan, and that picture is the one read and
+saved. When the cut cannot be drawn again, or its picture cannot be drawn,
+the page has no cut: it is not asked, it stays unread with the warning of a
+page that could not be cut, and the other pages of the window are read. It
+is never read from a picture without its scan. A page with an image of 75 M
+to 100 M pixels is not past the cap: its picture is the body's, byte for
+byte as before, so its stored row still answers. The rule is for scanned
+pages (Why `scan`), the only ones cut; a page with a text layer that goes to
+vision for a figure is drawn from the body as before. A scanned page that
+drew white before, or with a stamp alone, has a new picture: its next run
+pays for one read of it. No run starts for it by itself. The version of
+`pdf-page-read` did not move for this (1.3.0). The sheet read
+(`pdf-sheet-read`), the form read and the router draw with the same child
+and do not have this rule: there, an image past the cap still draws white.
 
 How each page of a book was read is counted live from its database
 (`bookPageMethodsOf`, packages/content/src/book-pages.ts): `text`, `ocr`,

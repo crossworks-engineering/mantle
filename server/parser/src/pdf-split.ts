@@ -33,7 +33,10 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { PIPELINE_ASK_PICTURE_MAX_BYTES } from '@mantle/files/pipelines/contract';
-import { declaresOversizeImage } from '@mantle/files/readers/rasterize';
+import {
+  PDF_WINDOW_MAX_IMAGE_PIXELS,
+  declaresOversizeImage,
+} from '@mantle/files/readers/rasterize';
 import { CAD_DIR, pythonOf } from './cad';
 import { JobFailure } from './job-failure';
 import { childEnv, runChild } from './proc';
@@ -207,9 +210,15 @@ export async function runPdfSplitJob(
  * (the cut of a scanned page: the mark of a book's ask for the Scan reader,
  * which reads the page's picture, not this PDF: docs/ai-workers.md, "The
  * Scan reader"), drawn again under PIPELINE_ASK_PICTURE_MAX_BYTES when the
- * cut is past it (`fitPage`). Its
- * size in bytes, or null when qpdf could not cut it (the page is then left
- * unread, said so). Never throws.
+ * cut is past it (`fitPage`). Its size in bytes, or null when qpdf could not
+ * cut it (the page is then left unread, said so). Never throws.
+ *
+ * `pastCap`: the cut held an image past PDF_WINDOW_MAX_IMAGE_PIXELS, the cap
+ * the book's pictures are drawn with (`largeImages`), so pdfjs drew the page
+ * without it. Such a cut is drawn again too, whatever its bytes, and the
+ * job draws the page's picture from it (`pdfPageCut`, ./pipeline-job.ts).
+ * One that cannot be drawn again is null: the page is left unread, never
+ * read without its scan.
  */
 export async function qpdfPage(
   input: string,
@@ -217,15 +226,17 @@ export async function qpdfPage(
   out: string,
   dir: string,
   timeoutMs: number,
-): Promise<number | null> {
+): Promise<{ bytes: number; pastCap: boolean } | null> {
   if (!Number.isInteger(page) || page < 1) return null;
   try {
     const end = Date.now() + timeoutMs;
     await cut(input, page, page, out, dir, timeoutMs);
     const { size } = await fs.stat(out);
-    if (size <= PIPELINE_ASK_PICTURE_MAX_BYTES) return size;
-    await fitPage(out, PIPELINE_ASK_PICTURE_MAX_BYTES, dir, end - Date.now());
-    return (await fs.stat(out)).size;
+    const pastCap = declaresOversizeImage(await fs.readFile(out), PDF_WINDOW_MAX_IMAGE_PIXELS);
+    if (size <= PIPELINE_ASK_PICTURE_MAX_BYTES && !pastCap) return { bytes: size, pastCap };
+    const dpi = await fitPage(out, PIPELINE_ASK_PICTURE_MAX_BYTES, dir, end - Date.now());
+    if (pastCap && dpi === null) throw new Error('an image past the cap, not drawn again');
+    return { bytes: (await fs.stat(out)).size, pastCap };
   } catch {
     await fs.rm(out, { force: true }).catch(() => {});
     return null;

@@ -8,6 +8,7 @@
  */
 import type { DwfRenderFn } from '../dwf-images';
 import type { EyeFn, RenderFn } from '../pdf-drawing';
+import type { PageWindow, RenderedWindow } from '../rasterize';
 import type { SpilledTab } from '../sheet-spill';
 import type { ParsedSheet } from '../sheet-to-grid';
 import type { ExtractWeight } from '../slug';
@@ -442,6 +443,17 @@ export type StepJob = {
    *  job's folder, cut by qpdf with no page decode: its size, or null when
    *  it could not be cut. For the Scan reader's read of a scanned page. */
   pdfPage(page: number, file: string): Promise<number | null>;
+  /** `pdfPage`, for a page whose picture `pdfPictures` drew with
+   *  `largeImages`: the cut's size (`bytes`). When the cut held an image
+   *  past PDF_WINDOW_MAX_IMAGE_PIXELS, which that picture is without, the
+   *  cut is drawn again under the cap and `picture` is `window` drawn from
+   *  it (its `pageNumber` is not read): the picture with the image. Null:
+   *  no cut, or such a cut or its picture could not be drawn. */
+  pdfPageCut(
+    page: number,
+    file: string,
+    window: PageWindow,
+  ): Promise<{ bytes: number; picture?: RenderedWindow } | null>;
   /** The CAD tier on the body (`--dwg-render`): its JSON reply. */
   cadRender(opts: Readonly<Record<string, unknown>>): Promise<Record<string, unknown>>;
   dwfRender: DwfRenderFn;

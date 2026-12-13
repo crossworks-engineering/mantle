@@ -4,7 +4,7 @@
  * made-up PDFs drawn by the real pdfjs in this process. No parser, no
  * model. No client file: every PDF is built here.
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -34,7 +34,10 @@ import { step as routerStep } from '../pdf-router/step';
 import {
   FIELDS,
   KIND,
+  MAX_SIDE,
   PAGES_DEFAULT,
+  PAGE_DPI,
+  PICTURE_MAX_BYTES,
   donePagesOf,
   pagesOf,
   scanPagesOf,
@@ -522,12 +525,12 @@ describe('the step of pdf-page-read', () => {
     const { job, dir } = jobOf(pdf, {
       // The window's page 2 (page 12 of the file) as a one-page PDF; page 3
       // (13) cannot be cut.
-      pdfPage: async (page, file) => {
+      pdfPageCut: async (page, file) => {
         cut.push(page);
         if (page === 3) return null;
         const bytes = Buffer.from('%PDF-1.4 page ' + page);
-        await import('node:fs').then((fs) => fs.writeFileSync(path.join(dir, file), bytes));
-        return bytes.length;
+        writeFileSync(path.join(dir, file), bytes);
+        return { bytes: bytes.length };
       },
     });
     const r = await step(
@@ -554,11 +557,9 @@ describe('the step of pdf-page-read', () => {
 
   it('a PDF past what the pictures leave of the budget is not sent; the page is not asked', async () => {
     const { job, dir } = jobOf(typedPdf(2), {
-      pdfPage: async (_page, file) => {
-        await import('node:fs').then((fs) =>
-          fs.writeFileSync(path.join(dir, file), Buffer.from('%PDF-1.4')),
-        );
-        return 11 * 1024 * 1024;
+      pdfPageCut: async (_page, file) => {
+        writeFileSync(path.join(dir, file), Buffer.from('%PDF-1.4'));
+        return { bytes: 11 * 1024 * 1024 };
       },
     });
     const r = await step(
@@ -567,6 +568,141 @@ describe('the step of pdf-page-read', () => {
     );
     expect(r.calls).toEqual([]);
     expect(r.warnings?.[0]).toMatch(/^Pages 1 could not be cut/);
+  });
+
+  // The job's cut of a scanned page comes with a picture of its own when
+  // the cut held an image past the cap of the draw (`job.pdfPageCut`:
+  // server/parser/src/pipeline-job.ts, on real pages in
+  // server/parser/src/pdf-split.cap.test.ts). Here the cut and its picture
+  // are stand-ins: what the step does with them.
+  describe('a scanned page whose cut held an image past the cap of the draw', () => {
+    /** The picture the step drew for a page before this rule: the body's
+     *  page, by the window written out here, so a change of the step's
+     *  window fails this test. */
+    const before = async (pdf: Buffer, pageNumber: number) =>
+      (
+        await renderPdfWindows(pdf, [
+          {
+            pageNumber,
+            scale: 200 / 72,
+            maxSide: 4000,
+            maxBytes: 4 * 1024 * 1024,
+            largeImages: true,
+          },
+        ])
+      )[0]!.png;
+    /** A job whose cut of the window pages in `past` held such an image,
+     *  and whose picture of that cut is `again` (null: the cut or its
+     *  picture could not be drawn, so there is no cut). */
+    const jobWith = (pdf: Buffer, past: readonly number[], again: Buffer | null | 'blank') => {
+      const cut: number[] = [];
+      const made = jobOf(pdf, {
+        pdfPageCut: async (page, file, window) => {
+          cut.push(page);
+          expect(window).toEqual({
+            pageNumber: 1,
+            scale: PAGE_DPI / 72,
+            maxSide: MAX_SIDE,
+            maxBytes: PICTURE_MAX_BYTES,
+            largeImages: true,
+          });
+          writeFileSync(path.join(made.dir, file), `%PDF-1.4 the cut of page ${page}`);
+          if (!past.includes(page)) return { bytes: 30 };
+          if (again === null) return null;
+          const size = { widthPx: 10, heightPx: 10, scale: 1, widthMm: 5, heightMm: 5 };
+          return again === 'blank'
+            ? { bytes: 30, picture: { png: Buffer.from('white'), ...size, blank: true as const } }
+            : { bytes: 30, picture: { png: again, ...size } };
+        },
+      });
+      return { ...made, cut };
+    };
+    const scanned = (visionPages: number[]) =>
+      request({
+        kind: KIND,
+        pageFrom: 1,
+        pageTo: 3,
+        state: { visionPages, scanPages: visionPages },
+      });
+    const pictureOf = (dir: string, n: number) => readFileSync(path.join(dir, `page-${n}.png`));
+
+    it('the pipeline version and the fields, which the ask hash holds, are as they were', () => {
+      expect(BUILTIN_PIPELINES.find((p) => p.id === 'pdf-page-read')?.version).toBe('1.3.0');
+      expect(FIELDS).toEqual([
+        {
+          name: 'Text',
+          hint: 'all the text of the page as it is written, line by line; a table one row a line, its cells split by " | "; a figure: its labels and a one-line description',
+        },
+      ]);
+      expect([PAGE_DPI, MAX_SIDE, PICTURE_MAX_BYTES]).toEqual([200, 4000, 4 * 1024 * 1024]);
+    });
+
+    it('a page with no such image keeps its picture byte for byte', async () => {
+      const pdf = typedPdf(3);
+      const { job, dir, cut } = jobWith(pdf, [], Buffer.from('never'));
+      const r = await step(scanned([1, 2]), job);
+      expect(cut).toEqual([1, 2]);
+      expect(inputs(r.calls).map((c) => c.picture)).toEqual(['page-1.png', 'page-2.png']);
+      for (const n of [1, 2]) expect(pictureOf(dir, n).equals(await before(pdf, n))).toBe(true);
+      expect(r.warnings).toBeUndefined();
+    });
+
+    it('such a page has the picture of its cut; the other pages keep their pictures', async () => {
+      const pdf = typedPdf(3);
+      const again = Buffer.from('\x89PNG the picture of the cut, with the scan', 'latin1');
+      const { job, dir } = jobWith(pdf, [2], again);
+      const r = await step(scanned([1, 2, 3]), job);
+      expect(pictureOf(dir, 2).equals(again)).toBe(true);
+      for (const n of [1, 3]) expect(pictureOf(dir, n).equals(await before(pdf, n))).toBe(true);
+      expect((r.calls ?? []).map((c) => (c as { input: PictureAskInput }).input.pdf)).toEqual([
+        'page-1.pdf',
+        'page-2.pdf',
+        'page-3.pdf',
+      ]);
+      expect(r.warnings).toBeUndefined();
+      expect(checkStepResult(r)).toMatchObject({ ok: true });
+    });
+
+    it('a page that drew white without the image is read from the picture of its cut (a scan alone)', async () => {
+      // Page 2 of the body has no content: its picture is white, as that
+      // of a page whose only mark is an image pdfjs left out.
+      const again = Buffer.from('\x89PNG the scan', 'latin1');
+      const { job, dir } = jobWith(typedPdf(3, A4, [2]), [2], again);
+      const r = await step(scanned([1, 2]), job);
+      expect(inputs(r.calls).map((c) => c.key)).toEqual(['page-1', 'page-2']);
+      expect(pictureOf(dir, 2).equals(again)).toBe(true);
+      expect(r.warnings).toBeUndefined();
+      // The cut drawn white too: the page is blank, and is not read.
+      const white = jobWith(typedPdf(3, A4, [2]), [2], 'blank');
+      const w = await step(scanned([1, 2]), white.job);
+      expect(inputs(w.calls).map((c) => c.key)).toEqual(['page-1']);
+      expect(w.warnings).toEqual(['Page 2 is blank, and is not read.']);
+    });
+
+    it('with no picture of such a cut the page is unread, said so, and the others are asked', async () => {
+      // Page 2 has typed lines: its picture without the image is not white
+      // (a stamp), and must never be the read. Page 3 is white without it.
+      const { job } = jobWith(typedPdf(3, A4, [3]), [2, 3], null);
+      const r = await step(scanned([1, 2, 3]), job);
+      expect(r.status).toBe('ok');
+      expect(inputs(r.calls).map((c) => c.key)).toEqual(['page-1']);
+      expect(r.warnings).toEqual([
+        "Pages 2, 3 could not be cut for the Scan reader (or are past the window's answer budget), and are not read.",
+      ]);
+      expect(checkStepResult(r)).toMatchObject({ ok: true });
+    });
+
+    it('a page that is not scanned is not cut, and keeps its picture', async () => {
+      const pdf = typedPdf(2);
+      const { job, dir, cut } = jobWith(pdf, [1, 2], Buffer.from('never'));
+      const r = await step(
+        request({ kind: KIND, pageFrom: 1, pageTo: 2, state: { visionPages: [1] } }),
+        job,
+      );
+      expect(cut).toEqual([]);
+      expect(inputs(r.calls).map((c) => c.key)).toEqual(['page-1']);
+      expect(pictureOf(dir, 1).equals(await before(pdf, 1))).toBe(true);
+    });
   });
 
   it('reads the Scan reader pages with care', () => {
