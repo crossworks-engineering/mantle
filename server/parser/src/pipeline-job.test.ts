@@ -11,7 +11,15 @@
  * of each vision ask, each one time, from the job's folder only, inside the
  * answer's budget.
  */
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -115,6 +123,68 @@ describe('the CAD tier gets the time left, not the whole job time', () => {
     }
     expect([given.dwg.length, given.dwf.length, given.sheet.length]).toEqual([1, 1, 1]);
   });
+});
+
+describe("the handle's cut of a scanned page (pdfPageCut, pdfPage)", () => {
+  // Stand-ins, as in ./pdf-split.test.ts: a qpdf on the PATH whose cut is
+  // the text of cut.txt, and a Python (PARSER_PYTHON) whose fit writes a
+  // file pdfjs cannot draw. The pictures child is the real one.
+  const tools = mkdtempSync(path.join(root, 'tools-'));
+  const cutFile = path.join(tools, 'cut.txt');
+  const SMALL_CUT = '%PDF-1.7 a one-page cut, under the limits';
+  const DRAWN = '%PDF-1.7 drawn';
+  // A0 at 300 dpi in one image: 139,489,119 pixels, past the book's cap.
+  const PAST_CAP =
+    '%PDF-1.7\n4 0 obj\n<< /Type /XObject /Subtype /Image /Width 9933 /Height 14043 ' +
+    '/ColorSpace /DeviceGray /BitsPerComponent 1 /Length 4 >>\nstream\nscan\nendstream\nendobj\n';
+  const window = {
+    pageNumber: 1,
+    scale: 200 / 72,
+    maxSide: 4000,
+    maxBytes: 4 * 1024 * 1024,
+    largeImages: true,
+  };
+  const paths = () => {
+    const p = jobPaths(mkdtempSync(path.join(root, 'job-')));
+    writeFileSync(p.input, '%PDF-1.7 body');
+    return p;
+  };
+  beforeEach(() => {
+    const qpdf = path.join(tools, 'qpdf');
+    writeFileSync(qpdf, `#!/bin/sh\nfor a; do last="$a"; done\ncat '${cutFile}' > "$last"\n`);
+    chmodSync(qpdf, 0o755);
+    const python = path.join(tools, 'python');
+    writeFileSync(
+      python,
+      `#!/bin/sh\nprintf '%%PDF-1.7 drawn' > "$3"; echo '{"dpi": 216.7, "bytes": 14}'\n`,
+    );
+    chmodSync(python, 0o755);
+    vi.stubEnv('PATH', `${tools}:${process.env.PATH ?? ''}`);
+    vi.stubEnv('PARSER_PYTHON', python);
+  });
+
+  it('a cut with no image past the cap: its size, and no picture', async () => {
+    writeFileSync(cutFile, SMALL_CUT);
+    const p = paths();
+    const job = jobHandle(p, Date.now() + 120_000);
+    expect(await job.pdfPageCut(1, 'page-1.pdf', window)).toEqual({ bytes: SMALL_CUT.length });
+    expect(await job.pdfPage(1, 'page-1.pdf')).toBe(SMALL_CUT.length);
+    expect(readFileSync(path.join(p.dir, 'page-1.pdf'), 'utf8')).toBe(SMALL_CUT);
+  });
+
+  it('a cut drawn again under the cap whose picture cannot be drawn is no cut; pdfPage gives its size', async () => {
+    writeFileSync(cutFile, PAST_CAP);
+    // No time left for the pictures child: none is started.
+    const late = jobHandle(paths(), Date.now() + PICTURES_RESERVE_MS + 2_000);
+    expect(await late.pdfPageCut(1, 'page-2.pdf', window)).toBeNull();
+    // With time: the child runs, and cannot draw the stand-in's file.
+    const p = paths();
+    const job = jobHandle(p, Date.now() + 120_000);
+    expect(await job.pdfPageCut(1, 'page-2.pdf', window)).toBeNull();
+    // The wrapper has no picture to give: the size of the cut drawn again.
+    expect(await job.pdfPage(1, 'page-2.pdf')).toBe(DRAWN.length);
+    expect(readFileSync(path.join(p.dir, 'page-2.pdf'), 'utf8')).toBe(DRAWN);
+  }, 60_000);
 });
 
 describe('the pictures of an answer', () => {
