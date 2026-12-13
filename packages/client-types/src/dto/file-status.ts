@@ -181,7 +181,7 @@ export type FileProcessing = {
     vision: number;
     unread: number;
     /** There are unread pages and this brain has no Scan reader: that is
-     *  why (an OpenRouter key and the Scan reader worker read them). */
+     *  why (add a Scan reader worker and a key for its provider). */
     noScanReader?: true;
   };
   database: {

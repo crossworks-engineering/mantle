@@ -105,8 +105,9 @@ async function cut(
  * smaller one (cad/pdf_fit.py: grey, at the highest dpi under
  * PDF_MAX_IMAGE_PIXELS and `maxBytes`). The dpi it was drawn at, or null
  * when it does not fit even at the script's lowest dpi or could not be
- * drawn (the file is then as cut, and the caller says the page is too
- * large). Never throws.
+ * drawn (the file is then as cut; the caller says what that is: a page too
+ * large, or, for a cut with an image past the pixel cap, no cut). Never
+ * throws.
  */
 export async function fitPage(
   file: string,
