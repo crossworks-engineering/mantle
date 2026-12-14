@@ -95,8 +95,10 @@ switch and no Node path for them.
   `Bun.S3Client` in `packages/storage`).
 - Node stays, on purpose, for these only: the tools on a dev host and in CI
   (pnpm, tsc, eslint, prettier), the image build, and the contract packages
-  mantle-client loads on Electron. `pnpm test:node` tests those packages on
-  Node, with packages/config.
+  that mantle-client's tools (its build and tests) load on Node. The shipped
+  client has no Node: Bun runs its box host, the rest runs in a browser
+  (Jason, 2026-12-14). `pnpm test:node` tests those packages on Node, with
+  packages/config.
 - Neither run image has Node (`scripts/drop-node.sh`). In the image, `pnpm`
   runs on Bun, so `docker exec ... pnpm -C ...` still works.
 
@@ -160,10 +162,11 @@ A new approval, confirm, attest or publish step goes on it or on the test's stat
   until 2026-10-21, now mantle-client; never recreate a repo called jackdaw,
   installed desktop apps reach the new name through GitHub's redirect):
   [crossworks-engineering/mantle-client](https://github.com/crossworks-engineering/mantle-client)
-  (the owner UI + Electron shell + web-ui kit + UI e2e). It consumes this
-  repo's published contract packages (@crossworks/{client-types,content-core,
-  voice-client,share-ui,app-build}). Plain `pnpm dev` here runs the BRAIN
-  (server + workers) and expects a full local stack.
+  (the owner UI + Tauri shell + web-ui kit + UI e2e; the Electron shell was
+  removed on 2026-11-25). It consumes this repo's published contract packages
+  (@crossworks/{client-types,content-core,voice-client,share-ui,app-build}).
+  Plain `pnpm dev` here runs the BRAIN (server + workers) and expects a full
+  local stack.
 - **A new route gets its line in `server/web/lib/auth/route-mcp-ledger.json` in
   the same commit** (owner, 2026-11-06: whatever a person can do in the client,
   their agent can do through MCP, for every call that is logical and useful).

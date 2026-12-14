@@ -3,8 +3,8 @@ import base from './vitest.config';
 
 /**
  * What still runs on Node, tested on Node: the contract packages
- * mantle-client loads on Electron, and the config they read. Every server
- * suite runs on Bun. `pnpm test:node`.
+ * mantle-client's tools (its build and tests) load on Node, and the config
+ * they read. Every server suite runs on Bun. `pnpm test:node`.
  */
 export default defineConfig({
   ...base,
