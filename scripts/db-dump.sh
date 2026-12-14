@@ -76,6 +76,10 @@ echo "✔ Wrote $(du -h "$OUT" | cut -f1) → $OUT"
 # A box that has never built a mini-app has no app-db dir inside the container
 # (fresh install, or a compose predating the app-dbs mount) — that's "nothing
 # to back up yet", not a failure, so probe before snapshotting.
+# Each run snapshots into its OWN folder (mktemp) and removes it when its shell
+# ends, pass or fail. One fixed folder let two runs at the same time (a nightly
+# backup and a pre-roll backup) remove each other's snapshot, and a failed run
+# left its copy on the disk. A folder a killed run left is removed after a day.
 if ! running "$APP_CONTAINER"; then
   echo "⚠ app container '$APP_CONTAINER' not running — per-app SQLite NOT backed up." >&2
   echo "  Set MANTLE_APP_CONTAINER if it has a different name." >&2
@@ -86,11 +90,12 @@ else
   echo "▶ Snapshotting per-app SQLite via '$APP_CONTAINER' → $APPDB_OUT"
   if docker exec -e DUMP_STARTED_MS="$DUMP_STARTED_MS" "$APP_CONTAINER" sh -c '
         set -e
-        rm -rf /tmp/appdbsnap && mkdir -p /tmp/appdbsnap
-        pnpm -C server/web exec bun --no-env-file scripts/backup-app-dbs.ts /tmp/appdbsnap "$DUMP_STARTED_MS" 1>&2
-        tar -C /tmp/appdbsnap -czf - .
+        find "${TMPDIR:-/tmp}" -maxdepth 1 -name "appdbsnap.*" -mmin +1440 -exec rm -rf {} + 2>/dev/null || true
+        snap=$(mktemp -d "${TMPDIR:-/tmp}/appdbsnap.XXXXXX")
+        trap "rm -rf \"$snap\"" EXIT
+        pnpm -C server/web exec bun --no-env-file scripts/backup-app-dbs.ts "$snap" "$DUMP_STARTED_MS" 1>&2
+        tar -C "$snap" -czf - .
       ' > "$APPDB_OUT"; then
-    docker exec "$APP_CONTAINER" rm -rf /tmp/appdbsnap >/dev/null 2>&1 || true
     echo "✔ Wrote $(du -h "$APPDB_OUT" | cut -f1) → $APPDB_OUT"
     echo "  Restore app data with:  scripts/app-dbs-restore.sh $APPDB_OUT"
   else
@@ -116,11 +121,12 @@ else
   echo "▶ Snapshotting table workbooks via '$APP_CONTAINER' → $TABLEDB_OUT"
   if docker exec -e DUMP_STARTED_MS="$DUMP_STARTED_MS" "$APP_CONTAINER" sh -c '
         set -e
-        rm -rf /tmp/tabledbsnap && mkdir -p /tmp/tabledbsnap
-        pnpm -C server/web exec bun --no-env-file scripts/backup-table-dbs.ts /tmp/tabledbsnap "$DUMP_STARTED_MS" 1>&2
-        tar -C /tmp/tabledbsnap -czf - .
+        find "${TMPDIR:-/tmp}" -maxdepth 1 -name "tabledbsnap.*" -mmin +1440 -exec rm -rf {} + 2>/dev/null || true
+        snap=$(mktemp -d "${TMPDIR:-/tmp}/tabledbsnap.XXXXXX")
+        trap "rm -rf \"$snap\"" EXIT
+        pnpm -C server/web exec bun --no-env-file scripts/backup-table-dbs.ts "$snap" "$DUMP_STARTED_MS" 1>&2
+        tar -C "$snap" -czf - .
       ' > "$TABLEDB_OUT"; then
-    docker exec "$APP_CONTAINER" rm -rf /tmp/tabledbsnap >/dev/null 2>&1 || true
     echo "✔ Wrote $(du -h "$TABLEDB_OUT" | cut -f1) → $TABLEDB_OUT"
     echo "  Restore table data by untarring into \${MANTLE_DATA_DIR}/table-dbs"
   else

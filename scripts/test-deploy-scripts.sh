@@ -37,6 +37,7 @@
 
 #   dump:    db-dump.sh strict mode exits non-zero when any of the four parts
 #            failed, and writes into MANTLE_DUMP_DIR
+#            and two runs at the same time keep their own snapshot folder
 #   backup:  the updater's pre-roll backup (strict, retention, disk check,
 #            opt-out) and a whole roll refused with nothing changed when it fails
 #   floor:   a roll below v0.232.318 is refused with nothing changed while any
@@ -829,6 +830,15 @@ case "$1" in
   ps) for c in $FAKE_RUNNING; do echo "$c"; done; exit 0 ;;
   exec)
     shift; shift   # exec <container>
+    # FAKE_SNAP_TMP set: run the REAL snapshot shell (its folder, its cleanup),
+    # with a stub pnpm (FAKE_SNAP_BIN) and TMPDIR pointed into the work dir.
+    if [ -n "${FAKE_SNAP_TMP:-}" ]; then
+      case "$*" in
+        *backup-app-dbs*|*backup-table-dbs*)
+          while [ "$#" -gt 0 ] && [ "$1" != sh ]; do shift; done
+          exec env PATH="$FAKE_SNAP_BIN:$PATH" TMPDIR="$FAKE_SNAP_TMP" "$@" ;;
+      esac
+    fi
     case "$*" in
       *pg_isready*) exit 0 ;;
       *pg_dump*) [ "${FAKE_FAIL:-}" = pg ] && { echo "pg_dump: boom" >&2; exit 1; }; echo PGDUMP; exit 0 ;;
@@ -873,6 +883,48 @@ check "pg_dump fails: no .dump file left behind" test "$(count_in "$WORK/dump-no
 dump_run noweb FAKE_RUNNING=mantle_pg MANTLE_DUMP_STRICT=1 && rc=0 || rc=$?
 check "app container down, strict: exits 3" test "$rc" = 3
 check "app container down, strict: all three file parts named" grep -q 'NOT backed up: app-dbs table-dbs spaces' "$WORK/dump-noweb.log"
+
+# Two backups at the same time (a nightly backup and a pre-roll backup): each
+# snapshot shell has its own folder and removes only that one. The stub pnpm
+# writes one file named after its run, waits, and fails when its file is gone.
+mkdir -p "$WORK/snapbin" "$WORK/snaptmp"
+cat > "$WORK/snapbin/pnpm" <<'STUB'
+#!/bin/sh
+# pnpm -C server/web exec bun --no-env-file scripts/backup-<kind>-dbs.ts <dir> <ms>
+dir="$7"
+echo "$FAKE_RUN" > "$dir/run-$FAKE_RUN.sqlite" || exit 1
+case "$6" in *table*) [ "${FAKE_FAIL:-}" = tabledb ] && { echo "bun: boom" >&2; exit 1; } ;; esac
+sleep "${FAKE_SNAP_SLEEP:-0}"
+test -f "$dir/run-$FAKE_RUN.sqlite"
+STUB
+chmod +x "$WORK/snapbin/pnpm"
+snap_run() { # <name> <run id> <env...>: dump_run with the real snapshot shell
+  local name="$1" id="$2"; shift; shift
+  dump_run "$name" MANTLE_DUMP_STRICT=1 FAKE_SNAP_TMP="$WORK/snaptmp" FAKE_SNAP_BIN="$WORK/snapbin" FAKE_RUN="$id" "$@"
+}
+runs_in() { tar -tzf "$1"/mantle-"$2"-*.tgz 2>/dev/null | grep -o 'run-[A-Z]*' | tr '\n' ' '; }
+snaps_left() { ls -1 "$WORK/snaptmp" | wc -l | tr -d ' '; }
+
+snap_run snapA A FAKE_SNAP_SLEEP=2 & pidA=$!
+sleep 1
+snap_run snapB B && rcB=0 || rcB=$?
+wait "$pidA" && rcA=0 || rcA=$?
+check "two runs at the same time: both exit 0" test "$rcA $rcB" = "0 0"
+check "two runs at the same time: the first run kept its own app-db snapshot" test "$(runs_in "$WORK/dump-snapA" app-dbs)" = "run-A "
+check "two runs at the same time: the first run kept its own table snapshot" test "$(runs_in "$WORK/dump-snapA" table-dbs)" = "run-A "
+check "two runs at the same time: the second run has only its own files" test "$(runs_in "$WORK/dump-snapB" app-dbs)$(runs_in "$WORK/dump-snapB" table-dbs)" = "run-B run-B "
+check "two runs at the same time: no snapshot folder left" test "$(snaps_left)" = 0
+
+snap_run snapfail F FAKE_FAIL=tabledb && rc=0 || rc=$?
+check "table snapshot fails, strict: exits 3 and names the part" sh -c "test '$rc' = 3 && grep -q 'NOT backed up: table-dbs' '$WORK/dump-snapfail.log'"
+check "table snapshot fails: its folder is removed" test "$(snaps_left)" = 0
+
+mkdir -p "$WORK/snaptmp/tabledbsnap.stale" "$WORK/snaptmp/tabledbsnap.other"
+touch -t 202001010000 "$WORK/snaptmp/tabledbsnap.stale"
+snap_run snapold O && rc=0 || rc=$?
+check "a folder a killed run left a day ago: removed" sh -c "test '$rc' = 0 && test ! -e '$WORK/snaptmp/tabledbsnap.stale'"
+check "another run's fresh folder: kept" test -d "$WORK/snaptmp/tabledbsnap.other"
+rmdir "$WORK/snaptmp/tabledbsnap.other"
 
 if command -v dash >/dev/null 2>&1; then
   check "db-dump.sh parses as POSIX sh (the updater runs it under busybox sh)" dash -n "$ROOT/scripts/db-dump.sh"
