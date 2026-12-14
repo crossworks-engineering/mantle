@@ -432,7 +432,7 @@ CMD ["env", "-C", "server/parser", "bun", "--no-env-file", "src/main.ts"]
 # one short rclone command and ends (Sync plan, M0).
 # rclone v1.76.0, pinned by its multi-arch index digest (amd64 and arm64):
 # a moved tag cannot change the build.
-FROM rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466 AS rclone-binary
+FROM rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134 AS rclone-binary
 FROM deps AS sync
 COPY --from=bun-binary /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=rclone-binary /usr/local/bin/rclone /usr/local/bin/rclone
