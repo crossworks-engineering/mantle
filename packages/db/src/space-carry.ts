@@ -32,12 +32,13 @@
  * folders moves only its own rows).
  */
 import { sql, type SQL } from 'drizzle-orm';
+import { TREE_MAX_DEPTH } from '@mantle/client-types/tree';
 import { onSpaceRows } from './gateway/heads';
 import { type Db } from './gateway/handles';
 import { nodes } from './schema/nodes';
 
-/** Root plus three folder levels (TREE_MAX_DEPTH in @mantle/client-types). */
-const MAX_TREE_NLEVEL = 4;
+/** The kind's root plus the folder levels the tree allows. */
+const MAX_TREE_NLEVEL = TREE_MAX_DEPTH + 1;
 
 /** The label a carry parks rows under between its two passes (never a kind
  *  root, so no folder check applies; one carry per brain at a time, under

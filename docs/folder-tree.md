@@ -1,7 +1,7 @@
 # The item tree: one folder navigation for every kind
 
 Every workspace screen's left column is one tree: folders (icon, colour, name,
-count) nesting at most three levels, and items shown by title with a small
+count) nesting at most five levels, and items shown by title with a small
 status slot. Summaries, descriptions and tags live in the item's own view, not
 in navigation. The same tree serves every reader; the memory core prunes it to what
 that reader may see.
@@ -28,13 +28,23 @@ older screen for the rest.
   an item's location is its folder's path (`files.clients.acme` holds the files
   whose `path` is exactly that). An item at the root is unsorted. Items are
   never parents.
-- **Three levels.** A folder sits at depth 1 to 3 below the root
-  (`files.a.b.c` at most). The writers refuse or clamp, and migration
-  `packages/db/migrations/0201_item_tree.sql` adds a database check as the
-  backstop (`nodes_tree_folder_depth_ck`, NOT VALID, so older rows are left
-  alone). An agent's `mkdir -p` (`ensureFolderPath`) cuts a deeper chain back
-  to its third folder and writes there; a directory made on disk deeper than
-  that stays out of the memory core (the watcher logs the refusal).
+- **Five levels.** A folder sits at depth 1 to 5 below the root
+  (`files.a.b.c.d.e` at most). The limit is a product choice, not a technical
+  one: paths are ltree and no reader has a fixed depth. It was three levels
+  from 2026-09-30 to 2026-12-14. One number holds it, `TREE_MAX_DEPTH` in
+  `@mantle/client-types/tree` (the clients read it from there);
+  `FILES_MAX_FOLDER_DEPTH` in `@mantle/files` is its twin, and a content test
+  pins the two and the database check together. The writers refuse or clamp,
+  and migration `packages/db/migrations/0201_item_tree.sql` adds a database
+  check as the backstop (`nodes_tree_folder_depth_ck`, NOT VALID, so older
+  rows are left alone; `0410_folder_depth_five.sql` set its depth to five).
+  An agent's `mkdir -p` (`ensureFolderPath`) cuts a deeper chain back to its
+  fifth folder and writes there; a directory made on disk deeper than that
+  stays out of the memory core (the watcher counts it in its start line).
+  The change to five moved nothing: content that an upload or an archive
+  extraction cut back into a third folder before it stays where it is. The
+  app navigation record (`AppNav`, `APP_NAV_MAX_DEPTH`) is a different limit
+  and stays at three.
 - **Name and slug.** What people see (`title`, "Acme Corp") is kept apart from
   the slug (`acme-corp`), which is both the path label (`acme_corp`) and, for
   Files, the directory name on disk. A rename re-derives the slug and moves the
@@ -472,7 +482,7 @@ never by path.
 
 Pages live in folders exactly like notes do, and **a page is never the
 parent of another page** (Jason, 2026-09-30). A page's place is its
-folder's path under `pages`; the folder rows, the three levels, the
+folder's path under `pages`; the folder rows, the five levels, the
 folder's grants passing down to what it holds and the confirm diff all
 apply unchanged (the level shares of 0204 and 0207 and the embed rule of
 0208 went with the levels in W5b2). The old sub-page model (`parent_id` on a page, a
@@ -482,8 +492,9 @@ path of `pages.<id>.<id>`) is gone:
   hierarchy: every page that had child pages becomes a page NEXT TO a folder
   of its own name, its former children move into that folder, one level of
   the old hierarchy at a time (a child with children of its own makes its
-  folder inside its parent's), cut to three levels (past that, children
-  land in the deepest folder allowed, next to their parent). Folder slugs
+  folder inside its parent's), cut to three levels, the limit when it ran
+  (past that, children land in the deepest folder allowed, next to their
+  parent). Folder slugs
   follow `folderSlugOf` (`mantle_folder_label` in SQL, pinned to the
   TypeScript by `pages-in-folders.db.test.ts`); a taken slug gets `-2`. Every
   page's `parent_id` that named a page is cleared (it was ON DELETE

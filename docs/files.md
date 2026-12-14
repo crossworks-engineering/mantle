@@ -643,7 +643,7 @@ MCP client acting for them; no trigger, timer or sweep starts one:
   TAR or gzip (`.zip`, `.tar`, `.tar.gz`, `.tgz`, `.gz`; a `.docx` is a ZIP
   and a document: 400; 7z and RAR: 400, no free reader runs here), no
   extraction of it is under way (409), and there is room for a folder
-  beside it (an archive in a folder three levels deep: 400, move it up).
+  beside it (an archive in a folder five levels deep: 400, move it up).
 - **Where the files land:** a new folder beside the archive, named after it
   without its archive ending (`Report 2026.tar.gz` makes `Report 2026`;
   `-2`, `-3` when taken). The folder is made as the caller, so its create
@@ -675,7 +675,7 @@ MCP client acting for them; no trigger, timer or sweep starts one:
   `failed`, with the sentence "The extraction stopped before it finished.
   Ask again to extract it." (`archiveExtractViewOf`); the stored stamp is
   not changed.
-- **Folders inside** are kept while the tree has room (three folder levels
+- **Folders inside** are kept while the tree has room (five folder levels
   below Files): past that, the deeper folder names go into the file's name
   (`a/b/c/d.txt` with room for one level lands in `a` as `b-c-d.txt`, its
   title `b/c/d.txt`), counted in `flattened`; never dropped. Names are

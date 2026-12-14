@@ -42,11 +42,11 @@ export function filesRoot(): string {
   return path.resolve(configured || DEFAULT_ROOT);
 }
 
-/** Folders nest at most this deep below `files`: folder › subfolder ›
- *  sub-subfolder. The item tree's limit (TREE_MAX_DEPTH in
- *  @mantle/client-types/tree; a content test pins the two together), and the
- *  database refuses a deeper folder (migration 0201). */
-export const FILES_MAX_FOLDER_DEPTH = 3;
+/** Folders nest at most this deep below `files` (`files.a.b.c.d.e`). The
+ *  item tree's limit (TREE_MAX_DEPTH in @mantle/client-types/tree; a content
+ *  test pins the two together), and the database refuses a deeper folder
+ *  (migration 0201, the depth last set in 0410). */
+export const FILES_MAX_FOLDER_DEPTH = 5;
 
 /** How deep below `files` a path is: 0 for the root, 1 for a top folder. */
 export function filesFolderDepth(ltreePath: string): number {
@@ -54,7 +54,7 @@ export function filesFolderDepth(ltreePath: string): number {
 }
 
 /** Cut a folder path back to its first FILES_MAX_FOLDER_DEPTH folders: a
- *  deeper chain lands in its third folder instead of failing. */
+ *  deeper chain lands in its deepest allowed folder instead of failing. */
 export function clampFilesFolderPath(ltreePath: string): string {
   return ltreePath
     .split('.')
@@ -66,7 +66,7 @@ export function clampFilesFolderPath(ltreePath: string): string {
 export function assertFilesFolderDepth(ltreePath: string, op: string): void {
   if (filesFolderDepth(ltreePath) > FILES_MAX_FOLDER_DEPTH) {
     throw new InputError(
-      `${op}: '${ltreePath}' is deeper than ${FILES_MAX_FOLDER_DEPTH} folder levels; folders nest folder, subfolder, sub-subfolder`,
+      `${op}: '${ltreePath}' is deeper than ${FILES_MAX_FOLDER_DEPTH} folder levels; put it in a folder higher up`,
     );
   }
 }

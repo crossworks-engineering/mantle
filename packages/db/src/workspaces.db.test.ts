@@ -232,7 +232,7 @@ describe.skipIf(!URL)('workspaces W1: grants, derivation, heads and the workspac
   });
 
   it('tests 3 and 5: nested folders, nearest wins, exclusions survive, a deep rename keeps every row', async () => {
-    // Folders nest four levels at most (nodes_tree_folder_depth_ck).
+    // Folders nest five levels below the root (nodes_tree_folder_depth_ck).
     const a = await node('branch', 'a', `${root}.a`);
     const b = await node('branch', 'b', `${root}.a.b`);
     const deep = await node('page', 'deep', `${root}.a.b`);
@@ -264,6 +264,37 @@ describe.skipIf(!URL)('workspaces W1: grants, derivation, heads and the workspac
     // "Restore": dropping the exclusion brings the folder's row back.
     await admin`delete from item_grants where node_id = ${kept} and workspace_id = ${ws.team}`;
     expect(await readWs(kept)).toEqual([ws.team]);
+  });
+
+  it('nearest folder wins at the fourth and fifth level too, and a sixth level is refused', async () => {
+    // The test's own folder is the first level, so n4 is the fifth: the
+    // deepest the check allows (three was the limit until 0410).
+    const n1 = await node('branch', 'n1', `${root}.n1`);
+    await node('branch', 'n2', `${root}.n1.n2`);
+    await node('branch', 'n3', `${root}.n1.n2.n3`);
+    const n4 = await node('branch', 'n4', `${root}.n1.n2.n3.n4`);
+    const atFour = await node('page', 'at four', `${root}.n1.n2.n3`);
+    const atFive = await node('page', 'at five', `${root}.n1.n2.n3.n4`);
+    // The top folder grants Team, Write off: it reaches every level below.
+    await grant(n1, ws.team, false);
+    expect(await readWs(atFour)).toEqual([ws.team]);
+    expect(await readWs(atFive)).toEqual([ws.team]);
+    expect(await writeWs(atFive)).toEqual([]);
+    // The fifth-level folder grants Team itself, Write on: it wins below
+    // itself, and changes nothing one level up.
+    await grant(n4, ws.team, true);
+    expect(await writeWs(atFive)).toEqual([ws.team]);
+    expect(await writeWs(atFour)).toEqual([]);
+    // Without its own row the grant comes from the top folder again.
+    await admin`delete from item_grants where node_id = ${n4} and workspace_id = ${ws.team}`;
+    expect(await readWs(atFive)).toEqual([ws.team]);
+    expect(await writeWs(atFive)).toEqual([]);
+    // A sixth level: the database check refuses the folder row.
+    const err = await node('branch', 'n5', `${root}.n1.n2.n3.n4.n5`).then(
+      () => null,
+      (e: { code?: string; constraint_name?: string }) => e,
+    );
+    expect(err).toMatchObject({ code: '23514', constraint_name: 'nodes_tree_folder_depth_ck' });
   });
 
   it('a move re-derives: out of a granted folder the derived rows go, hand rows stay', async () => {

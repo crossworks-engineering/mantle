@@ -26,7 +26,7 @@
  *     writes each file into the new folder through the upload path
  *     (spoolUpload, then upsertFile): each is a new file node, read by the
  *     usual pipeline like any upload. The folders inside are kept; past the
- *     tree's depth (three folders below Files) the deeper folder names go
+ *     tree's depth (FILES_MAX_FOLDER_DEPTH below Files) the deeper folder names go
  *     into the file's name (`a-b-c.txt`), never dropped. A name taken in a
  *     folder gets `-2`, `-3`. A nested archive stays an archive: it is one
  *     more file, with its own "Extract contents".

@@ -142,7 +142,9 @@ describe.skipIf(!URL)('an archive is extracted only on an ask, into a folder bes
       'normal.zip': testZip([
         { name: 'docs/' },
         { name: 'docs/readme.md', data: '# Read me' },
-        { name: 'docs/deep/more.txt', data: 'more text' },
+        // The archive's own folder is the second level below Files, so three
+        // of these folders fit (five levels) and the fourth goes in the name.
+        { name: 'docs/deep/l3/l4/more.txt', data: 'more text' },
         { name: 'A.txt', data: 'upper' },
         { name: 'a.txt', data: 'lower' },
         { name: 'nested.zip', data: inner, store: true },
@@ -254,7 +256,7 @@ describe.skipIf(!URL)('an archive is extracted only on an ask, into a folder bes
     expect(stamp).toMatchObject({
       state: 'done',
       files: 5,
-      folders: 1,
+      folders: 3,
       skipped: 1,
       flattened: 1,
       refused_count: 0,
@@ -265,9 +267,11 @@ describe.skipIf(!URL)('an archive is extracted only on an ask, into a folder bes
       ['file', root, 'a-2.txt', 'a.txt'],
       ['file', root, 'a.txt', 'A.txt'],
       ['file', root, 'nested.zip', 'nested.zip'],
-      ['file', `${root}.docs`, 'deep-more.txt', 'docs/deep/more.txt'],
       ['branch', `${root}.docs`, 'docs', null],
       ['file', `${root}.docs`, 'readme.md', 'docs/readme.md'],
+      ['branch', `${root}.docs.deep`, 'deep', null],
+      ['branch', `${root}.docs.deep.l3`, 'l3', null],
+      ['file', `${root}.docs.deep.l3`, 'l4-more.txt', 'docs/deep/l3/l4/more.txt'],
     ]);
     // Each file's bytes are the entry's.
     const readme = await f.readFileById({
@@ -280,7 +284,7 @@ describe.skipIf(!URL)('an archive is extracted only on an ask, into a folder bes
     expect(readme?.bytes.toString()).toBe('# Read me');
     // The GET says done, and the writer reads what it made.
     const got = await ask(writer, ids['normal.zip']!, 'GET');
-    expect(got.body!.extract).toMatchObject({ state: 'done', files: 5, folders: 1, flattened: 1 });
+    expect(got.body!.extract).toMatchObject({ state: 'done', files: 5, folders: 3, flattened: 1 });
     const nested = (
       await x<{ id: string }>(sql`select id::text as id from nodes
       where owner_id = ${owner} and type = 'file' and path = ${root}::ltree and slug = 'nested.zip'`)

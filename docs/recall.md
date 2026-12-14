@@ -35,7 +35,7 @@ again.
 ## How a map works
 
 - **A map is a `recall` node** under the `recall` tree root, filed in folders
-  (at most three deep). Cards are rows, not nodes, so they never appear in the
+  (at most five deep). Cards are rows, not nodes, so they never appear in the
   tree and a card has no access level of its own — a walk can never break
   halfway on an unreadable card.
 - **No compile step, no lint lag.** `recall_maps` / `recall_nodes` are the

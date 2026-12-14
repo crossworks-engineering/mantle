@@ -47,6 +47,7 @@ import { open, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { Readable, Transform, type TransformCallback } from 'node:stream';
 import zlib from 'node:zlib';
+import { FILES_MAX_FOLDER_DEPTH } from './paths';
 
 /** The kinds of archive known by their first bytes. */
 export type ArchiveKind = 'zip' | 'tar' | 'gzip' | '7z' | 'rar';
@@ -327,8 +328,8 @@ function tooMany(limits: ArchiveLimits): ArchiveRefusedError {
 }
 
 /** Folder levels the plan counts: the most a new folder below Files holds
- *  (FILES_MAX_FOLDER_DEPTH - 1 inside the extraction's own folder). */
-const PLAN_FOLDER_LEVELS = 2;
+ *  (the extraction's own folder takes one level). */
+const PLAN_FOLDER_LEVELS = FILES_MAX_FOLDER_DEPTH - 1;
 
 function totalRefusal(limits: ArchiveLimits): ArchiveRefusedError {
   return new ArchiveRefusedError(

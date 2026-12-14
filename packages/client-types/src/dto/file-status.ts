@@ -311,7 +311,7 @@ export type ArchiveExtractView = {
   /** macOS and Windows folder files left out (`__MACOSX/`, `.DS_Store`, ...). */
   skipped: number;
   /** Files whose deeper folders went into their name (the tree holds
-   *  three folder levels below Files). */
+   *  FILES_MAX_FOLDER_DEPTH folder levels below Files). */
   flattened: number;
   /** The first 100 entries not written, each with its reason;
    *  `refusedCount` counts them all. */

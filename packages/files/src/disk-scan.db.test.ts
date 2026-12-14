@@ -58,7 +58,7 @@ describe.skipIf(!URL)('scanDiskForMissingFiles', () => {
         (${owner}, 'file', 'Plan.PDF', 'Plan.PDF', ${top}::ltree, '{"filename":"Plan.PDF"}'::jsonb),
         (${owner}, 'file', 'old.txt', null, ${top}::ltree, '{"filename":"old.txt"}'::jsonb)`);
     const dir = path.join(root, tag);
-    await mkdir(path.join(dir, 'new-sub', 'b', 'c'), { recursive: true });
+    await mkdir(path.join(dir, 'new-sub', 'b', 'c', 'd', 'e'), { recursive: true });
     await mkdir(path.join(dir, '.git'), { recursive: true });
     await writeFile(path.join(dir, 'known.txt'), 'held');
     // An older row with no slug: its name is read from its data.
@@ -73,8 +73,11 @@ describe.skipIf(!URL)('scanDiskForMissingFiles', () => {
     await writeFile(path.join(dir, '.DS_Store'), 'chaff');
     await writeFile(path.join(dir, 'notes.txt~'), 'chaff');
     await writeFile(path.join(dir, '.git', 'HEAD'), 'chaff folder');
-    // Four folders below files: the tree allows three, the sync refuses it.
-    await writeFile(path.join(dir, 'new-sub', 'b', 'c', 'too-deep.txt'), 'refused');
+    // Five folders below files (the test's own folder is the first): the
+    // deepest the tree allows, so the scan takes it.
+    await writeFile(path.join(dir, 'new-sub', 'b', 'c', 'd', 'level-five.txt'), 'taken');
+    // Six folders below files: the tree allows five, the sync refuses it.
+    await writeFile(path.join(dir, 'new-sub', 'b', 'c', 'd', 'e', 'too-deep.txt'), 'refused');
   }, 60_000);
 
   afterAll(async () => {
@@ -93,11 +96,12 @@ describe.skipIf(!URL)('scanDiskForMissingFiles', () => {
     const mine = res.missing.filter((p) => p.startsWith(path.join(root, tag) + path.sep));
     expect(mine).toEqual([
       path.join(root, tag, 'landed.txt'),
+      path.join(root, tag, 'new-sub', 'b', 'c', 'd', 'level-five.txt'),
       path.join(root, tag, 'new-sub', 'deep.md'),
     ]);
     // The too-deep file and the one in `Project Docs` are counted, not tried.
     expect(res.unfit).toBe(2);
-    expect(res.onDisk).toBe(6);
+    expect(res.onDisk).toBe(7);
   });
 
   it('opens no file it compares: a held file that cannot be read is not missing', async () => {

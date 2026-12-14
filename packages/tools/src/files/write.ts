@@ -75,7 +75,8 @@ export const file_create: BuiltinToolDef = {
       // refusing sends the agent off to file the artifact somewhere the
       // instructions never meant. Capped and confined to
       // `files` inside the helper, so a malformed path is still an error.
-      // Folders nest three deep: a deeper path lands in its third folder.
+      // Folders nest FILES_MAX_FOLDER_DEPTH deep: a deeper path lands in its
+      // deepest allowed folder.
       const folderPath = await ensureFolderPath({ ownerId: ctx.ownerId, path: parentPath });
       const row = await upsertFile({
         ownerId: ctx.ownerId,

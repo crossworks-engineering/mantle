@@ -31,21 +31,26 @@ describe('tree path math', () => {
     expect(treeFolderChain('files')).toEqual([]);
   });
 
-  it('allows folders at depth 1..3 only', () => {
+  it('allows folders at depth 1..5 only', () => {
+    expect(TREE_MAX_DEPTH).toBe(5);
     expect(isTreeFolderPathAllowed('files')).toBe(false);
     expect(isTreeFolderPathAllowed('files.a')).toBe(true);
     expect(isTreeFolderPathAllowed('files.a.b.c')).toBe(true);
-    expect(isTreeFolderPathAllowed('files.a.b.c.d')).toBe(false);
+    expect(isTreeFolderPathAllowed('files.a.b.c.d')).toBe(true);
+    expect(isTreeFolderPathAllowed('files.a.b.c.d.e')).toBe(true);
+    expect(isTreeFolderPathAllowed('files.a.b.c.d.e.f')).toBe(false);
   });
 
-  it('clamps a deep path into the third level', () => {
-    expect(clampTreePath('files.a.b.c.d.e')).toBe('files.a.b.c');
+  it('clamps a deep path into the fifth level', () => {
+    expect(clampTreePath('files.a.b.c.d.e.f.g')).toBe('files.a.b.c.d.e');
+    expect(clampTreePath('files.a.b.c.d.e')).toBe('files.a.b.c.d.e');
     expect(clampTreePath('files.a')).toBe('files.a');
   });
 
   it('measures a moved subtree', () => {
     expect(treeMoveDepth('files.a', 2)).toBe(3);
-    expect(treeMoveDepth('files.a.b', 2)).toBeGreaterThan(TREE_MAX_DEPTH);
+    expect(treeMoveDepth('files.a.b.c', 2)).toBe(TREE_MAX_DEPTH);
+    expect(treeMoveDepth('files.a.b.c.d', 2)).toBeGreaterThan(TREE_MAX_DEPTH);
   });
 
   it('has one spec per kind with distinct roots', () => {

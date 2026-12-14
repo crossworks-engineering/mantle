@@ -59,7 +59,7 @@ export function folderDisplayName(name: string): string {
  * Create a folder under `parentPath`. `slug` names it on disk and in the path
  * (slugified here); `name` is what people see, defaulting to the slug. Throws
  * if the parent isn't a host-mirrored branch, the folder would sit deeper than
- * three levels, or the slug collides.
+ * FILES_MAX_FOLDER_DEPTH levels, or the slug collides.
  */
 export async function createFolder(args: {
   ownerId: string;
@@ -159,7 +159,7 @@ export const EXTRACTED_IMAGES_SLUG = 'extracted-images';
  * landed in the files ROOT instead).
  *
  * Folders nest at most FILES_MAX_FOLDER_DEPTH deep, so a deeper chain is cut
- * back to its first three folders and the RETURNED path is where the file
+ * back to its first folders and the RETURNED path is where the file
  * belongs. Deliberately narrow otherwise: `files` only (never a new top-level
  * root), and each segment must survive {@link slugifyFolder}, so a malformed
  * path is still an error rather than a tree of junk. Idempotent, and a

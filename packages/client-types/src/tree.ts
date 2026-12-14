@@ -35,9 +35,10 @@ export function isTreeKind(v: unknown): v is TreeKind {
   return typeof v === 'string' && (TREE_KINDS as readonly string[]).includes(v);
 }
 
-/** Folders nest at most this deep below a kind's root: folder › subfolder ›
- *  sub-subfolder. Items sit in any of them. */
-export const TREE_MAX_DEPTH = 3;
+/** Folders nest at most this deep below a kind's root (`files.a.b.c.d.e`).
+ *  Items sit in any of them. Three until 2026-12; the database check
+ *  (migration 0410) allows the same depth. */
+export const TREE_MAX_DEPTH = 5;
 /** Items per folder page; the client asks for the next page as it scrolls. */
 export const TREE_PAGE_SIZE = 50;
 export const TREE_PAGE_MAX = 100;

@@ -110,21 +110,21 @@ describe('createFolder: the refusals answer 400 with their text, as on main', ()
       status: 400,
       body: { error: "createFolder: parent folder 'files.gone' not found" },
     });
-    expect((await answerOf(make('files.a.b.c', 'd')))?.status).toBe(400);
+    expect((await answerOf(make('files.a.b.c.d.e', 'f')))?.status).toBe(400);
   });
 });
 
 describe('the Files helpers and the indexing switch', () => {
   it('notAFilesFolder and the depth check are InputErrors (400, their text)', async () => {
-    expect(await answerOf(() => assertFilesFolderDepth('files.a.b.c.d', 'moveFolderById'))).toEqual(
-      {
-        status: 400,
-        body: {
-          error:
-            "moveFolderById: 'files.a.b.c.d' is deeper than 3 folder levels; folders nest folder, subfolder, sub-subfolder",
-        },
+    expect(
+      await answerOf(() => assertFilesFolderDepth('files.a.b.c.d.e.f', 'moveFolderById')),
+    ).toEqual({
+      status: 400,
+      body: {
+        error:
+          "moveFolderById: 'files.a.b.c.d.e.f' is deeper than 5 folder levels; put it in a folder higher up",
       },
-    );
+    });
     const refusal = notAFilesFolder('copyFolderById', 'tables.x');
     expect(domainErrorAnswer(refusal)?.status).toBe(400);
   });

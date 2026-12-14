@@ -56,7 +56,7 @@ describe.skipIf(!URL)('the item tree on Files', () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  it('creates folders with a display name and a slug path, three levels deep at most', async () => {
+  it('creates folders with a display name and a slug path, five levels deep at most', async () => {
     const clients = await tree.createTreeFolder(owner, 'files', {
       parentId: null,
       name: 'Acme Corp',
@@ -97,21 +97,41 @@ describe.skipIf(!URL)('the item tree on Files', () => {
     expect(a).toMatchObject({ icon: null, color: null });
     const b = await tree.createTreeFolder(owner, 'files', { parentId: a.id, name: '2026' });
     expect(b).toMatchObject({ depth: 3, parentId: a.id });
+    // A fourth and a fifth level are accepted (three was the limit before).
+    const c = await tree.createTreeFolder(owner, 'files', { parentId: b.id, name: 'Q4' });
+    expect(c).toMatchObject({ depth: 4, parentId: b.id });
+    const d = await tree.createTreeFolder(owner, 'files', { parentId: c.id, name: 'Signed' });
+    expect(d).toMatchObject({
+      depth: 5,
+      parentId: c.id,
+      path: 'files.acme_corp.contracts.2026.q4.signed',
+    });
+    // A sixth level is refused.
     await expect(
-      tree.createTreeFolder(owner, 'files', { parentId: b.id, name: 'Too deep' }),
-    ).rejects.toThrow(/deeper than 3/);
+      tree.createTreeFolder(owner, 'files', { parentId: d.id, name: 'Too deep' }),
+    ).rejects.toThrow(/deeper than 5/);
+    // The two new levels go again, so the later tests see the tree as before.
+    await tree.deleteTreeFolder(owner, 'files', d.id);
+    await tree.deleteTreeFolder(owner, 'files', c.id);
   });
 
-  it('refuses a fourth level in the database too', async () => {
-    const err = await m.db
-      .execute(
-        sqlTag`insert into nodes (owner_id, type, title, slug, path)
-               values (${owner}, 'branch', 'x', 'x', 'files.a.b.c.d'::ltree)`,
-      )
-      .then(
-        () => null,
-        (e: unknown) => e,
-      );
+  it('the database accepts a fifth level and refuses a sixth', async () => {
+    const insert = (p: string) =>
+      m.db
+        .execute(
+          sqlTag`insert into nodes (owner_id, type, title, slug, path)
+                 values (${owner}, 'branch', 'x', 'x', ${p}::ltree)`,
+        )
+        .then(
+          () => null,
+          (e: unknown) => e,
+        );
+    // A raw insert, past every writer: only the check answers.
+    expect(await insert('files.ck_a.b.c.d.e')).toBeNull();
+    await m.db.execute(
+      sqlTag`delete from nodes where owner_id = ${owner} and path = 'files.ck_a.b.c.d.e'::ltree`,
+    );
+    const err = await insert('files.ck_a.b.c.d.e.f');
     const cause = (err as { cause?: { constraint_name?: string } } | null)?.cause;
     expect(cause?.constraint_name).toBe('nodes_tree_folder_depth_ck');
   });

@@ -5,7 +5,7 @@
  * own folder_* tools, whose folders are real directories. Apps use this set
  * too.
  *
- * The same rules as the screens: three folder levels at most, names unique
+ * The same rules as the screens: TREE_MAX_DEPTH folder levels at most, names unique
  * per folder, a rename or move carries everything inside, deleting a folder
  * moves what it held up to its parent. System folders (Auto-filed) keep their
  * names and places.

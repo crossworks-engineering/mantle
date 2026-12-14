@@ -3,7 +3,7 @@
  * when an admin renames, moves or deletes a brain folder, the rows a member's
  * space holds under it (drafts and the member's own folders) follow in the
  * same transaction, merging with the member's existing folders by path and
- * clamped to three folder levels. Against a real, migrated Postgres and a
+ * clamped to the tree's folder levels. Against a real, migrated Postgres and a
  * temporary files root:
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/tree/tree-carry.db.test.ts
  *
@@ -117,21 +117,37 @@ describe.skipIf(!URL)('members’ drafts follow the memory core’s folders', ()
     expect(await pathOf(draft)).toBe('notes.new');
   });
 
-  it('a move carries them and clamps a member’s folders to three levels', async () => {
+  it('a move carries them and clamps a member’s folders to five levels', async () => {
     const a = await tree.createTreeFolder(brain, 'notes', { parentId: null, name: 'Area' });
     const x = await tree.createTreeFolder(brain, 'notes', { parentId: null, name: 'Xs' });
     const y = await tree.createTreeFolder(brain, 'notes', { parentId: x.id, name: 'Ys' });
+    const z = await tree.createTreeFolder(brain, 'notes', { parentId: y.id, name: 'Zs' });
+    const w = await tree.createTreeFolder(brain, 'notes', { parentId: z.id, name: 'Ws' });
     const m1 = await spaceRow(space, 'branch', 'notes.area.m1');
     const m2 = await spaceRow(space, 'branch', 'notes.area.m1.m2');
     const inM2 = await spaceRow(space, 'note', 'notes.area.m1.m2');
     const inArea = await spaceRow(space, 'note', 'notes.area');
-    // The brain's own subtree fits (Area has no subfolders); the member's
-    // private folders never block the admin.
-    await tree.updateTreeFolder(brain, 'notes', a.id, { parentId: y.id });
-    expect(await pathOf(inArea)).toBe('notes.xs.ys.area');
+    // The brain's own subtree fits (Area has no subfolders, and lands as the
+    // fifth level); the member's private folders never block the admin.
+    await tree.updateTreeFolder(brain, 'notes', a.id, { parentId: w.id });
+    expect(await pathOf(inArea)).toBe('notes.xs.ys.zs.ws.area');
     expect(await pathOf(m1)).toBeNull();
     expect(await pathOf(m2)).toBeNull();
-    expect(await pathOf(inM2)).toBe('notes.xs.ys.area');
+    expect(await pathOf(inM2)).toBe('notes.xs.ys.zs.ws.area');
+  });
+
+  it('a move that leaves room keeps a member’s folders at the fourth and fifth level', async () => {
+    const a = await tree.createTreeFolder(brain, 'notes', { parentId: null, name: 'Room' });
+    const x = await tree.createTreeFolder(brain, 'notes', { parentId: null, name: 'Rx' });
+    const y = await tree.createTreeFolder(brain, 'notes', { parentId: x.id, name: 'Ry' });
+    const m1 = await spaceRow(space, 'branch', 'notes.room.m1');
+    const m2 = await spaceRow(space, 'branch', 'notes.room.m1.m2');
+    const inM2 = await spaceRow(space, 'note', 'notes.room.m1.m2');
+    // Three was the limit before: this move cut both member folders away.
+    await tree.updateTreeFolder(brain, 'notes', a.id, { parentId: y.id });
+    expect(await pathOf(m1)).toBe('notes.rx.ry.room.m1');
+    expect(await pathOf(m2)).toBe('notes.rx.ry.room.m1.m2');
+    expect(await pathOf(inM2)).toBe('notes.rx.ry.room.m1.m2');
   });
 
   it('deleting a folder lifts the drafts to its parent and drops the member’s twin of it', async () => {

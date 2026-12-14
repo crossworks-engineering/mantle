@@ -67,12 +67,14 @@ describe("a create's target folder named by its path (createsIn)", () => {
     expect(
       await createFolderRefusal('parent_path', { parent_path: 'files.team.new.deeper' }, 'o', true),
     ).toBeNull();
-    // Cut to the handler's depth (three folders below files), every folder
+    // Cut to the handler's depth (five folders below files), every folder
     // of the path asked, the root never.
     expect(h.asked).toEqual([['files.team', 'files.team.new', 'files.team.new.deeper']]);
     h.asked = [];
-    await createFolderRefusal('parent_path', { parent_path: 'files.team.a.b.c.d' }, 'o', true);
-    expect(h.asked).toEqual([['files.team', 'files.team.a', 'files.team.a.b']]);
+    await createFolderRefusal('parent_path', { parent_path: 'files.team.a.b.c.d.e.f' }, 'o', true);
+    expect(h.asked).toEqual([
+      ['files.team', 'files.team.a', 'files.team.a.b', 'files.team.a.b.c', 'files.team.a.b.c.d'],
+    ]);
   });
 
   it('a create that makes its folders: no folder of the path the scope reads is refused', async () => {

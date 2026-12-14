@@ -127,7 +127,7 @@ export const file_extract_archive: BuiltinToolDef = {
   },
   name: 'Extract an archive',
   description:
-    "Extract an archive (ZIP, TAR, .tar.gz, .tgz, .gz) into a NEW folder beside it, named after it, only when the person asks: archives are never unpacked by themselves. Each file inside becomes a file, read like an upload; folders are kept (past three levels below Files, deeper folder names join the file's name). Refused and listed with a reason: paths climbing out (`../`) or absolute, links, devices, encrypted entries, files past 128 MB; the whole archive past 512 MB or 10,000 files. Nested archives stay archives; 7z and RAR are not extracted. Runs in the background: the answer is `queued`; call with `check: true` for progress and result. Needs the right to change the file.",
+    "Extract an archive (ZIP, TAR, .tar.gz, .tgz, .gz) into a NEW folder beside it, named after it, only when the person asks: archives are never unpacked by themselves. Each file inside becomes a file, read like an upload; folders are kept (past five levels below Files, deeper folder names join the file's name). Refused and listed with a reason: paths climbing out (`../`) or absolute, links, devices, encrypted entries, files past 128 MB; the whole archive past 512 MB or 10,000 files. Nested archives stay archives; 7z and RAR are not extracted. Runs in the background: the answer is `queued`; call with `check: true` for progress and result. Needs the right to change the file.",
   preconditions: FILE_ID_PRE,
   inputSchema: {
     type: 'object',

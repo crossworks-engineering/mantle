@@ -115,17 +115,30 @@ describe.skipIf(!URL)('the item tree on notes, tasks, events and secrets', () =>
     await tree.updateTreeFolder(owner, 'notes', clients.id, { parentId: archive.id });
     expect(await pathOf(note.id)).toBe('notes.archive.clients.acme');
 
-    // A third level exists now; nothing may go below it, nor move there.
+    // A fourth and a fifth level fit; nothing may go below the fifth, nor
+    // may a subtree move to where its deepest folder would be a sixth.
     const deep = await tree.createTreeFolder(owner, 'notes', { parentId: null, name: 'Deep' });
+    const four = await tree.createTreeFolder(owner, 'notes', {
+      parentId: (await tree.treeFolderById(owner, 'notes', acme.id))!.id,
+      name: 'Four',
+    });
+    expect(four).toMatchObject({ depth: 4, path: 'notes.archive.clients.acme.four' });
+    const five = await tree.createTreeFolder(owner, 'notes', { parentId: four.id, name: 'Five' });
+    expect(five).toMatchObject({ depth: 5, path: 'notes.archive.clients.acme.four.five' });
     await expect(
-      tree.createTreeFolder(owner, 'notes', {
-        parentId: (await tree.treeFolderById(owner, 'notes', acme.id))!.id,
-        name: 'Four',
-      }),
+      tree.createTreeFolder(owner, 'notes', { parentId: five.id, name: 'Six' }),
     ).rejects.toMatchObject({ code: 'invalid' });
     await expect(
       tree.updateTreeFolder(owner, 'notes', archive.id, { parentId: deep.id }),
     ).rejects.toMatchObject({ code: 'invalid' });
+    // With the two new levels gone the same move fits (four levels), and
+    // the note follows; then back, so the rest reads as before.
+    await tree.deleteTreeFolder(owner, 'notes', five.id);
+    await tree.deleteTreeFolder(owner, 'notes', four.id);
+    await tree.updateTreeFolder(owner, 'notes', archive.id, { parentId: deep.id });
+    expect(await pathOf(note.id)).toBe('notes.deep.archive.clients.acme');
+    await tree.updateTreeFolder(owner, 'notes', archive.id, { parentId: null });
+    expect(await pathOf(note.id)).toBe('notes.archive.clients.acme');
     await expect(
       tree.updateTreeFolder(owner, 'notes', archive.id, { parentId: acme.id }),
     ).rejects.toMatchObject({ code: 'invalid' });

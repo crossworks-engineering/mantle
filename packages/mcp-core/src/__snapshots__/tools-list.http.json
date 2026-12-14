@@ -2410,7 +2410,7 @@
  },
  {
   "name": "file_extract_archive",
-  "description": "Extract an archive (ZIP, TAR, .tar.gz, .tgz, .gz) into a NEW folder beside it, named after it, only when the person asks: archives are never unpacked by themselves. Each file inside becomes a file, read like an upload; folders are kept (past three levels below Files, deeper folder names join the file's name). Refused and listed with a reason: paths climbing out (`../`) or absolute, links, devices, encrypted entries, files past 128 MB; the whole archive past 512 MB or 10,000 files. Nested archives stay archives; 7z and RAR are not extracted. Runs in the background: the answer is `queued`; call with `check: true` for progress and result. Needs the right to change the file.",
+  "description": "Extract an archive (ZIP, TAR, .tar.gz, .tgz, .gz) into a NEW folder beside it, named after it, only when the person asks: archives are never unpacked by themselves. Each file inside becomes a file, read like an upload; folders are kept (past five levels below Files, deeper folder names join the file's name). Refused and listed with a reason: paths climbing out (`../`) or absolute, links, devices, encrypted entries, files past 128 MB; the whole archive past 512 MB or 10,000 files. Nested archives stay archives; 7z and RAR are not extracted. Runs in the background: the answer is `queued`; call with `check: true` for progress and result. Needs the right to change the file.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -8391,7 +8391,7 @@
  },
  {
   "name": "tree_folder_create",
-  "description": "Create a folder for one kind (notes, tasks, ...), at the top level or inside `parent_id`, with an icon and a colour when asked for. Folders nest at most 3 deep, and a name must be unique in its folder (case and punctuation do not count). Returns the folder.",
+  "description": "Create a folder for one kind (notes, tasks, ...), at the top level or inside `parent_id`, with an icon and a colour when asked for. Folders nest at most 5 deep, and a name must be unique in its folder (case and punctuation do not count). Returns the folder.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -8470,7 +8470,7 @@
  },
  {
   "name": "tree_folder_update",
-  "description": "Rename a folder (`name`), move it under another folder (`parent_id`; null for the top level), change its icon or colour (`icon`, `color`; null clears), put it in order among its sibling folders (`after`: the folder it follows; null for first), or any of these together. The order is one for everyone: it needs Write on the folder that holds it (an Admin at the top level). Everything inside comes along on a move. Refused for a system folder, a move into itself, a move that would nest deeper than 3 levels, and a name already taken where it lands.",
+  "description": "Rename a folder (`name`), move it under another folder (`parent_id`; null for the top level), change its icon or colour (`icon`, `color`; null clears), put it in order among its sibling folders (`after`: the folder it follows; null for first), or any of these together. The order is one for everyone: it needs Write on the folder that holds it (an Admin at the top level). Everything inside comes along on a move. Refused for a system folder, a move into itself, a move that would nest deeper than 5 levels, and a name already taken where it lands.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -15421,7 +15421,7 @@
  },
  {
   "name": "tree_folders",
-  "description": "Every folder of one kind (notes, tasks, ...), in tree order: id, name, path, parent_id, depth (1 to 3), how many items and subfolders it holds, and whether it is a system folder (made by Mantle; its name and place are fixed). Items not in any folder sit at the top level, unsorted. To file items use `tree_item_move`; to make, rename or move folders use `tree_folder_create` and `tree_folder_update`.",
+  "description": "Every folder of one kind (notes, tasks, ...), in tree order: id, name, path, parent_id, depth (1 to 5), how many items and subfolders it holds, and whether it is a system folder (made by Mantle; its name and place are fixed). Items not in any folder sit at the top level, unsorted. To file items use `tree_item_move`; to make, rename or move folders use `tree_folder_create` and `tree_folder_update`.",
   "inputSchema": {
    "type": "object",
    "properties": {

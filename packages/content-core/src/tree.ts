@@ -51,7 +51,7 @@ export function isTreeFolderPathAllowed(path: string): boolean {
 
 /**
  * Cut a folder path that would sit too deep back to the deepest allowed
- * level: the extra levels are lifted into the third. For clients; the brain's
+ * level: the extra levels are lifted into the deepest one. For clients; the brain's
  * inbound paths clamp with their own helpers (Files: clampFilesFolderPath;
  * Accept: accept-place.ts; member rows: carrySpaceRows).
  */
