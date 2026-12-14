@@ -80,7 +80,7 @@
     "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",
     "jszip": "^3.10.2",
-    "livekit-server-sdk": "2.20.1",
+    "livekit-server-sdk": "2.20.2",
     "marked": "^18.4.0",
     "mathjs": "15.3.0",
     "saxes": "6.0.0",
