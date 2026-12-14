@@ -37,3 +37,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      # The mpxj-jars stage compiles for the JDK of the GraalVM stage after it
+      # (javac --release 25 for native-image-community 25). Move Maven's JDK by
+      # hand, with GraalVM, never alone (closed PR #48: temurin 25 to 27).
+      - dependency-name: maven
