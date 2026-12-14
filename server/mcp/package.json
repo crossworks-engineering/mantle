@@ -17,7 +17,7 @@
     "@mantle/mcp-core": "workspace:*",
     "@mantle/std": "workspace:*",
     "@mantle/tools": "workspace:*",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
