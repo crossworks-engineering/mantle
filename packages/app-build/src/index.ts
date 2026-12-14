@@ -243,7 +243,7 @@ function computedCall(ast: unknown): 'import' | 'require' | null {
 function parserPlugins(loader: string): ParserPlugin[] {
   if (loader === 'tsx') return ['typescript', 'jsx', 'decorators-legacy'];
   if (loader === 'ts') return ['typescript', 'decorators-legacy'];
-  return ['jsx', ['decorators', {}]];
+  return ['jsx', 'decorators'];
 }
 
 /**

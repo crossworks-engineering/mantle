@@ -1,6 +1,6 @@
 # Alpine.js in a canvas
 
-Version: alpinejs 3.17.5, as this memory core's canvas runtime pins it.
+Version: alpinejs 3.17.6, as this memory core's canvas runtime pins it.
 Source: the Alpine.js docs (alpinejs.dev: start here, directives, magics,
 globals) and its release notes. Written for Mantle, not copied.
 
