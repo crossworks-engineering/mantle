@@ -3,12 +3,18 @@
  * policy. The idea is the scaling whitepaper's ("Scaling Retrieval Without
  * Degradation"): split a federated breakout brain off before one index grows
  * past the size where retrieval degrades. The passage-vector numbers are
- * MEASURED (docs/recall-eval.md, "Scale curve"): on a 224k-chunk single-topic
- * corpus recall@10 fell about 6 points per doubling with no cliff, so a split
- * (one halving) pays only once the loss since `watch` nears 10 points.
+ * MEASURED (docs/recall-eval.md, "Scale curve on a single-topic corpus"): on
+ * a 224k-chunk single-topic corpus recall@10 fell about 6 points per doubling
+ * with no cliff, so a split (one halving) pays only once the loss since
+ * `watch` nears 10 points. The document numbers are MEASURED too
+ * (docs/recall-eval.md, "Scale curve on the document axis"): from 5k to 82k
+ * documents recall@10 fell 3 to 4 points per doubling with no cliff, and no
+ * halving gave back more than 6. 40k is the first size with a 10-point loss
+ * against a 5k brain; 100k is past the measured corpus and comes from the
+ * slope.
  * Policy per brain:
  *
- *   documents        watch 10 000    split 20 000    (literature, not measured)
+ *   documents        watch 40 000    split 100 000
  *   passage vectors  watch 100 000   split 250 000
  *
  * "Documents" = non-branch nodes (folders are structure, not content);
@@ -27,7 +33,7 @@ export type { CapacityZone, BrainCapacity };
 export type CapacityLimits = { watch: number; split: number };
 
 export const CAPACITY_POLICY: { docs: CapacityLimits; chunkVectors: CapacityLimits } = {
-  docs: { watch: 10_000, split: 20_000 },
+  docs: { watch: 40_000, split: 100_000 },
   chunkVectors: { watch: 100_000, split: 250_000 },
 };
 

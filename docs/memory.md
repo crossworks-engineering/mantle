@@ -1258,12 +1258,14 @@ Roughly a weekend per remaining step.
 ## 8a. Capacity & the split policy
 
 Retrieval quality is protected by never letting any single index get large.
-The policy: per memory core, **watch** at 10k documents / 100k passage vectors,
-**split** at 20k / 250k; a breakout memory core is created via federation before
-the loss a split would recover gets large. The document numbers come from the
-scaling whitepaper; the passage numbers were measured on a 224k-chunk
-single-topic corpus (recall@10 loses about 6 points per doubling, no cliff;
-[`recall-eval.md`](./recall-eval.md), "Scale curve"). The dial also shows the
+The policy: per memory core, **watch** at 40k documents / 100k passage vectors,
+**split** at 100k / 250k; a breakout memory core is created via federation before
+the loss a split would recover gets large. Both axes are measured. The passage
+numbers come from a 224k-chunk single-topic corpus (recall@10 loses about 6
+points per doubling, no cliff; [`recall-eval.md`](./recall-eval.md), "Scale
+curve on a single-topic corpus"). The document numbers come from an 82k-document corpus (3 to 4 points
+per doubling, no cliff, and no split in two gave back 10 points; the same file,
+"Scale curve on the document axis"). The dial also shows the
 latest measured retrieval score, so size and quality read side by side.
 
 Mechanics: `CAPACITY_POLICY` + `corpusCapacity` in

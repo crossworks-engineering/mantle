@@ -27,7 +27,7 @@ describe('computeCapacity', () => {
       zone: 'green',
     });
     expect(c.zone).toBe('green');
-    expect(c.pctOfSplit).toBe(15); // docs 15% vs chunks 15% — equal, worst = 15
+    expect(c.pctOfSplit).toBe(15); // docs 3% vs chunks 15%, worst = 15
   });
 
   it('headline zone is the WORST axis (chunk-heavy corpora hit vectors first)', () => {
@@ -39,12 +39,24 @@ describe('computeCapacity', () => {
   });
 
   it('worst axis drives pctOfSplit even when zones agree', () => {
-    const c = computeCapacity(5_000, 75_000); // 25% vs 30%
+    const c = computeCapacity(5_000, 75_000); // 5% vs 30%
     expect(c.pctOfSplit).toBe(30);
+    expect(computeCapacity(35_000, 75_000).pctOfSplit).toBe(35); // 35% vs 30%
+  });
+
+  it('the document axis: watch from 40 000, split from 100 000 (measured 2026-12-14)', () => {
+    expect(CAPACITY_POLICY.docs).toEqual({ watch: 40_000, split: 100_000 });
+    // The two sizes that had split advice under the old 10k / 20k line.
+    expect(computeCapacity(24_900, 0).zone).toBe('green');
+    expect(computeCapacity(32_741, 0).zone).toBe('green');
+    expect(computeCapacity(39_999, 0).docs.zone).toBe('green');
+    expect(computeCapacity(40_000, 0).docs.zone).toBe('watch');
+    expect(computeCapacity(99_999, 0).docs.zone).toBe('watch');
+    expect(computeCapacity(100_000, 0).docs.zone).toBe('split');
   });
 
   it('split zone and >100% when the split point is passed', () => {
-    const c = computeCapacity(25_000, 25_000);
+    const c = computeCapacity(125_000, 25_000);
     expect(c.docs.zone).toBe('split');
     expect(c.zone).toBe('split');
     expect(c.pctOfSplit).toBe(125);

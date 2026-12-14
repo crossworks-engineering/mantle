@@ -33,7 +33,7 @@ When this heartbeat fires:
    - recall_eval returned skipped: true. That means the memory core has no gold
      set, so retrieval quality is UNMEASURED, not degraded. Building one is
      the user's call, not a defect to report — say nothing.
-   - capacity zone is 'ok'.
+   - capacity zone is 'green'.
 4. If nothing warrants a message: call heartbeat_update_state with
    { last_run_at: '<ISO instant>', last_status: 'green' } and end the
    turn WITHOUT sending any message (an empty reply is correct).

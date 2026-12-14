@@ -444,9 +444,11 @@ federated breakout memory core, routing, a second index) when it recovers at lea
 splitting at 100k bought little; 250k is where the measured loss from 100k
 reaches about 10 points (35% at 100k, 27% at 224k, the slope projects 25% to
 26% at 250k). Watch at 100k is where the eval starts to matter, and the
-dashboard dial now shows it (below). The document axis (10k / 20k) is
-unchanged: this corpus has about 3,700 documents, so it says nothing about
-that axis. A 250k index is about 0.8 GB of HNSW, well inside a small box.
+dashboard dial now shows it (below). The document axis (10k / 20k at that
+time) was left unchanged: this corpus has about 3,700 documents, so it says
+nothing about that axis. It was measured later, see "Scale curve on the
+document axis" below. A 250k index is about 0.8 GB of HNSW, well inside a
+small box.
 
 The policy is one number for every memory core, but corpus character changes what
 to do at the line. A mixed memory core (mail, projects, a church archive) can move
@@ -468,6 +470,104 @@ Re-run: build the copy, then
 ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall --cases=<gold.json> \
   --retrievers=search,passage,passage-vector,passage-keyword
 ```
+
+## Scale curve on the document axis (2026-12-14)
+
+The curve above says nothing about the document axis: its corpus has about
+3,700 documents. The document limits (watch 10k / split 20k) came from
+literature. Two business memory cores passed 20k documents and got split
+advice, so the axis was measured.
+
+### Method
+
+- **Corpus:** the stored vectors of five business memory cores of one
+  industry, copied read-only into one bench index (pgvector HNSW,
+  `vector_cosine_ops`, default parameters, as the product). 82,353 document
+  vectors (the document summary embedding) and 287,282 passage vectors. Only
+  vectors and code labels (reader, dates, versions) were copied: no text, no
+  titles, no file names. No model was called, so the cost was zero.
+- **Gold:** 1,200 documents that have at least one passage, picked by a fixed
+  random number. The same 1,200 are in every cut.
+- **Cuts:** nested, by whole documents: 5,000 / 10,000 / 20,000 / 40,000 /
+  82,353. Each cut has its own tables and indexes.
+- **Document arm:** one random passage vector of the gold document must find
+  the summary vector of that document.
+- **Passage arm:** the summary vector must find a passage of its own document
+  (the rank is counted in distinct documents).
+- **Exact** is a full scan. **Product-like** is HNSW with `ef_search` 50, a
+  pool of 50, top 10 (`packages/search/src/hnsw.ts`).
+
+Read each number with these weak points:
+
+1. **The gold is mechanical.** There is no real question. A document with one
+   passage is nearly a sure hit (97% falls to 88%). The group with two or more
+   passages (555 of the 1,200) is the honest group, and it scores much lower.
+2. **Vector arm only.** No keyword arm and no reranker, so the product scores
+   higher than these numbers. The slope is the subject here, not the level.
+3. **Five memory cores in one index** is not one memory core that grew to 82k.
+   The split test below shows that the other four cost about 1 point, so the
+   curve is almost fully the loss from each one's own growth.
+4. **100k is past the corpus.** Any number at 100k comes from the slope.
+
+### Result
+
+R@10, with the 95% range (bootstrap, 2,000 draws):
+
+| documents | passage vectors | document arm, exact | document arm, product-like | passage arm, exact  | passage arm, product-like |
+| --------- | --------------- | ------------------- | -------------------------- | ------------------- | ------------------------- |
+| 5,000     | 17,863          | 72.8 (70.3 to 75.1) | 72.0 (69.5 to 74.6)        | 88.6 (86.8 to 90.4) | 82.7 (80.4 to 84.8)       |
+| 10,000    | 33,857          | 69.5 (66.9 to 72.1) | 68.1 (65.6 to 70.9)        | 86.2 (84.2 to 88.1) | 79.6 (77.4 to 81.9)       |
+| 20,000    | 64,261          | 67.1 (64.4 to 69.8) | 65.5 (62.7 to 68.2)        | 84.4 (82.3 to 86.3) | 78.2 (75.9 to 80.6)       |
+| 40,000    | 131,810         | 63.1 (60.2 to 65.9) | 61.2 (58.6 to 64.2)        | 81.8 (79.6 to 83.9) | 73.3 (70.9 to 75.8)       |
+| 82,353    | 287,282         | 59.7 (57.2 to 62.3) | 57.2 (54.5 to 60.0)        | 78.2 (75.9 to 80.7) | 68.9 (66.2 to 71.4)       |
+
+1. **No cliff.** Each doubling costs 3 to 4 points of R@10, at every size
+   (mean per doubling: document arm 3.2 exact and 3.7 product-like, passage
+   arm 2.6 and 3.4). Nothing changes at 20k, at 40k or at 82k.
+2. **No split in two gives back 10 points.** A split in two at size S gives
+   the score of size S/2. Measured on the same gold (document arm, exact):
+   +3.2 at 10k, +2.4 at 20k, +4.0 at 40k, +3.4 at 82k. The best case in the
+   whole test is +5.8 (the group with two or more passages, 10k to 5k). Ten
+   points need a cut to about one eighth: 82k to 10k gives +9.8.
+3. **A split by source gives back about 1 point.** Each of the five memory
+   cores alone, against all five in one index: +1.1 on the document arm and
+   +0.4 on the passage arm. One of them goes from 82,353 to 5,801 documents
+   (14 times smaller) and gains 0.0. The documents that push a gold document
+   down are its own neighbours, and a split by subject keeps those together.
+   So a real split gives less than a random halving.
+4. **The kind of document moves the score much more than the size.** At 82k
+   on the document arm: picture notes score 85, PDF text 36, DWG drawings 10.
+   Drawing summaries look alike, so they are the weak group at every size
+   (31 at 5k). The slope has the same shape in each group.
+5. **The age of the extraction does not change the slope.** Documents read in
+   two different months, by different reader versions, both lose 18 to 19
+   points from 5k to 82k (document arm, two or more passages).
+6. **Name-only documents cost 0.1 point.** They are 31% of the document count
+   here, and they count on the document axis.
+7. **Search time is not a limit.** In the database, at 82k: p50 0.5 ms and
+   p90 1.2 ms per search (pool 50, no network, no keyword arm, no reranker).
+8. **A larger pool is as good as a split.** At 82k, a pool of 200 (with
+   `ef_search` 200) gives +4.1 on the passage arm and +1.5 on the document
+   arm, for about 2 ms more per search. The index and the pool of 50 cost 9.3
+   points on the passage arm at 82k (5.9 at 5k). Run one time, so it does not
+   show which part is the pool and which part is the index. Not built.
+
+### What changed in the policy
+
+`CAPACITY_POLICY.docs` moves from watch 10k / split 20k to **watch 40k /
+split 100k**. The rule is the same one as on the passage axis: a split is
+worth its cost when it recovers at least 10 points of R@10. No split in two
+passes that rule at any measured size, so advice to split at 20k was noise.
+40k is the first size with a 10-point loss against a small (5k) memory core
+(9.7 exact, 10.8 product-like), so that is where the eval starts to matter.
+100k is past the measured corpus: by the slope the loss against 5k is about
+14 to 16 points there, and a halving still gives back only about 4. Read the
+split line as "look at retrieval now", not as "a split will fix it". The
+passage limits (100k / 250k) are unchanged.
+
+Not measured: a mixed memory core (mail, projects, an archive), where a split
+by category removes real distractors and can gain more than this corpus
+shows. The heartbeat watches the measured score, which catches both kinds.
 
 ## Keyword arm on a single-topic corpus (2026-10-03)
 
@@ -1093,9 +1193,10 @@ half runs the same idea inside the memory core, on a schedule:
   touches an existing one, so a heartbeat you paused stays paused and your
   schedule edits survive an upgrade.
 
-The capacity half (zones vs the split policy: watch 10k docs / 100k passage
-vectors, split 20k / 250k; the passage numbers are measured, see "Scale
-curve" above) is `corpusCapacity` in
+The capacity half (zones vs the split policy: watch 40k docs / 100k passage
+vectors, split 100k / 250k; both axes are measured, see "Scale curve on a
+single-topic corpus" and "Scale curve on the document axis" above) is
+`corpusCapacity` in
 `packages/content/src/capacity.ts`, surfaced as the dashboard's **Memory core
 capacity** dial and the `brain_capacity` tool, one source, so the UI and the
 alerts can never disagree.

@@ -28,7 +28,7 @@ The assistant reads the same capacity figure as the dial. It cannot act on the d
 
 ## Technical
 
-- **Memory core capacity** compares your content with the split policy: watch at 10,000 documents or 100,000 passages, split at 20,000 documents or 250,000 passages. Past that, start a second memory core. It is a search-quality limit, not a storage one.
+- **Memory core capacity** compares your content with the split policy: watch at 40,000 documents or 100,000 passages, split at 100,000 documents or 250,000 passages. Past that, start a second memory core. It is a search-quality limit, not a storage one.
 - The dial also shows the weekly retrieval score from the recall evaluation.
 - Spend is summed from the cost of each traced model call.
 - Tools: `brain_capacity`, `recall_eval`.
