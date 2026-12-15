@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { resetServicesFileCache } from '@mantle/config';
+import { editionFeatures, resetServicesFileCache } from '@mantle/config';
 import { RECALL_V2, TREE_CUSTOM_ORDER, shellFeatures } from './features';
 import { routeManifest } from '../server/route-manifest.gen';
 
@@ -35,8 +35,9 @@ describe('shell features', () => {
     ]);
   });
 
-  it('sends no edition switch on a base box (docs/editions.md, "Edition switches")', () => {
-    expect(shellFeatures().edition).toEqual({});
+  it('sends every edition switch, none on a base box (docs/editions.md, "Edition switches")', () => {
+    // Base registers none; an edition build's tree sends its own.
+    expect(shellFeatures().edition).toEqual(editionFeatures());
   });
 
   it('reports sync from the live service switch, so the client hides Email and Contacts', () => {

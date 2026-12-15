@@ -51,9 +51,11 @@ afterEach(() => {
 });
 
 describe('the edition switches', () => {
-  it('are none in base: every key is off, and the shell list is empty', async () => {
+  it('are off for a key the edition does not register, and none with no edition', async () => {
     pack({ board: true });
-    const { editionFeature, editionFeatures } = await import('./edition-switches');
+    // Base's own stub (edition.ts) registers none; an edition build's stub
+    // registers its own, so this test names the empty list itself.
+    const { editionFeature, editionFeatures } = await load({});
     expect(editionFeature('board')).toBe(false);
     expect(editionFeatures()).toEqual({});
   });
