@@ -1,6 +1,6 @@
 {
   "name": "@mantle/web",
-  "version": "0.804.18",
+  "version": "0.804.19",
   "private": true,
   "type": "module",
   "scripts": {
