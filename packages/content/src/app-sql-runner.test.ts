@@ -187,6 +187,9 @@ describe('runAppSql', () => {
   );
 
   it('a trigger that RAISEs the words "out of memory" is an SQL error, not the limit', async () => {
+    // A child the test before met the limit on is listed until it has exited:
+    // start from none, so the list below holds the warm child alone.
+    await noChildren();
     await run('CREATE TABLE fake_oom (x INTEGER)');
     await run(
       "CREATE TRIGGER fake_oom_t BEFORE INSERT ON fake_oom BEGIN SELECT RAISE(ABORT, 'out of memory'); END",
