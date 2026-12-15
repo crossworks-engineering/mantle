@@ -18,30 +18,21 @@
  */
 import { EDITION_SWITCHES } from './edition';
 import { env } from './index';
-import { FLAG_OFF_WORDS, FLAG_ON_WORDS } from './parse';
+import { parseFlag } from './parse';
 import { imageVersion, readPackJson } from './pack-json';
 
-/** `key=word,key=word` from MANTLE_EDITION_FEATURES. A pair whose word is
- *  neither on nor off says nothing (the next source answers), and the
- *  process says so once. */
+/** `key=word,key=word` from MANTLE_EDITION_FEATURES, in the one flag
+ *  dialect (parse.ts). A word that is neither on nor off reads as off, as a
+ *  kill switch does, and the process says so once. */
 function envSwitches(): ReadonlyMap<string, boolean> {
   const raw = env('MANTLE_EDITION_FEATURES') ?? '';
   const out = new Map<string, boolean>();
   for (const part of raw.split(',')) {
     const [k, w] = part.split('=').map((s) => s.trim().toLowerCase());
     if (!k || w === undefined) continue;
-    if ((FLAG_ON_WORDS as readonly string[]).includes(w)) out.set(k, true);
-    else if ((FLAG_OFF_WORDS as readonly string[]).includes(w)) out.set(k, false);
-    else warnOnce(`MANTLE_EDITION_FEATURES ${k}=${w}`);
+    out.set(k, parseFlag(w, false, `MANTLE_EDITION_FEATURES ${k}`, false));
   }
   return out;
-}
-
-const warned = new Set<string>();
-function warnOnce(what: string): void {
-  if (warned.has(what)) return;
-  warned.add(what);
-  console.warn(`[config] ${what}: not an on or off word, ignored`);
 }
 
 let packCache: Readonly<Record<string, boolean>> | null = null;

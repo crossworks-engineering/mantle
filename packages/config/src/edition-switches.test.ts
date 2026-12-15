@@ -83,12 +83,12 @@ describe('the edition switches', () => {
     expect(editionFeature('other')).toBe(false);
   });
 
-  it('ignore a word that is neither on nor off, and say so', async () => {
+  it('read a word that is neither on nor off as off, and say so', async () => {
     pack({ board: true });
     vi.stubEnv('MANTLE_EDITION_FEATURES', 'board=maybe');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { editionFeature } = await load(SAMPLE);
-    expect(editionFeature('board')).toBe(true);
+    expect(editionFeature('board')).toBe(false);
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
   });
