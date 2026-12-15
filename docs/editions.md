@@ -216,14 +216,15 @@ edition-pack/
 
 The box's `.env` names the pack and its tag:
 `MANTLE_EDITION_PACK=pe@v0.1.0` (`<name>@<tag>`). `scripts/roll.sh` checks
-it before anything changes (step 2h) and copies `pack.json`, `manifest/`,
-`prompts/` and `brand/` from a local checkout of `mantle-<name>` at that
-tag into `${MANTLE_DATA_DIR}/edition-pack/` (step 3d), so the roll's own
-restart loads it. The checkouts sit next to this repo's main clone, or in
-`ROLL_PACKS_DIR`. `scripts/roll.sh --pack-only <box>` copies the pack and
-restarts the containers that mount it, with no release: the way to ship a
-pack change alone. With no `MANTLE_EDITION_PACK` line the folder is left
-as it is.
+it before anything changes (step 2h): the tag is in a local checkout of
+`mantle-<name>` (next to this repo's main clone, or in `ROLL_PACKS_DIR`),
+and its `minVersion` is not above the release the roll goes to. Then it
+copies `pack.json`, `manifest/`, `prompts/` and `brand/` at that tag into
+the folder the app containers mount at `/edition-pack` (step 3d), so the
+roll's own restart loads it. `scripts/roll.sh --pack-only <box>` copies the
+pack and restarts the containers that mount it, with no release: the way to
+ship a pack change alone. With no `MANTLE_EDITION_PACK` line the folder is
+left as it is.
 
 `features` sets the edition switches (above). Not applied yet:
 `defaultTheme` and `shortName` are read and checked, and nothing uses them. `brand/icon.*` and `brand/favicon.*` are

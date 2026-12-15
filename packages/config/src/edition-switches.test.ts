@@ -81,6 +81,10 @@ describe('the edition switches', () => {
     expect(editionFeature('center')).toBe(true);
     // A key the edition does not register is off, whatever .env says.
     expect(editionFeature('other')).toBe(false);
+    // A name every object has is no switch either.
+    vi.stubEnv('MANTLE_EDITION_FEATURES', 'constructor=on,tostring=on');
+    expect(editionFeature('constructor')).toBe(false);
+    expect(editionFeature('toString')).toBe(false);
   });
 
   it('read a word that is neither on nor off as off, and say so', async () => {

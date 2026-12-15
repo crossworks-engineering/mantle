@@ -47,12 +47,13 @@ function packSwitches(): Readonly<Record<string, boolean>> {
 
 /** Whether edition feature `key` is on for this box. */
 export function editionFeature(key: string): boolean {
-  const spec = EDITION_SWITCHES[key];
-  if (!spec) return false;
+  // Own keys only: a name such as `constructor` is no switch.
+  if (!Object.hasOwn(EDITION_SWITCHES, key)) return false;
+  const spec = EDITION_SWITCHES[key]!;
   const fromEnv = envSwitches().get(key);
   if (fromEnv !== undefined) return fromEnv;
-  const fromPack = packSwitches()[key];
-  if (fromPack !== undefined) return fromPack;
+  const pack = packSwitches();
+  if (Object.hasOwn(pack, key)) return pack[key] === true;
   return spec.default;
 }
 
@@ -66,9 +67,9 @@ export function editionFeatures(): Record<string, boolean> {
 
 /** Where switch `key` got its value, for box status and the docs. */
 export function editionFeatureSource(key: string): 'env' | 'pack' | 'edition' | 'none' {
-  if (!EDITION_SWITCHES[key]) return 'none';
+  if (!Object.hasOwn(EDITION_SWITCHES, key)) return 'none';
   if (envSwitches().has(key)) return 'env';
-  if (packSwitches()[key] !== undefined) return 'pack';
+  if (Object.hasOwn(packSwitches(), key)) return 'pack';
   return 'edition';
 }
 

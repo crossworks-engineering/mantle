@@ -178,7 +178,9 @@ field() { sed -n "s/.*\"$1\":\"\\{0,1\\}\\([^\",}]*\\).*/\\1/p" | head -1; }
 # the box's pack folder is left as it is.
 PACK_SPEC=""; PACK_NAME=""; PACK_TAG=""; PACK_REPO=""; PACK_DIR=""
 pack_check() {
-  PACK_SPEC=$(rsh "sed -n 's/^MANTLE_EDITION_PACK=//p' '$STACK/.env' | tail -1" 2> /dev/null || true)
+  # A failed read is not "no pack": the roll would skip the pack in silence.
+  PACK_SPEC=$(rsh "test -r '$STACK/.env' && sed -n 's/^MANTLE_EDITION_PACK=//p' '$STACK/.env' | tail -1") \
+    || die "cannot read $STACK/.env on $SSH_ALIAS for MANTLE_EDITION_PACK. Nothing was changed."
   PACK_SPEC=$(printf '%s' "$PACK_SPEC" | tr -d "\r\"' ")
   if [ -z "$PACK_SPEC" ]; then
     echo "pack: none named in the box's .env (MANTLE_EDITION_PACK)"
@@ -199,13 +201,36 @@ pack_check() {
     || die "PACK MISSING: no tag $PACK_TAG in $PACK_REPO (git fetch --tags there, or set ROLL_PACKS_DIR). Nothing was changed."
   git -C "$PACK_REPO" cat-file -e "$PACK_TAG:pack.json" 2> /dev/null \
     || die "PACK MISSING: $PACK_REPO has no pack.json at $PACK_TAG. Nothing was changed."
+  # The folder the app containers really mount at /edition-pack (as the
+  # updater's /signal is read above), so the copy lands where they read.
+  # A box on a release before the pack mount: MANTLE_DATA_DIR from .env.
   local data
-  data=$(rsh "sed -n 's/^MANTLE_DATA_DIR=//p' '$STACK/.env' | tail -1" 2> /dev/null || true)
-  data=$(printf '%s' "$data" | tr -d "\r\"' ")
-  data=${data:-./data}
-  case "$data" in /*) ;; *) data="$STACK/${data#./}" ;; esac
-  case "$data" in *[!A-Za-z0-9._/-]*) die "unexpected characters in MANTLE_DATA_DIR: $data" ;; esac
-  PACK_DIR="$data/edition-pack"
+  # shellcheck disable=SC2016  # JavaScript, not shell: nothing to expand
+  PACK_DIR=$(rsh docker inspect mantle_web 2> /dev/null | node -e '
+    const j = JSON.parse(require("fs").readFileSync(0, "utf8") || "[]")[0] ?? {};
+    console.log((j.Mounts ?? []).find((m) => m.Destination === "/edition-pack")?.Source ?? "");
+  ' 2> /dev/null || true)
+  if [ -z "$PACK_DIR" ]; then
+    data=$(rsh "sed -n 's/^MANTLE_DATA_DIR=//p' '$STACK/.env' | tail -1" 2> /dev/null || true)
+    data=$(printf '%s' "$data" | tr -d "\r\"' ")
+    data=${data:-./data}
+    case "$data" in /*) ;; *) data="$STACK/${data#./}" ;; esac
+    PACK_DIR="$data/edition-pack"
+  fi
+  case "$PACK_DIR" in /*) ;; *) die "not an absolute path: $PACK_DIR" ;; esac
+  case "$PACK_DIR" in *[!A-Za-z0-9._/-]*) die "unexpected characters in the pack folder: $PACK_DIR" ;; esac
+  # The pack's minVersion against the release this roll goes to: a pack too
+  # new for the image would be refused at boot, its switches off.
+  local min
+  # shellcheck disable=SC2016  # JavaScript, not shell: nothing to expand
+  min=$(git -C "$PACK_REPO" show "$PACK_TAG:pack.json" | node -e '
+    const v = JSON.parse(require("fs").readFileSync(0, "utf8")).minVersion;
+    console.log(typeof v === "string" ? v : "");
+  ') || die "PACK BROKEN: pack.json at $PACK_TAG in $PACK_REPO is not JSON. Nothing was changed."
+  if [ -n "$TAG" ] && [ -n "$min" ] && ! tag_at_or_past "$min" "$TAG"; then
+    die "PACK TOO NEW: $PACK_SPEC needs $min, this roll goes to $TAG. Nothing was changed."
+  fi
+  [ -z "$TAG" ] && echo "pack: needs ${min:-any} or later; check box_status after the restart"
   echo "pack: $PACK_NAME@$PACK_TAG from $PACK_REPO, to $PACK_DIR"
 }
 # Copy the pack's folders in place: the folder is bind-mounted, so its
@@ -220,7 +245,7 @@ pack_copy() {
   # shellcheck disable=SC2086  # the parts are plain names, split on purpose
   git -C "$PACK_REPO" archive --format=tar "$PACK_TAG" -- $parts \
     | rsh "docker run --rm -i -v '$PACK_DIR:/p' alpine sh -c 'set -e; t=\$(mktemp -d); tar -x -C \"\$t\"; test -f \"\$t/pack.json\"; find /p -mindepth 1 -delete; cp -R \"\$t\"/. /p/'" \
-    || die "PACK COPY FAILED: $PACK_SPEC did not reach $PACK_DIR"
+    || die "PACK COPY FAILED: $PACK_SPEC may be partly in $PACK_DIR. Run scripts/roll.sh --pack-only for this box before any restart."
   echo "pack: $PACK_SPEC in place"
 }
 
