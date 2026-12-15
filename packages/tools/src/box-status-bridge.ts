@@ -75,6 +75,7 @@ const VERSION = /^\d{1,5}\.\d{1,5}\.\d{1,5}(-(alpha|beta|rc)(\.\d{1,3})?)?$/;
 /** A settings pack's id (pack.json `id`) and version (x.y.z). */
 const PACK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const PACK_VERSION = /^\d{1,5}\.\d{1,5}\.\d{1,5}$/;
+const PACK_HASH = /^[0-9a-f]{12}$/;
 /** A git sha, short or full. */
 const GIT_SHA = /^[0-9a-f]{7,40}$/;
 /** A build time: an ISO date, with a time and a zone or not. */
@@ -113,6 +114,7 @@ function shapeEditionPack(value: unknown): EditionPackStatus | null {
     errors: [
       ...new Set(errors.map((e) => oneOf(e, EDITION_PACK_ERROR_CODES)).filter((e) => e !== null)),
     ],
+    hash: match(p.hash, PACK_HASH),
   };
 }
 

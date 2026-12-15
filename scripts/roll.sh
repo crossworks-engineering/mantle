@@ -40,6 +40,11 @@
 #      infra/updater/updater.sh), unless MANTLE_DOCUMENTS_OFF=1 or the
 #      newest accepted Settings > Services switch of it was an off; it prints
 #      the disk and memory it adds, and never fails the roll
+#   3d. the settings pack: a box whose .env names one
+#      (MANTLE_EDITION_PACK=<name>@<tag>, docs/editions.md "How a box gets
+#      the pack") gets the pack folder copied in from a local checkout of
+#      mantle-<name> at that tag (checked at 2h, before anything changes).
+#      The roll's own restart loads it.
 #   4. request: request.json holding only {"target": <tag>}, written into the
 #      updater's signal dir by a throwaway alpine container (the dir is
 #      root-owned on the host), exactly as the in-app Update button would
@@ -59,6 +64,10 @@
 # Usage:
 #   scripts/roll.sh [--dry-run] [--ack-connector-writes] [--ack-app-ddl] [--app-ddl-ids] <box-label> <tag>
 #   scripts/roll.sh [--dry-run] [--ack-connector-writes] [--ack-app-ddl] [--app-ddl-ids] --ssh <alias> [--stack <dir>] [--url <origin>] <tag>
+#   scripts/roll.sh --pack-only <box-label>      (or --ssh <alias> [--stack <dir>])
+# --pack-only: copy the settings pack the box's .env names (3d) and restart
+# the containers that mount it, with no release, backup or request. The
+# boot reconcile seeds a changed pack (its key holds the pack's hash).
 # --app-ddl-ids: print the ids (only) of the live apps below admin whose
 # run-time SQL would break after the roll, then stop (read only).
 #
@@ -72,6 +81,8 @@
 # --dry-run runs steps 1 and 2 only: read-only, no backup, no request.
 #
 # ROLL_ALLOW_V1_RECALL=1 lets step 2b pass a page-built Recall map.
+# ROLL_PACKS_DIR: the folder that holds the pack checkouts (mantle-<name>);
+# default: the folder this checkout's main clone sits in.
 # ROLL_RELEASE_GIT: the git checkout step 2d reads the target's tag from
 # (default: the one this script is in).
 #
@@ -92,10 +103,11 @@ HEALTH_TIMEOUT=${ROLL_HEALTH_TIMEOUT_SECS:-900}
 die() { printf '\n✗ %s\n' "$*" >&2; exit 1; }
 usage() { sed -n '/^# Usage:/,/^# --dry-run/p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
-DRY=""; ACK_CONNECTOR_WRITES=""; ACK_APP_DDL=""; APP_DDL_IDS=""; SSH_ALIAS=""; STACK=""; URL=""; LABEL=""; TAG=""
+DRY=""; ACK_CONNECTOR_WRITES=""; ACK_APP_DDL=""; APP_DDL_IDS=""; SSH_ALIAS=""; STACK=""; URL=""; LABEL=""; TAG=""; PACK_ONLY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1; shift ;;
+    --pack-only) PACK_ONLY=1; shift ;;
     --ack-connector-writes) ACK_CONNECTOR_WRITES=1; shift ;;
     --ack-app-ddl) ACK_APP_DDL=1; shift ;;
     --app-ddl-ids) APP_DDL_IDS=1; shift ;;
@@ -109,7 +121,8 @@ while [ $# -gt 0 ]; do
       shift ;;
   esac
 done
-[ -n "$TAG" ] || usage
+[ -n "$TAG" ] || [ -n "$PACK_ONLY" ] || usage
+[ -z "$TAG" ] || [ -z "$PACK_ONLY" ] || { echo "--pack-only takes no tag" >&2; exit 2; }
 # The updater's own whitelist: a tag reaches a docker command.
 case "$TAG" in *[!A-Za-z0-9._-]*) echo "invalid tag: $TAG" >&2; exit 2 ;; esac
 
@@ -158,6 +171,73 @@ for p in "$STACK" "$SIGDIR"; do
 done
 
 field() { sed -n "s/.*\"$1\":\"\\{0,1\\}\\([^\",}]*\\).*/\\1/p" | head -1; }
+
+# ── the settings pack (2h, 3d, --pack-only) ─────────────────────────────────
+# The box's .env names its pack as MANTLE_EDITION_PACK=<name>@<tag>; the pack
+# comes from a local checkout of mantle-<name> at that tag. Nothing named:
+# the box's pack folder is left as it is.
+PACK_SPEC=""; PACK_NAME=""; PACK_TAG=""; PACK_REPO=""; PACK_DIR=""
+pack_check() {
+  PACK_SPEC=$(rsh "sed -n 's/^MANTLE_EDITION_PACK=//p' '$STACK/.env' | tail -1" 2> /dev/null || true)
+  PACK_SPEC=$(printf '%s' "$PACK_SPEC" | tr -d "\r\"' ")
+  if [ -z "$PACK_SPEC" ]; then
+    echo "pack: none named in the box's .env (MANTLE_EDITION_PACK)"
+    return 0
+  fi
+  case "$PACK_SPEC" in
+    *[!A-Za-z0-9._@-]* | *@*@* | @* | *@) die "unexpected MANTLE_EDITION_PACK in the box's .env: $PACK_SPEC (want <name>@<tag>)" ;;
+    *@*) ;;
+    *) die "MANTLE_EDITION_PACK in the box's .env names no tag: $PACK_SPEC (want <name>@<tag>)" ;;
+  esac
+  PACK_NAME=${PACK_SPEC%@*}; PACK_TAG=${PACK_SPEC#*@}
+  local packs common
+  common=$(git -C "$ROOT" rev-parse --git-common-dir 2> /dev/null || echo "$ROOT/.git")
+  case "$common" in /*) ;; *) common="$ROOT/$common" ;; esac
+  packs=${ROLL_PACKS_DIR:-$(cd "$common/../.." && pwd)}
+  PACK_REPO="$packs/mantle-$PACK_NAME"
+  git -C "$PACK_REPO" rev-parse -q --verify "refs/tags/$PACK_TAG^{commit}" > /dev/null 2>&1 \
+    || die "PACK MISSING: no tag $PACK_TAG in $PACK_REPO (git fetch --tags there, or set ROLL_PACKS_DIR). Nothing was changed."
+  git -C "$PACK_REPO" cat-file -e "$PACK_TAG:pack.json" 2> /dev/null \
+    || die "PACK MISSING: $PACK_REPO has no pack.json at $PACK_TAG. Nothing was changed."
+  local data
+  data=$(rsh "sed -n 's/^MANTLE_DATA_DIR=//p' '$STACK/.env' | tail -1" 2> /dev/null || true)
+  data=$(printf '%s' "$data" | tr -d "\r\"' ")
+  data=${data:-./data}
+  case "$data" in /*) ;; *) data="$STACK/${data#./}" ;; esac
+  case "$data" in *[!A-Za-z0-9._/-]*) die "unexpected characters in MANTLE_DATA_DIR: $data" ;; esac
+  PACK_DIR="$data/edition-pack"
+  echo "pack: $PACK_NAME@$PACK_TAG from $PACK_REPO, to $PACK_DIR"
+}
+# Copy the pack's folders in place: the folder is bind-mounted, so its
+# contents change, never the folder itself. The tar is unpacked to a scratch
+# folder first, so a broken stream leaves the old pack. The folder is
+# root-owned (docker made it), hence the throwaway container.
+pack_copy() {
+  [ -n "$PACK_SPEC" ] || return 0
+  local parts
+  parts=$(git -C "$PACK_REPO" ls-tree --name-only "$PACK_TAG" | grep -E '^(pack\.json|manifest|prompts|brand)$' | tr '\n' ' ')
+  echo "▶ pack: copying $PACK_SPEC ($parts)"
+  # shellcheck disable=SC2086  # the parts are plain names, split on purpose
+  git -C "$PACK_REPO" archive --format=tar "$PACK_TAG" -- $parts \
+    | rsh "docker run --rm -i -v '$PACK_DIR:/p' alpine sh -c 'set -e; t=\$(mktemp -d); tar -x -C \"\$t\"; test -f \"\$t/pack.json\"; find /p -mindepth 1 -delete; cp -R \"\$t\"/. /p/'" \
+    || die "PACK COPY FAILED: $PACK_SPEC did not reach $PACK_DIR"
+  echo "pack: $PACK_SPEC in place"
+}
+
+if [ -n "$PACK_ONLY" ]; then
+  pack_check
+  [ -n "$PACK_SPEC" ] || die "--pack-only: the box's .env names no pack (MANTLE_EDITION_PACK=<name>@<tag>)"
+  pack_copy
+  # The containers that mount the pack read it at boot.
+  IDS=$(rsh "docker ps -q --filter volume=/edition-pack" | tr '\n' ' ')
+  [ -n "${IDS// /}" ] || die "--pack-only: no running container mounts /edition-pack"
+  echo "▶ restart: the containers that mount /edition-pack"
+  # shellcheck disable=SC2086  # container ids, split on purpose
+  rsh "docker restart $IDS" > /dev/null || die "restart failed: check the box (docker ps)"
+  echo "✔ pack $PACK_SPEC copied and the app restarted; check box_status (editionPack: loaded, hash)"
+  exit 0
+fi
+
 status_json() { rsh docker exec mantle_updater cat /signal/status.json 2>/dev/null || true; }
 
 # counts: "<apps> <sandboxes> <app-db files>", each a whole number, or fail.
@@ -716,6 +796,9 @@ for img in $IMAGES; do
   echo "image: $img"
 done
 
+# ── 2h. the settings pack: named, and at hand ───────────────────────────────
+pack_check
+
 if [ -n "$DRY" ]; then
   echo "dry run: stopping before the backup and the request"
   exit 0
@@ -776,6 +859,10 @@ else
   echo "$EDD_OUT"
   echo "⚠ documents engine: not checked (the updater switches it on at a roll once it runs this release)"
 fi
+
+# ── 3d. the settings pack ───────────────────────────────────────────────────
+# Copied before the request, so the roll's own restart loads it.
+pack_copy
 
 # ── 4. request ───────────────────────────────────────────────────────────────
 echo "▶ requesting $TAG at $(date -u +%H:%M:%SZ) (previous started_at: ${OLD_STARTED:-none})"

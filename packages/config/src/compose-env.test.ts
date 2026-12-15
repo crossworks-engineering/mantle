@@ -69,6 +69,9 @@ const BOX_FLAGS = [
   'MANTLE_CONTROL_CENTER_LABEL',
   'MANTLE_CONTROL_CENTER_SCOPE',
   'MANTLE_IS_CONTROL_CENTER',
+  // The edition switches (docs/editions.md): without it a box cannot turn a
+  // pack's switch back.
+  'MANTLE_EDITION_FEATURES',
 ];
 
 describe('compose passes the box flags to the app services', () => {

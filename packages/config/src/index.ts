@@ -132,6 +132,7 @@ export type KnownEnvName =
   | 'MANTLE_PIPELINES'
   | 'MANTLE_PIPELINES_DIR'
   | 'MANTLE_EDITION_PACK_DIR'
+  | 'MANTLE_EDITION_FEATURES'
   | 'MANTLE_FILE_DB_CSV_MAX_MB'
   | 'MANTLE_MCP_DIR'
   | 'MANTLE_MCP_TERMINAL'
@@ -590,5 +591,14 @@ export * from './oidc';
 export * from './parse';
 export * from './numbers';
 export * from './features';
+export * from './edition-switches';
+export {
+  PackJson,
+  readPackJson,
+  compareSemver,
+  imageVersion,
+  type PackInfo,
+  type PackJsonRead,
+} from './pack-json';
 export * from './boot-smoke';
 export { controlCenterLabel, controlSubjectLines, type ControlLines } from './control-lines';

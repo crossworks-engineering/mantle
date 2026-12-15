@@ -107,6 +107,7 @@ const STATUS: BoxStatus = {
       pipelines: 0,
     },
     errors: [],
+    hash: '0123456789ab',
   },
 };
 

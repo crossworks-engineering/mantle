@@ -27,7 +27,16 @@ describe('shell features', () => {
 
   it('is reached through one function, so a flag is one line', () => {
     expect(typeof shellFeatures).toBe('function');
-    expect(Object.keys(shellFeatures())).toEqual(['recallV2', 'treeCustomOrder', 'sync']);
+    expect(Object.keys(shellFeatures())).toEqual([
+      'recallV2',
+      'treeCustomOrder',
+      'sync',
+      'edition',
+    ]);
+  });
+
+  it('sends no edition switch on a base box (docs/editions.md, "Edition switches")', () => {
+    expect(shellFeatures().edition).toEqual({});
   });
 
   it('reports sync from the live service switch, so the client hides Email and Contacts', () => {

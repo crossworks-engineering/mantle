@@ -48,7 +48,8 @@
  *
  * Safety: production-only, opt-out via MANTLE_DISABLE_BOOT_RECONCILE=1, skips a
  * fresh/unprovisioned brain (onboarding owns that), runs once per process and once
- * per APP_VERSION (a marker in profile prefs), and is fully best-effort — it can
+ * per reconcile key (a marker in profile prefs: APP_VERSION, and with a loaded
+ * settings pack its id, version and hash, pack.ts reconcileKey), and is fully best-effort — it can
  * NEVER throw into boot (a failure must not take the server down).
  */
 import { and, eq, inArray } from 'drizzle-orm';
@@ -75,7 +76,9 @@ import {
   RETIRED_TOOL_GROUP_SLUGS,
   WORKSPACE_DELEGATE_SLUGS,
   WORKSPACE_DELEGATION_GROUP,
+  EDITION_PACK,
 } from './manifest';
+import { reconcileKey } from './pack';
 import {
   convergeManifestSkills,
   deciderParamsWithMissingUses,
@@ -804,9 +807,11 @@ export async function reconcileManifestOnBoot(): Promise<void> {
       return;
     }
 
-    // Once per version: a normal restart on an already-synced brain is a no-op.
+    // Once per key: a normal restart on an already-synced brain is a no-op. A
+    // changed settings pack changes the key, so it is seeded at a restart.
+    const key = reconcileKey(APP_VERSION, EDITION_PACK);
     const prefs = await loadProfilePreferences(ownerId);
-    if (prefs.lastReconciledVersion === APP_VERSION) return;
+    if (prefs.lastReconciledVersion === key) return;
 
     const {
       builtinsSkipped,
@@ -823,7 +828,7 @@ export async function reconcileManifestOnBoot(): Promise<void> {
       recallMapsSeeded,
       editionPipelines,
     } = await reconcileOwner(ownerId);
-    await updateProfilePreferences(ownerId, { lastReconciledVersion: APP_VERSION });
+    await updateProfilePreferences(ownerId, { lastReconciledVersion: key });
 
     console.log(
       `[reconcile] synced manifest to v${APP_VERSION}` +

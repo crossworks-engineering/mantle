@@ -23,6 +23,11 @@ export type ShellFeatures = {
    *  screens (Settings > Accounts, Microsoft, Calendars). Absent from a brain
    *  before it: hide nothing. */
   sync?: boolean;
+  /** The edition switches, on or off, by key (mantle docs/editions.md,
+   *  "Edition switches"). An edition screen shows only when its key is
+   *  true. Absent from a brain before it, and empty on a base box: show no
+   *  edition screen. */
+  edition?: Record<string, boolean>;
 };
 
 export type Shell = {

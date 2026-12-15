@@ -11,7 +11,7 @@
  * all, so `features?.recallV2` is the shape a client should test.
  */
 
-import { serviceEnabled } from '@mantle/config';
+import { editionFeatures, serviceEnabled } from '@mantle/config';
 
 /**
  * Recall v2: the native authoring path: a map is a `recall` node and its
@@ -48,6 +48,10 @@ export type ShellFeatures = {
    *  client hides Email, Contacts and the account screens. Live from the
    *  updater's services.json, read at every shell request. */
   sync: boolean;
+  /** The edition switches (docs/editions.md, "Edition switches"), on or
+   *  off, by key: the client shows an edition screen only when its key is
+   *  true here. Empty on a base box. */
+  edition: Record<string, boolean>;
 };
 
 /** The flags for the owner shell. One object, so adding a flag is one line. */
@@ -56,5 +60,6 @@ export function shellFeatures(): ShellFeatures {
     recallV2: RECALL_V2,
     treeCustomOrder: TREE_CUSTOM_ORDER,
     sync: serviceEnabled('sync'),
+    edition: editionFeatures(),
   };
 }

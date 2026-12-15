@@ -27,9 +27,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { env } from '@mantle/config';
+import { env, imageVersion as thisImageVersion, readPackJson, type PackInfo } from '@mantle/config';
 import { aiWorkerKind } from '@mantle/db';
-import { APP_VERSION } from '@mantle/client-types/version';
 import {
   EDITION_PACK_ERROR_CODES,
   EDITION_PACK_LISTS,
@@ -70,8 +69,6 @@ export type PackLists = {
 export const PACK_ERROR_CODES = EDITION_PACK_ERROR_CODES;
 export type PackErrorCode = EditionPackErrorCode;
 
-const SEMVER = /^\d{1,5}\.\d{1,5}\.\d{1,5}$/;
-const PACK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const TOOL_SLUG = /^[a-z][a-z0-9_]{1,63}$/;
 const PROMPT_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.md$/;
@@ -85,21 +82,9 @@ const PROMPT_MAX_BYTES = 256 * 1024;
 const text = (max: number) => z.string().trim().min(1).max(max);
 const record = z.record(z.string(), z.unknown());
 
-const PackJson = z.strictObject({
-  id: z.string().regex(PACK_ID),
-  name: text(80),
-  version: z.string().regex(SEMVER),
-  minVersion: z.string().regex(SEMVER),
-  /** The product name where the box has no site name (the client's
-   *  fallback; /api/appearance `productName`). */
-  productName: text(40).optional(),
-  shortName: text(20).optional(),
-  /** Not applied yet (docs/editions.md, "The settings pack"). */
-  defaultTheme: z.string().regex(SLUG).optional(),
-  /** Not applied yet (docs/editions.md, "The settings pack"). */
-  features: z.record(z.string(), z.boolean()).optional(),
-});
-export type PackInfo = z.infer<typeof PackJson>;
+/** pack.json's shape and reader live in @mantle/config (pack-json.ts): the
+ *  edition switches read the same file in every process. */
+export type { PackInfo };
 
 const promptFile = z.string().regex(PROMPT_FILE);
 
@@ -230,6 +215,11 @@ export type EditionPackState = {
   lists: PackLists;
   /** The logos in use (null unless loaded and given). */
   brand: { logo: PackLogo | null; logoDark: PackLogo | null };
+  /** sha256 (hex) of every file the box reads from the pack, by path:
+   *  pack.json, manifest/, prompts/, brand/. Null when there is no pack.
+   *  The boot reconcile keys on it (reconcileKey), so a changed pack is
+   *  seeded at a restart. */
+  hash: string | null;
 };
 
 const emptyLists = (): PackLists => ({
@@ -251,20 +241,10 @@ export const NO_PACK: EditionPackState = {
   counts: counts(emptyLists()),
   errors: [],
   messages: [],
+  hash: null,
   lists: emptyLists(),
   brand: { logo: null, logoDark: null },
 };
-
-/** >0 when a is above b (x.y.z only). */
-function compareSemver(a: string, b: string): number {
-  const pa = a.split('-')[0]!.split('.').map(Number);
-  const pb = b.split('-')[0]!.split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (d !== 0) return d;
-  }
-  return 0;
-}
 
 export class Faults {
   readonly codes = new Set<PackErrorCode>();
@@ -305,6 +285,48 @@ function listDir(dir: string): string[] {
   return readdirSync(dir).filter((n) => !n.startsWith('.'));
 }
 
+/** The folders of a pack the box reads (README and the rest are not). */
+const PACK_DIRS = ['manifest', 'prompts', 'brand'] as const;
+
+/**
+ * sha256 (hex) of the files the box reads: pack.json and each file of
+ * manifest/, prompts/ and brand/, by relative path, in path order. Any
+ * change to what the box reads changes it; a README does not. Null when it
+ * cannot be read (the reader names the fault).
+ */
+export function packHash(dir: string): string | null {
+  try {
+    const files = [
+      'pack.json',
+      ...PACK_DIRS.flatMap((d) =>
+        listDir(path.join(dir, d))
+          .filter((n) => statSync(path.join(dir, d, n)).isFile())
+          .map((n) => `${d}/${n}`),
+      ),
+    ].sort();
+    const h = createHash('sha256');
+    for (const rel of files) {
+      const bytes = readFileSync(path.join(dir, rel));
+      h.update(`${rel}\0${bytes.length}\0`);
+      h.update(bytes);
+    }
+    return h.digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The boot reconcile's key (reconcile.ts): this image's version, and with a
+ * loaded pack its id, version and the first 12 hex of its hash. The
+ * reconcile runs once per key, so a changed pack is seeded at a restart
+ * (owner, 2026-12-15), and a box with no pack keys as before.
+ */
+export function reconcileKey(appVersion: string, p: EditionPackState): string {
+  if (p.state !== 'loaded' || !p.info) return appVersion;
+  return `${appVersion}+${p.info.id}@${p.info.version}.${(p.hash ?? 'nohash').slice(0, 12)}`;
+}
+
 // ── Read: the folder, shape only ─────────────────────────────────────────────
 
 /** What a folder holds, its shape checked; the names are checked against
@@ -317,6 +339,7 @@ export type PackRead =
       lists: PackLists;
       brand: EditionPackState['brand'];
       faults: Faults;
+      hash: string | null;
     };
 
 /**
@@ -335,20 +358,9 @@ export function readEditionPack(dir: string | undefined, imageVersion: string): 
   const f = new Faults();
   const lists = emptyLists();
   const brand: EditionPackState['brand'] = { logo: null, logoDark: null };
-  let info: PackInfo | null = null;
-  try {
-    const raw = readText(packFile, JSON_MAX_BYTES, 'pack-json', f);
-    if (raw !== null) {
-      const parsed = PackJson.safeParse(JSON.parse(raw));
-      if (parsed.success) info = parsed.data;
-      else f.add('pack-json', zodWhere(parsed.error));
-    }
-  } catch (err) {
-    f.add('pack-json', `pack.json: ${errorMessage(err)}`);
-  }
-  if (info && compareSemver(info.minVersion, imageVersion) > 0) {
-    f.add('too-new', `the pack needs ${info.minVersion}, this image is ${imageVersion}`);
-  }
+  const json = readPackJson(dir, imageVersion);
+  const info: PackInfo | null = json.state === 'read' ? json.info : null;
+  if (json.state === 'read' && json.fault) f.add(json.fault, json.detail ?? json.fault);
 
   try {
     const manifestDir = path.join(dir, 'manifest');
@@ -439,7 +451,7 @@ export function readEditionPack(dir: string | undefined, imageVersion: string): 
   } catch (err) {
     f.add('read', errorMessage(err));
   }
-  return { state: 'read', info, lists, brand, faults: f };
+  return { state: 'read', info, lists, brand, faults: f, hash: packHash(dir) };
 }
 
 // ── Settle: the names, against the manifest ──────────────────────────────────
@@ -463,7 +475,7 @@ export type ShippedNames = {
  */
 export function settleEditionPack(read: PackRead, shipped: ShippedNames): EditionPackState {
   if (read.state === 'none') return NO_PACK;
-  const { info, lists, brand, faults: f } = read;
+  const { info, lists, brand, faults: f, hash } = read;
   const pack = {
     recallMaps: lists.recallMaps.map((m) => m.key),
     skills: lists.skills.map((s) => s.slug),
@@ -518,9 +530,19 @@ export function settleEditionPack(read: PackRead, shipped: ShippedNames): Editio
       info,
       errors: PACK_ERROR_CODES.filter((c) => f.codes.has(c)),
       messages: f.messages,
+      hash,
     };
   }
-  return { state: 'loaded', info, counts: counts(lists), errors: [], messages: [], lists, brand };
+  return {
+    state: 'loaded',
+    info,
+    counts: counts(lists),
+    errors: [],
+    messages: [],
+    lists,
+    brand,
+    hash,
+  };
 }
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
@@ -535,7 +557,7 @@ export function loadEditionPack(shipped: ShippedNames): EditionPackState {
   let state: EditionPackState;
   try {
     state = settleEditionPack(
-      readEditionPack(env('MANTLE_EDITION_PACK_DIR'), APP_VERSION),
+      readEditionPack(env('MANTLE_EDITION_PACK_DIR'), thisImageVersion()),
       shipped,
     );
   } catch (err) {
@@ -564,6 +586,7 @@ export function editionPackStatus(p: EditionPackState): EditionPackStatus {
     version: p.info?.version ?? null,
     counts: { ...p.counts },
     errors: [...p.errors],
+    hash: p.hash ? p.hash.slice(0, 12) : null,
   };
 }
 

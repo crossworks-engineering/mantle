@@ -23,14 +23,14 @@ file.
 
 The one list is `scripts/edition-stubs.txt`.
 
-| Stub                                                | What an edition puts there                                                | Read by                                                   |
-| --------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `packages/tools/src/edition.ts`                     | `EDITION_TOOLS`: builtin tool definitions                                 | the tool registry, and the MCP surface (`editionTools()`) |
-| `packages/config/src/edition.ts`                    | `EDITION_FEATURE_DEFAULTS`: another default for a base environment switch | `feature()` (`features.ts`); the box's `.env` line wins   |
-| `server/web/lib/system-manifest/edition.ts`         | `EDITION_MANIFEST`: manifest entries and own pipelines (lists below)      | the system manifest, so the seed and the reconcile        |
-| `packages/share-ui/themes/edition-seeds.mjs`        | `EDITION_THEME_SEEDS`: colour theme seeds                                 | `seeds.mjs`, so `pnpm themes:build` and the picker        |
-| `server/web/lib/auth/route-mcp-ledger.edition.json` | the route-to-tool lines of the edition's own routes                       | `route-mcp-ledger.test.ts`                                |
-| `packages/tools/src/owner-call-sites.edition.json`  | a line per call site of the edition's own files that runs a tool          | `owner-call-sites.test.ts`                                |
+| Stub                                                | What an edition puts there                                                                                                | Read by                                                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `packages/tools/src/edition.ts`                     | `EDITION_TOOLS`: builtin tool definitions                                                                                 | the tool registry, and the MCP surface (`editionTools()`)                                           |
+| `packages/config/src/edition.ts`                    | `EDITION_FEATURE_DEFAULTS`: another default for a base environment switch; `EDITION_SWITCHES`: the edition's own switches | `feature()` (`features.ts`), `editionFeature()` (`edition-switches.ts`); the box's `.env` line wins |
+| `server/web/lib/system-manifest/edition.ts`         | `EDITION_MANIFEST`: manifest entries and own pipelines (lists below)                                                      | the system manifest, so the seed and the reconcile                                                  |
+| `packages/share-ui/themes/edition-seeds.mjs`        | `EDITION_THEME_SEEDS`: colour theme seeds                                                                                 | `seeds.mjs`, so `pnpm themes:build` and the picker                                                  |
+| `server/web/lib/auth/route-mcp-ledger.edition.json` | the route-to-tool lines of the edition's own routes                                                                       | `route-mcp-ledger.test.ts`                                                                          |
+| `packages/tools/src/owner-call-sites.edition.json`  | a line per call site of the edition's own files that runs a tool                                                          | `owner-call-sites.test.ts`                                                                          |
 
 Each hook appends the edition's entries after the base ones. An entry on a
 name base already holds fails: a tool name any base tool holds (a builtin,
@@ -39,6 +39,49 @@ id at the generator, a ledger line in its test, a manifest slug in
 `manifest.test.ts` (an HTTP tool's slug too, against the other HTTP tools
 and every tool name the registry holds), a Recall map's key in
 `recall-maps.test.ts`.
+
+## Edition switches
+
+Each edition feature has one switch, on or off, with one answer in every
+process (owner, 2026-12-15). The edition registers each key once, with its
+default, in `EDITION_SWITCHES` (the stub `packages/config/src/edition.ts`).
+`editionFeature(key)` (`@mantle/config`, `edition-switches.ts`) is the one
+reader. The first answer wins:
+
+1. the box's `.env`: `MANTLE_EDITION_FEATURES=bulletin=on,other=off`;
+2. the settings pack: `features` in its `pack.json` (below);
+3. the edition's default in `EDITION_SWITCHES`.
+
+A key the edition does not register is off, whatever the first two say.
+Base registers none, so a base box runs no edition feature, and a pack that
+names a feature the image does not have does nothing.
+
+One switch closes the feature everywhere:
+
+- **Tools.** The edition's `EDITION_TOOLS` holds a feature's tools only
+  when its switch is on, so off, they are in no process and no MCP list.
+- **Routes.** The feature's routes answer 404 when it is off.
+- **Screens.** `GET /api/shell` sends every registered switch in
+  `features.edition`. The client shows an edition screen and its menu item
+  only when its key is `true` there.
+
+The switches read `pack.json` alone, in every process, once per process
+(owner, 2026-12-15): a `pack.json` that fails its check (its shape, or a
+`minVersion` above the image) gives no switches. A fault in a manifest list
+refuses the lists, the name and the logos, and leaves the switches.
+
+## Where an edition's screens live
+
+The client half of an edition feature (its screen, its menu item, its
+client tests) is in the base client, `mantle-client`, hidden by the
+feature's switch (owner, 2026-12-15). So there is one client, one desktop
+app and one phone app, and an edition box runs the public client image.
+The desktop app builds the client in, so a screen only in an edition
+client would never reach it. The server half (routes, tools, the logic)
+stays in the edition. The screen code is public: it is sent to every
+browser anyway. The client edition stub (in mantle-client, the web-ui
+package's edition.ts) stays for a name, marks and menu items that are not a
+switched feature.
 
 ## What the manifest stub holds
 
@@ -159,12 +202,31 @@ edition-pack/
   pack logo are never mixed.
 - **No secrets, no tables.** A key stays in `.env` or the vault: an HTTP
   tool names it as a vault ref (`{{secret:service/label}}`).
-- **A change** reaches the brain by a restart: the boot reconcile writes
-  new entries, as for a new base release. A Recall map is seeded once per
-  brain by key.
+- **A change** reaches the brain by a restart: the boot reconcile runs once
+  per key, and the key is the image version with the loaded pack's id,
+  version and hash (`reconcileKey` in `pack.ts`). So a changed pack writes
+  its new entries at the next restart, as a new base release does. The hash
+  covers the files the box reads (`pack.json`, `manifest/`, `prompts/`,
+  `brand/`), and box status shows its first 12 hex (`editionPack.hash`):
+  two boxes with one hash run the same pack. A Recall map is seeded once
+  per brain by key. Taking an entry out of a pack does not take it off a
+  brain: the reconcile adds, as for base entries; disable it there.
 
-Not applied yet: `defaultTheme`, `features` and `shortName` are read and
-checked, and nothing uses them. `brand/icon.*` and `brand/favicon.*` are
+### How a box gets the pack
+
+The box's `.env` names the pack and its tag:
+`MANTLE_EDITION_PACK=pe@v0.1.0` (`<name>@<tag>`). `scripts/roll.sh` checks
+it before anything changes (step 2h) and copies `pack.json`, `manifest/`,
+`prompts/` and `brand/` from a local checkout of `mantle-<name>` at that
+tag into `${MANTLE_DATA_DIR}/edition-pack/` (step 3d), so the roll's own
+restart loads it. The checkouts sit next to this repo's main clone, or in
+`ROLL_PACKS_DIR`. `scripts/roll.sh --pack-only <box>` copies the pack and
+restarts the containers that mount it, with no release: the way to ship a
+pack change alone. With no `MANTLE_EDITION_PACK` line the folder is left
+as it is.
+
+`features` sets the edition switches (above). Not applied yet:
+`defaultTheme` and `shortName` are read and checked, and nothing uses them. `brand/icon.*` and `brand/favicon.*` are
 allowed in a pack and not read: the rail's square mark and the browser tab
 icon stay the edition's until a later step (a box has no upload of these
 either). Any other file in `brand/` is not read.

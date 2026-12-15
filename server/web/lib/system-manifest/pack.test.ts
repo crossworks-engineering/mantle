@@ -19,7 +19,9 @@ import {
   editionPackStatus,
   NO_PACK,
   packBrand,
+  packHash,
   readEditionPack,
+  reconcileKey,
   settleEditionPack,
   type EditionPackState,
   type ShippedNames,
@@ -360,6 +362,7 @@ describe('the box status and the brand', () => {
         pipelines: 0,
       },
       errors: [],
+      hash: expect.stringMatching(/^[0-9a-f]{12}$/),
     });
     const shaped = shapeBoxStatus({ schema: 1, editionPack: status });
     expect(shaped?.editionPack).toEqual(status);
@@ -369,6 +372,11 @@ describe('the box status and the brand', () => {
       editionPack: { ...status, id: 'Some Name!', errors: ['clash', 'a free sentence'] },
     });
     expect(odd?.editionPack).toMatchObject({ id: null, errors: ['clash'] });
+    // A hash of another shape does not pass either.
+    expect(
+      shapeBoxStatus({ schema: 1, editionPack: { ...status, hash: 'not a hash' } })?.editionPack
+        ?.hash,
+    ).toBeNull();
     expect(shapeBoxStatus({ schema: 1 })?.editionPack).toBeNull();
   });
 
@@ -392,5 +400,34 @@ describe('the box status and the brand', () => {
       logo: null,
       logoDark: null,
     });
+  });
+});
+
+describe('the pack hash and the reconcile key', () => {
+  it('hashes what the box reads, and nothing else', () => {
+    const h = packHash(SAMPLE);
+    expect(h).toMatch(/^[0-9a-f]{64}$/);
+    expect(load(SAMPLE).hash).toBe(h);
+    // A README is not read by a box: the same hash.
+    expect(packHash(variant((w) => w('README.md', 'notes')))).toBe(h);
+    // A changed prompt, or a new logo, is a new hash.
+    expect(packHash(variant((w) => w('prompts/sample-agent.md', 'Another text.')))).not.toBe(h);
+    expect(packHash(variant((w) => w('pack.json', { ...packJson(), version: '1.0.1' })))).not.toBe(
+      h,
+    );
+  });
+
+  it('keys on the image alone with no pack, or a refused one', () => {
+    expect(reconcileKey('0.804.20', NO_PACK)).toBe('0.804.20');
+    const refused = load(variant((w) => w('pack.json', { ...packJson(), minVersion: '9.0.0' })));
+    expect(refused.state).toBe('refused');
+    expect(reconcileKey('0.804.20', refused)).toBe('0.804.20');
+  });
+
+  it('adds the pack id, version and hash with a loaded pack, so a change reconciles', () => {
+    const p = load(SAMPLE);
+    expect(reconcileKey('0.804.20', p)).toBe(`0.804.20+sample@1.0.0.${p.hash!.slice(0, 12)}`);
+    const changed = load(variant((w) => w('prompts/sample-agent.md', 'Another text.')));
+    expect(reconcileKey('0.804.20', changed)).not.toBe(reconcileKey('0.804.20', p));
   });
 });

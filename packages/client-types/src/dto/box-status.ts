@@ -120,6 +120,10 @@ export type EditionPackStatus = {
   version: string | null;
   counts: Record<(typeof EDITION_PACK_LISTS)[number], number>;
   errors: EditionPackErrorCode[];
+  /** The first 12 hex of the sha256 of the files the box reads from the
+   *  pack: two boxes with one hash run the same pack. Absent from a box
+   *  before it. */
+  hash?: string | null;
 };
 
 /** The one word for a box's use (the rule: usageState, server/web
