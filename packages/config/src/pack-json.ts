@@ -13,7 +13,6 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { APP_VERSION } from '@mantle/client-types/version';
 
 const SEMVER = /^\d{1,5}\.\d{1,5}\.\d{1,5}$/;
 const PACK_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -45,20 +44,28 @@ let rootVersion: string | null = null;
 
 /**
  * This image's version, from the root package.json (the one source, as
- * server/web/server/main.ts reads it). Not APP_VERSION alone: only the web
- * process sets that before it loads, and a Bun worker or the agent process
- * reads '0.0.0' there, which would turn every pack down as too new in those
- * processes only. APP_VERSION is the fallback when the file does not read.
+ * server/web/server/main.ts reads it). Not APP_VERSION: only the web process
+ * sets that before it loads, and a Bun worker or the agent process reads
+ * '0.0.0' there, which would turn every pack down as too new in those
+ * processes only.
+ *
+ * This file must NOT import @mantle/client-types/version. That module reads
+ * the build identity from the environment once, when it loads, and
+ * @mantle/config loads before main.ts sets it: the import froze the version
+ * at 0.0.0 with no SHA and no build time (v0.804.20 to v0.804.23).
+ * server/web/server/build-identity.test.ts holds the order. When the file
+ * does not read, the version is '0.0.0', as that module's own fallback is.
  */
 export function imageVersion(): string {
   if (rootVersion) return rootVersion;
+  let v: unknown;
   try {
     const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../package.json');
-    const v = (JSON.parse(readFileSync(file, 'utf8')) as { version?: unknown }).version;
-    rootVersion = typeof v === 'string' && SEMVER.test(v.split('-')[0]!) ? v : APP_VERSION;
+    v = (JSON.parse(readFileSync(file, 'utf8')) as { version?: unknown }).version;
   } catch {
-    rootVersion = APP_VERSION;
+    /* the fallback below */
   }
+  rootVersion = typeof v === 'string' && SEMVER.test(v.split('-')[0]!) ? v : '0.0.0';
   return rootVersion;
 }
 
