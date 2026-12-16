@@ -261,7 +261,7 @@ next run, until the ban is lifted.
 
 A ban of kind `archive` (made on the Fleet screen, or with `control_ban`
 and `archive: true`, which is a person's act: an agent may send only
-`archive: false`, `packages/tools/src/person-only-acts.ts`):
+`archive: false`, `packages/tools/src/person-only-acts.edition.ts`):
 
 - disables the login (a new `disabled_at`), sets `auth.users.archived_at`,
   and drops the CC's marker;
@@ -648,7 +648,7 @@ Users screen's path), and the person redeems it and sets their own password
 - **Who.** A person at the CC: `POST /api/fleet/invite` (CC Admins, the
   settings area, its own rate limit `fleetInvite`). No MCP tool, no agent,
   no API key, no peer (`control_user_invite` is on the person-only list,
-  `packages/tools/src/person-only-acts.ts`). The person types their own
+  `packages/tools/src/person-only-acts.edition.ts`). The person types their own
   password (the fresh check of a sign-in save, `ssoSetupPasswordRefusal`).
 - **The box.** One fixed case on the signed route, not a tool
   (`server/web/lib/control/invite-channel.ts`): `invite { nonce, by,
@@ -719,7 +719,7 @@ text, boxIds? }`): the text, an optional title (200), and the boxes (default eve
   reach; a draft never waits in Pending), and list the broadcasts. A box id
   that is not an id is refused. A person's send from the dev tool console
   names their email, as the route does. `send: true` is a person's act
-  (`packages/tools/src/person-only-acts.ts`): one send reaches every person
+  (`packages/tools/src/person-only-acts.edition.ts`): one send reaches every person
   in the fleet. The route is a person's (no API key reaches `/api/fleet`).
 - **Delivery.** The control service's run (every 5 minutes, or at once when
   asked) sends each broadcast the box has not taken, oldest first, up to 10

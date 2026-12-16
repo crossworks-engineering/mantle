@@ -17,6 +17,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { CONTROL_CENTER_SWITCH } from '@mantle/config';
+import { EDITION_SWITCHES } from '../../../../packages/config/src/edition';
 
 const h = vi.hoisted(() => {
   const loaded: string[] = [];
@@ -39,8 +41,15 @@ vi.mock('@/lib/auth', async (orig) => ({
 }));
 
 beforeAll(() => {
-  // The box's own line cannot turn on a switch base does not register.
-  vi.stubEnv('MANTLE_EDITION_FEATURES', 'control-center=on');
+  // In base the box's own line says on, and the switch stays off: base
+  // registers none. An edition that registers it (EDITION_SWITCHES) runs
+  // this test with the line off.
+  vi.stubEnv(
+    'MANTLE_EDITION_FEATURES',
+    Object.hasOwn(EDITION_SWITCHES, CONTROL_CENTER_SWITCH)
+      ? 'control-center=off'
+      : 'control-center=on',
+  );
   vi.stubEnv('MANTLE_SCIM_TOKEN_HASH', 'ab'.repeat(32));
   vi.stubEnv('MANTLE_OIDC_MODE', 'setup');
 });
