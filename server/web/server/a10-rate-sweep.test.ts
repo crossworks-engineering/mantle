@@ -178,6 +178,7 @@ vi.mock('../lib/workspaces', async (importOriginal) => ({
 beforeAll(warmWorkspacesMock);
 
 import { SESSION_COOKIE_NAME } from '../lib/auth-constants';
+import { isEditionRoute } from '../lib/auth/edition-routes';
 
 // ── The inventory ───────────────────────────────────────────────────────────
 //
@@ -1235,8 +1236,10 @@ describe.skipIf(!hasManifest)('A10 #8: every route limit answers as recorded on 
       expect(r, row).toBeDefined();
       expect(sortB(r!.rateLimit.map(spec)), row).toEqual(sortB(limits.map((l) => ({ ...l }))));
     }
+    // An edition's own routes are left out (docs/editions.md, "Base tests
+    // count base"): this table records base's limits.
     const extra = [...policy.values()]
-      .filter((r) => r.rateLimit.length > 0 && !byRow.has(r.key))
+      .filter((r) => r.rateLimit.length > 0 && !byRow.has(r.key) && !isEditionRoute(r.key))
       .map((r) => r.key);
     expect(extra).toEqual([]);
   });
