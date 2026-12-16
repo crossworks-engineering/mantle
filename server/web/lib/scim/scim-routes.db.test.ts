@@ -22,6 +22,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { __registerEditionSwitchesForTests } from '@mantle/config';
 import {
   createMigratedScratchDatabase,
   ensureAdminUsers,
@@ -29,6 +30,10 @@ import {
   runWorkspacesSwitch,
   superuserClient,
 } from '@mantle/db/test-support';
+
+// The Control Center's switch is an edition's (docs/editions.md): a base
+// test registers it, then turns it on as a box does.
+__registerEditionSwitchesForTests('control-center');
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 type Row = Record<string, unknown>;
@@ -164,7 +169,7 @@ describe.skipIf(!URL)('SCIM through the app', () => {
 
   beforeAll(async () => {
     // SCIM runs on a Control Center only (docs/control-center.md).
-    process.env.MANTLE_IS_CONTROL_CENTER = 'on';
+    process.env.MANTLE_EDITION_FEATURES = 'control-center=on';
     scratch = await createMigratedScratchDatabase(URL!);
     process.env.DATABASE_URL = scratch.url;
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
@@ -193,7 +198,7 @@ describe.skipIf(!URL)('SCIM through the app', () => {
   }, 120_000);
 
   afterAll(async () => {
-    delete process.env.MANTLE_IS_CONTROL_CENTER;
+    delete process.env.MANTLE_EDITION_FEATURES;
     delete process.env.MANTLE_SCIM_TOKEN_HASH;
     delete process.env.MANTLE_PUBLIC_URL;
     await (sql as unknown as { end?: () => Promise<void> } | undefined)?.end?.();

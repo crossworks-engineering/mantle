@@ -23,7 +23,7 @@
  * ccOff); the check here holds it for any other reader.
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { env, feature, oidcModeWord } from '@mantle/config';
+import { CONTROL_CENTER_SWITCH, editionFeature, env, oidcModeWord } from '@mantle/config';
 import { ssoSetupRow } from '@/lib/oidc/store';
 
 /** A sha256 in hex: what the .env value and the setup row must hold. */
@@ -40,7 +40,7 @@ function warnOnce(text: string): void {
 
 /** The token's hash now, by the table above, or null: SCIM is off. */
 export async function scimTokenHash(): Promise<Buffer | null> {
-  if (!feature('controlCenter')) return null;
+  if (!editionFeature(CONTROL_CENTER_SWITCH)) return null;
   const raw = (env('MANTLE_SCIM_TOKEN_HASH') ?? '').trim();
   if (raw !== '') {
     if (raw.toLowerCase() === 'off') return null;

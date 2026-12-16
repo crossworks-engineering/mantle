@@ -38,10 +38,12 @@
  * asks isPersonCall and the MCP entry), and a tool made again joins a group only
  * through that door: its name left the list.
  *
- * person-only-acts.test.ts (packages/mcp-core) holds the list whole, over the
- * real SDK, and sweeps every tool for a param that looks like a gate.
+ * person-only-acts.test.ts (packages/mcp-core) holds base's rows whole, over
+ * the real SDK, and sweeps every tool for a param that looks like a gate. An
+ * edition's rows (person-only-acts.edition.ts) are held by its own test.
  */
 import type { ToolCaller } from './gate-callers';
+import { EDITION_PERSON_ONLY_ACTS } from './person-only-acts.edition';
 
 export type PersonOnlyAct = Readonly<{
   /** The tool. */
@@ -58,33 +60,10 @@ export type PersonOnlyAct = Readonly<{
 }>;
 
 const SETTINGS_TOOLS = 'in Settings > Tools, on the tool';
-const FLEET_SCREEN = "on the Control Center's Fleet screen";
 const RECALL_EDITOR = 'in the Recall editor';
 
-export const PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
-  {
-    // On a Control Center only (the tool exists nowhere else).
-    tool: 'control_ban',
-    param: 'archive',
-    agentValue: false,
-    why: 'an archive is a permanent disable on every linked box: no lift undoes it, only a box Admin by hand',
-    where: FLEET_SCREEN,
-  },
-  {
-    // On a Control Center only (the tool exists nowhere else): the draft is
-    // an agent's, the send a person's (owner, 2026-11-21).
-    tool: 'control_broadcast',
-    param: 'send',
-    agentValue: false,
-    why: 'one send reaches every person in the fleet, in the Announcements chat on every box, with a push',
-    where: FLEET_SCREEN,
-  },
-  {
-    // On a Control Center only: POST /api/fleet/invite, no tool.
-    tool: 'control_user_invite',
-    why: 'an invite is a way into a box: a person at the CC asks for it, with their own password',
-    where: FLEET_SCREEN,
-  },
+/** Base's rows. */
+export const BASE_PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
   {
     // No tool: POST /api/workspaces/:id/users on the System workspace, a
     // person's session. workspace_user_set refuses System (reason
@@ -134,6 +113,13 @@ export const PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
     why: 'a person looks at the text a restore puts live, as at a published map or a confirmed prompt',
     where: RECALL_EDITOR,
   },
+];
+
+/** The list: base's rows, then the edition's (person-only-acts.edition.ts,
+ *  none in base). An edition only adds rows, so it only tightens. */
+export const PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
+  ...BASE_PERSON_ONLY_ACTS,
+  ...EDITION_PERSON_ONLY_ACTS,
 ];
 
 /** Whether `slug` is a whole tool on the list: a person's act, no tool's. */

@@ -9,3 +9,5 @@ packages/share-ui/themes/edition-seeds.mjs
 server/web/lib/system-manifest/edition.ts
 server/web/lib/auth/route-mcp-ledger.edition.json
 packages/tools/src/owner-call-sites.edition.json
+packages/tools/src/person-only-acts.edition.ts
+server/web/workers/control.ts

@@ -172,7 +172,6 @@ export type KnownEnvName =
   | 'MANTLE_CONTROL_CENTER_KEY'
   | 'MANTLE_CONTROL_CENTER_LABEL'
   | 'MANTLE_CONTROL_CENTER_SCOPE'
-  | 'MANTLE_IS_CONTROL_CENTER'
   | 'MANTLE_SCIM_AUTO_LINK'
   | 'MANTLE_SCIM_TOKEN_HASH'
   | 'MANTLE_RUNS'
@@ -601,4 +600,9 @@ export {
   type PackJsonRead,
 } from './pack-json';
 export * from './boot-smoke';
-export { controlCenterLabel, controlSubjectLines, type ControlLines } from './control-lines';
+export {
+  CONTROL_CENTER_SWITCH,
+  controlCenterLabel,
+  controlSubjectLines,
+  type ControlLines,
+} from './control-lines';

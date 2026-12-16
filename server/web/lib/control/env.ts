@@ -7,16 +7,16 @@
  *    MANTLE_CONTROL_CENTER_KEY (its public key). On only when both are set,
  *    the key is `ed25519:` + the standard base64 of 32 bytes, the URL is
  *    https, MANTLE_PUBLIC_URL is set, and the box is not itself a CC.
- *  - The CC: MANTLE_IS_CONTROL_CENTER=on.
+ *  - The CC: the edition switch control-center.
  *
  * CC code is never loaded off a CC (owner decision B, 2026-11-09): SCIM,
- * the Fleet routes, the CC store (@mantle/db/control-center), the control_*
+ * the Fleet routes, the CC store (@mantle/db/edition/control-center), the control_*
  * tools and the control service's loop each load behind the one check,
  * isControlCenter, with a lazy import after it. This module and the box
  * side (./box.ts, ./sign.ts) stay on every box. cc-only.test.ts pins it.
  */
 import type { KeyObject } from 'node:crypto';
-import { controlSubjectLines, env, feature } from '@mantle/config';
+import { CONTROL_CENTER_SWITCH, controlSubjectLines, editionFeature, env } from '@mantle/config';
 import { NextResponse } from '@/server/http-compat';
 import { parsePublicKeyLine } from './sign';
 
@@ -24,9 +24,11 @@ export type SubjectConfig =
   | { on: true; centerUrl: string; key: KeyObject; origin: string }
   | { on: false; reason: string | null };
 
-/** The CC side: MANTLE_IS_CONTROL_CENTER set to an on word. */
+/** The CC side: the edition switch `control-center` (docs/editions.md,
+ *  "Edition switches"). Base registers no switch, so this is false on every
+ *  base box; an edition that has the Control Center registers the key. */
 export function isControlCenter(): boolean {
-  return feature('controlCenter');
+  return editionFeature(CONTROL_CENTER_SWITCH);
 }
 
 /** The plain 404 a CC-only route answers off a CC (the same for every

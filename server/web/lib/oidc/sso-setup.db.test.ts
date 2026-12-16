@@ -27,6 +27,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import bcrypt from 'bcryptjs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { __registerEditionSwitchesForTests } from '@mantle/config';
 import {
   createMigratedScratchDatabase,
   ensureAdminUsers,
@@ -34,6 +35,10 @@ import {
   runWorkspacesSwitch,
   superuserClient,
 } from '@mantle/db/test-support';
+
+// The Control Center's switch is an edition's (docs/editions.md): a base
+// test registers it, then turns it on as a box does.
+__registerEditionSwitchesForTests('control-center');
 
 const URL_ = process.env.MANTLE_TEST_DATABASE_URL;
 type Row = Record<string, unknown>;
@@ -110,7 +115,7 @@ describe.skipIf(!URL_)('the setup screen through the app', () => {
 
   beforeAll(async () => {
     // SCIM runs on a Control Center only (docs/control-center.md).
-    process.env.MANTLE_IS_CONTROL_CENTER = 'on';
+    process.env.MANTLE_EDITION_FEATURES = 'control-center=on';
     provider = createServer((req, res) => {
       const send = (status: number, body: unknown) => {
         res.writeHead(status, { 'content-type': 'application/json' });
@@ -168,7 +173,7 @@ describe.skipIf(!URL_)('the setup screen through the app', () => {
   }, 120_000);
 
   afterAll(async () => {
-    delete process.env.MANTLE_IS_CONTROL_CENTER;
+    delete process.env.MANTLE_EDITION_FEATURES;
     for (const k of [
       'MANTLE_MASTER_KEY_NEXT',
       'MANTLE_OIDC_MODE',

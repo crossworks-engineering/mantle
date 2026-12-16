@@ -162,7 +162,7 @@ export const FULL_ROUTE_SPOT_FILES = Object.freeze({
   // Control Center: the CC's disable markers and an archive's stamp.
   'server/web/lib/control/box.ts': ['login-credential'],
   // The Control Center's own rows (controlWrite, 0364).
-  'packages/db/src/control-center.ts': ['control-center'],
+  'packages/db/src/control-bans.ts': ['control-center'],
   'packages/tools/src/pending.ts': ['pending-call', 'run-control'],
   'server/web/app/api/dev-tools/execute-tool/route.ts': ['console-tool'],
   'server/web/lib/integrity/landed.ts': ['integrity-delete'],
@@ -275,8 +275,11 @@ export const FULL_ROUTE_SPOT_WRAPPERS = Object.freeze({
   // or lifted, a run asked for, the control service's results and key row).
   controlWrite: {
     spot: 'control-center',
-    from: 'packages/db/src/control-center.ts',
-    callers: ['packages/db/src/control-center.ts'],
+    from: 'packages/db/src/control-bans.ts',
+    // The second caller is the edition's store of the Control Center
+    // (docs/editions.md): the one edition file that may write these tables.
+    // Base has no such file.
+    callers: ['packages/db/src/control-bans.ts', 'packages/db/src/edition/control-center.ts'],
   },
 });
 
@@ -704,7 +707,10 @@ export function fullRouteSpots(
       const called = [
         ...body.matchAll(new RegExp(`(?<!function\\s+)\\b${name}\\s*(?:<[^>()]*>)?\\s*\\(`, 'g')),
       ];
-      wrapperCalls += called.length;
+      // An edition's own store (a file under an `edition` folder) is held to
+      // its callers line below, and left out of base's count
+      // (docs/editions.md, "Base tests count base").
+      if (!/(^|\/)edition\//.test(path)) wrapperCalls += called.length;
       if (!w.callers.includes(path)) problems.push(`${path}: calls ${name} but is not its caller`);
       if (new RegExp(`\\b${name}\\s+as\\b`).test(body)) {
         problems.push(`${path}: imports ${name} under another name`);

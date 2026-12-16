@@ -4,7 +4,6 @@
  * time. The agent runtime resolves handlers by slug at tool-call time.
  */
 
-import { feature } from '@mantle/config';
 import type { BuiltinToolDef, BuiltinToolHandler } from './types';
 import { BUILTIN_TOOLS } from './builtins';
 import { EDITION_TOOLS } from './edition';
@@ -21,24 +20,9 @@ import {
 // builtin imports can hold a view of it without importing every builtin.
 loadPolicyTable(BUILTIN_TOOLS);
 
-// The Control Center's tools (control_*, docs/control-center.md) are CC
-// code (owner decision B, 2026-11-09): imported and registered on a CC
-// only, behind its one check. Off a CC no control_* tool exists in any
-// process and their module is never loaded.
-const CONTROL: readonly BuiltinToolDef[] = feature('controlCenter')
-  ? (await import('./builtins-control')).CONTROL_TOOLS
-  : [];
-for (const def of CONTROL) putPolicyTable(def);
-
-/** The control_* tools this process registered: none off a CC. The MCP
- *  surface lists these (mcp-core build-server.ts). */
-export function controlTools(): readonly BuiltinToolDef[] {
-  return CONTROL;
-}
-
 // The edition's tools (edition.ts, docs/editions.md): none in base. An
-// edition adds, it never replaces: a name any base tool holds (a builtin, a
-// control_* tool, or one the MCP surface defines itself) fails the load.
+// edition adds, it never replaces: a name any base tool holds (a builtin, or
+// one the MCP surface defines itself) fails the load.
 for (const def of EDITION_TOOLS) {
   if (namedToolPolicy(def.slug))
     throw new Error(`edition tool ${def.slug} clashes with a base tool`);
@@ -46,7 +30,7 @@ for (const def of EDITION_TOOLS) {
 }
 
 /** The edition's tools: none in base. The MCP surface lists these
- *  (mcp-core build-server.ts), as it lists controlTools(). */
+ *  (mcp-core build-server.ts). */
 export function editionTools(): readonly BuiltinToolDef[] {
   return EDITION_TOOLS;
 }

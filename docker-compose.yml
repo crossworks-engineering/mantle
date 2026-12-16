@@ -396,7 +396,7 @@ x-app-env: &app-env
   MANTLE_OIDC_SESSION_HOURS: ${MANTLE_OIDC_SESSION_HOURS:-}
   MANTLE_OIDC_OUTSIDE: ${MANTLE_OIDC_OUTSIDE:-}
   # SCIM user provisioning (docs/scim.md): a Control Center only
-  # (MANTLE_IS_CONTROL_CENTER=on); elsewhere off whatever these hold. Off unless the host .env sets the
+  # (the edition switch control-center); elsewhere off whatever these hold. Off unless the host .env sets the
   # token's hash or the setup screen made one; with neither, every /scim/v2
   # route answers 404.
   MANTLE_SCIM_TOKEN_HASH: ${MANTLE_SCIM_TOKEN_HASH:-}
@@ -407,13 +407,13 @@ x-app-env: &app-env
   # Control Center (docs/control-center.md). A subject box sets the two
   # MANTLE_CONTROL_CENTER lines: the CC's https URL and its public key. Only
   # this .env makes a box a subject; no screen, route or tool sets them.
-  # The CC itself sets MANTLE_IS_CONTROL_CENTER=on and the compose profile
+  # The CC itself is an edition's feature: it sets the edition switch
+  # control-center (MANTLE_EDITION_FEATURES) and the compose profile
   # control. Empty: every control route answers 404.
   MANTLE_CONTROL_CENTER: ${MANTLE_CONTROL_CENTER:-}
   MANTLE_CONTROL_CENTER_KEY: ${MANTLE_CONTROL_CENTER_KEY:-}
   MANTLE_CONTROL_CENTER_LABEL: ${MANTLE_CONTROL_CENTER_LABEL:-}
   MANTLE_CONTROL_CENTER_SCOPE: ${MANTLE_CONTROL_CENTER_SCOPE:-}
-  MANTLE_IS_CONTROL_CENTER: ${MANTLE_IS_CONTROL_CENTER:-}
   # The edition switches (docs/editions.md, "Edition switches"): this line
   # wins over the settings pack and the edition's default.
   MANTLE_EDITION_FEATURES: ${MANTLE_EDITION_FEATURES:-}
@@ -1712,7 +1712,7 @@ services:
 
   # The control service (docs/control-center.md): the Control Center's fleet
   # user ban. On the CC only: add `control` to COMPOSE_PROFILES there and set
-  # MANTLE_IS_CONTROL_CENTER=on (off, it idles). No port, no MCP, no route:
+  # the edition switch control-center on (off, and on base, it idles). No port, no MCP, no route:
   # the CC database and outbound https only. Its private key lives only in
   # its own directory below, mounted into no other container and in no
   # scheduled backup (a lost key is a new pair: docs/control-center.md).

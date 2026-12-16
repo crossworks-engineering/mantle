@@ -438,11 +438,11 @@ async function applyChange(
  * Keys: the login's email; and, when its externalId is a GUID and the CC's
  * company sign-in issuer is Entra's, that issuer and the externalId as the
  * object id. 'held' when an active ban already names the email. SCIM runs
- * on a CC only, so the CC store is there; it is loaded here, lazily.
+ * on a CC only; the making of a ban is loaded here, lazily.
  * Never lifts a ban: a SCIM enable leaves the fleet ban for a CC Admin.
  */
 async function fleetBan(login: ScimLogin): Promise<'made' | 'held' | 'no-key'> {
-  const { checkBan, ensureControlBan } = await import('@mantle/db/control-center');
+  const { checkBan, ensureControlBan } = await import('@mantle/db/control-bans');
   const s = oidcSettings();
   const issuer =
     oidcOn(s) && issuerTenant(s.issuer) && isGuid(login.externalId) ? issuerKey(s.issuer) : null;

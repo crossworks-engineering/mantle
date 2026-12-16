@@ -116,34 +116,6 @@ export const NARROW_SWEEP_ENTRIES: Readonly<Record<string, NarrowSweepEntry>> = 
   'POST /api/embedding/test': {
     body: { provider: 'local', model: 'embeddinggemma:latest', baseUrl: null, apiKeyId: null },
   },
-  'POST /api/fleet/bans': {
-    skip: 'a Control Center only (MANTLE_IS_CONTROL_CENTER): off in the sweep, it answers 404 and writes nothing; lib/control/control.db.test.ts drives the CC rows',
-  },
-  'POST /api/fleet/bans/:id/lift': { skip: 'as POST /api/fleet/bans' },
-  'POST /api/fleet/boxes': { skip: 'as POST /api/fleet/bans' },
-  'DELETE /api/fleet/boxes/:id': { skip: 'as POST /api/fleet/bans' },
-  'POST /api/fleet/broadcasts': {
-    skip: 'as POST /api/fleet/bans; lib/control/broadcast.db.test.ts drives the CC rows and the box',
-  },
-  'POST /api/fleet/invite': {
-    skip: 'as POST /api/fleet/bans; lib/control/invite-channel.db.test.ts drives the CC rows and the box',
-  },
-  'POST /api/fleet/keys': { skip: 'as POST /api/fleet/bans' },
-  'POST /api/fleet/keys/test': {
-    skip: 'as POST /api/fleet/bans; lib/control/key-status.db.test.ts drives the CC rows and the box',
-  },
-  'POST /api/fleet/models': { skip: 'as POST /api/fleet/bans' },
-  'POST /api/fleet/settings': { skip: 'as POST /api/fleet/bans' },
-  'POST /api/fleet/sso': {
-    skip: 'as POST /api/fleet/bans; lib/control/sso-channel.db.test.ts drives the CC rows and the box',
-  },
-  'POST /api/fleet/tool': { skip: 'as POST /api/fleet/bans' },
-  'PUT /api/fleet/default-model': {
-    skip: 'as POST /api/fleet/bans; tools/src/fleet-default-model.db.test.ts drives its writes',
-  },
-  'DELETE /api/fleet/default-model': {
-    skip: 'as POST /api/fleet/bans; tools/src/fleet-default-model.db.test.ts drives its writes',
-  },
   'POST /api/heartbeats': {
     body: {
       slug: 'sweep',

@@ -4,7 +4,13 @@
  * for the web server's subjectConfig (which then reads the key) and the
  * task_submit tool's Send to IT. No crypto here: the key's form only.
  */
-import { env, feature } from './index';
+import { env } from './index';
+import { editionFeature } from './edition-switches';
+
+/** The edition switch of the Control Center feature (docs/editions.md,
+ *  "Edition switches"). Base registers no switch, so a base box is never a
+ *  Control Center; an edition that has the feature registers this key. */
+export const CONTROL_CENTER_SWITCH = 'control-center';
 
 export type ControlLines =
   | { on: true; centerUrl: string; keyLine: string; origin: string }
@@ -27,7 +33,7 @@ export function controlSubjectLines(): ControlLines {
   const keyLine = (env('MANTLE_CONTROL_CENTER_KEY') ?? '').trim();
   if (!url && !keyLine) return { on: false, reason: null };
   if (!url || !keyLine) return { on: false, reason: 'set both MANTLE_CONTROL_CENTER lines' };
-  if (feature('controlCenter')) {
+  if (editionFeature(CONTROL_CENTER_SWITCH)) {
     return { on: false, reason: 'a Control Center is never a subject box' };
   }
   const centerUrl = httpsOrigin(url);

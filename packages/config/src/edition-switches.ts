@@ -16,7 +16,7 @@
  * The pack is read once per process, at the first ask: a pack change
  * reaches a box by a restart, as the rest of the pack does.
  */
-import { EDITION_SWITCHES } from './edition';
+import { EDITION_SWITCHES, type EditionSwitch } from './edition';
 import { env } from './index';
 import { parseFlag } from './parse';
 import { imageVersion, readPackJson } from './pack-json';
@@ -35,6 +35,21 @@ function envSwitches(): ReadonlyMap<string, boolean> {
   return out;
 }
 
+/** The test seam's switches (below). On the global object, so a test
+ *  that loads this module again (vi.resetModules) still has them. Only
+ *  code can put a key here: no .env line and no pack reaches it. */
+const TEST_SWITCHES = Symbol.for('mantle.test.editionSwitches');
+function testSwitches(): Readonly<Record<string, EditionSwitch>> {
+  return (globalThis as { [TEST_SWITCHES]?: Record<string, EditionSwitch> })[TEST_SWITCHES] ?? {};
+}
+
+/** The registered switches: the edition's, and in a test the seam's. */
+function registered(key: string): EditionSwitch | undefined {
+  if (Object.hasOwn(EDITION_SWITCHES, key)) return EDITION_SWITCHES[key];
+  const test = testSwitches();
+  return Object.hasOwn(test, key) ? test[key] : undefined;
+}
+
 let packCache: Readonly<Record<string, boolean>> | null = null;
 
 /** The pack's switches: none unless pack.json passes its check. */
@@ -48,8 +63,8 @@ function packSwitches(): Readonly<Record<string, boolean>> {
 /** Whether edition feature `key` is on for this box. */
 export function editionFeature(key: string): boolean {
   // Own keys only: a name such as `constructor` is no switch.
-  if (!Object.hasOwn(EDITION_SWITCHES, key)) return false;
-  const spec = EDITION_SWITCHES[key]!;
+  const spec = registered(key);
+  if (!spec) return false;
   const fromEnv = envSwitches().get(key);
   if (fromEnv !== undefined) return fromEnv;
   const pack = packSwitches();
@@ -61,13 +76,15 @@ export function editionFeature(key: string): boolean {
  *  these (`features.edition`). Empty on a base box. */
 export function editionFeatures(): Record<string, boolean> {
   const out: Record<string, boolean> = {};
-  for (const key of Object.keys(EDITION_SWITCHES)) out[key] = editionFeature(key);
+  for (const key of [...Object.keys(EDITION_SWITCHES), ...Object.keys(testSwitches())]) {
+    out[key] = editionFeature(key);
+  }
   return out;
 }
 
 /** Where switch `key` got its value, for box status and the docs. */
 export function editionFeatureSource(key: string): 'env' | 'pack' | 'edition' | 'none' {
-  if (!Object.hasOwn(EDITION_SWITCHES, key)) return 'none';
+  if (!registered(key)) return 'none';
   if (envSwitches().has(key)) return 'env';
   if (Object.hasOwn(packSwitches(), key)) return 'pack';
   return 'edition';
@@ -76,4 +93,13 @@ export function editionFeatureSource(key: string): 'env' | 'pack' | 'edition' | 
 /** Test seam: read the pack again at the next ask. */
 export function __resetEditionSwitchesForTests(): void {
   packCache = null;
+}
+
+/** Test seam: register switches as an edition would, off by default, so a
+ *  base test can run code that only an edition turns on. The test then
+ *  says on with MANTLE_EDITION_FEATURES, as a real box does. Tests only. */
+export function __registerEditionSwitchesForTests(...keys: string[]): void {
+  const more: Record<string, EditionSwitch> = { ...testSwitches() };
+  for (const key of keys) more[key] = { default: false, doc: 'a test switch' };
+  (globalThis as { [TEST_SWITCHES]?: Record<string, EditionSwitch> })[TEST_SWITCHES] = more;
 }

@@ -5,15 +5,20 @@
  */
 import { generateKeyPairSync } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { __registerEditionSwitchesForTests } from '@mantle/config';
 import { controlBootLine, controlScopeLine, isControlCenter, subjectConfig } from './env';
 import { publicKeyLine } from './sign';
+
+// The Control Center's switch is an edition's (docs/editions.md): a base
+// test registers it, then turns it on as a box does.
+__registerEditionSwitchesForTests('control-center');
 
 const KEY = publicKeyLine(generateKeyPairSync('ed25519').publicKey);
 
 function set(vars: Record<string, string>) {
   vi.stubEnv('MANTLE_CONTROL_CENTER', '');
   vi.stubEnv('MANTLE_CONTROL_CENTER_KEY', '');
-  vi.stubEnv('MANTLE_IS_CONTROL_CENTER', '');
+  vi.stubEnv('MANTLE_EDITION_FEATURES', 'control-center=off');
   vi.stubEnv('MANTLE_PUBLIC_URL', 'https://box.example.invalid/');
   for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v);
 }
@@ -55,7 +60,7 @@ describe('the subject lines', () => {
       {
         MANTLE_CONTROL_CENTER: 'https://cc.example.invalid',
         MANTLE_CONTROL_CENTER_KEY: KEY,
-        MANTLE_IS_CONTROL_CENTER: 'on',
+        MANTLE_EDITION_FEATURES: 'control-center=on',
       },
     ];
     for (const c of cases) {
@@ -100,9 +105,9 @@ describe('the subject lines', () => {
   });
 
   it('the CC line reads an on word', () => {
-    set({ MANTLE_IS_CONTROL_CENTER: 'on' });
+    set({ MANTLE_EDITION_FEATURES: 'control-center=on' });
     expect(isControlCenter()).toBe(true);
-    set({ MANTLE_IS_CONTROL_CENTER: 'off' });
+    set({ MANTLE_EDITION_FEATURES: 'control-center=off' });
     expect(isControlCenter()).toBe(false);
   });
 });

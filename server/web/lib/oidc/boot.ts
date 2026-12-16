@@ -77,7 +77,7 @@ export async function scimBootCheck(): Promise<void> {
       (raw === '' && oidcModeWord() !== 'off' && !!(await ssoSetupRow())?.scimTokenHash);
     if (held) {
       log('auth').warn(
-        'SCIM is off: this box is not a Control Center (MANTLE_IS_CONTROL_CENTER), so its SCIM token is not used. Point the provider at the Control Center, or remove the token (docs/scim.md).',
+        'SCIM is off: this box is not a Control Center (the edition switch control-center), so its SCIM token is not used. Point the provider at the Control Center, or remove the token (docs/scim.md).',
       );
     }
     return;

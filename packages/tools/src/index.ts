@@ -48,7 +48,6 @@ export {
   listReadOnlyBuiltinSlugs,
   redactArgsForLogging,
   builtinRowSlugError,
-  controlTools,
   editionTools,
   isEditionTool,
   listBaseBuiltins,
@@ -345,6 +344,7 @@ export {
 export { builtinToolGatePolicy, builtinToolRef, mcpBuiltinToolRef } from './tool-gate-policy';
 export { turnCallRefusal, turnListedTools } from './turn-listing';
 export {
+  BASE_PERSON_ONLY_ACTS,
   PERSON_ONLY_ACTS,
   isPersonCall,
   isPersonOnlyTool,

@@ -13,10 +13,11 @@
 # 2026-11-04 (the service gateway's own routes): POST /api/gateway/calls had no route on main; its cells are the branch's own answers (no GATEWAY_TOKEN in the sweep: 401 before any body read).
 # 2026-11-05 (SCIM, corporate plan Phase 5): POST /scim/v2/Users and PUT, PATCH and DELETE /scim/v2/Users/:id had no route on main; their cells are the branch's own answers (SCIM off in the sweep: 404 before any body read).
 # 2026-11-06 (area screenshots): POST /api/screenshots had no route on main; its cells are the branch's own answers (a streamed multipart upload: a body that is not multipart is a 400 before it is read).
-# cells: 2682
+# 2026-12-16 (owner decision, docs/editions.md): the Control Center's /api/fleet routes went to an edition; their cells left with them.
+# cells: 2598
 # 2026-11-06 (the agent UI channel, docs/agent-ui.md): PUT /api/profile/agent-ui and POST /api/assistant/turn/:turnId/ui/:callId had no route on main; their cells are the branch's own answers (no valid body is kept for them: every variant is the 400 of its body, or the 413 past the ceiling).
 # 2026-11-06 (the agent UI for members): POST /api/assistant/turn/:turnId/cancel and /ui/:callId are chat rows now, so a member is driven too; its cells are the branch's own answers (the sample turn id is no turn of the member's: the 404 before any body read).
-# cells: 2706
+# cells: 2622
 # 2026-11-09 (Control Center, docs/control-center.md): POST /api/control/call and the /api/fleet write rows had no route on main; their cells are the branch's own answers (no control lines and no Control Center in the sweep: 404 before any body read).
 # 2026-11-10 (Control Center step 2, owner decision B): POST /api/users/sso-setup/scim-token answers the plain 404 off a Control Center, before the mode check (SCIM runs on a CC only); its six cells are the branch's own answers.
 # 2026-11-10 (Control Center phase 2, the fleet API-key update): POST /api/fleet/keys had no route on main; its cells are the branch's own answers (404 off a CC, as the other Fleet routes).
@@ -2831,78 +2832,6 @@ POST /api/control/call none empty => 404 application/json {"error":"not found"}
 POST /api/control/call none nul => 404 application/json {"error":"not found"}
 POST /api/control/call none array => 404 application/json {"error":"not found"}
 POST /api/control/call none chunked => 404 application/json {"error":"not found"}
-POST /api/fleet/bans owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/bans owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/bans owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/bans owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/bans owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/bans owner chunked => 404 application/json {"error":"not found"}
-POST /api/fleet/bans/:id/lift owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/bans/:id/lift owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/bans/:id/lift owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/bans/:id/lift owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/bans/:id/lift owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/bans/:id/lift owner chunked => 404 application/json {"error":"not found"}
-POST /api/fleet/boxes owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/boxes owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/boxes owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/boxes owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/boxes owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/boxes owner chunked => 404 application/json {"error":"not found"}
-POST /api/fleet/keys owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/keys owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/keys owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/keys owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/keys owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/keys owner chunked => 404 application/json {"error":"not found"}
-POST /api/fleet/models owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/models owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/models owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/models owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/models owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/models owner chunked => 404 application/json {"error":"not found"}
-POST /api/fleet/settings owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/settings owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/settings owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/settings owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/settings owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/settings owner chunked => 404 application/json {"error":"not found"}
-POST /api/fleet/tool owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/tool owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/tool owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/tool owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/tool owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/tool owner chunked => 404 application/json {"error":"not found"}
-PUT /api/fleet/default-model owner valid => 404 application/json {"error":"not found"}
-PUT /api/fleet/default-model owner malformed => 404 application/json {"error":"not found"}
-PUT /api/fleet/default-model owner empty => 404 application/json {"error":"not found"}
-PUT /api/fleet/default-model owner nul => 404 application/json {"error":"not found"}
-PUT /api/fleet/default-model owner array => 404 application/json {"error":"not found"}
-PUT /api/fleet/default-model owner chunked => 404 application/json {"error":"not found"}
-DELETE /api/fleet/default-model owner valid => 404 application/json {"error":"not found"}
-DELETE /api/fleet/default-model owner malformed => 404 application/json {"error":"not found"}
-DELETE /api/fleet/default-model owner empty => 404 application/json {"error":"not found"}
-DELETE /api/fleet/default-model owner nul => 404 application/json {"error":"not found"}
-DELETE /api/fleet/default-model owner array => 404 application/json {"error":"not found"}
-DELETE /api/fleet/default-model owner chunked => 404 application/json {"error":"not found"}
-DELETE /api/fleet/boxes/:id owner valid => 404 application/json {"error":"not found"}
-DELETE /api/fleet/boxes/:id owner malformed => 404 application/json {"error":"not found"}
-DELETE /api/fleet/boxes/:id owner empty => 404 application/json {"error":"not found"}
-DELETE /api/fleet/boxes/:id owner nul => 404 application/json {"error":"not found"}
-DELETE /api/fleet/boxes/:id owner array => 404 application/json {"error":"not found"}
-DELETE /api/fleet/boxes/:id owner chunked => 404 application/json {"error":"not found"}
-POST /api/fleet/sso owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/sso owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/sso owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/sso owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/sso owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/sso owner chunked => 404 application/json {"error":"not found"}
-POST /api/fleet/invite owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/invite owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/invite owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/invite owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/invite owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/invite owner chunked => 404 application/json {"error":"not found"}
 PATCH /api/pipelines/:id owner valid => 404 application/json {"error":"no pipeline has that id"}
 PATCH /api/pipelines/:id owner malformed => 400 application/json {"error":"invalid JSON"}
 PATCH /api/pipelines/:id owner empty => 404 application/json {"error":"no pipeline has that id"}
@@ -3017,19 +2946,7 @@ POST /api/messenger/to member nul => 400 application/json {"error":"handle: Inva
 POST /api/messenger/to member array => 400 application/json {"error":"Invalid input: expected object, received array"}
 POST /api/messenger/to member chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
 # 2026-11-21 (the CC broadcast, docs/control-center.md "Broadcast"): POST /api/fleet/broadcasts had no route on main; its cells are the branch's own answers (404 off a CC, as the other Fleet routes).
-POST /api/fleet/broadcasts owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/broadcasts owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/broadcasts owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/broadcasts owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/broadcasts owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/broadcasts owner chunked => 404 application/json {"error":"not found"}
 # 2026-11-24 (key status on the fleet, docs/control-center.md "Key status on the fleet"): POST /api/fleet/keys/test had no route on main; its cells are the branch's own answers (404 off a CC, as the other Fleet routes).
-POST /api/fleet/keys/test owner valid => 404 application/json {"error":"not found"}
-POST /api/fleet/keys/test owner malformed => 404 application/json {"error":"not found"}
-POST /api/fleet/keys/test owner empty => 404 application/json {"error":"not found"}
-POST /api/fleet/keys/test owner nul => 404 application/json {"error":"not found"}
-POST /api/fleet/keys/test owner array => 404 application/json {"error":"not found"}
-POST /api/fleet/keys/test owner chunked => 404 application/json {"error":"not found"}
 # 2026-11-24 (search languages, plan page 0a1eab17, docs/memory.md 4.1a): PUT /api/settings/search-languages had no route on main; its cells are the branch's own answers (no valid body is kept for it: the sweep's body names no `languages`, so valid, empty and nul are the 400 of its body; narrow-area-sweep.entries.ts drives a real write).
 PUT /api/settings/search-languages owner valid => 400 application/json {"error":"languages: Invalid input: expected array, received undefined"}
 PUT /api/settings/search-languages owner malformed => 400 application/json {"error":"invalid JSON"}

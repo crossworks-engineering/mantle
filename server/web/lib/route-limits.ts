@@ -165,6 +165,9 @@ export const RATE_LIMITS = {
   // The company sign-in setup screen's three routes that are not GET: a Test
   // calls the provider, a save seals the secret or makes a token.
   ssoSetup: perLogin('users:sso-setup', 30, 10 * MIN),
+  // The next three are the Control Center's (docs/control-center.md). Its
+  // routes are an edition's (docs/editions.md), and an edition adds no name
+  // to this table, so the limits stay here: EDITION_RATE_LIMITS, below.
   // The Control Center's Company sign-in page: a status read, a Test, a save
   // (with the password step) or an answer read, each waits up to 25 seconds.
   fleetSso: perLogin('fleet:sso', 60, 10 * MIN),
@@ -290,6 +293,14 @@ export const RATE_LIMITS = {
 } as const satisfies Record<string, RateLimitSpec>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
+
+/** The limits no base route names: an edition's routes do (the Control
+ *  Center's Fleet routes). The table is base's, so they are kept here. */
+export const EDITION_RATE_LIMITS: readonly RateLimitName[] = [
+  'fleetSso',
+  'fleetInvite',
+  'fleetKeyTest',
+];
 
 /** Whether `name` is a named limit. */
 export function isRateLimitName(name: string): name is RateLimitName {

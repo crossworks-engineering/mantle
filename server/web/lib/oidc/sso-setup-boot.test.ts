@@ -4,6 +4,11 @@
  * the row stops nothing. Never a value.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { __registerEditionSwitchesForTests } from '@mantle/config';
+
+// The Control Center's switch is an edition's (docs/editions.md): a base
+// test registers it, then turns it on as a box does.
+__registerEditionSwitchesForTests('control-center');
 
 const h = vi.hoisted(() => ({
   lines: [] as string[],
@@ -47,7 +52,7 @@ const HASH = 'ab'.repeat(32);
 
 beforeEach(() => {
   // SCIM runs on a Control Center only (docs/control-center.md).
-  vi.stubEnv('MANTLE_IS_CONTROL_CENTER', 'on');
+  vi.stubEnv('MANTLE_EDITION_FEATURES', 'control-center=on');
   h.lines = [];
   h.row = null;
   h.rowFails = false;
@@ -130,7 +135,7 @@ describe('oidcBootCheck: a failed record of required', () => {
 
 describe('scimBootCheck', () => {
   it('off a Control Center: one warning while a token is held, none without', async () => {
-    vi.stubEnv('MANTLE_IS_CONTROL_CENTER', '');
+    vi.stubEnv('MANTLE_EDITION_FEATURES', 'control-center=off');
     vi.stubEnv('MANTLE_OIDC_MODE', 'off');
     await scimBootCheck();
     expect(h.lines).toEqual([]);

@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  EDITION_RATE_LIMITS,
   RATE_LIMITS,
   RATE_LIMITED_TEXT,
   countRateFailure,
@@ -196,7 +197,16 @@ describe.skipIf(!existsSync(MANIFEST))('the rows', () => {
     const policy = buildRoutePolicy(routeManifest);
     // Each named limit is some row's (a route file's declaration states it).
     const used = new Set([...policy.values()].flatMap((r) => r.rateLimit));
-    expect(Object.keys(RATE_LIMITS).filter((n) => !used.has(n as never))).toEqual([]);
+    // Each one is a base row's, or kept for an edition's routes.
+    const base = Object.keys(RATE_LIMITS).filter(
+      (n) => !(EDITION_RATE_LIMITS as readonly string[]).includes(n),
+    );
+    expect(base.filter((n) => !used.has(n as never))).toEqual([]);
+    // In base no row names an edition's limit; in an edition build its rows do.
+    const baseUsed = new Set(
+      [...policy.values()].filter((r) => !isEditionRoute(r.key)).flatMap((r) => r.rateLimit),
+    );
+    expect(EDITION_RATE_LIMITS.filter((n) => baseUsed.has(n))).toEqual([]);
   });
 
   it('pins the rows a caller other than an Admin user reaches with no limit (UNLIMITED_NON_OWNER_ROWS)', async () => {

@@ -774,7 +774,8 @@ carries a person's name in `author_name`: the turn reads `author_kind =
   `packages/tools/src/builtins-messenger.db.test.ts` also hold the info's
   store cases and `messenger_create` with info and `messenger_open`
   answering it.
-- `server/web/lib/control/broadcast.db.test.ts`: Announcements made once
+- The edition that has the Control Center, in its `broadcast.db.test.ts`
+  (not in base): Announcements made once
   with every live login and no admin, one line per broadcast id, a member's
   send, reply and leave refused, a later login joining on its list, and the
   CC's store, run and marks.

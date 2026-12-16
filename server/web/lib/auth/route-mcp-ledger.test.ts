@@ -41,15 +41,11 @@ type Line =
 type Ledger = { routes: Record<string, Line>; rightsDiffer: Record<string, string> };
 
 /** Grows only with an owner's word and a stated harm: the list stays small.
- *  25 since POST /api/fleet/sso (owner's word 2026-11-12, "B, go build" on
- *  the plan "SSO setup from the Control Center"; harm: an agent that sets a
- *  secret or an issuer decides who signs in). 26 since POST
- *  /api/fleet/invite (owner's word 2026-11-13, "adding a user to a box under
- *  Fleet users"; harm: an invite is a way into a box, and an agent that asks
- *  for one decides who gets a login). 27 since POST /api/fleet/broadcasts
- *  (owner's word 2026-11-21, the CC broadcast: "an agent may draft, but only
- *  a person may send"; harm: one send reaches every person in the fleet). */
-const PEOPLE_ONLY_ROWS = 27;
+ *  24 since the Control Center's routes went to an edition (owner's word
+ *  2026-12-16, docs/editions.md): its three person-only lines (POST
+ *  /api/fleet/sso, /api/fleet/invite and /api/fleet/broadcasts) went with
+ *  them, to the edition's ledger, person-only as before. */
+const PEOPLE_ONLY_ROWS = 24;
 
 const readJson = <T>(path: string): T =>
   JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;

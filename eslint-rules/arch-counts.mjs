@@ -387,7 +387,10 @@ export function toolPolicySwept(path) {
   return (
     isCounted(path) &&
     !path.startsWith('server/web/lib/system-manifest/') &&
-    path !== 'packages/tools/src/selection/core.ts'
+    path !== 'packages/tools/src/selection/core.ts' &&
+    // An edition's stub: its rows are the edition's own, held by its test
+    // (docs/editions.md, "Person-only acts").
+    path !== 'packages/tools/src/person-only-acts.edition.ts'
   );
 }
 

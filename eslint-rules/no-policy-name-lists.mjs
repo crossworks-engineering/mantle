@@ -19,8 +19,10 @@ export const TOOL_LIST_PINS = {
   // The owner's one list: what a person alone may do (2026-11-07). 3 to 4
   // (2026-11-10): control_ban.archive, a permanent disable (Control Center).
   // 4 to 5 (2026-11-21): control_broadcast.send, one message to every
-  // person in the fleet (the CC broadcast).
-  'packages/tools/src/person-only-acts.ts': { lists: 1, entries: 5 },
+  // person in the fleet (the CC broadcast). 5 to 3 (2026-12-16): the
+  // Control Center's tools went to an edition, and their two rows with
+  // them (person-only-acts.edition.ts, an edition's stub).
+  'packages/tools/src/person-only-acts.ts': { lists: 1, entries: 3 },
 };
 
 /** @type {Record<string, number>} route lists per file. Each route file's

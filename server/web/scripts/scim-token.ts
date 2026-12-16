@@ -21,7 +21,7 @@ process.stdout.write(
     '',
     `  MANTLE_SCIM_TOKEN_HASH=${hash}`,
     '',
-    'SCIM runs on a Control Center only (MANTLE_IS_CONTROL_CENTER=on): on any other box this line counts for nothing.',
+    'SCIM runs on a Control Center only (the edition switch control-center): on any other box this line counts for nothing.',
     '',
   ].join('\n'),
 );

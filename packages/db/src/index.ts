@@ -679,5 +679,6 @@ export {
 } from './gateway/spot-definers';
 // The acting-login spot (gateway/acting-login.ts).
 export { atActingLogin } from './gateway/acting-login';
-// The Control Center's own store is not here: it loads only on a CC
-// (@mantle/db/control-center, docs/control-center.md).
+// The Control Center's own store is not here: it is an edition's, and it
+// loads only on a CC (docs/editions.md, docs/control-center.md). Base keeps
+// the making of a ban alone, for SCIM (@mantle/db/control-bans).

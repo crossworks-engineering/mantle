@@ -18,6 +18,7 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { __registerEditionSwitchesForTests } from '@mantle/config';
 import {
   createMigratedScratchDatabase,
   ensureAdminUsers,
@@ -25,6 +26,10 @@ import {
   runWorkspacesSwitch,
   superuserClient,
 } from '@mantle/db/test-support';
+
+// The Control Center's switch is an edition's (docs/editions.md): a base
+// test registers it, then turns it on as a box does.
+__registerEditionSwitchesForTests('control-center');
 
 const TENANT = '7d8b2c4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f';
 const ISSUER = `https://login.microsoftonline.com/${TENANT}/v2.0`;
@@ -136,7 +141,7 @@ describe.skipIf(!URL)('SCIM auto-link by the provider object id', () => {
 
   beforeAll(async () => {
     // SCIM runs on a Control Center only (docs/control-center.md).
-    process.env.MANTLE_IS_CONTROL_CENTER = 'on';
+    process.env.MANTLE_EDITION_FEATURES = 'control-center=on';
     scratch = await createMigratedScratchDatabase(URL!);
     process.env.DATABASE_URL = scratch.url;
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
@@ -161,7 +166,7 @@ describe.skipIf(!URL)('SCIM auto-link by the provider object id', () => {
   }, 120_000);
 
   afterAll(async () => {
-    delete process.env.MANTLE_IS_CONTROL_CENTER;
+    delete process.env.MANTLE_EDITION_FEATURES;
     for (const k of [
       'MANTLE_SCIM_TOKEN_HASH',
       'MANTLE_SCIM_AUTO_LINK',

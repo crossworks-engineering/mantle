@@ -11,7 +11,7 @@
  * tool (MCP, OpenAPI, recipe) never writes a gloss. An area with two or more
  * granted tools outside the core needs one (areas.test.ts).
  */
-import { feature } from '@mantle/config';
+import { CONTROL_CENTER_SWITCH, editionFeature } from '@mantle/config';
 
 export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   access: 'who reads a memory core item: its grants and workspaces',
@@ -22,8 +22,9 @@ export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   circuit: 'piping circuits traced from uploaded drawings',
   code: "a mini app's source files: view, search, edit, insert, undo, compare versions",
   contact: 'people in the contacts list, also the email allowlist',
-  // The control_* tools exist on a Control Center only (@mantle/tools registry.ts).
-  ...(feature('controlCenter')
+  // The control_* tools are an edition's, on a Control Center only
+  // (docs/control-center.md): the area has its words here, as every area has.
+  ...(editionFeature(CONTROL_CENTER_SWITCH)
     ? { control: 'a Control Center: the fleet user ban across linked boxes' }
     : {}),
   diagram: 'diagrams and charts: types, guides, render',

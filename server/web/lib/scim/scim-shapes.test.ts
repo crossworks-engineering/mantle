@@ -4,6 +4,7 @@
  */
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { __registerEditionSwitchesForTests } from '@mantle/config';
 import {
   parseFilter,
   parsePage,
@@ -17,9 +18,13 @@ import {
 import { issuerTenant } from '@/lib/oidc/entra';
 import { newScimToken, scimAutoLinkOn, scimOn, scimTokenHash, scimTokenMatches } from './settings';
 
+// The Control Center's switch is an edition's (docs/editions.md): a base
+// test registers it, then turns it on as a box does.
+__registerEditionSwitchesForTests('control-center');
+
 beforeEach(() => {
   // SCIM runs on a Control Center only (docs/control-center.md).
-  vi.stubEnv('MANTLE_IS_CONTROL_CENTER', 'on');
+  vi.stubEnv('MANTLE_EDITION_FEATURES', 'control-center=on');
 });
 
 afterEach(() => {
@@ -309,7 +314,7 @@ describe('the token', () => {
   });
 
   it('is off off a Control Center whatever the .env holds, auto-link too', async () => {
-    vi.stubEnv('MANTLE_IS_CONTROL_CENTER', '');
+    vi.stubEnv('MANTLE_EDITION_FEATURES', 'control-center=off');
     vi.stubEnv('MANTLE_SCIM_TOKEN_HASH', newScimToken().hash);
     vi.stubEnv('MANTLE_SCIM_AUTO_LINK', 'on');
     expect(await scimTokenHash()).toBeNull();

@@ -11,7 +11,7 @@ owner decision B, 2026-11-09). On the CC, SCIM manages the CC's own
 logins, and every SCIM disable there also makes sure a fleet ban names the
 person, so the leaver is dropped on every linked box
 ([control-center.md](control-center.md), "The SCIM trigger"). On a box without
-`MANTLE_IS_CONTROL_CENTER=on`, SCIM is off whatever the lines below hold:
+the edition switch `control-center` on (base has no such switch), SCIM is off whatever the lines below hold:
 every SCIM route answers the plain 404 before SCIM's code is loaded, the
 setup screen's SCIM-token route answers 404 and the screen shows no SCIM
 step, and `MANTLE_SCIM_TOKEN_HASH`, a token made on the screen and

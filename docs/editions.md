@@ -31,10 +31,20 @@ The one list is `scripts/edition-stubs.txt`.
 | `packages/share-ui/themes/edition-seeds.mjs`        | `EDITION_THEME_SEEDS`: colour theme seeds                                                                                 | `seeds.mjs`, so `pnpm themes:build` and the picker                                                  |
 | `server/web/lib/auth/route-mcp-ledger.edition.json` | the route-to-tool lines of the edition's own routes                                                                       | `route-mcp-ledger.test.ts`                                                                          |
 | `packages/tools/src/owner-call-sites.edition.json`  | a line per call site of the edition's own files that runs a tool                                                          | `owner-call-sites.test.ts`                                                                          |
+| `packages/tools/src/person-only-acts.edition.ts`    | `EDITION_PERSON_ONLY_ACTS`: the person-only rows of the edition's own tools                                               | `person-only-acts.ts`, so the gate                                                                  |
+| `server/web/workers/control.ts`                     | the control service of an edition that has the Control Center (base: it idles)                                            | the compose service `worker_control` (profile `control`)                                            |
+
+Two more places take an edition's files, with no stub. `@mantle/db` and
+`@mantle/tools` export `./edition/*` (`src/edition/*.ts`): an edition's own
+store or helper goes in that folder, which base leaves empty, and is
+imported as `@mantle/db/edition/<name>`. And three rate limit names in
+`server/web/lib/route-limits.ts` (`EDITION_RATE_LIMITS`) are kept for the
+Control Center's routes, because a route names its limit from that one
+table.
 
 Each hook appends the edition's entries after the base ones. An entry on a
 name base already holds fails: a tool name any base tool holds (a builtin,
-a `control_*` tool, a tool the MCP surface defines itself) at load, a theme
+a tool the MCP surface defines itself) at load, a theme
 id at the generator, a ledger line in its test, a manifest slug in
 `manifest.test.ts` (an HTTP tool's slug too, against the other HTTP tools
 and every tool name the registry holds), a Recall map's key in
@@ -131,8 +141,7 @@ A public sample edition in the tests (`server/web/lib/system-manifest/edition-sl
 `server/web/lib/system-manifest/edition-pipelines.db.test.ts`,
 `packages/tools/src/edition-slot.test.ts`, `packages/config/src/edition.test.ts`)
 proves the registry, switch, manifest, pipeline and theme hooks pick an
-edition up, so base CI catches a broken hook. The MCP surface lists `editionTools()` the
-same way it lists `controlTools()`.
+edition up, so base CI catches a broken hook. The MCP surface lists `editionTools()`.
 
 ## The settings pack
 
@@ -275,11 +284,30 @@ every call site that runs a tool (the edition's call sites go in its stub).
 The tests of the stubs check their shape, not that they are empty. The
 edition brings its own tests for its own tools and routes.
 
+A base pin that lists files leaves out an edition's own by path
+(`eslint-rules/edition-paths.mjs`): a stub, and a file under a folder named
+`edition`.
+
+## Person-only acts
+
+There is one list (`packages/tools/src/person-only-acts.ts`, owner
+2026-11-07). Base holds its own rows. An edition tool that must be a
+person's act gets its row in the stub `person-only-acts.edition.ts`, and the
+list appends it. A row only refuses: an edition can add one, and it cannot
+remove or change a base row. The edition's test holds its rows by name.
+
+## The Control Center
+
+The Control Center has two halves ([control-center.md](control-center.md),
+owner 2026-12-16). The box half is base: the signed call a linked box
+accepts, the control tables, and the part of the store that makes a ban
+(`@mantle/db/control-bans`, for SCIM). The CC half is an edition's, behind
+the switch `control-center` (`CONTROL_CENTER_SWITCH`, `@mantle/config`):
+base asks the switch (`isControlCenter()`), and base registers no such
+switch, so on base it is off.
+
 ## What is not a hook
 
-- **Person-only acts.** There is one list (`packages/tools/src/person-only-acts.ts`,
-  owner 2026-11-07). An edition tool that must be a person's act gets its
-  row there, in base, by name, as the Control Center's tools do.
 - **The parser image.** An edition's pipelines are own pipelines, installed
   as data (the manifest stub's `pipelines`, above), so the parser image
   stays the base one. A preset is a switch default (above) or a manifest

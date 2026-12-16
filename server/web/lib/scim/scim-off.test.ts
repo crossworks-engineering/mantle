@@ -7,6 +7,11 @@
  * a missing or wrong token is a SCIM 401 that reads nothing else.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { __registerEditionSwitchesForTests } from '@mantle/config';
+
+// The Control Center's switch is an edition's (docs/editions.md): a base
+// test registers it, then turns it on as a box does.
+__registerEditionSwitchesForTests('control-center');
 
 const h = vi.hoisted(() => ({
   calls: [] as string[],
@@ -106,7 +111,7 @@ async function everyRoute(token?: string): Promise<Response[]> {
 
 beforeEach(() => {
   // SCIM runs on a Control Center only (docs/control-center.md).
-  vi.stubEnv('MANTLE_IS_CONTROL_CENTER', 'on');
+  vi.stubEnv('MANTLE_EDITION_FEATURES', 'control-center=on');
   h.calls.length = 0;
   h.owner = '33333333-3333-4333-8333-333333333333';
   h.rowHash = undefined;

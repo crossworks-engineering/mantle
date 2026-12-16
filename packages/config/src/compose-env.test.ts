@@ -63,12 +63,11 @@ const BOX_FLAGS = [
   'MANTLE_SCIM_TOKEN_HASH',
   'MANTLE_SCIM_AUTO_LINK',
   // Control Center (docs/control-center.md): without them a subject box
-  // refuses every control call, and a CC shows no Fleet section.
+  // refuses every control call.
   'MANTLE_CONTROL_CENTER',
   'MANTLE_CONTROL_CENTER_KEY',
   'MANTLE_CONTROL_CENTER_LABEL',
   'MANTLE_CONTROL_CENTER_SCOPE',
-  'MANTLE_IS_CONTROL_CENTER',
   // The edition switches (docs/editions.md): without it a box cannot turn a
   // pack's switch back.
   'MANTLE_EDITION_FEATURES',

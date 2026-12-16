@@ -14,8 +14,9 @@
 # 2026-10-27 (messenger avatars): GET and HEAD /api/messenger/photo/:loginId, another login's profile photo, take messenger-read (600 a minute per login); its probes are the branch's own answers (no route on main).
 # 2026-10-27 (people, plan page d8954876 section 23): GET and HEAD /api/people, /api/people/presence, /api/people/:id and /api/people/:id/photo take people-read (600 a minute per login); their probes are the branch's own answers (no route on main).
 # 2026-11-05 (one database per file): POST /api/tables/import, the Tables screen's import, takes tables-import (30 an hour per login, an Admin user's too), as each one parses a file in the web process and starts one paid summary; its probes are the branch's own answers (no route on main).
-# probes: 669
-# probes: 680
+# 2026-12-16 (owner decision, docs/editions.md): the Control Center's /api/fleet routes went to an edition; their probes left with them.
+# probes: 657
+# probes: 668
 # 2026-10-28 (calls, plan page 886126b4 section 12): GET and HEAD /api/messenger/capabilities and /api/messenger/c/:id/calls take messenger-read; POST /c/:id/call and /api/assistant/:agentId/call messenger-call (5 a minute per login); the two /call/token routes messenger-call-token (12); the other call writes messenger-write; POST /api/livekit/webhook livekit-webhook (600 a minute per address, the machine shape). Their probes are the branch's own answers (no route on main).
 # 2026-10-28 (the documents engine): the eight POST /api/v1/documents/* rows take documents (30 a minute per login, an Admin user's too), one bucket shared by all eight; their probes are the branch's own answers (no route on main).
 # 2026-10-31 (company sign-in, OIDC milestone 2): POST /api/auth/oidc/exchange and POST /api/auth/oidc/fresh had no route on main; their cells are the branch's own answers.
@@ -746,18 +747,6 @@ POST /api/assistant/turn/:turnId/ui/:callId member chat-turn-ui-answer order: an
 POST /api/control/call none control-call count (ip 120/60s) => first 429 at 121; #120 404; over 429 application/json retry-after=60 cache-control=no-store {"error":"rate_limited","code":"rate_limited","message":"Too many requests. Try again later.","retryAfter":60}
 POST /api/control/call none control-call window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"rate_limited","code":"rate_limited","message":"Too many requests. Try again later.","retryAfter":1}; 60s: 404
 POST /api/control/call none control-call scope => other address 404
-POST /api/fleet/sso owner fleet:sso count (login 60/600s) => first 429 at 61; #60 404; over 429 application/json retry-after=600 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":600}
-POST /api/fleet/sso owner fleet:sso window => 599s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 600s: 404
-POST /api/fleet/sso owner fleet:sso scope => other address 429; other login 404; other login, other address 404
-POST /api/fleet/sso owner fleet:sso order: no login => first 429 at 0; answer 401; then 404
-POST /api/fleet/invite owner fleet:invite count (login 60/600s) => first 429 at 61; #60 404; over 429 application/json retry-after=600 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":600}
-POST /api/fleet/invite owner fleet:invite window => 599s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 600s: 404
-POST /api/fleet/invite owner fleet:invite scope => other address 429; other login 404; other login, other address 404
-POST /api/fleet/invite owner fleet:invite order: no login => first 429 at 0; answer 401; then 404
-POST /api/fleet/keys/test owner fleet:key-test count (login 20/600s) => first 429 at 21; #20 404; over 429 application/json retry-after=600 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":600}
-POST /api/fleet/keys/test owner fleet:key-test window => 599s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 600s: 404
-POST /api/fleet/keys/test owner fleet:key-test scope => other address 429; other login 404; other login, other address 404
-POST /api/fleet/keys/test owner fleet:key-test order: no login => first 429 at 0; answer 401; then 404
 # 2026-11-18 (Files program P3, file history): GET (+HEAD) /api/files/files/:id/history/:sid/download, a kept version's bytes, takes member-bytes as the file's own bytes do; its probes are the branch's own answers (no route on main; the sample ids name no version: 404 under the limit).
 GET /api/files/files/:id/history/:sid/download member member-bytes count (login 240/60s members) => first 429 at 0; #240 404; over -
 GET /api/files/files/:id/history/:sid/download member member-bytes window => 59s: 404 application/json retry-after=- cache-control=no-store {"error":"not found"}; 60s: 404

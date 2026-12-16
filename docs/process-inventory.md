@@ -38,7 +38,6 @@ interval server/web/app/api/assistant/turn/[turnId]/stream/route.ts the request'
 interval server/web/lib/sse.ts the request's actor (a login check on ping)
 interval server/web/workers/_runner.ts none: keeps the process open
 interval server/sync/src/scheduler.ts none: the Sync sidecar's one lane (mail every 5 minutes, feeds every 30), no database: the brain's sidecar routes run its writes as system(worker:sync)
-interval server/web/workers/control.ts system(worker:control)
 interval server/web/workers/docs-sync.ts system(worker:docs-sync)
 interval server/web/workers/events-reminders.ts system(worker:events-reminders)
 interval server/web/workers/telegram-poll.ts system(worker:channel-poll)
@@ -66,7 +65,6 @@ timeout-loop packages/content/src/app-broker.ts the caller's actor: a drain slee
 timeout-loop packages/content/src/app-table-exports.ts system(app-export) for the export sync, whoever scheduled it (F9: never the writer's actor)
 timeout-loop packages/content/src/messenger.ts the caller's actor: messenger_wait's bounded wait (at most 60 s), each check in the caller's scope
 timeout-loop packages/db/src/access-matrix.ts the caller's actor (migrate's): the write role sync's retry sleep
-timeout-loop packages/db/src/control-center.ts the caller's actor (a CC Admin's): the admin channel ask's bounded wait for its answers (at most 25 s, docs/control-center.md)
 timeout-loop packages/db/src/gateway/check-mode.ts none: the first box mode read's retry sleep, outside the actor client (started in runWithoutActor)
 timeout-loop packages/db/src/gateway/heads.ts the caller's actor: a retry sleep
 timeout-loop packages/db/src/gateway/role-tx.ts the caller's actor: the write pool's bounded wait (a timer that fails the wait, no work of its own)
@@ -79,7 +77,6 @@ timeout-loop server/web/lib/control/worker-model.ts the caller's actor (the cont
 timeout-loop server/web/lib/push/login-notice-handler.ts system(worker:push-notify), carried by the batching timer
 timeout-loop server/web/workers/telegram-poll.ts system(worker:channel-poll): a settle sleep at shutdown
 worker-shell server/web/workers/_runner.ts system(worker:<name>) around each worker's setup (startWorkerAs)
-worker-shell server/web/workers/control.ts system(worker:control)
 worker-shell server/web/workers/docs-sync.ts system(worker:docs-sync)
 worker-shell server/web/workers/events-reminders.ts system(worker:events-reminders)
 worker-shell server/web/workers/files-watch.ts system(worker:files-watch)

@@ -49,9 +49,17 @@ describe('readers-in-parser: untrusted files are read only in the parser service
 
   it('reads static, dynamic and re-export imports, never a type-only one', () => {
     const path = 'server/web/lib/x.ts';
-    expect(readerImportsIn("import { parsePdf } from '@mantle/files/readers/pdf';", path)).toHaveLength(1);
-    expect(readerImportsIn("const m = await import('pdfjs-dist/legacy/build/pdf.mjs');", path)).toHaveLength(1);
-    expect(readerImportsIn("export { x } from '@mantle/files/readers/document';", path)).toHaveLength(1);
-    expect(readerImportsIn("import type { X } from '@mantle/files/readers/pdf';", path)).toEqual([]);
+    expect(
+      readerImportsIn("import { parsePdf } from '@mantle/files/readers/pdf';", path),
+    ).toHaveLength(1);
+    expect(
+      readerImportsIn("const m = await import('pdfjs-dist/legacy/build/pdf.mjs');", path),
+    ).toHaveLength(1);
+    expect(
+      readerImportsIn("export { x } from '@mantle/files/readers/document';", path),
+    ).toHaveLength(1);
+    expect(readerImportsIn("import type { X } from '@mantle/files/readers/pdf';", path)).toEqual(
+      [],
+    );
   });
 });

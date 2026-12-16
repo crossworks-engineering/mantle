@@ -18,6 +18,7 @@ import { Client } from '@modelcontextprotocol/client';
 import type { ScopeArea } from '@mantle/db';
 import {
   BUILTIN_TOOLS,
+  BASE_PERSON_ONLY_ACTS,
   PERSON_ONLY_ACTS,
   appBrokerCaller,
   dispatchTool,
@@ -104,8 +105,10 @@ const PARAM_ROWS = PERSON_ONLY_ACTS.filter((a) => a.param !== undefined);
 
 describe('the list', () => {
   it('holds the acts the owner named, each with a reason and a place', () => {
-    expect(WHOLE.sort()).toEqual([
-      'control_user_invite',
+    // Base's rows by name: an edition's own are its own test's
+    // (docs/editions.md, "Base tests count base").
+    const whole = BASE_PERSON_ONLY_ACTS.filter((a) => a.param === undefined).map((a) => a.tool);
+    expect(whole.sort()).toEqual([
       'pending_approve',
       'recall_map_publish',
       'recall_prompt_confirm',
@@ -113,12 +116,15 @@ describe('the list', () => {
       'system_user_add',
     ]);
     // Each names the one value an agent may send.
-    expect(PARAM_ROWS.map((a) => `${a.tool}.${a.param}=${String(a.agentValue)}`).sort()).toEqual([
+    const params = BASE_PERSON_ONLY_ACTS.filter((a) => a.param !== undefined);
+    expect(params.map((a) => `${a.tool}.${a.param}=${String(a.agentValue)}`).sort()).toEqual([
       'api_tool_update.enabled=false',
       'api_tool_update.external_access=false',
       'api_tool_update.requires_confirm=true',
-      'control_ban.archive=false',
-      'control_broadcast.send=false',
+    ]);
+    // The edition's rows come after base's, and take none away.
+    expect(PERSON_ONLY_ACTS.slice(0, BASE_PERSON_ONLY_ACTS.length)).toEqual([
+      ...BASE_PERSON_ONLY_ACTS,
     ]);
     for (const a of PERSON_ONLY_ACTS) {
       expect(a.why.length, a.tool).toBeGreaterThan(10);

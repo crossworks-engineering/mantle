@@ -1,8 +1,17 @@
 # Control Center: the fleet user ban
 
 A Control Center (CC) is one Mantle box that can ban a person on every box
-it manages at once. An organisation runs one CC for its own boxes. It is a
-standard part of Mantle and works without any identity provider.
+it manages at once. An organisation runs one CC for its own boxes. It
+works without any identity provider.
+
+**Two halves (owner, 2026-12-16).** The box half is a standard part of
+Mantle, on every box: the signed call a linked box accepts
+(`POST /api/control/call`), its fixed cases and its `.env` lines. The CC
+half is an edition's feature ([editions.md](editions.md)), behind the one
+switch `control-center`: the Fleet screen's routes, the `control_*` tools,
+the CC store and the control service. Base holds no CC half: on base, and
+on an edition box with the switch off, a box can be a subject and nothing
+more. This page is the contract both halves follow, so it names both.
 
 Phase 1 is the fleet user ban only. The CC can:
 
@@ -44,34 +53,39 @@ each subject box                             checks the signature, runs one of i
 ### CC code loads on a CC only
 
 Owner decision B (2026-11-09): what only a CC needs is never loaded
-elsewhere. The one check is `MANTLE_IS_CONTROL_CENTER`
-(`isControlCenter()`, `server/web/lib/control/env.ts`); each place asks it,
-then imports the CC code lazily:
+elsewhere. The one check is the edition switch `control-center`
+(`isControlCenter()`, `server/web/lib/control/env.ts`, which asks
+`editionFeature`). Base registers no such switch, so on base it is off
+whatever `.env` holds. Each place asks it, then imports the CC code lazily:
 
 - SCIM ([scim.md](scim.md)): every `/scim/v2` route and the setup screen's
   SCIM-token route answer the plain 404 off a CC; `GET /api/users/scim`
   answers `{ on: false }`; the token hash, a screen token and
   `MANTLE_SCIM_AUTO_LINK` count for nothing.
-- The Fleet routes answer 404 before they load `lib/control/fleet.ts` or
-  the CC store (`@mantle/db/control-center`, not in the `@mantle/db` index).
-- The `control_*` tools are registered on a CC only (`@mantle/tools`
-  `registry.ts`), and the manifest's `control` group exists there only.
-- The control service idles: it loads no key, no run, no store.
+- The Fleet routes (the edition's) answer 404 before they load the CC
+  store (`@mantle/db/edition/control-center`, the edition's file).
+- The `control_*` tools and the `control` tool group are the edition's,
+  registered with the switch on only.
+- The control service idles: it loads no key, no run, no store. In base
+  `server/web/workers/control.ts` is a stub that only idles; the edition
+  replaces it.
 
-A CC that turns its flag off keeps its `control` tool group row and its
+A CC that turns its switch off keeps its `control` tool group row and its
 `control_*` tool rows; their calls fail at dispatch. Disable the group then.
 
 The box side stays on every box: `POST /api/control/call` and
-`lib/control/{box,sign,env}.ts`. `server/web/lib/control/cc-only.test.ts`
-pins this, with a scan that no other module imports CC code at top level.
+`lib/control/{box,sign,env}.ts`. Base also keeps the part of the store that
+makes a ban (`@mantle/db/control-bans`), because SCIM's disable makes one;
+it runs on a CC only. `server/web/lib/control/cc-only.test.ts` pins this,
+with a scan that no other module imports CC code at top level.
 
 ## Set it up
 
 On the CC:
 
 ```sh
-# .env
-MANTLE_IS_CONTROL_CENTER=on
+# .env, on an image of an edition that has the Control Center
+MANTLE_EDITION_FEATURES=control-center=on
 COMPOSE_PROFILES=...,control
 docker compose up -d
 ```
@@ -645,7 +659,7 @@ email, key }`. `MANTLE_CONTROL_CENTER_SCOPE=none` refuses it (`scope`),
   every control call acts.
 - **The code is a secret.** The CC's web process makes a one-time RSA key
   pair (2048 bits) for each invite and sends the public key with the ask
-  (`server/web/lib/control/invite-keys.ts`). The box locks the code to it
+  (the edition's `lib/control/invite-keys.ts`). The box locks the code to it
   (RSA-OAEP, SHA-256). The call queue (`control_boxes.tool_job`), its
   answer and the control service's logs only ever hold the locked bytes.
   The private key is in the web process's memory only, until the answer
@@ -1012,8 +1026,9 @@ box (one ssh loop with your roll tooling).
 
 ## The Fleet area and tools
 
-Admin only (the settings area). On a box that is not a CC every Fleet route
-answers 404 and no `control_*` tool exists.
+Admin only (the settings area). These are the edition's: on a box that is
+not a CC every Fleet route answers 404 and no `control_*` tool exists, and
+base has neither.
 
 | Route                           | Tool                                                         |
 | ------------------------------- | ------------------------------------------------------------ |
