@@ -26,8 +26,9 @@ export function isTiffMime(mime: string): boolean {
   return /^image\/tiff?\b/i.test(mime);
 }
 
-/** The scale page 1 of a PDF is drawn at: 72 dpi for a grid tile (an A4
- *  page is 595 x 842 px, past the tile's 512), twice that for a view copy. */
+/** The scale page 1 of a PDF is drawn at: 72 dpi for a grid tile (a page
+ *  of 210 x 297 mm is 595 x 842 px, past the tile's 512), twice that for a
+ *  view copy. */
 export function pdfThumbScale(maxDim: number): number {
   return maxDim <= 512 ? 1 : 2;
 }
