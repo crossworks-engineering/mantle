@@ -63,6 +63,7 @@ import { CS } from './client-sourced-rule';
 import { actingLoginId } from './surface';
 import type { BuiltinToolDef } from './types';
 import { ROUTER_REFUSED, pipeline_run } from './pipeline-run';
+import { PIPELINE_DESKTOP_TOOLS } from './pipeline-desktop';
 import { pipeline_reread } from './pipeline-reread';
 import { PIPELINE_SCAN_MAX, seenOf } from './pipeline-look';
 import { rowOf } from './pipeline-row';
@@ -373,5 +374,6 @@ export const PIPELINE_TOOLS: readonly BuiltinToolDef[] = [
   pipeline_run,
   pipeline_test,
   pipeline_reread,
+  ...PIPELINE_DESKTOP_TOOLS,
   ...PIPELINE_INSTALL_TOOLS,
 ];

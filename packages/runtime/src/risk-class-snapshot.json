@@ -233,6 +233,8 @@
   "pending_list": "read",
   "pending_reject": "write",
   "pipeline_get": "read",
+  "pipeline_answer": "write",
+  "pipeline_asks": "read",
   "pipeline_install": "write",
   "pipeline_list": "read",
   "pipeline_remove": "delete",

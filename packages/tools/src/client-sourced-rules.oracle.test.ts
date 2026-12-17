@@ -346,6 +346,7 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   sync_run: always('starts a sync of one account now'),
   pipeline_reread: always('reads the older files of this box again'),
   pipeline_run: onNodes('file_id', 'folder_id'),
+  pipeline_answer: onNodes('file_id'),
   file_reindex: onNodes('file_ids'),
   file_extract_archive: onNodes('file_id'),
   pipeline_set: always('changes how files are read on this box'),

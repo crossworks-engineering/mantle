@@ -1379,6 +1379,81 @@ shows what one file would ask, and asks nothing.
 - A copy of a file is asked again, and so is a file switched to private and
   back: its database is new, so no answered row is there to take.
 
+## A desktop agent answers the asks
+
+Owner, 2026-12-17. A person's own agent (Claude Desktop, Claude Code, any
+MCP client with a model that reads pictures) can answer the asks of an
+Agent in place of the box's paid vision call. The agent's model reads the
+picture on the person's own plan, so the box pays nothing for that ask. Two
+MCP tools do it (`packages/tools/src/pipeline-desktop.ts`); both are
+`mcpOnly`, and no agent of the box holds them.
+
+**`pipeline_asks`** (a read) gives the asks of one Agent on one file, as a
+real run would make them: it calls `runAgentOnFile` with `look`, so the
+parser job, the page windows, the kinds and the check of the asks
+(`checkAsks`) are the run's own, and the hash of each ask is the hash the
+run will look for. A look asks nothing and writes nothing. Each ask has its
+`key`, its `page`, its `hash`, the core's `system` text and `question` (the
+same texts the paid call sends), and its picture, as a picture of the
+reply. One call gives at most 8 asks and about 3 MB of pictures; `next`
+goes on. An ask with a kept answer that its run has not written yet is
+counted in `waiting` and not given again.
+
+**`pipeline_answer`** (a write, an edit of the file as `pipeline_run` is)
+takes `{ hash, answer }` for each ask the agent read, and `model`, the name
+of the model that read them. It keeps the answers for the file in the
+answer cache, kind `desktop`, each under the hash of its ask
+(`keepDesktopAnswers`, `packages/db/src/answer-cache.ts`), and queues the
+Agent's run through `runPipelines`, with its one rights check and its
+skips. An Agent that does not take the file keeps nothing.
+
+**The run takes a kept answer before any call.** The run job reads the kept
+answers of the file one time (`desktopAnswersOf`, `desktopGivenFrom`) and
+gives them to `runAgentOnFile` as `given`. For an ask with no row of its
+hash in the tab, `agentRows` and `agentFormRows` look at `given` first:
+
+- A kept answer is read as a model's answer is read (`desktopOutputOf`:
+  `askAnswerOf`, or `askFormOf` for a form ask), as data, by the ask's own
+  fields. Its row has the Model `desktop:<model>`.
+- No stop holds it back: it costs nothing, so the day cap, a provider's
+  "not now" or a missing worker do not apply to it. It counts in `made`
+  (the run wrote new rows, so the text and the passages are built again),
+  and `given` says how many of `made` came from a desktop agent.
+- A text that is no answer to its ask (no JSON object; a form ask: no
+  array) is not taken. The ask stays open and goes to the paid call as
+  before.
+- An ask with no kept answer goes to the paid call as before, behind every
+  guard.
+- A row that is in the tab stands: a kept answer never replaces it. A
+  correction of a stored row is a later step.
+
+The tab is still the one store. The cache row only holds an answer until
+its run writes it; it goes with the file's node.
+
+**The confirmation.** `pipeline_asks` with `answered: true` gives the asks
+that have their rows, each with its picture and those rows (`stored`, and
+`storedList` for the list tab). The agent reads the picture again and
+reports each value that differs. Nothing is written.
+
+**A box that pays for no Agent ask.** Set `MANTLE_PIPELINE_ASKS_PER_DAY=0`
+("no Agent may ask", above). An upload's run then stops at its first open
+ask with `day_cap` and writes nothing; a desktop agent's answers are still
+written, because no stop holds them back. There is no switch for one
+pipeline yet.
+
+**Limits.**
+
+- A picture goes out as the step made it, at most 10 MB. A client that
+  takes no picture of that size cannot answer that ask.
+- An answer that names a hash that is no ask of the file is kept and never
+  taken.
+- The agent's answer is as trusted as a model's: it is data, it has no
+  tool, and it is cut to the same sizes. Who sent it is in the tool call's
+  audit; the row says only `desktop:<model>`.
+- What the picture shows goes to the provider of the person's agent, not
+  to the box's own provider. The person who connects the agent decides
+  that.
+
 ## The PDF sheet read
 
 The second built-in Agent, `pdf-sheet-read` (owner's word, 2026-11-17: "One

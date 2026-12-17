@@ -27,6 +27,7 @@ import {
   formRowsOf,
   formTextOf,
   type AgentAsk,
+  desktopOutputOf,
 } from './pipeline-agent';
 
 const PNG = (tail: string) =>
@@ -244,6 +245,45 @@ describe('agentFormRows: the tab Form fields is the store of paid answers', () =
     expect(again.calls).toEqual([]);
     expect(second.sheet!.rows).toEqual(out.sheet!.rows);
     expect([second.made, second.reused]).toEqual([0, 2]);
+  });
+
+  it('a desktop agent gives a form page: its rows with no call, also after a stop', async () => {
+    const asks = asksOf('a.png', 'b.png');
+    // The paid call of page 1 fails (a stop); page 2 has a desktop answer.
+    const { calls, ask } = counting({});
+    const out = await agentFormRows('Form fields', asks, [], ask, (a) =>
+      a.key === 'page-2'
+        ? desktopOutputOf(
+            a,
+            JSON.stringify([
+              {
+                section: 'Made-up section',
+                label: 'Unit',
+                value: '7',
+                kind: 'number',
+                sure: 'yes',
+              },
+            ]),
+            'made-up-desktop',
+          )
+        : null,
+    );
+    expect(calls).toEqual(['page-1']);
+    expect([out.made, out.given, out.stopped]).toEqual([1, 1, 'failed']);
+    expect(out.sheet!.rows).toEqual([
+      [
+        2,
+        'Made-up section',
+        'Unit',
+        '7',
+        'number',
+        'yes',
+        'desktop:made-up-desktop',
+        asks[1]!.hash,
+      ],
+    ]);
+    // A text that is no JSON array is no answer to a form ask.
+    expect(desktopOutputOf(asks[0]!, '{"Unit":"7"}', 'm')).toBeNull();
   });
 
   it('two equal pages share a hash: the second takes the rows of the first with its own page, once', async () => {

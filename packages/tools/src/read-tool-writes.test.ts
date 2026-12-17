@@ -239,6 +239,9 @@ const NO_WRITE_FOUND: readonly string[] = [
   // No row is written; a draft test writes its draft folder on the mount
   // and removes it when it ends (docs/pipelines.md, "Own pipelines").
   'pipeline_test',
+  // The asks of an Agent on one file, as a run would make them: a look
+  // (runAgentOnFile with `look`), which asks nothing and writes nothing.
+  'pipeline_asks',
   'read_section',
   'recall_go',
   'recall_index',

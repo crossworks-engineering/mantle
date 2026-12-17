@@ -21,8 +21,12 @@ import {
   askQuestionOf,
   askValuesOf,
   checkAsks,
+  desktopGivenFrom,
+  desktopModelOf,
+  desktopOutputOf,
   pictureMimeOf,
   type AgentAsk,
+  type AgentGivenFn,
 } from './pipeline-agent';
 
 const PNG = (tail: string) =>
@@ -692,5 +696,123 @@ describe('agentTextOf: the text of the tabs for a plain search', () => {
     ]);
     expect(text.length).toBeGreaterThan(AGENT_TEXT_MAX_CHARS);
     expect(text).toContain('TAG-4999-');
+  });
+});
+
+describe('a desktop agent gives the answer of an ask (given)', () => {
+  const asks = () => checkAsks(AGENT, [call('sheet', 'a.png'), call('side', 'b.png')], pictures);
+  /** The answers a desktop agent sent, by the key of the ask. */
+  const givenFor =
+    (texts: Record<string, string>): AgentGivenFn =>
+    (a) =>
+      Object.hasOwn(texts, a.key) ? desktopOutputOf(a, texts[a.key]!, 'made-up-desktop') : null;
+  const counting = (answer: PipelineCallAnswer) => {
+    const seen: string[] = [];
+    return {
+      seen,
+      fn: async (a: AgentAsk): Promise<PipelineCallAnswer> => {
+        seen.push(a.key);
+        return answer;
+      },
+    };
+  };
+  const paidOk: PipelineCallAnswer = {
+    ok: true,
+    output: { values: { 'Line number': 'L-paid', Revision: 'B' }, model: 'made-up-model' },
+  };
+
+  it('reads the text as a model answer is read, and names the desktop agent as the Model', () => {
+    const [a] = asks();
+    expect(
+      desktopOutputOf(a!, '{"Line number":"L-1","Revision":null,"Other":"x"}', ' my  agent '),
+    ).toEqual({ values: { 'Line number': 'L-1', Revision: null }, model: 'desktop:my agent' });
+    // No JSON object: no answer, the ask stays open.
+    expect(desktopOutputOf(a!, 'I could not read it', 'm')).toBeNull();
+    expect(desktopModelOf('')).toBe('desktop:agent');
+    expect(desktopModelOf('x'.repeat(200))).toHaveLength('desktop:'.length + 80);
+  });
+
+  it('a given answer is taken with no call; the ask with none is still asked', async () => {
+    const p = counting(paidOk);
+    const out = await agentRows(
+      'Title block',
+      asks(),
+      [],
+      p.fn,
+      undefined,
+      givenFor({ sheet: '{"Line number":"L-desk","Revision":"A"}' }),
+    );
+    expect(p.seen).toEqual(['side']);
+    expect(out).toMatchObject({ made: 2, given: 1, reused: 0 });
+    expect(out.stopped).toBeUndefined();
+    const hashes = asks().map((a) => a.hash);
+    expect(out.sheet!.rows).toEqual([
+      ['sheet', 'L-desk', 'A', 'desktop:made-up-desktop', hashes[0]],
+      ['side', 'L-paid', 'B', 'made-up-model', hashes[1]],
+    ]);
+  });
+
+  it('a stop of the paid calls does not hold a given answer back', async () => {
+    // The day cap stops the first ask; the second has a desktop answer.
+    const p = counting({ ok: false, error: 'not_available', reason: 'day_cap' });
+    const out = await agentRows(
+      'Title block',
+      asks(),
+      [],
+      p.fn,
+      undefined,
+      givenFor({ side: '{"Line number":"L-desk","Revision":"A"}' }),
+    );
+    expect(p.seen).toEqual(['sheet']);
+    expect(out).toMatchObject({ made: 1, given: 1, stopped: 'day_cap' });
+    expect(out.sheet!.rows.map((r) => [r[0], r[1], r[3]])).toEqual([
+      ['side', 'L-desk', 'desktop:made-up-desktop'],
+    ]);
+  });
+
+  it('a row of the tab stands over a given answer, and a text that is no answer is not taken', async () => {
+    const first = await agentRows('Title block', asks(), [], counting(paidOk).fn);
+    const stored = first.sheet!.rows.map((r) =>
+      Object.fromEntries(first.sheet!.columns.map((c, i) => [c.name, r[i] ?? null])),
+    );
+    const again = await agentRows(
+      'Title block',
+      asks(),
+      stored,
+      undefined,
+      undefined,
+      givenFor({ sheet: '{"Line number":"L-desk"}' }),
+    );
+    expect(again).toMatchObject({ made: 0, reused: 2 });
+    expect(again.given).toBeUndefined();
+    expect(again.sheet!.rows[0]![1]).toBe('L-paid');
+    // No JSON: the ask goes to the paid call as before.
+    const p = counting(paidOk);
+    const bad = await agentRows(
+      'Title block',
+      asks(),
+      [],
+      p.fn,
+      undefined,
+      givenFor({ sheet: 'no json here' }),
+    );
+    expect(p.seen).toEqual(['sheet', 'side']);
+    expect(bad.given).toBeUndefined();
+  });
+
+  it('the kept answers of a file: by the hash of the ask, a whole page for an Agent of page text', () => {
+    expect(desktopGivenFrom(new Map(), {})).toBeUndefined();
+    const [a, b] = asks();
+    const page = 'x'.repeat(20_000);
+    const kept = new Map([
+      [a!.hash, { text: JSON.stringify({ 'Line number': page }), model: 'made-up-desktop' }],
+    ]);
+    const cell = desktopGivenFrom(kept, {})!;
+    const whole = desktopGivenFrom(kept, { produces: { pages: true } })!;
+    expect(cell(a!)!.values['Line number']!.length).toBeLessThan(page.length);
+    expect(whole(a!)!.values['Line number']).toBe(page);
+    expect(whole(a!)!.model).toBe('desktop:made-up-desktop');
+    // An ask of another hash has no kept answer.
+    expect(whole(b!)).toBeNull();
   });
 });

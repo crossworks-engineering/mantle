@@ -46,7 +46,8 @@ import { aiAnswerCache } from './schema/ai-answer-cache';
 /** The kinds of answer kept. `decider`: the page ask of the PDF router's
  *  page types (server/api extract/pdf-kind.ts). `doclang_reader`: a page's
  *  DocLang (retired 2026-12-10: no new row; the rows it has stay). */
-export type AnswerKind = 'vision' | 'scan_reader' | 'extractor' | 'decider' | 'doclang_reader';
+export type AnswerKind =
+  'vision' | 'scan_reader' | 'extractor' | 'decider' | 'doclang_reader' | 'desktop';
 
 /** A surrogate with no pair (a cut inside a pair, a provider's bad bytes). */
 const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
@@ -127,6 +128,30 @@ export function bytesKey(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
+/** The one write of the cache, on the system pool: each row takes the place
+ *  of an older one of its node and key. Throws what the database throws. */
+async function cacheWrite(
+  rows: readonly {
+    nodeId: string;
+    key: string;
+    kind: AnswerKind;
+    answer: unknown;
+    accepted: boolean;
+  }[],
+): Promise<void> {
+  await systemDb
+    .insert(aiAnswerCache)
+    .values([...rows])
+    .onConflictDoUpdate({
+      target: [aiAnswerCache.nodeId, aiAnswerCache.key],
+      set: {
+        answer: sql`excluded.answer`,
+        accepted: sql`excluded.accepted`,
+        createdAt: sql`now()`,
+      },
+    });
+}
+
 /** The kept answer of `key`, or null: none, too old for this read, not
  *  accepted and not kept by this wait's own chain, no cache here, or the
  *  read failed. */
@@ -174,19 +199,80 @@ export async function keepAnswer(
           : v,
       ),
     );
-    await systemDb
-      .insert(aiAnswerCache)
-      .values({ nodeId, key, kind, answer: kept, accepted })
-      .onConflictDoUpdate({
-        target: [aiAnswerCache.nodeId, aiAnswerCache.key],
-        set: { answer: kept, accepted, createdAt: sql`now()` },
-      });
+    await cacheWrite([{ nodeId, key, kind, answer: kept, accepted }]);
   } catch (err) {
     scope.failed.keep = true;
     console.error(
       `[answer-cache] a paid ${kind} answer was not kept (a wait takes the retries): ${errorMessage(err)}`,
     );
   }
+}
+
+/** The kind of an answer a desktop agent gave to an Agent pipeline's ask
+ *  (docs/pipelines.md, "A desktop agent answers the asks"). It cost the box
+ *  nothing: a person's own agent read the picture and sent the answer with
+ *  `pipeline_answer`. */
+export const DESKTOP_ANSWER_KIND = 'desktop' satisfies AnswerKind;
+
+/** What a desktop agent sent for one ask: its answer as it wrote it (the
+ *  run reads it as it reads a model's answer, as data), and what the agent
+ *  says it is. */
+export type DesktopAnswer = { text: string; model: string };
+
+/** The key of a desktop agent's answer: the hash of the ask it answers
+ *  (askHashOf: the picture, the question, the pipeline and its version). */
+export function desktopAnswerKey(askHash: string): string {
+  return `${DESKTOP_ANSWER_KIND}:${askHash}`;
+}
+
+/**
+ * Keep a desktop agent's answers for the file node `nodeId`, each under the
+ * hash of its ask. A newer answer of the same ask takes its place. They are
+ * no part of the scoped cache above: no scope is needed, and a failure
+ * throws, so the tool can say that nothing was kept.
+ */
+export async function keepDesktopAnswers(
+  nodeId: string,
+  answers: readonly { hash: string; answer: DesktopAnswer }[],
+): Promise<void> {
+  if (answers.length === 0) return;
+  const clean = (v: string) =>
+    v.split(String.fromCharCode(0)).join('').replace(LONE_SURROGATE, '\uFFFD');
+  // One row a hash: the last answer of a hash named two times stands.
+  const byKey = new Map(
+    answers.map((a) => [
+      desktopAnswerKey(a.hash),
+      { text: clean(a.answer.text), model: clean(a.answer.model) },
+    ]),
+  );
+  await cacheWrite(
+    [...byKey].map(([key, answer]) => ({
+      nodeId,
+      key,
+      kind: DESKTOP_ANSWER_KIND,
+      answer,
+      accepted: true,
+    })),
+  );
+}
+
+/** The desktop agent's answers kept for the file node `nodeId`, by the hash
+ *  of their ask. A failed read is none (logged): the run then asks as it
+ *  would with no desktop agent. */
+export async function desktopAnswersOf(nodeId: string): Promise<Map<string, DesktopAnswer>> {
+  const rows = await cacheRead('the desktop answers', (db) =>
+    db
+      .select({ key: aiAnswerCache.key, answer: aiAnswerCache.answer })
+      .from(aiAnswerCache)
+      .where(and(eq(aiAnswerCache.nodeId, nodeId), eq(aiAnswerCache.kind, DESKTOP_ANSWER_KIND))),
+  );
+  const out = new Map<string, DesktopAnswer>();
+  for (const r of rows ?? []) {
+    const a = r.answer as Partial<DesktopAnswer> | null;
+    if (typeof a?.text !== 'string' || typeof a.model !== 'string') continue;
+    out.set(r.key.slice(DESKTOP_ANSWER_KIND.length + 1), { text: a.text, model: a.model });
+  }
+  return out;
 }
 
 /** The key of nodes.data a person's read again stamps: when it was asked

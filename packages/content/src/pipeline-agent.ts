@@ -133,6 +133,70 @@ export type AgentAsk = {
  *  (server/api/src/agent/extract/pipeline-ask.ts). */
 export type AgentAskFn = (ask: AgentAsk) => Promise<PipelineCallAnswer>;
 
+/** An answer the caller holds for an ask before any call: one a person's
+ *  desktop agent gave (docs/pipelines.md, "A desktop agent answers the
+ *  asks"). Null: none, the ask goes to `ask` as before. It is looked at for
+ *  each ask with no row of its hash, also after the calls stopped: it costs
+ *  nothing, so no guard of a paid call holds it back. */
+export type AgentGivenFn = (ask: AgentAsk) => PipelineAskOutput | null;
+
+/** The prefix of the Model of a row a desktop agent answered: the honest
+ *  record of who read it. */
+export const DESKTOP_MODEL_PREFIX = 'desktop:';
+
+/** The longest name a desktop agent may give itself in the Model column. */
+export const DESKTOP_MODEL_NAME_MAX = 80;
+
+/** The Model of a row a desktop agent answered: the prefix and the name the
+ *  agent gave, one line, cut. */
+export function desktopModelOf(name: string): string {
+  const clean = name.replace(/\s+/g, ' ').trim().slice(0, DESKTOP_MODEL_NAME_MAX);
+  return `${DESKTOP_MODEL_PREFIX}${clean || 'agent'}`;
+}
+
+/**
+ * The output of an ask from the text a desktop agent sent, read as a
+ * model's answer is read (askAnswerOf, askFormOf): as data, by the ask's
+ * own fields. Null: the text is no answer to this ask (no JSON object; a
+ * form ask: no array), so the ask stays open. `cellMax`: as askAnswerOf.
+ */
+export function desktopOutputOf(
+  ask: Pick<AgentAsk, 'fields' | 'list' | 'form'>,
+  text: string,
+  name: string,
+  cellMax?: number,
+): PipelineAskOutput | null {
+  const model = desktopModelOf(name);
+  if (ask.form === true) {
+    const got = askFormOf(text);
+    if (!got) return null;
+    return { values: {}, form: got.rows, ...(got.cut ? { cut: true as const } : {}), model };
+  }
+  const answer = askAnswerOf(text, ask.fields, ask.list, cellMax);
+  if (!answer) return null;
+  return { values: answer.values, ...(answer.list ? { list: answer.list } : {}), model };
+}
+
+/**
+ * The answers a desktop agent gave for a file, as a run takes them: by the
+ * hash of the ask, each read as a model's answer is read. `kept`: what the
+ * agent sent, by ask hash (@mantle/db answer-cache.ts desktopAnswersOf).
+ * None kept: undefined, and the run is as it always was.
+ */
+export function desktopGivenFrom(
+  kept: ReadonlyMap<string, { text: string; model: string }>,
+  pipeline: { produces?: { pages?: boolean } },
+): AgentGivenFn | undefined {
+  if (kept.size === 0) return undefined;
+  // An Agent of page text keeps a whole page, not a cell (the paid ask's
+  // rule, server/api/src/agent/extract/pipeline-ask.ts).
+  const cellMax = pipeline.produces?.pages === true ? PAGE_TEXT_ANSWER_MAX_CHARS : undefined;
+  return (ask) => {
+    const a = kept.get(ask.hash);
+    return a ? desktopOutputOf(ask, a.text, a.model, cellMax) : null;
+  };
+}
+
 /** The asks of a step that broke a rule: nothing is asked, nothing written. */
 export class AgentAskError extends Error {
   override readonly name = 'AgentAskError';
@@ -501,8 +565,11 @@ export type AgentRows = {
   /** The Agent's list tab, whole, when it has one: null when it has no
    *  row. */
   listSheet: ParsedSheet | null;
-  /** Paid calls made in this run. */
+  /** Answers new in this run: the paid calls, and the answers a desktop
+   *  agent gave (`given`, which cost nothing). */
   made: number;
+  /** Of `made`, the answers a desktop agent gave. */
+  given?: number;
   /** Asks answered from the tab, with no call. */
   reused: number;
   /** Asks the box cannot answer now, with no stop (a scanned page with no
@@ -539,6 +606,7 @@ export async function agentRows(
   stored: StoredRows,
   ask?: AgentAskFn,
   list?: { tab: string; stored: StoredRows },
+  given?: AgentGivenFn,
 ): Promise<AgentRows> {
   if (asks.length === 0) return { sheet: null, listSheet: null, made: 0, reused: 0 };
   const fields = asks[0]!.fields.map((f) => f.name);
@@ -585,15 +653,41 @@ export async function agentRows(
     }
   };
   let made = 0;
+  let gave = 0;
   let reused = 0;
   let skipped = 0;
   let stopped: string | undefined;
+  /** The rows of an answer new in this run. */
+  const take = (a: AgentAsk, out: PipelineAskOutput) => {
+    made += 1;
+    const row = [a.key, ...fields.map((f) => out.values[f] ?? null), out.model, a.hash];
+    rows.push(row);
+    const items = a.list ? (out.list ?? []) : [];
+    for (const item of items) listRows.push([a.key, a.page, item.text, item.class, a.hash]);
+    // An ask after it with the same input (an equal page) takes this
+    // answer, with no second call.
+    byHash.set(a.hash, Object.fromEntries(columns.map((c, i) => [c, row[i] ?? null])));
+    listByHash.set(
+      a.hash,
+      items.map((item) => ({
+        [AGENT_TEXT_COLUMN]: item.text,
+        [AGENT_CLASS_COLUMN]: item.class,
+      })),
+    );
+  };
   for (const a of asks) {
     const hit = byHash.get(a.hash);
     if (hit) {
       rows.push(rowOf(a.key, hit));
       if (a.list) keepList(a.hash, a);
       reused += 1;
+      continue;
+    }
+    // An answer a desktop agent gave: no call, and no stop holds it back.
+    const free = given?.(a);
+    if (free) {
+      take(a, free);
+      gave += 1;
       continue;
     }
     if (ask && stopped === undefined) {
@@ -606,22 +700,7 @@ export async function agentRows(
         answer = { ok: false, error: 'failed' };
       }
       if (answer.ok) {
-        made += 1;
-        const out = answer.output as PipelineAskOutput;
-        const row = [a.key, ...fields.map((f) => out.values[f] ?? null), out.model, a.hash];
-        rows.push(row);
-        const items = a.list ? (out.list ?? []) : [];
-        for (const item of items) listRows.push([a.key, a.page, item.text, item.class, a.hash]);
-        // An ask after it with the same input (an equal page) takes this
-        // answer, with no second call.
-        byHash.set(a.hash, Object.fromEntries(columns.map((c, i) => [c, row[i] ?? null])));
-        listByHash.set(
-          a.hash,
-          items.map((item) => ({
-            [AGENT_TEXT_COLUMN]: item.text,
-            [AGENT_CLASS_COLUMN]: item.class,
-          })),
-        );
+        take(a, answer.output as PipelineAskOutput);
         continue;
       }
       // A page the box cannot read now (no Scan reader): no row, no stop;
@@ -663,6 +742,7 @@ export async function agentRows(
           }
         : null,
     made,
+    ...(gave > 0 ? { given: gave } : {}),
     reused,
     ...(skipped > 0 ? { skipped } : {}),
     ...(stopped !== undefined ? { stopped } : {}),
@@ -912,6 +992,7 @@ export async function agentFormRows(
   asks: readonly AgentAsk[],
   stored: StoredRows,
   ask?: AgentAskFn,
+  given?: AgentGivenFn,
 ): Promise<AgentRows> {
   type Row = (string | number | null)[];
   if (asks.length === 0) return { sheet: null, listSheet: null, made: 0, reused: 0 };
@@ -937,13 +1018,41 @@ export async function agentFormRows(
   const asPage = (page: number | null, from: readonly Row[]) =>
     from.map((r) => [page, ...r.slice(1)]);
   let made = 0;
+  let gave = 0;
   let reused = 0;
   let stopped: string | undefined;
+  /** The rows of an answer new in this run. */
+  const take = (a: AgentAsk, out: PipelineAskOutput) => {
+    made += 1;
+    // An answer that is not whole is kept (the money rule: not asked
+    // again), and its Model says so (FORM_CUT_MARK).
+    const model = out.cut === true ? `${out.model}${FORM_CUT_MARK}` : out.model;
+    const got: Row[] = (out.form ?? []).map((f) => [
+      a.page,
+      f.section,
+      f.label,
+      f.value,
+      f.kind,
+      f.sure,
+      model,
+      a.hash,
+    ]);
+    const these = got.length > 0 ? got : [[a.page, null, null, null, null, null, model, a.hash]];
+    rows.push(...these);
+    byHash.set(a.hash, { page: a.page, rows: these });
+  };
   for (const a of asks) {
     const hit = byHash.get(a.hash);
     if (hit) {
       rows.push(...asPage(a.page, hit.rows));
       reused += 1;
+      continue;
+    }
+    // An answer a desktop agent gave: no call, and no stop holds it back.
+    const free = given?.(a);
+    if (free) {
+      take(a, free);
+      gave += 1;
       continue;
     }
     if (ask && stopped === undefined) {
@@ -954,25 +1063,7 @@ export async function agentFormRows(
         answer = { ok: false, error: 'failed' };
       }
       if (answer.ok) {
-        made += 1;
-        const out = answer.output as PipelineAskOutput;
-        // An answer that is not whole is kept (the money rule: not asked
-        // again), and its Model says so (FORM_CUT_MARK).
-        const model = out.cut === true ? `${out.model}${FORM_CUT_MARK}` : out.model;
-        const got: Row[] = (out.form ?? []).map((f) => [
-          a.page,
-          f.section,
-          f.label,
-          f.value,
-          f.kind,
-          f.sure,
-          model,
-          a.hash,
-        ]);
-        const these =
-          got.length > 0 ? got : [[a.page, null, null, null, null, null, model, a.hash]];
-        rows.push(...these);
-        byHash.set(a.hash, { page: a.page, rows: these });
+        take(a, answer.output as PipelineAskOutput);
         continue;
       }
       stopped = answer.reason ?? answer.error;
@@ -995,6 +1086,7 @@ export async function agentFormRows(
         : null,
     listSheet: null,
     made,
+    ...(gave > 0 ? { given: gave } : {}),
     reused,
     ...(stopped !== undefined ? { stopped } : {}),
   };

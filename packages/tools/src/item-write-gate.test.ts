@@ -227,6 +227,12 @@ const DATABASE_CHECKED: ReadonlyMap<string, DatabaseChecked> = new Map([
   // The file or the folder: the handler asks edit of the one it names
   // (assertItemRight), before any notify.
   ['pipeline_run', entry('file_id', 'edit', lib('the pipeline_run handler, before any notify'))],
+  // The file: the handler asks edit of it (assertItemRight), before an
+  // answer is kept or the run is queued.
+  [
+    'pipeline_answer',
+    entry('file_id', 'edit', lib('pipelineAnswer, before any answer is kept or any notify')),
+  ],
   // Each file: the handler asks edit of all of them at once
   // (itemWriteVerdicts), before anything is dropped or queued.
   ['file_reindex', entry('file_ids', 'edit', lib('reindexFiles, before any write or notify'))],
@@ -402,8 +408,9 @@ describe('the writes the database checks (the pre-check removal)', () => {
     // acts that are a person's (person-only-acts.ts); the two task file writes;
     // the two submission acts; drawing_redraw; pipeline_run; the two file
     // history acts (restore, delete a version); file_reindex;
-    // file_extract_archive; the two grant tools; less access_set, gone.
-    expect(DATABASE_CHECKED.size).toBe(118);
+    // file_extract_archive; the two grant tools; less access_set, gone;
+    // pipeline_answer.
+    expect(DATABASE_CHECKED.size).toBe(119);
     for (const slug of DATABASE_CHECKED.keys()) {
       const def = getBuiltin(slug);
       expect(def, `${slug} is no builtin now: drop it`).not.toBeNull();

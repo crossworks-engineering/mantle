@@ -82,14 +82,14 @@ import { filePagesOf } from '@mantle/content/page-passages';
 import { startTrace, step } from '@mantle/tracing';
 import { errorMessage } from '@mantle/std';
 import { db, nodes } from '@mantle/db';
-import { answerKeepFailed } from '@mantle/db/answer-cache';
+import { answerKeepFailed, desktopAnswersOf } from '@mantle/db/answer-cache';
 import { and, eq } from 'drizzle-orm';
 import { writeAgentText } from './agent-text.js';
 import { bookPagePicturesFor } from './images.js';
 import { writeRetrievalChunks } from './index-writes.js';
 import { pipelineAskOf } from './pipeline-ask.js';
 import { pdfPageDeciderOf, pdfPageLiveOf } from './pdf-kind.js';
-import { DAY_CAP_STOP, providerWaitOfStop } from '@mantle/content/pipeline-agent';
+import { DAY_CAP_STOP, desktopGivenFrom, providerWaitOfStop } from '@mantle/content/pipeline-agent';
 import { pipelineAsksDayCap, pipelineAsksFreeAt } from '@mantle/content/pipeline-asks';
 import type { ProviderWaitReason } from '@mantle/std';
 
@@ -199,6 +199,11 @@ async function runOnce(
     if (!loaded) return { status: 'skipped', reason: 'bytes-gone' };
     const sha256 = fileSha256Of(row);
     const ask = pipelineAskOf(ownerId, nodeId, pipeline);
+    // The answers a desktop agent gave for this file (`pipeline_answer`;
+    // docs/pipelines.md, "A desktop agent answers the asks"): taken with no
+    // call. They cost the box nothing, so no guard of a paid call is read
+    // for them; the off list was checked when the run was queued.
+    const given = desktopGivenFrom(await desktopAnswersOf(nodeId), pipeline);
     const out = await runAgentOnFile({
       fileId: nodeId,
       ownerId,
@@ -208,6 +213,7 @@ async function runOnce(
       pipeline,
       pipelines,
       ask,
+      ...(given ? { given } : {}),
       // G1: an Agent of page text (pdf-page-read) saves the picture of each
       // book page it read, with that text, in this run.
       ...(pipeline.produces.pages === true && typeof sha256 === 'string'
@@ -219,6 +225,7 @@ async function runOnce(
         ? { pageLive: true }
         : {}),
     });
+    // `looked` is a look's answer: this job gives no `look`.
     if (out.status !== 'asked') return out;
     // The text of the tabs as written, on the file node; it is not in the
     // trace step's meta. A failed write is a warning: the tabs stand.

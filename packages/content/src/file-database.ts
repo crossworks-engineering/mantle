@@ -116,7 +116,10 @@ import {
   formTextOf,
   askCapOf,
   checkAsks,
+  type AgentAsk,
   type AgentAskFn,
+  type AgentGivenFn,
+  type StoredRows,
 } from './pipeline-agent';
 import {
   afterBodyOf,
@@ -1231,6 +1234,11 @@ function poorerThan(parsed: Extract<ParsedFile, { kind: 'sheets' }>, stored: Sto
     : now.notReadWhole > stored.notReadWhole;
 }
 
+/** The hashes of the rows of an Agent's tab: an ask with one is answered. */
+function hashesOf(rows: StoredRows): Set<string> {
+  return new Set(rows.map((r) => String(r[AGENT_HASH_COLUMN] ?? '')));
+}
+
 export type FilePatch =
   | { status: 'patched'; tabs: number; rows: number; warnings: string[] }
   /** Nothing written. `no-sha`: the row names no bytes. `no-database`: no
@@ -1448,6 +1456,8 @@ export type FileAgentRun =
       /** Rows of the Agent's list tab, when it has one. */
       listRows?: number;
       made: number;
+      /** Of `made`, the answers a desktop agent gave (no paid call). */
+      given?: number;
       reused: number;
       stopped?: string;
       warnings: string[];
@@ -1457,10 +1467,21 @@ export type FileAgentRun =
       /** A book's page pictures saved by this run (G1). */
       pictures?: number;
     }
+  /** A look (`look`): the asks were given to the caller. Nothing was asked
+   *  and nothing was written. */
+  | { status: 'looked'; warnings: string[] }
   | {
       status: 'skipped';
       reason: 'no-sha' | 'no-database' | 'no-match' | 'not-agent' | RowSkip['reason'];
     };
+
+/** The caller's look at the asks of a run (`look`): the asks of the file,
+ *  or of one page window of it, as a real run would make them, with the
+ *  hashes of the rows the Agent's tab holds. `enough`: cut no more windows. */
+export type AgentLookFn = (
+  asks: readonly AgentAsk[],
+  storedHashes: ReadonlySet<string>,
+) => 'more' | 'enough';
 
 /**
  * Run an Agent on one file (docs/pipelines.md, "Agents"): the one way its
@@ -1499,6 +1520,12 @@ export async function runAgentOnFile(args: {
   pipeline: PipelineManifest;
   pipelines?: BoxPipelines;
   ask: AgentAskFn;
+  /** The answers a desktop agent gave, by ask ("A desktop agent answers
+   *  the asks"): taken with no call, before `ask`. */
+  given?: AgentGivenFn;
+  /** A look: the asks go to this function, as a real run would make them,
+   *  and the run ends there. Nothing is asked and nothing is written. */
+  look?: AgentLookFn;
   /** Where a book's page pictures are saved (G1): an Agent of page text
    *  that reads the pages a book reader marked (pdf-page-read) saves each
    *  page's picture with the text it read (./book-page-pictures.ts). */
@@ -1585,17 +1612,22 @@ export async function runAgentOnFile(args: {
       Object.fromEntries(t!.columns.map((c, i) => [c.name, r[i] ?? null])),
     );
   };
+  if (args.look) {
+    args.look(asks, hashesOf(storedOf(tab)));
+    return { status: 'looked', warnings: [...step.warnings] };
+  }
   // A form Agent (`produces.form`): one row a field of each page, in its one
   // tab (plan page fd3aac43).
   const form = pipeline.produces.form === true;
   const out = form
-    ? await agentFormRows(tab, asks, storedOf(tab), args.ask)
+    ? await agentFormRows(tab, asks, storedOf(tab), args.ask, args.given)
     : await agentRows(
         tab,
         asks,
         storedOf(tab),
         args.ask,
         listTab ? { tab: listTab, stored: storedOf(listTab) } : undefined,
+        args.given,
       );
   // A form run reads every page the core named whole, or it is not
   // complete (its stamp entry is not set) and says which pages it left: a
@@ -1620,6 +1652,7 @@ export async function runAgentOnFile(args: {
     rows: out.sheet?.rows.length ?? 0,
     ...(listTab ? { listRows: out.listSheet?.rows.length ?? 0 } : {}),
     made: out.made,
+    ...(out.given !== undefined ? { given: out.given } : {}),
     reused: out.reused,
     ...(out.stopped !== undefined ? { stopped: out.stopped } : {}),
     warnings,
@@ -1698,6 +1731,8 @@ async function runAgentWindowed(args: {
   sqlite: string;
   state: PipelineState;
   ask: AgentAskFn;
+  given?: AgentGivenFn;
+  look?: AgentLookFn;
   pagePictures?: BookPagePictures;
   pageLive?: boolean;
   formMax: number;
@@ -1743,6 +1778,7 @@ async function runAgentWindowed(args: {
   const seen = new Set<string>();
   const warnings: string[] = [];
   let made = 0;
+  let gave = 0;
   let reused = 0;
   let noScanReader = 0;
   let stopped: string | undefined;
@@ -1862,6 +1898,11 @@ async function runAgentWindowed(args: {
     }
     first = false;
     warnings.push(...step.warnings);
+    // A look: this window's asks go to the caller; no call, no write.
+    if (args.look) {
+      if (args.look(asks, paidHashes) === 'enough') break;
+      continue;
+    }
     // The cap of the manifest is for the whole file, over every window, and
     // counts the paid calls only: an ask answered from the tab by its hash
     // costs nothing and always has room.
@@ -1880,8 +1921,10 @@ async function runAgentWindowed(args: {
       stored,
       stopped === undefined ? args.ask : undefined,
       listTab ? { tab: listTab, stored: storedList } : undefined,
+      args.given,
     );
     made += out.made;
+    gave += out.given ?? 0;
     reused += out.reused;
     noScanReader += out.skipped ?? 0;
     if (out.stopped !== undefined && out.stopped !== 'no_ask') stopped ??= out.stopped;
@@ -1939,6 +1982,7 @@ async function runAgentWindowed(args: {
       if (pictures.length > 0) picturesSaved += await pagePictures.save(pictures);
     }
   }
+  if (args.look) return { status: 'looked', warnings };
   const skipped = await write(true);
   if (skipped) return skipped;
   if (noScanReader > 0) {
@@ -1959,6 +2003,7 @@ async function runAgentWindowed(args: {
     rows: sheet?.rows.length ?? 0,
     ...(listTab ? { listRows: listSheet?.rows.length ?? 0 } : {}),
     made,
+    ...(gave > 0 ? { given: gave } : {}),
     reused,
     ...(stopped !== undefined ? { stopped } : lost ? { stopped: 'window_failed' } : {}),
     warnings,
