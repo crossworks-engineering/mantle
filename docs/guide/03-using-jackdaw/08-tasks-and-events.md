@@ -42,7 +42,7 @@ Times use your profile timezone, so "tomorrow at 3pm" means your 3pm. See [Profi
 
 ### Subscribed calendars
 
-Events from calendars you subscribed to earlier still show here. They are read-only copies. Subscribing to a calendar moves into the **Sync** service; until it is rebuilt there, those copies do not update.
+Events from calendar feeds (ICS links) show here as read-only copies. An admin links a feed in **Settings > Accounts**, which comes with the **Sync** service. Sync pulls each feed every 30 minutes.
 
 ## If it fails
 

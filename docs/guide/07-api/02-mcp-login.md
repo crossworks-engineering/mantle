@@ -66,7 +66,7 @@ Admins no longer make tokens for other logins. Tokens made before (`mtlmcpk_...`
 
 ## Let a peer act as a login
 
-1. Open **Settings > Peers** and pick the peer.
+1. Open **Settings > Linked memory cores** and pick the peer.
 2. Set **Acts as** to a login.
 3. Leave **Write** off unless the peer must change things.
 4. List any extra tools under **Risky tools allowed**, for example `web_search`. Tools that spend, send or publish stay blocked until you name them, and a tool the login itself may not use stays blocked anyway.

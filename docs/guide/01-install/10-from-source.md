@@ -1,14 +1,15 @@
 # Run from source
 
-Run the memory core from a git checkout and the owner UI from the jackdaw repo, for working on MantleOS itself.
+Run the memory core from a git checkout and the owner UI from the mantle-client repo, for working on MantleOS itself.
 
-This repo is the memory core only: it serves the API on `http://localhost:3000` and has no screens. For everyday use, install on a [server](03-server.md) instead. A laptop sleeps, so email sync and reminders stop with it.
+This repo is the memory core only: it serves the API on `http://localhost:3000` and has no screens. For everyday use, install on a [server](03-server.md) instead. A laptop sleeps, so mail sync and reminders stop with it.
 
 ## Before you start
 
-- Node.js 26 or newer
+- Bun at the version in `.bun-version` (the memory core runs on Bun)
+- Node.js 26 or newer (pnpm and the other tools run on Node)
 - Docker, running (the database, object store and PDF-export browser run in containers)
-- For CAD drawings and video transcripts: python3 with ezdxf, ezdwg (our build, see parser.md) and ezdgn, and ffmpeg on the machine (everything else reads without them)
+- For video transcripts: ffmpeg on the machine (everything else reads without it)
 - Git
 
 ## Start the memory core
