@@ -219,10 +219,12 @@ export const DESKTOP_ANSWER_KIND = 'desktop' satisfies AnswerKind;
  *  says it is. */
 export type DesktopAnswer = { text: string; model: string };
 
-/** The key of a desktop agent's answer: the hash of the ask it answers
- *  (askHashOf: the picture, the question, the pipeline and its version). */
+/** The key of a desktop agent's answer: of the kind and the hash of the ask
+ *  it answers (askHashOf: the picture, the question, the pipeline and its
+ *  version). 64 hex characters, as the table's check asks (0392), and never
+ *  the key of a paid answer: the kind is hashed in. */
 export function desktopAnswerKey(askHash: string): string {
-  return `${DESKTOP_ANSWER_KIND}:${askHash}`;
+  return answerKey(DESKTOP_ANSWER_KIND, [askHash]);
 }
 
 /**
@@ -239,10 +241,11 @@ export async function keepDesktopAnswers(
   const clean = (v: string) =>
     v.split(String.fromCharCode(0)).join('').replace(LONE_SURROGATE, '\uFFFD');
   // One row a hash: the last answer of a hash named two times stands.
+  // The hash of the ask is kept with the answer: the key does not give it.
   const byKey = new Map(
     answers.map((a) => [
       desktopAnswerKey(a.hash),
-      { text: clean(a.answer.text), model: clean(a.answer.model) },
+      { hash: a.hash, text: clean(a.answer.text), model: clean(a.answer.model) },
     ]),
   );
   await cacheWrite(
@@ -262,15 +265,17 @@ export async function keepDesktopAnswers(
 export async function desktopAnswersOf(nodeId: string): Promise<Map<string, DesktopAnswer>> {
   const rows = await cacheRead('the desktop answers', (db) =>
     db
-      .select({ key: aiAnswerCache.key, answer: aiAnswerCache.answer })
+      .select({ answer: aiAnswerCache.answer })
       .from(aiAnswerCache)
       .where(and(eq(aiAnswerCache.nodeId, nodeId), eq(aiAnswerCache.kind, DESKTOP_ANSWER_KIND))),
   );
   const out = new Map<string, DesktopAnswer>();
   for (const r of rows ?? []) {
-    const a = r.answer as Partial<DesktopAnswer> | null;
-    if (typeof a?.text !== 'string' || typeof a.model !== 'string') continue;
-    out.set(r.key.slice(DESKTOP_ANSWER_KIND.length + 1), { text: a.text, model: a.model });
+    const a = r.answer as Partial<DesktopAnswer & { hash: string }> | null;
+    if (typeof a?.hash !== 'string' || typeof a.text !== 'string' || typeof a.model !== 'string') {
+      continue;
+    }
+    out.set(a.hash, { text: a.text, model: a.model });
   }
   return out;
 }

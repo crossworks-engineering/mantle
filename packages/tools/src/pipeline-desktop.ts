@@ -14,8 +14,8 @@
  *    the hash of its ask (keepDesktopAnswers, @mantle/db answer-cache.ts),
  *    and queues the Agent's run as `pipeline_run` does (runPipelines, with
  *    its one rights check and its skips). The run job takes each kept answer
- *    for the ask of its hash, with no call (desktopGivenOf,
- *    server/api/src/agent/extract/pipeline-run.ts), reads it as it reads a
+ *    for the ask of its hash, with no call (desktopGivenFrom,
+ *    @mantle/content pipeline-agent.ts), reads it as it reads a
  *    model's answer (as data, by the ask's own fields), and writes the rows
  *    with the Model `desktop:<name>`. An ask with no kept answer is asked as
  *    before, behind every guard of a paid call.
@@ -32,6 +32,7 @@ import { assertItemRight } from '@mantle/db';
 import { desktopAnswersOf, keepDesktopAnswers } from '@mantle/db/answer-cache';
 import { pdfPageUseOf } from '@mantle/decisions';
 import {
+  fileDataRefusal,
   fileDataRow,
   fileDbSqlitePath,
   fileSha256Of,
@@ -55,6 +56,7 @@ import {
   ASK_LIST_SYSTEM_TEXT,
   ASK_SYSTEM_TEXT,
   askQuestionOf,
+  desktopGivenFrom,
   DESKTOP_MODEL_NAME_MAX,
   type AgentAsk,
 } from '@mantle/content/pipeline-agent';
@@ -199,6 +201,11 @@ export async function pipelineAsks(
       error: 'There is no file with that id you can read. Find it with file_list.',
     };
   }
+  // The refusal file_sql gives (fileDataRefusal: not a table type, no
+  // checksum, an email attachment seen below Admin, a private file): the
+  // pictures and rows of such a file are not given either.
+  const refused = await fileDataRefusal(ownerId, row, pipelines.dbExts);
+  if (refused) return { ok: false, error: refused.message };
   const now = await readFileRowNow(fileId, ownerId);
   if (!now) return { ok: false, error: 'The file has no checksum yet: it is not read.' };
   if (now.isPrivate) return { ok: false, error: 'The file stays out of the memory core.' };
@@ -215,8 +222,9 @@ export async function pipelineAsks(
   const loaded = await readFileNodeBytes(row);
   if (!loaded) return { ok: false, error: 'The bytes of the file could not be read.' };
 
-  // The answers kept and not written yet: their asks are not open.
-  const kept = answered ? new Map<string, unknown>() : await desktopAnswersOf(fileId);
+  // The answers kept and not written yet: their asks are not open. One that
+  // does not fit its ask is never taken, so its ask stays open.
+  const kept = answered ? undefined : desktopGivenFrom(await desktopAnswersOf(fileId), p);
   const taken: AgentAsk[] = [];
   let bytes = 0;
   let passed = after === undefined;
@@ -224,13 +232,14 @@ export async function pipelineAsks(
   let waiting = 0;
   const look: AgentLookFn = (asks, storedHashes) => {
     for (const a of asks) {
-      if (storedHashes.has(a.hash) !== answered) continue;
-      if (kept.has(a.hash)) {
-        waiting += 1;
-        continue;
-      }
+      // First: the ask `after` names may be answered by now.
       if (!passed) {
         if (a.key === after) passed = true;
+        continue;
+      }
+      if (storedHashes.has(a.hash) !== answered) continue;
+      if (kept?.(a)) {
+        waiting += 1;
         continue;
       }
       const fits =

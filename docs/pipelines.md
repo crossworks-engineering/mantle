@@ -1394,8 +1394,9 @@ parser job, the page windows, the kinds and the check of the asks
 (`checkAsks`) are the run's own, and the hash of each ask is the hash the
 run will look for. A look asks nothing and writes nothing. Each ask has its
 `key`, its `page`, its `hash`, the core's `system` text and `question` (the
-same texts the paid call sends), and its picture, as a picture of the
-reply. One call gives at most 8 asks and about 3 MB of pictures; `next`
+texts the paid vision call sends; a scanned page of a book, which the box
+reads with the Scan reader and its own prompt, gets the vision texts too),
+and its picture, as a picture of the reply. One call gives at most 8 asks and about 3 MB of pictures; `next`
 goes on. An ask with a kept answer that its run has not written yet is
 counted in `waiting` and not given again.
 
@@ -1415,8 +1416,10 @@ hash in the tab, `agentRows` and `agentFormRows` look at `given` first:
 - A kept answer is read as a model's answer is read (`desktopOutputOf`:
   `askAnswerOf`, or `askFormOf` for a form ask), as data, by the ask's own
   fields. Its row has the Model `desktop:<model>`.
-- No stop holds it back: it costs nothing, so the day cap, a provider's
-  "not now" or a missing worker do not apply to it. It counts in `made`
+- No stop of the calls holds it back: it costs nothing, so the day cap, a
+  provider's "not now" or a missing worker do not apply to it. One bound
+  stays: a run in page windows counts it in the manifest's cap of asks for
+  one file (10,000 for `pdf-page-read`); a run again takes the rest. It counts in `made`
   (the run wrote new rows, so the text and the passages are built again),
   and `given` says how many of `made` came from a desktop agent.
 - A text that is no answer to its ask (no JSON object; a form ask: no
@@ -1427,8 +1430,9 @@ hash in the tab, `agentRows` and `agentFormRows` look at `given` first:
 - A row that is in the tab stands: a kept answer never replaces it. A
   correction of a stored row is a later step.
 
-The tab is still the one store. The cache row only holds an answer until
-its run writes it; it goes with the file's node.
+The tab is still the one store: a run reads the tab first. The cache row
+is not removed when its run writes it; it stays until the file's node
+goes, and a run again takes it with no call when the tab lost the row.
 
 **The confirmation.** `pipeline_asks` with `answered: true` gives the asks
 that have their rows, each with its picture and those rows (`stored`, and
@@ -1446,7 +1450,9 @@ pipeline yet.
 - A picture goes out as the step made it, at most 10 MB. A client that
   takes no picture of that size cannot answer that ask.
 - An answer that names a hash that is no ask of the file is kept and never
-  taken.
+  taken. The same refusals as `file_sql` hold for `pipeline_asks`
+  (`fileDataRefusal`): an email attachment seen below Admin, a private
+  file.
 - The agent's answer is as trusted as a model's: it is data, it has no
   tool, and it is cut to the same sizes. Who sent it is in the tool call's
   audit; the row says only `desktop:<model>`.
