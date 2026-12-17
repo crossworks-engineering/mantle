@@ -70,8 +70,14 @@ describe('isThumbable', () => {
     }
   });
 
+  it('accepts a TIFF and a PDF, which the parser draws to a picture first', () => {
+    for (const m of ['image/tiff', 'image/tif', 'application/pdf', 'Application/PDF; x=1']) {
+      expect(isThumbable(m), m).toBe(true);
+    }
+  });
+
   it('refuses svg (scales in the browser), gif (animation), and non-images', () => {
-    for (const m of ['image/svg+xml', 'image/gif', 'application/pdf', 'video/mp4', '']) {
+    for (const m of ['image/svg+xml', 'image/gif', 'application/pdfx', 'video/mp4', '']) {
       expect(isThumbable(m), m).toBe(false);
     }
   });

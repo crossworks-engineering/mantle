@@ -48,9 +48,14 @@ function isSheet(v: unknown): boolean {
   );
 }
 
-/** A picture a write names: a file name and its type, and a caption. */
+/** A picture a write names: a file name and its type, a caption, and
+ *  whether it is the file's render. */
 const isPicture = (p: unknown) =>
-  isObject(p) && typeof p.file === 'string' && typeof p.mime === 'string' && isStr(p.caption);
+  isObject(p) &&
+  typeof p.file === 'string' &&
+  typeof p.mime === 'string' &&
+  isStr(p.caption) &&
+  (p.render === undefined || typeof p.render === 'boolean');
 
 /** The cuts a write says (FileTabsWriteInput.readCuts): an object whose
  *  every entry the core's own check keeps (../read-cut.ts readCutsOf), at

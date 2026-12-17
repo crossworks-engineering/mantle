@@ -44,10 +44,12 @@ export const THUMB_SOURCE_MAX_BYTES = 40 * 1024 * 1024;
 /** Longest edge of the derivative. One size keeps the cache simple; 512 is
  *  crisp on a 2x grid tile of ~256 css px. */
 export const THUMB_MAX_DIM = 512;
-/** Only raster formats the canvas can decode. SVG scales losslessly in the
+/** The raster formats the canvas can decode, and two the parser draws to a
+ *  picture first (server/parser/src/thumbnail-source.ts): a TIFF, which no
+ *  browser shows, and a PDF, by its page 1. SVG scales losslessly in the
  *  browser and gif animation would be flattened — both are served raw by the
  *  route instead of thumbnailed here. */
-const THUMBABLE_MIME_RE = /^image\/(png|jpe?g|webp|avif|bmp|heic|heif)$/i;
+const THUMBABLE_MIME_RE = /^(image\/(png|jpe?g|webp|avif|bmp|heic|heif|tiff?)|application\/pdf)$/i;
 
 /** Longest edge of a picture's view copy: sharp on a viewer pane of up to
  *  about 2000 css px at fit, and about a seventh of the PNG (a dense made-up

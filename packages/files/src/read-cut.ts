@@ -248,6 +248,10 @@ const HINTS: Readonly<Record<string, (c: ReadCutValue) => string>> = {
     `${ofTotal(c)} rows could be read. The others could not (the file may be damaged): compact and repair it in Access and upload it again.`,
   access_password: () =>
     'It is protected by a password, so its tables were not read. Remove the password in Access and upload the file again.',
+  // An Imagenation SMF whose content a password shuts (the Reader
+  // `drawing-raster`): nothing of the drawing is read.
+  smf_password: () =>
+    'It is locked with a password, so its drawing was not read. Upload an unlocked version of the file.',
   // A DocLang file (the Reader `doclang`): its last pages past the bytes one
   // read takes, and the columns of a table past a tab's width.
   doclang_pages: (c) =>

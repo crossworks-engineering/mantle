@@ -48,6 +48,15 @@ describe('checkStepResult', () => {
     expect(why(write({ tabs: [tab], pictures: [{ file: 'a.png' }] }))).toMatch(
       /field of the write/,
     );
+    // A picture's `render` is a boolean or left out.
+    expect(
+      why(write({ tabs: [tab], pictures: [{ file: 'a.png', mime: 'image/png', render: 'yes' }] })),
+    ).toMatch(/field of the write/);
+    expect(
+      checkStepResult(
+        write({ tabs: [tab], pictures: [{ file: 'a.png', mime: 'image/png', render: true }] }),
+      ).ok,
+    ).toBe(true);
     expect(why(write({ tabs: [{ ...tab, rows: [[{}]] }] }))).toMatch(/form of sheets/);
     // In the job, before JSON: a number that is not finite.
     expect(why(write({ tabs: [{ ...tab, rows: [[Number.NaN]] }] }))).toMatch(/form of sheets/);

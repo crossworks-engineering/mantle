@@ -4,7 +4,8 @@
  *
  * Nothing is stored for it. A drawing's Reader gives one render of the file
  * with its database (DWG, DXF and DGN: the model space; DWF: a picture a
- * sheet), and the extract keeps each as an image file, a part of the
+ * sheet; a 1-bit TIF, an SMF and a .000 plot: the whole sheet, the picture
+ * its write calls `render`), and the extract keeps each as an image file, a part of the
  * drawing (`data.sourceFileId`, provenance `sidecar_render`). The preview
  * names that image file, read live:
  *
@@ -36,7 +37,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { db, nodes, systemStep } from '@mantle/db';
 import { errorMessage } from '@mantle/std';
 import { log } from '@mantle/tracing';
-import { extOf, isDrawingExt } from './slug';
+import { extOf, hasRenderExt } from './slug';
 
 /** The image file that shows a file: FileRow.preview. */
 export type FilePreview = { fileId: string };
@@ -48,13 +49,13 @@ export type FilePreview = { fileId: string };
 export const FILE_PREVIEWS_MAX = 1000;
 
 /** The ids one call asks the previews of: the drawings among `rows`
- *  (isDrawingExt: the one kind of file whose Reader gives a render today),
+ *  (hasRenderExt: the types whose Reader gives a render today),
  *  in the list's order, FILE_PREVIEWS_MAX at most. */
 export function previewIdsAsked(rows: readonly { id: string; filename: string }[]): string[] {
   const ids: string[] = [];
   for (const r of rows) {
     if (ids.length >= FILE_PREVIEWS_MAX) break;
-    if (isDrawingExt(extOf(r.filename))) ids.push(r.id);
+    if (hasRenderExt(extOf(r.filename))) ids.push(r.id);
   }
   return ids;
 }

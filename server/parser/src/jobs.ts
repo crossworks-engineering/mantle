@@ -275,10 +275,13 @@ export async function runJob(
       const mime = str(opts.mimeType, 'mimeType');
       // A view copy is WebP; a grid tile, or a brain that names none, JPEG.
       const format = opts.format === 'webp' ? 'webp' : 'jpeg';
+      const maxDim = int(opts.maxDim, 512, 16, 4096);
+      // A PDF and a TIFF are drawn to a PNG of page 1 first.
+      const { thumbnailSource } = await import('./thumbnail-source');
       const out = await thumbnailImage(
-        await fs.readFile(p.input),
+        await thumbnailSource(p, mime, maxDim, timeoutMs),
         /heic|heif/i.test(mime),
-        int(opts.maxDim, 512, 16, 4096),
+        maxDim,
         format,
       );
       await fs.writeFile(p.outBin, out);

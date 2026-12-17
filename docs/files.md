@@ -135,6 +135,22 @@ the same job that writes the file's database. The extract keeps each as an
 image file, a part of the drawing (`data.sourceFileId`, provenance
 `sidecar_render`; [file-ingestion.md](file-ingestion.md)).
 
+A raster or plot drawing has one too: a 1-bit TIF, an Imagenation SMF and an
+HP-GL/2 plot (`.000`). Its Reader `drawing-raster` draws the whole sheet and
+calls that picture the file's render in its write (`pictures[].render`,
+`packages/files/src/pipelines/contract.ts`); the picture pass marks it
+`sidecar_render`, as a CAD render. Any Reader may say so of one picture of
+its write. The title block crops are pictures of the file, never its
+preview. Migration 0411 marks the whole-sheet pictures made before the
+mark, so a file read earlier needs no read again. The types asked for are
+`hasRenderExt` (`packages/files/src/slug.ts`); a photo TIFF is asked for and
+has none.
+
+An SMF whose content a password shuts has no preview and no database: the
+Reader reads the lock (a ZIP entry's flag, never the entry), gives a text
+that says the file is locked, and the cut `smf_password`. The file is
+`partial`, and its sentence says to upload an unlocked version.
+
 A file row names that image file as its preview, `preview: { fileId }`
 (`packages/files/src/file-preview.ts`). The answers that carry `status` carry
 it: `GET /api/files/files` (a folder, Recent, by read state),
@@ -186,6 +202,17 @@ not know it shows what it showed before.
 - **It asks no model and reads no drawing.** The field is a read of rows.
   The first thumbnail of a render is drawn once by the parser, as a photo's
   is, and cached.
+
+**A TIFF and a PDF in the grid.** These need no Reader: the thumbnail
+(`?thumb=1`) and the view copy (`?view=1`) of the file itself are made of
+its page 1, which the parser draws to a PNG first
+(`server/parser/src/thumbnail-source.ts`): a PDF with the page draw of the
+scan read (`rasterize.ts`, page 1 only, under its bounds), a TIFF with
+`cad/tiff_copy.py` (Pillow; no browser but Safari shows a TIFF, and the
+canvas decodes none). Cached by the file's sha256, as a photo's. No model.
+A file past the thumbnail's source cap (40 MB), a PDF shut by a password
+and a TIFF past 100 MP have none and keep their type icon. A PDF's viewer
+is the browser's own, as before.
 
 A drawing with no render has no preview: it shows its type icon and the
 download card. That is a drawing the CAD tier could not draw, one read
@@ -399,6 +426,7 @@ The cuts said today, each with its key:
 | `access_columns`                                                                                                         | an Access database: columns of files, lists, OLE, binary or calculated values, named, not read (8g)                                                                                                                    |
 | `access_text`                                                                                                            | an Access database: kept rows past 5,000 a table or 1,000,000 characters are not in its text, but in its database (8g)                                                                                                 |
 | `access_password`                                                                                                        | an Access database with a password: no table read (8g)                                                                                                                                                                 |
+| `smf_password`                                                                                                           | an Imagenation SMF locked with a password: nothing of the drawing is read (5a)                                                                                                                                         |
 | `access_tables`                                                                                                          | an Access database: tables whose definition cannot be read (a damaged file) (8g)                                                                                                                                       |
 | `access_rows`                                                                                                            | an Access database: rows that cannot be read, or that a count has and the read did not find (8g)                                                                                                                       |
 | `doclang_pages`                                                                                                          | a DocLang file past 32 MB: read to the last page break before it, the pages left counted (docs/pipelines.md, "The DocLang file reader")                                                                                |

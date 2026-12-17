@@ -284,6 +284,15 @@ describe('details only (the owner, 2026-11-19: "No, details only")', () => {
     expect(x.cuts).toHaveLength(1);
   });
 
+  it('an SMF locked with a password says so, and the file is read in part', () => {
+    const cut = { what: 'sheets', read: 0 };
+    expect(cutMakesPartial('smf_password')).toBe(true);
+    expect(readCutHint('smf_password', cut)).toBe(
+      'It is locked with a password, so its drawing was not read. Upload an unlocked version of the file.',
+    );
+    expect(readCutsOf({ smf_password: cut })).toEqual({ smf_password: cut });
+  });
+
   it('the key test, the map test', () => {
     expect(cutMakesPartial('pictures_small')).toBe(false);
     expect(cutMakesPartial('pictures_tiny')).toBe(false);

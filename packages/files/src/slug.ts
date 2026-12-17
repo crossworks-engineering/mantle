@@ -258,6 +258,18 @@ export function isDrawingExt(ext: string): boolean {
   return CAD_EXTS.has(ext) || ext === 'dwf';
 }
 
+/** The raster and plot drawings the Reader `drawing-raster` reads: a 1-bit
+ *  scan (TIF), an Imagenation SMF, an HP-GL/2 plot (.000). */
+const RASTER_DRAWING_EXTS: ReadonlySet<string> = new Set(['tif', 'tiff', 'smf', '000']);
+
+/** A type whose Reader may give a render of the file, which is its preview
+ *  (./file-preview.ts): a drawing, and a raster or plot drawing. A file of
+ *  the type has a preview only when its Reader drew one (a photo TIFF has
+ *  none). */
+export function hasRenderExt(ext: string): boolean {
+  return isDrawingExt(ext) || RASTER_DRAWING_EXTS.has(ext);
+}
+
 /** How much of a box one extraction of a file takes. A `heavy` file is a
  *  drawing: the parser's CAD tier reads it for seconds to minutes on a whole
  *  core, and the brain then builds its tabs and its database. The extractor

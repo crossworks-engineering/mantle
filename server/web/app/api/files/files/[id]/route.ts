@@ -123,6 +123,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     const thumb = await thumbnailFor({
       sha256: sha,
       mimeType: meta.mimeType,
+      // A PDF can be far past the source cap: refused before its bytes are read.
+      sizeBytes: meta.sizeBytes,
       ...(view ? { maxDim: VIEW_MAX_DIM, format: 'webp' as const } : {}),
       loadBytes: async () => {
         const res = await readFileById({ ownerId: user.id, fileId: meta.id });

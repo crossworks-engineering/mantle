@@ -235,25 +235,33 @@ export type ExtractEmbeddedImagesResult = {
  *  packages/content pipeline-runner.ts). */
 export type ReaderPictures = {
   status: string;
-  write?: { pictures?: readonly { file: string; mime: string; caption?: string }[] };
+  write?: {
+    pictures?: readonly { file: string; mime: string; caption?: string; render?: boolean }[];
+  };
   pictures: ReadonlyMap<string, Buffer>;
 };
 
 /** The pictures of a Reader's run, in the order its write names them, as
  *  candidates for the gate. A name with no bytes is left out; a run that
- *  did not end `ok` has none. */
+ *  did not end `ok` has none. The first picture the write calls the file's
+ *  render (`render`) is marked as a CAD render is (`sidecar_render`,
+ *  `essential`): it is the file's preview (./file-preview.ts). */
 export function picturesOfRun(run: ReaderPictures): EmbeddedImage[] {
   if (run.status !== 'ok') return [];
   const out: EmbeddedImage[] = [];
+  let rendered = false;
   for (const p of run.write?.pictures ?? []) {
     const bytes = run.pictures.get(p.file);
     if (!bytes) continue;
     const sub = p.mime.split('/')[1] ?? '';
+    const render = p.render === true && !rendered;
+    if (render) rendered = true;
     out.push({
       ...describeImageBytes(bytes, /^[a-z0-9]{1,8}$/.test(sub) ? sub : 'bin'),
       bytes,
       ordinal: out.length + 1,
       ...(p.caption ? { caption: p.caption } : {}),
+      ...(render ? { essential: true, provenance: 'sidecar_render' as const } : {}),
     });
   }
   return out;

@@ -223,6 +223,15 @@ describe.skipIf(!URL)("a file's preview", () => {
     expect(asked.slice(0, 2)).toEqual(['d0', 'd1']);
     expect(asked.at(-1)).toBe(`d${FILE_PREVIEWS_MAX - 1}`);
     expect(previewIdsAsked([{ id: 'x', filename: 'x.pdf' }])).toEqual([]);
+    // A raster or plot drawing is asked for too: its Reader draws its sheet.
+    expect(
+      previewIdsAsked(
+        ['a.tif', 'b.TIFF', 'c.smf', 'd.000', 'e.png', 'f.dwfx'].map((filename) => ({
+          id: filename,
+          filename,
+        })),
+      ),
+    ).toEqual(['a.tif', 'b.TIFF', 'c.smf', 'd.000']);
   });
 
   it('the file rows of a list carry it (withFileStatus), in a member scope', async () => {

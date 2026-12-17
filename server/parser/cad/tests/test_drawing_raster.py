@@ -214,6 +214,29 @@ class DrawingRasterTest(unittest.TestCase):
         self.assertEqual(write["pictures"], [])
         self.assertEqual(self.rows_of(write)["Height px"], "45")
 
+    def test_an_smf_locked_with_a_password_says_so(self):
+        # A locked SMF: its header, then a ZIP whose entry has flag bit 0.
+        entry = b"PK\x03\x04" + struct.pack("<HH", 20, 0x0001) + b"\x08\x00" + b"\x00" * 40
+        for gz in (True, False):
+            raw = drawing_raster.SMF_MAGIC + b"\x00" * 44 + entry
+            result, _ = self.run_step(gzip.compress(raw) if gz else raw, "smf")
+            write = self.write_of(result)
+            self.assertEqual(write["tabs"], [])
+            self.assertIn("locked with a password", write["text"])
+            self.assertEqual(write["readCuts"], {"smf_password": {"what": "sheets", "read": 0}})
+            self.assertNotIn("pictures", write)
+
+    def test_an_smf_with_an_open_zip_and_no_raster_is_not_mine(self):
+        entry = b"PK\x03\x04" + struct.pack("<HH", 20, 0x0000) + b"\x08\x00" + b"\x00" * 40
+        result, _ = self.run_step(drawing_raster.SMF_MAGIC + b"\x00" * 44 + entry, "smf")
+        self.assertEqual(result, {"status": "not_mine"})
+
+    def test_only_the_whole_sheet_is_the_render(self):
+        for data, ext in ((sheet_tiff(), "tif"), (smf_of(sheet_tiff()), "smf"), (HPGL, "000")):
+            write = self.write_of(self.run_step(data, ext)[0])
+            self.assertEqual([p.get("render") for p in write["pictures"]], [True, None, None, None], ext)
+            self.assertTrue(write["pictures"][0]["caption"].startswith("The whole sheet"))
+
     def test_an_smf_with_another_magic_is_not_mine(self):
         result, _ = self.run_step(gzip.compress(b"NOTSMF" + sheet_tiff()), "smf")
         self.assertEqual(result, {"status": "not_mine"})

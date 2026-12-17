@@ -374,8 +374,16 @@ export type FileTabsWriteInput = {
   text?: string;
   /** `page`: the page of the original file a picture is of (a Reader that
    *  reads in page windows names it; a book's page pictures are its Agent's,
-   *  G1, never its Reader's). */
-  pictures?: readonly { file: string; mime: string; caption?: string; page?: number }[];
+   *  G1, never its Reader's). `render`: the picture shows the whole file
+   *  (a drawing's sheet), so it is the file's preview (../file-preview.ts);
+   *  one picture of a write at most, the first that says so. */
+  pictures?: readonly {
+    file: string;
+    mime: string;
+    caption?: string;
+    page?: number;
+    render?: boolean;
+  }[];
   /** What the step's read left out (docs/files.md, "Read in part"): one
    *  entry per kind of cut, by its key (../read-cut.ts), checked again by
    *  the core. The core says them on the file where it takes the text. */

@@ -9,6 +9,7 @@ import {
   MAX_EMBEDDED_IMAGES_PER_DOC,
   MIN_IMAGE_DIMENSION,
   passesGate,
+  picturesOfRun,
   type EmbeddedImage,
 } from './embedded-images';
 import { readEmbeddedImages } from './embedded-images-read';
@@ -302,5 +303,44 @@ describe('readEmbeddedImages (the parser): the per-document cap', () => {
     expect(result.images.map((i) => i.bytes.readUInt32BE(1_000))).toEqual([1, 2, 3]);
     // Ordinals stay dense over what survived, so "image 3 of 3" can be counted to.
     expect(result.images.map((i) => i.ordinal)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("picturesOfRun: the pictures of a Reader's run", () => {
+  const run = (pictures: { file: string; mime: string; caption?: string; render?: boolean }[]) => ({
+    status: 'ok',
+    write: { pictures },
+    pictures: new Map(pictures.map((p, i) => [p.file, png(800 + i, 600)])),
+  });
+
+  it('the picture the write calls the render is marked as a CAD render is', () => {
+    const out = picturesOfRun(
+      run([
+        { file: 'sheet.png', mime: 'image/png', caption: 'The whole sheet', render: true },
+        { file: 'crop1.png', mime: 'image/png', caption: 'Bottom band' },
+      ]),
+    );
+    expect(out.map((p) => [p.ordinal, p.provenance, p.essential])).toEqual([
+      [1, 'sidecar_render', true],
+      [2, undefined, undefined],
+    ]);
+  });
+
+  it('only the first render of a write is the render; a write with none marks none', () => {
+    const two = picturesOfRun(
+      run([
+        { file: 'a.png', mime: 'image/png' },
+        { file: 'b.png', mime: 'image/png', render: true },
+        { file: 'c.png', mime: 'image/png', render: true },
+      ]),
+    );
+    expect(two.map((p) => p.provenance)).toEqual([undefined, 'sidecar_render', undefined]);
+    const none = picturesOfRun(run([{ file: 'a.png', mime: 'image/png', render: false }]));
+    expect(none[0]!.provenance).toBeUndefined();
+  });
+
+  it('a run that did not end ok has no pictures', () => {
+    const r = run([{ file: 'a.png', mime: 'image/png', render: true }]);
+    expect(picturesOfRun({ ...r, status: 'not_mine' })).toEqual([]);
   });
 });

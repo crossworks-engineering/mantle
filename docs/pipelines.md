@@ -2255,6 +2255,18 @@ only cost is its parser job. For an `.smf` or a `.000` that path is the
 default text of a file no reader takes (docs/parser.md, "A file no reader
 takes"); for a `.tif` it is the core's image read, below.
 
+**The whole sheet is the file's preview.** The write calls the first
+picture, the whole sheet, the file's render (`render: true`), so Files
+shows it where a browser shows nothing (docs/files.md, "Preview"). The
+crops carry no such word.
+
+**An SMF locked with a password.** An SMF with the right magic, no raster,
+and a ZIP in its first 4 KB whose first entry has the password flag (bit 0)
+is the Reader's own and locked. It answers `ok` with no tab, a text that
+says the file is locked, and the cut `smf_password` (as a locked Access
+database, `access_password`). Nothing is decrypted. An SMF with an open ZIP
+and no raster stays `not_mine`.
+
 **A `.tif` and the core's image read.** A `.tif` is an image to the core,
 which sends it raw to the vision worker. When the box's Reader of the type
 takes the file and gives text (`readerTakes`,

@@ -57,6 +57,12 @@ SMF_MAGIC = b"|>$$'"
 SMF_MAX_BYTES = 64 * 1024 * 1024  # an SMF after gunzip, at most
 SMF_TIFF_TRIES = 16  # the TIFF headers of an SMF tried, at most
 TIFF_MAGICS = (b"II*\x00", b"MM\x00*")
+ZIP_ENTRY = b"PK\x03\x04"  # a ZIP's local file header
+SMF_ZIP_WITHIN = 4096  # the ZIP of a locked SMF starts in its first bytes
+LOCKED_TEXT = (
+    "Imagenation SMF file, locked with a password. Its drawing was not read. "
+    "Upload an unlocked version of the file to read it."
+)
 # HP-GL/2: the PCL escape that enters it (ESC % n B), or a plot that starts
 # with IN; or BP. PCL's own escape (ESC % -12345 X) is no match.
 HPGL_ENTER = re.compile(rb"\x1b%-?\dB")
@@ -75,6 +81,10 @@ class NotMine(Exception):
 
 class TooLarge(Exception):
     pass
+
+
+class Locked(Exception):
+    """The file is this Reader's, and a password shuts what it holds."""
 
 
 # ── Rasters (TIF and SMF) ─────────────────────────────────────────────────
@@ -241,6 +251,14 @@ def smf_names(raw):
     return names
 
 
+def smf_locked(raw):
+    """Whether an SMF holds a ZIP whose first entry a password shuts: the
+    entry's flag bit 0 (the ZIP note, 4.4.4). The flag is read, never the
+    entry. Such an SMF holds no raster this Reader can find."""
+    at = raw.find(ZIP_ENTRY, 0, SMF_ZIP_WITHIN)
+    return at >= 0 and len(raw) >= at + 8 and bool(raw[at + 6] & 1)
+
+
 def read_smf(data, job):
     raw = data
     if raw[:2] == b"\x1f\x8b":
@@ -266,6 +284,8 @@ def read_smf(data, job):
         if im is not None:
             break
     if im is None:
+        if smf_locked(raw):
+            raise Locked("an SMF with a password")
         raise NotMine("no raster inside")
     names = smf_names(raw)
     title = names[0] if names else ""
@@ -436,7 +456,11 @@ def make_pictures(sheet, title, opts, job):
         name = "sheet.png" if i == 0 else "crop%d.png" % i
         Image.fromarray(img, "L").save(os.path.join(job, name), optimize=True)
         cap_text = caption + (": " + title if title else "")
-        pictures.append({"file": name, "mime": "image/png", "caption": cap_text[:200]})
+        picture = {"file": name, "mime": "image/png", "caption": cap_text[:200]}
+        if i == 0:
+            # The whole sheet is the file's preview (docs/files.md, "Preview").
+            picture["render"] = True
+        pictures.append(picture)
     return pictures
 
 
@@ -466,6 +490,23 @@ def step(request, data, job):
         return {"status": "not_mine"}
     except TooLarge as e:
         return {"status": "failed", "warnings": [str(e)]}
+    except Locked:
+        # As a locked Access database (the Reader `access`): no tab, a text
+        # that says it is locked, and the cut with the reason.
+        return {
+            "status": "ok",
+            "calls": [
+                {
+                    "call": "tool",
+                    "tool": "file_tabs_write",
+                    "input": {
+                        "tabs": [],
+                        "text": LOCKED_TEXT,
+                        "readCuts": {"smf_password": {"what": "sheets", "read": 0}},
+                    },
+                }
+            ],
+        }
     facts = facts_of(sheet, rows, meta)
     pictures = make_pictures(sheet, facts["title"], opts, job)
     title = facts["title"]
