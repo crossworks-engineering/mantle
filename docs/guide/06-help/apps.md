@@ -30,7 +30,7 @@ Building and changing apps is handed to the app specialist. It writes the code, 
 - It runs in a sandboxed frame with no access to your session or cookies, and no network. It reaches your data only through the tools you allow for that app.
 - It may import React, the built-in UI kit, Lucide icons, the host bridge, its own files and the libraries the memory core serves: charts, 3D, drawing and line work, maths and units, dates, form checks, big grids, drag and drop, fuzzy search, CSV, PDF, QR codes and markdown. The app specialist reads a short guide for each (`canvas_library`).
 - An app can run WebAssembly. With no network, the module ships inside the app's code as base64. `eval` and `new Function` stay blocked.
-- An app can show a stored picture or drawing: `file_read` and `dwg_render` with `bytes: true` hand the file to the app, at most 16 MB a call. With `bytes: true` the documents tools (`pdf_render`, `screenshot_render`, `office_to_pdf`, `pdf_tools`) give the app a PDF or a picture and save nothing.
+- An app can show a stored picture: `file_read` with `bytes: true` hands the file to the app, at most 16 MB a call. With `bytes: true` the documents tools (`pdf_render`, `screenshot_render`, `office_to_pdf`, `pdf_tools`) give the app a PDF or a picture and save nothing.
 - An app can have its own SQLite database. `app_db_list` and `app_db_query` let the assistant read it.
 - **MCP access** in the Access panel lets the users who run the app reach its data from their own MCP client. Off by default. See [MCP as a login](../07-api/02-mcp-login.md).
 - The code tools change an app in place: `code_view` and `code_search` read it; `code_edit`, `code_insert` and `code_write` change one file and return a diff; `code_undo` takes one write back.
