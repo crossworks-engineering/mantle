@@ -22,10 +22,10 @@ from PIL import Image
 # The most pixels an image may have to be decoded here: 100 MP, the limit of
 # the parser's other pictures (packages/files/src/image-read.ts). A scanned
 # drawing past it has its Reader's picture as its preview.
+# The check is ours (copy, below), made on the header before any decode.
+# Pillow's own limit is left as it is: it is one value for the process, and
+# the raster reader of this folder sets it for its 1-bit plots.
 MAX_PIXELS = 100_000_000
-# The check is ours (below): Pillow's own warns at this many and refuses at
-# twice it, so a header that claims more never reaches a decode.
-Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 
 
 def copy(src, dst, max_dim):
