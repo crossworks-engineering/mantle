@@ -7,6 +7,7 @@
 //   bun --no-env-file scripts/mcp-tools.ts   (from docs-site/)
 import { writeFileSync } from 'node:fs';
 import { registerMantleTools } from '../../packages/mcp-core/src/build-server';
+import { ENTERPRISE_TOOLS, publicText } from '../src/lib/enterprise-filter.mjs';
 
 type Tool = { name: string; description: string };
 const tools = new Map<string, Tool>();
@@ -28,16 +29,7 @@ registerMantleTools(fake as never, '00000000-0000-0000-0000-000000000000', { tra
 // public page names neither (Jason, 2026-12-17). A tool on this list is left
 // out, and so is any sentence or map line of another tool that names one of
 // them or a drawing format. The tools still run on every box; this changes
-// only what the docs site prints.
-const ENTERPRISE_TOOLS = new Set(['circuit_trace', 'circuit_verify', 'dwg_render', 'drawing_redraw']);
-const ENTERPRISE_WORDS = /\b(DWG|DXF|DGN|DWFx?|CAD|P&IDs?|circuit_trace|circuit_verify|dwg_render|drawing_redraw)\b/i;
-const publicText = (text: string) =>
-  text
-    .split('\n')
-    .filter((line) => !ENTERPRISE_WORDS.test(line) || !/^\s*-\s/.test(line))
-    .map((line) => (ENTERPRISE_WORDS.test(line) ? line.split(/(?<=\.)\s+/).filter((s) => !ENTERPRISE_WORDS.test(s)).join(' ') : line))
-    .join('\n');
-
+// only what the docs site prints. The lists: src/lib/enterprise-filter.mjs.
 const list = [...tools.values()]
   .filter((t) => !ENTERPRISE_TOOLS.has(t.name))
   .map((t) => ({ ...t, description: publicText(t.description) }))
