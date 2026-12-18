@@ -97,6 +97,11 @@ const PEND_ASKER: Record<string, string | null> = {
 
 /** Main's recorded lines of the section being compared, by cell (the F4
  *  changes compare a write context's answer with main's read one). */
+/** The shell's edition switches, the last field of `features`: empty on a
+ *  base box, and in an edition's build one flat on or off per switch
+ *  (docs/editions.md, "Base tests count base"). The sweep takes the field
+ *  away whole, so an edition's switches do not read as a change. */
+const EDITION_SWITCHES_FIELD = /,"edition":\{[^{}]*\}\}/;
 /** A member's tree kinds since 0400: secrets, between tables and apps. */
 const SECRETS_TREE_KIND = '"tables","secrets","apps"';
 
@@ -489,7 +494,7 @@ const NAMED_CHANGES: Record<
           .replace(',"noAutoTables":false,', ',')
           .replace(SECRETS_TREE_KIND, '"tables","apps"')
           .replace(',"productName":null}', '}')
-          .replace(',"edition":{}}', '}'),
+          .replace(EDITION_SWITCHES_FIELD, '}'),
     },
     {
       cells: /^GET \/api\/shell (pending )?\w+$/,
@@ -498,14 +503,15 @@ const NAMED_CHANGES: Record<
         "has no MANTLE_NO_AUTO_TABLES), for the client's upload hint; a member's treeKinds " +
         'holds secrets, a workspace kind since 0400 (its own screen); and the shell says the ' +
         "settings pack's productName (null here: the sweep's box has no pack), and the " +
-        'edition switches (features.edition, none on a base box). Every other byte ' +
+        'edition switches (features.edition: none on a base box, and an edition names its ' +
+        'own, flat, on or off). Every other byte ' +
         'answers as main.',
       back: (now) =>
         now
           .replace(',"noAutoTables":false,', ',')
           .replace(SECRETS_TREE_KIND, '"tables","apps"')
           .replace(',"productName":null}', '}')
-          .replace(',"edition":{}}', '}'),
+          .replace(EDITION_SWITCHES_FIELD, '}'),
     },
     {
       // The pre-check removal part 2 (round 4): an app's PATCH asks the
