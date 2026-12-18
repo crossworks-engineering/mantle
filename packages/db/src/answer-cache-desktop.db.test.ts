@@ -105,7 +105,15 @@ describe.skipIf(!URL)("a desktop agent's answers in the answer cache", () => {
     // write runs at its full-route spot (viewer.ts FULL_ROUTE_SPOTS
     // 'desktop-answer'); the read stays narrow.
     const ts = await import('./test-support');
-    const ws = await ts.ensureAdminUsers(admin, []);
+    // The Admin workspace is made by the superuser: under the runtime role
+    // the system pool holds no right on workspace_users.
+    const su = ts.superuserClient(URL!);
+    let ws = '';
+    try {
+      ws = await ts.ensureAdminUsers(su, []);
+    } finally {
+      await su.end();
+    }
     const inRequest = <T>(fn: () => Promise<T>): Promise<T> =>
       m.runInRequestSlot(async () => {
         const scope = Object.freeze({
