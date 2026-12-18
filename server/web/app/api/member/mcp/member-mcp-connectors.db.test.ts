@@ -5,8 +5,8 @@
  * the member's Write switch off, and connectors listed while the team
  * responder held no tool. Since W7b every login has the one surface: the
  * connector tools of the member's workspaces, read and write (no per-login
- * switch; the call checks Write and Moderator). Only the member check is
- * stubbed.
+ * switch; the call checks Write and Moderator). Only the login check is
+ * stubbed (an any-login row since 2026-12-18).
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run member-mcp-connectors.db.test
  */
 import { randomUUID } from 'node:crypto';
@@ -17,7 +17,7 @@ const URL = process.env.MANTLE_TEST_DATABASE_URL;
 const h = vi.hoisted(() => ({ anchor: '', member: '' }));
 
 const member = vi.hoisted(() => () => ({
-  anchorId: h.anchor,
+  brainId: h.anchor,
   loginId: h.member,
   email: 'member@example.invalid',
   displayName: 'Member',
@@ -25,10 +25,9 @@ const member = vi.hoisted(() => () => ({
 
 vi.mock('@/lib/auth', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  getMemberOr401: vi.fn(async () => member()),
-  // The reader the converted handler calls (A4 step 3b part 5): the same
-  // stand-in.
-  memberCaller: vi.fn(() => member()),
+  getLoginOr401: vi.fn(async () => member()),
+  // The reader the handler calls (A4 step 3b part 5): the same stand-in.
+  anyLoginCaller: vi.fn(() => member()),
 }));
 
 describe.skipIf(!URL)("the member MCP screen's connectors", () => {

@@ -167,7 +167,9 @@ describe.skipIf(!URL)("2a: a HEAD answers as its GET on the login lists' rows", 
     // row since members' turns stream).
     // and a chat file (GET /api/messenger/attachments/:id, fleet chat, an
     // <img> of a line, as the photo).
-    expect(rows).toHaveLength(36);
+    // and a login's own MCP screen (GET /api/member/mcp, any login since
+    // 2026-12-18).
+    expect(rows).toHaveLength(37);
     const logins: Array<[string, string | null]> = [
       ['owner', owner],
       ['admin', admin],

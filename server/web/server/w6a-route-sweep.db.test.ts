@@ -623,7 +623,9 @@ describe.skipIf(!URL)('W6a route sweep: scoped reads for every login', () => {
     for (const entry of OWN_RULE_SYSTEM_READS) {
       expect(routeClass(entry.split(' ')[1]!), entry).toEqual({ kind: 'self' });
     }
-    expect(ownRule).toBeGreaterThanOrEqual(8);
+    // 6 since 2026-12-18: the GET and HEAD of a login's own MCP screen are
+    // any-login rows (they were 2 of the 8).
+    expect(ownRule).toBeGreaterThanOrEqual(6);
     expect(failures).toEqual([]);
     expect(opened).toBeGreaterThan(20);
     expect(openWrites).toBeGreaterThan(30);
