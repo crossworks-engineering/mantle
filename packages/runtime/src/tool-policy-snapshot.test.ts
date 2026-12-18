@@ -337,6 +337,8 @@ const LISTS: Record<string, readonly string[]> = {
     'gateway_service_list',
     'gateway_service_set',
     'invoke_agent',
+    'pipeline_answer',
+    'pipeline_asks',
     'pipeline_get',
     'pipeline_install',
     'pipeline_list',
