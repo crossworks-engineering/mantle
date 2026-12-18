@@ -95,6 +95,14 @@ const INPUT: Readonly<Record<string, (c: Ctx) => Record<string, unknown>>> = {
   // A built-in's id: the id is a pattern, not the image's list, since own
   // pipelines (P3-1).
   pipeline_test: () => ({ id: 'sheet' }),
+  // An Agent's id, and one answer of the form the schema takes: the cells
+  // reach the file's read and its edit.
+  pipeline_asks: () => ({ pipeline: 'iso-title-block' }),
+  pipeline_answer: () => ({
+    pipeline: 'iso-title-block',
+    model: 'a8',
+    answers: [{ hash: 'a'.repeat(64), answer: '{}' }],
+  }),
   event_update: (c) => ({ title: `${c.tag} edited` }),
   task_update: (c) => ({ title: `${c.tag} edited` }),
   note_update: (c) => ({ title: `${c.tag} edited` }),
@@ -147,6 +155,10 @@ const ALLOW_NEEDS: Readonly<Record<string, string>> = {
   present_export: 'the browser sidecar that draws the canvas (outside the box)',
   dwg_render: 'the parser service (outside the box), and a real drawing',
   file_sql: "a file's database, built from a real table-type file (file-sql.db.test.ts)",
+  // A desktop agent's asks (2026-12-17): the asks are made by the parser
+  // from a real drawing or PDF with a database; the matrix seeds rows only.
+  pipeline_asks:
+    "a file's database and an Agent's asks of it, made by the parser from a real file (outside the box)",
   drawing_redraw:
     "a drawing's database with its Symbols tab, built from a real CAD file (the parser, outside the box)",
   // Files P5 audit r1 (M2): a reindex drops nothing for a file with no bytes
@@ -204,6 +216,8 @@ const PROBE_BLIND: Readonly<Record<string, string>> = {
     'it re-signals the extractor (pg_notify node_ingested): no row of the item changes',
   pipeline_run:
     'its dry run (no apply) lists the pipelines and queues nothing: no row of the item changes',
+  pipeline_answer:
+    'it keeps the answers beside the file (ai_answer_cache) and queues a run only for a file an Agent takes: no row of the item changes',
   app_timer_set: "it writes the app's timer row (app_timers), not the item",
   app_timer_delete: "it removes the app's timer row (app_timers), not the item",
   app_timer_run: "it makes the app's timer row due now (app_timers), not the item",
@@ -759,9 +773,12 @@ describe.skipIf(!DB_URL)(
  *  left, and a Write grant's create in a folder came in as one; 166 with
  *  file_reindex, Files P5 audit r1, 2026-11-19: MCP only, its edit cells,
  *  16 over both modes, as pipeline_run); 178 with messenger_attachment_save,
- *  fleet chat, 2026-11-21: MCP only, its create cells, 12 over both modes). */
+ *  fleet chat, 2026-11-21: MCP only, its create cells, 12 over both modes;
+ *  206 with pipeline_asks and pipeline_answer, a desktop agent's asks,
+ *  2026-12-17: MCP only, the read cells of the first and the edit cells of
+ *  the second, 28 over both modes). */
 const NOT_APPLICABLE: Readonly<Record<string, number>> = {
-  'web-turn: no tool row (MCP only)': 178,
+  'web-turn: no tool row (MCP only)': 206,
 };
 
 /** The narrowed tool cells (a deny the oracle cannot see), by reason.
@@ -801,6 +818,9 @@ const NOT_RUN: Readonly<Record<string, number>> = {
   'an allowed call needs a federated peer memory core (outside the box)': 8,
   'an allowed call needs the parser service (outside the box), and a real drawing': 20,
   "an allowed call needs a file's database, built from a real table-type file (file-sql.db.test.ts)": 8,
+  // A desktop agent's asks (2026-12-17): pipeline_asks' allowed read cells,
+  // 3 over each mode on the MCP surface.
+  "an allowed call needs a file's database and an Agent's asks of it, made by the parser from a real file (outside the box)": 6,
   // drawing_redraw's allowed cells (2026-11-12): its rows come from a CAD
   // file the parser read.
   "an allowed call needs a drawing's database with its Symbols tab, built from a real CAD file (the parser, outside the box)": 4,
