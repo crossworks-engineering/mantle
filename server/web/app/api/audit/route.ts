@@ -4,14 +4,15 @@ import { queryAuditLog } from '@/lib/audit-query';
 import { routePolicy } from '@/lib/auth/route-declaration';
 
 export const policy = routePolicy({
-  GET: { class: 'area', area: 'settings' },
+  GET: { class: 'area', area: 'users' },
 });
 
 /**
  * GET /api/audit — the audit-log list for the client-fetch path (the split
  * client's /settings/audit screen). Same query, filters and pagination as the
- * SSR page (shared lib/audit-query.ts). Any logged-in admin may view it —
- * it's a trail, not a secret.
+ * SSR page (shared lib/audit-query.ts). Every Admin user may view it (the
+ * users area; owner's word, 2026-12-18): who did what is a question about
+ * people, and it is a trail, not a secret.
  */
 export async function GET(req: Request) {
   ownerCaller();

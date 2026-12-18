@@ -7,7 +7,8 @@
  *
  * People (the anchor is the owner, always in Admin and System):
  *  - sys: an Admin user and a System user: every area.
- *  - adm: an Admin user outside System: the users area only.
+ *  - adm: an Admin user outside System: the users area and the keys area
+ *    (0413).
  *  - mem: a member: no area.
  * A System-only login cannot exist (out of Admin is out of System).
  *
@@ -148,7 +149,7 @@ describe.skipIf(!URL)('the System workspace: areas, routes and recovery', () => 
     expect(adminWs).not.toBe(systemWs);
   });
 
-  it('one route per area: a System user all, an Admin user users only, a member none', async () => {
+  it('one route per area: a System user all, an Admin user users and keys (0413), a member none', async () => {
     const answers: Record<string, Record<string, number>> = {};
     for (const [who, id] of Object.entries({ sys, adm, mem })) {
       answers[who] = {};
@@ -168,7 +169,7 @@ describe.skipIf(!URL)('the System workspace: areas, routes and recovery', () => 
       users: 200,
       assistants: 403,
       connectors: 403,
-      keys: 403,
+      keys: 200,
     });
     for (const area of Object.keys(AREA_ROUTES)) expect(answers.mem![area], area).not.toBe(200);
   });
@@ -184,12 +185,12 @@ describe.skipIf(!URL)('the System workspace: areas, routes and recovery', () => 
     expect(s.workspaces.find((w) => w.id === systemWs)?.isSystem).toBe(true);
     expect(s.workspaces.find((w) => w.id === adminWs)?.isSystem).toBeUndefined();
     const a = await shell(adm);
-    expect(a.areas).toEqual(['users']);
+    expect(a.areas).toEqual(['users', 'keys']);
     expect(a.workspaces.some((w) => w.id === systemWs)).toBe(false);
     expect((await shell(mem)).areas).toEqual([]);
   });
 
-  it('the moved routes: branding, pending and the Inbox are for every Admin user', async () => {
+  it('the moved routes: branding, pending, the Inbox and the audit log are for every Admin user', async () => {
     // Branding (the brand gate: the users area).
     const brand = { timezone: 'UTC', siteName: `${tag} brand` };
     expect(await status(adm, 'PUT', '/api/profile', brand)).toBe(200);
@@ -201,9 +202,12 @@ describe.skipIf(!URL)('the System workspace: areas, routes and recovery', () => 
     expect(await status(adm, 'GET', '/api/email/accounts')).toBe(200);
     expect(await status(adm, 'GET', '/api/email/contact-gate')).toBe(200);
     expect(await status(mem, 'GET', '/api/email/accounts')).not.toBe(200);
+    // The audit log (the users area; owner's word, 2026-12-18).
+    expect(await status(adm, 'GET', '/api/audit')).toBe(200);
+    expect(await status(mem, 'GET', '/api/audit')).not.toBe(200);
   });
 
-  it('a key that never expires: only a login with the keys area, a System user', async () => {
+  it('a key that never expires: only a login with the keys area, an Admin user', async () => {
     const make = (id: string) =>
       call(id, 'POST', '/api/access-keys', {
         name: `${tag} key`,
@@ -215,10 +219,13 @@ describe.skipIf(!URL)('the System workspace: areas, routes and recovery', () => 
     const bySys = await make(sys);
     expect(bySys.status, JSON.stringify(bySys.json)).toBe(201);
     expect(bySys.json.expiresAt).toBeNull();
-    expect((await make(adm)).status).toBe(400);
+    const byAdm = await make(adm);
+    expect(byAdm.status, JSON.stringify(byAdm.json)).toBe(201);
+    expect(byAdm.json.expiresAt).toBeNull();
+    expect((await make(mem)).status).toBe(400);
   });
 
-  it('the key list: the keys area (a System user) sees every key, an Admin user outside System its own', async () => {
+  it('the key list: the keys area (an Admin user) sees every key, a member its own', async () => {
     const make = async (id: string) => {
       const r = await call(id, 'POST', '/api/access-keys', {
         name: `${tag} list key`,
@@ -236,15 +243,17 @@ describe.skipIf(!URL)('the System workspace: areas, routes and recovery', () => 
       expect(r.status, JSON.stringify(r.json)).toBe(200);
       return (r.json as { keys: { id: string; login: { id: string } }[] }).keys;
     };
-    // adm is an Admin user (role admin, in Admin) without the keys area: no
-    // key of another login, sys's included.
-    const admList = await listOf(adm);
-    expect(admList.filter((k) => k.login.id !== adm)).toEqual([]);
-    expect(admList.map((k) => k.id)).not.toContain(sysKey);
-    // sys holds the keys area: its own key and other logins' keys.
-    const sysIds = (await listOf(sys)).map((k) => k.id);
-    expect(sysIds).toContain(sysKey);
-    expect(sysIds).toContain(memKey);
+    // mem holds no area: no key of another login.
+    const memList = await listOf(mem);
+    expect(memList.filter((k) => k.login.id !== mem)).toEqual([]);
+    expect(memList.map((k) => k.id)).toContain(memKey);
+    // sys and adm hold the keys area (every Admin user, 0413): their own
+    // keys and other logins' keys.
+    for (const id of [sys, adm]) {
+      const ids = (await listOf(id)).map((k) => k.id);
+      expect(ids).toContain(sysKey);
+      expect(ids).toContain(memKey);
+    }
   });
 
   it('the workspace list: an Admin user sees System, built in, read only', async () => {
@@ -318,7 +327,8 @@ describe.skipIf(!URL)('the System workspace: areas, routes and recovery', () => 
         await sql<{ n: number }[]>`
           select count(*)::int as n from access_keys where login_id = ${id} and revoked_at is null`
       )[0]!.n;
-    expect(await liveKeys(adm)).toBe(1);
+    // This one, and the one adm made above as an Admin user (0413).
+    expect(await liveKeys(adm)).toBeGreaterThanOrEqual(1);
     const epoch = await epochOf(adm);
     // Anyone may leave, and the areas go with it; so do its sessions and
     // keys, as out of Admin.

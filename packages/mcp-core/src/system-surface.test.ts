@@ -25,11 +25,13 @@ import { registerPreparedTools, type McpCaller, type PreparedCallerTools } from 
 
 const LOGIN = '00000000-0000-4000-8000-0000000000bb';
 const ALL: ScopeArea[] = ['settings', 'users', 'assistants', 'connectors', 'keys'];
-const SYSTEM_AREAS = ['settings', 'assistants', 'connectors', 'keys'];
+// The keys area is every Admin user's since migration 0413.
+const SYSTEM_AREAS = ['settings', 'assistants', 'connectors'];
+const ADMIN_AREAS = ['users', 'keys'];
 
 const VIEWS: Record<'system' | 'admin' | 'member', AdminGateView> = {
   system: { holdsAdmin: true, areas: new Set<ScopeArea>(ALL) },
-  admin: { holdsAdmin: true, areas: new Set<ScopeArea>(['users']) },
+  admin: { holdsAdmin: true, areas: new Set<ScopeArea>(['users', 'keys']) },
   member: { holdsAdmin: false, areas: new Set<ScopeArea>() },
 };
 
@@ -102,7 +104,7 @@ describe('the System split on the MCP surface', () => {
     const areaTools = [...areaOf].filter(([, a]) => a !== null).map(([s]) => s);
     // Not every area tool is on every credential (a key or a peer narrows
     // risky ones), but each area is reached.
-    for (const area of [...SYSTEM_AREAS, 'users']) {
+    for (const area of [...SYSTEM_AREAS, ...ADMIN_AREAS]) {
       const of = areaTools.filter((s) => areaOf.get(s) === area);
       expect(
         of.some((s) => names.has(s)),
@@ -112,16 +114,20 @@ describe('the System split on the MCP surface', () => {
   });
 
   it.each(Object.keys(VIAS))(
-    '%s: an Admin user outside System lists the users area, never a System area',
+    '%s: an Admin user outside System lists the users and keys areas, never a System area',
     async (via) => {
       const sys = await listed(prepared('system', via));
       const names = await listed(prepared('admin', via));
       const leaked = [...names].filter((s) => SYSTEM_AREAS.includes(areaOf.get(s) ?? ''));
       expect(leaked).toEqual([]);
-      // What the System user gets of the users area, the Admin user gets too.
+      // What the System user gets of the users area and of the keys area,
+      // the Admin user gets too.
       const usersArea = [...sys].filter((s) => areaOf.get(s) === 'users');
       expect(usersArea.length).toBeGreaterThan(0);
       for (const s of usersArea) expect(names.has(s), `${via} ${s}`).toBe(true);
+      const keysArea = [...sys].filter((s) => areaOf.get(s) === 'keys');
+      expect(keysArea.length).toBeGreaterThan(0);
+      for (const s of keysArea) expect(names.has(s), `${via} ${s}`).toBe(true);
       expect(names.has('pending_list')).toBe(sys.has('pending_list'));
       // A subset of the System user's list.
       for (const s of names) expect(sys.has(s), `${via} ${s}`).toBe(true);

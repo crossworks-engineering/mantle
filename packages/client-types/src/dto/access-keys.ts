@@ -62,7 +62,7 @@ export type AccessKeyView = {
   revokedAt: string | null;
 };
 
-/** GET /api/access-keys. The keys area (a System user) gets every key on
+/** GET /api/access-keys. The keys area (an Admin user) gets every key on
  *  the brain; every other login gets its own. */
 export type AccessKeyList = {
   keys: AccessKeyView[];

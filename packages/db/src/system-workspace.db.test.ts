@@ -4,7 +4,7 @@
  * this file's anchor) that the workspaces switch made live:
  *
  *  - the area rule per persona and area: an Admin user in System holds every
- *    area, an Admin user outside System only `users`, the Admin row's limits
+ *    area, an Admin user outside System only `users` and `keys` (0413), the Admin row's limits
  *    still switch an area off, a disabled login and a member hold none; the
  *    same through mantle_login_areas, a login's own scope
  *    (mantle_scope_has_area) and an assistant answering each login;
@@ -265,13 +265,13 @@ describe.skipIf(!URL)('the System workspace (rules and areas)', () => {
     expect(sysWs).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('the area rule: System for every area but users, the Admin seat and its limits as before', async () => {
+  it('the area rule: System for every area but users and keys (0413), the Admin seat and its limits as before', async () => {
     const want: Record<string, string[]> = {
       anchor: [...AREAS],
       sys: [...AREAS],
       lim: ['settings', 'assistants', 'connectors'],
       dis: [],
-      adm: ['users'],
+      adm: ['users', 'keys'],
       mem: [],
       out: [],
     };
@@ -303,7 +303,7 @@ describe.skipIf(!URL)('the System workspace (rules and areas)', () => {
         return out;
       });
     expect(await scoped(L.sys)).toEqual({ ok: true, v: [...AREAS] });
-    expect(await scoped(L.adm)).toEqual({ ok: true, v: ['users'] });
+    expect(await scoped(L.adm)).toEqual({ ok: true, v: ['users', 'keys'] });
     expect(await scoped(L.mem)).toEqual({ ok: true, v: [] });
     const has = (loginId: string, ws: string[], area: (typeof AREAS)[number]) =>
       m.withScope({ kind: 'assistant', loginId, ws, modWs: [] }, () => m.scopeHasArea(area));
@@ -311,6 +311,7 @@ describe.skipIf(!URL)('the System workspace (rules and areas)', () => {
     expect(await has(L.sys, [adminWs], 'keys')).toBe(true);
     expect(await has(L.adm, [adminWs], 'settings')).toBe(false);
     expect(await has(L.adm, [adminWs], 'users')).toBe(true);
+    expect(await has(L.adm, [adminWs], 'keys')).toBe(true);
     expect(await has(L.mem, [adminWs], 'users')).toBe(false);
     // System alone in a scope gives no area: Admin decides the scope.
     expect(await has(L.sys, [sysWs], 'settings')).toBe(false);

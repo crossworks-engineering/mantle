@@ -101,7 +101,7 @@ missing or stale).
 | re-run its extraction                             | edit (it spends model work)                                                                                                                                                                           |
 | close any link                                    | an Admin user with the users area                                                                                                                                                                     |
 | tick or clear Moderator                           | an Admin user with the users area                                                                                                                                                                     |
-| an Admin area                                     | an Admin user holding that area: users, any Admin user; settings, assistants, connectors and keys, a System user ([workspaces.md](./workspaces.md))                                                   |
+| an Admin area                                     | an Admin user holding that area: users and keys, any Admin user; settings, assistants and connectors, a System user ([workspaces.md](./workspaces.md))                                                   |
 
 The database's needs (`mantle_check_row`, `mantle_check_item`): `read`, `edit`, `manage`, `admin`,
 `appdata`, `link`, `link_close` ([edit-check.md](./edit-check.md)). An item the caller does not read

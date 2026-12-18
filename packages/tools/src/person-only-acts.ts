@@ -69,7 +69,7 @@ export const BASE_PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
     // person's session. workspace_user_set refuses System (reason
     // 'system'); the name is held so no tool may take it.
     tool: 'system_user_add',
-    why: "a System user holds the memory core's models, assistants, connectors and keys",
+    why: "a System user holds the memory core's models, assistants and connectors",
     where: 'on the System workspace screen, by a System user',
   },
   {

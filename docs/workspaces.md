@@ -61,8 +61,8 @@ The workspaces a memory core has:
   it away. Migration 0298 ticked every Admin user who was not.
 - **System**: exactly one, a subset of the Admin users (owner decision
   2026-11-19, "super admins"). Its users hold the technical areas
-  (settings, assistants, connectors, keys: see "Admin areas"); an Admin
-  user outside it keeps the users area only. Only an Admin user can be
+  (settings, assistants, connectors: see "Admin areas"); an Admin
+  user outside it keeps the users area and the keys area. Only an Admin user can be
   added (409 `not_admin_user`, "Make them an Admin user first."), and only
   a System user adds someone (403 `system_users_only`). Every user there is
   a Moderator: the tick is stored on and never cleared (409
@@ -92,8 +92,9 @@ The workspaces a memory core has:
   not held by it.
 - **Leaving System ends sessions and keys.** A leave or a removal from
   System ends every session, API key and connector grant of the login, as
-  leaving Admin does, so a key made with the keys area (no end date, risky
-  tools) does not outlive it.
+  leaving Admin does. (The keys area is every Admin user's since migration
+  0413, so this no longer guards a key; the rule stays, as one rule for
+  both workspaces.)
   The migration that made it added every Admin user, each a Moderator.
   Adding a user to System is a person's act on its screen: no agent, MCP
   tool or key does it (`system_user_add` on the person-only list,
@@ -575,8 +576,8 @@ A key acts as the login that made it, as that login is now. Its access
 
 - Every login types its password to make a key.
 - A key lasts at most 90 days. A key that never expires, or lasts longer,
-  and a key that names risky tools, need a login with the keys area: a
-  System user.
+  and a key that names risky tools, need a login with the keys area: an
+  Admin user.
 - A password change, **Sign out everywhere**, an admin's End sessions and
   disabling the login end its keys.
 - **On `/api/v1`** a route answers a key as the route it stands for in the
@@ -608,8 +609,9 @@ sent to needs the keys area (or the owner). This covers tools that use
 API Console proxy, a mail account's stored password against a new host,
 and model routes with a base URL. A tool, group, connector or route
 records who paired it, and resolves its key only while that login still
-holds the keys area. So removing a user from System (or from Admin) stops
-what they paired: the remove confirm on the System screen says so.
+holds the keys area. So removing a user from Admin stops what they
+paired. (Before migration 0413 the keys area was System's, and leaving
+System stopped it too.)
 
 ## Connectors
 
@@ -700,17 +702,18 @@ workspaces allow, like any user. It is special only where stated:
 ## Admin areas
 
 The users of the Admin workspace manage the memory core through five areas. The
-users area is every Admin user's; the other four are the System
+users area and the keys area are every Admin user's (keys since migration
+0413; owner's word, 2026-12-18); the other three are the System
 workspace's: an Admin user holds them only while they are also a user of
 System (`mantle_area_rule`, the one rule every reader asks).
 
 | Area                 | Held by        | What it opens                                                                                                                                                                                      |
 | -------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Users and workspaces | Admin          | logins and invites, every workspace's users, blocking or unpairing any Telegram chat, who opened an app, branding (Settings > Appearance), pending approvals, the Inbox (reading and sending mail) |
+| Users and workspaces | Admin          | logins and invites, every workspace's users, blocking or unpairing any Telegram chat, who opened an app, branding (Settings > Appearance), pending approvals, the Inbox (reading and sending mail), the audit log |
 | Settings             | Admin + System | memory core settings, models, pools and AI workers, runs and traces, sandboxes, the terminal, MCP settings, the reminder channel                                                                   |
 | Assistants           | Admin + System | assistants, skills, tools, tool groups, Studio, heartbeats, attaching an assistant to a workspace                                                                                                  |
 | Connectors           | Admin + System | MCP and OpenAPI connectors, peers, mail and calendar accounts, Telegram bots, attaching a connector to a workspace                                                                                 |
-| Keys                 | Admin + System | vault keys and PDF passwords, pairing a key with a host, keys that never expire, keys with risky tools                                                                                             |
+| Keys                 | Admin          | vault keys and PDF passwords, pairing a key with a host, keys that never expire, keys with risky tools                                                                                             |
 
 - The Admin content screens (journal, contacts, Recall, nodes, tasks,
   events, formulas) are Admin kinds: every Admin user reads them, as before.

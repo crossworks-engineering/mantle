@@ -29,7 +29,7 @@
  *    other (renamed, archived and moderated by the same rules).
  *  - System (bridge_key 'system', mantle_ws_system_id) is a subset of the
  *    Admin users: they hold the technical areas (settings, assistants,
- *    connectors, keys; Admin alone holds users). Only a System user adds
+ *    connectors; Admin alone holds users and keys, 0413). Only a System user adds
  *    someone there (403 system_users_only), only an Admin user can be added
  *    (409 not_admin_user), and every user there is a Moderator. Anyone may
  *    leave; removing another needs a System user; the last one stays. The
@@ -1282,8 +1282,9 @@ export async function removeUser(
  * A leave or a removal from System: the definer's removal
  * (`remove`, which checks the caller), then every session and key of the
  * login ends, in ONE transaction, as out of Admin ends them
- * (applyLoginChange, here as "sign out everywhere"): a key made while it
- * held the keys area (no end date, risky tools) does not outlive System.
+ * (applyLoginChange, here as "sign out everywhere"). The keys area is
+ * every Admin user's since 0413, so this no longer guards a key; the rule
+ * stays, as one rule for both workspaces.
  * On the system pool in the caller's write scope, as the Admin role change
  * (adminRoleChange). A login id that names no login: the definer's own
  * answer (not_user).

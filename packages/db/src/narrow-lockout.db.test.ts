@@ -574,6 +574,10 @@ describe.skipIf(!URL)('0327: the login hold, the ledger tokens, the epoch (S7b p
       // its secret-item kind again, and this takes the kind out again
       // (0401), so it runs after them.
       'structure_item_no_secret',
+      // Not a narrow migration: system_workspace above makes
+      // mantle_area_rule again with the keys area as System's, and this
+      // gives it back to every Admin user (0413), so it runs after it.
+      'keys_area_admin',
     ];
     const journal = (
       JSON.parse(readFileSync(join(dir, 'meta', '_journal.json'), 'utf8')) as {

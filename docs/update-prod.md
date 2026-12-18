@@ -1822,6 +1822,33 @@ Contacts stay.
   takes 0378 off the ledger. The deleted shares, codes and trail rows do
   not come back: only the pre-roll backup has them.
 
+## The keys area goes to every Admin user (migration 0413)
+
+Owner's word, 2026-12-18. The migration changes one line of
+`mantle_area_rule`: the keys area (Provider keys, PDF passwords, pairing a
+vault key with a host, an API key that never expires or names risky tools)
+is held by every Admin user, not only by System users. The audit log route
+moves to the users area in the same release. Settings, assistants and
+connectors stay with System.
+
+- **Roll the memory core and the client as a pair.** An older client hides
+  Provider keys, PDF passwords and the Audit log from an Admin user outside
+  System, though the memory core now answers them.
+- **After the roll:** what an Admin user paired before they left System
+  (vault keys, connectors, model routes) resolves again, because that login
+  holds the keys area again.
+- **MCP, API keys and peers follow the login.** An MCP grant of an Admin
+  user outside System lists the vault tools after the roll (`api_key_set`,
+  `api_key_test`, `api_key_delete`, `api_key_import`, `api_key_refs`,
+  `secret_create`), with no new consent. An API key or a peer of such a
+  login gains `api_key_refs` only, unless it names the risky tools.
+- **Before the roll, if it matters:** list the Admin users outside System
+  who made tools, tool groups, connectors or model routes. Their pairings
+  work again after the roll.
+- **Rollback:** `packages/db/rollback/0413_keys_area_admin.revert.sql`
+  gives the keys area back to System users only. An older image works with
+  0413 in place.
+
 ## Going up to the System workspace (migration 0391)
 
 The migration makes the System workspace ([workspaces.md](workspaces.md),
