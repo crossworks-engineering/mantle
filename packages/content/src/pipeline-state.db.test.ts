@@ -192,6 +192,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
       ok: true,
       state: {
         offIn: [],
+        waitForDesktop: false,
         options: { strict: false, not_tags: [] },
         optionsHash: '',
         runs: 0,
