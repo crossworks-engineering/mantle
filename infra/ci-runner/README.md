@@ -117,7 +117,7 @@ no change touched.
 
 build-check runs a probe beside its test steps (`host-pressure.mjs`). Its
 last step, "Host pressure probe (report)", prints what the machine did every
-2 s: how late the probe woke, one fsync on the job's temp disk, one commit
-on the job's Postgres, the kernel's stall shares for the whole machine, and
-the time the job's own CPU limit held it back. Read it before you run a red
+2 s: how late the probe woke, one fsync on the job's temp disk, the
+kernel's stall shares for the whole machine, and the time the job's own CPU
+limit held it back. Read it before you run a red
 job again: a stall of seconds there is the machine, not the change.

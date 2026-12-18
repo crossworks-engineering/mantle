@@ -11,8 +11,6 @@
 //   lag    how late this process woke (ms): no CPU for it
 //   fsync  one 4 KB write and fsync in the temp folder (ms): the disk the
 //          tests' app databases use
-//   pg     one small commit on the test Postgres (ms), when PROBE_DATABASE_URL
-//          is set: its WAL flush
 //   psi    the kernel's stall share of the last 2 s, for the whole machine
 //          (/proc/pressure, percent): cpu some, io some, io full, memory some
 //   thr    how long the job's own CPU limit held it back (ms, cgroup cpu.stat)
@@ -76,20 +74,6 @@ function fsyncMs(file) {
 
 async function sample() {
   const probeFile = path.join(os.tmpdir(), `host-pressure-${process.pid}.probe`);
-  const url = process.env.PROBE_DATABASE_URL;
-  // Bun's own Postgres client; one connection, kept. A commit that takes an
-  // id makes Postgres flush its WAL, and leaves nothing behind.
-  const sql = url && globalThis.Bun ? new globalThis.Bun.SQL(url, { max: 1 }) : null;
-  const pgMs = async () => {
-    if (!sql) return -1;
-    const t = performance.now();
-    try {
-      await sql`select pg_current_xact_id()`;
-    } catch {
-      return -1;
-    }
-    return Math.round(performance.now() - t);
-  };
   const share = (now, was, ms) => Math.round((((now ?? 0) - (was ?? 0)) / 1000 / ms) * 100);
 
   let was = { t: performance.now(), cpu: pressure('cpu'), io: pressure('io') };
@@ -97,11 +81,13 @@ async function sample() {
   for (;;) {
     await new Promise((r) => setTimeout(r, STEP_MS));
     const woke = performance.now();
-    const ms = woke - was.t;
+    const lag = Math.round(woke - was.t - STEP_MS);
     const fsync = fsyncMs(probeFile);
-    const pg = await pgMs();
-    const now = { t: woke, cpu: pressure('cpu'), io: pressure('io') };
+    const now = { t: performance.now(), cpu: pressure('cpu'), io: pressure('io') };
     Object.assign(now, { mem: pressure('memory'), thr: throttled(), disks: disks() });
+    // The shares are over the whole time between two readings, the fsync's
+    // own time included.
+    const ms = now.t - was.t;
     let disk = '-';
     let busy = 0;
     for (const [name, ticks] of Object.entries(now.disks)) {
@@ -110,9 +96,8 @@ async function sample() {
     }
     const row = {
       at: new Date().toISOString().slice(11, 19),
-      lag: Math.round(ms - STEP_MS),
+      lag,
       fsync,
-      pg,
       cpu: share(now.cpu.some, was.cpu.some, ms),
       io: share(now.io.some, was.io.some, ms),
       ioFull: share(now.io.full, was.io.full, ms),
@@ -123,8 +108,7 @@ async function sample() {
       busy,
     };
     fs.appendFileSync(logFile, JSON.stringify(row) + '\n');
-    // The probes' own time is not the next sample's lag.
-    was = { ...now, t: performance.now() };
+    was = now;
   }
 }
 
@@ -135,8 +119,8 @@ function report() {
     .map((line) => JSON.parse(line));
   if (rows.length === 0) return console.log('host pressure: no samples');
   const line = (r) =>
-    `${r.at}  lag ${r.lag} ms  fsync ${r.fsync} ms  pg ${r.pg} ms  psi cpu ${r.cpu}% io ${r.io}% io-full ${r.ioFull}% mem ${r.mem}%  cpu-limit ${r.thr} ms  load ${r.load}  ${r.disk} ${r.busy}%`;
-  const keys = ['lag', 'fsync', 'pg', 'cpu', 'io', 'ioFull', 'mem', 'thr', 'load', 'busy'];
+    `${r.at}  lag ${r.lag} ms  fsync ${r.fsync} ms  psi cpu ${r.cpu}% io ${r.io}% io-full ${r.ioFull}% mem ${r.mem}%  cpu-limit ${r.thr} ms  load ${r.load}  ${r.disk} ${r.busy}%`;
+  const keys = ['lag', 'fsync', 'cpu', 'io', 'ioFull', 'mem', 'thr', 'load', 'busy'];
   console.log(
     `host pressure: ${rows.length} samples, ${rows[0].at} to ${rows.at(-1).at} UTC, ${os.availableParallelism()} CPUs seen`,
   );
@@ -145,10 +129,10 @@ function report() {
     const at = (q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
     console.log(`  ${key.padEnd(7)} median ${at(0.5)}  p95 ${at(0.95)}  max ${sorted.at(-1)}`);
   }
-  const slow = rows.filter((r) => r.lag >= 1000 || r.fsync >= 1000 || r.pg >= 1000);
-  console.log(`  samples with a stall of 1 s or more (lag, fsync or pg): ${slow.length}`);
+  const slow = rows.filter((r) => r.lag >= 1000 || r.fsync >= 1000);
+  console.log(`  samples with a stall of 1 s or more (lag or fsync): ${slow.length}`);
   const worst = [...rows]
-    .sort((a, b) => Math.max(b.lag, b.fsync, b.pg) - Math.max(a.lag, a.fsync, a.pg))
+    .sort((a, b) => Math.max(b.lag, b.fsync) - Math.max(a.lag, a.fsync))
     .slice(0, 25)
     .sort((a, b) => a.at.localeCompare(b.at));
   console.log('the 25 worst samples:');
