@@ -800,6 +800,48 @@ describe('a desktop agent gives the answer of an ask (given)', () => {
     expect(bad.given).toBeUndefined();
   });
 
+  it('a correction stands over the row of the tab; the same correction again is no new answer', async () => {
+    const first = await agentRows('Title block', asks(), [], counting(paidOk).fn);
+    const storedOf = (sheet: NonNullable<typeof first.sheet>) =>
+      sheet.rows.map((r) =>
+        Object.fromEntries(sheet.columns.map((c, i) => [c.name, r[i] ?? null])),
+      );
+    const correction: AgentGivenFn = (a) => {
+      const out =
+        a.key === 'sheet'
+          ? desktopOutputOf(a, '{"Line number":"L-fixed","Revision":"C"}', 'made-up-desktop')
+          : null;
+      return out ? { ...out, corrects: true } : null;
+    };
+    // No paid call is offered: a correction needs none.
+    const fixed = await agentRows(
+      'Title block',
+      asks(),
+      storedOf(first.sheet!),
+      undefined,
+      undefined,
+      correction,
+    );
+    expect(fixed).toMatchObject({ made: 1, given: 1, reused: 1 });
+    const hashes = asks().map((a) => a.hash);
+    expect(fixed.sheet!.rows).toEqual([
+      ['sheet', 'L-fixed', 'C', 'desktop:made-up-desktop', hashes[0]],
+      ['side', 'L-paid', 'B', 'made-up-model', hashes[1]],
+    ]);
+    // A run again: the tab holds the correction, so nothing is new.
+    const again = await agentRows(
+      'Title block',
+      asks(),
+      storedOf(fixed.sheet!),
+      undefined,
+      undefined,
+      correction,
+    );
+    expect(again).toMatchObject({ made: 0, reused: 2 });
+    expect(again.given).toBeUndefined();
+    expect(again.sheet!.rows).toEqual(fixed.sheet!.rows);
+  });
+
   it('the kept answers of a file: by the hash of the ask, a whole page for an Agent of page text', () => {
     expect(desktopGivenFrom(new Map(), {})).toBeUndefined();
     const [a, b] = asks();
@@ -814,5 +856,12 @@ describe('a desktop agent gives the answer of an ask (given)', () => {
     expect(whole(a!)!.model).toBe('desktop:made-up-desktop');
     // An ask of another hash has no kept answer.
     expect(whole(b!)).toBeNull();
+    // Only an answer kept as a correction corrects.
+    expect(cell(a!)!.corrects).toBeUndefined();
+    const fix = desktopGivenFrom(
+      new Map([[a!.hash, { text: '{"Line number":"L-1"}', model: 'm', correct: true as const }]]),
+      {},
+    )!;
+    expect(fix(a!)!.corrects).toBe(true);
   });
 });

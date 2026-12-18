@@ -217,7 +217,14 @@ export const DESKTOP_ANSWER_KIND = 'desktop' satisfies AnswerKind;
 /** What a desktop agent sent for one ask: its answer as it wrote it (the
  *  run reads it as it reads a model's answer, as data), and what the agent
  *  says it is. */
-export type DesktopAnswer = { text: string; model: string };
+export type DesktopAnswer = {
+  text: string;
+  model: string;
+  /** A correction: the answer stands over a row the tab already holds for
+   *  the ask (pipeline_answer with `correct`). Left out: it fills an open
+   *  ask only. */
+  correct?: true;
+};
 
 /** The key of a desktop agent's answer: of the kind and the hash of the ask
  *  it answers (askHashOf: the picture, the question, the pipeline and its
@@ -245,7 +252,12 @@ export async function keepDesktopAnswers(
   const byKey = new Map(
     answers.map((a) => [
       desktopAnswerKey(a.hash),
-      { hash: a.hash, text: clean(a.answer.text), model: clean(a.answer.model) },
+      {
+        hash: a.hash,
+        text: clean(a.answer.text),
+        model: clean(a.answer.model),
+        ...(a.answer.correct === true ? { correct: true as const } : {}),
+      },
     ]),
   );
   await cacheWrite(
@@ -275,7 +287,11 @@ export async function desktopAnswersOf(nodeId: string): Promise<Map<string, Desk
     if (typeof a?.hash !== 'string' || typeof a.text !== 'string' || typeof a.model !== 'string') {
       continue;
     }
-    out.set(a.hash, { text: a.text, model: a.model });
+    out.set(a.hash, {
+      text: a.text,
+      model: a.model,
+      ...(a.correct === true ? { correct: true as const } : {}),
+    });
   }
   return out;
 }

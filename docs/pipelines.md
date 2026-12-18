@@ -1434,8 +1434,8 @@ hash in the tab, `agentRows` and `agentFormRows` look at `given` first:
 - An ask with no kept answer goes to the paid call as before, behind every
   guard. An Agent that waits for a desktop agent (below) makes no such
   call.
-- A row that is in the tab stands: a kept answer never replaces it. A
-  correction of a stored row is a later step.
+- A row that is in the tab stands: a kept answer does not replace it,
+  but a correction does (below).
 
 The tab is still the one store: a run reads the tab first. The cache row
 is not removed when its run writes it; it stays until the file's node
@@ -1445,6 +1445,19 @@ goes, and a run again takes it with no call when the tab lost the row.
 that have their rows, each with its picture and those rows (`stored`, and
 `storedList` for the list tab). The agent reads the picture again and
 reports each value that differs. Nothing is written.
+
+**A correction.** `pipeline_answer` with `correct: true` keeps each answer
+as a correction: it stands over the rows the tab holds for its ask. The
+agent sends the whole answer of the ask (every field, the whole list or
+form page), not only the value that changed. The run writes it with the
+Model `desktop:<model>`, with no call. It needs the edit of the file, as
+every `pipeline_answer`. A correction is kept with the file, so a later
+run, or a Reader's new read, keeps the corrected rows: the same correction
+again is no new answer, and the run writes nothing for it. A correction is
+of one ask by its hash: when the picture or the pipeline's version
+changes, the ask is a new one and the correction no longer applies. Only an
+Agent's rows take a correction. The rows a Reader made from the file's own
+content have none: a new read builds them again.
 
 **An Agent that waits for a desktop agent.** An Admin with the settings
 area sets the switch of one Agent: `pipeline_set` with

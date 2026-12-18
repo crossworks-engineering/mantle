@@ -286,6 +286,43 @@ describe('agentFormRows: the tab Form fields is the store of paid answers', () =
     expect(desktopOutputOf(asks[0]!, '{"Unit":"7"}', 'm')).toBeNull();
   });
 
+  it('a correction of a form page stands over its rows; the same correction again is no new answer', async () => {
+    const asks = asksOf('a.png', 'b.png');
+    const { ask } = counting({
+      'page-1': ok([field('Unit', '7', 'number')]),
+      'page-2': ok([field('Area', 'North')]),
+    });
+    const first = await agentFormRows('Form fields', asks, [], ask);
+    const correction = (a: AgentAsk) => {
+      const out =
+        a.key === 'page-1'
+          ? desktopOutputOf(a, JSON.stringify([field('Unit', '9', 'number')]), 'made-up-desktop')
+          : null;
+      return out ? { ...out, corrects: true as const } : null;
+    };
+    const fixed = await agentFormRows(
+      'Form fields',
+      asks,
+      storedOf(first.sheet!.rows),
+      undefined,
+      correction,
+    );
+    expect([fixed.made, fixed.given, fixed.reused]).toEqual([1, 1, 1]);
+    expect(fixed.sheet!.rows.map((r) => [r[0], r[2], r[3], r[6]])).toEqual([
+      [1, 'Unit', '9', 'desktop:made-up-desktop'],
+      [2, 'Area', 'North', 'made-up/vision'],
+    ]);
+    const again = await agentFormRows(
+      'Form fields',
+      asks,
+      storedOf(fixed.sheet!.rows),
+      undefined,
+      correction,
+    );
+    expect([again.made, again.given, again.reused]).toEqual([0, undefined, 2]);
+    expect(again.sheet!.rows).toEqual(fixed.sheet!.rows);
+  });
+
   it('two equal pages share a hash: the second takes the rows of the first with its own page, once', async () => {
     const asks = asksOf('a.png', 'a2.png');
     const { calls, ask } = counting({ 'page-1': ok([field('Unit', '7')]) });

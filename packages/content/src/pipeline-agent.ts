@@ -139,10 +139,13 @@ export type AgentAskFn = (ask: AgentAsk) => Promise<PipelineCallAnswer>;
 
 /** An answer the caller holds for an ask before any call: one a person's
  *  desktop agent gave (docs/pipelines.md, "A desktop agent answers the
- *  asks"). Null: none, the ask goes to `ask` as before. It is looked at for
- *  each ask with no row of its hash, also after the calls stopped: it costs
- *  nothing, so no guard of a paid call holds it back. */
-export type AgentGivenFn = (ask: AgentAsk) => PipelineAskOutput | null;
+ *  asks"). Null: none, the ask goes to `ask` as before. It is looked at
+ *  also after the calls stopped: it costs nothing, so no guard of a paid
+ *  call holds it back. An answer fills an ask with no row of its hash. One
+ *  that `corrects` also stands over the row the tab holds for the ask, when
+ *  it differs from that row (the same row again is no new answer, so a run
+ *  again writes nothing new). */
+export type AgentGivenFn = (ask: AgentAsk) => (PipelineAskOutput & { corrects?: true }) | null;
 
 /** The prefix of the Model of a row a desktop agent answered: the honest
  *  record of who read it. */
@@ -188,7 +191,7 @@ export function desktopOutputOf(
  * None kept: undefined, and the run is as it always was.
  */
 export function desktopGivenFrom(
-  kept: ReadonlyMap<string, { text: string; model: string }>,
+  kept: ReadonlyMap<string, { text: string; model: string; correct?: true }>,
   pipeline: { produces?: { pages?: boolean } },
 ): AgentGivenFn | undefined {
   if (kept.size === 0) return undefined;
@@ -197,7 +200,8 @@ export function desktopGivenFrom(
   const cellMax = pipeline.produces?.pages === true ? PAGE_TEXT_ANSWER_MAX_CHARS : undefined;
   return (ask) => {
     const a = kept.get(ask.hash);
-    return a ? desktopOutputOf(ask, a.text, a.model, cellMax) : null;
+    const out = a ? desktopOutputOf(ask, a.text, a.model, cellMax) : null;
+    return out && a?.correct === true ? { ...out, corrects: true as const } : out;
   };
 }
 
@@ -679,16 +683,33 @@ export async function agentRows(
       })),
     );
   };
+  /** Whether a given answer says what the row of the tab says already. */
+  const same = (a: AgentAsk, out: PipelineAskOutput, hit: Readonly<Record<string, unknown>>) => {
+    const row = [a.key, ...fields.map((f) => text(out.values[f])), out.model, a.hash];
+    if (rowOf(a.key, hit).some((v, i) => v !== row[i])) return false;
+    if (!a.list) return true;
+    const items = out.list ?? [];
+    const old = listByHash.get(a.hash) ?? [];
+    return (
+      items.length === old.length &&
+      items.every(
+        (item, i) =>
+          item.text === text(old[i]![AGENT_TEXT_COLUMN]) &&
+          item.class === text(old[i]![AGENT_CLASS_COLUMN]),
+      )
+    );
+  };
   for (const a of asks) {
     const hit = byHash.get(a.hash);
-    if (hit) {
+    // An answer a desktop agent gave: no call, and no stop holds it back.
+    const free = given?.(a) ?? null;
+    // The row of the tab stands, but not over a correction that differs.
+    if (hit && !(free?.corrects === true && !same(a, free, hit))) {
       rows.push(rowOf(a.key, hit));
       if (a.list) keepList(a.hash, a);
       reused += 1;
       continue;
     }
-    // An answer a desktop agent gave: no call, and no stop holds it back.
-    const free = given?.(a);
     if (free) {
       take(a, free);
       gave += 1;
@@ -1025,9 +1046,8 @@ export async function agentFormRows(
   let gave = 0;
   let reused = 0;
   let stopped: string | undefined;
-  /** The rows of an answer new in this run. */
-  const take = (a: AgentAsk, out: PipelineAskOutput) => {
-    made += 1;
+  /** The rows of an answer. */
+  const rowsOf = (a: AgentAsk, out: PipelineAskOutput): Row[] => {
     // An answer that is not whole is kept (the money rule: not asked
     // again), and its Model says so (FORM_CUT_MARK).
     const model = out.cut === true ? `${out.model}${FORM_CUT_MARK}` : out.model;
@@ -1041,19 +1061,31 @@ export async function agentFormRows(
       model,
       a.hash,
     ]);
-    const these = got.length > 0 ? got : [[a.page, null, null, null, null, null, model, a.hash]];
+    return got.length > 0 ? got : [[a.page, null, null, null, null, null, model, a.hash]];
+  };
+  /** The rows of an answer new in this run. */
+  const take = (a: AgentAsk, out: PipelineAskOutput) => {
+    made += 1;
+    const these = rowsOf(a, out);
     rows.push(...these);
     byHash.set(a.hash, { page: a.page, rows: these });
   };
   for (const a of asks) {
     const hit = byHash.get(a.hash);
-    if (hit) {
+    // An answer a desktop agent gave: no call, and no stop holds it back.
+    const free = given?.(a) ?? null;
+    // The rows of the tab stand, but not over a correction that differs.
+    const differs =
+      hit !== undefined &&
+      free?.corrects === true &&
+      // As the tab holds them: each cell but the page as text.
+      JSON.stringify(rowsOf(a, free).map((r) => r.map((v, i) => (i === 0 ? v : cell(v))))) !==
+        JSON.stringify(asPage(a.page, hit.rows));
+    if (hit && !differs) {
       rows.push(...asPage(a.page, hit.rows));
       reused += 1;
       continue;
     }
-    // An answer a desktop agent gave: no call, and no stop holds it back.
-    const free = given?.(a);
     if (free) {
       take(a, free);
       gave += 1;

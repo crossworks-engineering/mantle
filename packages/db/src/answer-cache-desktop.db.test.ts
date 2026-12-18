@@ -88,4 +88,15 @@ describe.skipIf(!URL)("a desktop agent's answers in the answer cache", () => {
     await admin`delete from nodes where id = ${node}::uuid`;
     expect((await cache.desktopAnswersOf(node)).size).toBe(0);
   });
+
+  it('keeps the mark of a correction, and only a true one', async () => {
+    const node = await newNode();
+    await cache.keepDesktopAnswers(node, [
+      { hash: hash('d'), answer: { text: '{"Line":"L-1"}', model: 'm', correct: true } },
+      { hash: hash('e'), answer: { text: '{"Line":"L-2"}', model: 'm' } },
+    ]);
+    const kept = await cache.desktopAnswersOf(node);
+    expect(kept.get(hash('d'))).toEqual({ text: '{"Line":"L-1"}', model: 'm', correct: true });
+    expect(kept.get(hash('e'))).toEqual({ text: '{"Line":"L-2"}', model: 'm' });
+  });
 });
