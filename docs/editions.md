@@ -306,6 +306,19 @@ the switch `control-center` (`CONTROL_CENTER_SWITCH`, `@mantle/config`):
 base asks the switch (`isControlCenter()`), and base registers no such
 switch, so on base it is off.
 
+**A Control Center of before the move.** Up to v0.804.25 a box was a
+Control Center by `MANTLE_IS_CONTROL_CENTER=on` in its `.env`. No later
+release reads that key, so a base image brings such a box up with no Fleet
+screen, no control tools and no control service. Its rows stay.
+`scripts/roll.sh` refuses that roll before anything changes (step 2i): a
+box whose `.env` has the key on, to a release whose `docker-compose.yml` no
+longer hands the key to the containers. A dry run refuses it too. Keep such
+a box on v0.804.25 until it has an edition image. Then set
+`MANTLE_EDITION_FEATURES=control-center=on` and take the old line out of
+its `.env`: with no such line, the roll asks nothing. The check is
+`roll.sh`'s only. The box's own updater (the Update button) does not ask
+it, so do not update such a box from its own screen.
+
 ## What is not a hook
 
 - **The parser image.** An edition's pipelines are own pipelines, installed

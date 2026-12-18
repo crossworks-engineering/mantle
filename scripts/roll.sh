@@ -26,7 +26,10 @@
 #      filesystem has less than ROLL_MIN_FREE_GB (8) free, or where the
 #      release's compose with the box's own override and .env does not load
 #      (`docker compose config -q`, on the box) (2f); refuse a roll whose
-#      images are not in the registry yet (2g)
+#      images are not in the registry yet (2g); refuse a roll that would
+#      turn a Control Center off: a box whose .env says
+#      MANTLE_IS_CONTROL_CENTER=on, to a release that no longer reads that
+#      key (2i)
 #   3. backup: scripts/db-dump.sh on the box, strict, its OWN exit status
 #      (no pipe in front of it). Skipped only when the box's updater takes
 #      its own strict pre-roll backup (see pre_roll_backup in
@@ -659,19 +662,19 @@ fi
 PARSER_NOT_BEFORE=0.400.14
 # The parser's own line in a compose file; a commented-out one is not it.
 PARSER_LINE_RE='^[[:space:]]*container_name:[[:space:]]*mantle_parser[[:space:]]*$'
-# parser_in_release <tag>: yes when release <tag>'s docker-compose.yml
-# defines the parser, no when it does not, unknown when this checkout has no
-# such tag.
+# compose_line_in_release <tag> <line regex>: yes when release <tag>'s
+# docker-compose.yml has a line that matches, no when it has none, unknown
+# when this checkout has no such tag.
 # The file is read whole into a variable first: `git show | grep -q` under
 # pipefail answered "no" at random, as grep -q stops at the line and git show
 # then dies of SIGPIPE on a compose past a pipe buffer. A here-string is no
 # pipe.
-parser_in_release() {
+compose_line_in_release() {
   local git_dir=${ROLL_RELEASE_GIT:-$ROOT} ref compose
   for ref in "refs/tags/v${1#v}" "refs/tags/$1"; do
     git -C "$git_dir" rev-parse -q --verify "$ref^{commit}" > /dev/null 2>&1 || continue
     compose=$(git -C "$git_dir" show "$ref:docker-compose.yml" 2> /dev/null) || compose=
-    if grep -qE "$PARSER_LINE_RE" <<< "$compose"; then
+    if grep -qE "$2" <<< "$compose"; then
       echo yes
     else
       echo no
@@ -680,6 +683,9 @@ parser_in_release() {
   done
   echo unknown
 }
+# parser_in_release <tag>: whether release <tag>'s docker-compose.yml defines
+# the parser.
+parser_in_release() { compose_line_in_release "$1" "$PARSER_LINE_RE"; }
 # release_file <tag> <file>: release <tag>'s <file>; this checkout's own
 # when it has no such tag.
 release_file() {
@@ -823,6 +829,35 @@ done
 
 # ── 2h. the settings pack: named, and at hand ───────────────────────────────
 pack_check
+
+# ── 2i. a Control Center of before its move to an edition ───────────────────
+# Up to v0.804.25 a box is a Control Center by MANTLE_IS_CONTROL_CENTER=on
+# in its .env. From the release that moves the Control Center's own half out
+# of base (docs/editions.md, "The Control Center"; owner, 2026-12-16)
+# nothing reads that key: a base image brings such a box up with no Fleet
+# screen, no control tools and no control service. Its rows stay. So a box
+# whose .env has the key on is refused a target whose docker-compose.yml no
+# longer hands the key to the containers. Whether the target does is read
+# from its own tree, as 2f, so no release number decides here; a target this
+# checkout cannot tell counts as one that does not. The way on for such a
+# box is an edition image with MANTLE_EDITION_FEATURES=control-center=on,
+# and then the old line out of its .env: with no such line, nothing is
+# asked. The .env is readable here (2h read it). One check, of this script
+# only: the box's own updater (the in-app Update button) does not ask it.
+CC_KEY_LINE_RE='^[[:space:]]*MANTLE_IS_CONTROL_CENTER:'
+CC_OLD=$(rsh "sed -n 's/^MANTLE_IS_CONTROL_CENTER=//p' '$STACK/.env' | tail -1") \
+  || die "cannot read $STACK/.env on $SSH_ALIAS for MANTLE_IS_CONTROL_CENTER. Nothing was changed."
+CC_OLD=$(printf '%s' "$CC_OLD" | tr -d '\r"'"'"' ' | tr '[:upper:]' '[:lower:]')
+case "$CC_OLD" in
+  1 | true | yes | on)
+    CC_HOW="Nothing was changed. Keep this box on a release that reads the key (v0.804.25 is the last) until it has an edition image; then set MANTLE_EDITION_FEATURES=control-center=on and take the MANTLE_IS_CONTROL_CENTER line out of its .env (docs/editions.md, \"The Control Center\")."
+    case "$(compose_line_in_release "$TAG" "$CC_KEY_LINE_RE")" in
+      yes) echo "control center: this box is one (MANTLE_IS_CONTROL_CENTER=on in its .env), and $TAG reads that key" ;;
+      no) die "CONTROL CENTER: this box is one (MANTLE_IS_CONTROL_CENTER=on in $STACK/.env), and $TAG no longer reads that key: the Control Center left the base image for an edition, so this roll would bring the box up with no Fleet screen, no control tools and no control service. $CC_HOW" ;;
+      *) die "CONTROL CENTER: this box is one (MANTLE_IS_CONTROL_CENTER=on in $STACK/.env), and this checkout cannot tell whether $TAG still reads that key (no such tag here: git fetch --tags), so it counts as a release that does not. $CC_HOW" ;;
+    esac ;;
+  *) echo "control center: not this box (no MANTLE_IS_CONTROL_CENTER=on in its .env)" ;;
+esac
 
 if [ -n "$DRY" ]; then
   echo "dry run: stopping before the backup and the request"

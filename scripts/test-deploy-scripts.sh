@@ -53,7 +53,8 @@
 #            newest and every image a container was made from
 #   roll:    scripts/roll.sh backs up first (its own exit status), requests
 #            only the target, and stops loudly on a lost app, sandbox or
-#            app-db file
+#            app-db file; a Control Center of before its move to an edition
+#            is refused a release that no longer reads its key
 #   maint:   scripts/box-maintain.sh starts a --rm sibling of mantle_web with
 #            its own memory, hands the env over a pipe (never argv or disk),
 #            refuses a second maintenance run on the box, and mounts the files
@@ -2445,6 +2446,57 @@ roll_box preachable
 ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.400.21
 check "after the roll: the parser's /healthz is fetched from inside mantle_web" \
   sh -c "test '$rc' = 0 && grep -q 'mantle_parser: reachable from mantle_web' '$RS/out' && grep -q 'exec mantle_web bun --no-env-file -e .*PARSER_URL.*healthz' '$RS/calls'"
+
+# Step 2i: v0.804.25 hands MANTLE_IS_CONTROL_CENTER to the containers (its
+# docker-compose.yml has the line), v0.804.26 does not (the Control Center's
+# own half left base). No release number is written in roll.sh.
+printf 'services:\n  parser:\n    container_name: mantle_parser\n    environment:\n      MANTLE_IS_CONTROL_CENTER: ${MANTLE_IS_CONTROL_CENTER:-}\n' > "$RG/docker-compose.yml"
+git -C "$RG" add -A
+git -C "$RG" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm f
+git -C "$RG" tag v0.804.25
+printf 'services:\n  parser:\n    container_name: mantle_parser\n    # MANTLE_IS_CONTROL_CENTER: gone\n' > "$RG/docker-compose.yml"
+git -C "$RG" add -A
+git -C "$RG" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm g
+git -C "$RG" tag v0.804.26
+check "control center: base's compose no longer hands the old key to the containers (what step 2i reads)" \
+  sh -c "! grep -qE '^[[:space:]]*MANTLE_IS_CONTROL_CENTER:' '$ROOT/docker-compose.yml'"
+
+roll_box cc-refused
+printf 'MANTLE_IS_CONTROL_CENTER=on\n' >> "$RS/stack/.env"
+ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.804.26
+check "control center, the old key on, a target that no longer reads it: refused before anything" \
+  sh -c "test '$rc' = 1 && grep -q 'CONTROL CENTER: this box is one (MANTLE_IS_CONTROL_CENTER=on in .*), and v0.804.26 no longer reads that key' '$RS/out' && ! grep -q '^db-dump' '$RS/calls' && test ! -e '$RS/request.seen'"
+check "control center: the way on is named" \
+  sh -c "grep -q 'v0.804.25 is the last' '$RS/out' && grep -q 'MANTLE_EDITION_FEATURES=control-center=on' '$RS/out'"
+
+roll_box cc-refused-dry
+printf 'MANTLE_IS_CONTROL_CENTER=on\n' >> "$RS/stack/.env"
+ROLL_RELEASE_GIT="$RG" roll_sh --dry-run --ssh fakebox v0.804.26
+check "control center: a dry run refuses it too" \
+  sh -c "test '$rc' = 1 && grep -q 'v0.804.26 no longer reads that key' '$RS/out' && ! grep -q 'dry run: stopping' '$RS/out'"
+
+roll_box cc-reads
+printf 'MANTLE_IS_CONTROL_CENTER="On"\n' >> "$RS/stack/.env"
+ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.804.25
+check "control center, the old key on, a target that reads it: the roll goes ahead, and says so" \
+  sh -c "test '$rc' = 0 && grep -q 'control center: this box is one (MANTLE_IS_CONTROL_CENTER=on in its .env), and v0.804.25 reads that key' '$RS/out' && test -e '$RS/request.seen'"
+
+roll_box cc-unknown
+printf 'MANTLE_IS_CONTROL_CENTER=1\n' >> "$RS/stack/.env"
+ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.804.99
+check "control center, the old key on, a target this checkout has no tag for: counts as not reading it (refused)" \
+  sh -c "test '$rc' = 1 && grep -q 'cannot tell whether v0.804.99 still reads that key' '$RS/out' && ! grep -q '^db-dump' '$RS/calls' && test ! -e '$RS/request.seen'"
+
+roll_box cc-not
+ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.804.26
+check "control center: a box with no such line is not asked, whatever the target" \
+  sh -c "test '$rc' = 0 && grep -q 'control center: not this box' '$RS/out' && test -e '$RS/request.seen'"
+
+roll_box cc-off
+printf 'MANTLE_IS_CONTROL_CENTER=off\n' >> "$RS/stack/.env"
+ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.804.26
+check "control center: an off word is not a Control Center" \
+  sh -c "test '$rc' = 0 && grep -q 'control center: not this box' '$RS/out' && test -e '$RS/request.seen'"
 
 # ═════════════════════════════════════════════════════════════════════════════
 echo "box-maintain.sh: a sibling container, the env through a pipe, one run per box"
