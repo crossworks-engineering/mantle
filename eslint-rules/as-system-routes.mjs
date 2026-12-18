@@ -202,6 +202,8 @@ export const FULL_ROUTE_SPOT_FILES = Object.freeze({
   'packages/db/src/pending-calls.ts': ['pending-park'],
   // A cancelled turn pair stamped superseded (the cancel route).
   'packages/db/src/conversation-writes.ts': ['turn-supersede'],
+  // A desktop agent's answers kept for a file (pipeline_answer's one write).
+  'packages/db/src/answer-cache.ts': ['desktop-answer'],
   'packages/files/src/docs.ts': ['docs-root'],
   // An own pipeline's package installed or removed (0376).
   'packages/content/src/pipeline-state.ts': ['pipeline-package'],

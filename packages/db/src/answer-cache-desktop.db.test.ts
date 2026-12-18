@@ -99,4 +99,33 @@ describe.skipIf(!URL)("a desktop agent's answers in the answer cache", () => {
     expect(kept.get(hash('d'))).toEqual({ text: '{"Line":"L-1"}', model: 'm', correct: true });
     expect(kept.get(hash('e'))).toEqual({ text: '{"Line":"L-2"}', model: 'm' });
   });
+  it("is kept from a member's request scope, where the system pool takes the narrow route", async () => {
+    // pipeline_answer runs in the caller's request: systemDb there takes
+    // the narrow route, and the narrow role only reads this table. The one
+    // write runs at its full-route spot (viewer.ts FULL_ROUTE_SPOTS
+    // 'desktop-answer'); the read stays narrow.
+    const ts = await import('./test-support');
+    const ws = await ts.ensureAdminUsers(admin, []);
+    const inRequest = <T>(fn: () => Promise<T>): Promise<T> =>
+      m.runInRequestSlot(async () => {
+        const scope = Object.freeze({
+          kind: 'user' as const,
+          loginId: owner,
+          ws: Object.freeze([ws]),
+          modWs: Object.freeze([]),
+        });
+        expect(m.enterRequestScope(scope, { writes: true, drafts: false })).toBe(true);
+        return fn();
+      });
+    const node = await newNode();
+    ts.takeNarrowDenials();
+    await inRequest(() =>
+      cache.keepDesktopAnswers(node, [
+        { hash: hash('f'), answer: { text: '{"Line":"L-3"}', model: 'm' } },
+      ]),
+    );
+    const kept = await inRequest(() => cache.desktopAnswersOf(node));
+    expect(kept.get(hash('f'))).toEqual({ text: '{"Line":"L-3"}', model: 'm' });
+    expect(ts.takeNarrowDenials()).toEqual([]);
+  });
 });

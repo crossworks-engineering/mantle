@@ -42,6 +42,7 @@ import { and, eq, gte, or, sql, type SQL } from 'drizzle-orm';
 import { errorMessage } from '@mantle/std';
 import { systemDb } from './gateway/handles';
 import { aiAnswerCache } from './schema/ai-answer-cache';
+import { onFullSystemRoute } from './viewer';
 
 /** The kinds of answer kept. `decider`: the page ask of the PDF router's
  *  page types (server/api extract/pdf-kind.ts). `doclang_reader`: a page's
@@ -238,7 +239,8 @@ export function desktopAnswerKey(askHash: string): string {
  * Keep a desktop agent's answers for the file node `nodeId`, each under the
  * hash of its ask. A newer answer of the same ask takes its place. They are
  * no part of the scoped cache above: no scope is needed, and a failure
- * throws, so the tool can say that nothing was kept.
+ * throws, so the tool can say that nothing was kept. Called in a member's
+ * request (pipeline_answer), after the edit check of the file.
  */
 export async function keepDesktopAnswers(
   nodeId: string,
@@ -260,14 +262,19 @@ export async function keepDesktopAnswers(
       },
     ]),
   );
-  await cacheWrite(
-    [...byKey].map(([key, answer]) => ({
-      nodeId,
-      key,
-      kind: DESKTOP_ANSWER_KIND,
-      answer,
-      accepted: true,
-    })),
+  // The tool runs in the member's request, where the system pool takes the
+  // narrow route, and the narrow login only reads this table: the one write
+  // runs at its spot (viewer.ts FULL_ROUTE_SPOTS 'desktop-answer').
+  await onFullSystemRoute('desktop-answer', () =>
+    cacheWrite(
+      [...byKey].map(([key, answer]) => ({
+        nodeId,
+        key,
+        kind: DESKTOP_ANSWER_KIND,
+        answer,
+        accepted: true,
+      })),
+    ),
   );
 }
 

@@ -1204,6 +1204,8 @@ export const FULL_ROUTE_SPOTS = Object.freeze({
     "a bot bound to an assistant (telegram_accounts INSERT and its bot and branch path, the channel's INSERT or upsert with its sealed token and the assistant it answers as, and their enable: server/web lib/agent-telegram.ts connectAgentTelegram): which assistant a bot's chats reach; the narrow login may only switch a bot or channel off (0321) (S7b part b2 round 12)",
   'pipeline-package':
     "an own pipeline's package installed or removed (pipeline_state.package, 0376, and the row's delete: packages/content/src/pipeline-state.ts, the settings area's POST /api/pipelines and DELETE /api/pipelines/:id, pipeline_install and pipeline_remove, and an edition's own pipelines at the boot reconcile and the onboarding: installEditionPipelines): a package is code the parser runs on every upload of its file types, so the narrow login holds no write of the column and no DELETE of the table; it keeps the options, the off list and the count of runs (docs/pipelines.md, \"Own pipelines\")",
+  'desktop-answer':
+    "a desktop agent's answers kept for one file (ai_answer_cache INSERT and its upsert, kind 'desktop': answer-cache.ts keepDesktopAnswers, the one write of the tool pipeline_answer, after its edit check of the file and its dry run): the tool runs in the member's request, and the narrow login only reads the answer cache, so it can never write a paid answer's row; the run that takes the answers reads them on the system pool (docs/pipelines.md, \"A desktop agent answers the asks\")",
 } as const satisfies Record<string, string>);
 
 /** A spot of FULL_ROUTE_SPOTS. */
