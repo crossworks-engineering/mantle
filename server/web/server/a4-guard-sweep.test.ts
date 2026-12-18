@@ -1214,6 +1214,9 @@ describe.skipIf(!hasManifest)('A4 step 3a: every guard answers as on main', () =
       '# 2026-11-06 (the agent UI for members): GET /api/assistant/turn/:turnId/stream is a',
       "# chat row now (a member's turn streams to it); its HEAD cells are held to",
       '# /api/assistant/thread (the same chat row).',
+      '# 2026-12-18 (MCP for every login): GET /api/member/mcp is an any-login row now (an',
+      '# Admin user without the Settings area reads it); its HEAD cells are held to',
+      '# /api/profile/home-desk (the same any-login self row).',
     ]);
   });
 

@@ -238,12 +238,15 @@ disabled by the boot reconcile). Sharing an app is a grant (Grant Access),
 never a tool. The app rules are in
 [app-authoring-guide.md](app-authoring-guide.md).
 
-## A member's own MCP screen
+## A login's own MCP screen
 
-`GET /api/member/mcp` answers a member's view of Settings > MCP: the box
+`GET /api/member/mcp` answers a login's own view of Settings > MCP: the box
 switch, the connector URL, `access` (always on since W7b), the connectors
 of their workspaces, and the clients THEY connected (`listLoginClients`, their live grants).
-`DELETE /api/member/mcp/clients/:id` ends only that member's grants on that
+Every login may call it (owner, 2026-12-18: MCP is for all users). An Admin
+user with the Settings area reads the brain's side (`/api/mcp-settings`); an
+Admin user without it, and every member, reads this one.
+`DELETE /api/member/mcp/clients/:id` ends only that login's grants on that
 client and their open codes, under the login's OAuth lock, every query on
 the lock's own transaction (`disconnectLoginClient`). The client
 registration and other logins' grants on it stay.

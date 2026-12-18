@@ -19,6 +19,7 @@
 # item-fault (fix round 1: a failed item says a fixed text for a fault): 6 cells
 # vault-gateway (vault v2 part 1: the keys routes read through the vault write gateway): 13 cells
 # bad-json-400 (empty): 2 cells
+# mcp-own-any-login (2026-12-18: an Admin user disconnects its own MCP client, as a member does): 6 cells
 # desk-version (Desk saving v2: the 400 names the version the save is checked on): 4 cells
 # desk-write-strict (the Desk, fix round 2: a desk the read would change is a 400): 2 cells
 # desk-login (Desk saving v2 fix round: a save naming another login is a 403): 1 cells
@@ -934,6 +935,24 @@ PATCH /api/mcp-settings owner empty [bad-json-400 (empty)]
 PATCH /api/mcp-settings owner chunked [chunked-413]
   main 400 application/json {"error":"invalid body"}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+DELETE /api/member/mcp/clients/:id owner valid [mcp-own-any-login (2026-12-18: an Admin user disconnects its own MCP client, as a member does)]
+  main 403 application/json {"error":"forbidden","reason":"admin-login","message":"This route is for member logins."}
+  now  500 application/json {"error":"internal error"}
+DELETE /api/member/mcp/clients/:id owner malformed [mcp-own-any-login (2026-12-18: an Admin user disconnects its own MCP client, as a member does)]
+  main 403 application/json {"error":"forbidden","reason":"admin-login","message":"This route is for member logins."}
+  now  500 application/json {"error":"internal error"}
+DELETE /api/member/mcp/clients/:id owner empty [mcp-own-any-login (2026-12-18: an Admin user disconnects its own MCP client, as a member does)]
+  main 403 application/json {"error":"forbidden","reason":"admin-login","message":"This route is for member logins."}
+  now  500 application/json {"error":"internal error"}
+DELETE /api/member/mcp/clients/:id owner nul [mcp-own-any-login (2026-12-18: an Admin user disconnects its own MCP client, as a member does)]
+  main 403 application/json {"error":"forbidden","reason":"admin-login","message":"This route is for member logins."}
+  now  500 application/json {"error":"internal error"}
+DELETE /api/member/mcp/clients/:id owner array [mcp-own-any-login (2026-12-18: an Admin user disconnects its own MCP client, as a member does)]
+  main 403 application/json {"error":"forbidden","reason":"admin-login","message":"This route is for member logins."}
+  now  500 application/json {"error":"internal error"}
+DELETE /api/member/mcp/clients/:id owner chunked [mcp-own-any-login (2026-12-18: an Admin user disconnects its own MCP client, as a member does)]
+  main 403 application/json {"error":"forbidden","reason":"admin-login","message":"This route is for member logins."}
+  now  500 application/json {"error":"internal error"}
 POST /api/messenger/c/:id/call owner valid [t15 (an error code added, or "memory core" for "brain")]
   main 404 application/json {"error":"Calls are not switched on for this brain."}
   now  404 application/json {"error":"Calls are not switched on for this memory core."}

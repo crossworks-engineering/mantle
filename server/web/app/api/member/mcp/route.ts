@@ -1,5 +1,5 @@
 /**
- * GET /api/member/mcp: a member's own view of Settings > MCP. What it
+ * GET /api/member/mcp: a login's own view of Settings > MCP. What it
  * answers:
  *
  *  - `remoteEnabled`: the box-level remote MCP switch (an admin's);
@@ -14,15 +14,20 @@
  *    workspaces, as the one MCP surface lists them for an OAuth client of
  *    this member. Each with its read and write tool counts.
  *
- * A member only: an admin uses Settings > MCP itself, a client has no MCP
- * screen yet. Nothing here is writable but the member's own disconnect
- * (./clients/[id]/route.ts).
+ * Every login (owner, 2026-12-18: MCP is for all users). An Admin user
+ * with the Settings area uses the brain's side (/api/mcp-settings); an Admin
+ * user without it had no screen at all, and reads this one. Each answer is
+ * about the calling login only, and the rule is in each query (the login's
+ * id), so the body runs on the system pool (inRuleInQuery). Nothing here is
+ * writable but the login's own disconnect (./clients/[id]/route.ts).
  */
 import { NextResponse } from '@/server/http-compat';
 import { loadProfilePreferences } from '@mantle/content';
 import { listLoginConnectorTools } from '@mantle/tools';
 import type { MemberMcpConnector, MemberMcpView } from '@mantle/client-types';
-import { memberCaller } from '@/lib/auth';
+import { anyLoginCaller } from '@/lib/auth';
+import type { Login } from '@/lib/auth/login';
+import { inRuleInQuery } from '@/lib/auth/rule-in-query';
 import { connectorUrl } from '@/lib/mcp-oauth';
 import { listLoginClients } from '@/lib/mcp-clients';
 import { feature } from '@mantle/config';
@@ -30,11 +35,16 @@ import { CACHE_CONTROL } from '@/lib/cache-control';
 import { routePolicy } from '@/lib/auth/route-declaration';
 
 export const policy = routePolicy({
-  GET: { class: 'self', open: 'member' },
+  GET: { class: 'self', scope: null, open: 'any' },
 });
 
 export async function GET() {
-  const member = memberCaller();
+  const login = anyLoginCaller();
+  return inRuleInQuery(() => handleGET(login));
+}
+
+async function handleGET(login: Login) {
+  const member = { anchorId: login.brainId, loginId: login.loginId };
   const [prefs, clients, tools] = await Promise.all([
     loadProfilePreferences(member.anchorId),
     listLoginClients(member.anchorId, member.loginId),

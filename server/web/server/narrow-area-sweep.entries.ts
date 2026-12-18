@@ -333,8 +333,6 @@ export const LOGIN_SELF_ENTRIES: Readonly<Record<string, SelfSweepEntry>> = Obje
   'DELETE /api/push/subscriptions/:id': { skip: DEVICE_BEARER },
   'POST /api/member/push/subscriptions': { skip: DEVICE_BEARER },
   'DELETE /api/member/push/subscriptions/:id': { skip: DEVICE_BEARER },
-  // The member's own grant on the fixture's MCP client (seedFixture).
-  'DELETE /api/member/mcp/clients/:id': { as: 'member' },
   'POST /api/assistant/read': { as: 'owner' },
   'POST /api/assistant/threads': { as: 'owner' },
   'POST /api/assistant/threads/:id/continue': {

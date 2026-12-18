@@ -16,6 +16,9 @@
 # 2026-11-06 (the agent UI for members): GET /api/assistant/turn/:turnId/stream is a
 # chat row now (a member's turn streams to it); its HEAD cells are held to
 # /api/assistant/thread (the same chat row).
+# 2026-12-18 (MCP for every login): GET /api/member/mcp is an any-login row now (an
+# Admin user without the Settings area reads it); its HEAD cells are held to
+# /api/profile/home-desk (the same any-login self row).
 # answers
 h1 401 content-type=application/json cache-control=no-store 
 h2 500 content-type=application/json cache-control=no-store  [getLoginOr401 ok {"email":"admin-3333@example.invalid","kind":"admin","loginId":"33333333-3333-4333-8333-333333333333","sessionEpoch":0,"source":"web","user.actor":{"id":"33333333-3333-4333-8333-333333333333","email":"admin-3333@example.invalid","displayName":"admin 3333","isOwner":true},"user.email":"admin-3333@example.invalid","user.id":"33333333-3333-4333-8333-333333333333"} actor=login:rw:33333333-3333-4333-8333-333333333333 out=user:false]
@@ -529,7 +532,7 @@ more HEAD /api/workspaces/user-search key-revoked=h1 main=o1
 # rows added since main (no answer on main: each cell names, like=, the main answer of
 # a sibling row that takes the same gate path, and is held to it as the cells
 # above are held to theirs)
-# cells: 260
+# cells: 280
 first HEAD /api/assistant/turn/:turnId/stream none=h1 like=o1
 first HEAD /api/assistant/turn/:turnId/stream owner-cookie=h9 like=o9
 first HEAD /api/assistant/turn/:turnId/stream admin-cookie=h10 like=o10
@@ -543,6 +546,19 @@ first HEAD /api/assistant/turn/:turnId/stream key-write=h1 like=o1
 first HEAD /api/assistant/turn/:turnId/stream key-read-area=h1 like=o1
 first HEAD /api/assistant/turn/:turnId/stream key-write-area=h1 like=o1
 first HEAD /api/assistant/turn/:turnId/stream key-member=h1 like=o1
+first HEAD /api/member/mcp none=h1 like=o1
+first HEAD /api/member/mcp owner-cookie=h2 like=o16
+first HEAD /api/member/mcp admin-cookie=h3 like=o17
+first HEAD /api/member/mcp limited-cookie=h4 like=o18
+first HEAD /api/member/mcp member-cookie=h5 like=o19
+first HEAD /api/member/mcp admin-bearer=h6 like=o20
+first HEAD /api/member/mcp member-bearer=h7 like=o21
+first HEAD /api/member/mcp revoked-bearer=h8 like=o22
+first HEAD /api/member/mcp key-read=h1 like=o1
+first HEAD /api/member/mcp key-write=h1 like=o1
+first HEAD /api/member/mcp key-read-area=h1 like=o1
+first HEAD /api/member/mcp key-write-area=h1 like=o1
+first HEAD /api/member/mcp key-member=h1 like=o1
 first HEAD /api/messenger/attachments/:id none=h1 like=o1
 first HEAD /api/messenger/attachments/:id owner-cookie=h2 like=o2
 first HEAD /api/messenger/attachments/:id admin-cookie=h3 like=o3
@@ -706,6 +722,13 @@ more HEAD /api/assistant/turn/:turnId/stream rotated-bearer=h15 like=o15
 more HEAD /api/assistant/turn/:turnId/stream expired-bearer=h15 like=o15
 more HEAD /api/assistant/turn/:turnId/stream key-unknown=h1 like=o1
 more HEAD /api/assistant/turn/:turnId/stream key-revoked=h1 like=o1
+more HEAD /api/member/mcp disabled-cookie=h8 like=o22
+more HEAD /api/member/mcp bumped-cookie=h8 like=o22
+more HEAD /api/member/mcp gone-cookie=h8 like=o22
+more HEAD /api/member/mcp rotated-bearer=h8 like=o22
+more HEAD /api/member/mcp expired-bearer=h8 like=o22
+more HEAD /api/member/mcp key-unknown=h1 like=o1
+more HEAD /api/member/mcp key-revoked=h1 like=o1
 more HEAD /api/messenger/attachments/:id disabled-cookie=h8 like=o8
 more HEAD /api/messenger/attachments/:id bumped-cookie=h8 like=o8
 more HEAD /api/messenger/attachments/:id gone-cookie=h8 like=o8

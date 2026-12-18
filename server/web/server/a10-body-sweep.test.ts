@@ -346,7 +346,11 @@ const BAD_JSON = '400 application/json {"error":"invalid JSON"}';
  *    its ids asks the database by @mantle/db's own client, which the
  *    stand-in does not reach (the real answers: f4-owner-flows.db.test.ts).
  *    An app restore's manage check is restoreAppSnapshot's since round 3,
- *    after the entry is found: its cell answers as main again.
+ *    after the entry is found: its cell answers as main again;
+ *  - mcp-own-any-login (2026-12-18): DELETE /api/member/mcp/clients/:id is
+ *    an any-login row, so the owner cell is let in where main refused an
+ *    Admin user (403 admin-login); here it meets the database stand-in, as
+ *    the member cell does (the real answers: member-mcp.db.test.ts).
  */
 /** The manifest pattern of a route file (app/api/x/[id]/route.ts). */
 function patternOf(file: string): string {
@@ -397,6 +401,16 @@ function changeKindBefore(cell: string, main: string, now: string): string | nul
     now === main.replace('\\"card\\"|\\"note\\"', '\\"card\\"|\\"env\\"|\\"note\\"')
   ) {
     return 'secret-kind (0400: a secret kind env, for a whole .env file; its 400 names it)';
+  }
+  // A login's own MCP screen (owner, 2026-12-18: MCP is for all users): the
+  // disconnect is an any-login row, so an Admin user is let in as a member
+  // is, and answers as the member cell does here (the database stand-in).
+  if (
+    cell.startsWith('DELETE /api/member/mcp/clients/:id owner ') &&
+    main.includes('"reason":"admin-login"') &&
+    now === OPAQUE
+  ) {
+    return 'mcp-own-any-login (2026-12-18: an Admin user disconnects its own MCP client, as a member does)';
   }
   // The Translator and the Scan reader (2026-11-19), the Reranker
   // (2026-11-30): a worker kind more each, and the 400 of a body with no

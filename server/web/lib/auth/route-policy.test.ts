@@ -501,7 +501,7 @@ describe.skipIf(!hasManifest)('ROUTE_POLICY: the rows of the manifest', () => {
     // Each login list's rows alike.
     for (const [method, pattern] of [
       ['GET', '/api/shell'],
-      ['GET', '/api/member/mcp'],
+      ['GET', '/api/member/push/preferences'],
       ['GET', '/api/assistant/thread'],
       ['GET', '/api/updates/check'],
     ] as const) {

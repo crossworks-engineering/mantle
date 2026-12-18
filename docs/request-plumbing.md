@@ -571,14 +571,16 @@ per-caller budget are budgets of their handlers, above.
 <!-- UNLIMITED_NON_OWNER_ROWS start -->
 
 ```
-any logins (36):
+any logins (38):
   DELETE /api/access-keys/:id
   DELETE /api/grants/:nodeId/:wsId
+  DELETE /api/member/mcp/clients/:id
   DELETE /api/workspaces/:id/resources/:kind/:refId
   DELETE /api/workspaces/:id/users/:loginId
   GET /api/access-keys
   GET /api/grants/:nodeId
   GET /api/grants/:nodeId/preview
+  GET /api/member/mcp
   GET /api/messenger/stream
   GET /api/profile/agent-ui
   GET /api/profile/home-desk
@@ -625,11 +627,9 @@ frame (a frame ticket) (1):
 link (a share token) (2):
   GET /s/:token/bundle/css
   GET /s/:token/frame
-member logins (8):
-  DELETE /api/member/mcp/clients/:id
+member logins (6):
   DELETE /api/member/push/subscriptions/:id
   GET /api/member/home
-  GET /api/member/mcp
   GET /api/member/push/preferences
   GET /api/member/push/subscriptions
   GET /api/member/realtime

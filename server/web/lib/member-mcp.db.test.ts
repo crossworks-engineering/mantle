@@ -1,14 +1,15 @@
 /**
- * A member's own MCP screen (team apps Phase 1) on a real migrated Postgres,
- * through the real app:
+ * A login's own MCP screen (team apps Phase 1; every login since
+ * 2026-12-18) on a real migrated Postgres, through the real app:
  *
  *  - GET /api/member/mcp answers the member's own switches and THEIR OWN
  *    connected clients, never another login's;
  *  - DELETE /api/member/mcp/clients/:id ends only this member's grants on
  *    that client (and their open codes), under the login's OAuth lock; the
  *    client registration and a teammate's grant on it stay;
- *  - a client the member holds no live grant on is a 404; an admin is
- *    refused (the member view is a member's).
+ *  - a client the member holds no live grant on is a 404;
+ *  - an Admin user reads and disconnects its own clients the same way
+ *    (owner, 2026-12-18: MCP is for all users), never another login's.
  *
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/member-mcp.db.test.ts
  */
@@ -177,10 +178,30 @@ describe.skipIf(!URL)("a member's own MCP screen", () => {
     expect(mateB!.n).toBe(1);
   });
 
-  it("refuses an admin: the member view is a member's", async () => {
-    const res = await app.request('/api/member/mcp', {
-      headers: { cookie: await cookieFor(admin) },
+  it('answers an Admin user its own clients, and disconnects only its own grants', async () => {
+    const cookie = await cookieFor(admin);
+    await grant(admin, clientB);
+    const res = await app.request('/api/member/mcp', { headers: { cookie } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as import('@mantle/client-types').MemberMcpView;
+    expect(body.access).toEqual({ enabled: true, writeEnabled: true });
+    // Its own grant only: the mate's live grant on the same client is not counted.
+    expect(body.clients.map((c) => [c.id, c.activeTokens])).toEqual([[clientB, 1]]);
+
+    // A client the Admin user holds no grant on is a 404, a member's included.
+    const none = await app.request(`/api/member/mcp/clients/${clientA}`, {
+      method: 'DELETE',
+      headers: { cookie },
     });
-    expect(res.status).toBe(403);
+    expect(none.status).toBe(404);
+
+    const gone = await app.request(`/api/member/mcp/clients/${clientB}`, {
+      method: 'DELETE',
+      headers: { cookie },
+    });
+    expect(gone.status).toBe(200);
+    const live = await sql<Row[]>`select actor_id from oauth_access_tokens
+      where client_id = ${clientB} and revoked_at is null`;
+    expect(live.map((r) => r.actor_id)).toEqual([mate]);
   });
 });

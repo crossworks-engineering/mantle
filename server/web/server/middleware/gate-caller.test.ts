@@ -819,10 +819,10 @@ describe.skipIf(!hasManifest)('the caller the pipeline answers (A4 step 3b)', ()
     // that reads team items (content), a member write; an any-login read
     // and write; a chat read and write, and a Telegram chat read and write.
     const rows: Array<{ pattern: string; methods: string[]; kind: keyof typeof kinds }> = [
-      { pattern: '/api/member/mcp', methods: ['GET'], kind: 'member' },
+      { pattern: '/api/member/push/preferences', methods: ['GET'], kind: 'member' },
       { pattern: '/api/member/home', methods: ['GET'], kind: 'member' },
       { pattern: '/api/member/push/subscriptions', methods: ['GET', 'POST'], kind: 'member' },
-      { pattern: '/api/member/mcp/clients/:id', methods: ['DELETE'], kind: 'member' },
+      { pattern: '/api/member/push/subscriptions/:id', methods: ['DELETE'], kind: 'member' },
       { pattern: '/api/shell', methods: ['GET'], kind: 'login' },
       { pattern: '/api/access-keys', methods: ['GET', 'POST'], kind: 'login' },
       { pattern: '/api/assistant/thread', methods: ['GET'], kind: 'chat' },
@@ -903,7 +903,7 @@ describe.skipIf(!hasManifest)('the caller the pipeline answers (A4 step 3b)', ()
     expect(writesLetIn).toBeGreaterThan(10);
     // A device token is stamped once on each kind's row.
     for (const [path, cred] of [
-      ['/api/member/mcp', creds[6]!],
+      ['/api/member/push/preferences', creds[6]!],
       ['/api/shell', creds[5]!],
       ['/api/assistant/thread', creds[6]!],
     ] as const) {
@@ -1870,7 +1870,7 @@ describe.skipIf(!hasManifest)('the caller the pipeline answers (A4 step 3b)', ()
     const buildRoutePolicy: typeof buildRoutePolicyOf = (m, opts) =>
       buildRoutePolicyOf(opts?.page ? m : withRealBases(m), opts);
     // An any-login route (its own guard), a member route, a public route.
-    for (const pattern of ['/api/shell', '/api/member/mcp', '/api/auth/whoami']) {
+    for (const pattern of ['/api/shell', '/api/member/push/preferences', '/api/auth/whoami']) {
       expect(() =>
         buildRoutePolicy([{ pattern, methods: ['GET'], reads: ownerReads(['GET']) }]),
       ).toThrow(/the owner guard does not serve its row/);
@@ -1894,14 +1894,14 @@ describe.skipIf(!hasManifest)('the caller the pipeline answers (A4 step 3b)', ()
       buildRoutePolicy([{ pattern, methods: [method], reads: { [method]: caller } }]).get(
         `${method} ${pattern}`,
       )?.caller;
-    expect(reads('/api/member/mcp', 'GET', 'member')).toBe('member');
+    expect(reads('/api/member/push/preferences', 'GET', 'member')).toBe('member');
     expect(reads('/api/shell', 'GET', 'login')).toBe('login');
     expect(reads('/api/assistant/thread', 'GET', 'chat')).toBe('chat');
     expect(reads('/api/telegram/pair', 'POST', 'chat')).toBe('chat');
     for (const [pattern, method, caller] of [
       ['/api/profile', 'GET', 'member'],
       ['/api/shell', 'GET', 'member'],
-      ['/api/member/mcp', 'GET', 'chat'],
+      ['/api/member/push/preferences', 'GET', 'chat'],
       ['/api/assistant/thread', 'GET', 'login'],
       ['/api/telegram/chats/:id', 'PATCH', 'chat'],
       ['/api/notes', 'GET', 'login'],

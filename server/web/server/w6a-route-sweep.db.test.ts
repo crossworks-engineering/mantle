@@ -137,18 +137,15 @@ const MEMBER_SCOPE_SYSTEM_WRITES = [
 /**
  * The reads a member route ('own-rule') sends to the system pool, by route
  * and calling file. Since W7e only the member routes about the login's own
- * things hold their own rule (route-scope.ts classes them 'self': its MCP
- * clients, push devices, the live stream, the old shell): its preferences,
- * its MCP clients and switches, its push devices. The member home reads team
+ * things hold their own rule (route-scope.ts classes them 'self': its push
+ * devices, the live stream, the old shell): its preferences, its push
+ * devices. Its MCP screen is an any-login row since 2026-12-18 (an Admin
+ * user reads it too) and leaves the login's scope by name (rule-in-query). The member home reads team
  * items, so it runs in the login's scope (W7e fix round 1, L1). Every member route that reads brain items runs in the
  * login's request scope (W7e), so no member route reads content on the
  * system pool. The list only shrinks, and holds only 'self' routes (tested).
  */
 const OWN_RULE_SYSTEM_READS: ReadonlySet<string> = new Set([
-  'GET /api/member/mcp packages/content/src/profile-preferences.ts',
-  'GET /api/member/mcp packages/tools/src/external-access.ts',
-  'GET /api/member/mcp server/web/app/api/member/mcp/route.ts',
-  'GET /api/member/mcp server/web/lib/mcp-clients.ts',
   'GET /api/member/push/preferences server/web/lib/push/store.ts',
   'PUT /api/member/push/preferences server/web/lib/push/store.ts',
   'GET /api/member/push/subscriptions server/web/lib/push/store.ts',

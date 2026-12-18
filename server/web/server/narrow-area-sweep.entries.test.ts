@@ -67,7 +67,6 @@ describe('the narrow area-route sweep table', () => {
         'PUT /api/profile/fonts',
         'PUT /api/push/preferences',
         'PUT /api/member/push/preferences',
-        'DELETE /api/member/mcp/clients/:id',
       ]),
     );
   });
