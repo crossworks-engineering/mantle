@@ -21,20 +21,22 @@ export const policy = routePolicy({
   },
 });
 
-/** The two fields a set takes. Their values are checked by setPipelineState
- *  (checkOptions, the off list), the same check as `pipeline_set`. The old
+/** The three fields a set takes. Their values are checked by setPipelineState
+ *  (checkOptions, the off list, the switch), the same check as `pipeline_set`. The old
  *  field `workspaces` is let in so setPipeline refuses it with its sentence. */
 const PatchBody = z
   .object({
     options: z.unknown().optional(),
     offIn: z.unknown().optional(),
+    waitForDesktop: z.unknown().optional(),
     workspaces: z.unknown().optional(),
   })
   .strict();
 
 /**
- * PATCH /api/pipelines/:id: set the options of one pipeline, or the
- * workspaces it is off in (docs/pipelines.md). The
+ * PATCH /api/pipelines/:id: set the options of one pipeline, the
+ * workspaces it is off in, or whether an Agent waits for a desktop agent
+ * (docs/pipelines.md). The
  * body is a `PipelineSetBody`; the answer is the pipeline's row, with no
  * counts. A refused value is a 400 with its sentence. The MCP tool
  * `pipeline_set` does the same, through the same function.

@@ -9,11 +9,14 @@
  * Before a paid call, in this order:
  *  1. The pipeline is not off in the file's home workspace, now. The tool
  *     or the upload's build checked it at the queueing; this is the check at the time of spend.
- *  2. The file may have model work (`llmWorkAllowed`).
- *  3. The day cap of the box is not reached (pipelineAsksToday).
- * Guards 1 and 2 are read one time for a run. Each "no" is the answer
- * `not_available` with a reason word: `off`, `no_llm_work`, `day_cap`,
- * `no_worker`. The run stops at the first one. A run stopped at the day
+ *  2. The pipeline does not wait for a desktop agent (the switch of
+ *     pipeline_state, `waitForDesktop`): one that waits makes no paid call
+ *     here, of the vision worker or the Scan reader.
+ *  3. The file may have model work (`llmWorkAllowed`).
+ *  4. The day cap of the box is not reached (pipelineAsksToday).
+ * Guards 1 to 3 are read one time for a run. Each "no" is the answer
+ * `not_available` with a reason word: `off`, `desktop`, `no_llm_work`,
+ * `day_cap`, `no_worker`. The run stops at the first one. A run stopped at the day
  * cap is deferred, not dropped: the run job sends it again once the cap has
  * room (extract-queue.ts, pipeline-asks.ts pipelineAsksFreeAt), and it asks
  * only what its tab does not hold yet. No other stop is tried again by
@@ -72,6 +75,7 @@ import {
   askQuestionOf,
   ASK_SKIPPED_NO_SCAN_READER,
   DAY_CAP_STOP,
+  DESKTOP_WAIT_STOP,
   PAGE_TEXT_ANSWER_MAX_CHARS,
   providerWaitOfStop,
   providerWaitStop,
@@ -128,7 +132,10 @@ const no = (reason: string): PipelineCallAnswer => ({
 
 /** What the guards and the call read: stand-ins in a test. */
 export type PipelineAskDeps = {
-  offHere(): Promise<boolean>;
+  /** Why the pipeline makes no paid call for this file now: `off` (off in
+   *  the file's home workspace, or the file is gone), `desktop` (it waits
+   *  for a desktop agent), or null. One read of the state. */
+  held(): Promise<'off' | typeof DESKTOP_WAIT_STOP | null>;
   llmAllowed(): Promise<boolean>;
   asksToday(): Promise<number>;
   dayCap(): number;
@@ -158,10 +165,11 @@ export function pipelineAskOf(
   deps: Partial<PipelineAskDeps> = {},
 ): AgentAskFn {
   const d: PipelineAskDeps = {
-    offHere: async () => {
+    held: async () => {
       const state = await pipelineStateOf(ownerId, pipeline);
       const now = await readFileRowNow(nodeId, ownerId);
-      return !now || pipelineOffHere(state, now.home);
+      if (!now || pipelineOffHere(state, now.home)) return 'off';
+      return state.waitForDesktop ? DESKTOP_WAIT_STOP : null;
     },
     llmAllowed: () => llmWorkAllowed(nodeId),
     asksToday: () => pipelineAsksToday(ownerId),
@@ -180,11 +188,12 @@ export function pipelineAskOf(
   const keepFigure = async (page: number) => {
     await d.keepFigure(page);
   };
-  // Guards 1 and 2, read one time for the run.
+  // Guards 1 to 3, read one time for the run.
   let fixed: Promise<string | null> | undefined;
   const fixedNo = () =>
     (fixed ??= (async () => {
-      if (await d.offHere()) return 'off';
+      const held = await d.held();
+      if (held) return held;
       if (!(await d.llmAllowed())) return 'no_llm_work';
       return null;
     })());

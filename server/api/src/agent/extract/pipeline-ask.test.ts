@@ -81,7 +81,7 @@ describe('the paid ask of an Agent', () => {
     return answer;
   }) as Vision;
   const deps = (over: Record<string, unknown> = {}) => ({
-    offHere: async () => false,
+    held: async () => null,
     llmAllowed: async () => true,
     asksToday: async () => 0,
     dayCap: () => 500,
@@ -138,7 +138,8 @@ describe('the paid ask of an Agent', () => {
   });
 
   const guards: [string, Record<string, unknown>, string][] = [
-    ['off in the file workspace', { offHere: async () => true }, 'off'],
+    ['off in the file workspace', { held: async () => 'off' }, 'off'],
+    ['an Agent that waits for a desktop agent', { held: async () => 'desktop' }, 'desktop'],
     ['no model work for the file', { llmAllowed: async () => false }, 'no_llm_work'],
     ['at the day cap', { asksToday: async () => 500 }, 'day_cap'],
     ['past the day cap', { asksToday: async () => 9_999 }, 'day_cap'],
@@ -152,12 +153,12 @@ describe('the paid ask of an Agent', () => {
   });
 
   it('off wins over the other guards, and the two fixed guards are read one time for a run', async () => {
-    const offHere = vi.fn(async () => false);
+    const held = vi.fn(async () => null);
     const llmAllowed = vi.fn(async () => true);
-    const ask = mod.pipelineAskOf('owner', 'node', AGENT, deps({ offHere, llmAllowed }));
+    const ask = mod.pipelineAskOf('owner', 'node', AGENT, deps({ held, llmAllowed }));
     await ask(ASK);
     await ask({ ...ASK, key: 'right-side' });
-    expect(offHere).toHaveBeenCalledTimes(1);
+    expect(held).toHaveBeenCalledTimes(1);
     expect(llmAllowed).toHaveBeenCalledTimes(1);
     expect(calls).toHaveLength(2);
     expect(paidSteps()).toHaveLength(2);
@@ -422,7 +423,7 @@ describe('the Scan reader of a scanned page', () => {
     agreement: null,
   });
   const deps = (over: Record<string, unknown> = {}) => ({
-    offHere: async () => false,
+    held: async () => null,
     llmAllowed: async () => true,
     asksToday: async () => today,
     dayCap: () => 500,

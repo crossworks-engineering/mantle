@@ -45,6 +45,7 @@ export function rowOf(p: BoxPipeline, state: PipelineState, pipelines: BoxPipeli
     // Kept for older clients, always 'all': the list is `offIn`.
     workspaces: 'all',
     offIn: [...state.offIn],
+    waitForDesktop: state.waitForDesktop,
     after: p.match.after ?? null,
     tabs: [...(p.produces.tabs ?? [])],
     options: Object.entries(p.options ?? {}).map(([name, spec]) => ({

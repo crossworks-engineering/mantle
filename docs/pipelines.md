@@ -789,6 +789,9 @@ the field that was sent.
   pipeline is off in. `[]` switches it on everywhere. A router refuses it.
   The ids are checked: a uuid, a workspace of this memory core, not archived, at
   most 200.
+- `waitForDesktop` (the tool's `wait_for_desktop`), yes or no: whether an
+  Agent waits for a desktop agent ("A desktop agent answers the asks"). A
+  pipeline that is no Agent refuses it.
 - `workspaces`, the allow list before milestone WO, is refused with one
   sentence that names `offIn`: sent as it was, an old list would switch the
   pipeline off where it was meant to run. The field stays in the type for
@@ -1248,6 +1251,8 @@ read at the time of the spend:
 
 - The off list: the pipeline is not off in the file's home workspace
   (`pipeline_set` with `off_in`, as for every pipeline).
+- The Agent does not wait for a desktop agent (`pipeline_set` with
+  `wait_for_desktop`).
 - Model work is allowed for the file (`llmWorkAllowed`).
 - The day cap: the paid asks of all Agents of the box in 24 hours are below
   `MANTLE_PIPELINE_ASKS_PER_DAY` (20,000 by default, the owner's number of
@@ -1256,8 +1261,9 @@ read at the time of the spend:
   each worker for one file (`iso-title-block`: 2). `checkAsks` holds it
   before any call.
 
-Each "no" stops the run with a word: `off`, `no_llm_work`, `day_cap`,
-`no_worker`. Two of the stops are waits, not ends (owner decision
+Each "no" stops the run with a word: `off`, `desktop` (the Agent waits for
+a desktop agent, see "A desktop agent answers the asks"), `no_llm_work`,
+`day_cap`, `no_worker`. Two of the stops are waits, not ends (owner decision
 2026-11-19: the provider is the cap, no limit of the memory core's own drops
 work):
 
@@ -1276,8 +1282,8 @@ the moment the oldest ask that fills the 24-hour window leaves it, never
 sooner than five minutes). The run again asks only what its tab does not
 hold (by the hash), so nothing is paid twice. While it waits, the file's
 status says `job: waiting` and the processing answer's `wait` says why
-and until when (docs/files.md). Every other stop (`off`, `no_llm_work`,
-`no_worker`, a failed ask) ends the run as before: nothing asks again by
+and until when (docs/files.md). Every other stop (`off`, `desktop`,
+`no_llm_work`, `no_worker`, a failed ask) ends the run as before: nothing asks again by
 itself.
 
 **The day cap.** It paces; it never drops. A cap of 0 is still "no Agent
@@ -1426,7 +1432,8 @@ hash in the tab, `agentRows` and `agentFormRows` look at `given` first:
   array) is not taken. The ask stays open and goes to the paid call as
   before.
 - An ask with no kept answer goes to the paid call as before, behind every
-  guard.
+  guard. An Agent that waits for a desktop agent (below) makes no such
+  call.
 - A row that is in the tab stands: a kept answer never replaces it. A
   correction of a stored row is a later step.
 
@@ -1439,11 +1446,25 @@ that have their rows, each with its picture and those rows (`stored`, and
 `storedList` for the list tab). The agent reads the picture again and
 reports each value that differs. Nothing is written.
 
-**A box that pays for no Agent ask.** Set `MANTLE_PIPELINE_ASKS_PER_DAY=0`
-("no Agent may ask", above). An upload's run then stops at its first open
-ask with `day_cap` and writes nothing; a desktop agent's answers are still
-written, because no stop holds them back. There is no switch for one
-pipeline yet.
+**An Agent that waits for a desktop agent.** An Admin with the settings
+area sets the switch of one Agent: `pipeline_set` with
+`wait_for_desktop: true` (the route: `waitForDesktop`). The box then makes
+no paid call for an ask of that Agent, of the vision worker or of the Scan
+reader. An upload's run stops at its first open ask with the word `desktop`
+and writes no row for an open ask. A desktop agent's answers are still written, because no
+stop holds them back. `pipeline_list` shows the switch as `waitForDesktop`.
+`false` puts it back: the box pays. Only an Agent takes the switch. It is
+the column `wait_for_desktop` of `pipeline_state`
+(`0412_pipeline_wait_for_desktop`), and the paid ask (`pipelineAskOf`) is
+the one spot that reads it. The desktop app has no control for it yet.
+
+A file uploaded while the Agent waits has no rows of that Agent until a
+desktop agent answers its asks. Nothing asks for it by itself: a person
+tells their agent which file or folder to read.
+
+**A box that pays for no Agent ask at all.** Set
+`MANTLE_PIPELINE_ASKS_PER_DAY=0` ("no Agent may ask", above). Each run then
+stops with `day_cap`; a desktop agent's answers are still written.
 
 **Limits.**
 

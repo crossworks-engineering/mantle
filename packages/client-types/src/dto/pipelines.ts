@@ -106,6 +106,12 @@ export type PipelineRow = {
   /** The ids of the workspaces the pipeline is switched off in. Empty: on
    *  in every workspace. Always empty for a router, which has no switch. */
   offIn: string[];
+  /** An agent that waits for a desktop agent: true, the box makes no paid
+   *  call for its asks, and a person's desktop agent answers them
+   *  (`pipeline_asks`, `pipeline_answer`). Always false for a pipeline that
+   *  is no agent. A server before this field sends none: read a missing
+   *  one as false. */
+  waitForDesktop?: boolean;
   /** For an `after` pipeline: the shape it reads. Null for a reader. */
   after: string | null;
   /** The tabs an `after` pipeline writes; the one tab of an agent. */
@@ -158,10 +164,14 @@ export type PipelineList = {
  * `options` merge into the stored ones. `offIn` replaces the list of the
  * workspaces the pipeline is off in; `[]` switches it on everywhere. A
  * router refuses `offIn`: it is used wherever its readers are.
+ * `waitForDesktop` sets whether an agent waits for a desktop agent.
  */
 export type PipelineSetBody = {
   options?: Record<string, unknown>;
   offIn?: string[];
+  /** An agent only: true, the box makes no paid call for its asks; false,
+   *  the box pays again. Another pipeline refuses it. */
+  waitForDesktop?: boolean;
   /** Refused by the server since milestone WO, with a sentence that names
    *  `offIn` (an old allow list sent as it was would do the opposite).
    *  Kept so an older client still compiles. */

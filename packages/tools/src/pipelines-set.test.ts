@@ -199,6 +199,7 @@ describe('pipeline_set', () => {
       'options',
       'off_in',
       'offIn',
+      'wait_for_desktop',
       'workspaces',
     ]);
     expect(schema.required).toEqual(['id']);
@@ -291,6 +292,17 @@ describe('pipeline_set', () => {
       error: '"offIn" must be a list of workspace ids.',
     });
     expect(h.sets).toHaveLength(sets);
+  });
+
+  it('wait_for_desktop goes to the one writer as waitForDesktop; left out, it is not sent', async () => {
+    await pipeline_set.handler({ id: 'test-after', wait_for_desktop: true }, ctx);
+    expect(h.sets.at(-1)).toEqual({
+      loginId: LOGIN,
+      id: 'test-after',
+      change: { waitForDesktop: true },
+    });
+    await pipeline_set.handler({ id: 'test-after', options: { min_len: 4 } }, ctx);
+    expect(h.sets.at(-1)!.change).toEqual({ options: { min_len: 4 } });
   });
 
   it('off_in: null is refused, as it was before offIn, and nothing is stored', async () => {

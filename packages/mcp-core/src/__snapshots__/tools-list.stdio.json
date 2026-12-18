@@ -5043,7 +5043,7 @@
  },
  {
   "name": "pipeline_answer",
-  "description": "Send your answers to the asks `pipeline_asks` gave for one file and queue the Agent's run, which writes them into the file's database with the Model `desktop:<model>` and no paid call. `answers`: one `{ hash, answer }` for each ask you read. Only what the picture shows: null for a field it does not show, never a guess. An ask you leave out is asked by the memory core's own model as before, within its day cap. An answer that does not fit its ask is not taken: the ask stays open in `pipeline_asks`. `busy: true`: the answers are kept, queue the run later with `pipeline_run`. Read the rows with `file_sql`.",
+  "description": "Send your answers to the asks `pipeline_asks` gave for one file and queue the Agent's run, which writes them into the file's database with the Model `desktop:<model>` and no paid call. `answers`: one `{ hash, answer }` for each ask you read. Only what the picture shows: null for a field it does not show, never a guess. An ask you leave out is asked by the memory core's own model, within its day cap, unless the Agent waits for a desktop agent. An answer that does not fit its ask is not taken: the ask stays open in `pipeline_asks`. `busy: true`: the answers are kept, queue the run later with `pipeline_run`. Read the rows with `file_sql`.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -5215,7 +5215,7 @@
  },
  {
   "name": "pipeline_set",
-  "description": "Set the options of one pipeline, or the workspaces it is off in. `id` is a pipeline id from `pipeline_list`. `options` names only the options to change; the others keep their value. A value must fit its spec: a number in its range, yes or no, or a list of words. A pipeline is on in every workspace; `off_in` (or `offIn`, the same) replaces the list of the workspace ids it is off in, and `[]` switches it on everywhere. A router has no switch. `workspaces` is refused. It stores the change and gives the pipeline's row back. It starts no run and reads no file again: a new upload uses the change.",
+  "description": "Set the options of one pipeline, or the workspaces it is off in. `id` is a pipeline id from `pipeline_list`. `options` names only the options to change; the others keep their value. A value must fit its spec: a number in its range, yes or no, or a list of words. A pipeline is on in every workspace; `off_in` (or `offIn`, the same) replaces the list of the workspace ids it is off in, and `[]` switches it on everywhere. A router has no switch. `wait_for_desktop` (Agents): the box pays no ask. `workspaces` is refused. It stores the change and gives the pipeline's row back. It starts no run and reads no file again: a new upload uses the change.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -5246,6 +5246,10 @@
       "type": "string"
      },
      "description": "The same as off_in, by the name pipeline_list shows."
+    },
+    "wait_for_desktop": {
+     "type": "boolean",
+     "description": "An Agent only. true: the box pays for none of its asks; a desktop agent answers them. false: the box pays."
     },
     "workspaces": {
      "type": "array",
@@ -14062,7 +14066,7 @@
  },
  {
   "name": "pipeline_list",
-  "description": "List the pipelines that read files into their databases: id, name, `description`, version, `kind` ('reader'; 'after', a Transformer; 'router', which names a file's kind: `names`, read by the readers in `claims`; or 'agent', which asks a model after an upload: `asks` is the most asks for one file, `asksToday` and `dayCap` the box's paid asks in 24 hours and their cap), extensions, weight, shapes, `tabs`, `options` (spec and value), `offIn` (the workspaces it is off in), `files` read, `older` (not current), `versions`, `runs`, `lastRunAt`, `problem` (why an own one does not run) and `problemCode`. Numbers only; `countsPartial`: the count stopped at its cap. Read-only. To change one use `pipeline_set`; to add one, `pipeline_install`; for a file's rows, `file_sql`.",
+  "description": "List the pipelines that read files into their databases: id, name, `description`, version, `kind` ('reader'; 'after', a Transformer; 'router', which names a file's kind: `names`, read by the readers in `claims`; or 'agent', which asks a model after an upload: `asks` is the most asks for one file, `asksToday` and `dayCap` the box's paid asks in 24 hours and their cap), extensions, weight, shapes, `tabs`, `options` (spec and value), `offIn` (the workspaces it is off in), `waitForDesktop`, `files` read, `older` (not current), `versions`, `runs`, `lastRunAt`, `problem` (why an own one does not run) and `problemCode`. Numbers only; `countsPartial`: the count stopped at its cap. Read-only. To change one use `pipeline_set`; to add one, `pipeline_install`; for a file's rows, `file_sql`.",
   "inputSchema": {
    "type": "object",
    "properties": {},

@@ -216,7 +216,12 @@ export async function listPipelines(
  *  Each value is checked by setPipelineState (checkOptions, the off list),
  *  so it is passed on as it came. `workspaces` is refused
  *  (WORKSPACES_REFUSED). */
-export type PipelineSetInput = { options?: unknown; offIn?: unknown; workspaces?: unknown };
+export type PipelineSetInput = {
+  options?: unknown;
+  offIn?: unknown;
+  waitForDesktop?: unknown;
+  workspaces?: unknown;
+};
 
 /** The refusal of the old field `workspaces`, an allow list until milestone
  *  WO: sent as it was it would switch the pipeline off where it was meant
@@ -254,6 +259,7 @@ export async function setPipeline(
   const change = {
     ...(input.options !== undefined ? { options: input.options } : {}),
     ...(input.offIn !== undefined ? { offIn: input.offIn } : {}),
+    ...(input.waitForDesktop !== undefined ? { waitForDesktop: input.waitForDesktop } : {}),
   } as PipelineStateChange;
   const res = await setPipelineState(ownerId, loginId, p, change);
   return res.ok ? { ok: true, row: rowOf(p, res.state, pipelines) } : res;
@@ -287,7 +293,7 @@ export const pipeline_list: BuiltinToolDef = {
   },
   name: 'List pipelines',
   description:
-    "List the pipelines that read files into their databases: id, name, `description`, version, `kind` ('reader'; 'after', a Transformer; 'router', which names a file's kind: `names`, read by the readers in `claims`; or 'agent', which asks a model after an upload: `asks` is the most asks for one file, `asksToday` and `dayCap` the box's paid asks in 24 hours and their cap), extensions, weight, shapes, `tabs`, `options` (spec and value), `offIn` (the workspaces it is off in), `files` read, `older` (not current), `versions`, `runs`, `lastRunAt`, `problem` (why an own one does not run) and `problemCode`. Numbers only; `countsPartial`: the count stopped at its cap. Read-only. To change one use `pipeline_set`; to add one, `pipeline_install`; for a file's rows, `file_sql`.",
+    "List the pipelines that read files into their databases: id, name, `description`, version, `kind` ('reader'; 'after', a Transformer; 'router', which names a file's kind: `names`, read by the readers in `claims`; or 'agent', which asks a model after an upload: `asks` is the most asks for one file, `asksToday` and `dayCap` the box's paid asks in 24 hours and their cap), extensions, weight, shapes, `tabs`, `options` (spec and value), `offIn` (the workspaces it is off in), `waitForDesktop`, `files` read, `older` (not current), `versions`, `runs`, `lastRunAt`, `problem` (why an own one does not run) and `problemCode`. Numbers only; `countsPartial`: the count stopped at its cap. Read-only. To change one use `pipeline_set`; to add one, `pipeline_install`; for a file's rows, `file_sql`.",
   inputSchema: { type: 'object', properties: {} },
   handler: async (_input, ctx) => ({ ok: true, output: await listPipelines(ctx.ownerId) }),
 };
@@ -311,7 +317,7 @@ export const pipeline_set: BuiltinToolDef = {
   },
   name: 'Set a pipeline',
   description:
-    "Set the options of one pipeline, or the workspaces it is off in. `id` is a pipeline id from `pipeline_list`. `options` names only the options to change; the others keep their value. A value must fit its spec: a number in its range, yes or no, or a list of words. A pipeline is on in every workspace; `off_in` (or `offIn`, the same) replaces the list of the workspace ids it is off in, and `[]` switches it on everywhere. A router has no switch. `workspaces` is refused. It stores the change and gives the pipeline's row back. It starts no run and reads no file again: a new upload uses the change.",
+    "Set the options of one pipeline, or the workspaces it is off in. `id` is a pipeline id from `pipeline_list`. `options` names only the options to change; the others keep their value. A value must fit its spec: a number in its range, yes or no, or a list of words. A pipeline is on in every workspace; `off_in` (or `offIn`, the same) replaces the list of the workspace ids it is off in, and `[]` switches it on everywhere. A router has no switch. `wait_for_desktop` (Agents): the box pays no ask. `workspaces` is refused. It stores the change and gives the pipeline's row back. It starts no run and reads no file again: a new upload uses the change.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -340,6 +346,11 @@ export const pipeline_set: BuiltinToolDef = {
         maxItems: 200,
         description: 'The same as off_in, by the name pipeline_list shows.',
       },
+      wait_for_desktop: {
+        type: 'boolean',
+        description:
+          'An Agent only. true: the box pays for none of its asks; a desktop agent answers them. false: the box pays.',
+      },
       workspaces: {
         type: 'array',
         items: { type: 'string' },
@@ -362,6 +373,7 @@ export const pipeline_set: BuiltinToolDef = {
     const res = await setPipeline(ctx.ownerId, actingLoginId(ctx.surface), String(input.id ?? ''), {
       options: input.options,
       offIn,
+      waitForDesktop: input.wait_for_desktop,
       workspaces: input.workspaces,
     });
     return res.ok ? { ok: true, output: res.row } : { ok: false, error: res.error };

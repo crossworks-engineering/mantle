@@ -101,7 +101,7 @@ describe('a book page whose picture is past the size of one Scan reader read', (
   let shrunk: number;
   const asker = (shrink: (bytes: Buffer) => Promise<Buffer | null>, more = {}) =>
     mod.pipelineAskOf('owner', 'node', PAGES_AGENT, {
-      offHere: async () => false,
+      held: async () => null,
       llmAllowed: async () => true,
       asksToday: async () => 0,
       dayCap: () => 500,

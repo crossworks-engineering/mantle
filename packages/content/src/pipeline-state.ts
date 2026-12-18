@@ -14,7 +14,10 @@
  *    automatic run (the upload's read of a reader, auto-table.ts, and
  *    runAfterPipelines for an `after` pipeline) and pipeline_run's skipOf.
  *  - setPipelineState: checkOptions, then one upsert. It refuses `offIn`
- *    for a router, and a workspace that is not this brain's.
+ *    for a router, and a workspace that is not this brain's. It refuses
+ *    `waitForDesktop` for a pipeline that is no Agent.
+ *  - `waitForDesktop` (0412): an Agent that waits for a desktop agent. One
+ *    spot reads it: the paid ask (pipelineAskOf), which then makes no call.
  *  - countPipelineRun: one upsert that adds one run. Called where a build
  *    or a patch wrote (packages/content/src/file-database.ts). It touches
  *    only `runs` and `last_run_at`, so a row it makes reads as the defaults.
@@ -56,6 +59,7 @@ import {
   checkOptions,
   defaultState,
   effectiveOptions,
+  isAgent,
   isRouter,
   optionsHash,
   type PipelineManifest,
@@ -68,6 +72,9 @@ export type PipelineState = {
   /** The ids of the workspaces it is off in. Empty: on in every workspace.
    *  Always empty for a router. */
   offIn: readonly string[];
+  /** An Agent that waits for a desktop agent: the box makes no paid call
+   *  for its asks. Always false for a pipeline that is no Agent. */
+  waitForDesktop: boolean;
   /** Every declared option, with the value in force. */
   options: Record<string, unknown>;
   /** optionsHash of `options`: '' when all are the defaults. */
@@ -84,7 +91,13 @@ export type PipelineStateChange = {
   options?: Record<string, unknown>;
   /** Replaces the off list. `[]`: on in every workspace. */
   offIn?: readonly string[];
+  /** An Agent only: true, the box makes no paid call for its asks. */
+  waitForDesktop?: boolean;
 };
+
+/** The refusal of the switch for a pipeline that asks no model. */
+export const ONLY_AN_AGENT_WAITS =
+  'Only an Agent waits for a desktop agent: this pipeline asks no model.';
 
 /** A router's refusal of an off list: it runs wherever its readers do. */
 export const ROUTER_HAS_NO_OFF_LIST =
@@ -127,6 +140,7 @@ function stateRows(ownerId: string, pipelineId?: string) {
       id: pipelineState.pipelineId,
       options: pipelineState.options,
       offIn: pipelineState.offIn,
+      waitForDesktop: pipelineState.waitForDesktop,
       runs: pipelineState.runs,
       lastRunAt: pipelineState.lastRunAt,
     })
@@ -147,6 +161,8 @@ export async function pipelineStateOf(
   const options = effectiveOptions(manifest, row?.options);
   return {
     offIn: isRouter(manifest) ? defaultState().offIn : offListOf(row?.offIn),
+    // Strictly true: any other stored value is the default, the box pays.
+    waitForDesktop: isAgent(manifest) && row?.waitForDesktop === true,
     options,
     optionsHash: optionsHash(manifest, options),
     runs: Number(row?.runs ?? 0),
@@ -181,6 +197,13 @@ export async function setPipelineState(
 ): Promise<{ ok: true; state: PipelineState } | { ok: false; error: string }> {
   if (isRouter(manifest) && change.offIn !== undefined) {
     return { ok: false, error: ROUTER_HAS_NO_OFF_LIST };
+  }
+  const wait = change.waitForDesktop;
+  if (wait !== undefined) {
+    if (typeof wait !== 'boolean') {
+      return { ok: false, error: '"waitForDesktop" must be true or false.' };
+    }
+    if (!isAgent(manifest)) return { ok: false, error: ONLY_AN_AGENT_WAITS };
   }
   const checked = checkOptions(manifest, change.options ?? {});
   if (!checked.ok) return checked;
@@ -225,6 +248,7 @@ export async function setPipelineState(
       pipelineId: manifest.id,
       options: checked.values,
       offIn: ws ?? null,
+      ...(wait !== undefined ? { waitForDesktop: wait } : {}),
       updatedBy: loginId,
       updatedAt: now,
     })
@@ -232,6 +256,7 @@ export async function setPipelineState(
       target: [pipelineState.ownerId, pipelineState.pipelineId],
       set: {
         ...(ws !== undefined ? { offIn: ws } : {}),
+        ...(wait !== undefined ? { waitForDesktop: wait } : {}),
         options: sql`${pipelineState.options} || excluded."options"`,
         updatedBy: loginId,
         updatedAt: now,

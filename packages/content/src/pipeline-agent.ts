@@ -70,6 +70,10 @@ export const PROVIDER_WAIT_STOP_PREFIX = 'provider_';
 /** The stop of a run at the box's day cap of paid asks (pipeline-asks.ts):
  *  the run job sends the run again once the cap has room. */
 export const DAY_CAP_STOP = 'day_cap';
+/** The stop word of an Agent that waits for a desktop agent
+ *  (pipeline_state.wait_for_desktop): the box made no paid call. Not a wait
+ *  the run job sends again: pipeline_answer queues the run. */
+export const DESKTOP_WAIT_STOP = 'desktop';
 
 /** The stop word of a provider's "not now". */
 export function providerWaitStop(reason: ProviderWaitReason): string {
@@ -576,7 +580,7 @@ export type AgentRows = {
    *  Scan reader, ASK_SKIPPED_NO_SCAN_READER): not read, no row. */
   skipped?: number;
   /** Why the calls stopped, when they did: the reason word of the answer
-   *  (`day_cap`, `off`, `no_llm_work`, `no_worker`, a provider's "not now"
+   *  (`day_cap`, `off`, `desktop`, `no_llm_work`, `no_worker`, a provider's "not now"
    *  `provider_<reason>`), else its error. */
   stopped?: string;
 };

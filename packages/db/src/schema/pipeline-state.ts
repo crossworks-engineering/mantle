@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { bigint, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { authUsers } from './auth-users';
 
 /**
@@ -22,6 +31,12 @@ import { authUsers } from './auth-users';
  * `backup_enabled`: two sweeps (narrow-rules-13b, narrow-rules-14) pick
  * columns by those names and demand a guard trigger on them.
  *
+ * `wait_for_desktop` (0412): an Agent that waits for a desktop agent. True:
+ * the box makes no paid call for its asks (pipelineAskOf); the answers a
+ * desktop agent gave are still written. False, the default: the box pays.
+ * True only stops a spend, so it has no guard. Not one of the three names
+ * above, by that rule.
+ *
  * `runs` and `last_run_at`: how many times the pipeline wrote its result
  * into a file's database on this box, and when it last did
  * (countPipelineRun). Counters: no right, no spend. They never touch
@@ -39,6 +54,7 @@ export const pipelineState = pgTable(
       .notNull()
       .default(sql`'{}'::jsonb`),
     offIn: uuid('off_in').array(),
+    waitForDesktop: boolean('wait_for_desktop').notNull().default(false),
     updatedBy: uuid('updated_by').references(() => authUsers.id, { onDelete: 'set null' }),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
     runs: bigint('runs', { mode: 'number' }).notNull().default(0),

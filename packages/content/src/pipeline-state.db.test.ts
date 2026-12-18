@@ -54,6 +54,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
   let reader: PipelineManifest;
   let after: PipelineManifest;
   let router: PipelineManifest;
+  let agent: PipelineManifest;
 
   const sys = <T>(fn: () => Promise<T>) => m.runAsSystem('test:pipeline-state', fn);
 
@@ -97,7 +98,13 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
       },
     };
     router = { ...base, id: `made-up-router-${tag}`, name: 'Made-up router', router: true };
-    ids.push(reader.id, after.id, router.id);
+    agent = {
+      ...base,
+      id: `made-up-agent-${tag}`,
+      name: 'Made-up agent',
+      needs: { ...base.needs, workers: { vision: 2 } },
+    };
+    ids.push(reader.id, after.id, router.id, agent.id);
   }, 120_000);
 
   afterAll(async () => {
@@ -129,6 +136,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
   it('no row gives the defaults of the code', async () => {
     expect(await sys(() => ps.pipelineStateOf(owner, reader))).toEqual({
       offIn: [],
+      waitForDesktop: false,
       options: { box_mm: 70 },
       optionsHash: '',
       runs: 0,
@@ -136,6 +144,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
     });
     expect(await sys(() => ps.pipelineStateOf(owner, after))).toEqual({
       offIn: [],
+      waitForDesktop: false,
       options: { strict: false, not_tags: [] },
       optionsHash: '',
       runs: 0,
@@ -221,6 +230,50 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
     expect((await sys(() => ps.pipelineStateOf(owner, router))).offIn).toEqual([]);
   });
 
+  it('an Agent waits for a desktop agent when an Admin sets it; no other pipeline takes the switch', async () => {
+    const waitOf = async (id: string) =>
+      (
+        await admin<{ wait_for_desktop: boolean }[]>`
+        select wait_for_desktop from pipeline_state
+         where owner_id = ${owner} and pipeline_id = ${id}`
+      )[0]?.wait_for_desktop ?? null;
+    expect((await sys(() => ps.pipelineStateOf(owner, agent))).waitForDesktop).toBe(false);
+
+    const on = await sys(() => ps.setPipelineState(owner, owner, agent, { waitForDesktop: true }));
+    expect(on).toMatchObject({ ok: true, state: { waitForDesktop: true, offIn: [] } });
+    expect(await waitOf(agent.id)).toBe(true);
+    // A set of another field keeps it.
+    const kept = await sys(() => ps.setPipelineState(owner, owner, agent, { offIn: [adminWs] }));
+    expect(kept).toMatchObject({ ok: true, state: { waitForDesktop: true, offIn: [adminWs] } });
+    const off = await sys(() =>
+      ps.setPipelineState(owner, owner, agent, { waitForDesktop: false }),
+    );
+    expect(off).toMatchObject({ ok: true, state: { waitForDesktop: false, offIn: [adminWs] } });
+    expect(await waitOf(agent.id)).toBe(false);
+
+    // No Agent: refused, and nothing is written.
+    for (const p of [after, router]) {
+      const before = await rowOf(p.id);
+      expect(
+        await sys(() => ps.setPipelineState(owner, owner, p, { waitForDesktop: true })),
+      ).toEqual({ ok: false, error: ps.ONLY_AN_AGENT_WAITS });
+      expect(await rowOf(p.id)).toEqual(before);
+    }
+    // A value that is no yes or no: refused.
+    expect(
+      await sys(() =>
+        ps.setPipelineState(owner, owner, agent, { waitForDesktop: 'yes' as unknown as boolean }),
+      ),
+    ).toEqual({ ok: false, error: '"waitForDesktop" must be true or false.' });
+    // A row written by hand gives a pipeline that is no Agent no switch.
+    await admin`insert into pipeline_state (owner_id, pipeline_id, wait_for_desktop)
+                values (${owner}, ${after.id}, true)
+                on conflict (owner_id, pipeline_id) do update set wait_for_desktop = true`;
+    expect((await sys(() => ps.pipelineStateOf(owner, after))).waitForDesktop).toBe(false);
+    await admin`update pipeline_state set wait_for_desktop = false
+                 where owner_id = ${owner} and pipeline_id = ${after.id}`;
+  });
+
   it('pipelineOffHere: off only for a file whose home is in the list; no home is on', () => {
     const other = randomUUID();
     expect(ps.pipelineOffHere({ offIn: [adminWs] }, adminWs)).toBe(true);
@@ -296,6 +349,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
                  where owner_id = ${owner} and pipeline_id = ${reader.id}`;
     expect(await sys(() => ps.pipelineStateOf(owner, reader))).toEqual({
       offIn: [],
+      waitForDesktop: false,
       options: { box_mm: 70 },
       optionsHash: '',
       runs: 0,

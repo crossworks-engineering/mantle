@@ -501,7 +501,8 @@ export const pipeline_answer: BuiltinToolDef = {
     effect: 'write',
     // It keeps the caller's answers and queues the run. The run takes a
     // kept answer with no call; an ask with none is asked as an upload's
-    // run asks it, behind the same guards and the day cap.
+    // run asks it, behind the same guards and the day cap (so not at all
+    // while the Agent waits for a desktop agent).
     spends: 'none',
     // As pipeline_run: the queued run can spend on the asks left open, so an
     // API key or a peer must have this tool named.
@@ -514,7 +515,7 @@ export const pipeline_answer: BuiltinToolDef = {
   preconditions: FILE_ID_PRE,
   name: 'Answer the asks of an Agent pipeline',
   description:
-    "Send your answers to the asks `pipeline_asks` gave for one file and queue the Agent's run, which writes them into the file's database with the Model `desktop:<model>` and no paid call. `answers`: one `{ hash, answer }` for each ask you read. Only what the picture shows: null for a field it does not show, never a guess. An ask you leave out is asked by the memory core's own model as before, within its day cap. An answer that does not fit its ask is not taken: the ask stays open in `pipeline_asks`. `busy: true`: the answers are kept, queue the run later with `pipeline_run`. Read the rows with `file_sql`.",
+    "Send your answers to the asks `pipeline_asks` gave for one file and queue the Agent's run, which writes them into the file's database with the Model `desktop:<model>` and no paid call. `answers`: one `{ hash, answer }` for each ask you read. Only what the picture shows: null for a field it does not show, never a guess. An ask you leave out is asked by the memory core's own model, within its day cap, unless the Agent waits for a desktop agent. An answer that does not fit its ask is not taken: the ask stays open in `pipeline_asks`. `busy: true`: the answers are kept, queue the run later with `pipeline_run`. Read the rows with `file_sql`.",
   inputSchema: {
     type: 'object',
     properties: {

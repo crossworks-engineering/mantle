@@ -649,9 +649,17 @@ export const NARROW_WRITES: Readonly<Record<string, NarrowWrite>> = Object.freez
   },
   'public.pipeline_state': {
     insert: true,
-    update: ['options', 'off_in', 'updated_by', 'updated_at', 'runs', 'last_run_at'],
+    update: [
+      'options',
+      'off_in',
+      'wait_for_desktop',
+      'updated_by',
+      'updated_at',
+      'runs',
+      'last_run_at',
+    ],
     delete: false,
-    why: 'the state of a pipeline (0373, docs/pipelines.md): setPipelineState (packages/content/src/pipeline-state.ts) upserts the row an Admin user with the settings area changed, from the route PATCH /api/pipelines/:id and the tool pipeline_set. The options pass checkOptions first; a row grants no right and starts no work. runs and last_run_at are counters: countPipelineRun adds one where a build or a patch wrote, in the scope it runs in; no right, no spend, no guard. off_in (0375) is the list of the workspaces a pipeline is off in: a list, not a switch column. The rule for later: before an `after` pipeline can spend, call out, or run own code, this table leaves this list (narrow: read) and its one upsert runs at a full-route spot, as service-gateway.ts does for every write; `enabled` does not come back with a guard. Never its owner or its pipeline id. package (0376, an own pipeline: code the parser runs) is not on this list, and DELETE is false: the install and the remove write them at the full-route spot pipeline-package only (viewer.ts FULL_ROUTE_SPOTS)',
+    why: 'the state of a pipeline (0373, docs/pipelines.md): setPipelineState (packages/content/src/pipeline-state.ts) upserts the row an Admin user with the settings area changed, from the route PATCH /api/pipelines/:id and the tool pipeline_set. The options pass checkOptions first; a row grants no right and starts no work. runs and last_run_at are counters: countPipelineRun adds one where a build or a patch wrote, in the scope it runs in; no right, no spend, no guard. off_in (0375) is the list of the workspaces a pipeline is off in: a list, not a switch column. wait_for_desktop (0412) makes an Agent wait for a desktop agent: true only stops the paid asks of the box, and false is the state before it, so it grants no right and starts no spend that a change of the off list could not already start. The rule for later: before an `after` pipeline can spend, call out, or run own code, this table leaves this list (narrow: read) and its one upsert runs at a full-route spot, as service-gateway.ts does for every write; `enabled` does not come back with a guard. Never its owner or its pipeline id. package (0376, an own pipeline: code the parser runs) is not on this list, and DELETE is false: the install and the remove write them at the full-route spot pipeline-package only (viewer.ts FULL_ROUTE_SPOTS)',
   },
   'public.calendar_accounts': {
     insert: true,

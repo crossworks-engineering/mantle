@@ -104,7 +104,7 @@ describe('a book with a scanned page the Scan reader answers empty each time', (
   let mod: typeof import('./pipeline-ask');
   const asker = () =>
     mod.pipelineAskOf('owner', 'node', PAGES_AGENT, {
-      offHere: async () => false,
+      held: async () => null,
       llmAllowed: async () => true,
       asksToday: async () => 0,
       dayCap: () => 500,

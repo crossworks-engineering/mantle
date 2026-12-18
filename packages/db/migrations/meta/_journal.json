@@ -2878,6 +2878,13 @@
       "when": 1792756800000,
       "tag": "0411_raster_sheet_render_mark",
       "breakpoints": true
+    },
+    {
+      "idx": 412,
+      "version": "7",
+      "when": 1792843200000,
+      "tag": "0412_pipeline_wait_for_desktop",
+      "breakpoints": true
     }
   ]
 }
