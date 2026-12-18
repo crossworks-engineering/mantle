@@ -106,3 +106,18 @@ Only our pushes to build-check run here, by three locks:
   `mantle-ci-runner@2`. Size them with `MANTLE_CI_CPUS` and `MANTLE_CI_MEM`
   (defaults 12 CPUs, 16 GB) in a unit drop-in, so builders on the
   workstation keep room.
+
+## When a job fails on a time limit
+
+The tests hold real time limits: an app SQL statement stops at 5 s, a write
+that waits for a seed answers busy after 10 s. The runner shares the
+workstation's CPUs and its one disk with the test lanes, the dev and demo
+stacks and the desktop. When the machine stalls, a job fails in files that
+no change touched.
+
+build-check runs a probe beside its test steps (`host-pressure.mjs`). Its
+last step, "Host pressure probe (report)", prints what the machine did every
+2 s: how late the probe woke, one fsync on the job's temp disk, one commit
+on the job's Postgres, the kernel's stall shares for the whole machine, and
+the time the job's own CPU limit held it back. Read it before you run a red
+job again: a stall of seconds there is the machine, not the change.
