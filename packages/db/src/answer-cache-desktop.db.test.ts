@@ -119,6 +119,7 @@ describe.skipIf(!URL)("a desktop agent's answers in the answer cache", () => {
       });
     const node = await newNode();
     ts.takeNarrowDenials();
+    ts.takeSpotUses();
     await inRequest(() =>
       cache.keepDesktopAnswers(node, [
         { hash: hash('f'), answer: { text: '{"Line":"L-3"}', model: 'm' } },
@@ -127,5 +128,6 @@ describe.skipIf(!URL)("a desktop agent's answers in the answer cache", () => {
     const kept = await inRequest(() => cache.desktopAnswersOf(node));
     expect(kept.get(hash('f'))).toEqual({ text: '{"Line":"L-3"}', model: 'm' });
     expect(ts.takeNarrowDenials()).toEqual([]);
+    expect(ts.takeSpotUses()).toContain('desktop-answer');
   });
 });
