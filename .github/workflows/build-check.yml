@@ -202,8 +202,6 @@ jobs:
       # (infra/ci-runner/host-pressure.mjs); the last step prints it. It
       # never fails the job.
       - name: Host pressure probe (start)
-        env:
-          PROBE_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
         run: nohup bun infra/ci-runner/host-pressure.mjs sample "$RUNNER_TEMP/host-pressure.log" >/dev/null 2>&1 &
 
       - name: Test
