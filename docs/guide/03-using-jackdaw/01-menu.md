@@ -45,8 +45,8 @@ Every item in the app's menu and what it is for. Each item links to its screen h
 
 | Item                                                        | What it is for                                                             |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [Appearance](../06-help/appearance.md)                      | Mode, theme, fonts, logo, backgrounds.                                     |
-| [Profile](../06-help/profile.md)                            | Timezone, locale, house style, reminders.                                  |
+| [Appearance](../06-help/appearance.md)                      | Header names, mode, theme, fonts, logo, backgrounds.                       |
+| [Profile](../06-help/profile.md)                            | Your own time zone, language, avatar, reminders.                           |
 | [Provider keys](../06-help/keys.md)                         | Keys that agents and tools use to call model providers and other services. |
 | [MCP](../06-help/mcp.md)                                    | Let an outside AI client use your memory core.                             |
 | [Access keys](../06-help/api-access.md)                     | Your own keys for scripts and MCP clients that use this memory core.       |

@@ -197,7 +197,7 @@ export async function loadToolGroupsForCatalog(
  * `## Skill: <name>` blocks. Keeps each skill's voice fenced so the
  * model can tell which guidance belongs to which skill.
  *
- * `houseStyle` (Settings → Profile, brain-level) lands LAST, after the skills,
+ * `houseStyle` (Settings → Agents, Style tab, brain-level) lands LAST, after the skills,
  * because it is the owner overriding the shipped guidance rather than another
  * voice alongside it: when `chat_writing` and the owner disagree about a dash,
  * the owner wins, and recency is the cheapest way to say so.
@@ -217,7 +217,7 @@ export async function loadToolGroupsForCatalog(
 export type ComposePromptOptions = {
   /** The agent's display name — what `{{name}}` resolves to. */
   agentName: string;
-  /** Owner's brain-level house style (Settings → Profile). */
+  /** Owner's brain-level house style (Settings → Agents, Style tab). */
   houseStyle?: string;
 };
 

@@ -363,6 +363,7 @@
     "GET /api/profile/home-desk": {
       "none": "Own look: the person picks it, and an agent has no eye for it"
     },
+    "GET /api/profile/personal": { "planned": "profile_get" },
     "GET /api/profile/photo": {
       "none": "Own look: the person picks it, and an agent has no eye for it"
     },
@@ -1107,6 +1108,10 @@
     },
     "PUT /api/profile/neat-background": {
       "none": "the look of the whole box and its public links: a person picks it"
+    },
+    "PUT /api/profile/personal": {
+      "planned": "profile_update",
+      "note": "set_timezone does the time zone for an Admin user; the avatar is the person's own pick"
     },
     "PUT /api/profile/photo": {
       "none": "Own look: the person picks it, and an agent has no eye for it"

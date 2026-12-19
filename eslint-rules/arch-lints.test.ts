@@ -596,7 +596,9 @@ describe('the architecture ratchets (pinned counts)', () => {
     // The Control Center's /api/fleet rows went to an edition (-24 with a
     // caller, owner 2026-12-16, docs/editions.md): its 19 routes and the
     // HEAD row of each of its 5 GETs.
-    expect(base.filter((r) => r.caller).length).toBe(893);
+    // A login's own time zone, language and avatar (+3 with a caller): GET
+    // (+HEAD) and PUT /api/profile/personal (every login, its own row).
+    expect(base.filter((r) => r.caller).length).toBe(896);
     // 894 + the 13 call rows above + the public webhook + the 8 documents
     // rows + the 2 call log rows + the description row + the 3 sounds rows
     // + the keys import row + the 2 policy rows + the 15 company sign-in rows
@@ -668,7 +670,9 @@ describe('the architecture ratchets (pinned counts)', () => {
     // + the 2 DocLang view rows (GET and HEAD /api/files/files/:id/doclang).
     // + the email row (PATCH /api/users/:id/email).
     // - the 24 /api/fleet rows (the Control Center, an edition's, 2026-12-16).
-    expect(base.length).toBe(1014);
+    // + the 3 rows of a login's own time zone, language and avatar (GET,
+    // HEAD and PUT /api/profile/personal).
+    expect(base.length).toBe(1017);
   });
 
   it("buildRouteRow's stand-in escape is named only where it is defined; tests pass it (fix round 1 M1)", () => {

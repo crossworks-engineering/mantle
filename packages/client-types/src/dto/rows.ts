@@ -554,7 +554,7 @@ export type ProfilePreferences = {
   /** The dark variant's mime type (same allowlist as logoType). */
   logoDarkType?: string;
   /** Free-text "what this brain is for" — captured at onboarding, editable in
-   *  Settings → Profile. Injected as the "# Purpose of this brain" section of the
+   *  Settings → Agents, Style tab. Injected as the "# Purpose of this brain" section of the
    *  always-on identity block (identity-context.ts), so every agent knows the
    *  brain's mission. */
   purpose?: string;

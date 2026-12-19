@@ -571,7 +571,7 @@ per-caller budget are budgets of their handlers, above.
 <!-- UNLIMITED_NON_OWNER_ROWS start -->
 
 ```
-any logins (38):
+any logins (40):
   DELETE /api/access-keys/:id
   DELETE /api/grants/:nodeId/:wsId
   DELETE /api/member/mcp/clients/:id
@@ -584,6 +584,7 @@ any logins (38):
   GET /api/messenger/stream
   GET /api/profile/agent-ui
   GET /api/profile/home-desk
+  GET /api/profile/personal
   GET /api/profile/sounds
   GET /api/shell
   GET /api/v1/whoami
@@ -609,6 +610,7 @@ any logins (38):
   PUT /api/profile/agent-ui
   PUT /api/profile/description
   PUT /api/profile/home-desk
+  PUT /api/profile/personal
   PUT /api/profile/sounds
 chat logins (11):
   GET /api/assistant/conversations
