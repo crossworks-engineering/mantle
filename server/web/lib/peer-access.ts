@@ -15,8 +15,15 @@ import { loginIsAdmin } from '@/lib/auth/admin-seat';
  *  nothing: the surface only checks names it registers. */
 const RiskyName = z.string().regex(/^[a-z][a-z0-9_]{1,63}$/);
 
+/** `'new-box'`: make the peer a box login of its own and bind it
+ *  (lib/peer-box-login.ts; docs/federation.md, "Shared workspaces: a box is
+ *  a user"). */
+export const ACTS_AS_NEW_BOX = 'new-box';
+
 export const PeerAccessBody = z.object({
-  actsAs: z.union([z.literal('owner'), z.string().uuid(), z.null()]).optional(),
+  actsAs: z
+    .union([z.literal('owner'), z.literal(ACTS_AS_NEW_BOX), z.string().uuid(), z.null()])
+    .optional(),
   writeEnabled: z.boolean().optional(),
   allowedRiskyTools: z.array(RiskyName).max(64).optional(),
 });
@@ -65,6 +72,16 @@ export async function peerBoundToOwner(anchorId: string, id: string): Promise<bo
     .where(and(eq(mantlePeers.id, id), eq(mantlePeers.ownerId, anchorId)))
     .limit(1);
   return !!row && (row.login === anchorId || row.scope !== 'full');
+}
+
+/** Peer `id`'s display name on this brain, or null when there is none. */
+export async function peerDisplayName(anchorId: string, id: string): Promise<string | null> {
+  const [row] = await db
+    .select({ name: mantlePeers.displayName })
+    .from(mantlePeers)
+    .where(and(eq(mantlePeers.id, id), eq(mantlePeers.ownerId, anchorId)))
+    .limit(1);
+  return row?.name ?? null;
 }
 
 /** The login a peer is to act as, or an error. */

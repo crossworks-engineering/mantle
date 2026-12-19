@@ -3,12 +3,15 @@ import { z } from 'zod';
 import { ownerCaller } from '@/lib/auth';
 import { deletePeer, setOutboundToken, setPeerAccess, setPeerEnabled } from '@mantle/content';
 import {
+  ACTS_AS_NEW_BOX,
   PEER_OWNER_ONLY,
   PeerAccessBody,
   peerBoundToOwner,
   peerChangeNeedsOwner,
+  peerDisplayName,
   resolvePeerActsAs,
 } from '@/lib/peer-access';
+import { makeBoxLogin } from '@/lib/peer-box-login';
 import { readBody } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
 import { apiError } from '@/lib/api-error';
@@ -57,7 +60,15 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // The guarded write goes first: a refusal, or a bad
   // login to bind, then answers before anything else in the body is written.
   if (actsAs !== undefined || writeEnabled !== undefined || allowedRiskyTools !== undefined) {
-    const bound = actsAs === undefined ? undefined : await resolvePeerActsAs(user.id, actsAs);
+    let bound: Awaited<ReturnType<typeof resolvePeerActsAs>> | undefined;
+    if (actsAs === ACTS_AS_NEW_BOX) {
+      // A box login of its own (lib/peer-box-login.ts), named after the peer.
+      const name = await peerDisplayName(user.id, id);
+      if (name === null) return apiError('not_found');
+      bound = await makeBoxLogin(name, user.actor, req);
+    } else {
+      bound = actsAs === undefined ? undefined : await resolvePeerActsAs(user.id, actsAs);
+    }
     if (bound && 'error' in bound) {
       return apiError('bad_input', bound.error);
     }

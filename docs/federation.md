@@ -186,6 +186,35 @@ Since 0227 a peer can also be bound to a login and call this memory core's MCP
 endpoint as that login, read-only unless its Write switch is on. See
 [mcp-as-a-login.md](mcp-as-a-login.md).
 
+## Shared workspaces: a box is a user
+
+One box can share a whole workspace with another box (owner decision,
+2026-12-18; dev memory core task `4a7f3403`). The source box does this with
+what it has: a linked box is a user of the workspace.
+
+1. On the source box, add the other box as a peer and set **Acts as** to
+   **New box login** (`actsAs: 'new-box'` on `POST /api/peers` or
+   `PATCH /api/peers/:id`). The box gets a member login of its own
+   (`server/web/lib/peer-box-login.ts`), named after the peer, and the peer
+   acts as it.
+2. A Moderator adds the box login to the workspace as a user, as for a
+   person. To stop the share, remove it.
+3. The other box reads the workspace with its peer token, as that login:
+   what the workspace holds, nothing else. It writes only when the peer's
+   **Write** switch is on, and then only where a user of the workspace may
+   write (the item's grant).
+
+A box login is an ordinary member login. Its address is under the reserved
+domain `box.invalid` (`@mantle/client-types/box-login`), which no mail
+reaches and which marks it as a box in the screens. Its password is random
+and never shown, so nobody signs in as it by hand. It joins no workspace
+when it is made. Binding the peer to another login, or making a second box
+login, leaves the first login as it is: an Admin user archives it on the
+Users screen.
+
+What the receiving box shows (the Shared menu, the screens, the tools) is
+built in later steps of the same task.
+
 ## Status links
 
 A status link lets one box (the admin box) watch others: every few minutes
