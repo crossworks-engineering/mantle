@@ -952,7 +952,9 @@ export async function loadExtractableBody(
       const lastSkip = existingData.extract_skipped as { reason?: unknown } | undefined;
       if (lastSkip?.reason !== SCAN_WAITS_FOR_DESKTOP) {
         await notifyPipelineRun(node.id, deskWait).catch((err: unknown) => {
-          console.warn('[extract] could not ask the office Agent to run', node.id, err);
+          log('extractor').warn(
+            `could not ask ${deskWait} to run on ${node.id}: ${errorMessage(err)}`,
+          );
         });
       }
       return { ok: false };
