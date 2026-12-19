@@ -6,6 +6,7 @@ title: Appearance
 
 Appearance sets how MantleOS looks. Most choices apply as you click.
 
+- **Header**: the **Site name** (it replaces the wordmark at the top left) and the **Peer name** (the centre of the header), so you can tell memory cores apart. Press **Save**.
 - **Mode**: Light, Dark or System.
 - **Color theme**: pick one of about forty full palettes. Type in the filter box to find one by name.
 - **Fonts**: set the **Interface font**, the **Wordmark** (the memory core's name in the header), **Pages and Notes** (the editor, shared pages and PDF export) and the **Peer name**, each with its own size.
