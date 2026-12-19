@@ -127,6 +127,8 @@ const WRITERS: Readonly<Record<string, string>> = {
     'exemption: migrator only (System made once by 0391, and at the end of the switch)',
   mantle_ws_landing_held_trg: 'exemption: a guard trigger',
   mantle_ws_last_admin_mod_trg: 'exemption: a guard trigger',
+  mantle_ws_peer_gone:
+    'exemption: a trigger on mantle_peers delete that takes the peer off every workspace (0415)',
 };
 
 describe('0307 is stamped above every `when` before it (renumber proof)', () => {

@@ -906,6 +906,15 @@ const WS_REFUSALS: Readonly<
     state: '22023',
     error: () => new WsError(400, 'invalid', 'id: no such connector.'),
   },
+  no_peer: {
+    state: '22023',
+    error: () => new WsError(400, 'invalid', 'id: no such linked box.'),
+  },
+  peer_exists: {
+    state: '55000',
+    error: () =>
+      new WsError(409, 'resource_exists', 'This linked box is already on this workspace.'),
+  },
   no_write_tick: {
     state: '22023',
     error: () => new WsError(400, 'invalid', 'An assistant has no Write tick.'),
@@ -1516,6 +1525,6 @@ async function resourceDefiner(call: ReturnType<typeof sql>): Promise<void> {
 }
 
 function resourceKind(kind: string): WorkspaceResourceKind {
-  if (kind === 'assistant' || kind === 'connector') return kind;
+  if (kind === 'assistant' || kind === 'connector' || kind === 'peer') return kind;
   throw new WsError(404, 'not_found', 'No such resource kind.');
 }

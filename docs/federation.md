@@ -212,6 +212,18 @@ when it is made. Binding the peer to another login, or making a second box
 login, leaves the first login as it is: an Admin user archives it on the
 Users screen.
 
+A box login is never a Moderator and never an Admin user: the brain refuses
+the Moderator tick for it and its add to the Admin workspace. The box is
+outside the team.
+
+The receiving box reads over the link's MCP endpoint, as the box login, with
+the read tools only: the source box needs no new gate. On the receiving box
+a linked box is a workspace resource (kind `peer`, migration 0415), as a
+connector is: an Admin user with the connectors area adds it to a
+workspace, and the users of that workspace read what the box shares. The
+resource's Write tick is for release 2 and stays off. Deleting the peer
+takes it off every workspace.
+
 What the receiving box shows (the Shared menu, the screens, the tools) is
 built in later steps of the same task.
 

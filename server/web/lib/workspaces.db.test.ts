@@ -953,6 +953,54 @@ describe.skipIf(!URL)('workspace management (W5a)', () => {
     await same();
   });
 
+  it('resources: a linked box (peer) by an Admin user, named, gone with the peer', async () => {
+    // docs/federation.md, "Shared workspaces": the receiving box.
+    const peerNode = randomUUID();
+    const peer = randomUUID();
+    await x(sql`insert into nodes (id, owner_id, type, title, path)
+      values (${peerNode}, ${owner}, 'branch', 'Wiki box', 'peers')`);
+    await x(sql`insert into mantle_peers (id, owner_id, node_id, display_name, base_url, inbound_token_hash)
+      values (${peer}, ${owner}, ${peerNode}, 'Wiki box', 'https://wiki.example.invalid', ${`h-${peer}`})`);
+    const ws = await create(mem, 'Mia reads a box');
+    const id = p({ id: ws });
+    await as(mem);
+    const byMember = await call(r.res.POST(req('POST', { kind: 'peer', id: peer }), id));
+    expect(byMember.status).toBe(403);
+    await as(owner);
+    const add = await call(r.res.POST(req('POST', { kind: 'peer', id: peer }), id));
+    expect(add.status).toBe(200);
+    expect(add.body.resources).toEqual([
+      { kind: 'peer', id: peer, name: 'Wiki box', write: false },
+    ]);
+    expect((await call(r.res.POST(req('POST', { kind: 'peer', id: peer }), id))).body.code).toBe(
+      'resource_exists',
+    );
+    expect(
+      (await call(r.res.POST(req('POST', { kind: 'peer', id: randomUUID() }), id))).status,
+    ).toBe(400);
+    // A member of the workspace reads it in its own resource list.
+    await as(mem);
+    const seen = await call(r.one.GET(req('GET'), id));
+    expect(seen.body.resources).toEqual([
+      { kind: 'peer', id: peer, name: 'Wiki box', write: false },
+    ]);
+    // The peer deleted (its node, the cascade): the resource goes with it.
+    await x(sql`delete from nodes where id = ${peerNode}`);
+    await as(owner);
+    expect((await call(r.one.GET(req('GET'), id))).body.resources).toEqual([]);
+    // Taken off by hand.
+    await x(sql`insert into nodes (id, owner_id, type, title, path)
+      values (${peerNode}, ${owner}, 'branch', 'Wiki box', 'peers')`);
+    await x(sql`insert into mantle_peers (id, owner_id, node_id, display_name, base_url, inbound_token_hash)
+      values (${peer}, ${owner}, ${peerNode}, 'Wiki box', 'https://wiki.example.invalid', ${`h2-${peer}`})`);
+    expect((await call(r.res.POST(req('POST', { kind: 'peer', id: peer }), id))).status).toBe(200);
+    const gone = await call(
+      r.resOne.DELETE(req('DELETE'), p({ id: ws, kind: 'peer', refId: peer })),
+    );
+    expect(gone.status).toBe(200);
+    expect(gone.body.resources).toEqual([]);
+  });
+
   it('resources: connectors by an Admin user; Team takes one like any workspace', async () => {
     const ws = await create(mem, 'Mia tools');
     await as(mem);

@@ -102,7 +102,7 @@ export type WorkspaceUser = {
 };
 
 /** A resource kind on the workspace screen (plan 1.4). */
-export type WorkspaceResourceKind = 'assistant' | 'connector';
+export type WorkspaceResourceKind = 'assistant' | 'connector' | 'peer';
 
 /** One resource: the assistant (an agent id) or a connector (its tool group
  *  slug). `write` is the connector's Write tick: a connector tool that can

@@ -145,8 +145,8 @@ export const itemGrants = pgTable(
 );
 
 /** The resource types a workspace may hold. A new type is one more value
- *  here and in the CHECK of migration 0241. */
-export const WORKSPACE_RESOURCE_TYPES = ['assistant', 'connector'] as const;
+ *  here and in the CHECK of migration 0241 (0415: peer). */
+export const WORKSPACE_RESOURCE_TYPES = ['assistant', 'connector', 'peer'] as const;
 export type WorkspaceResourceType = (typeof WORKSPACE_RESOURCE_TYPES)[number];
 
 export const workspaceResources = pgTable(

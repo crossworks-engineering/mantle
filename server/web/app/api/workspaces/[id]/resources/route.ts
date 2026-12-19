@@ -13,7 +13,7 @@ export const policy = routePolicy({
 });
 
 const AddBody = z.object({
-  kind: z.enum(['assistant', 'connector']),
+  kind: z.enum(['assistant', 'connector', 'peer']),
   id: z.string().trim().min(1).max(200),
   write: z.boolean().optional(),
 });

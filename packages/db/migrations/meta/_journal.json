@@ -2899,6 +2899,13 @@
       "when": 1793016000000,
       "tag": "0414_pipeline_desktop_wait_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 415,
+      "version": "7",
+      "when": 1793030400000,
+      "tag": "0415_ws_peer_resource",
+      "breakpoints": true
     }
   ]
 }
