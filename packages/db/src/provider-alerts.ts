@@ -433,9 +433,9 @@ export type DesktopWaitingRun = {
 
 /**
  * The Agents' runs that wait for a desktop agent (the extract queue's
- * `desktop` wait), oldest first (pg-boss `created_on`: when the run last
- * stopped for a desktop agent), at most `limit`, after `after` (the
- * `created_on` and the job id of the last one of the page before). ONE read
+ * `desktop` wait), oldest first (when the run first stopped for a desktop
+ * agent: the wait's `since`, else pg-boss `created_on`), at most `limit`.
+ * ONE read
  * of pg-boss's job table, on the system pool: the caller shows only the
  * files its own scope reads. Empty when pg-boss has no schema yet; any
  * other database error is thrown.
@@ -443,14 +443,19 @@ export type DesktopWaitingRun = {
 export async function desktopWaitingRuns(limit: number): Promise<DesktopWaitingRun[]> {
   try {
     const rows = (await readExtractJobs(sql`
-      SELECT DISTINCT ON (data->>'nodeId', data->>'run')
-             data->>'nodeId' AS file_id, data->>'run' AS run,
-             created_on AS since, start_after AS until
-      FROM pgboss.job
-      WHERE name IN ('mantle.extract', 'mantle.extract.heavy', 'mantle.extract.book')
-        AND state = 'created' AND data->'wait'->>'for' = 'desktop'
-        AND data ? 'run'
-      ORDER BY data->>'nodeId', data->>'run', created_on`)) as unknown as Array<{
+      SELECT file_id, run, since, until FROM (
+        SELECT DISTINCT ON (data->>'nodeId', data->>'run')
+               data->>'nodeId' AS file_id, data->>'run' AS run,
+               COALESCE((data->'wait'->>'since')::timestamptz, created_on) AS since,
+               start_after AS until
+        FROM pgboss.job
+        WHERE name IN ('mantle.extract', 'mantle.extract.heavy', 'mantle.extract.book')
+          AND state = 'created' AND data->'wait'->>'for' = 'desktop'
+          AND data ? 'run'
+        ORDER BY data->>'nodeId', data->>'run', created_on
+      ) w
+      ORDER BY since
+      LIMIT ${Math.max(0, Math.floor(limit))}`)) as unknown as Array<{
       file_id: string;
       run: string;
       since: Date | string;
@@ -463,8 +468,7 @@ export async function desktopWaitingRuns(limit: number): Promise<DesktopWaitingR
         since: new Date(r.since).toISOString(),
         until: new Date(r.until).toISOString(),
       }))
-      .sort((a, b) => a.since.localeCompare(b.since))
-      .slice(0, Math.max(0, limit));
+      .sort((a, b) => a.since.localeCompare(b.since));
   } catch (err) {
     const code = pgErrorCode(err);
     if (code === '42P01' || code === '3F000') return [];

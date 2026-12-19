@@ -98,9 +98,10 @@ export type PipelineStateChange = {
   options?: Record<string, unknown>;
   /** Replaces the off list. `[]`: on in every workspace. */
   offIn?: readonly string[];
-  /** An Agent only: true, the box makes no paid call for its asks. With
-   *  true and no `desktopWaitHours`, the hours are set to
-   *  DESKTOP_WAIT_HOURS_DEFAULT ("desktop first"). */
+  /** An Agent only: true, the box makes no paid call for its asks. True
+   *  with no `desktopWaitHours` on an Agent that did not wait sets the hours
+   *  to DESKTOP_WAIT_HOURS_DEFAULT ("desktop first"); on one that waits
+   *  already, it keeps its hours. */
   waitForDesktop?: boolean;
   /** An Agent only: the quiet hours before the box pays (1 to
    *  DESKTOP_WAIT_HOURS_MAX), or null: it never pays ("desktop only"). */
@@ -253,7 +254,9 @@ export async function setPipelineState(
       };
     }
     if (!isAgent(manifest)) return { ok: false, error: ONLY_AN_AGENT_WAITS };
-  } else if (wait === true) {
+  } else if (wait === true && !(await pipelineStateOf(ownerId, manifest)).waitForDesktop) {
+    // Only a switch turned on takes the default: one on already keeps its
+    // way, so a call that sets it again never loosens "desktop only".
     hours = DESKTOP_WAIT_HOURS_DEFAULT;
   }
   const checked = checkOptions(manifest, change.options ?? {});

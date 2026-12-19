@@ -196,6 +196,9 @@ type ExtractJobWait = {
   waits: number;
   until: string;
   from?: string;
+  /** A desktop wait: when the run first stopped for a desktop agent, kept
+   *  on its later desktop waits (pipeline_waiting's oldest first). */
+  since?: string;
 };
 
 /** What a wait is sent again for. */
@@ -355,6 +358,9 @@ export async function waitAgain(
       waits,
       until: due.toISOString(),
       ...(opts.from ? { from: opts.from } : {}),
+      ...(wait.for === 'desktop'
+        ? { since: (job.wait?.for === 'desktop' && job.wait.since) || new Date(now).toISOString() }
+        : {}),
     },
   };
   await send(next, { ...sendOptionsOf(next), startAfter: due });

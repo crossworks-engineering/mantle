@@ -25,12 +25,17 @@ const h = vi.hoisted(() => ({
   parseDocumentBytes: vi.fn(),
   sketchIngestPdfNode: vi.fn(),
   sketchPagesLeftOn: vi.fn(async () => false),
-  scanWaitsForDesktopOn: vi.fn(async () => false),
+  scanWaitsForDesktopOn: vi.fn(async (): Promise<string | null> => null),
+  notifyPipelineRun: vi.fn(async () => {}),
 }));
 
 vi.mock('@mantle/db', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@mantle/db')>();
-  return { ...actual, db: { ...actual.db, select: vi.fn(), update: vi.fn() } };
+  return {
+    ...actual,
+    db: { ...actual.db, select: vi.fn(), update: vi.fn() },
+    notifyPipelineRun: h.notifyPipelineRun,
+  };
 });
 vi.mock('@mantle/tracing', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@mantle/tracing')>();
@@ -107,7 +112,8 @@ beforeEach(async () => {
   h.documentWorkerPrefersNative.mockResolvedValue(false);
   h.sketchIngestPdfNode.mockResolvedValue(null);
   h.sketchPagesLeftOn.mockResolvedValue(false);
-  h.scanWaitsForDesktopOn.mockResolvedValue(false);
+  h.scanWaitsForDesktopOn.mockResolvedValue(null);
+  h.notifyPipelineRun.mockClear();
   const { db } = await import('@mantle/db');
   vi.mocked(db.update).mockReturnValue({
     set: (v: unknown) => {
@@ -235,7 +241,7 @@ describe('loadExtractableBody: the sketch read of a scanned drawing', () => {
   });
 
   it('a scan whose pages wait for a desktop agent pays for no scan read, and stops with its word', async () => {
-    h.scanWaitsForDesktopOn.mockResolvedValue(true);
+    h.scanWaitsForDesktopOn.mockResolvedValue('pdf-page-read');
     const res = await run();
     expect(res.ok).toBe(false);
     expect(h.ocrIngestPdfNode).not.toHaveBeenCalled();
@@ -243,10 +249,27 @@ describe('loadExtractableBody: the sketch read of a scanned drawing', () => {
     expect(
       (h.recordSkippedTrace.mock.calls[0] as unknown as [{ disposition: string }])[0].disposition,
     ).toBe('scan_waits_for_desktop');
+    // No run of the office Agent may be on its way (a read again): one is asked.
+    expect(h.notifyPipelineRun).toHaveBeenCalledWith(expect.any(String), 'pdf-page-read');
+  });
+
+  it('a scan that stopped for a desktop agent before asks no second run', async () => {
+    h.scanWaitsForDesktopOn.mockResolvedValue('pdf-page-read');
+    const res = await run({ extract_skipped: { reason: 'scan_waits_for_desktop' } });
+    expect(res.ok).toBe(false);
+    expect(h.notifyPipelineRun).not.toHaveBeenCalled();
+  });
+
+  it('a scan that waits for a desktop agent does not fail on the pages a sketch read left', async () => {
+    h.scanWaitsForDesktopOn.mockResolvedValue('pdf-page-read');
+    h.sketchPagesLeftOn.mockResolvedValue(true);
+    const res = await run();
+    expect(res.ok).toBe(false);
+    expect(h.startTrace).not.toHaveBeenCalled();
   });
 
   it("a scan that waits for a desktop agent takes the Agents' text once they wrote some", async () => {
-    h.scanWaitsForDesktopOn.mockResolvedValue(true);
+    h.scanWaitsForDesktopOn.mockResolvedValue('pdf-page-read');
     const res = await run({ agent_text: { 'pdf-page-read': SKETCH, 'pdf-sheet-read': '' } });
     expect(res.ok).toBe(true);
     expect(h.ocrIngestPdfNode).not.toHaveBeenCalled();

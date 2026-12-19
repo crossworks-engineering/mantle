@@ -141,17 +141,18 @@ export async function sketchPagesLeftOn(node: typeof nodes.$inferSelect): Promis
  * core scan read pays (the sketch read, the whole-page read of images.ts):
  * the extract takes the Agents' text when it has some, else it stops with
  * `scan_waits_for_desktop` (load-body.ts), and the Agent's run with new
- * text starts it once more (pipeline-run.ts, extractAgain).
+ * text starts it once more (pipeline-run.ts, extractAgain). The office
+ * Agent's id when it waits, else null.
  */
 export async function scanWaitsForDesktopOn(
   node: typeof nodes.$inferSelect,
   ownerId: string,
-): Promise<boolean> {
+): Promise<string | null> {
   const sha = (node.data as Record<string, unknown> | null)?.sha256;
-  if (!isFileSha256(sha)) return false;
-  if (!(await fileDbSqlitePath(node.id, sha))) return false;
+  if (!isFileSha256(sha)) return null;
+  if (!(await fileDbSqlitePath(node.id, sha))) return null;
   const now = await readFileRowNow(node.id, ownerId);
-  if (!now) return false;
+  if (!now) return null;
   return scanWaitsForDesktop(ownerId, now.home);
 }
 

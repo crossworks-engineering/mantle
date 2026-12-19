@@ -14,6 +14,7 @@ import {
   tables,
   draws,
   presents,
+  notifyPipelineRun,
   readPublishedSummary,
   SCAN_WAITS_FOR_DESKTOP,
   type AiWorker,
@@ -860,6 +861,12 @@ export async function loadExtractableBody(
     });
   }
 
+  // The office Agent waits for a desktop agent (scanWaitsForDesktopOn, its
+  // id): no core scan read pays, so the block below does not fail the file
+  // either; the scan below takes the Agents' text or waits.
+  const deskWait =
+    isPdfWithoutTextLayer && !sketch ? await scanWaitsForDesktopOn(node, ownerId) : null;
+
   // A file whose sketch read left scan pages, read again by a person: its
   // text went with the read again (file_reindex). When the sketch read did
   // not run now (no vision worker, its reader off, a read of its pages
@@ -878,6 +885,7 @@ export async function loadExtractableBody(
   // could not be read now. One check, fail closed (sketchPagesLeftOn).
   if (
     !sketch &&
+    !deskWait &&
     isPdf &&
     node.type === 'file' &&
     !existingData.text &&
@@ -912,7 +920,6 @@ export async function loadExtractableBody(
   // there is some; else the extract stops here, with no spend, and the
   // office Agent's run with new text starts it once more (pipeline-run.ts,
   // extractAgain). A file the sketch read read before keeps that text.
-  const deskWait = isPdfWithoutTextLayer && !sketch && (await scanWaitsForDesktopOn(node, ownerId));
   if (deskWait) {
     const agentText = Object.values((existingData.agent_text ?? {}) as Record<string, unknown>)
       .filter((t): t is string => typeof t === 'string' && t.trim() !== '')
@@ -937,6 +944,17 @@ export async function loadExtractableBody(
         },
         node,
       );
+      // A read again, or a file the office Agent never ran on, has no run
+      // to bring its text: ask for one, once (not when the last extract
+      // already stopped here, so a run that brings no text ends it). The
+      // run waits for a desktop agent as any other, and pays after its
+      // quiet time (desktop first).
+      const lastSkip = existingData.extract_skipped as { reason?: unknown } | undefined;
+      if (lastSkip?.reason !== SCAN_WAITS_FOR_DESKTOP) {
+        await notifyPipelineRun(node.id, deskWait).catch((err: unknown) => {
+          console.warn('[extract] could not ask the office Agent to run', node.id, err);
+        });
+      }
       return { ok: false };
     }
   }

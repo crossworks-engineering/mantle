@@ -1375,20 +1375,21 @@ export async function formLaneMaxOf(
  * sketch read, ./pdf-sketch.ts, and the whole-page read, images.ts, in
  * server/api): its scan pages go to that Agent (agentInputOf), whose asks a
  * desktop agent answers (docs/pipelines.md, "A desktop agent answers the
- * asks"). False with no such Agent, or when it is off there: the core reads
- * pay as before. One read of the Agent's state, no model.
+ * asks"). The id of that Agent when its pages wait; null with no such
+ * Agent, or when it is off there: the core reads pay as before. One read of
+ * the Agent's state, no model.
  */
 export async function scanWaitsForDesktop(
   ownerId: string,
   home: string | null,
   pipelines?: BoxPipelines,
-): Promise<boolean> {
+): Promise<string | null> {
   const office = (pipelines ?? (await boxPipelines(ownerId))).agents.find(
     (p) => p.produces.pages === true && p.match.ext.includes('pdf'),
   );
-  if (!office) return false;
+  if (!office) return null;
   const state = await pipelineStateOf(ownerId, office);
-  return state.waitForDesktop && !pipelineOffHere(state, home);
+  return state.waitForDesktop && !pipelineOffHere(state, home) ? office.id : null;
 }
 
 /**

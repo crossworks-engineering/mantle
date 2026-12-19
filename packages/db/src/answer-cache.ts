@@ -278,9 +278,6 @@ export async function keepDesktopAnswers(
   );
 }
 
-/** The desktop agent's answers kept for the file node `nodeId`, by the hash
- *  of their ask. A failed read is none (logged): the run then asks as it
- *  would with no desktop agent. */
 /**
  * When a desktop agent last kept an answer on this box (pipeline_answer):
  * the start of the quiet time of "desktop first" (pipelineAskOf in
@@ -301,6 +298,9 @@ export async function lastDesktopAnswerAt(): Promise<Date | null | 'unknown'> {
   return at ? new Date(at) : null;
 }
 
+/** The desktop agent's answers kept for the file node `nodeId`, by the hash
+ *  of their ask. A failed read is none (logged): the run then asks as it
+ *  would with no desktop agent. */
 export async function desktopAnswersOf(nodeId: string): Promise<Map<string, DesktopAnswer>> {
   const rows = await cacheRead('the desktop answers', (db) =>
     db

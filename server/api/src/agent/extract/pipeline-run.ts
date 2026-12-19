@@ -95,7 +95,7 @@ import {
   desktopGivenFrom,
   providerWaitOfStop,
 } from '@mantle/content/pipeline-agent';
-import { DESKTOP_WAIT_HOURS_MAX, pipelineStateOf } from '@mantle/content/pipeline-state';
+import { pipelineStateOf } from '@mantle/content/pipeline-state';
 import { pipelineAsksDayCap, pipelineAsksFreeAt } from '@mantle/content/pipeline-asks';
 import type { ProviderWaitReason } from '@mantle/std';
 
@@ -110,6 +110,9 @@ export type RunWait =
  *  slot another run takes first sends it back, and each try is a parser
  *  job (no paid call). */
 export const DAY_CAP_MIN_GAP_MS = 5 * 60_000;
+/** How often the run of an Agent that waits "desktop only" looks again:
+ *  it pays nothing then, but sees a switch changed since. */
+export const DESKTOP_ONLY_RECHECK_HOURS = 24;
 
 /** What the guards read for {@link runWaitOf}: stand-ins in a test. */
 export type RunWaitDeps = {
@@ -151,11 +154,12 @@ export async function runWaitOf(
   // the queue sends it again, and that try pays once the hours passed with
   // no desktop answer on the box. A first stop waits the hours from now; a
   // try after the wait that a newer desktop answer held waits them from
-  // that answer. "Desktop only" (no hours) never pays: its wait is the
-  // longest (DESKTOP_WAIT_HOURS_MAX), so the queue still names the file as
-  // one that waits (pipeline_waiting), and its try then asks nothing paid.
+  // that answer. "Desktop only" (no hours) never pays: its run looks again
+  // once a day (DESKTOP_ONLY_RECHECK_HOURS), so the queue still names the
+  // file as one that waits (pipeline_waiting), and a switch an Admin set
+  // off or to hours since then takes over within the day.
   if (out.stopped === DESKTOP_WAIT_STOP && run.pipelineId) {
-    const hours = (await d.desktopHours(run.pipelineId)) ?? DESKTOP_WAIT_HOURS_MAX;
+    const hours = (await d.desktopHours(run.pipelineId)) ?? DESKTOP_ONLY_RECHECK_HOURS;
     const now = d.now();
     const last = run.desktopDue ? await d.lastDesktopAnswer() : null;
     const from = last instanceof Date ? last.getTime() : now.getTime();

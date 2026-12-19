@@ -1478,7 +1478,8 @@ ways, by the column `desktop_wait_hours` (`0414_pipeline_desktop_wait_hours`;
 `pipeline_set` `desktop_wait_hours`, the route `desktopWaitHours`):
 
 - **Desktop first**, a number of hours (1 to 720). `wait_for_desktop: true`
-  with no hours sets 3. A run that stopped with `desktop` is a wait
+  with no hours sets 3 on an Agent that did not wait; one that waits keeps
+  its way, so setting the switch again never loosens "desktop only". A run that stopped with `desktop` is a wait
   (`runWaitOf`): the queue sends the same run again after the hours
   (`waitAgain`, the wait `desktop`, its own job key
   `<pipeline>:<file>:desktop`, so the run a desktop agent's answers queue
@@ -1490,8 +1491,9 @@ ways, by the column `desktop_wait_hours` (`0414_pipeline_desktop_wait_hours`;
   the day cap as always. A try held by a newer answer waits the hours from
   that answer. Only the queue's try after a wait pays: a run a person or a
   desktop agent queues never pays for an ask that waits.
-- **Desktop only**, null. The box never pays. The run waits the longest
-  (720 hours) so the queue still names the file, and its try pays nothing.
+- **Desktop only**, null. The box never pays. The run looks again once a
+  day (`DESKTOP_ONLY_RECHECK_HOURS`), so the queue still names the file and
+  a switch an Admin changed since takes over within the day.
   A row of `wait_for_desktop` from before 0414 has no hours: desktop only.
 
 The time is the one check. The box cannot see a desktop agent (it is an MCP
@@ -1500,6 +1502,8 @@ client that calls in), so it never guesses one is there.
 **Oldest first.** `pipeline_waiting` (a read, `mcpOnly`) lists the files
 whose Agent runs wait for a desktop agent, oldest first, with
 `box_reads_at`, when the box reads the file itself (null: desktop only).
+Oldest is the time the run first stopped for a desktop agent (the wait's
+`since`, kept on its later desktop waits).
 Only the files the caller reads. A desktop agent works down that list with
 `pipeline_asks` and `pipeline_answer`. A file answered in full may stay on
 the list until its time; its try then asks nothing.
@@ -1516,7 +1520,11 @@ takes (`SKETCH_PAGE_CLASSES`), go to `pdf-page-read` beside its own
 reader. `pdf-sheet-read` still reads them too. The extract takes the
 Agents' text of the file (`data.agent_text`) when it has some; else it
 stops with `scan_waits_for_desktop`, and the run of `pdf-page-read` with
-new page text starts it once more (`extractAgain`). With desktop first,
+new page text starts it once more (`extractAgain`). A read again drops the
+Agents' text, and no upload queues a run then: the stop asks for one run of
+`pdf-page-read` (`notifyPipelineRun`), once (not when the extract before
+stopped the same way). A file whose sketch read left pages does not fail
+while it waits. With desktop first,
 that run pays after the quiet time, so the file is read either way. What a
 scanned drawing read so lacks: the word boxes of the sketch read (its
 Texts, Tags and Lines), so Site tags read from Texts get none for it. Still

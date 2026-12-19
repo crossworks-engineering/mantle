@@ -12,7 +12,7 @@
  *    chain's `from` for that cache.
  *  - "desktop first" (owner, 2026-12-19): a run that stopped for a desktop
  *    agent waits its quiet hours, from now, or on its try after the wait
- *    from the last desktop answer; "desktop only" waits the longest. Its job
+ *    from the last desktop answer; "desktop only" looks again once a day. Its job
  *    has a key of its own (a desktop agent's run goes now) and carries
  *    `desktopDue`, so its try may pay (desktopQuietOver).
  */
@@ -101,10 +101,14 @@ describe('runWaitOf: a desktop wait', () => {
     });
   });
 
-  it('"desktop only" waits the longest, so the queue still names the file', async () => {
+  it('"desktop only" looks again once a day, so the queue still names the file', async () => {
     expect(await runWaitOf('o', asked('desktop'), deps(null), run())).toEqual({
       for: 'desktop',
-      until: new Date(NOW.getTime() + 720 * HOUR),
+      until: new Date(NOW.getTime() + 24 * HOUR),
+    });
+    expect(await runWaitOf('o', asked('desktop'), deps(null), run(true))).toEqual({
+      for: 'desktop',
+      until: new Date(NOW.getTime() + 24 * HOUR),
     });
   });
 
@@ -227,13 +231,18 @@ describe('waitAgain', () => {
       nodeId: 'n3',
       run: 'pdf-sheet-read',
       desktopDue: true,
-      wait: { for: 'desktop', waits: 0 },
+      wait: { for: 'desktop', waits: 0, since: new Date(at).toISOString() },
     });
     expect(sent[0]!.opts).toMatchObject({
       singletonKey: 'pdf-sheet-read:n3:desktop',
       retryLimit: 0,
       startAfter: until,
     });
+    // A second desktop wait keeps when the run first waited (oldest first).
+    const first = sent[0]!.data;
+    sent.length = 0;
+    await waitAgain(send, first as never, { for: 'desktop', until }, at + 3_600_000);
+    expect(sent[0]!.data).toMatchObject({ wait: { since: new Date(at).toISOString() } });
     // A later wait of the same run (the day cap) keeps the mark.
     sent.length = 0;
     await waitAgain(send, sent0(until), { for: 'day_cap', until }, at);

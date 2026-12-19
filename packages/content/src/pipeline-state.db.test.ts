@@ -300,6 +300,11 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
       ok: true,
       state: { waitForDesktop: true, desktopWaitHours: null },
     });
+    // The switch set on again keeps "desktop only": a set never loosens it.
+    const again = await sys(() =>
+      ps.setPipelineState(owner, owner, agent, { waitForDesktop: true }),
+    );
+    expect(again).toMatchObject({ ok: true, state: { desktopWaitHours: null } });
     for (const bad of [0, 721, 2.5, '3']) {
       expect(
         await sys(() =>
