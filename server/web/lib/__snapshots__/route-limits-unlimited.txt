@@ -63,7 +63,7 @@ member logins (6):
   GET /api/member/push/subscriptions
   GET /api/member/realtime
   PUT /api/member/push/preferences
-owner rows open to members (154):
+owner rows open to members (155):
   DELETE /api/apps/:id
   DELETE /api/apps/:id/draft
   DELETE /api/apps/:id/snapshots/:sid
@@ -122,6 +122,7 @@ owner rows open to members (154):
   GET /api/search
   GET /api/secrets
   GET /api/secrets/:id
+  GET /api/shared/:peer/:tool
   GET /api/shares
   GET /api/tables
   GET /api/tables/:id

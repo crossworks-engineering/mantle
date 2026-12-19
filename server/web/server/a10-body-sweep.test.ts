@@ -394,6 +394,15 @@ function changeKindBefore(cell: string, main: string, now: string): string | nul
   ) {
     return 'batch-op (host.db.batch: the db broker takes a third op, and its 400 says so)';
   }
+  // A linked box as a workspace resource (0415, shared workspaces): a kind
+  // more, and the 400 of a body with no valid kind names it.
+  if (
+    cell.startsWith('POST /api/workspaces/:id/resources ') &&
+    now ===
+      main.replace('\\"assistant\\"|\\"connector\\"', '\\"assistant\\"|\\"connector\\"|\\"peer\\"')
+  ) {
+    return 'peer-resource (0415: a linked box is a workspace resource; its 400 names the kind)';
+  }
   // Secrets as a workspace kind (0400): a kind for a whole .env file, and
   // the 400 of a body with no valid kind names it.
   if (
