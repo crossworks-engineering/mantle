@@ -203,7 +203,7 @@ export const invokeAgent: AgentInvoker = async ({
   const skills = await resolveAgentSkills(ownerId, (target as Agent).skillSlugs ?? [], {
     toolGroupSlugs: (target as Agent).toolGroupSlugs ?? [],
   });
-  // The owner's house style (Settings → Profile) applies to the CHILD's prose
+  // The owner's house style (Settings → Agents, Style tab) applies to the CHILD's prose
   // too — this is the path that authors pages and tables, so a style rule that
   // stopped at the responder would miss the documents it most matters for.
   // Lazy import: @mantle/content pulls the docx/xlsx stack, and this is the

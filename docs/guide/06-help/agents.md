@@ -22,6 +22,8 @@ Two settings on **Model & routing** change how a turn runs:
 
 The **Models** tab changes the model of several agents at once.
 
+The **Style** tab holds what every agent is told about this memory core: the **Speciality**, **What this memory core is for** (added at the top of every conversation) and the **House style** (your writing rules, added to every agent's prompt). Only the memory core owner sets them. Other logins do not see them.
+
 ## Assistant
 
 - "What agents do I have?"

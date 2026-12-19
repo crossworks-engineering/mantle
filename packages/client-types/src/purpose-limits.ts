@@ -1,6 +1,6 @@
 /**
  * The size ceiling on the brain's purpose (`preferences.purpose`), shared by
- * the onboarding wizard, Settings → Profile, the routes that save it, and the
+ * the onboarding wizard, Settings → Agents (Style tab), the routes that save it, and the
  * identity block that injects it into every turn.
  *
  * It used to be three private copies of `600`, and both routes silently
