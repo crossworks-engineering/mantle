@@ -63,6 +63,11 @@ vi.mock('@/lib/auth', async (importOriginal) => ({
     if (!h.login) throw new Error('anyLoginCaller(): the pipeline answered no login');
     return h.login;
   }),
+  // A content row's caller (the shared reader): the brain, for any login.
+  ownerCaller: vi.fn(() => {
+    if (!h.login) throw new Error('ownerCaller(): the pipeline answered no login');
+    return { id: (h.login as { brainId: string }).brainId };
+  }),
 }));
 vi.mock('@/lib/audit', () => ({
   auditFireAndForget: (row: Record<string, unknown>) => h.audits.push(row),
@@ -185,6 +190,7 @@ describe.skipIf(!URL)('workspace management (W5a)', () => {
     preview: await import('@/app/api/workspaces/[id]/archive-preview/route'),
     archive: await import('@/app/api/workspaces/[id]/archive/route'),
     search: await import('@/app/api/workspaces/user-search/route'),
+    shared: await import('@/app/api/shared/[peer]/[tool]/route'),
   });
   const gatedRoutes = async () =>
     Object.fromEntries(
@@ -984,6 +990,26 @@ describe.skipIf(!URL)('workspace management (W5a)', () => {
     expect(seen.body.resources).toEqual([
       { kind: 'peer', id: peer, name: 'Wiki box', write: false },
     ]);
+    // The reader: a user of the workspace gets past the scope's check to the
+    // box (unreachable here: 502); a login outside it is told nothing (404).
+    const read = () =>
+      call(
+        r.shared.GET(
+          new Request(`http://x/api/shared/${peer}/page_list`),
+          p({ peer, tool: 'page_list' }),
+        ),
+      );
+    expect((await read()).status).toBe(502);
+    await as(mem2);
+    expect((await read()).status).toBe(404);
+    await as(mem);
+    const write = await call(
+      r.shared.GET(
+        new Request(`http://x/api/shared/${peer}/page_create`),
+        p({ peer, tool: 'page_create' }),
+      ),
+    );
+    expect(write.status).toBe(400);
     // The peer deleted (its node, the cascade): the resource goes with it.
     await x(sql`delete from nodes where id = ${peerNode}`);
     await as(owner);

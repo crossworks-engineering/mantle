@@ -224,6 +224,14 @@ workspace, and the users of that workspace read what the box shares. The
 resource's Write tick is for release 2 and stays off. Deleting the peer
 takes it off every workspace.
 
+The reader is `GET /api/shared/<peer>/<tool>?args=<json>`
+(`@mantle/tools/shared-read`). It has two checks: the caller's scope holds
+the peer (a `peer` resource of one of its workspaces), and the tool is one
+of the source box's core reads (`SHARED_READ_TOOLS`). The peer's row and
+token are then read on the system pool by the reason `connector-call`, as a
+workspace connector's remote call reads its credentials, and the read goes
+to the box's MCP endpoint. Nothing is kept on the receiving box.
+
 What the receiving box shows (the Shared menu, the screens, the tools) is
 built in later steps of the same task.
 

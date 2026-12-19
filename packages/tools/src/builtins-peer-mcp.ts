@@ -25,7 +25,7 @@ import { peerToolPolicy } from './runtime-policy';
 import { CS } from './client-sourced-rule';
 import { toolError } from './errors';
 
-const CALL_TIMEOUT_MS = 120_000;
+export const CALL_TIMEOUT_MS = 120_000;
 const RESULT_TEXT_CAP = 80_000;
 /** The largest file peer_file_copy sends (the peer's own cap still applies:
  *  64 MB for an owner's file_upload). */
@@ -63,12 +63,26 @@ const PEER_MCP_REPLY_MAX_BYTES = 32 * 1024 * 1024;
 /** The peer tools' fetch: peerMcpFetchCapped at the federation client's cap. */
 export const peerMcpFetch: typeof fetch = peerMcpFetchCapped(PEER_MCP_REPLY_MAX_BYTES);
 
-type PeerSession = { client: Client; peerName: string; close: () => Promise<void> };
+export type PeerSession = { client: Client; peerName: string; close: () => Promise<void> };
+
+type PeerTarget = Awaited<ReturnType<typeof peerCallTarget>>;
 
 async function openPeer(ownerId: string, ref: string): Promise<PeerSession | { error: string }> {
   // The peer row and its token are system tables:
   // peer_file_copy runs in the caller's scope and reads only them here.
-  const target = await areaSystem('connectors', () => peerCallTarget(ownerId, ref));
+  return openPeerTarget(
+    ownerId,
+    await areaSystem('connectors', () => peerCallTarget(ownerId, ref)),
+  );
+}
+
+/** Open an MCP session to a peer whose row and token the caller already
+ *  read (openPeer: the connectors area; shared-read.ts: a user of a
+ *  workspace that holds the peer). */
+export async function openPeerTarget(
+  ownerId: string,
+  target: PeerTarget,
+): Promise<PeerSession | { error: string }> {
   if ('error' in target) return target;
   const url = new URL(`${target.peer.baseUrl}/api/mcp`);
   const transport = new StreamableHTTPClientTransport(url, {
@@ -118,7 +132,7 @@ async function withPeer(
 }
 
 /** A remote tool result as one output: its text joined, JSON when it parses. */
-function resultOutput(raw: unknown): ToolHandlerResult {
+export function resultOutput(raw: unknown): ToolHandlerResult {
   const res = (raw ?? {}) as { content?: unknown; isError?: unknown };
   const parts = Array.isArray(res.content) ? res.content : [];
   let text = parts

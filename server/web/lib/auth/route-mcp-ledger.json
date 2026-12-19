@@ -406,6 +406,7 @@
     },
     "GET /api/settings/search-languages": "search_languages",
     "GET /api/settings/worker-groups": "worker_group_list",
+    "GET /api/shared/:peer/:tool": { "planned": "shared_read" },
     "GET /api/shares": { "planned": "link_list" },
     "GET /api/shares/all": { "planned": "link_list" },
     "GET /api/shell": {

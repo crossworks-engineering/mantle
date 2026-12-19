@@ -25,7 +25,8 @@
     "./box-status": "./src/box-status-bridge.ts",
     "./edition/*": "./src/edition/*.ts",
     "./ai-workers": "./src/ai-workers.ts",
-    "./model-routes": "./src/model-routes.ts"
+    "./model-routes": "./src/model-routes.ts",
+    "./shared-read": "./src/shared-read.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

@@ -53,6 +53,10 @@ export const AS_SYSTEM_PINS = {
   'packages/tools/src/app-render/host-calls.ts': { count: 1, why: ['app-data'] },
   'packages/tools/src/builtins-apps.ts': { count: 1, why: ['app-trash'] },
   'packages/tools/src/dispatch.ts': { count: 1, why: ['connector-call'] },
+  // A shared read (docs/federation.md, "Shared workspaces"): the linked
+  // box's own row and token, read after the scope showed it holds the box,
+  // as a workspace connector's remote call reads its credentials.
+  'packages/tools/src/shared-read.ts': { count: 1, why: ['connector-call'] },
   // One door (connector-binding: the tool group row, dispatch.ts
   // reads it through connectorGroupRow); the workspace resources and a
   // connector's state read by their definers (0293).
