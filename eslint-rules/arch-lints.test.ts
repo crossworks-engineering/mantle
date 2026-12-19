@@ -1264,7 +1264,8 @@ describe('the editor rules', () => {
           errors: [{ messageId: 'over' }],
         },
         {
-          code: 'withSystemPoolInWriteScope(() => a());\nwithSystemPoolInWriteScope(() => b());\nwithSystemPoolInWriteScope(() => c());\nwithSystemPoolInWriteScope(() => d());',
+          // One call over the file's pin in SYSTEM_POOL_SCOPE_PINS.
+          code: 'withSystemPoolInWriteScope(() => a());\nwithSystemPoolInWriteScope(() => b());\nwithSystemPoolInWriteScope(() => c());\nwithSystemPoolInWriteScope(() => d());\nwithSystemPoolInWriteScope(() => e());',
           filename: '/r/server/web/lib/workspaces.ts',
           errors: [{ messageId: 'over' }],
         },
