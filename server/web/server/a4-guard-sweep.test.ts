@@ -1217,6 +1217,8 @@ describe.skipIf(!hasManifest)('A4 step 3a: every guard answers as on main', () =
       '# 2026-12-18 (MCP for every login): GET /api/member/mcp is an any-login row now (an',
       '# Admin user without the Settings area reads it); its HEAD cells are held to',
       '# /api/profile/home-desk (the same any-login self row).',
+      "# 2026-12-19 (a login's own time and avatar): GET /api/profile/personal had no route",
+      '# on main; its HEAD cells are held to /api/profile/home-desk (the same any-login self row).',
     ]);
   });
 

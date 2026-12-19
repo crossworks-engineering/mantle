@@ -2,7 +2,9 @@
   "POST /api/access-keys": {
     "name": "sweep",
     "access": "read",
-    "areas": ["search"]
+    "areas": [
+      "search"
+    ]
   },
   "DELETE /api/access-keys/:id": null,
   "POST /api/agents": {
@@ -254,7 +256,9 @@
   "POST /api/federation/query": null,
   "POST /api/files/files": null,
   "DELETE /api/files/files": {
-    "ids": ["11111111-1111-4111-8111-111111111111"]
+    "ids": [
+      "11111111-1111-4111-8111-111111111111"
+    ]
   },
   "POST /api/files/files/:id": {
     "copy_to": "sweep"
@@ -290,13 +294,19 @@
   "POST /api/grants/:nodeId/:wsId/hand": null,
   "POST /api/grants/:nodeId/:wsId/restore": null,
   "POST /api/grants/:nodeId/embeds": {
-    "wsIds": ["11111111-1111-4111-8111-111111111111"]
+    "wsIds": [
+      "11111111-1111-4111-8111-111111111111"
+    ]
   },
   "POST /api/grants/move": {
-    "nodeIds": ["11111111-1111-4111-8111-111111111111"]
+    "nodeIds": [
+      "11111111-1111-4111-8111-111111111111"
+    ]
   },
   "POST /api/grants/move/preview": {
-    "nodeIds": ["11111111-1111-4111-8111-111111111111"]
+    "nodeIds": [
+      "11111111-1111-4111-8111-111111111111"
+    ]
   },
   "POST /api/heartbeats": {
     "slug": "sweep",
@@ -453,6 +463,9 @@
       "volume": 0.7
     }
   },
+  "PUT /api/profile/personal": {
+    "timezone": "sweep"
+  },
   "PUT /api/profile/neat-background": {
     "neatBackground": "sweep"
   },
@@ -493,7 +506,9 @@
     "version": 1
   },
   "POST /api/recall/maps/:id/cards/reorder": {
-    "slugs": ["sweep"],
+    "slugs": [
+      "sweep"
+    ],
     "version": 1
   },
   "POST /api/recall/revisions/:id/restore": null,
@@ -526,7 +541,9 @@
   "DELETE /api/shares/:id": null,
   "POST /api/shares/contacts": {
     "nodeId": "11111111-1111-4111-8111-111111111111",
-    "contactIds": ["11111111-1111-4111-8111-111111111111"]
+    "contactIds": [
+      "11111111-1111-4111-8111-111111111111"
+    ]
   },
   "POST /api/skills": {
     "slug": "sweep",
@@ -646,7 +663,9 @@
   "PATCH /api/v1/pages/:id": {},
   "POST /api/v1/tables/:id/commit": {},
   "POST /api/v1/tables/:id/rows": {
-    "rows": [{}]
+    "rows": [
+      {}
+    ]
   },
   "PATCH /api/v1/tables/:id/rows/:rowId": {
     "cells": {}

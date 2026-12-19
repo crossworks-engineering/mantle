@@ -169,7 +169,9 @@ describe.skipIf(!URL)("2a: a HEAD answers as its GET on the login lists' rows", 
     // <img> of a line, as the photo).
     // and a login's own MCP screen (GET /api/member/mcp, any login since
     // 2026-12-18).
-    expect(rows).toHaveLength(37);
+    // and a login's own time and avatar (GET /api/profile/personal, any login,
+    // 2026-12-19).
+    expect(rows).toHaveLength(38);
     const logins: Array<[string, string | null]> = [
       ['owner', owner],
       ['admin', admin],
