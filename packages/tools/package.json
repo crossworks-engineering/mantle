@@ -55,7 +55,7 @@
     "@mantle/tracing": "workspace:*",
     "@mantle/voice": "workspace:*",
     "@mantle/voice-client": "workspace:*",
-    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/client": "^2.5.0",
     "@openrouter/sdk": "^1.5.180",
     "drizzle-orm": "^0.45.4",
     "firecrawl": "^4.58.0",
@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/node": "^2.1.2",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@types/node": "^26.6.11",
     "typescript": "^5.9.3"
   }
