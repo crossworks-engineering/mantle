@@ -295,7 +295,7 @@ export const pipeline_list: BuiltinToolDef = {
   },
   name: 'List pipelines',
   description:
-    "List the pipelines that read files into their databases: id, name, `description`, version, `kind` ('reader'; 'after', a Transformer; 'router', which names a file's kind: `names`, read by the readers in `claims`; or 'agent', which asks a model after an upload: `asks` is the most asks for one file, `asksToday` and `dayCap` the box's paid asks in 24 hours and their cap), extensions, weight, shapes, `tabs`, `options` (spec and value), `offIn` (the workspaces it is off in), `waitForDesktop` and `desktopWaitHours` (null: it never pays), `files` read, `older` (not current), `versions`, `runs`, `lastRunAt`, `problem` (why an own one does not run) and `problemCode`. Numbers only; `countsPartial`: the count stopped at its cap. Read-only. To change one use `pipeline_set`; to add one, `pipeline_install`; for a file's rows, `file_sql`.",
+    "List the pipelines that read files into their databases: id, name, `description`, version, `kind` ('reader'; 'after', a Transformer; 'router', which names a file's kind: `names`, read by the readers in `claims`; or 'agent', which asks a model after an upload: `asks` is the most asks for one file, `asksToday` and `dayCap` the box's paid asks in 24 hours and their cap), extensions, weight, shapes, `tabs`, `options` (spec and value), `offIn` (the workspaces it is off in), `waitForDesktop`, `desktopWaitHours`, `files` read, `older` (not current), `versions`, `runs`, `lastRunAt`, `problem` (why an own one does not run) and `problemCode`. Numbers only; `countsPartial`: the count stopped at its cap. To change one use `pipeline_set`; to add one, `pipeline_install`; for a file's rows, `file_sql`.",
   inputSchema: { type: 'object', properties: {} },
   handler: async (_input, ctx) => ({ ok: true, output: await listPipelines(ctx.ownerId) }),
 };
@@ -319,7 +319,7 @@ export const pipeline_set: BuiltinToolDef = {
   },
   name: 'Set a pipeline',
   description:
-    "Set the options of one pipeline, or the workspaces it is off in. `id` is a pipeline id from `pipeline_list`. `options` names only the options to change; the others keep their value. A value must fit its spec: a number in its range, yes or no, or a list of words. A pipeline is on in every workspace; `off_in` (or `offIn`, the same) replaces the list of the workspace ids it is off in, and `[]` switches it on everywhere. A router has no switch. `wait_for_desktop` (Agents): the asks wait for a desktop agent; `desktop_wait_hours` is the quiet time, the hours with no desktop answer on the box after which the box pays (3 when left out with wait_for_desktop true), null: it never pays. `workspaces` is refused. It stores the change and gives the pipeline's row back. It starts no run and reads no file again: a new upload uses the change.",
+    "Set the options of one pipeline, or the workspaces it is off in. `id` is a pipeline id from `pipeline_list`. `options` names only the options to change; the others keep their value. A value must fit its spec. `off_in` (or `offIn`) replaces the list of the workspace ids it is off in; `[]` switches it on everywhere. A router has no switch. Agents: `wait_for_desktop` makes the asks wait for a desktop agent; `desktop_wait_hours` is the quiet time before the box pays (null: never). `workspaces` is refused. It stores the change and gives the pipeline's row back. It starts no run and reads no file again: a new upload uses the change.",
   inputSchema: {
     type: 'object',
     properties: {

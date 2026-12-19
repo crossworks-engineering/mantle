@@ -655,7 +655,7 @@ export const pipeline_waiting: BuiltinToolDef = {
   },
   name: 'List the files that wait for a desktop agent',
   description:
-    'List the files whose Agent pipelines wait for YOU, a desktop agent, oldest first: `file_id`, `title`, `pipeline`, `since` (when it began to wait) and `box_reads_at` (when the memory core reads it itself and pays, if no desktop answer came for its quiet hours; null: never). Read them in this order: call `pipeline_asks` with the file and the pipeline, then `pipeline_answer`. A file you answered may stay listed until its time; `pipeline_asks` then has no open ask for it. Only files you can read. Writes nothing.',
+    'List the files whose Agent pipelines wait for YOU, a desktop agent, oldest first: file_id, `title`, `pipeline`, `since` (when it began to wait) and box_reads_at (when the memory core reads it itself and pays, if no desktop answer came for its quiet hours; null: never). Read them in this order: call `pipeline_asks` with the file and the pipeline, then `pipeline_answer`. A file you answered may stay listed until its time; `pipeline_asks` then has no open ask for it. Only files you can read. Writes nothing.',
   inputSchema: {
     type: 'object',
     properties: {
