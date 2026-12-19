@@ -89,7 +89,11 @@ import {
   type SketchRead,
 } from '@mantle/files';
 import { noteReadCut } from '@mantle/files/read-cut-sink';
-import { buildFileDatabase, readFileRowNow } from '@mantle/content/file-database';
+import {
+  buildFileDatabase,
+  readFileRowNow,
+  scanWaitsForDesktop,
+} from '@mantle/content/file-database';
 import { sketchStateOf, storedPageKindsOf, storedPdfOf } from '@mantle/content/pdf-read';
 import { boxPipelines } from '@mantle/content/pipeline-registry';
 import { pipelineOffHere, pipelineStateOf } from '@mantle/content/pipeline-state';
@@ -127,6 +131,28 @@ export async function sketchPagesLeftOn(node: typeof nodes.$inferSelect): Promis
   if (!abs) return false;
   const state = await sketchStateOf(abs);
   return state === 'left' || state === 'unknown';
+}
+
+/**
+ * Whether the upload's scan read of this PDF node waits for a desktop agent
+ * (scanWaitsForDesktop, @mantle/content file-database.ts): the node has a
+ * database for its bytes (so the office Agent can read its pages) and the
+ * office Agent waits for a desktop agent where the file lives. Then neither
+ * core scan read pays (the sketch read, the whole-page read of images.ts):
+ * the extract takes the Agents' text when it has some, else it stops with
+ * `scan_waits_for_desktop` (load-body.ts), and the Agent's run with new
+ * text starts it once more (pipeline-run.ts, extractAgain).
+ */
+export async function scanWaitsForDesktopOn(
+  node: typeof nodes.$inferSelect,
+  ownerId: string,
+): Promise<boolean> {
+  const sha = (node.data as Record<string, unknown> | null)?.sha256;
+  if (!isFileSha256(sha)) return false;
+  if (!(await fileDbSqlitePath(node.id, sha))) return false;
+  const now = await readFileRowNow(node.id, ownerId);
+  if (!now) return false;
+  return scanWaitsForDesktop(ownerId, now.home);
 }
 
 /**
@@ -184,6 +210,11 @@ export async function sketchIngestPdfNode(
   const now = await readFileRowNow(node.id, ownerId);
   if (!now) return none('the file is gone');
   if (pipelineOffHere(state, now.home)) return none('its reader is off in its workspace');
+  // The office Agent waits for a desktop agent: the core pays for no scan
+  // read, and the Agent takes these pages (agentInputOf). Before any spend.
+  if (await scanWaitsForDesktop(ownerId, now.home)) {
+    return none('its scan pages wait for a desktop agent');
+  }
   // No model work for this file, or no vision worker to ask: no parser work
   // either.
   if (!(await llmWorkAllowed(node.id))) return none('no model work is allowed for this file');

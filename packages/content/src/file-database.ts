@@ -47,6 +47,7 @@ import {
   pipelineStampOf,
   removeWindowStage,
   PDF_MAX_BYTES,
+  PIPELINE_ASK_PAGE_MAX,
   PIPELINE_CALLS_MAX,
   PIPELINE_FORM_PAGES_MAX,
   PIPELINE_STAMP_KEYS,
@@ -101,6 +102,7 @@ import {
   bookScanPagesOf,
   bookVisionPagesOf,
   drawingLanePagesOf,
+  drawingScanPagesOf,
   formLanePagesOf,
 } from './book-pages';
 import { pagesToRead, windowPagePictures, type BookPagePictures } from './book-page-pictures';
@@ -1366,6 +1368,30 @@ export async function formLaneMaxOf(
 }
 
 /**
+ * Whether the scan pages of a PDF in the workspace `home` wait for a
+ * desktop agent: the box's office Agent (the Agent of page text of PDFs,
+ * pdf-page-read) waits for one (`wait_for_desktop`) and is not off there.
+ * Then the core pays for no scan read of a file that has a database (the
+ * sketch read, ./pdf-sketch.ts, and the whole-page read, images.ts, in
+ * server/api): its scan pages go to that Agent (agentInputOf), whose asks a
+ * desktop agent answers (docs/pipelines.md, "A desktop agent answers the
+ * asks"). False with no such Agent, or when it is off there: the core reads
+ * pay as before. One read of the Agent's state, no model.
+ */
+export async function scanWaitsForDesktop(
+  ownerId: string,
+  home: string | null,
+  pipelines?: BoxPipelines,
+): Promise<boolean> {
+  const office = (pipelines ?? (await boxPipelines(ownerId))).agents.find(
+    (p) => p.produces.pages === true && p.match.ext.includes('pdf'),
+  );
+  if (!office) return false;
+  const state = await pipelineStateOf(ownerId, office);
+  return state.waitForDesktop && !pipelineOffHere(state, home);
+}
+
+/**
  * What the core gives an Agent's step of a file beside the file
  * (agentStep's `from`): the kind stored in the file's database at `sqlite`
  * (a PDF's File tab), for a file type with a router, and the options in
@@ -1378,7 +1404,7 @@ export async function agentInputOf(
   ext: string,
   pipelines: BoxPipelines,
   sqlite: string,
-  agent: Pick<PipelineManifest, 'produces'>,
+  agent: PipelineManifest,
   /** The box routes by page types (`uses.pdf_kind.mode: 'live'`): a page
    *  whose type is unsure keeps its picture (pageLanesOf). */
   pageLive: boolean,
@@ -1408,8 +1434,21 @@ export async function agentInputOf(
   // named: from page 1, as before).
   const office = kind !== undefined && agent.produces.pages === true;
   const forms = kind !== undefined && agent.produces.form === true;
-  const visionPages = office ? await bookVisionPagesOf(sqlite, pageLive, formMax) : undefined;
-  const scanPages = visionPages?.length ? await bookScanPagesOf(sqlite, formMax) : [];
+  const ownPages = office ? await bookVisionPagesOf(sqlite, pageLive, formMax) : undefined;
+  const ownScans = ownPages?.length ? await bookScanPagesOf(sqlite, formMax) : [];
+  // The office Agent that waits for a desktop agent also takes the scan
+  // pages of a drawing that the core's sketch read takes when it does not
+  // wait (scanWaitsForDesktop): the core pays for no scan read of the file,
+  // and these pages are read by the Scan reader's way, one ask a page. Its
+  // off list needs no check here: an Agent that is off runs no step.
+  const held =
+    office && kind !== 'book' && (await pipelineStateOf(ownerId, agent)).waitForDesktop
+      ? drawingScanPagesOf(sqlite)
+      : [];
+  const merged = (a: readonly number[], b: readonly number[]) =>
+    [...new Set([...a, ...b])].sort((x, y) => x - y).slice(0, PIPELINE_ASK_PAGE_MAX);
+  const visionPages = ownPages && held.length > 0 ? merged(ownPages, held) : ownPages;
+  const scanPages = held.length > 0 ? merged(ownScans, held) : ownScans;
   const formPages = forms ? await formLanePagesOf(sqlite, formMax) : undefined;
   const drawingPages =
     kind !== undefined && !office && !forms ? await drawingLanePagesOf(sqlite) : null;

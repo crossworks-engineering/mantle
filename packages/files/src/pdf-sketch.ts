@@ -210,16 +210,22 @@ export type SketchRead = {
   titleBlock?: TitleBlockMm;
 };
 
-/** True for a page the sketch read takes: a picture of a page, or a drawn
- *  page with no text layer, that is not a typed document page. */
+/** The page classes the sketch read takes: a picture of a page, or a
+ *  drawn page with no text layer. With the office Agent waiting for a
+ *  desktop agent, the drawing-lane pages of these classes go to that Agent
+ *  instead (@mantle/content book-pages.ts, drawingScanPagesOf). */
+export const SKETCH_PAGE_CLASSES: readonly string[] = [
+  'scan',
+  'scan_hidden_text',
+  'raster_with_text',
+  'vector_no_text',
+];
+
+/** True for a page the sketch read takes: a page of SKETCH_PAGE_CLASSES
+ *  that is not a typed document page. */
 function isSketchPage(p: PdfDrawingPage): boolean {
   if (p.status !== 'ok' || p.kind === 'document') return false;
-  return (
-    p.class === 'scan' ||
-    p.class === 'scan_hidden_text' ||
-    p.class === 'raster_with_text' ||
-    p.class === 'vector_no_text'
-  );
+  return p.class !== undefined && SKETCH_PAGE_CLASSES.includes(p.class);
 }
 
 /**

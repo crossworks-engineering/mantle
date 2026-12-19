@@ -25,6 +25,7 @@ const h = vi.hoisted(() => ({
   parseDocumentBytes: vi.fn(),
   sketchIngestPdfNode: vi.fn(),
   sketchPagesLeftOn: vi.fn(async () => false),
+  scanWaitsForDesktopOn: vi.fn(async () => false),
 }));
 
 vi.mock('@mantle/db', async (importOriginal) => {
@@ -65,6 +66,7 @@ vi.mock('./images', () => ({
 vi.mock('./pdf-sketch', () => ({
   sketchIngestPdfNode: h.sketchIngestPdfNode,
   sketchPagesLeftOn: h.sketchPagesLeftOn,
+  scanWaitsForDesktopOn: h.scanWaitsForDesktopOn,
 }));
 
 import { loadExtractableBody } from './load-body';
@@ -105,6 +107,7 @@ beforeEach(async () => {
   h.documentWorkerPrefersNative.mockResolvedValue(false);
   h.sketchIngestPdfNode.mockResolvedValue(null);
   h.sketchPagesLeftOn.mockResolvedValue(false);
+  h.scanWaitsForDesktopOn.mockResolvedValue(false);
   const { db } = await import('@mantle/db');
   vi.mocked(db.update).mockReturnValue({
     set: (v: unknown) => {
@@ -229,6 +232,25 @@ describe('loadExtractableBody: the sketch read of a scanned drawing', () => {
     expect(h.ocrIngestPdfNode).toHaveBeenCalledTimes(1);
     // No failed extract trace: that is the scan read's failure only.
     expect(h.startTrace).not.toHaveBeenCalled();
+  });
+
+  it('a scan whose pages wait for a desktop agent pays for no scan read, and stops with its word', async () => {
+    h.scanWaitsForDesktopOn.mockResolvedValue(true);
+    const res = await run();
+    expect(res.ok).toBe(false);
+    expect(h.ocrIngestPdfNode).not.toHaveBeenCalled();
+    expect(h.recordSkippedTrace).toHaveBeenCalledTimes(1);
+    expect(
+      (h.recordSkippedTrace.mock.calls[0] as unknown as [{ disposition: string }])[0].disposition,
+    ).toBe('scan_waits_for_desktop');
+  });
+
+  it("a scan that waits for a desktop agent takes the Agents' text once they wrote some", async () => {
+    h.scanWaitsForDesktopOn.mockResolvedValue(true);
+    const res = await run({ agent_text: { 'pdf-page-read': SKETCH, 'pdf-sheet-read': '' } });
+    expect(res.ok).toBe(true);
+    expect(h.ocrIngestPdfNode).not.toHaveBeenCalled();
+    expect(h.recordSkippedTrace).not.toHaveBeenCalled();
   });
 
   it("a read of every scan page takes off the read before's scan_pages cut; a read in part keeps its own", async () => {

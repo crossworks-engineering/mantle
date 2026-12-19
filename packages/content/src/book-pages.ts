@@ -18,6 +18,7 @@ import {
   PAGES_TAB,
   PDF_PAGE_PICTURE_BELOW,
   PIPELINE_ASK_PAGE_MAX,
+  SKETCH_PAGE_CLASSES,
   fileDbPaths,
   pageLaneOfKind,
 } from '@mantle/files';
@@ -252,6 +253,40 @@ export async function bookVisionPageCountOf(
 export async function formLanePagesOf(sqlite: string, formMax: number): Promise<number[]> {
   try {
     return lanesAt(sqlite, false, formMax).form;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The scan pages of a drawing file that the sketch read takes (the drawing
+ * lane, a page class of SKETCH_PAGE_CLASSES), in order; [] for a book. With
+ * the office Agent waiting for a desktop agent the core pays for no scan
+ * read of the file (scanWaitsForDesktop, ./file-database.ts), so these pages
+ * go to the office Agent, for the Scan reader, beside its own (agentInputOf).
+ * The drawing Agent still reads them too. Pure.
+ */
+export function drawingScanPagesOfRows(rows: readonly LaneRow[]): number[] {
+  if (rows.some((r) => typeof r.Method === 'string')) return [];
+  // The office Agent's own pages and the form Agent's are not of the
+  // drawing lane: every other page of a drawing file is.
+  const lanes = pageLanesOf(rows);
+  const taken = new Set([...lanes.office, ...lanes.form]);
+  const out: number[] = [];
+  for (const r of rows) {
+    const page = Number(r[PAGE_COLUMN]);
+    if (!Number.isInteger(page) || page < 1 || taken.has(page)) continue;
+    if (typeof r.Class === 'string' && SKETCH_PAGE_CLASSES.includes(r.Class)) out.push(page);
+  }
+  return [...new Set(out)].sort((a, b) => a - b).slice(0, PIPELINE_ASK_PAGE_MAX);
+}
+
+/** drawingScanPagesOfRows of the database at `sqlite`; [] when it has no
+ *  `Pages` tab or it cannot be read. */
+export function drawingScanPagesOf(sqlite: string): number[] {
+  try {
+    const [rows] = readTabColumns(sqlite, [{ tab: PAGES_TAB, columns: LANE_COLUMNS }]);
+    return drawingScanPagesOfRows(rows ?? []);
   } catch {
     return [];
   }

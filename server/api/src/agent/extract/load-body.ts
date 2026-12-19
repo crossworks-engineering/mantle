@@ -15,6 +15,7 @@ import {
   draws,
   presents,
   readPublishedSummary,
+  SCAN_WAITS_FOR_DESKTOP,
   type AiWorker,
 } from '@mantle/db';
 import {
@@ -53,7 +54,7 @@ import {
   visionIngestImageNode,
 } from './images';
 import { scanUnreadSentence } from '@mantle/runtime/agent';
-import { sketchIngestPdfNode, sketchPagesLeftOn } from './pdf-sketch';
+import { scanWaitsForDesktopOn, sketchIngestPdfNode, sketchPagesLeftOn } from './pdf-sketch';
 import { readCutStampSql } from './read-cut-stamp';
 import { recordTerminalSkip, type SkipInit } from './terminal';
 import { failExtractInTrace } from './trace';
@@ -905,7 +906,45 @@ export async function loadExtractableBody(
   const preferNativePdf =
     !sketch && isPdfWithTextLayer && (await documentWorkerPrefersNative(ownerId));
 
-  if (isPdfWithoutTextLayer) {
+  // The office Agent waits for a desktop agent (scanWaitsForDesktopOn): no
+  // core scan read pays. The Agents' text of the file (`data.agent_text`,
+  // written by their runs from a desktop agent's answers) is its text when
+  // there is some; else the extract stops here, with no spend, and the
+  // office Agent's run with new text starts it once more (pipeline-run.ts,
+  // extractAgain). A file the sketch read read before keeps that text.
+  const deskWait =
+    isPdfWithoutTextLayer && !sketch && (await scanWaitsForDesktopOn(node, ownerId));
+  if (deskWait) {
+    const agentText = Object.values(
+      (existingData.agent_text ?? {}) as Record<string, unknown>,
+    )
+      .filter((t): t is string => typeof t === 'string' && t.trim() !== '')
+      .join('\n\n');
+    if (agentText.trim().length >= 20) {
+      rawBody = cleanText(agentText);
+    } else {
+      await recordTerminalSkip(
+        {
+          kind: 'extractor_run',
+          ownerId,
+          subjectId: node.id,
+          subjectKind: 'node',
+          disposition: SCAN_WAITS_FOR_DESKTOP,
+          details: {
+            worker_slug: worker.slug,
+            node_type: node.type,
+            title: node.title,
+            filename: existingData.filename,
+            hint: 'The scanned pages of this PDF wait for a desktop agent (the switch "wait for desktop" of the Agent pdf-page-read): the box pays for no scan read. A desktop agent reads them with pipeline_asks and pipeline_answer; its answers start this read again.',
+          },
+        },
+        node,
+      );
+      return { ok: false };
+    }
+  }
+
+  if (isPdfWithoutTextLayer && !deskWait) {
     let ocr: Awaited<ReturnType<typeof ocrIngestPdfNode>>;
     try {
       // The sketch read is this file's read: no second one on top of it.

@@ -81,7 +81,7 @@ import { doclangAfterRead } from './doclang-after';
 import { filePagesOf } from '@mantle/content/page-passages';
 import { startTrace, step } from '@mantle/tracing';
 import { errorMessage } from '@mantle/std';
-import { db, nodes } from '@mantle/db';
+import { db, nodes, SCAN_WAITS_FOR_DESKTOP } from '@mantle/db';
 import { answerKeepFailed, desktopAnswersOf } from '@mantle/db/answer-cache';
 import { and, eq } from 'drizzle-orm';
 import { writeAgentText } from './agent-text.js';
@@ -170,11 +170,14 @@ export async function runAsksNoModel(
   return p ? !isAgent(p) : false;
 }
 
-/** Whether the file's extract ended `body_too_short` (its stamp now). */
+/** Whether the file's extract ended `body_too_short`, or with its scanned
+ *  pages waiting for a desktop agent (SCAN_WAITS_FOR_DESKTOP), its stamp
+ *  now: new page text of the office Agent then starts the extract again. */
 async function tooShortNow(ownerId: string, nodeId: string): Promise<boolean> {
   const row = await fileDataRow(ownerId, nodeId);
   const skipped = (row?.data as Record<string, unknown> | undefined)?.extract_skipped;
-  return (skipped as { reason?: unknown } | undefined)?.reason === 'body_too_short';
+  const reason = (skipped as { reason?: unknown } | undefined)?.reason;
+  return reason === 'body_too_short' || reason === SCAN_WAITS_FOR_DESKTOP;
 }
 
 /** The run itself, with no trace. Throws what the build or the patch throws. */

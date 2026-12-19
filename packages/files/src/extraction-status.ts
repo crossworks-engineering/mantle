@@ -106,6 +106,8 @@ const HINTS: Readonly<Record<string, string>> = {
   no_vision_text: 'The image gave no text to read. Only its name is in search.',
   local_only:
     'Read on this box with no model (its workspace has no assistant): its text is in search, with no summary.',
+  scan_waits_for_desktop:
+    'Its scanned pages wait for a desktop agent: the box pays for no scan read. A desktop agent reads them with pipeline_asks and pipeline_answer.',
   not_read_no_model:
     'Not read: only its name is in search. A full read needs an assistant in its workspace.',
   retries_spent:

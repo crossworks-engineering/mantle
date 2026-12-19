@@ -130,6 +130,13 @@ export const READ_FAILURE_SKIPS: readonly string[] = [
  *  is an explicit one (no trigger reads it again by itself). */
 export const NOT_READ_NO_MODEL = 'not_read_no_model';
 
+/** The verdict of a scanned PDF whose pages wait for a desktop agent (the
+ *  office Agent pdf-page-read waits for one: no core scan read pays; the
+ *  extractor, server/api load-body.ts). Not a read failure: the file is
+ *  `skipped` until the Agent's run with a desktop agent's answers starts
+ *  its read again (pipeline-run.ts, extractAgain). */
+export const SCAN_WAITS_FOR_DESKTOP = 'scan_waits_for_desktop';
+
 /** The NOTIFY channel of a new read failure (payload: the owner id). The
  *  push worker sends the box admins' devices one notice, at most one in
  *  READ_FAILED_PUSH_EVERY_MS (server/web/lib/push/notify.ts). Notify only:
