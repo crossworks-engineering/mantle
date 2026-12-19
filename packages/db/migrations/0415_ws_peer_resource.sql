@@ -3,7 +3,7 @@
 -- resource, as a connector is. The members of a workspace that holds it read
 -- what that box shares with this brain, over the link and live; nothing is
 -- copied here. A resource of kind `peer` names the peer by its id; its Write
--- tick is the box's write from this workspace (release 2: off until then).
+-- tick stays off (release 2). A box login is never a Moderator (a guard).
 --
 -- The three resource definers of 0307 take the kind `peer`, with the same
 -- seat (mantle_ws_resource_seat: the connectors area) and the same events.
@@ -14,6 +14,31 @@ ALTER TABLE "public"."workspace_resources" DROP CONSTRAINT IF EXISTS "workspace_
 --> statement-breakpoint
 ALTER TABLE "public"."workspace_resources" ADD CONSTRAINT "workspace_resources_type_ck"
   CHECK ("type" IN ('assistant', 'connector', 'peer'));
+--> statement-breakpoint
+-- A linked box's login (an address under box.invalid) is never a Moderator:
+-- the box is outside the team. One guard on the row, so every path meets
+-- it (an add, the tick, a new workspace's maker, the MCP tools).
+CREATE OR REPLACE FUNCTION "public"."mantle_ws_box_not_moderator"()
+  RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = "public", pg_temp AS $$
+BEGIN
+  IF NEW."moderator" AND EXISTS (
+       SELECT 1 FROM "auth"."users" u
+        WHERE u."id" = NEW."login_id" AND lower(u."email") LIKE '%@box.invalid') THEN
+    RAISE EXCEPTION 'mantle_ws:box_login %: a linked box is never a Moderator', TG_OP
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END
+$$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION "public"."mantle_ws_box_not_moderator"() FROM PUBLIC;
+--> statement-breakpoint
+DROP TRIGGER IF EXISTS "workspace_users_box_not_moderator" ON "public"."workspace_users";
+--> statement-breakpoint
+CREATE TRIGGER "workspace_users_box_not_moderator"
+  BEFORE INSERT OR UPDATE OF "moderator", "login_id" ON "public"."workspace_users"
+  FOR EACH ROW EXECUTE FUNCTION "public"."mantle_ws_box_not_moderator"();
 --> statement-breakpoint
 -- A peer unlinked (its node deleted, mantle_peers cascades) leaves no
 -- resource behind: ref_id names many kinds, so no foreign key can, and the
@@ -63,7 +88,11 @@ BEGIN
   IF kind = 'peer' THEN
     -- A linked box of this brain (`ref` its id): its members read what the
     -- box shares with us, over the link (docs/federation.md, "Shared
-    -- workspaces"). The Write tick is the box's write from here (release 2).
+    -- workspaces"). Reads only: the Write tick comes with release 2.
+    IF tick THEN
+      RAISE EXCEPTION 'mantle_ws:no_write_tick %: a linked box is read only here', fn
+        USING ERRCODE = '22023';
+    END IF;
     SELECT p."id"::text INTO slug FROM "public"."mantle_peers" p
      WHERE p."owner_id" = owner AND p."id"::text = lower(coalesce(ref, ''));
     IF NOT FOUND THEN
@@ -116,8 +145,8 @@ BEGIN
     RAISE EXCEPTION 'mantle_ws:no_kind %: no such resource kind', fn USING ERRCODE = 'P0002';
   END IF;
   acting := "public"."mantle_ws_resource_seat"(fn, owner, ws, kind);
-  IF kind = 'assistant' THEN
-    RAISE EXCEPTION 'mantle_ws:no_write_tick %: an assistant has no Write tick', fn
+  IF kind = 'assistant' OR (kind = 'peer' AND tick) THEN
+    RAISE EXCEPTION 'mantle_ws:no_write_tick %: no Write tick here', fn
       USING ERRCODE = '22023';
   END IF;
   UPDATE "public"."workspace_resources" r SET "write" = tick

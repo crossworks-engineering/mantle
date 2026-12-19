@@ -984,6 +984,17 @@ describe.skipIf(!URL)('workspace management (W5a)', () => {
     expect(
       (await call(r.res.POST(req('POST', { kind: 'peer', id: randomUUID() }), id))).status,
     ).toBe(400);
+    // Read only until release 2: no Write tick, on the add or after it.
+    expect(
+      (await call(r.res.POST(req('POST', { kind: 'peer', id: peer, write: true }), id))).status,
+    ).toBe(400);
+    expect(
+      (
+        await call(
+          r.resOne.PATCH(req('PATCH', { write: true }), p({ id: ws, kind: 'peer', refId: peer })),
+        )
+      ).status,
+    ).toBe(400);
     // A member of the workspace reads it in its own resource list.
     await as(mem);
     const seen = await call(r.one.GET(req('GET'), id));

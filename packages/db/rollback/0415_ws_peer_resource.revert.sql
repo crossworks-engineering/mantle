@@ -6,7 +6,7 @@
 -- refuse the kind. Leaving 0415 in place is safe for it, except that a
 -- workspace's resource list may show a row of a kind it does not know.
 --
--- This revert removes every `peer` resource, the trigger and its function,
+-- This revert removes every `peer` resource, the two triggers and their functions,
 -- puts the CHECK of 0241 back, and takes 0415 off the ledger, so the next
 -- roll forward runs it again (0415 is re-runnable). The three resource
 -- definers keep 0415's body: re-run 0307's section 9 to put 0307's back.
@@ -19,6 +19,10 @@
 SET LOCAL lock_timeout = '30s';
 --> statement-breakpoint
 DELETE FROM "public"."workspace_resources" WHERE "type" = 'peer';
+--> statement-breakpoint
+DROP TRIGGER IF EXISTS "workspace_users_box_not_moderator" ON "public"."workspace_users";
+--> statement-breakpoint
+DROP FUNCTION IF EXISTS "public"."mantle_ws_box_not_moderator"();
 --> statement-breakpoint
 DROP TRIGGER IF EXISTS "mantle_peers_ws_resource_gone" ON "public"."mantle_peers";
 --> statement-breakpoint

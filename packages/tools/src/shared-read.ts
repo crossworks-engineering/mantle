@@ -19,9 +19,16 @@ import { asSystem, db } from '@mantle/db';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
 import { peerCallTarget } from '@mantle/content';
 import { UUID_RE } from '@mantle/std';
+import { log } from '@mantle/tracing';
 import type { ToolHandlerResult } from './types';
 import { CALL_TIMEOUT_MS, openPeerTarget, resultOutput } from './builtins-peer-mcp';
 import { toolError } from './errors';
+
+const logger = log('shared-read');
+
+/** What a reader hears when the linked box cannot be reached. */
+export const SHARED_UNREACHABLE =
+  'The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.';
 
 /** The source box's tools a shared read may call: its core reads. */
 export const SHARED_READ_TOOLS = [
@@ -64,18 +71,23 @@ export async function sharedRead(
   tool: string,
   args: Record<string, unknown>,
 ): Promise<ToolHandlerResult> {
+  const id = peerId.toLowerCase();
   if (!isSharedReadTool(tool)) {
     return { ok: false, error: `${tool || 'tool'}: not a shared read.` };
   }
-  if (!(await scopeHoldsPeer(peerId))) {
+  if (!(await scopeHoldsPeer(id))) {
     return { ok: false, error: 'No workspace of yours holds this linked box.' };
   }
   // The one exit: the peer's row and token, and the session they open.
   const s = await asSystem(
-    async () => openPeerTarget(ownerId, await peerCallTarget(ownerId, peerId)),
+    async () => openPeerTarget(ownerId, await peerCallTarget(ownerId, id)),
     'connector-call',
   );
-  if ('error' in s) return { ok: false, error: s.error };
+  if ('error' in s) {
+    // The transport's own words may carry the box's reply: logged, not shown.
+    logger.warn('shared read: could not open the linked box', s.error);
+    return { ok: false, error: SHARED_UNREACHABLE };
+  }
   try {
     const res = await s.client.callTool(
       { name: tool, arguments: args },
