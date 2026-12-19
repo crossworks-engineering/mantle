@@ -196,6 +196,14 @@ jobs:
           fi
           pnpm test server/parser/src/pdf-split.cap.test.ts
 
+      # The tests hold real time limits (an app SQL statement stops at 5 s),
+      # so a machine that stalls fails them in files no change touched. This
+      # probe samples the machine's load every 2 s beside the test steps
+      # (infra/ci-runner/host-pressure.mjs); the last step prints it. It
+      # never fails the job.
+      - name: Host pressure probe (start)
+        run: nohup bun infra/ci-runner/host-pressure.mjs sample "$RUNNER_TEMP/host-pressure.log" >/dev/null 2>&1 &
+
       - name: Test
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
@@ -294,6 +302,11 @@ jobs:
       # The real edge/webpack gate. Runs without a DB, same as the image build.
       - name: Build (server/web)
         run: pnpm -C server/web build
+
+      # What the probe saw, also (above all) when a step failed.
+      - name: Host pressure probe (report)
+        if: always()
+        run: bun infra/ci-runner/host-pressure.mjs report "$RUNNER_TEMP/host-pressure.log" || true
 
   # The UI e2e suite moved to the mantle-client repo with the frontend (2026-08-13
   # split); its CI job left with it. Server-side coverage stays in `verify`.
