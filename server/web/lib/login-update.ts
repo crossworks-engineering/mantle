@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LOGIN_ROLES, isLoginRole, type LoginRole } from '@mantle/client-types/role-names';
+import { BOX_NOT_MODERATOR, isBoxLogin } from '@mantle/client-types/box-login';
 import {
   isCheckViolation,
   isUniqueViolation,
@@ -73,6 +74,7 @@ export type LoginChangeRefusal = {
   error: string;
   reason:
     | 'role-fixed'
+    | 'box-login'
     | 'owner'
     | 'self'
     | 'contact-missing'
@@ -144,6 +146,11 @@ export async function applyLoginChange(
       reason: 'role-fixed',
       error: 'This login cannot change role. Disable it and create a new login.',
     };
+  }
+  // A linked box's login is never an Admin user (docs/federation.md,
+  // "Shared workspaces: a box is a user"): the box is outside the team.
+  if (toAdmin && isBoxLogin(target.email)) {
+    return { ok: false, status: 409, reason: 'box-login', error: BOX_NOT_MODERATOR };
   }
   // A former client login (archived by 0272) stays disabled: enabling it
   // would bring a client back as a member by itself.

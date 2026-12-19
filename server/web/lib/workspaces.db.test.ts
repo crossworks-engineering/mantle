@@ -286,6 +286,32 @@ describe.skipIf(!URL)('workspace management (W5a)', () => {
     ]);
   });
 
+  it('a linked box login is a plain user, never a Moderator or an Admin user', async () => {
+    // docs/federation.md, "Shared workspaces: a box is a user".
+    const box = randomUUID();
+    await asSuperuser()(sql`insert into auth.users (id, email, password_hash, is_owner, role, display_name)
+      values (${box}, ${`box-${box}@box.invalid`}, 'x', false, 'member', 'Site box')`);
+    await as(owner);
+    const shared = await create(owner, 'Shared with a box');
+    await as(owner);
+    const ticked = await addUser(shared, box, true);
+    expect(ticked.status).toBe(409);
+    expect(ticked.body.error).toBe('A linked box is never a Moderator or an Admin user.');
+    expect(await userRow(shared, box)).toBeNull();
+    expect((await addUser(shared, box)).status).toBe(200);
+    expect(await userRow(shared, box)).toEqual({ moderator: false });
+    const tick = await call(
+      r.user.PATCH(req('PATCH', { moderator: true }), p({ id: shared, loginId: box })),
+    );
+    expect(tick.status).toBe(409);
+    expect(await userRow(shared, box)).toEqual({ moderator: false });
+    // The Admin workspace: an add there is the role change to admin.
+    const toAdmin = await addUser(admin, box, true);
+    expect(toAdmin.status).toBe(409);
+    expect(await roleOf(box)).toBe('member');
+    expect(await userRow(admin, box)).toBeNull();
+  });
+
   it('a workspace the caller may not see is 404 everywhere, never 403', async () => {
     const hidden = await create(mem2, 'Max hidden');
     await as(mem);

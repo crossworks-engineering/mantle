@@ -82,6 +82,7 @@ import type {
   WorkspaceLandingApp,
 } from '@mantle/client-types';
 import type { LoginRole } from '@mantle/client-types/role-names';
+import { BOX_NOT_MODERATOR, isBoxLogin } from '@mantle/client-types/box-login';
 import { adminFacts, type Login } from '@/lib/auth/login';
 import { auditFireAndForget, requestMeta } from '@/lib/audit';
 import { applyLoginChange, loadLoginTarget } from '@/lib/login-update';
@@ -789,6 +790,16 @@ async function loginOf(q: Exec, loginId: string): Promise<LoginRow | null> {
   return r ?? null;
 }
 
+/** A Moderator tick for a linked box's login is refused (docs/federation.md,
+ *  "Shared workspaces: a box is a user"): the box is outside the team. The
+ *  workspace role reads no email, so the address is read on the system
+ *  pool in the request's write scope, as the role change reads its target. */
+async function refuseBoxModerator(loginId: string): Promise<void> {
+  if (!UUID_RE.test(loginId)) return;
+  const target = await withSystemPoolInWriteScope(() => loadLoginTarget(loginId));
+  if (isBoxLogin(target?.email)) throw new WsError(409, 'invalid', BOX_NOT_MODERATOR);
+}
+
 // ── The definers' refusals ──────────────────────────────
 
 /** A definer's refusal (0307) as the route's WsError: its SQLSTATE and the code its message starts with
@@ -1181,6 +1192,7 @@ export async function addUser(
   // On System every user is a Moderator; only a System user adds, and only
   // an Admin user (the definer's 403 system_users_only, 409 not_admin_user).
   const tick = pre.row.is_system ? true : (body.moderator ?? false);
+  if (tick) await refuseBoxModerator(body.loginId);
   await db.transaction(add(tick, loginParam(body.loginId)));
   return reread(caller, wid);
 }
@@ -1201,6 +1213,7 @@ export async function setModerator(
   const wid = seen.row.id;
   // Every System user is a Moderator there, as on Admin: no tick to clear.
   if (seen.row.is_system && !moderator) throw SYSTEM_TICK_KEPT();
+  if (moderator) await refuseBoxModerator(loginId);
   // The definer needs the acting login, which the identity readers answer
   // only off the narrow role (0322): the full-route spot acting-login on an
   // Admin area's narrow exit; in a login's scope it runs as it is.

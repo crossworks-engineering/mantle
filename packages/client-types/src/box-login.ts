@@ -24,3 +24,7 @@ export function isBoxLogin(email: string | null | undefined): boolean {
 export function boxLoginEmail(loginId: string): string {
   return `box-${loginId.toLowerCase()}@${BOX_LOGIN_DOMAIN}`;
 }
+
+/** Why a box login is refused a Moderator tick or the Admin workspace: the
+ *  linked box is outside the team, so it never moderates. */
+export const BOX_NOT_MODERATOR = 'A linked box is never a Moderator or an Admin user.';
