@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   access: [] as Record<string, unknown>[],
   resolved: [] as unknown[],
   peerName: 'Wiki box' as string | null,
+  boxFails: false,
 }));
 
 vi.mock('@/lib/auth', () => ({
@@ -26,6 +27,7 @@ vi.mock('@/lib/auth', () => ({
 }));
 vi.mock('@/lib/peer-box-login', () => ({
   makeBoxLogin: vi.fn(async (name: string) => {
+    if (h.boxFails) throw new Error('no login');
     h.boxes.push(name);
     return { loginId: BOX };
   }),
@@ -75,6 +77,7 @@ describe('a peer that acts as a new box login', () => {
     h.access = [];
     h.resolved = [];
     h.peerName = 'Wiki box';
+    h.boxFails = false;
   });
 
   it('POST makes the peer, then its box login, and binds it', async () => {
@@ -93,6 +96,29 @@ describe('a peer that acts as a new box login', () => {
     expect(h.access).toEqual([{ actsAs: { loginId: BOX } }]);
     expect(out.peer.actsAsLoginId).toBe(BOX);
     expect(out.inboundToken).toBe('mtlpeer_x');
+  });
+
+  it('POST keeps the peer and its one-time token when the box login fails', async () => {
+    h.boxFails = true;
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { POST } = await import('./route');
+    const res = await POST(
+      json('POST', 'http://localhost/api/peers', {
+        displayName: 'Wiki box',
+        baseUrl: 'https://wiki.example.invalid',
+        actsAs: 'new-box',
+      }),
+    );
+    expect(res.status).toBe(201);
+    const out = (await res.json()) as {
+      peer: { actsAsLoginId: string | null };
+      inboundToken: string;
+    };
+    expect(out.peer.actsAsLoginId).toBeNull();
+    expect(out.inboundToken).toBe('mtlpeer_x');
+    expect(h.access).toEqual([]);
+    expect(err).toHaveBeenCalledOnce();
+    err.mockRestore();
   });
 
   it('POST keeps the asked Write switch on the new binding', async () => {

@@ -94,9 +94,8 @@ describe.skipIf(!URL)('a peer bound to a new box login', () => {
       disabled_at: null,
     });
     expect(String(u!.password_hash).length).toBeGreaterThan(20);
-    const ws =
-      (await sql`select workspace_id from workspace_users where login_id = ${login}`) as unknown[];
-    expect(ws).toEqual([]);
+    const ws = await sql`select workspace_id from workspace_users where login_id = ${login}`;
+    expect(ws.length).toBe(0);
   });
 
   it('a second new-box makes a second login; the first is kept, unbound', async () => {

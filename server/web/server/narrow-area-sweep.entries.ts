@@ -188,8 +188,11 @@ export const NARROW_SWEEP_ENTRIES: Readonly<Record<string, NarrowSweepEntry>> = 
   },
   'POST /api/pdf-passwords': {},
   'DELETE /api/pdf-passwords/:id': {},
-  'POST /api/peers': { body: { displayName: 'sweep', baseUrl: 'https://peer.example.test' } },
-  'PATCH /api/peers/:id': { body: { enabled: true } },
+  // actsAs new-box: the box login (login-credential) is made and bound.
+  'POST /api/peers': {
+    body: { displayName: 'sweep', baseUrl: 'https://peer.example.test', actsAs: 'new-box' },
+  },
+  'PATCH /api/peers/:id': { body: { enabled: true, actsAs: 'new-box' } },
   'DELETE /api/peers/:id': {},
   'POST /api/peers/:id/rotate': {},
   'POST /api/peers/:id/shares': { body: { nodeId: PEER_NODE } },

@@ -12,6 +12,9 @@ import {
 import { makeBoxLogin } from '@/lib/peer-box-login';
 import { readBody } from '@/lib/read-body';
 import { routePolicy } from '@/lib/auth/route-declaration';
+import { log } from '@mantle/tracing';
+
+const logger = log('peers');
 
 export const policy = routePolicy({
   GET: { class: 'area', area: 'connectors' },
@@ -57,15 +60,20 @@ export async function POST(req: Request) {
   let peer = created.peer;
   if (newBox) {
     // The peer first, then its box login: a peer with no login is a valid
-    // peer (share only) if the login cannot be made.
-    const box = await makeBoxLogin(peer.displayName, user.actor, req);
-    peer =
-      (
-        await setPeerAccess(user.id, peer.id, {
-          actsAs: box,
-          ...(writeEnabled !== undefined ? { writeEnabled } : {}),
-        })
-      )?.peer ?? peer;
+    // peer (share only) if the login cannot be made, and its token, shown
+    // once, still goes back. The screen then shows it bound to nobody.
+    try {
+      const box = await makeBoxLogin(peer.displayName, user.actor, req);
+      peer =
+        (
+          await setPeerAccess(user.id, peer.id, {
+            actsAs: box,
+            ...(writeEnabled !== undefined ? { writeEnabled } : {}),
+          })
+        )?.peer ?? peer;
+    } catch (err) {
+      logger.error('box login failed', err);
+    }
   }
   if (bound) {
     peer =
