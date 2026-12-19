@@ -421,12 +421,63 @@ async function readFileJobs(
   return out;
 }
 
+/** An Agent's run that waits for a desktop agent: its file, the Agent,
+ *  when it began this wait, and when the box tries it again (it pays then
+ *  when "desktop first" and its quiet time passed). */
+export type DesktopWaitingRun = {
+  fileId: string;
+  pipeline: string;
+  since: string;
+  until: string;
+};
+
+/**
+ * The Agents' runs that wait for a desktop agent (the extract queue's
+ * `desktop` wait), oldest first (pg-boss `created_on`: when the run last
+ * stopped for a desktop agent), at most `limit`, after `after` (the
+ * `created_on` and the job id of the last one of the page before). ONE read
+ * of pg-boss's job table, on the system pool: the caller shows only the
+ * files its own scope reads. Empty when pg-boss has no schema yet; any
+ * other database error is thrown.
+ */
+export async function desktopWaitingRuns(limit: number): Promise<DesktopWaitingRun[]> {
+  try {
+    const rows = (await readExtractJobs(sql`
+      SELECT DISTINCT ON (data->>'nodeId', data->>'run')
+             data->>'nodeId' AS file_id, data->>'run' AS run,
+             created_on AS since, start_after AS until
+      FROM pgboss.job
+      WHERE name IN ('mantle.extract', 'mantle.extract.heavy', 'mantle.extract.book')
+        AND state = 'created' AND data->'wait'->>'for' = 'desktop'
+        AND data ? 'run'
+      ORDER BY data->>'nodeId', data->>'run', created_on`)) as unknown as Array<{
+      file_id: string;
+      run: string;
+      since: Date | string;
+      until: Date | string;
+    }>;
+    return rows
+      .map((r) => ({
+        fileId: r.file_id,
+        pipeline: r.run,
+        since: new Date(r.since).toISOString(),
+        until: new Date(r.until).toISOString(),
+      }))
+      .sort((a, b) => a.since.localeCompare(b.since))
+      .slice(0, Math.max(0, limit));
+  } catch (err) {
+    const code = pgErrorCode(err);
+    if (code === '42P01' || code === '3F000') return [];
+    throw err;
+  }
+}
+
 /** Why a file's job waits (the extract queue's point 7): the model
- *  provider's "not now" and its reason, or the Agents' day cap of paid
- *  asks; the pipeline when it is an Agent's run; and when it is tried
+ *  provider's "not now" and its reason, the Agents' day cap of paid asks,
+ *  or a desktop agent ("desktop first": the quiet time); the pipeline when it is an Agent's run; and when it is tried
  *  again. */
 export type ExtractJobWait = {
-  for: 'provider' | 'day_cap';
+  for: 'provider' | 'day_cap' | 'desktop';
   reason?: 'rate_limit' | 'quota' | 'overloaded';
   run?: string;
   until: string;
@@ -455,7 +506,7 @@ export async function extractJobWaitOf(id: string): Promise<ExtractJobWait | nul
       until: Date | string;
     }>;
     const r = rows[0];
-    if (!r || (r.for !== 'provider' && r.for !== 'day_cap')) return null;
+    if (!r || (r.for !== 'provider' && r.for !== 'day_cap' && r.for !== 'desktop')) return null;
     const reason =
       r.reason === 'rate_limit' || r.reason === 'quota' || r.reason === 'overloaded'
         ? r.reason

@@ -82,21 +82,29 @@ import { filePagesOf } from '@mantle/content/page-passages';
 import { startTrace, step } from '@mantle/tracing';
 import { errorMessage } from '@mantle/std';
 import { db, nodes, SCAN_WAITS_FOR_DESKTOP } from '@mantle/db';
-import { answerKeepFailed, desktopAnswersOf } from '@mantle/db/answer-cache';
+import { answerKeepFailed, desktopAnswersOf, lastDesktopAnswerAt } from '@mantle/db/answer-cache';
 import { and, eq } from 'drizzle-orm';
 import { writeAgentText } from './agent-text.js';
 import { bookPagePicturesFor } from './images.js';
 import { writeRetrievalChunks } from './index-writes.js';
 import { pipelineAskOf } from './pipeline-ask.js';
 import { pdfPageDeciderOf, pdfPageLiveOf } from './pdf-kind.js';
-import { DAY_CAP_STOP, desktopGivenFrom, providerWaitOfStop } from '@mantle/content/pipeline-agent';
+import {
+  DAY_CAP_STOP,
+  DESKTOP_WAIT_STOP,
+  desktopGivenFrom,
+  providerWaitOfStop,
+} from '@mantle/content/pipeline-agent';
+import { DESKTOP_WAIT_HOURS_MAX, pipelineStateOf } from '@mantle/content/pipeline-state';
 import { pipelineAsksDayCap, pipelineAsksFreeAt } from '@mantle/content/pipeline-asks';
 import type { ProviderWaitReason } from '@mantle/std';
 
 /** Why a run job is sent again later (extract-queue.ts): the provider's
  *  "not now" (its reason), or the day cap of paid asks (when it has room). */
 export type RunWait =
-  { for: 'provider'; reason: ProviderWaitReason } | { for: 'day_cap'; until: Date };
+  | { for: 'provider'; reason: ProviderWaitReason }
+  | { for: 'day_cap'; until: Date }
+  | { for: 'desktop'; until: Date };
 
 /** The shortest gap before a run held at the day cap is tried again: a
  *  slot another run takes first sends it back, and each try is a parser
@@ -108,6 +116,9 @@ export type RunWaitDeps = {
   dayCap(): number;
   freeAt(ownerId: string, cap: number, now: Date): Promise<Date | null>;
   now(): Date;
+  /** The quiet hours of the Agent ("desktop first"), null for none. */
+  desktopHours(pipelineId: string): Promise<number | null>;
+  lastDesktopAnswer(): Promise<Date | null | 'unknown'>;
 };
 
 /**
@@ -120,17 +131,40 @@ export async function runWaitOf(
   ownerId: string,
   out: PipelineRunResult,
   deps: Partial<RunWaitDeps> = {},
+  run: { pipelineId?: string; desktopDue?: boolean } = {},
 ): Promise<RunWait | null> {
   if (out.status !== 'asked' || !('stopped' in out) || out.stopped === undefined) return null;
   const reason = providerWaitOfStop(out.stopped);
   if (reason) return { for: 'provider', reason };
-  if (out.stopped !== DAY_CAP_STOP) return null;
   const d: RunWaitDeps = {
     dayCap: pipelineAsksDayCap,
     freeAt: pipelineAsksFreeAt,
     now: () => new Date(),
+    desktopHours: async (id) => {
+      const p = (await boxPipelines(ownerId)).byId(id);
+      return p ? (await pipelineStateOf(ownerId, p)).desktopWaitHours : null;
+    },
+    lastDesktopAnswer: lastDesktopAnswerAt,
     ...deps,
   };
+  // "Desktop first" (pipeline-ask.ts): the run waits its quiet hours, then
+  // the queue sends it again, and that try pays once the hours passed with
+  // no desktop answer on the box. A first stop waits the hours from now; a
+  // try after the wait that a newer desktop answer held waits them from
+  // that answer. "Desktop only" (no hours) never pays: its wait is the
+  // longest (DESKTOP_WAIT_HOURS_MAX), so the queue still names the file as
+  // one that waits (pipeline_waiting), and its try then asks nothing paid.
+  if (out.stopped === DESKTOP_WAIT_STOP && run.pipelineId) {
+    const hours = (await d.desktopHours(run.pipelineId)) ?? DESKTOP_WAIT_HOURS_MAX;
+    const now = d.now();
+    const last = run.desktopDue ? await d.lastDesktopAnswer() : null;
+    const from = last instanceof Date ? last.getTime() : now.getTime();
+    return {
+      for: 'desktop',
+      until: new Date(Math.max(from + hours * 3_600_000, now.getTime() + DAY_CAP_MIN_GAP_MS)),
+    };
+  }
+  if (out.stopped !== DAY_CAP_STOP) return null;
   const now = d.now();
   const free = await d.freeAt(ownerId, d.dayCap(), now);
   if (!free) return null;
@@ -187,6 +221,7 @@ async function runOnce(
   pipelineId: string,
   pages: boolean,
   deps: RunDeps,
+  desktopDue = false,
 ): Promise<PipelineRunResult & { extractAgain?: true }> {
   const pipelines = await boxPipelines(ownerId);
   const pipeline = pipelines.byId(pipelineId);
@@ -201,7 +236,7 @@ async function runOnce(
     const loaded = await readFileNodeBytes(row);
     if (!loaded) return { status: 'skipped', reason: 'bytes-gone' };
     const sha256 = fileSha256Of(row);
-    const ask = pipelineAskOf(ownerId, nodeId, pipeline);
+    const ask = pipelineAskOf(ownerId, nodeId, pipeline, {}, desktopDue);
     // The answers a desktop agent gave for this file (`pipeline_answer`;
     // docs/pipelines.md, "A desktop agent answers the asks"): taken with no
     // call. They cost the box nothing, so no guard of a paid call is read
@@ -321,6 +356,9 @@ export async function runPipelineJob(
   lane?: 'book',
   pages = false,
   deps: Partial<RunDeps> = {},
+  /** The queue's try after a desktop wait (extract-queue.ts): "desktop
+   *  first" may pay now (pipeline-ask.ts). */
+  desktopDue = false,
 ): Promise<PipelineRunResult & { wait?: RunWait; extractAgain?: true }> {
   const d: RunDeps = { ...RUN_DEPS, ...deps };
   return startTrace(
@@ -345,7 +383,7 @@ export async function runPipelineJob(
         },
         async (h): Promise<PipelineRunResult & { wait?: RunWait; extractAgain?: true }> => {
           try {
-            const out = await runOnce(ownerId, nodeId, pipelineId, pages, d);
+            const out = await runOnce(ownerId, nodeId, pipelineId, pages, d, desktopDue);
             // A mixed PDF's .dclg after a run that read it (doclang-after.ts).
             const row =
               out.status === 'skipped' || out.status === 'failed'
@@ -360,7 +398,9 @@ export async function runPipelineJob(
               : null;
             // A read of the wait that fails is no wait: the run stops as a
             // stop always did, and a person runs it again.
-            const wait = await runWaitOf(ownerId, out).catch(() => null);
+            const wait = await runWaitOf(ownerId, out, {}, { pipelineId, desktopDue }).catch(
+              () => null,
+            );
             // A paid answer of the run that was not kept (answer-cache.ts):
             // the queue fails the run once instead of its wait (sendWaiting),
             // so its trace says no wait.
@@ -372,7 +412,7 @@ export async function runPipelineJob(
                     waiting:
                       wait.for === 'provider'
                         ? { for: 'provider', reason: wait.reason }
-                        : { for: 'day_cap', until: wait.until.toISOString() },
+                        : { for: wait.for, until: wait.until.toISOString() },
                   }
                 : {}),
             });

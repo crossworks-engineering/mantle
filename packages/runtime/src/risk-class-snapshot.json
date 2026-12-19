@@ -242,6 +242,7 @@
   "pipeline_run": "write",
   "pipeline_set": "write",
   "pipeline_test": "read",
+  "pipeline_waiting": "read",
   "present_create": "write",
   "present_delete": "delete",
   "present_export": "write",

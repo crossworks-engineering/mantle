@@ -197,7 +197,9 @@ export async function fileProcessing(
         hint:
           held.for === 'provider'
             ? PROVIDER_WAIT_TEXT[held.reason ?? 'overloaded']
-            : 'Waiting for the day cap of paid Agent asks to have room. The run stays queued and goes on by itself.',
+            : held.for === 'desktop'
+              ? 'Waiting for a desktop agent to answer its asks. If no desktop answer comes for the set hours, the box reads it itself.'
+              : 'Waiting for the day cap of paid Agent asks to have room. The run stays queued and goes on by itself.',
       }
     : null;
   return {

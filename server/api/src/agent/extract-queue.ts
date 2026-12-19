@@ -191,7 +191,7 @@ import {
  *  (@mantle/db answer-cache.ts). extractJobWaitOf in @mantle/db reads it
  *  for a file's status. */
 type ExtractJobWait = {
-  for: 'provider' | 'day_cap';
+  for: 'provider' | 'day_cap' | 'desktop';
   reason?: ProviderWaitReason;
   waits: number;
   until: string;
@@ -200,7 +200,9 @@ type ExtractJobWait = {
 
 /** What a wait is sent again for. */
 type ExtractJobWaitInput =
-  { for: 'provider'; provider: ProviderWait } | { for: 'day_cap'; until: Date };
+  | { for: 'provider'; provider: ProviderWait }
+  | { for: 'day_cap'; until: Date }
+  | { for: 'desktop'; until: Date };
 
 const EXTRACT_QUEUE = 'mantle.extract';
 /** The heavy lane (extract-lanes.ts). Nothing sends to it but the main
@@ -266,6 +268,10 @@ type ExtractJob = {
    *  notifyPipelineRun's `pages`). */
   pages?: true;
   wait?: ExtractJobWait;
+  /** With `run`: the run waited for a desktop agent ("desktop first",
+   *  pipeline-ask.ts) at least once, so its tries may pay after the quiet
+   *  time. Kept on every later wait of the run (a day cap after it too). */
+  desktopDue?: true;
   facts?: DeferredFacts;
   archive?: true;
   /** With `run`: the run asks no model (runAsksNoModel, set where the run
@@ -274,7 +280,8 @@ type ExtractJob = {
   modelFree?: true;
 };
 
-/** A job's singleton key: the node, `<pipeline>:<node>` for a run,
+/** A job's singleton key: the node, `<pipeline>:<node>` for a run (with
+ *  `:desktop` while it waits for a desktop agent),
  *  `facts:<node>:<read token>` for deferred facts, or `archive:<node>` for
  *  an extraction, so none of them collapse into another. */
 const keyOf = (job: ExtractJob): string =>
@@ -283,7 +290,10 @@ const keyOf = (job: ExtractJob): string =>
     : job.run
       ? // A person's run with page asks keeps its own key: a model-free run
         // of the same file waiting never takes its place.
-        `${job.run}:${job.nodeId}${job.pages ? ':pages' : ''}`
+        // A run that waits for a desktop agent keeps its own key too: the
+        // run a desktop agent's answers queue (pipeline_answer) goes now,
+        // and does not collapse into the wait of hours (pipeline-run.ts).
+        `${job.run}:${job.nodeId}${job.pages ? ':pages' : ''}${job.wait?.for === 'desktop' ? ':desktop' : ''}`
       : job.facts
         ? // The read's token in the key: a newer read's deferred facts never
           // collapse into an older read's job still waiting (the 'short'
@@ -333,9 +343,12 @@ export async function waitAgain(
   const before = job.wait?.for === wait.for && !opts.progressed ? job.wait.waits : -1;
   const waits = before + 1;
   const due =
-    wait.for === 'day_cap' ? wait.until : new Date(now + providerWaitDelayMs(waits, wait.provider));
+    wait.for === 'provider'
+      ? new Date(now + providerWaitDelayMs(waits, wait.provider))
+      : wait.until;
   const next: ExtractJob = {
     ...job,
+    ...(wait.for === 'desktop' ? { desktopDue: true as const } : {}),
     wait: {
       for: wait.for,
       ...(wait.for === 'provider' ? { reason: wait.provider.reason } : {}),
@@ -706,6 +719,8 @@ async function handleExtractJob(
               pipelineId,
               book ? 'book' : undefined,
               data.pages === true,
+              {},
+              data.desktopDue === true,
             ).then(async (out) => {
               // An Agent's new page text on a file whose extract found too
               // little text: its extract once more (pipeline-run.ts).
@@ -718,7 +733,7 @@ async function handleExtractJob(
                   data,
                   out.wait.for === 'provider'
                     ? { for: 'provider', provider: { reason: out.wait.reason } }
-                    : { for: 'day_cap', until: out.wait.until },
+                    : { for: out.wait.for, until: out.wait.until },
                   { progressed: out.status === 'asked' && out.made > 0, from },
                 );
               }
@@ -823,7 +838,7 @@ async function sendWaiting(
   const due = await waitAgain((d, o) => b.send(EXTRACT_QUEUE, d, o), job, wait, Date.now(), opts);
   console.log(
     `[extract-queue] ${job.run ? `run ${job.run} of` : job.facts ? 'facts of' : 'read of'} ${job.nodeId} waits ` +
-      `(${wait.for === 'provider' ? `provider: ${wait.provider.reason}` : 'day cap'}) until ${due.toISOString()}`,
+      `(${wait.for === 'provider' ? `provider: ${wait.provider.reason}` : wait.for === 'desktop' ? 'a desktop agent' : 'day cap'}) until ${due.toISOString()}`,
   );
 }
 

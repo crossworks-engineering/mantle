@@ -961,6 +961,12 @@ attached in chat are read the book's way (owner decision 2026-11-19, "Non-book
 PDFs + chat"): the Scan reader, every page, with no page cap (the old page OCR
 read 10 pages by vision and stopped). No native read first, no vision backup.
 
+While the office Agent `pdf-page-read` waits for a desktop agent, the
+extractor does not run this read for a PDF with a file database: its scan
+pages go to that Agent, and the file's text comes from its answers
+(`scan_waits_for_desktop`; docs/pipelines.md, "A desktop agent answers the
+asks"). The chat turn and `ocr-rescan` still read here.
+
 `readScannedPdf` (`packages/runtime/src/agent/scan-pdf.ts`), one function for
 the extractor (`ocrIngestPdfNode`, server/api/src/agent/extract/images.ts)
 and the chat turn (`scanPdfForTurn`, ./attachments.ts):

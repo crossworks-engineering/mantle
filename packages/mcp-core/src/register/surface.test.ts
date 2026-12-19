@@ -377,6 +377,7 @@ const HTTP_SURFACE = [
   'pipeline_get',
   'pipeline_list',
   'pipeline_test',
+  'pipeline_waiting',
   'present_get',
   'present_list',
   'present_render',

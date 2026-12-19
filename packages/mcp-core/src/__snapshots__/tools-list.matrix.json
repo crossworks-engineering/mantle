@@ -1,6 +1,6 @@
 {
  "admin/oauth/rw/null/[]/false:": {
-  "sha256": "a7f7e1479d8fadb6665e4696a2830ab20ee21d4072609086f4d243c71e33395d",
+  "sha256": "74ebcb8950ef120def3807de63b3d4818bbda3a7aa873a33689eef095867b138",
   "names": [
    "access_grant_add",
    "app_build",
@@ -222,6 +222,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -255,7 +256,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "75b51ac7c5dec663d5f50234e729acc2207d5e3e67653847e5c3397776b5de41",
+  "sha256": "705281de641ebe6210120d2f20fce8420da07191fa389d8e63a42a25e5ae5243",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -602,6 +603,7 @@
    "pipeline_get",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -651,7 +653,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "e40c519613b13c576fb72b1589bb35f2c11f9f649653df36463c8635e7167bbc",
+  "sha256": "c81f86c797f74e320bd6a72a78c761d6f345101dc9a9855d7983f90b950b1370",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -944,6 +946,7 @@
    "pipeline_get",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -985,7 +988,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:": {
-  "sha256": "76ac4606fdd6a92dd7704e41438416878c78e30b0eb34edec6a9b2caaa181298",
+  "sha256": "5262480a3841a82915fd57024d9d809cb5316d85bc9732e2bda67785ebef9992",
   "names": [
    "access_grant_add",
    "app_build",
@@ -1243,6 +1246,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -1281,7 +1285,7 @@
   ]
  },
  "admin/key/rw/null/[]/false:": {
-  "sha256": "8c5e4cac048be02d0b3e99dec0e960db742e4e6ffc9085a6da931eb805000238",
+  "sha256": "09ce853e6847c4242ee93cc325a89d5de02324c5f3eee6b90ef7a2c98fd9046a",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -1453,6 +1457,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -1483,7 +1488,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "6d40172714f3708d13ab75caf4d7c76521a34c4ef528d803e7e556b25300bae0",
+  "sha256": "ea988b4be3df2a6f4f258618df6444a6ed5b0a959718eb9555058484c5e29964",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1692,6 +1697,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -1732,7 +1738,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings": {
-  "sha256": "f48973ea9e7cc1e51a83ede7233be92aca20db0faac9cb436887a7458e6b7d0a",
+  "sha256": "6d63b9c8ca3f22c836f50fe232e0fa76f56109db5e924e8f9535c47c663c47a0",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1930,6 +1936,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -1965,7 +1972,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:": {
-  "sha256": "4682381de0c8ad3432586253cc3d7e75a7930d1057b44ff92d340550f4fce203",
+  "sha256": "d10ac32fe4132fd0793f12a2fec11dbf6b075f0feef6b553c3aadf7f30b66f28",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2154,6 +2161,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -2364,7 +2372,7 @@
   "names": []
  },
  "admin/peer/rw/null/[]/false:": {
-  "sha256": "8c5e4cac048be02d0b3e99dec0e960db742e4e6ffc9085a6da931eb805000238",
+  "sha256": "09ce853e6847c4242ee93cc325a89d5de02324c5f3eee6b90ef7a2c98fd9046a",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -2536,6 +2544,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -2566,7 +2575,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "6d40172714f3708d13ab75caf4d7c76521a34c4ef528d803e7e556b25300bae0",
+  "sha256": "ea988b4be3df2a6f4f258618df6444a6ed5b0a959718eb9555058484c5e29964",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2775,6 +2784,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -2815,7 +2825,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings": {
-  "sha256": "f48973ea9e7cc1e51a83ede7233be92aca20db0faac9cb436887a7458e6b7d0a",
+  "sha256": "6d63b9c8ca3f22c836f50fe232e0fa76f56109db5e924e8f9535c47c663c47a0",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3013,6 +3023,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -3048,7 +3059,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:": {
-  "sha256": "4682381de0c8ad3432586253cc3d7e75a7930d1057b44ff92d340550f4fce203",
+  "sha256": "d10ac32fe4132fd0793f12a2fec11dbf6b075f0feef6b553c3aadf7f30b66f28",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3237,6 +3248,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -3271,7 +3283,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "8c5e4cac048be02d0b3e99dec0e960db742e4e6ffc9085a6da931eb805000238",
+  "sha256": "09ce853e6847c4242ee93cc325a89d5de02324c5f3eee6b90ef7a2c98fd9046a",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -3443,6 +3455,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -3473,7 +3486,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a473da5f6cf76a25b7808d6639d8bc31dd0af79feb915285df199a7fe0eeb4cc",
+  "sha256": "0a580ad110db9aebe69016fc49aa96582572793816558d9b8e2081b396482924",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3685,6 +3698,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -3725,7 +3739,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "926d613d6503e3b6b462be00fcad7ced4f5a73e66651ecd50e02e6d5e5fcb2d8",
+  "sha256": "e1fd36150802c6dc63005f040f11241ddcb1422fcc280b9c5db5c802548ace03",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3924,6 +3938,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -3959,7 +3974,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "72d0425d8e301a9058e5d6529a7c9d6ada8411ce1f1af9e3fc40b1eb04dd68e4",
+  "sha256": "57c2bc6173307fd18e91941885af6d61066f9ffe9bf04664b443748aa2d86205",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -4149,6 +4164,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -4183,7 +4199,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/false:": {
-  "sha256": "291a4eeca5217f3e5012367e8ce830a755c8a88dea43e61d30a1d5cd10bf7885",
+  "sha256": "fe20887fa6f9d362d255c1bb44a61b7099038e441d3daad8c461ea13e87b5302",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4253,6 +4269,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -4286,7 +4303,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "5daafd418fd003b4c3e295901b03efbd533aefc573172ba50051f7749e5e36e2",
+  "sha256": "0c01cfc543abd15b22eacbb3a1c3e33459260097c452529c71b93db750f33803",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4384,6 +4401,7 @@
    "pipeline_get",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -4433,7 +4451,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings": {
-  "sha256": "5bb4db65f272bf1a12e5cc65b2ebb8a55008e0bf2179e4311eb3122deea5381f",
+  "sha256": "44599f6d6fc19b986596e660d025fa8d87c01dd29e1f5c049794d8ec4a5f861f",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4518,6 +4536,7 @@
    "pipeline_get",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -4559,7 +4578,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:": {
-  "sha256": "c4cbb11b32ef409757feb33634795bd57272a26a04878970e59022a58d31c244",
+  "sha256": "d9b459184622fa064386eca027b34078fa3420205869d08da94c1e778bc9ad14",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4634,6 +4653,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -4672,7 +4692,7 @@
   ]
  },
  "admin/key/ro/null/[]/false:": {
-  "sha256": "769ad3972e9d06e732af2d6d9e4b1e8d16b3f5b30396bb18bbed75993c3695a0",
+  "sha256": "6a7a3a9502e6360ff763f178b38aa1b1e15fa3a0f1aa4b8fffd647cc3cece9a2",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4741,6 +4761,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -4771,7 +4792,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "930bcc8de18446ae4d8a0bd45315a699cfabd7c8918017f86088cdfaa328280c",
+  "sha256": "71648f60f557865f54707662d25931c329a8719aab2e05a080c8784ee7309869",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4858,6 +4879,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -4898,7 +4920,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings": {
-  "sha256": "34883992fd9007d4bf6a6aad8b60e7437f4620e6e0a19fddd918bcd04f5e6aa8",
+  "sha256": "92fbb0267997db4f5a1187792fe3a364f7ccb1116a8a919d21f5304695adeb1d",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4977,6 +4999,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -5012,7 +5035,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:": {
-  "sha256": "417dc7c0d782302871742715f4738d2e8a18b0c96d1620249f0ac66d9b9a06f4",
+  "sha256": "20e166f26b57f25f4e773dbb794f6a11a67330f3c2404db55d8f989d0d7cc8c5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5084,6 +5107,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -5226,7 +5250,7 @@
   "names": []
  },
  "admin/peer/ro/null/[]/false:": {
-  "sha256": "769ad3972e9d06e732af2d6d9e4b1e8d16b3f5b30396bb18bbed75993c3695a0",
+  "sha256": "6a7a3a9502e6360ff763f178b38aa1b1e15fa3a0f1aa4b8fffd647cc3cece9a2",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5295,6 +5319,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -5325,7 +5350,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "930bcc8de18446ae4d8a0bd45315a699cfabd7c8918017f86088cdfaa328280c",
+  "sha256": "71648f60f557865f54707662d25931c329a8719aab2e05a080c8784ee7309869",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5412,6 +5437,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -5452,7 +5478,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings": {
-  "sha256": "34883992fd9007d4bf6a6aad8b60e7437f4620e6e0a19fddd918bcd04f5e6aa8",
+  "sha256": "92fbb0267997db4f5a1187792fe3a364f7ccb1116a8a919d21f5304695adeb1d",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5531,6 +5557,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -5566,7 +5593,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:": {
-  "sha256": "417dc7c0d782302871742715f4738d2e8a18b0c96d1620249f0ac66d9b9a06f4",
+  "sha256": "20e166f26b57f25f4e773dbb794f6a11a67330f3c2404db55d8f989d0d7cc8c5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5638,6 +5665,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -5672,7 +5700,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "769ad3972e9d06e732af2d6d9e4b1e8d16b3f5b30396bb18bbed75993c3695a0",
+  "sha256": "6a7a3a9502e6360ff763f178b38aa1b1e15fa3a0f1aa4b8fffd647cc3cece9a2",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5741,6 +5769,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -5771,7 +5800,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "930bcc8de18446ae4d8a0bd45315a699cfabd7c8918017f86088cdfaa328280c",
+  "sha256": "71648f60f557865f54707662d25931c329a8719aab2e05a080c8784ee7309869",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5858,6 +5887,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -5898,7 +5928,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "34883992fd9007d4bf6a6aad8b60e7437f4620e6e0a19fddd918bcd04f5e6aa8",
+  "sha256": "92fbb0267997db4f5a1187792fe3a364f7ccb1116a8a919d21f5304695adeb1d",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5977,6 +6007,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -6012,7 +6043,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "417dc7c0d782302871742715f4738d2e8a18b0c96d1620249f0ac66d9b9a06f4",
+  "sha256": "20e166f26b57f25f4e773dbb794f6a11a67330f3c2404db55d8f989d0d7cc8c5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -6084,6 +6115,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -6118,7 +6150,7 @@
   ]
  },
  "member/oauth/rw/null/[]/false:": {
-  "sha256": "a7f7e1479d8fadb6665e4696a2830ab20ee21d4072609086f4d243c71e33395d",
+  "sha256": "74ebcb8950ef120def3807de63b3d4818bbda3a7aa873a33689eef095867b138",
   "names": [
    "access_grant_add",
    "app_build",
@@ -6340,6 +6372,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -6373,7 +6406,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "75b51ac7c5dec663d5f50234e729acc2207d5e3e67653847e5c3397776b5de41",
+  "sha256": "705281de641ebe6210120d2f20fce8420da07191fa389d8e63a42a25e5ae5243",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6720,6 +6753,7 @@
    "pipeline_get",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -6769,7 +6803,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "e40c519613b13c576fb72b1589bb35f2c11f9f649653df36463c8635e7167bbc",
+  "sha256": "c81f86c797f74e320bd6a72a78c761d6f345101dc9a9855d7983f90b950b1370",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -7062,6 +7096,7 @@
    "pipeline_get",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -7103,7 +7138,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:": {
-  "sha256": "76ac4606fdd6a92dd7704e41438416878c78e30b0eb34edec6a9b2caaa181298",
+  "sha256": "5262480a3841a82915fd57024d9d809cb5316d85bc9732e2bda67785ebef9992",
   "names": [
    "access_grant_add",
    "app_build",
@@ -7361,6 +7396,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -7399,7 +7435,7 @@
   ]
  },
  "member/key/rw/null/[]/false:": {
-  "sha256": "8c5e4cac048be02d0b3e99dec0e960db742e4e6ffc9085a6da931eb805000238",
+  "sha256": "09ce853e6847c4242ee93cc325a89d5de02324c5f3eee6b90ef7a2c98fd9046a",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -7571,6 +7607,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -7601,7 +7638,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "6d40172714f3708d13ab75caf4d7c76521a34c4ef528d803e7e556b25300bae0",
+  "sha256": "ea988b4be3df2a6f4f258618df6444a6ed5b0a959718eb9555058484c5e29964",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -7810,6 +7847,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -7850,7 +7888,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings": {
-  "sha256": "f48973ea9e7cc1e51a83ede7233be92aca20db0faac9cb436887a7458e6b7d0a",
+  "sha256": "6d63b9c8ca3f22c836f50fe232e0fa76f56109db5e924e8f9535c47c663c47a0",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8048,6 +8086,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -8083,7 +8122,7 @@
   ]
  },
  "member/key/rw/null/[]/true:": {
-  "sha256": "4682381de0c8ad3432586253cc3d7e75a7930d1057b44ff92d340550f4fce203",
+  "sha256": "d10ac32fe4132fd0793f12a2fec11dbf6b075f0feef6b553c3aadf7f30b66f28",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8272,6 +8311,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -8482,7 +8522,7 @@
   "names": []
  },
  "member/peer/rw/null/[]/false:": {
-  "sha256": "8c5e4cac048be02d0b3e99dec0e960db742e4e6ffc9085a6da931eb805000238",
+  "sha256": "09ce853e6847c4242ee93cc325a89d5de02324c5f3eee6b90ef7a2c98fd9046a",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -8654,6 +8694,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -8684,7 +8725,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "6d40172714f3708d13ab75caf4d7c76521a34c4ef528d803e7e556b25300bae0",
+  "sha256": "ea988b4be3df2a6f4f258618df6444a6ed5b0a959718eb9555058484c5e29964",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8893,6 +8934,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -8933,7 +8975,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings": {
-  "sha256": "f48973ea9e7cc1e51a83ede7233be92aca20db0faac9cb436887a7458e6b7d0a",
+  "sha256": "6d63b9c8ca3f22c836f50fe232e0fa76f56109db5e924e8f9535c47c663c47a0",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9131,6 +9173,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -9166,7 +9209,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:": {
-  "sha256": "4682381de0c8ad3432586253cc3d7e75a7930d1057b44ff92d340550f4fce203",
+  "sha256": "d10ac32fe4132fd0793f12a2fec11dbf6b075f0feef6b553c3aadf7f30b66f28",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9355,6 +9398,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -9389,7 +9433,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "8c5e4cac048be02d0b3e99dec0e960db742e4e6ffc9085a6da931eb805000238",
+  "sha256": "09ce853e6847c4242ee93cc325a89d5de02324c5f3eee6b90ef7a2c98fd9046a",
   "names": [
    "app_data_write",
    "drawing_redraw",
@@ -9561,6 +9605,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -9591,7 +9636,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a473da5f6cf76a25b7808d6639d8bc31dd0af79feb915285df199a7fe0eeb4cc",
+  "sha256": "0a580ad110db9aebe69016fc49aa96582572793816558d9b8e2081b396482924",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9803,6 +9848,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -9843,7 +9889,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "926d613d6503e3b6b462be00fcad7ced4f5a73e66651ecd50e02e6d5e5fcb2d8",
+  "sha256": "e1fd36150802c6dc63005f040f11241ddcb1422fcc280b9c5db5c802548ace03",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10042,6 +10088,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -10077,7 +10124,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "72d0425d8e301a9058e5d6529a7c9d6ada8411ce1f1af9e3fc40b1eb04dd68e4",
+  "sha256": "57c2bc6173307fd18e91941885af6d61066f9ffe9bf04664b443748aa2d86205",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10267,6 +10314,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -10301,7 +10349,7 @@
   ]
  },
  "member/oauth/ro/null/[]/false:": {
-  "sha256": "291a4eeca5217f3e5012367e8ce830a755c8a88dea43e61d30a1d5cd10bf7885",
+  "sha256": "fe20887fa6f9d362d255c1bb44a61b7099038e441d3daad8c461ea13e87b5302",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10371,6 +10419,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -10404,7 +10453,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "5daafd418fd003b4c3e295901b03efbd533aefc573172ba50051f7749e5e36e2",
+  "sha256": "0c01cfc543abd15b22eacbb3a1c3e33459260097c452529c71b93db750f33803",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10502,6 +10551,7 @@
    "pipeline_get",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -10551,7 +10601,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings": {
-  "sha256": "5bb4db65f272bf1a12e5cc65b2ebb8a55008e0bf2179e4311eb3122deea5381f",
+  "sha256": "44599f6d6fc19b986596e660d025fa8d87c01dd29e1f5c049794d8ec4a5f861f",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10636,6 +10686,7 @@
    "pipeline_get",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -10677,7 +10728,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:": {
-  "sha256": "c4cbb11b32ef409757feb33634795bd57272a26a04878970e59022a58d31c244",
+  "sha256": "d9b459184622fa064386eca027b34078fa3420205869d08da94c1e778bc9ad14",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10752,6 +10803,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -10790,7 +10842,7 @@
   ]
  },
  "member/key/ro/null/[]/false:": {
-  "sha256": "769ad3972e9d06e732af2d6d9e4b1e8d16b3f5b30396bb18bbed75993c3695a0",
+  "sha256": "6a7a3a9502e6360ff763f178b38aa1b1e15fa3a0f1aa4b8fffd647cc3cece9a2",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10859,6 +10911,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -10889,7 +10942,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "930bcc8de18446ae4d8a0bd45315a699cfabd7c8918017f86088cdfaa328280c",
+  "sha256": "71648f60f557865f54707662d25931c329a8719aab2e05a080c8784ee7309869",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10976,6 +11029,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -11016,7 +11070,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings": {
-  "sha256": "34883992fd9007d4bf6a6aad8b60e7437f4620e6e0a19fddd918bcd04f5e6aa8",
+  "sha256": "92fbb0267997db4f5a1187792fe3a364f7ccb1116a8a919d21f5304695adeb1d",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11095,6 +11149,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -11130,7 +11185,7 @@
   ]
  },
  "member/key/ro/null/[]/true:": {
-  "sha256": "417dc7c0d782302871742715f4738d2e8a18b0c96d1620249f0ac66d9b9a06f4",
+  "sha256": "20e166f26b57f25f4e773dbb794f6a11a67330f3c2404db55d8f989d0d7cc8c5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11202,6 +11257,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -11344,7 +11400,7 @@
   "names": []
  },
  "member/peer/ro/null/[]/false:": {
-  "sha256": "769ad3972e9d06e732af2d6d9e4b1e8d16b3f5b30396bb18bbed75993c3695a0",
+  "sha256": "6a7a3a9502e6360ff763f178b38aa1b1e15fa3a0f1aa4b8fffd647cc3cece9a2",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11413,6 +11469,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -11443,7 +11500,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "930bcc8de18446ae4d8a0bd45315a699cfabd7c8918017f86088cdfaa328280c",
+  "sha256": "71648f60f557865f54707662d25931c329a8719aab2e05a080c8784ee7309869",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11530,6 +11587,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -11570,7 +11628,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings": {
-  "sha256": "34883992fd9007d4bf6a6aad8b60e7437f4620e6e0a19fddd918bcd04f5e6aa8",
+  "sha256": "92fbb0267997db4f5a1187792fe3a364f7ccb1116a8a919d21f5304695adeb1d",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11649,6 +11707,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -11684,7 +11743,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:": {
-  "sha256": "417dc7c0d782302871742715f4738d2e8a18b0c96d1620249f0ac66d9b9a06f4",
+  "sha256": "20e166f26b57f25f4e773dbb794f6a11a67330f3c2404db55d8f989d0d7cc8c5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11756,6 +11815,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -11790,7 +11850,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "769ad3972e9d06e732af2d6d9e4b1e8d16b3f5b30396bb18bbed75993c3695a0",
+  "sha256": "6a7a3a9502e6360ff763f178b38aa1b1e15fa3a0f1aa4b8fffd647cc3cece9a2",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11859,6 +11919,7 @@
    "page_get",
    "page_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -11889,7 +11950,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "930bcc8de18446ae4d8a0bd45315a699cfabd7c8918017f86088cdfaa328280c",
+  "sha256": "71648f60f557865f54707662d25931c329a8719aab2e05a080c8784ee7309869",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11976,6 +12037,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -12016,7 +12078,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "34883992fd9007d4bf6a6aad8b60e7437f4620e6e0a19fddd918bcd04f5e6aa8",
+  "sha256": "92fbb0267997db4f5a1187792fe3a364f7ccb1116a8a919d21f5304695adeb1d",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12095,6 +12157,7 @@
    "pipeline_asks",
    "pipeline_list",
    "pipeline_test",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",
@@ -12130,7 +12193,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "417dc7c0d782302871742715f4738d2e8a18b0c96d1620249f0ac66d9b9a06f4",
+  "sha256": "20e166f26b57f25f4e773dbb794f6a11a67330f3c2404db55d8f989d0d7cc8c5",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12202,6 +12265,7 @@
    "pending_get",
    "pending_list",
    "pipeline_asks",
+   "pipeline_waiting",
    "present_get",
    "present_list",
    "present_render",

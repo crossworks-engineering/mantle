@@ -103,6 +103,7 @@ describe('mcpOnly builtins', () => {
         'pipeline_run',
         'pipeline_set',
         'pipeline_test',
+        'pipeline_waiting',
         'recall_card_set_slug',
         'recall_cards_reorder',
         'recall_map_delete',

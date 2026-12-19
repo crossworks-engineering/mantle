@@ -2892,6 +2892,13 @@
       "when": 1792929600000,
       "tag": "0413_keys_area_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 414,
+      "version": "7",
+      "when": 1793016000000,
+      "tag": "0414_pipeline_desktop_wait_hours",
+      "breakpoints": true
     }
   ]
 }

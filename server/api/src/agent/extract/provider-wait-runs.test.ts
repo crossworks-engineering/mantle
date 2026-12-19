@@ -10,9 +10,15 @@
  *    A wait is only a wait: nothing is counted (a try again takes the paid
  *    answers kept before it, @mantle/db answer-cache.ts); it carries its
  *    chain's `from` for that cache.
+ *  - "desktop first" (owner, 2026-12-19): a run that stopped for a desktop
+ *    agent waits its quiet hours, from now, or on its try after the wait
+ *    from the last desktop answer; "desktop only" waits the longest. Its job
+ *    has a key of its own (a desktop agent's run goes now) and carries
+ *    `desktopDue`, so its try may pay (desktopQuietOver).
  */
 import { describe, expect, it } from 'vitest';
 import { runWaitOf, DAY_CAP_MIN_GAP_MS, type PipelineRunResult } from './pipeline-run';
+import { desktopQuietOver } from './pipeline-ask';
 import { enqueueDeferredFacts, waitAgain } from '../extract-queue';
 import { PROVIDER_WAIT_MAX_GAP_MS } from '@mantle/std';
 
@@ -71,7 +77,69 @@ describe('runWaitOf', () => {
   });
 });
 
+describe('runWaitOf: a desktop wait', () => {
+  const HOUR = 3_600_000;
+  const deps = (hours: number | null, last: Date | null | 'unknown' = null) => ({
+    now: () => NOW,
+    desktopHours: async () => hours,
+    lastDesktopAnswer: async () => last,
+  });
+  const run = (desktopDue = false) => ({ pipelineId: 'pdf-sheet-read', desktopDue });
+
+  it('a first stop waits the quiet hours from now', async () => {
+    expect(await runWaitOf('o', asked('desktop'), deps(3), run())).toEqual({
+      for: 'desktop',
+      until: new Date(NOW.getTime() + 3 * HOUR),
+    });
+  });
+
+  it('a try after the wait, held by a newer desktop answer, waits them from that answer', async () => {
+    const last = new Date(NOW.getTime() - HOUR);
+    expect(await runWaitOf('o', asked('desktop'), deps(3, last), run(true))).toEqual({
+      for: 'desktop',
+      until: new Date(last.getTime() + 3 * HOUR),
+    });
+  });
+
+  it('"desktop only" waits the longest, so the queue still names the file', async () => {
+    expect(await runWaitOf('o', asked('desktop'), deps(null), run())).toEqual({
+      for: 'desktop',
+      until: new Date(NOW.getTime() + 720 * HOUR),
+    });
+  });
+
+  it('with no pipeline named, a desktop stop is no wait', async () => {
+    expect(await runWaitOf('o', asked('desktop'), deps(3))).toBeNull();
+  });
+});
+
+describe('desktopQuietOver', () => {
+  const HOUR = 3_600_000;
+  const d = (last: Date | null | 'unknown') => ({
+    now: () => NOW,
+    lastDesktopAnswer: async () => last,
+  });
+
+  it('pays only on a try after the wait, once the hours passed with no desktop answer', async () => {
+    expect(await desktopQuietOver(3, true, d(null))).toBe(true);
+    expect(await desktopQuietOver(3, true, d(new Date(NOW.getTime() - 4 * HOUR)))).toBe(true);
+    expect(await desktopQuietOver(3, true, d(new Date(NOW.getTime() - 2 * HOUR)))).toBe(false);
+  });
+
+  it('never on a first run, never for "desktop only", never when the last answer cannot be read', async () => {
+    expect(await desktopQuietOver(3, false, d(null))).toBe(false);
+    expect(await desktopQuietOver(null, true, d(null))).toBe(false);
+    expect(await desktopQuietOver(3, true, d('unknown'))).toBe(false);
+  });
+});
+
 describe('waitAgain', () => {
+  const sent0 = (until: Date) => ({
+    nodeId: 'n3',
+    run: 'pdf-sheet-read',
+    desktopDue: true as const,
+    wait: { for: 'desktop' as const, waits: 0, until: until.toISOString() },
+  });
   const sent: { data: Record<string, unknown>; opts: Record<string, unknown> }[] = [];
   const send = async (data: unknown, opts: Record<string, unknown>) => {
     sent.push({ data: data as Record<string, unknown>, opts });
@@ -143,6 +211,34 @@ describe('waitAgain', () => {
       retryLimit: 0,
       startAfter: until,
     });
+  });
+
+  it('a run that waits for a desktop agent: a key of its own, and its tries are due to pay', async () => {
+    sent.length = 0;
+    const until = new Date(at + 3 * 3_600_000);
+    const due = await waitAgain(
+      send,
+      { nodeId: 'n3', run: 'pdf-sheet-read' },
+      { for: 'desktop', until },
+      at,
+    );
+    expect(due).toEqual(until);
+    expect(sent[0]!.data).toMatchObject({
+      nodeId: 'n3',
+      run: 'pdf-sheet-read',
+      desktopDue: true,
+      wait: { for: 'desktop', waits: 0 },
+    });
+    expect(sent[0]!.opts).toMatchObject({
+      singletonKey: 'pdf-sheet-read:n3:desktop',
+      retryLimit: 0,
+      startAfter: until,
+    });
+    // A later wait of the same run (the day cap) keeps the mark.
+    sent.length = 0;
+    await waitAgain(send, sent0(until), { for: 'day_cap', until }, at);
+    expect(sent[0]!.data).toMatchObject({ desktopDue: true, wait: { for: 'day_cap' } });
+    expect(sent[0]!.opts).toMatchObject({ singletonKey: 'pdf-sheet-read:n3' });
   });
 
   it('deferred facts keep their own key', async () => {

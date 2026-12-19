@@ -200,6 +200,7 @@ describe('pipeline_set', () => {
       'off_in',
       'offIn',
       'wait_for_desktop',
+      'desktop_wait_hours',
       'workspaces',
     ]);
     expect(schema.required).toEqual(['id']);

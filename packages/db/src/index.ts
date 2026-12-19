@@ -391,6 +391,8 @@ export {
   extractJobsFor,
   fileJobsFor,
   extractJobWaitOf,
+  desktopWaitingRuns,
+  type DesktopWaitingRun,
   type ExtractJobWait,
   type ExtractJobState,
   type FileJobs,

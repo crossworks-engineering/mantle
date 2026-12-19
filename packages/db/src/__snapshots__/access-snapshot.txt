@@ -1023,7 +1023,7 @@ END)
 grant public.pipeline_state mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant public.pipeline_state mantle_runtime DELETE,INSERT,SELECT,UPDATE
 grant public.pipeline_state mantle_system_narrow INSERT,SELECT
-column public.pipeline_state mantle_system_narrow UPDATE last_run_at,off_in,options,runs,updated_at,updated_by,wait_for_desktop
+column public.pipeline_state mantle_system_narrow UPDATE desktop_wait_hours,last_run_at,off_in,options,runs,updated_at,updated_by,wait_for_desktop
 rls public.present_revisions
 grant public.present_revisions mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant public.present_revisions mantle_runtime DELETE,INSERT,SELECT,UPDATE

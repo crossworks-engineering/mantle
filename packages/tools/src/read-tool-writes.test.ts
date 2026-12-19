@@ -242,6 +242,9 @@ const NO_WRITE_FOUND: readonly string[] = [
   // The asks of an Agent on one file, as a run would make them: a look
   // (runAgentOnFile with `look`), which asks nothing and writes nothing.
   'pipeline_asks',
+  // The files that wait for a desktop agent: one read of the queue and one
+  // scoped read of the files.
+  'pipeline_waiting',
   'read_section',
   'recall_go',
   'recall_index',

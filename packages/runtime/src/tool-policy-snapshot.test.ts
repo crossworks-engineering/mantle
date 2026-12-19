@@ -347,6 +347,7 @@ const LISTS: Record<string, readonly string[]> = {
     'pipeline_run',
     'pipeline_set',
     'pipeline_test',
+    'pipeline_waiting',
     'recipe_tool_create',
     'recipe_tool_test',
     'run_terminal',

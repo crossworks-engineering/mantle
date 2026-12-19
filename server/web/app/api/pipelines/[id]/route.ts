@@ -29,6 +29,7 @@ const PatchBody = z
     options: z.unknown().optional(),
     offIn: z.unknown().optional(),
     waitForDesktop: z.unknown().optional(),
+    desktopWaitHours: z.unknown().optional(),
     workspaces: z.unknown().optional(),
   })
   .strict();

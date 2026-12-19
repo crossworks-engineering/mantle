@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
@@ -37,6 +38,12 @@ import { authUsers } from './auth-users';
  * True only stops a spend, so it has no guard. Not one of the three names
  * above, by that rule.
  *
+ * `desktop_wait_hours` (0414): with `wait_for_desktop` true, the box pays
+ * for the Agent's open asks once this many hours passed with no desktop
+ * answer on the box (the quiet time, "desktop first"). NULL: it never pays
+ * ("desktop only"). 1 to 720 (a check). Only stops a spend for a while, so
+ * it has no guard either.
+ *
  * `runs` and `last_run_at`: how many times the pipeline wrote its result
  * into a file's database on this box, and when it last did
  * (countPipelineRun). Counters: no right, no spend. They never touch
@@ -55,6 +62,7 @@ export const pipelineState = pgTable(
       .default(sql`'{}'::jsonb`),
     offIn: uuid('off_in').array(),
     waitForDesktop: boolean('wait_for_desktop').notNull().default(false),
+    desktopWaitHours: integer('desktop_wait_hours'),
     updatedBy: uuid('updated_by').references(() => authUsers.id, { onDelete: 'set null' }),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
     runs: bigint('runs', { mode: 'number' }).notNull().default(0),

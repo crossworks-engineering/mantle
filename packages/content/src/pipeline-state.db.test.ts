@@ -137,6 +137,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
     expect(await sys(() => ps.pipelineStateOf(owner, reader))).toEqual({
       offIn: [],
       waitForDesktop: false,
+      desktopWaitHours: null,
       options: { box_mm: 70 },
       optionsHash: '',
       runs: 0,
@@ -145,6 +146,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
     expect(await sys(() => ps.pipelineStateOf(owner, after))).toEqual({
       offIn: [],
       waitForDesktop: false,
+      desktopWaitHours: null,
       options: { strict: false, not_tags: [] },
       optionsHash: '',
       runs: 0,
@@ -193,6 +195,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
       state: {
         offIn: [],
         waitForDesktop: false,
+        desktopWaitHours: null,
         options: { strict: false, not_tags: [] },
         optionsHash: '',
         runs: 0,
@@ -275,6 +278,48 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
                  where owner_id = ${owner} and pipeline_id = ${after.id}`;
   });
 
+  it('"desktop first": the switch sets 3 quiet hours by default; null is "desktop only"; bad hours are refused', async () => {
+    const hoursOf = async (id: string) =>
+      (
+        await admin<{ desktop_wait_hours: number | null }[]>`
+        select desktop_wait_hours from pipeline_state
+         where owner_id = ${owner} and pipeline_id = ${id}`
+      )[0]?.desktop_wait_hours ?? null;
+    const on = await sys(() => ps.setPipelineState(owner, owner, agent, { waitForDesktop: true }));
+    expect(on).toMatchObject({ ok: true, state: { waitForDesktop: true, desktopWaitHours: 3 } });
+    expect(await hoursOf(agent.id)).toBe(ps.DESKTOP_WAIT_HOURS_DEFAULT);
+    // Hours named with the switch win over the default.
+    const six = await sys(() =>
+      ps.setPipelineState(owner, owner, agent, { waitForDesktop: true, desktopWaitHours: 6 }),
+    );
+    expect(six).toMatchObject({ ok: true, state: { desktopWaitHours: 6 } });
+    // "Desktop only": null, and a set of another field keeps it.
+    await sys(() => ps.setPipelineState(owner, owner, agent, { desktopWaitHours: null }));
+    const kept = await sys(() => ps.setPipelineState(owner, owner, agent, { offIn: [] }));
+    expect(kept).toMatchObject({
+      ok: true,
+      state: { waitForDesktop: true, desktopWaitHours: null },
+    });
+    for (const bad of [0, 721, 2.5, '3']) {
+      expect(
+        await sys(() =>
+          ps.setPipelineState(owner, owner, agent, { desktopWaitHours: bad as unknown as number }),
+        ),
+      ).toMatchObject({ ok: false });
+    }
+    expect(await hoursOf(agent.id)).toBeNull();
+    // No Agent: refused.
+    expect(
+      await sys(() => ps.setPipelineState(owner, owner, after, { desktopWaitHours: 3 })),
+    ).toEqual({ ok: false, error: ps.ONLY_AN_AGENT_WAITS });
+    // The database's check holds a row written by hand too.
+    await expect(
+      admin`update pipeline_state set desktop_wait_hours = 0
+             where owner_id = ${owner} and pipeline_id = ${agent.id}`,
+    ).rejects.toThrow();
+    await sys(() => ps.setPipelineState(owner, owner, agent, { waitForDesktop: false }));
+  });
+
   it('pipelineOffHere: off only for a file whose home is in the list; no home is on', () => {
     const other = randomUUID();
     expect(ps.pipelineOffHere({ offIn: [adminWs] }, adminWs)).toBe(true);
@@ -351,6 +396,7 @@ describe.skipIf(!URL)('pipelineStateOf and setPipelineState', () => {
     expect(await sys(() => ps.pipelineStateOf(owner, reader))).toEqual({
       offIn: [],
       waitForDesktop: false,
+      desktopWaitHours: null,
       options: { box_mm: 70 },
       optionsHash: '',
       runs: 0,

@@ -912,12 +912,9 @@ export async function loadExtractableBody(
   // there is some; else the extract stops here, with no spend, and the
   // office Agent's run with new text starts it once more (pipeline-run.ts,
   // extractAgain). A file the sketch read read before keeps that text.
-  const deskWait =
-    isPdfWithoutTextLayer && !sketch && (await scanWaitsForDesktopOn(node, ownerId));
+  const deskWait = isPdfWithoutTextLayer && !sketch && (await scanWaitsForDesktopOn(node, ownerId));
   if (deskWait) {
-    const agentText = Object.values(
-      (existingData.agent_text ?? {}) as Record<string, unknown>,
-    )
+    const agentText = Object.values((existingData.agent_text ?? {}) as Record<string, unknown>)
       .filter((t): t is string => typeof t === 'string' && t.trim() !== '')
       .join('\n\n');
     if (agentText.trim().length >= 20) {

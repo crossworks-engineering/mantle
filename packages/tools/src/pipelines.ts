@@ -220,6 +220,7 @@ export type PipelineSetInput = {
   options?: unknown;
   offIn?: unknown;
   waitForDesktop?: unknown;
+  desktopWaitHours?: unknown;
   workspaces?: unknown;
 };
 
@@ -260,6 +261,7 @@ export async function setPipeline(
     ...(input.options !== undefined ? { options: input.options } : {}),
     ...(input.offIn !== undefined ? { offIn: input.offIn } : {}),
     ...(input.waitForDesktop !== undefined ? { waitForDesktop: input.waitForDesktop } : {}),
+    ...(input.desktopWaitHours !== undefined ? { desktopWaitHours: input.desktopWaitHours } : {}),
   } as PipelineStateChange;
   const res = await setPipelineState(ownerId, loginId, p, change);
   return res.ok ? { ok: true, row: rowOf(p, res.state, pipelines) } : res;
@@ -293,7 +295,7 @@ export const pipeline_list: BuiltinToolDef = {
   },
   name: 'List pipelines',
   description:
-    "List the pipelines that read files into their databases: id, name, `description`, version, `kind` ('reader'; 'after', a Transformer; 'router', which names a file's kind: `names`, read by the readers in `claims`; or 'agent', which asks a model after an upload: `asks` is the most asks for one file, `asksToday` and `dayCap` the box's paid asks in 24 hours and their cap), extensions, weight, shapes, `tabs`, `options` (spec and value), `offIn` (the workspaces it is off in), `waitForDesktop`, `files` read, `older` (not current), `versions`, `runs`, `lastRunAt`, `problem` (why an own one does not run) and `problemCode`. Numbers only; `countsPartial`: the count stopped at its cap. Read-only. To change one use `pipeline_set`; to add one, `pipeline_install`; for a file's rows, `file_sql`.",
+    "List the pipelines that read files into their databases: id, name, `description`, version, `kind` ('reader'; 'after', a Transformer; 'router', which names a file's kind: `names`, read by the readers in `claims`; or 'agent', which asks a model after an upload: `asks` is the most asks for one file, `asksToday` and `dayCap` the box's paid asks in 24 hours and their cap), extensions, weight, shapes, `tabs`, `options` (spec and value), `offIn` (the workspaces it is off in), `waitForDesktop` and `desktopWaitHours` (null: it never pays), `files` read, `older` (not current), `versions`, `runs`, `lastRunAt`, `problem` (why an own one does not run) and `problemCode`. Numbers only; `countsPartial`: the count stopped at its cap. Read-only. To change one use `pipeline_set`; to add one, `pipeline_install`; for a file's rows, `file_sql`.",
   inputSchema: { type: 'object', properties: {} },
   handler: async (_input, ctx) => ({ ok: true, output: await listPipelines(ctx.ownerId) }),
 };
@@ -317,7 +319,7 @@ export const pipeline_set: BuiltinToolDef = {
   },
   name: 'Set a pipeline',
   description:
-    "Set the options of one pipeline, or the workspaces it is off in. `id` is a pipeline id from `pipeline_list`. `options` names only the options to change; the others keep their value. A value must fit its spec: a number in its range, yes or no, or a list of words. A pipeline is on in every workspace; `off_in` (or `offIn`, the same) replaces the list of the workspace ids it is off in, and `[]` switches it on everywhere. A router has no switch. `wait_for_desktop` (Agents): the box pays no ask. `workspaces` is refused. It stores the change and gives the pipeline's row back. It starts no run and reads no file again: a new upload uses the change.",
+    "Set the options of one pipeline, or the workspaces it is off in. `id` is a pipeline id from `pipeline_list`. `options` names only the options to change; the others keep their value. A value must fit its spec: a number in its range, yes or no, or a list of words. A pipeline is on in every workspace; `off_in` (or `offIn`, the same) replaces the list of the workspace ids it is off in, and `[]` switches it on everywhere. A router has no switch. `wait_for_desktop` (Agents): the asks wait for a desktop agent; `desktop_wait_hours` is the quiet time, the hours with no desktop answer on the box after which the box pays (3 when left out with wait_for_desktop true), null: it never pays. `workspaces` is refused. It stores the change and gives the pipeline's row back. It starts no run and reads no file again: a new upload uses the change.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -349,7 +351,14 @@ export const pipeline_set: BuiltinToolDef = {
       wait_for_desktop: {
         type: 'boolean',
         description:
-          'An Agent only. true: the box pays for none of its asks; a desktop agent answers them. false: the box pays.',
+          'An Agent only. true: its asks wait for a desktop agent ("desktop first", 3 quiet hours unless desktop_wait_hours says otherwise). false: the box pays.',
+      },
+      desktop_wait_hours: {
+        type: ['integer', 'null'],
+        minimum: 1,
+        maximum: 720,
+        description:
+          'An Agent only. The hours with no desktop answer on the box after which the box pays for the open asks. null: the box never pays ("desktop only").',
       },
       workspaces: {
         type: 'array',
@@ -374,6 +383,7 @@ export const pipeline_set: BuiltinToolDef = {
       options: input.options,
       offIn,
       waitForDesktop: input.wait_for_desktop,
+      desktopWaitHours: input.desktop_wait_hours,
       workspaces: input.workspaces,
     });
     return res.ok ? { ok: true, output: res.row } : { ok: false, error: res.error };

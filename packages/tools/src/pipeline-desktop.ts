@@ -28,12 +28,13 @@
  * a page is a read of the file). `pipeline_answer` is an edit of the file,
  * as `pipeline_run` is: the same member may run the Agent by hand.
  */
-import { assertItemRight } from '@mantle/db';
+import { assertItemRight, desktopWaitingRuns } from '@mantle/db';
 import { desktopAnswersOf, keepDesktopAnswers } from '@mantle/db/answer-cache';
 import { pdfPageUseOf } from '@mantle/decisions';
 import {
   fileDataRefusal,
   fileDataRow,
+  fileDataRows,
   fileDbSqlitePath,
   fileSha256Of,
   isAgent,
@@ -572,4 +573,109 @@ export const pipeline_answer: BuiltinToolDef = {
   },
 };
 
-export const PIPELINE_DESKTOP_TOOLS: readonly BuiltinToolDef[] = [pipeline_asks, pipeline_answer];
+/** The files `pipeline_waiting` gives, by default and at most. */
+export const WAITING_DEFAULT_LIMIT = 20;
+export const WAITING_MAX_LIMIT = 100;
+/** The waiting runs one call reads from the queue, at most, before the
+ *  caller's scope picks the files it reads. */
+const WAITING_READ_MAX = 2000;
+
+export type PipelineWaitingAnswer = {
+  /** Oldest first: the file, its Agent, when it began to wait, and when the
+   *  box reads it itself (null: never, "desktop only"). */
+  waiting: {
+    file_id: string;
+    title: string;
+    pipeline: string;
+    since: string;
+    box_reads_at: string | null;
+  }[];
+  /** More files wait than this call gives. */
+  more: boolean;
+};
+
+/**
+ * The files whose Agent runs wait for a desktop agent, oldest first (owner's
+ * word, 2026-12-19: "oldest first", so the files closest to their quiet time
+ * are read first). Only the files the caller reads. Writes nothing.
+ */
+export async function pipelineWaiting(
+  ownerId: string,
+  input: { limit?: unknown },
+): Promise<{ ok: true; answer: PipelineWaitingAnswer } | { ok: false; error: string }> {
+  const limit = input.limit === undefined ? WAITING_DEFAULT_LIMIT : input.limit;
+  if (
+    typeof limit !== 'number' ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > WAITING_MAX_LIMIT
+  ) {
+    return { ok: false, error: `limit must be a whole number from 1 to ${WAITING_MAX_LIMIT}.` };
+  }
+  const runs = await desktopWaitingRuns(WAITING_READ_MAX);
+  // The caller's scope: a file it cannot read is not named.
+  const rows = await fileDataRows(
+    ownerId,
+    runs.map((r) => r.fileId),
+    { full: false },
+  );
+  const titles = new Map(rows.map((r) => [r.id, r.title]));
+  const pipelines = await boxPipelines(ownerId, undefined, await diskAnswer());
+  const hours = new Map<string, number | null>();
+  for (const id of new Set(runs.map((r) => r.pipeline))) {
+    const p = pipelines.byId(id);
+    hours.set(id, p ? (await pipelineStateOf(ownerId, p)).desktopWaitHours : null);
+  }
+  const seen = runs.filter((r) => titles.has(r.fileId));
+  return {
+    ok: true,
+    answer: {
+      waiting: seen.slice(0, limit).map((r) => ({
+        file_id: r.fileId,
+        title: titles.get(r.fileId) ?? '',
+        pipeline: r.pipeline,
+        since: r.since,
+        box_reads_at: hours.get(r.pipeline) === null ? null : r.until,
+      })),
+      more: seen.length > limit,
+    },
+  };
+}
+
+export const pipeline_waiting: BuiltinToolDef = {
+  slug: 'pipeline_waiting',
+  // A member's own client reads with it, as pipeline_asks.
+  mcpOnly: true,
+  policy: {
+    // Names only files the caller's own scope reads (fileDataRows).
+    effect: 'read',
+    spends: 'none',
+    scope: 'any',
+    recipe: { step: 'forbidden' },
+  },
+  name: 'List the files that wait for a desktop agent',
+  description:
+    'List the files whose Agent pipelines wait for YOU, a desktop agent, oldest first: `file_id`, `title`, `pipeline`, `since` (when it began to wait) and `box_reads_at` (when the memory core reads it itself and pays, if no desktop answer came for its quiet hours; null: never). Read them in this order: call `pipeline_asks` with the file and the pipeline, then `pipeline_answer`. A file you answered may stay listed until its time; `pipeline_asks` then has no open ask for it. Only files you can read. Writes nothing.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      limit: {
+        type: 'integer',
+        minimum: 1,
+        maximum: WAITING_MAX_LIMIT,
+        default: WAITING_DEFAULT_LIMIT,
+        description: 'The most files of this call.',
+      },
+    },
+  },
+  handler: async (input, ctx) => {
+    const res = await pipelineWaiting(ctx.ownerId, input);
+    return res.ok ? { ok: true, output: res.answer } : { ok: false, error: res.error };
+  },
+};
+
+export const PIPELINE_DESKTOP_TOOLS: readonly BuiltinToolDef[] = [
+  pipeline_asks,
+  pipeline_answer,
+  pipeline_waiting,
+];

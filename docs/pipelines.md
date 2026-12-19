@@ -1469,11 +1469,59 @@ stop holds them back. `pipeline_list` shows the switch as `waitForDesktop`.
 `false` puts it back: the box pays. Only an Agent takes the switch. It is
 the column `wait_for_desktop` of `pipeline_state`
 (`0412_pipeline_wait_for_desktop`), and the paid ask (`pipelineAskOf`) is
-the one spot that reads it. The desktop app has no control for it yet.
+the one spot that reads it for a paid call (the upload's scan reads ask
+`scanWaitsForDesktop`, below). The desktop app has no control for it yet.
 
-A file uploaded while the Agent waits has no rows of that Agent until a
-desktop agent answers its asks. Nothing asks for it by itself: a person
-tells their agent which file or folder to read.
+**Desktop first, desktop only** (owner, 2026-12-19: "time based", "3
+hours is a good default", "quiet time, oldest first"). The switch has two
+ways, by the column `desktop_wait_hours` (`0414_pipeline_desktop_wait_hours`;
+`pipeline_set` `desktop_wait_hours`, the route `desktopWaitHours`):
+
+- **Desktop first**, a number of hours (1 to 720). `wait_for_desktop: true`
+  with no hours sets 3. A run that stopped with `desktop` is a wait
+  (`runWaitOf`): the queue sends the same run again after the hours
+  (`waitAgain`, the wait `desktop`, its own job key
+  `<pipeline>:<file>:desktop`, so the run a desktop agent's answers queue
+  goes now). That try carries `desktopDue`, and its paid ask pays once the
+  hours passed with no desktop answer on the box (`desktopQuietOver`: the
+  quiet time, from the newest answer of kind `desktop` in the answer cache,
+  `lastDesktopAnswerAt`). A desktop agent at work keeps every Agent that
+  waits from paying; one that stops is taken over after the hours, behind
+  the day cap as always. A try held by a newer answer waits the hours from
+  that answer. Only the queue's try after a wait pays: a run a person or a
+  desktop agent queues never pays for an ask that waits.
+- **Desktop only**, null. The box never pays. The run waits the longest
+  (720 hours) so the queue still names the file, and its try pays nothing.
+  A row of `wait_for_desktop` from before 0414 has no hours: desktop only.
+
+The time is the one check. The box cannot see a desktop agent (it is an MCP
+client that calls in), so it never guesses one is there.
+
+**Oldest first.** `pipeline_waiting` (a read, `mcpOnly`) lists the files
+whose Agent runs wait for a desktop agent, oldest first, with
+`box_reads_at`, when the box reads the file itself (null: desktop only).
+Only the files the caller reads. A desktop agent works down that list with
+`pipeline_asks` and `pipeline_answer`. A file answered in full may stay on
+the list until its time; its try then asks nothing.
+
+**The scan reads of an upload** (owner, 2026-12-19: "Hand pages to
+pdf-page-read"). While the office Agent `pdf-page-read` waits for a desktop
+agent (`scanWaitsForDesktop`, `packages/content/src/file-database.ts`; not
+off where the file lives), the core pays for no scan read of a PDF that has
+a database: neither the sketch read of a scanned drawing
+(`server/api/src/agent/extract/pdf-sketch.ts`) nor the whole-page read
+(`ocrIngestPdfNode`). The drawing-lane scan pages, those the sketch read
+takes (`SKETCH_PAGE_CLASSES`), go to `pdf-page-read` beside its own
+(`drawingScanPagesOf`, in `agentInputOf`), one ask a page for the Scan
+reader. `pdf-sheet-read` still reads them too. The extract takes the
+Agents' text of the file (`data.agent_text`) when it has some; else it
+stops with `scan_waits_for_desktop`, and the run of `pdf-page-read` with
+new page text starts it once more (`extractAgain`). With desktop first,
+that run pays after the quiet time, so the file is read either way. What a
+scanned drawing read so lacks: the word boxes of the sketch read (its
+Texts, Tags and Lines), so Site tags read from Texts get none for it. Still
+paid as before: a PDF with no database, a scanned PDF attached in chat, and
+the maintenance `ocr-rescan`.
 
 **A box that pays for no Agent ask at all.** Set
 `MANTLE_PIPELINE_ASKS_PER_DAY=0` ("no Agent may ask", above). Each run then

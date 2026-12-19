@@ -11,7 +11,11 @@
  *     or the upload's build checked it at the queueing; this is the check at the time of spend.
  *  2. The pipeline does not wait for a desktop agent (the switch of
  *     pipeline_state, `waitForDesktop`): one that waits makes no paid call
- *     here, of the vision worker or the Scan reader.
+ *     here, of the vision worker or the Scan reader. "Desktop first"
+ *     (`desktopWaitHours`, owner's word 2026-12-19): a run the queue sent
+ *     again after its wait (`desktopDue`) pays once that many hours passed
+ *     with no desktop answer on the box (the quiet time); before that, and
+ *     for any other run, it waits. "Desktop only" (no hours) never pays.
  *  3. The file may have model work (`llmWorkAllowed`).
  *  4. The day cap of the box is not reached (pipelineAsksToday).
  * Guards 1 to 3 are read one time for a run. Each "no" is the answer
@@ -63,6 +67,7 @@
  * stands for the `unverified` rule.
  */
 import { llmWorkAllowed } from '@mantle/db';
+import { lastDesktopAnswerAt } from '@mantle/db/answer-cache';
 import { parserThumbnail, type PipelineCallAnswer, type PipelineManifest } from '@mantle/files';
 import { readFileRowNow } from '@mantle/content/file-database';
 import {
@@ -136,6 +141,10 @@ export type PipelineAskDeps = {
    *  the file's home workspace, or the file is gone), `desktop` (it waits
    *  for a desktop agent), or null. One read of the state. */
   held(): Promise<'off' | typeof DESKTOP_WAIT_STOP | null>;
+  /** When a desktop agent last kept an answer on the box (the start of the
+   *  quiet time), null for never, 'unknown' when it cannot be read. */
+  lastDesktopAnswer(): Promise<Date | null | 'unknown'>;
+  now(): Date;
   llmAllowed(): Promise<boolean>;
   asksToday(): Promise<number>;
   dayCap(): number;
@@ -155,6 +164,25 @@ export type PipelineAskDeps = {
 };
 
 /**
+ * Whether "desktop first" may pay now: the Agent has quiet hours, the run is
+ * the queue's try after its desktop wait (`due`), and those hours passed
+ * since the last desktop answer on the box. A last answer that cannot be
+ * read is no answer to pay on: it waits.
+ */
+export async function desktopQuietOver(
+  hours: number | null,
+  due: boolean,
+  d: Pick<PipelineAskDeps, 'lastDesktopAnswer' | 'now'>,
+): Promise<boolean> {
+  if (hours === null || !due) return false;
+  const last = await d.lastDesktopAnswer();
+  if (last === 'unknown') return false;
+  return last === null || d.now().getTime() - last.getTime() >= hours * HOUR_MS;
+}
+
+const HOUR_MS = 60 * 60_000;
+
+/**
  * The ask of one run of `pipeline` on the file `nodeId`. `deps`: the
  * guards' readers, for a test; left out, the box's own.
  */
@@ -163,14 +191,22 @@ export function pipelineAskOf(
   nodeId: string,
   pipeline: PipelineManifest,
   deps: Partial<PipelineAskDeps> = {},
+  /** The run is the queue's try after a desktop wait (extract-queue.ts):
+   *  "desktop first" may pay now, after its quiet time. */
+  desktopDue = false,
 ): AgentAskFn {
   const d: PipelineAskDeps = {
     held: async () => {
       const state = await pipelineStateOf(ownerId, pipeline);
       const now = await readFileRowNow(nodeId, ownerId);
       if (!now || pipelineOffHere(state, now.home)) return 'off';
-      return state.waitForDesktop ? DESKTOP_WAIT_STOP : null;
+      if (!state.waitForDesktop) return null;
+      return (await desktopQuietOver(state.desktopWaitHours, desktopDue, d))
+        ? null
+        : DESKTOP_WAIT_STOP;
     },
+    lastDesktopAnswer: lastDesktopAnswerAt,
+    now: () => new Date(),
     llmAllowed: () => llmWorkAllowed(nodeId),
     asksToday: () => pipelineAsksToday(ownerId),
     dayCap: pipelineAsksDayCap,

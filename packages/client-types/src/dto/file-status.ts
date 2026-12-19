@@ -37,7 +37,9 @@ export type FileJob = 'queued' | 'running' | 'waiting';
  *  account has no credit left), `overloaded` (busy). Nothing is dropped: the
  *  job is tried again by itself. */
 export type FileJobWait = {
-  for: 'provider' | 'day_cap';
+  /** `desktop`: an Agent's run waits for a desktop agent ("desktop first"):
+   *  the box reads it itself once its quiet time passed. */
+  for: 'provider' | 'day_cap' | 'desktop';
   reason?: 'rate_limit' | 'quota' | 'overloaded';
   /** The Agent pipeline whose run waits, when it is a run. */
   run?: string;

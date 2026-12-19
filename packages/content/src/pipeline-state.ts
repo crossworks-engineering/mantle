@@ -18,6 +18,8 @@
  *    `waitForDesktop` for a pipeline that is no Agent.
  *  - `waitForDesktop` (0412): an Agent that waits for a desktop agent. One
  *    spot reads it: the paid ask (pipelineAskOf), which then makes no call.
+ *    `desktopWaitHours` (0414): "desktop first", how long the box waits
+ *    with no desktop answer before it pays; null: "desktop only".
  *  - countPipelineRun: one upsert that adds one run. Called where a build
  *    or a patch wrote (packages/content/src/file-database.ts). It touches
  *    only `runs` and `last_run_at`, so a row it makes reads as the defaults.
@@ -75,6 +77,11 @@ export type PipelineState = {
   /** An Agent that waits for a desktop agent: the box makes no paid call
    *  for its asks. Always false for a pipeline that is no Agent. */
   waitForDesktop: boolean;
+  /** "Desktop first" (0414): with `waitForDesktop`, the box pays for the
+   *  Agent's open asks once this many hours passed with no desktop answer
+   *  on the box (the quiet time). Null: it never pays ("desktop only").
+   *  Always null for a pipeline that is no Agent. */
+  desktopWaitHours: number | null;
   /** Every declared option, with the value in force. */
   options: Record<string, unknown>;
   /** optionsHash of `options`: '' when all are the defaults. */
@@ -91,9 +98,20 @@ export type PipelineStateChange = {
   options?: Record<string, unknown>;
   /** Replaces the off list. `[]`: on in every workspace. */
   offIn?: readonly string[];
-  /** An Agent only: true, the box makes no paid call for its asks. */
+  /** An Agent only: true, the box makes no paid call for its asks. With
+   *  true and no `desktopWaitHours`, the hours are set to
+   *  DESKTOP_WAIT_HOURS_DEFAULT ("desktop first"). */
   waitForDesktop?: boolean;
+  /** An Agent only: the quiet hours before the box pays (1 to
+   *  DESKTOP_WAIT_HOURS_MAX), or null: it never pays ("desktop only"). */
+  desktopWaitHours?: number | null;
 };
+
+/** The quiet hours of "desktop first" when an Admin sets the switch with no
+ *  hours (owner's word, 2026-12-19: 3 hours). */
+export const DESKTOP_WAIT_HOURS_DEFAULT = 3;
+/** The most quiet hours: 30 days (the column's check, 0414). */
+export const DESKTOP_WAIT_HOURS_MAX = 720;
 
 /** The refusal of the switch for a pipeline that asks no model. */
 export const ONLY_AN_AGENT_WAITS =
@@ -132,6 +150,17 @@ function offListOf(stored: unknown): readonly string[] {
   return out;
 }
 
+/** The quiet hours as they are used: a whole number in range, else null
+ *  (never pays), so a row written by hand never pays by surprise. */
+function desktopHoursOf(stored: unknown): number | null {
+  return typeof stored === 'number' &&
+    Number.isInteger(stored) &&
+    stored >= 1 &&
+    stored <= DESKTOP_WAIT_HOURS_MAX
+    ? stored
+    : null;
+}
+
 /** The state rows of the brain of `ownerId`: of one pipeline, or of all.
  *  The one read of the table on the system pool. */
 function stateRows(ownerId: string, pipelineId?: string) {
@@ -141,6 +170,7 @@ function stateRows(ownerId: string, pipelineId?: string) {
       options: pipelineState.options,
       offIn: pipelineState.offIn,
       waitForDesktop: pipelineState.waitForDesktop,
+      desktopWaitHours: pipelineState.desktopWaitHours,
       runs: pipelineState.runs,
       lastRunAt: pipelineState.lastRunAt,
     })
@@ -163,6 +193,7 @@ export async function pipelineStateOf(
     offIn: isRouter(manifest) ? defaultState().offIn : offListOf(row?.offIn),
     // Strictly true: any other stored value is the default, the box pays.
     waitForDesktop: isAgent(manifest) && row?.waitForDesktop === true,
+    desktopWaitHours: isAgent(manifest) ? desktopHoursOf(row?.desktopWaitHours) : null,
     options,
     optionsHash: optionsHash(manifest, options),
     runs: Number(row?.runs ?? 0),
@@ -204,6 +235,26 @@ export async function setPipelineState(
       return { ok: false, error: '"waitForDesktop" must be true or false.' };
     }
     if (!isAgent(manifest)) return { ok: false, error: ONLY_AN_AGENT_WAITS };
+  }
+  let hours = change.desktopWaitHours;
+  if (hours !== undefined) {
+    if (
+      hours !== null &&
+      !(
+        typeof hours === 'number' &&
+        Number.isInteger(hours) &&
+        hours >= 1 &&
+        hours <= DESKTOP_WAIT_HOURS_MAX
+      )
+    ) {
+      return {
+        ok: false,
+        error: `"desktopWaitHours" must be a whole number from 1 to ${DESKTOP_WAIT_HOURS_MAX}, or null.`,
+      };
+    }
+    if (!isAgent(manifest)) return { ok: false, error: ONLY_AN_AGENT_WAITS };
+  } else if (wait === true) {
+    hours = DESKTOP_WAIT_HOURS_DEFAULT;
   }
   const checked = checkOptions(manifest, change.options ?? {});
   if (!checked.ok) return checked;
@@ -249,6 +300,7 @@ export async function setPipelineState(
       options: checked.values,
       offIn: ws ?? null,
       ...(wait !== undefined ? { waitForDesktop: wait } : {}),
+      ...(hours !== undefined ? { desktopWaitHours: hours } : {}),
       updatedBy: loginId,
       updatedAt: now,
     })
@@ -257,6 +309,7 @@ export async function setPipelineState(
       set: {
         ...(ws !== undefined ? { offIn: ws } : {}),
         ...(wait !== undefined ? { waitForDesktop: wait } : {}),
+        ...(hours !== undefined ? { desktopWaitHours: hours } : {}),
         options: sql`${pipelineState.options} || excluded."options"`,
         updatedBy: loginId,
         updatedAt: now,

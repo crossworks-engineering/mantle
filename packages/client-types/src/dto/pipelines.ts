@@ -112,6 +112,11 @@ export type PipelineRow = {
    *  is no agent. A server before this field sends none: read a missing
    *  one as false. */
   waitForDesktop?: boolean;
+  /** "Desktop first": with `waitForDesktop`, the hours with no desktop
+   *  answer on the box after which the box pays for the open asks. Null:
+   *  it never pays ("desktop only"). A server before this field sends
+   *  none: read a missing one as null. */
+  desktopWaitHours?: number | null;
   /** For an `after` pipeline: the shape it reads. Null for a reader. */
   after: string | null;
   /** The tabs an `after` pipeline writes; the one tab of an agent. */
@@ -172,6 +177,9 @@ export type PipelineSetBody = {
   /** An agent only: true, the box makes no paid call for its asks; false,
    *  the box pays again. Another pipeline refuses it. */
   waitForDesktop?: boolean;
+  /** An agent only: the quiet hours (1 to 720), or null for "desktop
+   *  only". Left out with `waitForDesktop: true`: 3. */
+  desktopWaitHours?: number | null;
   /** Refused by the server since milestone WO, with a sentence that names
    *  `offIn` (an old allow list sent as it was would do the opposite).
    *  Kept so an older client still compiles. */
