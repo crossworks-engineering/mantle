@@ -33,6 +33,7 @@
 # 2026-11-18 (Sync M3): POST /api/sidecar/files and its relink, remove and forget rows had no route on main; their cells are the branch's own answers (no SYNC_TOKEN in the sweep: 401 before any body read).
 # 2026-11-19 (Files P5, docs/files.md 8d): POST /api/files/reindex had no route on main; its cells are the branch's own answers (the sample body names no ids: 400 after the body read).
 # 2026-11-19 (archives, docs/files.md "Archives"): POST /api/files/files/:id/extract had no route on main; its cells are the branch's own answers (an empty object is its body; the sample id names no file: 404).
+# 2026-12-19 (a login's own time and avatar): PUT /api/profile/personal had no route on main; its cells are the branch's own answers. It names its login (loginId), as the sounds' save does; the sweep body names none, so valid, empty and nul are the 403 login-mismatch.
 POST /api/access-keys owner valid => 403 application/json {"error":"Type your password to make a key.","reason":"password"}
 POST /api/access-keys owner malformed => 400 application/json {"error":"Invalid input: expected object, received null"}
 POST /api/access-keys owner empty => 400 application/json {"error":"Invalid input: expected object, received null"}
@@ -1545,6 +1546,18 @@ PUT /api/profile/sounds member empty => 400 application/json {"error":"sounds ({
 PUT /api/profile/sounds member nul => 403 application/json {"error":"loginId is not the login of this session","code":"login-mismatch"}
 PUT /api/profile/sounds member array => 400 application/json {"error":"sounds ({ enabled: boolean, volume: number }) required"}
 PUT /api/profile/sounds member chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PUT /api/profile/personal owner valid => 403 application/json {"error":"loginId is not the login of this session","code":"login-mismatch"}
+PUT /api/profile/personal owner malformed => 400 application/json {"error":"invalid JSON"}
+PUT /api/profile/personal owner empty => 403 application/json {"error":"loginId is not the login of this session","code":"login-mismatch"}
+PUT /api/profile/personal owner nul => 403 application/json {"error":"loginId is not the login of this session","code":"login-mismatch"}
+PUT /api/profile/personal owner array => 400 application/json {"error":"timezone, locale, avatarSeed or avatarParts required"}
+PUT /api/profile/personal owner chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+PUT /api/profile/personal member valid => 403 application/json {"error":"loginId is not the login of this session","code":"login-mismatch"}
+PUT /api/profile/personal member malformed => 400 application/json {"error":"invalid JSON"}
+PUT /api/profile/personal member empty => 403 application/json {"error":"loginId is not the login of this session","code":"login-mismatch"}
+PUT /api/profile/personal member nul => 403 application/json {"error":"loginId is not the login of this session","code":"login-mismatch"}
+PUT /api/profile/personal member array => 400 application/json {"error":"timezone, locale, avatarSeed or avatarParts required"}
+PUT /api/profile/personal member chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
 PUT /api/push/preferences owner valid => 500 application/json {"error":"internal error"}
 PUT /api/push/preferences owner malformed => 400 application/json {"error":"invalid_body"}
 PUT /api/push/preferences owner empty => 400 application/json {"error":"invalid_body"}

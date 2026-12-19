@@ -274,7 +274,7 @@ m272 500 content-type=application/json cache-control=no-store  [pipeline:login o
 m273 500 content-type=application/json cache-control=no-store  [pipeline:login ok {"email":"admin-5555@example.invalid","kind":"admin","loginId":"55555555-5555-4555-8555-555555555555","sessionEpoch":0,"source":"api","user.actor":{"id":"55555555-5555-4555-8555-555555555555","email":"admin-5555@example.invalid","displayName":"admin 5555","isOwner":false},"user.email":"admin-5555@example.invalid","user.id":"33333333-3333-4333-8333-333333333333"} actor=login:rw:55555555-5555-4555-8555-555555555555 out=user:false]
 m274 500 content-type=application/json cache-control=no-store  [pipeline:login ok {"email":"member-2222@example.invalid","kind":"member","loginId":"22222222-2222-4222-8222-222222222222","member.anchorId":"33333333-3333-4333-8333-333333333333","member.contactId":null,"member.displayName":"member 2222","member.email":"member-2222@example.invalid","member.loginId":"22222222-2222-4222-8222-222222222222","member.role":"member","sessionEpoch":0,"source":"api"} actor=login:rw:22222222-2222-4222-8222-222222222222 out=user:false]
 
-# cells whose guard entry moved to the pipeline: 10821
+# cells whose guard entry moved to the pipeline: 10857
 first GET /api/access-keys owner-cookie=m1
 first GET /api/access-keys admin-cookie=m2
 first GET /api/access-keys limited-cookie=m3
@@ -4322,6 +4322,27 @@ first PUT /api/profile/neat-background member-cookie=m24
 first PUT /api/profile/neat-background admin-bearer=m87
 first PUT /api/profile/neat-background member-bearer=m26
 first PUT /api/profile/neat-background revoked-bearer=m27
+first GET /api/profile/personal owner-cookie=m1
+first GET /api/profile/personal admin-cookie=m2
+first GET /api/profile/personal limited-cookie=m3
+first GET /api/profile/personal member-cookie=m4
+first GET /api/profile/personal admin-bearer=m5
+first GET /api/profile/personal member-bearer=m6
+first GET /api/profile/personal revoked-bearer=m7
+first PUT /api/profile/personal owner-cookie=m8
+first PUT /api/profile/personal admin-cookie=m9
+first PUT /api/profile/personal limited-cookie=m10
+first PUT /api/profile/personal member-cookie=m11
+first PUT /api/profile/personal admin-bearer=m12
+first PUT /api/profile/personal member-bearer=m13
+first PUT /api/profile/personal revoked-bearer=m7
+first HEAD /api/profile/personal owner-cookie=m14
+first HEAD /api/profile/personal admin-cookie=m15
+first HEAD /api/profile/personal limited-cookie=m16
+first HEAD /api/profile/personal member-cookie=m17
+first HEAD /api/profile/personal admin-bearer=m18
+first HEAD /api/profile/personal member-bearer=m19
+first HEAD /api/profile/personal revoked-bearer=m20
 first GET /api/profile/photo owner-cookie=m214
 first GET /api/profile/photo admin-cookie=m215
 first GET /api/profile/photo limited-cookie=m216
@@ -9536,6 +9557,21 @@ more PUT /api/profile/neat-background bumped-cookie=m27
 more PUT /api/profile/neat-background gone-cookie=m27
 more PUT /api/profile/neat-background rotated-bearer=m27
 more PUT /api/profile/neat-background expired-bearer=m27
+more GET /api/profile/personal disabled-cookie=m7
+more GET /api/profile/personal bumped-cookie=m7
+more GET /api/profile/personal gone-cookie=m7
+more GET /api/profile/personal rotated-bearer=m7
+more GET /api/profile/personal expired-bearer=m7
+more PUT /api/profile/personal disabled-cookie=m7
+more PUT /api/profile/personal bumped-cookie=m7
+more PUT /api/profile/personal gone-cookie=m7
+more PUT /api/profile/personal rotated-bearer=m7
+more PUT /api/profile/personal expired-bearer=m7
+more HEAD /api/profile/personal disabled-cookie=m20
+more HEAD /api/profile/personal bumped-cookie=m20
+more HEAD /api/profile/personal gone-cookie=m20
+more HEAD /api/profile/personal rotated-bearer=m20
+more HEAD /api/profile/personal expired-bearer=m20
 more GET /api/profile/photo disabled-cookie=m98
 more GET /api/profile/photo bumped-cookie=m98
 more GET /api/profile/photo gone-cookie=m98
