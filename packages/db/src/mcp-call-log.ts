@@ -37,6 +37,13 @@ import { mcpCalls, type McpCallRow } from './schema/mcp-calls';
 
 /** A login's calls this close together are one work session. */
 export const MCP_SESSION_GAP_MINUTES = 30;
+/** The notify a new work session raises (plan 8a2019f2, P2): its payload is
+ *  the new session's id. The api runtime listens and digests the login's
+ *  session before it, once. Raised by a person's own call, never a timer. */
+export const MCP_SESSION_DUE_CHANNEL = 'mcp_session_due';
+/** The vias whose sessions are digested: a login's own client and an API
+ *  key. Not a peer, not the stdio server. */
+export const MCP_SESSION_DIGEST_VIAS: readonly string[] = ['oauth', 'key'];
 /** Rows in flight at once; past it a row is dropped and counted. */
 export const MCP_CALL_LOG_MAX_IN_FLIGHT = 32;
 
@@ -72,24 +79,52 @@ function sessionIdSql(loginId: string | null, via: string) {
     gen_random_uuid())`;
 }
 
-/** The insert of one row (the default writer). */
+/** The session each login's last row joined, over each via, as this process
+ *  saw it. A row that joins another one opened a new session. */
+const lastSession = new Map<string, string>();
+
+/**
+ * Whether a row that joined `sessionId` opened a new session for `key`
+ * (login and via), as this process saw it. The first row a process writes
+ * for a key says yes too: the reader checks the session before it and does
+ * nothing when it has a digest. Pure but for the map.
+ */
+export function opensNewMcpSession(key: string, sessionId: string): boolean {
+  if (lastSession.get(key) === sessionId) return false;
+  lastSession.set(key, sessionId);
+  return true;
+}
+
+/** The insert of one row (the default writer). A row that opens a new
+ *  session of a login raises MCP_SESSION_DUE_CHANNEL with the session's id:
+ *  a plain notify after the insert, no trigger. A lost notify loses only
+ *  that one digest; the log keeps the session. */
 async function insertRow(e: McpCallEntry): Promise<void> {
   const loginId = uuidOrNull(e.loginId);
-  await runAsActor(MCP_CALL_ACTOR, () =>
-    systemDb.insert(mcpCalls).values({
-      loginId,
-      via: e.via,
-      workspaceId: uuidOrNull(e.workspaceId),
-      sessionId: sessionIdSql(loginId, e.via),
-      tool: e.tool,
-      args: e.args,
-      ok: e.ok,
-      error: e.error,
-      durationMs: Math.max(0, Math.round(e.durationMs)),
-      itemIds: e.itemIds.filter((id) => UUID_RE.test(id)),
-      resultBytes: Math.max(0, Math.round(e.resultBytes)),
-    }),
-  );
+  await runAsActor(MCP_CALL_ACTOR, async () => {
+    const [row] = await systemDb
+      .insert(mcpCalls)
+      .values({
+        loginId,
+        via: e.via,
+        workspaceId: uuidOrNull(e.workspaceId),
+        sessionId: sessionIdSql(loginId, e.via),
+        tool: e.tool,
+        args: e.args,
+        ok: e.ok,
+        error: e.error,
+        durationMs: Math.max(0, Math.round(e.durationMs)),
+        itemIds: e.itemIds.filter((id) => UUID_RE.test(id)),
+        resultBytes: Math.max(0, Math.round(e.resultBytes)),
+      })
+      .returning({ sessionId: mcpCalls.sessionId });
+    if (!row || !loginId || !MCP_SESSION_DIGEST_VIAS.includes(e.via)) return;
+    if (!opensNewMcpSession(`${loginId} ${e.via}`, row.sessionId)) return;
+    // On `db`: under this system actor it is the system route.
+    await db
+      .execute(sql`select pg_notify(${MCP_SESSION_DUE_CHANNEL}, ${row.sessionId})`)
+      .catch(() => {});
+  });
 }
 
 let write: (e: McpCallEntry) => Promise<void> = insertRow;

@@ -21,7 +21,15 @@ import {
   type BrainBriefContext,
 } from './brain-brief';
 
-const EMPTY = { who: '', lessons: '', procedures: '', delegates: '', skills: '', recent: '' };
+const EMPTY = {
+  who: '',
+  lessons: '',
+  teamLessons: '',
+  procedures: '',
+  delegates: '',
+  skills: '',
+  recent: '',
+};
 
 describe('renderBrainBrief', () => {
   it('opens with what the memory core keeps, then how to save', () => {
@@ -44,6 +52,7 @@ describe('renderBrainBrief', () => {
     const text = renderBrainBrief({
       who: big,
       lessons: big,
+      teamLessons: big,
       procedures: big,
       delegates: big,
       skills: big,

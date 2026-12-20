@@ -494,8 +494,11 @@ with no model call on the box:
   own login only (an in-app turn gets them only in the owner's thread), and
   only the lanes the assistant's own memory settings allow; the
   Recall prompts `recall_match` finds for `task`, and the map names; the
-  delegate roster and the skills of the login's assistant; the login's last
-  five digests. Its first line says what the memory core keeps.
+  delegate roster and the skills of the login's assistant; the newest team
+  lessons the login reads ([mcp-as-a-login.md](./mcp-as-a-login.md), "The
+  session digest and team lessons"); the login's last five digests, the
+  digests of its MCP sessions included. Its first line says what the memory
+  core keeps.
 - `chat_record` (write): `question` and a short `answer` (at most 2,000
   characters) go into the caller's OWN thread with its default assistant
   (an Admin user: the web default responder; any other login: its default

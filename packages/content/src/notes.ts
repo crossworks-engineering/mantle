@@ -202,8 +202,13 @@ export type CreateNoteInput = {
   content: string;
   tags?: string[];
   /** Provenance stamped on the new note: a translation names its original
-   *  (`translationOf`). Nothing else rides here. */
-  data?: { translationOf?: Readonly<Record<string, string>> };
+   *  (`translationOf`), a team lesson says what it is and the session it
+   *  came from (team-lessons.ts). Nothing else rides here. */
+  data?: {
+    translationOf?: Readonly<Record<string, string>>;
+    kind?: 'team_lesson';
+    source?: Readonly<{ via: 'mcp_session'; session_id: string }>;
+  };
 };
 
 export async function createNote(ownerId: string, input: CreateNoteInput): Promise<NoteRow> {

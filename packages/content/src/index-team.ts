@@ -13,6 +13,16 @@
  */
 
 export {
+  TEAM_LESSON_TAG,
+  TEAM_LESSON_MAX_CHARS,
+  TEAM_LESSONS_PER_SESSION,
+  cleanTeamLessons,
+  newTeamLessons,
+  teamLessonWorkspaces,
+  listTeamLessons,
+  writeTeamLessons,
+} from './team-lessons';
+export {
   SHAREABLE_TYPES,
   isShareable,
   isShareableFolderPath,

@@ -28,10 +28,15 @@ describe.skipIf(!URL)('the MCP call log (0345)', () => {
   const member = randomUUID();
   let adminWs = '';
   const memberWs = randomUUID();
+  /** The mcp_session_due payloads heard, in order. */
+  const due: string[] = [];
+  let listener: ReturnType<typeof postgres>;
 
   beforeAll(async () => {
     scratch = await createMigratedScratchDatabase(URL!);
     su = postgres(scratch.url, { max: 1, prepare: false, onnotice: () => {} });
+    listener = postgres(scratch.url, { max: 1, prepare: false, onnotice: () => {} });
+    await listener.listen('mcp_session_due', (payload) => due.push(payload));
     process.env.DATABASE_URL = scratch.url;
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     for (const [id, role] of [
@@ -51,6 +56,7 @@ describe.skipIf(!URL)('the MCP call log (0345)', () => {
   afterAll(async () => {
     m?.stopCallAudit();
     await m?.closeDb();
+    await listener?.end();
     await su?.end();
     await scratch?.drop();
   });
@@ -137,6 +143,28 @@ describe.skipIf(!URL)('the MCP call log (0345)', () => {
     expect(s.get('k1')).not.toBe(s.get('a1'));
     // Tidy: the read test counts the admin's rows.
     await su`delete from mcp_calls where login_id = ${admin} and tool in ('k1', 'a2', 'k2')`;
+  });
+
+  it('a new session raises mcp_session_due once with its id; a peer session raises none', async () => {
+    await m.runAsSystem('test:mcp-call-log', async () => {
+      m.recordMcpCall(entry(admin, 'p1', 'peer'));
+      m.recordMcpCall(entry(admin, 'p2', 'peer'));
+    });
+    await m.mcpCallsSettled();
+    // A notify is delivered after the insert's reply: give it a moment.
+    await new Promise((r) => setTimeout(r, 300));
+    const peer = await su<{ session_id: string }[]>`
+      select distinct session_id::text from mcp_calls where via = 'peer'`;
+    await su`delete from mcp_calls where login_id = ${admin} and tool in ('p1', 'p2')`;
+    expect(peer).toHaveLength(1);
+    // The member's two sessions, the admin's oauth one and its key one:
+    // each raised once, the peer's never.
+    expect(due).toHaveLength(4);
+    expect(new Set(due).size).toBe(4);
+    expect(due).not.toContain(peer[0]!.session_id);
+    const [m3] = await su<{ session_id: string }[]>`
+      select session_id::text from mcp_calls where login_id = ${member} and tool = 'm3'`;
+    expect(due).toContain(m3!.session_id);
   });
 
   it('a login reads its own rows only, an Admin user too', async () => {

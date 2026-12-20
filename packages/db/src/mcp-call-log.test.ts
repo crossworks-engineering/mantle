@@ -127,3 +127,15 @@ describe('recordMcpCall', () => {
     expect(mcpCallLogStats().failed - before.failed).toBe(1);
   });
 });
+
+describe('opensNewMcpSession', () => {
+  it('says yes once for each session a key joins', async () => {
+    const { opensNewMcpSession } = await import('./mcp-call-log');
+    const key = `login-${Math.random()} oauth`;
+    expect(opensNewMcpSession(key, 's1')).toBe(true);
+    expect(opensNewMcpSession(key, 's1')).toBe(false);
+    expect(opensNewMcpSession(key, 's2')).toBe(true);
+    expect(opensNewMcpSession(key, 's2')).toBe(false);
+    expect(opensNewMcpSession(`${key} other`, 's2')).toBe(true);
+  });
+});

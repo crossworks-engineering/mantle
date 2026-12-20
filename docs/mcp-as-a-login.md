@@ -55,8 +55,7 @@ Admin-only tool needs a login that is a user of the Admin workspace, and a
 tool that manages the memory core (model pools, assistants and tool groups,
 connectors, Telegram, mail, peers, sandboxes, secrets) needs that login's
 matching area switched on. The users area (logins and workspaces, the
-pending queue, mail reading and sending) and the keys area (since migration
-0413) are every Admin user's; settings, assistants and connectors need the
+pending queue, mail reading and sending) and the keys area (since migration 0413) are every Admin user's; settings, assistants and connectors need the
 login to be a System user too
 ([workspaces.md](./workspaces.md), "Admin areas"). Listing equals calling: a tool the scope may
 not call is not on the list, and the call is refused anyway. A login that
@@ -342,12 +341,77 @@ so does an Admin user (being an Admin user is management, not reading,
 (`GET /api/mcp-calls`, in the caller's scope; filters `session`, `tool`,
 `before`, `limit`). A reader across logins, such as the later learner,
 reads on the system pool. No login's scope may write
-the table. Every row is kept: the log is the only record of the work, and
-nothing has learned from it yet (Jason, 2026-12-01; the 90-day
-`mcp-calls-reap` sweep is gone). It grows about 13 MB a month on the
-busiest box. No model runs on any of it. Kept forever also means a secret the
+the table. Every row is kept: the log is the only record of the work
+(Jason, 2026-12-01; the 90-day `mcp-calls-reap` sweep is gone). It grows
+about 13 MB a month on the busiest box. One job reads it with a model: the
+session digest, below. Kept forever also means a secret the
 redaction above misses is kept forever: the redaction is by pattern, so a
 password typed as plain prose in an argument is not caught.
+
+## The session digest and team lessons
+
+An MCP server sees tool calls, never the person's message or the client's
+answer. `chat_record` keeps what the client chooses to save. The session
+digest is the safety net for the rest, and team lessons are how one
+person's MCP work helps their team (plan page 8a2019f2, parts D and E;
+Jason, 2026-12-20: the simple form of the Journal v3 Learner).
+
+**When it runs.** A login's call that opens a new work session raises
+`mcp_session_due` with the new session's id: a plain `pg_notify` after the
+call log's insert (`packages/db/src/mcp-call-log.ts`), with no trigger and
+no timer. The api runtime listens (`listen:mcp-session-due`) and digests
+that login's session BEFORE it over the same `via`
+(`server/api/src/agent/mcp-session-digest.ts`). So a person's own next call
+starts the work, and a login that never comes back leaves its last session
+undigested. Only a person's client (`oauth`) and an API key (`key`) count:
+a peer's and the stdio server's sessions are not digested. A session under
+3 calls is skipped. A login with no assistant to chat with is skipped: its
+digest would have no thread to join.
+
+**What it costs.** One call to the box's summarizer worker (its model; the
+prompt is the job's own, since the input is a call log and not a chat) for
+each session of 3 calls or more, at most about 24,000 characters in. No
+box-wide cap is added: the 30 minute session rule bounds it to a person's
+own sessions. A lost notify, or a model failure, leaves that one session
+undigested and is not retried; the log keeps the session.
+
+**What it reads.** The session's calls (tool, the redacted arguments the
+log holds, the error of a failed call) and the turns the client recorded in
+the session's time window. Never a tool reply: the log keeps none.
+
+**The digest.** One note tagged `conversation-digest` and `mcp-session`,
+the shape of a chat digest ([conversation.md](./conversation.md)), with
+`data.mcp_session_id` and the session's item ids. It is the login's own row
+(`nodes.login_id`) in its assistant's workspace, as a digest of its chat
+is: no other login reads it, an Admin user included. The login's assistant
+reads it as chat memory, and `brain_brief` lists it under Recent work. One
+check: a session with a digest is not digested again (asked under a lock on
+the session's id, in the insert's transaction).
+
+**Team lessons.** The same model call returns at most 3 job lessons: one
+sentence each on how to do a kind of work on this memory core, with no
+names of people, companies or sites and no numbers (Journal v3 decision 1 =
+A). Code drops a lesson that holds a digit, cuts it to 240 characters, and
+drops one a workspace already holds in near the same words. A lesson is a
+plain note tagged `team-lesson`, homed in a workspace
+(`packages/content/src/team-lessons.ts`). Its own grants are the whole
+rule: the workspace's users read it, its Moderators edit or delete it by
+hand, search and the workspace's assistant find it as any note, and
+`brain_brief` lists the newest 8 the caller reads.
+
+**Where a lesson goes** (plan Q4 = A, the hand rule). To each live
+workspace the session's login is a user of, where every item the session
+touched is in reach of that workspace's users: granted to the workspace,
+and not one login's own row. One note per workspace, so each workspace's
+Moderators own their copy. With no item touched: every workspace of the
+login. Two things do not count as an item: an id that names no item (an
+agent, a block), and a note the login saved as its own memory (tagged
+`learned` or `conversation-digest`): that note is what the lesson is made
+from. A `learned` note itself never moves: it stays where `chat_record` put
+it.
+
+Not built: the Journal v3 Learner agent and its settings screen, Journal
+lanes per workspace, and lessons from in-app chat digests.
 
 ## ChatGPT and the `resource` value (corporate plan phase 3)
 

@@ -42,7 +42,7 @@
  */
 
 import { and, eq } from 'drizzle-orm';
-import { adminOrSystemScope, agents, db, type Agent } from '@mantle/db';
+import { adminOrSystemScope, agents, db, loginHoldsAdmin, type Agent } from '@mantle/db';
 import { defaultWorkspaceAssistant } from '@mantle/content';
 import { startTrace, currentTrace } from '@mantle/tracing';
 import { recordTurn } from '../agent';
@@ -225,6 +225,29 @@ export async function mcpChatAgent(ownerId: string, loginId: string): Promise<Ag
   if (await adminOrSystemScope()) {
     const agent = await resolveSimAgent(ownerId).catch(() => null);
     // Never the team or client responder: those answer other logins.
+    return agent && agent.slug !== TEAM_RESPONDER_SLUG && agent.slug !== CLIENT_RESPONDER_SLUG
+      ? agent
+      : null;
+  }
+  const pick = await defaultWorkspaceAssistant(ownerId, loginId);
+  if (!pick) return null;
+  const [row] = await db
+    .select()
+    .from(agents)
+    .where(and(eq(agents.id, pick.id), eq(agents.ownerId, ownerId), eq(agents.enabled, true)))
+    .limit(1);
+  return row ?? null;
+}
+
+/**
+ * mcpChatAgent for system work, which has no scope to ask: the session
+ * digest (server/api mcp-session-digest.ts) names the login. An Admin user
+ * is a user of the Admin workspace (loginHoldsAdmin); the rest is the same
+ * pick.
+ */
+export async function mcpChatAgentOf(ownerId: string, loginId: string): Promise<Agent | null> {
+  if (await loginHoldsAdmin(loginId)) {
+    const agent = await resolveSimAgent(ownerId).catch(() => null);
     return agent && agent.slug !== TEAM_RESPONDER_SLUG && agent.slug !== CLIENT_RESPONDER_SLUG
       ? agent
       : null;

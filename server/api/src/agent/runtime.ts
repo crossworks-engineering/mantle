@@ -29,6 +29,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import {
   db,
   agents,
+  MCP_SESSION_DUE_CHANNEL,
   toolGroups,
   nodes,
   telegramMessages,
@@ -110,6 +111,7 @@ registerHeartbeatTools();
 // process (the MCP surface, the web server) ever lists them. Idempotent.
 registerAgentUiTools();
 import { summarizeAgentConversation } from './summarizer.js';
+import { digestPreviousMcpSession } from './mcp-session-digest.js';
 import {
   enqueueExtract,
   enqueueArchiveExtract,
@@ -921,6 +923,17 @@ async function bootAgentRuntime(opts: AgentRuntimeOptions) {
     }),
   );
   logger.info('LISTENing on summarize_due (per-agent)');
+
+  // A login's call opened a new MCP work session (the call log insert
+  // raises it, payload the new session's id): digest the session before it,
+  // once (plan 8a2019f2, P2). Started by a person's own call, never a timer.
+  await pg.listen(
+    MCP_SESSION_DUE_CHANNEL,
+    listenAs('listen:mcp-session-due', (payload) => {
+      if (payload) void digestPreviousMcpSession(owner, payload);
+    }),
+  );
+  logger.info('LISTENing on mcp_session_due');
 
   // A restart left these rows `running`: the process that opened them is gone,
   // so they never finish, and the Activity view showed them as active for

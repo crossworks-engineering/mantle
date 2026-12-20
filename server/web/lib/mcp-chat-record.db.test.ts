@@ -225,6 +225,22 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     await asSuperuser()`delete from item_grants where node_id = ${digestId}`;
     await asSuperuser()`insert into item_grants (node_id, workspace_id, is_home)
       values (${digestId}, ${opsWs}, true)`;
+    // A team lesson of the member's workspace (plan 8a2019f2 P3), and one
+    // of Admin, which the member does not read.
+    for (const [text, ws] of [
+      [`${tag} read the rows before a vision call`, opsWs],
+      [`${tag} an Admin only lesson`, null],
+    ] as const) {
+      const id = randomUUID();
+      await asSuperuser()`insert into nodes (id, owner_id, type, title, path, tags, data) values
+        (${id}, ${anchor}, 'note', ${text}, 'notes', array['team-lesson']::text[],
+         ${JSON.stringify({ kind: 'team_lesson', content: text })}::text::jsonb)`;
+      if (ws) {
+        await asSuperuser()`delete from item_grants where node_id = ${id}`;
+        await asSuperuser()`insert into item_grants (node_id, workspace_id, is_home)
+          values (${id}, ${ws}, true)`;
+      }
+    }
     const { createApp } = await import('../server/app');
     app = await createApp();
     // The connector is off on a new brain (Settings > MCP).
@@ -340,6 +356,10 @@ describe.skipIf(!DB_URL)('the client talk tools over /api/mcp', () => {
     expect(text).toContain(`${tag} pump digest`);
     expect(text).not.toContain(`${tag} owner identity line`);
     expect(text).not.toContain('## Lessons');
+    // Its workspace's team lesson, never one only Admin holds.
+    expect(text).toContain('## Team lessons');
+    expect(text).toContain(`- ${tag} read the rows before a vision call`);
+    expect(text).not.toContain(`${tag} an Admin only lesson`);
   });
 
   it('skill_get reads an enabled skill, and refuses a disabled one with the way to find a slug', async () => {

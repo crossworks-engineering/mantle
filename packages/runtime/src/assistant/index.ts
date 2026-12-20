@@ -56,6 +56,7 @@ export {
   recordMcpResponderTurn,
   recordMcpChatTurn,
   mcpChatAgent,
+  mcpChatAgentOf,
   MCP_CHAT_MAX_ANSWER,
   MCP_CHAT_MAX_ITEMS,
   MCP_TURN_CHANNEL,

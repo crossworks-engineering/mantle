@@ -18,6 +18,10 @@
  *    (buildDelegateRoster: group names and descriptions only, brain
  *    authored) and the skills it and its delegates carry, by slug and name,
  *    whose steps `skill_get` returns;
+ *  - team lessons: the newest team lesson notes the login reads (plan
+ *    8a2019f2 P3, @mantle/content team-lessons.ts): job lessons learned
+ *    from MCP work sessions, its own and its colleagues', by the notes'
+ *    own grants;
  *  - recent: the login's last digests, by title and date.
  * A part that throws reads "(could not be read just now)", and one a builtin
  * refuses is left out; the brief never fails for either.
@@ -31,6 +35,7 @@ import {
   buildJournalTier1,
   buildWorkingNotesContext,
   journalTiersOf,
+  listTeamLessons,
   workspaceAssistants,
 } from '@mantle/content';
 import {
@@ -45,6 +50,8 @@ import { mcpChatAgent } from '@mantle/runtime/assistant';
 export const BRAIN_BRIEF_MAX_CHARS = 4000;
 /** Each part, at most, before the whole is cut. */
 const PART_MAX_CHARS = 1200;
+/** Team lessons listed (the newest). */
+const TEAM_LESSONS = 8;
 /** Recent digests listed. */
 const RECENT_DIGESTS = 5;
 /** Skills listed. */
@@ -65,6 +72,7 @@ const HOW_TO_SAVE =
 export type BrainBriefParts = {
   who: string;
   lessons: string;
+  teamLessons: string;
   procedures: string;
   delegates: string;
   skills: string;
@@ -82,6 +90,7 @@ export function renderBrainBrief(parts: BrainBriefParts): string {
   const sections: Array<[string, string]> = [
     ['Who and where', parts.who],
     ['Lessons', parts.lessons],
+    ['Team lessons (learned from work sessions on this memory core)', parts.teamLessons],
     ['Procedures (Recall)', parts.procedures],
     ['Delegates', parts.delegates],
     ['Skills (read the steps with skill_get)', parts.skills],
@@ -179,6 +188,17 @@ export async function lessonsPart(ctx: BrainBriefContext, agent: Agent | null): 
     mc.inject_working_notes === false ? '' : buildWorkingNotesContext(ctx.ownerId, slug),
   ]);
   return [tier1, notes].filter(Boolean).join('\n\n');
+}
+
+/** The newest team lessons the caller's scope reads: the notes' own
+ *  grants decide, as for any note it lists. A lesson two of its workspaces
+ *  hold is said once. */
+async function teamLessonsPart(ctx: BrainBriefContext): Promise<string> {
+  const lessons = await listTeamLessons(ctx.ownerId, { limit: TEAM_LESSONS * 3 });
+  return [...new Set(lessons.map((l) => l.replace(/\s+/g, ' ').trim()))]
+    .slice(0, TEAM_LESSONS)
+    .map((l) => `- ${cut(l, 240)}`)
+    .join('\n');
 }
 
 async function proceduresPart(ctx: BrainBriefContext): Promise<string> {
@@ -280,13 +300,22 @@ async function recentPart(ctx: BrainBriefContext): Promise<string> {
 /** The brief for one MCP connection's login: live, no model call. */
 export async function buildBrainBrief(ctx: BrainBriefContext): Promise<string> {
   const agent = await mcpChatAgent(ctx.ownerId, ctx.loginId).catch(() => null);
-  const [who, lessons, procedures, delegates, skillLines, recent] = await Promise.all([
+  const [who, lessons, teamLessons, procedures, delegates, skillLines, recent] = await Promise.all([
     part(() => whoPart(ctx)),
     part(() => lessonsPart(ctx, agent)),
+    part(() => teamLessonsPart(ctx)),
     part(() => proceduresPart(ctx)),
     part(() => delegatesPart(ctx, agent)),
     part(() => skillsPart(ctx, agent)),
     part(() => recentPart(ctx)),
   ]);
-  return renderBrainBrief({ who, lessons, procedures, delegates, skills: skillLines, recent });
+  return renderBrainBrief({
+    who,
+    lessons,
+    teamLessons,
+    procedures,
+    delegates,
+    skills: skillLines,
+    recent,
+  });
 }
