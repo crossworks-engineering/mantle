@@ -10,7 +10,8 @@
  *    `{ lane: 'book' }`), and that hop is not a finished extraction;
  *  - a job of another queue is not counted;
  *  - a dead-lettered run on demand is no backlog to recover;
- *  - the busy rule of a run on demand (extractQueueBusy, @mantle/db);
+ *  - the busy rule of a run on demand (extractQueueBusy, @mantle/db), where
+ *    a run held for a desktop agent is no work;
  *  - the Activity column's block (activityQueue) is the same counts.
  * pg-boss makes its job table at its first start, after a scratch database's
  * migrate, so the table stands in here (as maintenance-box-status.db.test.ts
@@ -37,7 +38,8 @@ describe.skipIf(!URL)('the extract queue counts, with the heavy and book lanes',
                id uuid primary key default gen_random_uuid(), name text not null,
                state text not null, data jsonb, output jsonb,
                created_on timestamptz not null default now(),
-               completed_on timestamptz)`;
+               completed_on timestamptz,
+               start_after timestamptz not null default now())`;
     await su`grant select on pgboss.job to mantle_runtime, mantle_system_narrow`;
     await su`insert into pgboss.job (name, state, output, completed_on) values
       ('mantle.extract',       'active',    null, null),
@@ -126,5 +128,24 @@ describe.skipIf(!URL)('the extract queue counts, with the heavy and book lanes',
     expect(await busy()).toBe(false); // 50: not more than 50
     await su`insert into pgboss.job (name, state) values ('mantle.extract', 'retry')`;
     expect(await busy()).toBe(true);
+    await su`delete from pgboss.job where id = (select id from pgboss.job
+               where name = 'mantle.extract' and state = 'retry' limit 1)`;
+    expect(await busy()).toBe(false);
+  }, 60_000);
+
+  it('a run held for a desktop agent is no work: it does not make the box busy', async () => {
+    const busy = () => m.runAsSystem('test:extraction-queue', () => m.extractQueueBusy());
+    // 50 waiting above: a desktop batch of 60 held runs adds none.
+    await su`insert into pgboss.job (name, state, data, start_after)
+      select 'mantle.extract.heavy', 'created',
+             '{"nodeId":"n","run":"pdf-sheet-read","wait":{"for":"desktop"}}'::jsonb,
+             now() + interval '24 hours'
+      from generate_series(1, 60)`;
+    expect(await busy()).toBe(false);
+    // Its wake is due: the run is work again, and counts.
+    await su`update pgboss.job set start_after = now() - interval '1 minute'
+               where data->'wait'->>'for' = 'desktop'`;
+    expect(await busy()).toBe(true);
+    await su`delete from pgboss.job where data->'wait'->>'for' = 'desktop'`;
   }, 60_000);
 });
