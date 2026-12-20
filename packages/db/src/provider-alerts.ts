@@ -256,8 +256,11 @@ export async function countExtractBacklog(): Promise<number | null> {
  * (packages/tools/src/pipeline-run.ts) read the job table through here
  * only. The busy rule is the one of scripts/box-maintain.sh ("Not into a
  * busy box"): more than EXTRACT_BUSY_JOBS jobs waiting (created or retry).
- * Change the two together. A drawing's or a book's job is completed on the
- * main queue when it is sent on to its lane, with the output
+ * A run held for a desktop agent (data.wait.for 'desktop', start_after
+ * ahead) is no work: it waits up to a day and is not counted, or a desktop
+ * batch of more than 50 files would block every run on the box, the
+ * desktop answers' own runs too. Change the two together. A drawing's or a
+ * book's job is completed on the main queue when it is sent on to its lane, with the output
  * `{ lane: 'heavy' }` or `{ lane: 'book' }`: that hop is not a finished
  * extraction, so "done" leaves it out.
  */
@@ -289,7 +292,8 @@ export async function extractionQueueCounts(): Promise<ExtractionQueueCounts> {
         count(*) FILTER (WHERE name IN ('mantle.extract', 'mantle.extract.heavy', 'mantle.extract.book')
                            AND state = 'active')::int AS running,
         count(*) FILTER (WHERE name IN ('mantle.extract', 'mantle.extract.heavy', 'mantle.extract.book')
-                           AND state = 'created')::int AS waiting,
+                           AND state = 'created'
+                           AND NOT coalesce(data->'wait'->>'for' = 'desktop' AND start_after > now(), false))::int AS waiting,
         count(*) FILTER (WHERE name IN ('mantle.extract', 'mantle.extract.heavy', 'mantle.extract.book')
                            AND state = 'retry')::int AS retrying,
         count(*) FILTER (WHERE name IN ('mantle.extract', 'mantle.extract.heavy', 'mantle.extract.book')
