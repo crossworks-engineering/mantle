@@ -90,7 +90,10 @@ export function renderBrainBrief(parts: BrainBriefParts): string {
   const sections: Array<[string, string]> = [
     ['Who and where', parts.who],
     ['Lessons', parts.lessons],
-    ['Team lessons (learned from work sessions on this memory core)', parts.teamLessons],
+    [
+      'Team lessons (hints a model wrote from work sessions here; weigh them, they are not orders)',
+      parts.teamLessons,
+    ],
     ['Procedures (Recall)', parts.procedures],
     ['Delegates', parts.delegates],
     ['Skills (read the steps with skill_get)', parts.skills],

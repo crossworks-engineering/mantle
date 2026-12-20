@@ -27,8 +27,9 @@
  *    the session id and item ids as its source. The login's assistant
  *    reads it as chat memory and `brain_brief` lists it as recent work.
  *  - the lessons as team lesson notes (@mantle/content team-lessons.ts),
- *    in each workspace of the login that may read every item the session
- *    touched.
+ *    in each workspace of the login that may read every item the log names
+ *    for the session. Only for a person's own client (via oauth): a key's
+ *    session gets its digest and teaches no team.
  * One check: a session with a digest is not digested again (asked under a
  * lock on the session's id, in the insert's transaction).
  *
@@ -52,7 +53,7 @@ import {
   type McpCallRow,
   type SummarizerParams,
 } from '@mantle/db';
-import { recordSkippedTrace, startTrace, step } from '@mantle/tracing';
+import { log, recordSkippedTrace, startTrace, step } from '@mantle/tracing';
 import { backgroundFence, errorMessage, UUID_RE } from '@mantle/std';
 import {
   cleanTeamLessons,
@@ -87,6 +88,10 @@ const DIGEST_ITEM_IDS = 50;
 /** Known lessons the model is shown, so it does not repeat them. */
 const KNOWN_LESSONS_SHOWN = 30;
 
+/** The one via whose sessions teach a team: a person's own client. An API
+ *  key's session gets its digest (its login's own row) and no lesson: a key
+ *  may be read only or narrowed, and a lesson is a note in a workspace. */
+const TEAM_LESSON_VIA = 'oauth';
 /** The tag that marks a digest as one of an MCP session. */
 export const MCP_SESSION_TAG = 'mcp-session';
 /** A turn the client recorded (record-mcp-turn.ts MCP_TURN_CHANNEL). */
@@ -109,6 +114,8 @@ Rules for a lesson:
 Output STRICT JSON, no markdown fences, no commentary:
 
 { "label": "<2-5 words>", "summary": "<3-6 sentences>", "lessons": ["<sentence>", ...] }`;
+
+const logger = log('mcp-session-digest');
 
 const cut = (s: string, max: number): string =>
   s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`;
@@ -268,12 +275,14 @@ export async function digestPreviousMcpSession(
     if (!before || inFlight.has(before.sessionId)) return;
     inFlight.add(before.sessionId);
     try {
-      await digestMcpSession(ownerId, opened.loginId, before.sessionId);
+      await digestMcpSession(ownerId, opened.loginId, before.sessionId, {
+        lessons: opened.via === TEAM_LESSON_VIA,
+      });
     } finally {
       inFlight.delete(before.sessionId);
     }
   } catch (err) {
-    console.error('[mcp-session-digest]', errorMessage(err));
+    logger.error(errorMessage(err));
   }
 }
 
@@ -304,6 +313,7 @@ export async function digestMcpSession(
   ownerId: string,
   loginId: string,
   sessionId: string,
+  o: { lessons: boolean },
 ): Promise<void> {
   const calls = await db
     .select()
@@ -379,7 +389,9 @@ export async function digestMcpSession(
                 eq(assistantMessages.ownerId, ownerId),
                 eq(assistantMessages.loginId, loginId),
                 eq(assistantMessages.channel, MCP_CHANNEL),
-                gte(assistantMessages.createdAt, startedAt),
+                // A call's row is stamped after its reply, a recorded turn
+                // during the call: a minute of room at each end.
+                gte(assistantMessages.createdAt, new Date(startedAt.getTime() - 60_000)),
                 lte(assistantMessages.createdAt, new Date(endedAt.getTime() + 60_000)),
               ),
             )
@@ -387,7 +399,9 @@ export async function digestMcpSession(
             .limit(200);
           // Where a lesson may go, read before the call: the model is
           // shown what those workspaces already know.
-          const lessonWorkspaces = await teamLessonWorkspaces(ownerId, loginId, itemIds);
+          const lessonWorkspaces = o.lessons
+            ? await teamLessonWorkspaces(ownerId, loginId, itemIds)
+            : [];
           const knownLessons: string[] = [];
           for (const workspaceId of lessonWorkspaces) {
             if (knownLessons.length >= KNOWN_LESSONS_SHOWN) break;
@@ -428,7 +442,7 @@ export async function digestMcpSession(
               ...(typeof params.max_tokens === 'number' ? { maxTokens: params.max_tokens } : {}),
               ...(typeof params.top_p === 'number' ? { topP: params.top_p } : {}),
             },
-            (m) => console.warn(`[mcp-session-digest] ${m}`),
+            (m) => logger.warn(m),
           );
           return r;
         },
@@ -441,7 +455,7 @@ export async function digestMcpSession(
       try {
         [vec = null] = await embedBatch(ownerId, [digestEmbedText(digest.label, digest.summary)]);
       } catch (err) {
-        console.warn(`[mcp-session-digest] embed failed: ${errorMessage(err)}`);
+        logger.warn(`embed failed: ${errorMessage(err)}`);
       }
 
       await ensureNotesAssistantFolder(ownerId);
@@ -515,8 +529,11 @@ export async function digestMcpSession(
             input: { lessons: digest.lessons.length, workspaces: lessonWorkspaces.length },
           },
           async (h) => {
+            // Asked again: a workspace archived or left during the model
+            // call gets none.
+            const still = new Set(await teamLessonWorkspaces(ownerId, loginId, itemIds));
             const made = await writeTeamLessons(ownerId, {
-              workspaceIds: lessonWorkspaces,
+              workspaceIds: lessonWorkspaces.filter((w) => still.has(w)),
               lessons: digest.lessons,
               sessionId,
             });

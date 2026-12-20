@@ -400,8 +400,9 @@ hand, search and the workspace's assistant find it as any note, and
 `brain_brief` lists the newest 8 the caller reads.
 
 **Where a lesson goes** (plan Q4 = A, the hand rule). To each live
-workspace the session's login is a user of, where every item the session
-touched is in reach of that workspace's users: granted to the workspace,
+workspace the session's login is a user of, where every item the log names
+for the session (the ids in its calls' arguments and the top of their
+replies) is in reach of that workspace's users: granted to the workspace,
 and not one login's own row. One note per workspace, so each workspace's
 Moderators own their copy. With no item touched: every workspace of the
 login. Two things do not count as an item: an id that names no item (an
@@ -409,6 +410,14 @@ agent, a block), and a note the login saved as its own memory (tagged
 `learned` or `conversation-digest`): that note is what the lesson is made
 from. A `learned` note itself never moves: it stays where `chat_record` put
 it.
+
+Only a person's own client (`oauth`) teaches a team. An API key's session
+gets its digest, its login's own row, and no lesson: a key may be read only
+or narrowed, and a lesson is a note in a workspace. A read-only OAuth
+connection does teach: the log does not hold that mark (accepted,
+2026-12-20). The brief lists lessons as hints a model wrote, not as orders.
+A member who may write a note in a workspace can tag one `team-lesson` by
+hand, and it is listed too (a trusted member; no guard).
 
 Not built: the Journal v3 Learner agent and its settings screen, Journal
 lanes per workspace, and lessons from in-app chat digests.

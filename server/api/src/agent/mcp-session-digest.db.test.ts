@@ -212,9 +212,10 @@ describe.skipIf(!DB_URL)('the MCP session digest and team lessons', () => {
     // learned note did not hold it back; the lesson with a number is gone.
     expect(await lessonsIn(ops)).toEqual([ROWS]);
     expect(await lessonsIn(lab)).toEqual([]);
+    // Read by its home workspace and no other, and no login's own row.
     const all = await asSuperuser()<Row[]>`
-      select login_id from nodes where owner_id = ${anchor} and tags @> array['team-lesson']::text[]`;
-    expect(all).toEqual([{ login_id: null }]);
+      select login_id, read_ws from nodes where owner_id = ${anchor} and tags @> array['team-lesson']::text[]`;
+    expect(all).toEqual([{ login_id: null, read_ws: [ops] }]);
 
     await run(second);
     expect(h.calls).toHaveLength(1);
@@ -249,6 +250,18 @@ describe.skipIf(!DB_URL)('the MCP session digest and team lessons', () => {
     expect(await count()).toBe(before);
   });
 
+  it('a key session gets its digest and teaches no team', async () => {
+    h.lessons = ['Check the revision of a drawing before a read of its line list.'];
+    const calls = h.calls.length;
+    const first = await session(cal, 3, 200, [], 'key');
+    await run(await session(cal, 1, 160, [], 'key'));
+    expect(h.calls).toHaveLength(calls + 1);
+    const digests = await asSuperuser()<Row[]>`
+      select 1 as one from nodes where data->>'mcp_session_id' = ${first}`;
+    expect(digests).toHaveLength(1);
+    expect([...(await lessonsIn(ops)), ...(await lessonsIn(team))]).not.toContain(h.lessons[0]);
+  });
+
   it('a short session, a peer session and a login with no assistant cost no call', async () => {
     const calls = h.calls.length;
     await session(cal, 2, 90);
@@ -276,12 +289,14 @@ describe.skipIf(!DB_URL)('the MCP session digest and team lessons', () => {
     expect(calSees.lessons.sort()).toEqual(
       [...(await lessonsIn(ops)), ...(await lessonsIn(team))].sort(),
     );
-    expect(calSees.digests).toEqual([]);
+    // Cal's own digest (its key session), never one of Mia's three.
+    expect(calSees.digests).toHaveLength(1);
     const louSees = await titlesFor(lou);
     expect(louSees.lessons.sort()).toEqual(
       [...(await lessonsIn(lab)), ...(await lessonsIn(team))].sort(),
     );
     expect(louSees.lessons).not.toContain(ROWS);
+    expect(louSees.digests).toEqual([]);
     const miaSees = await titlesFor(mia);
     expect(miaSees.digests.length).toBeGreaterThan(0);
 
