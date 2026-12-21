@@ -1,19 +1,17 @@
 /**
- * The edition slot for the system manifest (docs/editions.md). Base ships
- * this file empty. An edition build replaces it, and only it, with what the
- * edition adds to what a brain ships with: skills, tool groups, agents,
- * workers, HTTP tools, Recall maps and own pipelines. manifest.ts appends
- * each list after the base entries, so the seed, the boot reconcile and the
- * config checker treat them as manifest entries (CLAUDE.md here, "The
- * propagation contract"). The pipelines are the one list manifest.ts does
- * not read: they are packages, installed as an Admin installs one
- * (installEditionPipelines in seed.ts).
+ * The edition slot for the system manifest (base docs/editions.md), as the
+ * Enterprise Edition fills it: the Control Center's tool group, on a
+ * Control Center only.
  *
- * An edition adds entries. It never changes a base entry: a slug or a key a
- * base entry holds fails manifest.test.ts, recall-maps.test.ts and the
- * integrity check, and a pipeline on a built-in's id is refused at install.
+ * Owner decision B (2026-11-09): the control_* tools are registered on a CC
+ * alone (packages/tools/src/edition.ts), so off a CC the group is not
+ * seeded and names no tool that is missing. In no agent's grant: it bans
+ * people on every linked box, so an admin grants it by hand. Its tools
+ * refuse any scope without the settings area themselves.
  */
 import type { PipelinePackage } from '@mantle/client-types';
+import { CONTROL_CENTER_SWITCH, editionFeature } from '@mantle/config';
+import { editionTools } from '@mantle/tools';
 import type {
   ManifestAgent,
   ManifestHttpTool,
@@ -22,6 +20,20 @@ import type {
   ManifestToolGroup,
   ManifestWorker,
 } from './manifest';
+
+const CONTROL_TOOL_GROUPS: readonly ManifestToolGroup[] = editionFeature(CONTROL_CENTER_SWITCH)
+  ? [
+      {
+        slug: 'control',
+        name: 'Control Center',
+        description:
+          'The fleet user ban on a Control Center: link boxes (control_box_add, control_box_list, control_box_remove), ban or archive a person on every linked box and lift it (control_ban, control_ban_list, control_ban_lift), set a provider key on the fleet (control_key_set), and the key each box sets (control_public_key).',
+        toolSlugs: editionTools()
+          .map((t) => t.slug)
+          .filter((slug) => slug.startsWith('control_')),
+      },
+    ]
+  : [];
 
 export const EDITION_MANIFEST: Readonly<{
   skills: readonly ManifestSkill[];
@@ -36,7 +48,7 @@ export const EDITION_MANIFEST: Readonly<{
   pipelines: readonly PipelinePackage[];
 }> = {
   skills: [],
-  toolGroups: [],
+  toolGroups: CONTROL_TOOL_GROUPS,
   agents: [],
   workers: [],
   httpTools: [],

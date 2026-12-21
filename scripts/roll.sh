@@ -830,7 +830,7 @@ done
 # ── 2h. the settings pack: named, and at hand ───────────────────────────────
 pack_check
 
-# ── 2i. a Control Center of before its move to an edition ───────────────────
+# ── 2i. a Control Center of before its move to an EE switch ─────────────────
 # Up to v0.804.25 a box is a Control Center by MANTLE_IS_CONTROL_CENTER=on
 # in its .env. From the release that moves the Control Center's own half out
 # of base (docs/editions.md, "The Control Center"; owner, 2026-12-16)
@@ -840,9 +840,10 @@ pack_check
 # longer hands the key to the containers. Whether the target does is read
 # from its own tree, as 2f, so no release number decides here; a target this
 # checkout cannot tell counts as one that does not. The way on for such a
-# box is an edition image with MANTLE_EDITION_FEATURES=control-center=on,
-# and then the old line out of its .env: with no such line, nothing is
-# asked. The .env is readable here (2h read it). One check, of this script
+# box: a release with the Control Center back in base as an Enterprise
+# Edition feature (packages/config/src/edition.ts registers
+# control-center), MANTLE_EDITION_FEATURES=control-center=on in its .env,
+# and the old line out of it: with no such line, nothing is asked. The .env is readable here (2h read it). One check, of this script
 # only: the box's own updater (the in-app Update button) does not ask it.
 CC_KEY_LINE_RE='^[[:space:]]*MANTLE_IS_CONTROL_CENTER:'
 CC_OLD=$(rsh "sed -n 's/^MANTLE_IS_CONTROL_CENTER=//p' '$STACK/.env' | tail -1") \
@@ -850,10 +851,10 @@ CC_OLD=$(rsh "sed -n 's/^MANTLE_IS_CONTROL_CENTER=//p' '$STACK/.env' | tail -1")
 CC_OLD=$(printf '%s' "$CC_OLD" | tr -d '\r"'"'"' ' | tr '[:upper:]' '[:lower:]')
 case "$CC_OLD" in
   1 | true | yes | on)
-    CC_HOW="Nothing was changed. Keep this box on a release that reads the key (v0.804.25 is the last) until it has an edition image; then set MANTLE_EDITION_FEATURES=control-center=on and take the MANTLE_IS_CONTROL_CENTER line out of its .env (docs/editions.md, \"The Control Center\")."
+    CC_HOW="Nothing was changed. To keep this box a Control Center, set MANTLE_EDITION_FEATURES=control-center=on in its .env, take the MANTLE_IS_CONTROL_CENTER line out, and roll it to a release whose packages/config/src/edition.ts registers control-center (docs/editions.md, \"The Control Center\")."
     case "$(compose_line_in_release "$TAG" "$CC_KEY_LINE_RE")" in
       yes) echo "control center: this box is one (MANTLE_IS_CONTROL_CENTER=on in its .env), and $TAG reads that key" ;;
-      no) die "CONTROL CENTER: this box is one (MANTLE_IS_CONTROL_CENTER=on in $STACK/.env), and $TAG no longer reads that key: the Control Center left the base image for an edition, so this roll would bring the box up with no Fleet screen, no control tools and no control service. $CC_HOW" ;;
+      no) die "CONTROL CENTER: this box is one (MANTLE_IS_CONTROL_CENTER=on in $STACK/.env), and $TAG no longer reads that key: the Control Center is now an Enterprise Edition switch, so this roll would bring the box up with no Fleet screen, no control tools and no control service. $CC_HOW" ;;
       *) die "CONTROL CENTER: this box is one (MANTLE_IS_CONTROL_CENTER=on in $STACK/.env), and this checkout cannot tell whether $TAG still reads that key (no such tag here: git fetch --tags), so it counts as a release that does not. $CC_HOW" ;;
     esac ;;
   *) echo "control center: not this box (no MANTLE_IS_CONTROL_CENTER=on in its .env)" ;;

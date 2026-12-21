@@ -1,12 +1,37 @@
 /**
- * The edition slot for person-only acts (docs/editions.md). Base ships this
- * file empty. An edition build replaces it, and only it, with the rows of
- * its own tools: each row is one act that only a person may do
- * (person-only-acts.ts, which appends these after base's rows).
+ * The edition slot for person-only acts (base docs/editions.md, "Person-only
+ * acts"), as the Enterprise Edition fills it: the rows of the Control
+ * Center's tools. person-only-acts.ts appends them after base's rows. A row
+ * only refuses, so these tighten the gate and change no base row.
  *
- * An edition adds rows here. A row can only tighten: it never removes or
- * changes a base row, and a second row on a tool refuses more, never less.
+ * person-only-acts.edition.test.ts holds these rows by name.
  */
 import type { PersonOnlyAct } from './person-only-acts';
 
-export const EDITION_PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [];
+const FLEET_SCREEN = "on the Control Center's Fleet screen";
+
+export const EDITION_PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
+  {
+    // On a Control Center only (the tool exists nowhere else).
+    tool: 'control_ban',
+    param: 'archive',
+    agentValue: false,
+    why: 'an archive is a permanent disable on every linked box: no lift undoes it, only a box Admin by hand',
+    where: FLEET_SCREEN,
+  },
+  {
+    // On a Control Center only (the tool exists nowhere else): the draft is
+    // an agent's, the send a person's (owner, 2026-11-21).
+    tool: 'control_broadcast',
+    param: 'send',
+    agentValue: false,
+    why: 'one send reaches every person in the fleet, in the Announcements chat on every box, with a push',
+    where: FLEET_SCREEN,
+  },
+  {
+    // On a Control Center only: POST /api/fleet/invite, no tool.
+    tool: 'control_user_invite',
+    why: 'an invite is a way into a box: a person at the CC asks for it, with their own password',
+    where: FLEET_SCREEN,
+  },
+];

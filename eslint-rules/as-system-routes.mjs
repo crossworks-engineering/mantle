@@ -281,7 +281,7 @@ export const FULL_ROUTE_SPOT_WRAPPERS = Object.freeze({
     // The second caller is the edition's store of the Control Center
     // (docs/editions.md): the one edition file that may write these tables.
     // Base has no such file.
-    callers: ['packages/db/src/control-bans.ts', 'packages/db/src/edition/control-center.ts'],
+    callers: ['packages/db/src/control-bans.ts', 'packages/db/src/ee/control-center.ts'],
   },
 });
 

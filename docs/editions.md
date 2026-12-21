@@ -5,11 +5,32 @@ It brings its own tools, tool groups, agents, skills, workers, colour themes
 and switch defaults, and its own routes and screens. Base stays general and
 public, and runs the same with no edition at all.
 
-An edition's code lives in its own repository, not in this one. Its build
-takes one base release tag, lays the edition's files over it, and builds its
-own images. A box runs an edition when its `.env` points at that edition's
+## The Enterprise Edition is in base
+
+The Enterprise Edition (EE) ships in the public image (owner, 2026-12-21).
+Its code is in folders named `ee` (for example `packages/tools/src/ee/`,
+`server/web/lib/ee/`) or `(ee)` (route folders, such as
+`server/web/app/api/(ee)/fleet/`, which keep their URLs). Every file in such
+a folder is under the [EE license](../LICENSE-EE.md), not the FSL. Production
+use of an EE feature needs an Enterprise Subscription
+([`ENTERPRISE-AGREEMENT.md`](../ENTERPRISE-AGREEMENT.md)).
+
+Each EE feature is off until its switch turns it on ("Edition switches",
+below). Off, it adds no load: the stubs import its code only while its switch
+is on, its routes answer 404 before they load anything, and its service
+idles. `server/web/lib/ee/control/cc-only-fleet.test.ts` holds this for the
+Control Center.
+
+New EE code goes in an `ee` folder, and is reached from base only through a
+stub (below) or a route.
+
+## Edition repositories
+
+An edition can also keep its code in its own repository. Its build takes one
+base release tag, lays the edition's files over it, and builds its own
+images. A box runs such an edition when its `.env` points at that edition's
 image namespace (`MANTLE_IMAGE_NAMESPACE`). Rolls, the updater and the client
-pair work as they do for base.
+pair work as they do for base. None is in use: the EE moved into base.
 
 ## The rule: an edition adds, it never replaces
 
@@ -37,7 +58,7 @@ The one list is `scripts/edition-stubs.txt`.
 Two more places take an edition's files, with no stub. `@mantle/db` and
 `@mantle/tools` export `./edition/*` (`src/edition/*.ts`): an edition's own
 store or helper goes in that folder, which base leaves empty, and is
-imported as `@mantle/db/edition/<name>`. And three rate limit names in
+imported as `@mantle/db/ee/<name>`. And three rate limit names in
 `server/web/lib/route-limits.ts` (`EDITION_RATE_LIMITS`) are kept for the
 Control Center's routes, because a route names its limit from that one
 table.
@@ -62,14 +83,21 @@ reader. The first answer wins:
 2. the settings pack: `features` in its `pack.json` (below);
 3. the edition's default in `EDITION_SWITCHES`.
 
-A key the edition does not register is off, whatever the first two say.
-Base registers none, so a base box runs no edition feature, and a pack that
-names a feature the image does not have does nothing.
+A key the edition does not register is off, whatever the first two say,
+and a pack that names a feature the image does not have does nothing.
+
+The EE registers these, each off by default:
+
+| Key              | Feature                                                                      |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `bulletin`       | the Bulletin board ([bulletin.md](bulletin.md))                              |
+| `control-center` | the Control Center's own half ([control-center-ee.md](control-center-ee.md)) |
 
 One switch closes the feature everywhere:
 
-- **Tools.** The edition's `EDITION_TOOLS` holds a feature's tools only
-  when its switch is on, so off, they are in no process and no MCP list.
+- **Tools.** The edition's `EDITION_TOOLS` imports a feature's tools only
+  when its switch is on, so off, they are in no process and no MCP list,
+  and their code is not loaded.
 - **Routes.** The feature's routes answer 404 when it is off.
 - **Screens.** `GET /api/shell` sends every registered switch in
   `features.edition`. The client shows an edition screen and its menu item
@@ -285,8 +313,8 @@ The tests of the stubs check their shape, not that they are empty. The
 edition brings its own tests for its own tools and routes.
 
 A base pin that lists files leaves out an edition's own by path
-(`eslint-rules/edition-paths.mjs`): a stub, and a file under a folder named
-`edition`.
+(`eslint-rules/edition-paths.mjs`): a stub, and a file in a folder named
+`ee` or `(ee)`.
 
 ## Person-only acts
 
@@ -301,23 +329,23 @@ remove or change a base row. The edition's test holds its rows by name.
 The Control Center has two halves ([control-center.md](control-center.md),
 owner 2026-12-16). The box half is base: the signed call a linked box
 accepts, the control tables, and the part of the store that makes a ban
-(`@mantle/db/control-bans`, for SCIM). The CC half is an edition's, behind
-the switch `control-center` (`CONTROL_CENTER_SWITCH`, `@mantle/config`):
-base asks the switch (`isControlCenter()`), and base registers no such
-switch, so on base it is off.
+(`@mantle/db/control-bans`, for SCIM). The CC half is EE
+([control-center-ee.md](control-center-ee.md)), behind the switch
+`control-center` (`CONTROL_CENTER_SWITCH`, `@mantle/config`): the Fleet
+routes, the control_* tools, the control service and SCIM.
 
 **A Control Center of before the move.** Up to v0.804.25 a box was a
 Control Center by `MANTLE_IS_CONTROL_CENTER=on` in its `.env`. No later
-release reads that key, so a base image brings such a box up with no Fleet
-screen, no control tools and no control service. Its rows stay.
-`scripts/roll.sh` refuses that roll before anything changes (step 2i): a
-box whose `.env` has the key on, to a release whose `docker-compose.yml` no
-longer hands the key to the containers. A dry run refuses it too. Keep such
-a box on v0.804.25 until it has an edition image. Then set
-`MANTLE_EDITION_FEATURES=control-center=on` and take the old line out of
-its `.env`: with no such line, the roll asks nothing. The check is
-`roll.sh`'s only. The box's own updater (the Update button) does not ask
-it, so do not update such a box from its own screen.
+release reads that key. From v0.804.26 until the EE came into base, no
+release had the CC half at all. `scripts/roll.sh` refuses to roll a box
+whose `.env` has the old key on, to a release whose `docker-compose.yml` no
+longer hands the key to the containers (step 2i). A dry run refuses it too.
+To move such a box: set `MANTLE_EDITION_FEATURES=control-center=on`, take
+the old line out of its `.env`, and roll it to a release whose
+`packages/config/src/edition.ts` registers `control-center`. With no old
+line, step 2i asks nothing. The check is `roll.sh`'s only. The box's own
+updater (the Update button) does not ask it, so do not update such a box
+from its own screen.
 
 ## What is not a hook
 

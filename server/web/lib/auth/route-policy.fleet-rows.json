@@ -1,0 +1,249 @@
+{
+  "DELETE /api/fleet/boxes/:id": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "makesItems": false,
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "DELETE /api/fleet/default-model": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "makesItems": false,
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "GET /api/fleet": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "GET /api/fleet/broadcasts": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "GET /api/fleet/default-model": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "GET /api/fleet/keys": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "GET /api/fleet/matrix": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "HEAD /api/fleet": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "HEAD /api/fleet/broadcasts": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "HEAD /api/fleet/default-model": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "HEAD /api/fleet/keys": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "HEAD /api/fleet/matrix": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/bans": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/bans/:id/lift": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/boxes": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/broadcasts": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/invite": {
+    "area": "settings",
+    "audit": "own",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "rateLimit": ["fleetInvite"],
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/keys": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/keys/test": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "rateLimit": ["fleetKeyTest"],
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/models": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/settings": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/sso": {
+    "area": "settings",
+    "audit": "own",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "rateLimit": ["fleetSso"],
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "POST /api/fleet/tool": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "PUT /api/fleet/default-model": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  }
+}

@@ -5,10 +5,10 @@
  *
  *  - a stub of scripts/edition-stubs.txt (base ships it empty; an edition
  *    build replaces it);
- *  - a file under a folder named `edition` (packages/db/src/edition/,
- *    packages/tools/src/edition/): base has no such file.
+ *  - an Enterprise Edition file: one in a folder named `ee` or `(ee)`
+ *    (LICENSE-EE.md).
  *
- * The edition brings its own tests for these files.
+ * The EE files have their own tests beside them.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,5 +23,5 @@ export function editionStubs(root) {
 
 /** Whether `path` (repo-relative) is an edition's own file. */
 export function isEditionPath(path, stubs) {
-  return stubs.includes(path) || /(^|\/)edition\//.test(path);
+  return stubs.includes(path) || /(^|\/)(ee|\(ee\))\//.test(path);
 }

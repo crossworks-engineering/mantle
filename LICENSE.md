@@ -11,8 +11,15 @@ Mantle is **dual-licensed** by Cross Works Engineering (Pty) Ltd:
    A paid agreement that lifts the FSL's _Competing Use_ restriction for partners
    who want to embed Mantle in a commercial product or offer it as a service
    during the two-year window. Contact **licensing@crossworks.engineering**.
+3. **Enterprise Edition files — see [`LICENSE-EE.md`](./LICENSE-EE.md).** Every
+   file in a folder named `ee` or `(ee)` is under the Mantle Enterprise Edition
+   License, **not** under the FSL below, and the FSL's _Grant of Future License_
+   does not apply to it. You may read, change and test those files. Turning an
+   Enterprise Edition feature on for production use needs an Enterprise
+   Subscription ([`ENTERPRISE-AGREEMENT.md`](./ENTERPRISE-AGREEMENT.md)). In
+   the FSL below, "the Software" does not include those files.
 
-For a plain-language explanation of how the two licenses fit together and what the
+For a plain-language explanation of how the licenses fit together and what the
 key terms mean, see [`LICENSING.md`](./LICENSING.md). Third-party open-source
 components bundled with Mantle are attributed in
 [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md).

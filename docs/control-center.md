@@ -63,7 +63,7 @@ whatever `.env` holds. Each place asks it, then imports the CC code lazily:
   answers `{ on: false }`; the token hash, a screen token and
   `MANTLE_SCIM_AUTO_LINK` count for nothing.
 - The Fleet routes (the edition's) answer 404 before they load the CC
-  store (`@mantle/db/edition/control-center`, the edition's file).
+  store (`@mantle/db/ee/control-center`, the edition's file).
 - The `control_*` tools and the `control` tool group are the edition's,
   registered with the switch on only.
 - The control service idles: it loads no key, no run, no store. In base
@@ -659,7 +659,7 @@ email, key }`. `MANTLE_CONTROL_CENTER_SCOPE=none` refuses it (`scope`),
   every control call acts.
 - **The code is a secret.** The CC's web process makes a one-time RSA key
   pair (2048 bits) for each invite and sends the public key with the ask
-  (the edition's `lib/control/invite-keys.ts`). The box locks the code to it
+  (the edition's `lib/ee/control/invite-keys.ts`). The box locks the code to it
   (RSA-OAEP, SHA-256). The call queue (`control_boxes.tool_job`), its
   answer and the control service's logs only ever hold the locked bytes.
   The private key is in the web process's memory only, until the answer

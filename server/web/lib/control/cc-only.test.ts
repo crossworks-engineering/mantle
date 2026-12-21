@@ -127,8 +127,9 @@ function target(file: string, spec: string): string | null {
 const CC_FILES = [
   /^server\/web\/lib\/scim\//,
   /^server\/web\/scripts\/scim-token\.ts$/,
-  // The edition's own modules (docs/editions.md): none in base.
-  /^packages\/(db|tools)\/src\/edition\//,
+  // The Control Center's EE modules (LICENSE-EE.md): CC code themselves.
+  // Their own scan is server/web/lib/ee/control/cc-only-fleet.test.ts.
+  /^packages\/db\/src\/ee\/control-center\.ts$/,
 ];
 
 function files(dir: string): string[] {

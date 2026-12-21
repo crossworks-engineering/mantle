@@ -11,11 +11,16 @@ The binding legal texts live alongside this file:
   (MIT Future), `FSL-1.1-MIT`.
 - **[`LICENSE-COMMERCIAL.md`](./LICENSE-COMMERCIAL.md)** — the paid Commercial
   License Agreement that overrides the FSL's restrictions.
+- **[`LICENSE-EE.md`](./LICENSE-EE.md)** — the Enterprise Edition License, for
+  every file in a folder named `ee` or `(ee)`.
+- **[`ENTERPRISE-AGREEMENT.md`](./ENTERPRISE-AGREEMENT.md)** — the Enterprise
+  Subscription Agreement (template) that turns Enterprise Edition features on
+  for production use.
 - **[`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md)** — attribution for the
   open-source components Mantle is built on.
 
 > This explainer is a summary for orientation. Where it differs from `LICENSE.md`
-> or `LICENSE-COMMERCIAL.md`, **those documents control.**
+> or the other license files, **those documents control.**
 
 ## 1. The Core Philosophy: "Fair-Code"
 
@@ -38,6 +43,19 @@ The Commercial License Agreement is a paid contract that overrides the FSL's
 restrictions. It is designed for partners who want to embed Mantle's engine into
 their own commercial products, or distribute it as part of a closed-source, paid
 offering.
+
+### 🏢 The Enterprise Edition — Open Code, Paid Switch
+
+Some features are for larger teams and fleets: today the Bulletin board and the
+Control Center. Their code ships in every copy of Mantle, in folders named `ee`,
+under the [Enterprise Edition License](./LICENSE-EE.md). Anyone may read it,
+change it and test it. Each feature stays off until a switch on the box turns it
+on, and an off feature loads nothing. Turning one on for production use needs an
+Enterprise Subscription ([`ENTERPRISE-AGREEMENT.md`](./ENTERPRISE-AGREEMENT.md)),
+priced per box and per feature.
+
+Unlike the FSL code, Enterprise Edition files never convert to MIT. This is the
+open-core model that projects such as n8n and GitLab use for their paid features.
 
 ## 2. Timeline Dynamics: The "Rolling" Open-Source Engine
 

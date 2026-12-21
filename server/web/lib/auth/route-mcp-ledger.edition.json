@@ -1,4 +1,94 @@
 {
-  "routes": {},
+  "routes": {
+    "DELETE /api/fleet/boxes/:id": {
+      "planned": "control_box_remove",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "DELETE /api/fleet/default-model": {
+      "planned": "control_default_model_set",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "GET /api/bulletin": {
+      "planned": "bulletin_read",
+      "note": "built: on a box with the bulletin switch only, so the test MCP list does not hold it"
+    },
+    "GET /api/bulletin/feed": {
+      "planned": "bulletin_feed",
+      "note": "built: on a box with the bulletin switch only, so the test MCP list does not hold it"
+    },
+    "GET /api/bulletin/items/:id": {
+      "planned": "bulletin_read",
+      "note": "built: on a box with the bulletin switch only, so the test MCP list does not hold it"
+    },
+    "GET /api/fleet": {
+      "planned": "control_box_list",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it; control_ban_list and control_public_key read the rest"
+    },
+    "GET /api/fleet/broadcasts": {
+      "planned": "control_broadcast",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it; with no text it lists the broadcasts and their marks per box"
+    },
+    "GET /api/fleet/default-model": {
+      "planned": "control_default_model_get",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "GET /api/fleet/keys": {
+      "planned": "control_key_status",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it; the tool gives every line but its print (the print is for a person matching a key)"
+    },
+    "GET /api/fleet/matrix": {
+      "planned": "control_fleet_matrix",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "POST /api/fleet/bans": {
+      "planned": "control_ban",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it; an archive is a person's act (archive: true, packages/tools person-only-acts.edition.ts)"
+    },
+    "POST /api/fleet/bans/:id/lift": {
+      "planned": "control_ban_lift",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "POST /api/fleet/boxes": {
+      "planned": "control_box_add",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "POST /api/fleet/broadcasts": {
+      "people": "one send reaches every person in the fleet, in the Announcements chat on every box, with a push: an agent drafts it (control_broadcast with send false), and a person sends it"
+    },
+    "POST /api/fleet/invite": {
+      "people": "it asks a box for a member invite: an invite is a way into a box, so an agent that asks for one decides who gets a login, and the route asks the person's password again on purpose"
+    },
+    "POST /api/fleet/keys": {
+      "planned": "control_key_set",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "POST /api/fleet/keys/test": {
+      "planned": "control_key_test",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it; the tool answers the lines without their prints"
+    },
+    "POST /api/fleet/models": {
+      "planned": "control_agent_model_set",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "POST /api/fleet/settings": {
+      "planned": "control_fleet_settings_set",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "POST /api/fleet/sso": {
+      "people": "it stages who can sign in to a box: an agent that sets a secret or an issuer decides who signs in, and the route asks the person's password again on purpose"
+    },
+    "POST /api/fleet/tool": {
+      "planned": "control_tool_call",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it; control_tool_list reads a box's list (list: true)"
+    },
+    "PUT /api/bulletin/feed": {
+      "planned": "bulletin_feed",
+      "note": "built: on a box with the bulletin switch only, so the test MCP list does not hold it"
+    },
+    "PUT /api/fleet/default-model": {
+      "planned": "control_default_model_set",
+      "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    }
+  },
   "rightsDiffer": {}
 }
