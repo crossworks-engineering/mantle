@@ -3874,6 +3874,60 @@
    "peerRisky": false
   }
  },
+ "page_history_get": {
+  "readOnly": true,
+  "peerRisky": true,
+  "spendsOwnerKeys": false,
+  "keyArea": "pages",
+  "keySharedContent": false,
+  "keyEmailList": false,
+  "adminKindCreate": false,
+  "adminOnly": false,
+  "gate": {
+   "effect": "read",
+   "scope": "any",
+   "spends": "none",
+   "creates": false,
+   "keyArea": "pages",
+   "peerRisky": true
+  }
+ },
+ "page_history_list": {
+  "readOnly": true,
+  "peerRisky": true,
+  "spendsOwnerKeys": false,
+  "keyArea": "pages",
+  "keySharedContent": false,
+  "keyEmailList": false,
+  "adminKindCreate": false,
+  "adminOnly": false,
+  "gate": {
+   "effect": "read",
+   "scope": "any",
+   "spends": "none",
+   "creates": false,
+   "keyArea": "pages",
+   "peerRisky": true
+  }
+ },
+ "page_history_restore": {
+  "readOnly": false,
+  "peerRisky": false,
+  "spendsOwnerKeys": false,
+  "keyArea": "pages",
+  "keySharedContent": true,
+  "keyEmailList": false,
+  "adminKindCreate": false,
+  "adminOnly": false,
+  "gate": {
+   "effect": "write",
+   "scope": "any",
+   "spends": "none",
+   "creates": false,
+   "keyArea": "pages",
+   "peerRisky": false
+  }
+ },
  "page_list": {
   "readOnly": true,
   "peerRisky": false,

@@ -172,6 +172,12 @@ export type {
   UploadSkippedResponse,
 } from './dto/file-history';
 export type {
+  PageHistoryResponse,
+  PageRestoreResponse,
+  PageVersion,
+  PageVersionResponse,
+} from './dto/page-history';
+export type {
   DataFileRow,
   DataFileState,
   DataFilesResponse,

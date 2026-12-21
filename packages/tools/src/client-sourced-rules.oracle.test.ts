@@ -157,6 +157,7 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   page_update: onNodes('id'),
   page_update_draft: onNodes('id'),
   page_commit: onNodes('id'),
+  page_history_restore: onNodes('id'),
   page_discard_draft: onNodes('id'),
   page_delete: onNodes('id'),
   page_move: onNodes('id', 'folder_id', 'parent_id'),

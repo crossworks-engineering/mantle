@@ -153,6 +153,7 @@ describe('MCP tool hints on the surface', () => {
       'note_update',
       'page_delete',
       'page_discard_draft',
+      'page_history_restore',
       'page_update',
       'present_delete',
       'recall_map_delete',

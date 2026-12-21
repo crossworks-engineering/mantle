@@ -143,6 +143,36 @@ durable; commits make indexing deliberate. A 30-minute editing session is now
   `doc_text`, so a grant change only changes the "Private item" labels;
   the summary and chunks catch up at the page's next commit.
 
+### History (migration 0417)
+
+A page keeps the docs that commits replaced, on the same numbered line apps,
+tables and files have (`node_snapshots`, `node_kind` 'page').
+
+- **What is kept.** When a commit (or `updatePage` with a doc) publishes a
+  new doc, the doc it replaces is kept as a `commit` row: the ProseMirror
+  JSON in `node_snapshots.doc`, the page's version in `schema_version`,
+  who did it in `actor`. A blank doc (a new page) and a doc with the same
+  content (block ids and key order aside) keep nothing. No file on disk.
+- **How many.** The newest `PAGE_HISTORY_KEEP` (50) per page, pruned in
+  the commit's own transaction. The nightly `app-trash-purge` sweep removes
+  the rows of a deleted page (`purgeOrphanPageHistory`).
+- **Who.** Whoever reads the page reads its history. Whoever may edit the
+  page may restore a version: the same member could write that doc by hand
+  (the Write switch is the rule). The rights are the access matrix's on
+  `node_snapshots`; nothing new.
+- **Restore writes the DRAFT only.** The author reviews it in the editor and
+  commits; that commit keeps the doc it replaces, so a restore is undone the
+  same way. A draft already there is replaced only with `replaceDraft`
+  (409 `reason: 'draft'` otherwise).
+- **Never indexed.** Only `pages.doc` is indexed. An old version is not in
+  search, chunks or the summary.
+- **Not in a personal space** (no grant on `node_snapshots` there, as file
+  history).
+- **Surfaces.** `GET /api/pages/:id/history`, `GET .../history/:sid`,
+  `POST .../history/:sid/restore`; the tools `page_history_list`,
+  `page_history_get`, `page_history_restore`
+  (`packages/content/src/pages/history.ts`, `history-record.ts`).
+
 ---
 
 ## 4. The editor

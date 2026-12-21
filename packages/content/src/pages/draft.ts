@@ -27,6 +27,7 @@ import type { PageVisibility, PageWidth } from '@mantle/client-types';
 import { EMPTY_DOC, detailOf, type PageDetail } from './shared';
 import { dedupeTags } from '../tags';
 import { pageDocText, pageHolders } from './level-text';
+import { recordPageVersion } from './history-record';
 
 // ── Draft concurrency control ────────────────────────────────────────────────
 // Page drafts mirror the Tables registry-lock spine (see table-storage.ts):
@@ -171,6 +172,8 @@ async function updatePageOnce(
       // not every workspace holding the page holds is "Private item"
       // (level-text.ts). An embed changes no one's access.
       const docText = await pageDocText(ownerId, await pageHolders(id, tx), doc, tx);
+      // The doc this write replaces joins the page's history (history.ts).
+      await recordPageVersion(tx, { ownerId, pageId: id, newDoc: doc });
       await tx
         .update(pages)
         .set({
@@ -347,6 +350,8 @@ async function commitPageOnce(
         .returning();
       if (!committed) throw new Error('commitPage: update returned no row');
       const row = (await markContentChanged(tx, { id, type: 'page' }, ['doc'])) ?? committed;
+      // The doc this commit replaces joins the page's history (history.ts).
+      await recordPageVersion(tx, { ownerId, pageId: id, newDoc: enriched });
       await tx
         .update(pages)
         .set({

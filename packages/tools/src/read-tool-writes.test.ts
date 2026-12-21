@@ -225,6 +225,9 @@ const NO_WRITE_FOUND: readonly string[] = [
   'node_read',
   'note_get',
   'note_list',
+  // The kept docs' rows and the edit check: no write.
+  'page_history_get',
+  'page_history_list',
   'page_list',
   'peer_list',
   'present_get',

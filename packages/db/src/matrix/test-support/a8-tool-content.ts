@@ -214,6 +214,24 @@ async function seedSnapshot(
   return id;
 }
 
+/** A version of the page (0417): the doc a commit replaced, no file. Its
+ *  id. */
+async function seedPageVersion(s: Parameters<Seed>[0]): Promise<string> {
+  const { sql, fx, item } = s;
+  const id = randomUUID();
+  const doc = {
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a8' }] }],
+  };
+  await asFixture(sql, item.id, async (tx) => {
+    await tx`insert into node_snapshots
+               (id, owner_id, node_id, node_kind, seq, trigger, actor, doc, schema_version)
+             values (${id}, ${fx.owner}, ${item.id}, 'page', 1, 'commit', 'owner',
+                     ${tx.json(doc)}, 1)`;
+  });
+  return id;
+}
+
 // ── apps ────────────────────────────────────────────────────────────────────
 
 const APP_SOURCE = 'export default function App() { return null; }';
@@ -522,6 +540,15 @@ export const A8_TOOL_CONTENT: Readonly<
     seed: page(() => ({ heading_block_id: 'blk-h1' })),
   },
   page_commit: { needs: 'a draft of the page', seed: page(() => ({})) },
+  // Page history (0417): a version the page kept.
+  page_history_get: {
+    needs: 'a version of the page',
+    seed: async (s) => ({ version_id: await seedPageVersion(s) }),
+  },
+  page_history_restore: {
+    needs: 'a version of the page',
+    seed: async (s) => ({ version_id: await seedPageVersion(s), replace_draft: true }),
+  },
   // A draft to discard (a fresh page has none: the discard changes nothing).
   page_discard_draft: { needs: 'a draft of the page', seed: page(() => ({})) },
   // A page may mention itself (content pages/structure.ts: any node the

@@ -35,6 +35,7 @@ import {
 import { page_blocks_apply } from './pages/apply';
 import { page_split, page_extract_section, page_move, page_mention } from './pages/structure';
 import { page_share, page_unshare } from './pages/sharing';
+import { page_history_list, page_history_get, page_history_restore } from './pages/history';
 
 export const PAGE_TOOLS: BuiltinToolDef[] = [
   page_create,
@@ -64,6 +65,9 @@ export const PAGE_TOOLS: BuiltinToolDef[] = [
   page_get,
   page_share,
   page_unshare,
+  page_history_list,
+  page_history_get,
+  page_history_restore,
 ];
 
 export const PAGE_TOOL_SLUGS: string[] = PAGE_TOOLS.map((t) => t.slug);

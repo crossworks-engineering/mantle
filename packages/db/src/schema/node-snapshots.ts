@@ -16,7 +16,8 @@ import type { AppManifest, AppSource, BuildRef } from './apps';
 
 /**
  * Snapshots and versions of an item, one timeline per node (migration
- * 0219). Apps, and tables (`node_kind`; migration 0222).
+ * 0219). Apps, and tables (`node_kind`; migration 0222), files (0384) and
+ * pages (0417).
  *
  * Two kinds of row on one numbered line (`seq`, what the owner sees as v1,
  * v2 …):
@@ -44,7 +45,7 @@ export const nodeSnapshots = pgTable(
     /** The item's id. No foreign key since migration 0220: an app's history
      *  outlives the app for 30 days (the trash, app-trash.ts). */
     nodeId: uuid('node_id').notNull(),
-    /** 'app' | 'table'. */
+    /** 'app' | 'table' | 'file' | 'page'. */
     nodeKind: text('node_kind').notNull(),
     /** 1, 2, 3 … per node. */
     seq: integer('seq').notNull(),
@@ -60,6 +61,9 @@ export const nodeSnapshots = pgTable(
     actorLoginId: uuid('actor_login_id'),
     /** The app's code at the time (null for a table). */
     code: jsonb('code').$type<AppSnapshotCode>(),
+    /** A page's doc (ProseMirror JSON) as a commit replaced it (node_kind
+     *  'page', 0417); null for every other kind. Never indexed. */
+    doc: jsonb('doc').$type<Record<string, unknown>>(),
     /** sha256 of the canonical code JSON. */
     sourceHash: text('source_hash'),
     /** The published code's file count and total size, and whether a draft

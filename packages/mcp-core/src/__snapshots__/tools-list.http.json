@@ -4571,6 +4571,39 @@
   }
  },
  {
+  "name": "page_history_restore",
+  "description": "Put an earlier version of a page (from `page_history_list`) into the page's DRAFT. The published body does not change until a commit: the user reviews the draft in the editor and commits it, or you call `page_commit` when they ask. That commit keeps the body it replaces, so a restore is undone the same way. If the page already holds a draft, the call refuses unless `replace_draft` is true; ask the user before you throw a draft away.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "The page's id (UUID) - from `page_list`."
+    },
+    "version_id": {
+     "type": "string",
+     "description": "The version id, from `page_history_list`."
+    },
+    "replace_draft": {
+     "type": "boolean",
+     "description": "Replace a draft the page already holds. Default false."
+    }
+   },
+   "required": [
+    "id",
+    "version_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "page_history_restore",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "page_mention",
   "description": "Drop a real @-mention link into a page — the programmatic version of typing `@Target`. Unlike a plain markdown `[text](url)` link, a mention is a first-class reference: once the page is committed it becomes a graph edge (a backlink to the target page/note, or a `mentioned_in` edge to an entity), so it shows up in the target's 'Referenced by' panel and the graph. **Use when the user asks to 'link this page to X', 'mention Sarah in this doc', or to cross-link related pages.** Adds a `[lead_text ]@Target` paragraph at the END of the page, or right after `after_block_id`. Writes to DRAFT only — the published page is untouched until the user commits; the edge is built on commit.",
   "inputSchema": {
@@ -13776,6 +13809,59 @@
   },
   "annotations": {
    "title": "page_get",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "page_history_get",
+  "description": "Read one earlier version of a page (from `page_history_list`) as plain text (`content`), to compare it with the page now (`page_get`) or to find what changed. An earlier version is not in search: only the published body is.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "The page's id (UUID) - from `page_list`."
+    },
+    "version_id": {
+     "type": "string",
+     "description": "The version id, from `page_history_list`."
+    }
+   },
+   "required": [
+    "id",
+    "version_id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "page_history_get",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "page_history_list",
+  "description": "List the earlier versions of a page, newest first. Each time a commit published a new body, the body it replaced was kept. Each version has its id, seq (v1, v2 ...), the page version it was, when it was replaced, and who replaced it. `mayRestore` says whether you may restore one. Read one with `page_history_get`; put one back with `page_history_restore`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "The page's id (UUID) - from `page_list`."
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "page_history_list",
    "readOnlyHint": true,
    "destructiveHint": false,
    "idempotentHint": true,

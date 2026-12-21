@@ -124,7 +124,10 @@ const MCP_VIAS: ReadonlySet<string> = new Set(['oauth', 'stdio', 'key', 'peer'])
  *  is the scope's, else the call's, else the bound actor's (the owner's
  *  own request runs in no workspace scope). Only work with no login is
  *  `system`. */
-function actorNow(ownerId: string): { actor: HistoryActor; actorLoginId: string | null } {
+export function historyActorNow(ownerId: string): {
+  actor: HistoryActor;
+  actorLoginId: string | null;
+} {
   const scope = currentWorkspaceScope();
   const caller = currentCaller();
   const bound = currentActor();
@@ -141,7 +144,7 @@ function actorNow(ownerId: string): { actor: HistoryActor; actorLoginId: string 
 /** Who writes new bytes over a file now, as a version's row names it
  *  (data.replaced_by: a new image pass is a person's only, images.ts). */
 export function fileWriteActor(ownerId: string): HistoryActor {
-  return actorNow(ownerId).actor;
+  return historyActorNow(ownerId).actor;
 }
 
 type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -181,7 +184,7 @@ export async function recordFileVersion(
     seq: Number(top?.next ?? 1),
     trigger: v.trigger,
     note: v.filename ? v.filename.slice(0, 500) : null,
-    ...actorNow(v.ownerId),
+    ...historyActorNow(v.ownerId),
     code: null,
     sourceHash: v.sha256,
     dbPath: v.rel,

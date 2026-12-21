@@ -245,7 +245,7 @@ export const page_replace_from_file: BuiltinToolDef = {
 export const page_update: BuiltinToolDef = {
   slug: 'page_update',
   policy: {
-    destructive: true, // markdown replaces the live body in one shot; no revision
+    destructive: true, // markdown replaces the live body in one shot (page history keeps the one it replaced)
     matrix: { action: 'edit', param: 'id', kinds: ['page'] },
     effect: 'write',
     spends: 'none',

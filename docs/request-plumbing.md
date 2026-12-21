@@ -636,7 +636,7 @@ member logins (6):
   GET /api/member/push/subscriptions
   GET /api/member/realtime
   PUT /api/member/push/preferences
-owner rows open to members (155):
+owner rows open to members (158):
   DELETE /api/apps/:id
   DELETE /api/apps/:id/draft
   DELETE /api/apps/:id/snapshots/:sid
@@ -685,6 +685,8 @@ owner rows open to members (155):
   GET /api/pages/:id
   GET /api/pages/:id/backlinks
   GET /api/pages/:id/descendant-count
+  GET /api/pages/:id/history
+  GET /api/pages/:id/history/:sid
   GET /api/presents
   GET /api/presents/:id
   GET /api/presents/:id/revisions
@@ -759,6 +761,7 @@ owner rows open to members (155):
   POST /api/pages
   POST /api/pages/:id/commit
   POST /api/pages/:id/discard-draft
+  POST /api/pages/:id/history/:sid/restore
   POST /api/pages/:id/move
   POST /api/presents
   POST /api/recall/maps

@@ -331,6 +331,8 @@
     "GET /api/pages/:id": "page_get",
     "GET /api/pages/:id/backlinks": { "planned": "page_backlinks" },
     "GET /api/pages/:id/descendant-count": { "none": "machinery: a count for a delete prompt" },
+    "GET /api/pages/:id/history": "page_history_list",
+    "GET /api/pages/:id/history/:sid": "page_history_get",
     "GET /api/pdf-passwords": {
       "none": "low use: only a person with a locked PDF needs this list"
     },
@@ -883,6 +885,7 @@
     "POST /api/pages": "page_create",
     "POST /api/pages/:id/commit": "page_commit",
     "POST /api/pages/:id/discard-draft": "page_discard_draft",
+    "POST /api/pages/:id/history/:sid/restore": "page_history_restore",
     "POST /api/pages/:id/move": "page_move",
     "POST /api/pdf-passwords": {
       "none": "low use: only a person with a locked PDF knows the value"

@@ -215,6 +215,10 @@ const DATABASE_CHECKED: ReadonlyMap<string, DatabaseChecked> = new Map([
   ['page_update', entry('id', 'edit', WRITE)],
   ['page_update_draft', entry('id', 'edit', WRITE)],
   ['page_commit', entry('id', 'edit', WRITE)],
+  [
+    'page_history_restore',
+    entry('id', 'edit', lib('restorePageVersion: assertItemRight, before the draft write')),
+  ],
   ['page_discard_draft', entry('id', 'edit', WRITE)],
   ['page_replace_from_file', entry('page_id', 'edit', WRITE)],
   ['page_mention', entry('page_id', 'edit', WRITE)],
@@ -409,8 +413,8 @@ describe('the writes the database checks (the pre-check removal)', () => {
     // the two submission acts; drawing_redraw; pipeline_run; the two file
     // history acts (restore, delete a version); file_reindex;
     // file_extract_archive; the two grant tools; less access_set, gone;
-    // pipeline_answer.
-    expect(DATABASE_CHECKED.size).toBe(119);
+    // pipeline_answer; page_history_restore.
+    expect(DATABASE_CHECKED.size).toBe(120);
     for (const slug of DATABASE_CHECKED.keys()) {
       const def = getBuiltin(slug);
       expect(def, `${slug} is no builtin now: drop it`).not.toBeNull();

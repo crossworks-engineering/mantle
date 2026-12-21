@@ -77,6 +77,15 @@ export {
   type AddMentionResult,
 } from './structure';
 
+export {
+  PAGE_HISTORY_KEEP,
+  listPageVersions,
+  getPageVersion,
+  restorePageVersion,
+  purgeOrphanPageHistory,
+  type RestorePageVersionResult,
+} from './history';
+
 export { EMBED_TEXT_PER_FILE, EMBED_TEXT_TOTAL, foldEmbeddedText } from './embed';
 
 export {

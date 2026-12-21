@@ -89,6 +89,9 @@ const PAGE_TOOLS_SLUGS = [
   'page_get',
   'page_share',
   'page_unshare',
+  'page_history_list',
+  'page_history_get',
+  'page_history_restore',
 ] as const;
 const SANDBOX_TOOLS_SLUGS = [
   'sandbox_create',

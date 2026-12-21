@@ -225,6 +225,8 @@ const csvUpload = (c: A8RouteCtx) => {
 
 /** A file's version acts: the right passed, and a fresh file keeps no
  *  version (file-history.db.test.ts makes one). */
+const PAGE_NO_VERSION =
+  'the right passed; a fresh page keeps no version, so the version answers not found';
 const FILE_NO_VERSION =
   'the right passed; a fresh file keeps no version, so the version answers not found';
 /** Who restores or deletes a file's version (the owner's rule, 2026-11-18). */
@@ -360,6 +362,15 @@ export const A8_ROUTE_SPECS: Readonly<Record<string, A8RouteSpec>> = {
   'PUT /api/pages/:id/draft': { kind: 'page', action: 'editDraft', body: () => ({ doc }) },
   'POST /api/pages/:id/commit': { kind: 'page', action: 'editDraft', body: () => ({ doc }) },
   'POST /api/pages/:id/discard-draft': { kind: 'page', action: 'editDraft', seed: 'page_commit' },
+  // Page history (0417): a restore writes the draft, so whoever edits the
+  // page. A fresh page keeps no version: the right passed, then not found.
+  'POST /api/pages/:id/history/:sid/restore': {
+    kind: 'page',
+    action: 'editDraft',
+    seed: 'page_commit',
+    params: () => ({ sid: '00000000-0000-4000-8000-0000000000a8' }),
+    allowedStatus: { status: 404, why: PAGE_NO_VERSION },
+  },
   // A move within its home, into the folder it is in (its root at the
   // root): its home's Moderator, the guide's standing of a delete. A move to
   // another home is the page_move tool cells'.

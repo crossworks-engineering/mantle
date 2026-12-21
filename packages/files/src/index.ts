@@ -542,6 +542,7 @@ export {
   fileHistoryRoot,
   fileVersion,
   fileVersionCounts,
+  historyActorNow,
   listFileVersions,
   mayModerateFile,
   purgeOrphanFileHistory,

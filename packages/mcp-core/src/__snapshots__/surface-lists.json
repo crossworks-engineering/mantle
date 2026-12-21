@@ -33,6 +33,7 @@
   "page_blocks_apply",
   "page_commit",
   "page_extract_section",
+  "page_history_restore",
   "page_mention",
   "page_replace_from_file",
   "page_split",
