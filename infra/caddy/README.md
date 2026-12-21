@@ -54,6 +54,8 @@ nothing reaches Caddy from its own loopback.
   (no host name override).
 - A gateway that writes `ip:port` into `X-Forwarded-For` (Azure Application
   Gateway does) is fine: the app drops the port before it keys a rate limit.
+- HSTS: Caddy sends it on its own TLS responses only, so behind a gateway
+  that ends TLS the box sends none. Set the header on the gateway.
 
 ## Refresh and drift
 

@@ -155,8 +155,9 @@ describe('infra/caddy layout', () => {
     // blocks drop it and Caddy writes the Host the request came on.
     const caddy = read('infra/caddy/Caddyfile');
     expect(caddy).toMatch(
-      /^\{\s*servers \{\s*trusted_proxies static \{\$MANTLE_TRUSTED_PROXY_CIDRS:127\.0\.0\.1\/32\}\s*\}\s*\}/m,
+      /^\{\s*servers \{\s*trusted_proxies static \{\$MANTLE_TRUSTED_PROXY_CIDRS:127\.0\.0\.1\/32\}\n/m,
     );
+    expect(caddy).toMatch(/^\s*trusted_proxies_strict$/m);
     expect(caddy).not.toContain('private_ranges');
     expect(caddy.match(/^\s*request_header -X-Forwarded-Host$/gm)?.length).toBe(2);
     expect(read('docker-compose.yml')).toContain(
