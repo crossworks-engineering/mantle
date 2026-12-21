@@ -32,8 +32,39 @@
 # client-web:3000); no app publishes a public port. ACME state lives under
 # the caddy data bind mount (persist it, or you'll hit Let's Encrypt rate
 # limits on redeploys).
+
+# A proxy in front of this Caddy (a cloud gateway that ends TLS and sends
+# plain HTTP to ":80"). Caddy ignores the X-Forwarded-* headers a caller
+# sends, so behind such a gateway the app saw http:// (the OAuth sign-in
+# redirect, the Origin check and Secure cookies broke) and the gateway's
+# address as every caller's (one rate-limit bucket for all). List the
+# gateway's addresses here and Caddy keeps the X-Forwarded-For and
+# X-Forwarded-Proto it sends, from those addresses only:
+#
+#   MANTLE_TRUSTED_PROXY_CIDRS  space-separated CIDRs, e.g. "10.20.1.0/24".
+#                               Unset: 127.0.0.1/32, which nothing outside
+#                               this container uses, so no caller is trusted.
+#                               Never a range that holds the Docker bridge
+#                               or the internet: a trusted caller can set
+#                               any address and protocol it likes.
+#
+# Set MANTLE_TRUSTED_PROXIES=2 with it, so the app counts the gateway's hop
+# in X-Forwarded-For (docs/configuration.md). X-Forwarded-Host is never
+# taken from a caller, trusted or not: see request_header in each site.
+{
+	servers {
+		trusted_proxies static {$MANTLE_TRUSTED_PROXY_CIDRS:127.0.0.1/32}
+	}
+}
+
 {$MANTLE_SITE_ADDRESS::80} {
 	encode zstd gzip
+
+	# X-Forwarded-Host comes from this Caddy only. A trusted gateway passes
+	# the caller's own X-Forwarded-Host on (Azure's sets none of its own), and
+	# both apps build their origin from it. Without it Caddy sends the Host
+	# the request came on, as it always did for an untrusted caller.
+	request_header -X-Forwarded-Host
 
 	# Access log: JSON on stdout, so `docker logs mantle_caddy` answers "did
 	# that request even arrive, and how did it end?". Credentials are redacted
@@ -101,6 +132,8 @@
 # app.<domain> and point DNS at the box.
 {$MANTLE_CLIENT_SITE_ADDRESS::8080} {
 	encode zstd gzip
+	# Never a caller's X-Forwarded-Host: see the main block.
+	request_header -X-Forwarded-Host
 	# The sign-in link pages live on this vhost under split: see above.
 	@signin_pages path /client-signin /client-signin/* /invite /invite/*
 	header @signin_pages >Referrer-Policy no-referrer

@@ -24,6 +24,37 @@ responses (`:80` local testing) carry no header. One year, this host only:
 no `includeSubDomains`, no `preload`. Opening port 80 at the edge is still
 the right fix for a first visit; the header covers every visit after it.
 
+## Behind a gateway
+
+Some boxes sit behind a gateway that ends TLS and sends plain HTTP to Caddy
+(`MANTLE_SITE_ADDRESS=:80`), for example a cloud application gateway with the
+customer's certificate. Caddy ignores the `X-Forwarded-*` headers a caller
+sends, so without more the app sees `http://` (the OAuth sign-in redirect,
+the Origin check on writes and Secure cookies break) and the gateway's
+address for every caller (one rate-limit bucket for all).
+
+Set two lines in `.env`, then recreate caddy and the app services:
+
+```sh
+MANTLE_TRUSTED_PROXY_CIDRS=10.20.1.0/24   # the gateway's subnet, space-separated CIDRs
+MANTLE_TRUSTED_PROXIES=2                  # the app counts the gateway's hop in X-Forwarded-For
+```
+
+Caddy then keeps the `X-Forwarded-For` and `X-Forwarded-Proto` those addresses
+send (the global `servers > trusted_proxies` option). From any other address
+it ignores them, as before. The default, `127.0.0.1/32`, trusts no caller:
+nothing reaches Caddy from its own loopback.
+
+- Name the gateway only. A trusted address can claim any client address and
+  any protocol. Never a range that holds the Docker bridge, the host or the
+  internet.
+- `X-Forwarded-Host` is never taken from a caller, trusted or not: each site
+  block drops it (`request_header -X-Forwarded-Host`) and Caddy sends the
+  `Host` the request came on. So the gateway must keep the original `Host`
+  (no host name override).
+- A gateway that writes `ip:port` into `X-Forwarded-For` (Azure Application
+  Gateway does) is fine: the app drops the port before it keys a rate limit.
+
 ## Refresh and drift
 
 The updater sidecar (`infra/updater/updater.sh`) treats the Caddyfile and the

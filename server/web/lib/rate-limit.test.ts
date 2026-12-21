@@ -122,6 +122,22 @@ describe('clientIp', () => {
     expect(clientIp(req)).toBe('10.0.0.2');
   });
 
+  it('drops the port a cloud gateway writes (Azure Application Gateway: ip:port)', async () => {
+    // Behind the gateway: 'client:port, gateway', two trusted hops. With the
+    // port kept, each connection would be its own rate-limit bucket.
+    vi.stubEnv('MANTLE_TRUSTED_PROXIES', '2');
+    const { clientIp, clientIpKey } = await freshLimiter();
+    const a = makeReq({ 'x-forwarded-for': '198.51.100.7:51234, 10.20.1.4' });
+    const b = makeReq({ 'x-forwarded-for': '198.51.100.7:51999, 10.20.1.4' });
+    expect(clientIp(a)).toBe('198.51.100.7');
+    expect(clientIpKey(a)).toBe(clientIpKey(b));
+    const v6 = makeReq({ 'x-forwarded-for': '[2001:db8:1:2::9]:443, 10.20.1.4' });
+    expect(clientIp(v6)).toBe('2001:db8:1:2::9');
+    // A bare IPv6 address keeps every group: its last one is not a port.
+    const bare = makeReq({ 'x-forwarded-for': '2001:db8:1:2::9, 10.20.1.4' });
+    expect(clientIp(bare)).toBe('2001:db8:1:2::9');
+  });
+
   it('falls back to x-real-ip if x-forwarded-for is absent', async () => {
     const { clientIp } = await freshLimiter();
     const req = makeReq({ 'x-real-ip': '198.51.100.20' });

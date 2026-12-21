@@ -28,6 +28,7 @@ The full list, with a note on each setting, is the template [`.env.prod.example`
 | `MANTLE_HTTP_PORT`, `MANTLE_HTTPS_PORT` | Host ports for the front door. Default 80 and 443, which HTTPS certificates need.                           |
 | `MANTLE_WEB_DEBUG_PORT`                 | Loopback-only debug port, default 3000. Change it if something else holds 3000.                             |
 | `MANTLE_TRUSTED_PROXIES`                | Proxy hops in front of MantleOS, default 1. Raise it if you add a proxy in front of Caddy (the front door). |
+| `MANTLE_TRUSTED_PROXY_CIDRS`            | The addresses of a gateway that ends HTTPS in front of Caddy. Set `MANTLE_TRUSTED_PROXIES` to 2 with it.    |
 
 To change the domain, run `scripts/install.sh --domain <host>` instead of editing these by hand. See [Add a domain and HTTPS](../01-install/05-domain-https.md).
 

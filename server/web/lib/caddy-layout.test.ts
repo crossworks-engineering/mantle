@@ -146,6 +146,24 @@ describe('infra/caddy layout', () => {
     }
   });
 
+  it('trusts forwarded headers from the named gateway only, and never a caller X-Forwarded-Host', () => {
+    // Behind a cloud gateway that ends TLS, Caddy must
+    // keep the gateway's X-Forwarded-For and -Proto, or the app sees http://
+    // and one address for all. The list comes from .env; compose never hands
+    // Caddy an empty one (a list of no ranges), and its default trusts no
+    // caller. A trusted hop passes a caller's X-Forwarded-Host, so both site
+    // blocks drop it and Caddy writes the Host the request came on.
+    const caddy = read('infra/caddy/Caddyfile');
+    expect(caddy).toMatch(
+      /^\{\s*servers \{\s*trusted_proxies static \{\$MANTLE_TRUSTED_PROXY_CIDRS:127\.0\.0\.1\/32\}\s*\}\s*\}/m,
+    );
+    expect(caddy).not.toContain('private_ranges');
+    expect(caddy.match(/^\s*request_header -X-Forwarded-Host$/gm)?.length).toBe(2);
+    expect(read('docker-compose.yml')).toContain(
+      'MANTLE_TRUSTED_PROXY_CIDRS: ${MANTLE_TRUSTED_PROXY_CIDRS:-127.0.0.1/32}',
+    );
+  });
+
   it('routes calls signalling to livekit in both shapes, before the catch-all (calls plan section 4)', () => {
     // The browser connects to wss://<site>/livekit; the prefix is stripped
     // and the WebSocket proxied to the livekit service's internal port.

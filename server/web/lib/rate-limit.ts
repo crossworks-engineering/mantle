@@ -209,6 +209,20 @@ export function clientIp(req: Request): string {
   return clientIpFromHeaders(req.headers);
 }
 
+/**
+ * An X-Forwarded-For entry without its port. Caddy writes a bare address,
+ * but a cloud gateway can write `ip:port` (Azure Application Gateway does,
+ * `203.0.113.7:51234`). The port changes with each connection, so keyed with
+ * it every request would get a fresh rate-limit bucket. Handles
+ * `a.b.c.d:port` and `[v6]:port`; a bare IPv6 address has no port to take.
+ */
+function withoutPort(entry: string): string {
+  const v6 = /^\[([^\]]+)\]:\d+$/.exec(entry);
+  if (v6) return v6[1]!;
+  const v4 = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/.exec(entry);
+  return v4 ? v4[1]! : entry;
+}
+
 /** `clientIp` from bare headers (a Server Component's `headers()`). */
 export function clientIpFromHeaders(headers: { get(name: string): string | null }): string {
   const xff = headers.get('x-forwarded-for');
@@ -219,7 +233,7 @@ export function clientIpFromHeaders(headers: { get(name: string): string | null 
       .filter(Boolean);
     if (parts.length) {
       const hops = envNum('MANTLE_TRUSTED_PROXIES');
-      return parts[Math.max(0, parts.length - hops)]!;
+      return withoutPort(parts[Math.max(0, parts.length - hops)]!);
     }
   }
   const xri = headers.get('x-real-ip');
