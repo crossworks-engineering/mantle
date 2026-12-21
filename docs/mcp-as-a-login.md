@@ -370,9 +370,12 @@ digest would have no thread to join.
 
 **What it costs.** One call to the box's summarizer worker (its model; the
 prompt is the job's own, since the input is a call log and not a chat) for
-each session of 3 calls or more, at most about 24,000 characters in. No
-box-wide cap is added: the 30 minute session rule bounds it to a person's
-own sessions. A lost notify, or a model failure, leaves that one session
+each session of 3 calls or more, at most about 24,000 characters in. One
+login gets at most 12 digests in any 24 hours (`MCP_SESSION_DIGESTS_PER_DAY`,
+counted live from the digests it has): a person at work stays under it, and
+an API key that polls cannot pay without end. Past the cap a session stays
+undigested. To stop the digests on a box, remove its default summarizer
+worker (that stops the chat digests too). A lost notify, or a model failure, leaves that one session
 undigested and is not retried; the log keeps the session.
 
 **What it reads.** The session's calls (tool, the redacted arguments the

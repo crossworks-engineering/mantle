@@ -17,6 +17,9 @@
  * MCP_SESSION_MAX_CHARS. A session under MCP_SESSION_MIN_CALLS calls is
  * skipped, with no model call.
  *
+ * Cost cap: at most MCP_SESSION_DIGESTS_PER_DAY digests for one login in
+ * any 24 hours, so an API key that polls cannot pay without end.
+ *
  * Work: ONE call to the box's summarizer worker (its model; the prompt
  * here, since the input is a call log, not a chat). It returns the digest
  * and at most three job lessons.
@@ -75,6 +78,11 @@ import { mcpChatAgentOf } from '@mantle/runtime/assistant';
 
 /** A session with fewer calls is not digested. */
 export const MCP_SESSION_MIN_CALLS = 3;
+/** Digests one login gets in any 24 hours: the cap on the paid calls (one
+ *  a digest). A person at work opens fewer sessions than this in a day; an
+ *  API key that polls would otherwise start one every half hour, unattended.
+ *  Read live from the digests the login has, so it needs no counter. */
+export const MCP_SESSION_DIGESTS_PER_DAY = 12;
 /** The model's input, at most (characters). */
 export const MCP_SESSION_MAX_CHARS = 24_000;
 /** The calls of one session read, at most (the newest are left out). */
@@ -307,6 +315,23 @@ async function hasDigest(
   return !!row;
 }
 
+/** The digests of MCP sessions made for `loginId` in the last 24 hours. */
+async function digestsToday(ownerId: string, loginId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(nodes)
+    .where(
+      and(
+        eq(nodes.ownerId, ownerId),
+        eq(nodes.type, 'note'),
+        eq(nodes.loginId, loginId),
+        sql`${nodes.tags} @> ARRAY[${MCP_SESSION_TAG}]::text[]`,
+        sql`${nodes.createdAt} > now() - interval '24 hours'`,
+      ),
+    );
+  return row?.n ?? 0;
+}
+
 /** Digest one closed session of `loginId`. Throws on a model or database
  *  failure (the caller logs it; the trace holds it). */
 export async function digestMcpSession(
@@ -324,6 +349,8 @@ export async function digestMcpSession(
   // The cheap gates first: none of them costs a model call or a trace.
   if (calls.length < MCP_SESSION_MIN_CALLS) return;
   if (await hasDigest(db, ownerId, sessionId)) return;
+  // The cost cap: past it the session stays undigested (the log keeps it).
+  if ((await digestsToday(ownerId, loginId)) >= MCP_SESSION_DIGESTS_PER_DAY) return;
   const agent = await mcpChatAgentOf(ownerId, loginId);
   // No assistant: no thread for the digest to join, and no workspace of
   // its own to live in. The log keeps the session.

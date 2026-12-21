@@ -262,6 +262,29 @@ describe.skipIf(!DB_URL)('the MCP session digest and team lessons', () => {
     expect([...(await lessonsIn(ops)), ...(await lessonsIn(team))]).not.toContain(h.lessons[0]);
   });
 
+  it('a login past its daily digests costs no call until a day has passed', async () => {
+    h.lessons = [];
+    // Cal has one digest today (the key session); eleven more reach the cap.
+    for (let i = 0; i < 11; i++) {
+      await asSuperuser()`insert into nodes (owner_id, type, title, path, tags, login_id, data)
+        values (${anchor}, 'note', ${`${tag} filler ${i}`}, 'notes',
+                array['conversation-digest', 'mcp-session']::text[], ${cal}, '{}'::jsonb)`;
+    }
+    const calls = h.calls.length;
+    const capped = await session(cal, 4, 120);
+    const next = await session(cal, 1, 80);
+    await run(next);
+    expect(h.calls).toHaveLength(calls);
+    // A day later the same session is digested.
+    await asSuperuser()`update nodes set created_at = now() - interval '25 hours'
+      where owner_id = ${anchor} and title like ${`${tag} filler %`}`;
+    await run(next);
+    expect(h.calls).toHaveLength(calls + 1);
+    const made = await asSuperuser()<Row[]>`
+      select 1 as one from nodes where data->>'mcp_session_id' = ${capped}`;
+    expect(made).toHaveLength(1);
+  });
+
   it('a short session, a peer session and a login with no assistant cost no call', async () => {
     const calls = h.calls.length;
     await session(cal, 2, 90);
@@ -289,16 +312,19 @@ describe.skipIf(!DB_URL)('the MCP session digest and team lessons', () => {
     expect(calSees.lessons.sort()).toEqual(
       [...(await lessonsIn(ops)), ...(await lessonsIn(team))].sort(),
     );
-    // Cal's own digest (its key session), never one of Mia's three.
-    expect(calSees.digests).toHaveLength(1);
+    // Cal's own digests only, never one of Mia's three.
+    const mias = await asSuperuser()<Row[]>`
+      select title from nodes where login_id = ${mia} and tags @> array['mcp-session']::text[]`;
+    expect(mias).toHaveLength(3);
+    expect(calSees.digests.length).toBeGreaterThan(0);
+    const miaSees = await titlesFor(mia);
+    expect(miaSees.digests).toHaveLength(3);
     const louSees = await titlesFor(lou);
     expect(louSees.lessons.sort()).toEqual(
       [...(await lessonsIn(lab)), ...(await lessonsIn(team))].sort(),
     );
     expect(louSees.lessons).not.toContain(ROWS);
     expect(louSees.digests).toEqual([]);
-    const miaSees = await titlesFor(mia);
-    expect(miaSees.digests.length).toBeGreaterThan(0);
 
     expect(await content.teamLessonWorkspaces(anchor, randomUUID(), [])).toEqual([]);
     expect((await content.teamLessonWorkspaces(anchor, mia, [])).sort()).toEqual(
