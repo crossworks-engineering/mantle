@@ -16,7 +16,7 @@ A link shows its item and the items you tick for it in the item's **Access** pan
 
 Federation links your memory core with someone else's. Each memory core stays its own; they answer each other only within what each side granted.
 
-- You add the other memory core under **Settings > Peers** and swap tokens.
+- You add the other memory core under **Settings > Linked memory cores** and swap tokens.
 - You grant single items, or a whole kind (for example all pages, including pages you make later).
 - Secrets are never shared with a linked memory core. Email and journal can only be granted one item at a time.
 - Revoking the peer closes both directions at once.

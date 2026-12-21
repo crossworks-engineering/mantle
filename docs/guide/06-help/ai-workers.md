@@ -25,6 +25,10 @@ The assistant cannot change workers. Set them here. Agents that hold the Media w
 
 The **Translator** translates text or an item (a page, a note, a file, an email) into another language. A long text is translated in parts, every part in order, so nothing is left out; if a part cannot be translated the whole request fails and says so, it never hands back a shortened text. With save, it makes a new copy beside the original, for example "Spec (German)": a note stays a note, a page stays a page, anything else becomes a page. It costs nothing until someone asks for a translation: nothing starts it by itself. It runs on its own model, sends a part to its fallback model only when the main model fails that part, and uses its high-quality model only when you ask for careful terminology or style.
 
+The **Scan reader** reads a scanned page picture for less than a vision model. Scanned PDFs, a book's scanned pages and PDFs sent in chat are read page by page, and one upload never pays for the same page twice.
+
+The **Reranker** puts the passages a search found in order, so the best ones reach the answer. It is on by default.
+
 ## Technical
 
 - Workers live in their own table. Each kind has exactly one default, enforced by the database.

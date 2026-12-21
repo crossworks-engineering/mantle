@@ -46,7 +46,7 @@ Ask in chat for a schematic, a deck, a dashboard or an animated explainer, and t
 ## Technical
 
 - A canvas is a `present` node holding one HTML document. The last ten versions are kept; Presenter can bring one back.
-- It runs in a locked frame: no network, no database, no tools, no cookies. Only the memory core's pages, the web app, MantleOS Desktop and the origins in `MANTLE_API_CORS_ORIGINS` may hold that frame. The desktop app is the safer place to open a canvas from someone else.
+- It runs in a locked frame: no network, no database, no tools, no cookies. Only the memory core's pages, the web app and the origins in `MANTLE_API_CORS_ORIGINS` may hold that frame. The desktop app is the safer place to open a canvas from someone else.
 - Libraries (ECharts, Plotly, D3, Three.js, reveal.js and more) come from the memory core, never the internet. `canvas_library` has a guide for each.
 - Search reads its title, description, visible text and summary, five minutes after the last text change.
 - In a page a canvas is `![Title](present:<id>)` and keeps its own access. The page's **Access** panel lists it under **Grant these too**. A reader who may not read it sees a placeholder. Share links, the mobile apps and PDF and Word exports show its picture only.
