@@ -1,6 +1,6 @@
 {
  "admin/oauth/rw/null/[]/false:": {
-  "sha256": "b5cefe7d252ef396e93d80f77872cb4dae4862a0b58457f554cf09a9ce2bf5c9",
+  "sha256": "3498cf99f9265a156fa069ee7e5e34ce9e17b0635526ae2f53eda5e3405918ef",
   "names": [
    "access_grant_add",
    "app_build",
@@ -74,6 +74,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -217,6 +218,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "pipeline_asks",
    "pipeline_waiting",
@@ -253,7 +256,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "96cdf8fdc1e7f055b38652e0b94489280974f08fa3ca76ce843bf28db30dd32a",
+  "sha256": "02c11da1f3b046fd4355215233ce1dad47fa2b3f814a29b9c7ec7b99732364e8",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -349,6 +352,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -584,6 +588,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "peer_list",
    "peer_node_get",
@@ -647,7 +653,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "718105034384b43b06198b29cc8af7353b084d2ed976f45ab7a3682a6fa38c87",
+  "sha256": "89b54ce31e02129cac4d15aa416b23dba5d72c99900354d0f38c62024a1b6937",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -734,6 +740,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -928,6 +935,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "peer_status",
    "pending_get",
@@ -978,7 +987,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:": {
-  "sha256": "caa365d875939343c118f9b05eafe8c391eb79ae5517b15deb23a0a0a2e32aa1",
+  "sha256": "e1a87fbc3a95211a306fd064f000eab8a22000c0f8a0a1087338442bb4f1ff64",
   "names": [
    "access_grant_add",
    "app_build",
@@ -1061,6 +1070,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -1228,6 +1238,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "pending_get",
    "pending_list",
@@ -1271,7 +1283,7 @@
   ]
  },
  "admin/key/rw/null/[]/false:": {
-  "sha256": "803f5ffa1e999d7acb25cd35ebc5ed77ba86a69388feb4fc45fbfc08c02fb6aa",
+  "sha256": "1916e770b5fee90c686f6be34c9edb959b26bfd8b00c4ac6065c32693b000775",
   "names": [
    "app_data_write",
    "event_create",
@@ -1316,6 +1328,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -1471,7 +1484,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "55f9c6d22ed5ec047dc4067870af2684db22d70c63caa87acf8a27e83fabe889",
+  "sha256": "32db74fe149919621bebb3bc4512c4425df0573876fa5b943170da6560df64b9",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1521,6 +1534,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -1718,7 +1732,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings": {
-  "sha256": "869c2500620a13158192fa1dd578a31c2618aeba1429ebc69cfcb61db75c8e7b",
+  "sha256": "516ab64cbab31494a410ac2c431664586ec147c3f06b52aceb9c9fc234abfb9f",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1768,6 +1782,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -1949,7 +1964,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:": {
-  "sha256": "08228570ec0d1e0f1b39ccdd9ab7ff79e72ed9023caba320284b6cbb2dcf17fa",
+  "sha256": "6477c56896c64a801294eabeead21865583632213ea360dd577fb3cdeefb4d14",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1998,6 +2013,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -2170,7 +2186,7 @@
   ]
  },
  "admin/key/rw/[\"pages\",\"search\"]/[]/false:": {
-  "sha256": "745d558eb88cb90a1b11a5977d952291443ff4d9a9615bc16b6304a85e18bec6",
+  "sha256": "4024bcee3603d41bfc72c67fc281dc3b077337a7e332cc276622b9275ec628bc",
   "names": [
    "page_block_append",
    "page_block_insert_after",
@@ -2181,6 +2197,7 @@
    "page_create",
    "page_discard_draft",
    "page_extract_section",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_split",
@@ -2201,7 +2218,7 @@
   ]
  },
  "admin/key/rw/[\"pages\",\"search\"]/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "8d4cb3b0544f61f232144aa84a1dfe3df8abf7967e620a0f055c674382eeb01b",
+  "sha256": "98978a746abe0b56598e98ad74e0b2adc7847509e953b88462b887d1f8f13948",
   "names": [
    "page_block_append",
    "page_block_insert_after",
@@ -2212,6 +2229,7 @@
    "page_create",
    "page_discard_draft",
    "page_extract_section",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_split",
@@ -2232,7 +2250,7 @@
   ]
  },
  "admin/key/rw/[\"pages\",\"search\"]/[]/true:settings": {
-  "sha256": "8d4cb3b0544f61f232144aa84a1dfe3df8abf7967e620a0f055c674382eeb01b",
+  "sha256": "98978a746abe0b56598e98ad74e0b2adc7847509e953b88462b887d1f8f13948",
   "names": [
    "page_block_append",
    "page_block_insert_after",
@@ -2243,6 +2261,7 @@
    "page_create",
    "page_discard_draft",
    "page_extract_section",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_split",
@@ -2263,7 +2282,7 @@
   ]
  },
  "admin/key/rw/[\"pages\",\"search\"]/[]/true:": {
-  "sha256": "8d4cb3b0544f61f232144aa84a1dfe3df8abf7967e620a0f055c674382eeb01b",
+  "sha256": "98978a746abe0b56598e98ad74e0b2adc7847509e953b88462b887d1f8f13948",
   "names": [
    "page_block_append",
    "page_block_insert_after",
@@ -2274,6 +2293,7 @@
    "page_create",
    "page_discard_draft",
    "page_extract_section",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_split",
@@ -2346,7 +2366,7 @@
   "names": []
  },
  "admin/peer/rw/null/[]/false:": {
-  "sha256": "803f5ffa1e999d7acb25cd35ebc5ed77ba86a69388feb4fc45fbfc08c02fb6aa",
+  "sha256": "1916e770b5fee90c686f6be34c9edb959b26bfd8b00c4ac6065c32693b000775",
   "names": [
    "app_data_write",
    "event_create",
@@ -2391,6 +2411,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -2546,7 +2567,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "55f9c6d22ed5ec047dc4067870af2684db22d70c63caa87acf8a27e83fabe889",
+  "sha256": "32db74fe149919621bebb3bc4512c4425df0573876fa5b943170da6560df64b9",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2596,6 +2617,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -2793,7 +2815,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings": {
-  "sha256": "869c2500620a13158192fa1dd578a31c2618aeba1429ebc69cfcb61db75c8e7b",
+  "sha256": "516ab64cbab31494a410ac2c431664586ec147c3f06b52aceb9c9fc234abfb9f",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2843,6 +2865,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -3024,7 +3047,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:": {
-  "sha256": "08228570ec0d1e0f1b39ccdd9ab7ff79e72ed9023caba320284b6cbb2dcf17fa",
+  "sha256": "6477c56896c64a801294eabeead21865583632213ea360dd577fb3cdeefb4d14",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3073,6 +3096,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -3245,7 +3269,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "803f5ffa1e999d7acb25cd35ebc5ed77ba86a69388feb4fc45fbfc08c02fb6aa",
+  "sha256": "1916e770b5fee90c686f6be34c9edb959b26bfd8b00c4ac6065c32693b000775",
   "names": [
    "app_data_write",
    "event_create",
@@ -3290,6 +3314,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -3445,7 +3470,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4a2d5f4fff37d205925c995b384d422b15a5d9aa1ef899c8fec9d723216ced55",
+  "sha256": "40872eadd273a72716dd61df7f9030fdf8cf2525f9c9c0d72d56aef86ab3f690",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3495,6 +3520,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -3695,7 +3721,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "a1d2f433901d53a0336b3050acdf39b8cf3e9d2da5fdafd379d0ed52a27f3062",
+  "sha256": "ab1dcaf611e39af38ecbb0efa333b6dac96bc05940933568e9beceddbfd80cff",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3745,6 +3771,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -3927,7 +3954,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "6182599a9075464b488dc1a8c4ae8d8a2ec6a71c403a155330f58a8359a23bea",
+  "sha256": "bd43f4ce0c89491515c39d32d8f1b7d42a25eebb27e6c948da01edfffd59be31",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3976,6 +4003,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -4149,7 +4177,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/false:": {
-  "sha256": "1684fc5c0a395c3b5aeadada775b8a600feaaacdb0b74a8f0904cddfa2953875",
+  "sha256": "1bd2174695591769e6ee18fcdfc994869ceefa02f44a828d1ed58c73511d2e48",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4215,6 +4243,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "pipeline_asks",
    "pipeline_waiting",
@@ -4251,7 +4281,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "38e20e9615bf182a3ec6ac71bee9013734e8ab9163e04b0d24ea3d2177c35112",
+  "sha256": "a9bf42e4dbc8b2ffc0c19dbc876cb2dedac7692f76d708fd0352102b1fd750e7",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4335,6 +4365,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "peer_list",
    "peer_node_get",
@@ -4398,7 +4430,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings": {
-  "sha256": "f7469cd80934604c06ba978910daa79a615a2bb70bb0833c4b230e11765ef371",
+  "sha256": "7939fbe08e5006067f8f7f9af98cf89715d79fc90c1db589e71c9a8d5571c5e6",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4473,6 +4505,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "peer_status",
    "pending_get",
@@ -4523,7 +4557,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:": {
-  "sha256": "c7ef631c22813e4cb39b078261cd91acd23da856d696a10d36a028cce81cdca9",
+  "sha256": "2a47d3d4534d2009664582f6132dcde60ff83a01c23f3e0c27712482ece994f1",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4592,6 +4626,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "pending_get",
    "pending_list",
@@ -6069,7 +6105,7 @@
   ]
  },
  "member/oauth/rw/null/[]/false:": {
-  "sha256": "b5cefe7d252ef396e93d80f77872cb4dae4862a0b58457f554cf09a9ce2bf5c9",
+  "sha256": "3498cf99f9265a156fa069ee7e5e34ce9e17b0635526ae2f53eda5e3405918ef",
   "names": [
    "access_grant_add",
    "app_build",
@@ -6143,6 +6179,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -6286,6 +6323,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "pipeline_asks",
    "pipeline_waiting",
@@ -6322,7 +6361,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "96cdf8fdc1e7f055b38652e0b94489280974f08fa3ca76ce843bf28db30dd32a",
+  "sha256": "02c11da1f3b046fd4355215233ce1dad47fa2b3f814a29b9c7ec7b99732364e8",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6418,6 +6457,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -6653,6 +6693,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "peer_list",
    "peer_node_get",
@@ -6716,7 +6758,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "718105034384b43b06198b29cc8af7353b084d2ed976f45ab7a3682a6fa38c87",
+  "sha256": "89b54ce31e02129cac4d15aa416b23dba5d72c99900354d0f38c62024a1b6937",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -6803,6 +6845,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -6997,6 +7040,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "peer_status",
    "pending_get",
@@ -7047,7 +7092,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:": {
-  "sha256": "caa365d875939343c118f9b05eafe8c391eb79ae5517b15deb23a0a0a2e32aa1",
+  "sha256": "e1a87fbc3a95211a306fd064f000eab8a22000c0f8a0a1087338442bb4f1ff64",
   "names": [
    "access_grant_add",
    "app_build",
@@ -7130,6 +7175,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -7297,6 +7343,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "pending_get",
    "pending_list",
@@ -7340,7 +7388,7 @@
   ]
  },
  "member/key/rw/null/[]/false:": {
-  "sha256": "803f5ffa1e999d7acb25cd35ebc5ed77ba86a69388feb4fc45fbfc08c02fb6aa",
+  "sha256": "1916e770b5fee90c686f6be34c9edb959b26bfd8b00c4ac6065c32693b000775",
   "names": [
    "app_data_write",
    "event_create",
@@ -7385,6 +7433,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -7540,7 +7589,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "55f9c6d22ed5ec047dc4067870af2684db22d70c63caa87acf8a27e83fabe889",
+  "sha256": "32db74fe149919621bebb3bc4512c4425df0573876fa5b943170da6560df64b9",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -7590,6 +7639,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -7787,7 +7837,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings": {
-  "sha256": "869c2500620a13158192fa1dd578a31c2618aeba1429ebc69cfcb61db75c8e7b",
+  "sha256": "516ab64cbab31494a410ac2c431664586ec147c3f06b52aceb9c9fc234abfb9f",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -7837,6 +7887,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -8018,7 +8069,7 @@
   ]
  },
  "member/key/rw/null/[]/true:": {
-  "sha256": "08228570ec0d1e0f1b39ccdd9ab7ff79e72ed9023caba320284b6cbb2dcf17fa",
+  "sha256": "6477c56896c64a801294eabeead21865583632213ea360dd577fb3cdeefb4d14",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8067,6 +8118,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -8239,7 +8291,7 @@
   ]
  },
  "member/key/rw/[\"pages\",\"search\"]/[]/false:": {
-  "sha256": "745d558eb88cb90a1b11a5977d952291443ff4d9a9615bc16b6304a85e18bec6",
+  "sha256": "4024bcee3603d41bfc72c67fc281dc3b077337a7e332cc276622b9275ec628bc",
   "names": [
    "page_block_append",
    "page_block_insert_after",
@@ -8250,6 +8302,7 @@
    "page_create",
    "page_discard_draft",
    "page_extract_section",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_split",
@@ -8270,7 +8323,7 @@
   ]
  },
  "member/key/rw/[\"pages\",\"search\"]/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "8d4cb3b0544f61f232144aa84a1dfe3df8abf7967e620a0f055c674382eeb01b",
+  "sha256": "98978a746abe0b56598e98ad74e0b2adc7847509e953b88462b887d1f8f13948",
   "names": [
    "page_block_append",
    "page_block_insert_after",
@@ -8281,6 +8334,7 @@
    "page_create",
    "page_discard_draft",
    "page_extract_section",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_split",
@@ -8301,7 +8355,7 @@
   ]
  },
  "member/key/rw/[\"pages\",\"search\"]/[]/true:settings": {
-  "sha256": "8d4cb3b0544f61f232144aa84a1dfe3df8abf7967e620a0f055c674382eeb01b",
+  "sha256": "98978a746abe0b56598e98ad74e0b2adc7847509e953b88462b887d1f8f13948",
   "names": [
    "page_block_append",
    "page_block_insert_after",
@@ -8312,6 +8366,7 @@
    "page_create",
    "page_discard_draft",
    "page_extract_section",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_split",
@@ -8332,7 +8387,7 @@
   ]
  },
  "member/key/rw/[\"pages\",\"search\"]/[]/true:": {
-  "sha256": "8d4cb3b0544f61f232144aa84a1dfe3df8abf7967e620a0f055c674382eeb01b",
+  "sha256": "98978a746abe0b56598e98ad74e0b2adc7847509e953b88462b887d1f8f13948",
   "names": [
    "page_block_append",
    "page_block_insert_after",
@@ -8343,6 +8398,7 @@
    "page_create",
    "page_discard_draft",
    "page_extract_section",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_split",
@@ -8415,7 +8471,7 @@
   "names": []
  },
  "member/peer/rw/null/[]/false:": {
-  "sha256": "803f5ffa1e999d7acb25cd35ebc5ed77ba86a69388feb4fc45fbfc08c02fb6aa",
+  "sha256": "1916e770b5fee90c686f6be34c9edb959b26bfd8b00c4ac6065c32693b000775",
   "names": [
    "app_data_write",
    "event_create",
@@ -8460,6 +8516,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -8615,7 +8672,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "55f9c6d22ed5ec047dc4067870af2684db22d70c63caa87acf8a27e83fabe889",
+  "sha256": "32db74fe149919621bebb3bc4512c4425df0573876fa5b943170da6560df64b9",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8665,6 +8722,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -8862,7 +8920,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings": {
-  "sha256": "869c2500620a13158192fa1dd578a31c2618aeba1429ebc69cfcb61db75c8e7b",
+  "sha256": "516ab64cbab31494a410ac2c431664586ec147c3f06b52aceb9c9fc234abfb9f",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8912,6 +8970,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -9093,7 +9152,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:": {
-  "sha256": "08228570ec0d1e0f1b39ccdd9ab7ff79e72ed9023caba320284b6cbb2dcf17fa",
+  "sha256": "6477c56896c64a801294eabeead21865583632213ea360dd577fb3cdeefb4d14",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9142,6 +9201,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -9314,7 +9374,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "803f5ffa1e999d7acb25cd35ebc5ed77ba86a69388feb4fc45fbfc08c02fb6aa",
+  "sha256": "1916e770b5fee90c686f6be34c9edb959b26bfd8b00c4ac6065c32693b000775",
   "names": [
    "app_data_write",
    "event_create",
@@ -9359,6 +9419,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -9514,7 +9575,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4a2d5f4fff37d205925c995b384d422b15a5d9aa1ef899c8fec9d723216ced55",
+  "sha256": "40872eadd273a72716dd61df7f9030fdf8cf2525f9c9c0d72d56aef86ab3f690",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9564,6 +9625,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -9764,7 +9826,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "a1d2f433901d53a0336b3050acdf39b8cf3e9d2da5fdafd379d0ed52a27f3062",
+  "sha256": "ab1dcaf611e39af38ecbb0efa333b6dac96bc05940933568e9beceddbfd80cff",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9814,6 +9876,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -9996,7 +10059,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "6182599a9075464b488dc1a8c4ae8d8a2ec6a71c403a155330f58a8359a23bea",
+  "sha256": "bd43f4ce0c89491515c39d32d8f1b7d42a25eebb27e6c948da01edfffd59be31",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10045,6 +10108,7 @@
    "page_from_journal",
    "page_from_note",
    "page_from_notes",
+   "page_history_restore",
    "page_mention",
    "page_move",
    "page_replace_from_file",
@@ -10218,7 +10282,7 @@
   ]
  },
  "member/oauth/ro/null/[]/false:": {
-  "sha256": "1684fc5c0a395c3b5aeadada775b8a600feaaacdb0b74a8f0904cddfa2953875",
+  "sha256": "1bd2174695591769e6ee18fcdfc994869ceefa02f44a828d1ed58c73511d2e48",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10284,6 +10348,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "pipeline_asks",
    "pipeline_waiting",
@@ -10320,7 +10386,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "38e20e9615bf182a3ec6ac71bee9013734e8ab9163e04b0d24ea3d2177c35112",
+  "sha256": "a9bf42e4dbc8b2ffc0c19dbc876cb2dedac7692f76d708fd0352102b1fd750e7",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10404,6 +10470,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "peer_list",
    "peer_node_get",
@@ -10467,7 +10535,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings": {
-  "sha256": "f7469cd80934604c06ba978910daa79a615a2bb70bb0833c4b230e11765ef371",
+  "sha256": "7939fbe08e5006067f8f7f9af98cf89715d79fc90c1db589e71c9a8d5571c5e6",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10542,6 +10610,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "peer_status",
    "pending_get",
@@ -10592,7 +10662,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:": {
-  "sha256": "c7ef631c22813e4cb39b078261cd91acd23da856d696a10d36a028cce81cdca9",
+  "sha256": "2a47d3d4534d2009664582f6132dcde60ff83a01c23f3e0c27712482ece994f1",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10661,6 +10731,8 @@
    "page_block_get",
    "page_blocks_list",
    "page_get",
+   "page_history_get",
+   "page_history_list",
    "page_list",
    "pending_get",
    "pending_list",
