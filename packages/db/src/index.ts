@@ -237,6 +237,17 @@ export {
   type McpCallFilter,
 } from './mcp-call-log';
 export {
+  queryAuditTrail,
+  queryAuditLog,
+  queryMcpTrail,
+  AUDIT_PAGE_SIZE,
+  type AuditTrailSource,
+  type AuditQueryParams,
+  type AuditRowDto,
+  type McpTrailRowDto,
+  type AuditQueryResult,
+} from './audit-trail';
+export {
   UI_RESULT_CHANNEL,
   openUiCall,
   readUiCall,

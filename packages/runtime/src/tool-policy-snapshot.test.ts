@@ -442,6 +442,7 @@ const LISTS: Record<string, readonly string[]> = {
 const AREAS: Record<string, string> = {
   agent_grant_tool_group: 'assistants',
   agent_list: 'assistants',
+  audit_list: 'users',
   agent_set_thinking_effort: 'assistants',
   ai_worker_delete: 'settings',
   ai_worker_list: 'settings',

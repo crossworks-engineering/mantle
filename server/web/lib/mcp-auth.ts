@@ -25,6 +25,7 @@
  * Every rule is read from the rows on every request, never from the token.
  */
 import { eq } from 'drizzle-orm';
+import { log } from '@mantle/tracing';
 import { authUsers, db, resolveSingleOwnerId } from '@mantle/db';
 import { PEER_TOKEN_PREFIX, peerAccessScopeOf, verifyInboundToken } from '@mantle/content';
 import { mcpToolPolicyOf, type McpCaller } from '@mantle/mcp-core';
@@ -45,7 +46,7 @@ import {
 } from './access-keys';
 import { auditFireAndForget, requestMetaFrom } from './audit';
 import { BodyTooLargeError, OWNER_DOCUMENT_CEILING_BYTES, readBodyCapped } from './body-limit';
-import { actorMayConnect, grantFromAccessToken } from './mcp-oauth';
+import { accessTokenRefusal, actorMayConnect, grantFromAccessToken } from './mcp-oauth';
 import { clientIp, clientIpKey } from './rate-limit';
 
 type LoginRow = {
@@ -105,8 +106,72 @@ function memberMcpCaller(
  *  to a recheck its SSO session could not clear. */
 export async function resolveMcpCaller(req: Request): Promise<McpCaller | null> {
   const caller = await findMcpCaller(req);
-  if (caller && (await grantPasswordHold(caller.loginId)) !== null) return null;
+  if (caller && (await grantPasswordHold(caller.loginId)) !== null) {
+    auditMcpRefusal(req, 'password-hold', caller.loginId);
+    return null;
+  }
+  if (!caller) await noteRefusedBearer(req);
   return caller;
+}
+
+/** At most one `auth.mcp_refused` row a minute per address. */
+const MCP_REFUSAL_AUDIT_EVERY_MS = 60_000;
+const lastMcpRefusal = new Map<string, number>();
+
+/**
+ * A bearer the MCP route refused, on the trail (`auth.mcp_refused`): an
+ * OAuth token revoked or unknown, a login that may no longer connect, a
+ * peer token refused, a login held to a password change. Not an expired
+ * OAuth token (the client's routine refresh), not a request with no bearer
+ * (a client's first probe), not an API key (its own `key.refused`). At most
+ * one row a minute per address, so a flood leaves a trace and not a flood.
+ * Who, when known; never the token.
+ */
+async function noteRefusedBearer(req: Request): Promise<void> {
+  const token: string | null = bearerFrom(req) ?? null;
+  if (!token) return;
+  // An API key leaves its own row (key.refused). (Asked of a copy: the
+  // predicate would narrow `token` to never below.)
+  if (isAccessKey(String(token))) return;
+  if (token.startsWith(PEER_TOKEN_PREFIX)) {
+    auditMcpRefusal(req, 'peer', null);
+    return;
+  }
+  try {
+    const why = await accessTokenRefusal(token);
+    if (why.reason === 'expired') return;
+    auditMcpRefusal(req, why.reason, why.actorId);
+  } catch (err) {
+    log('mcp-auth').error('refusal not audited', err);
+  }
+}
+
+function auditMcpRefusal(req: Request, reason: string, actorId: string | null): void {
+  const ipKey = clientIpKey(req);
+  const now = Date.now();
+  if (now - (lastMcpRefusal.get(ipKey) ?? 0) < MCP_REFUSAL_AUDIT_EVERY_MS) return;
+  if (lastMcpRefusal.size >= 10_000) lastMcpRefusal.clear();
+  lastMcpRefusal.set(ipKey, now);
+  void (async () => {
+    let email = 'mcp';
+    if (actorId) {
+      const [row] = await db
+        .select({ email: authUsers.email })
+        .from(authUsers)
+        .where(eq(authUsers.id, actorId))
+        .limit(1);
+      if (row?.email) email = row.email;
+    }
+    auditFireAndForget({
+      actorId,
+      actorEmail: email,
+      action: 'auth.mcp_refused',
+      method: req.method,
+      path: '/api/mcp',
+      ...requestMetaFrom(req),
+      detail: { reason },
+    });
+  })().catch((err) => log('mcp-auth').error('refusal not audited', err));
 }
 
 async function findMcpCaller(req: Request): Promise<McpCaller | null> {

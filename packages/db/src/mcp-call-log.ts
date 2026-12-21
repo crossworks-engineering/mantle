@@ -106,6 +106,11 @@ async function insertRow(e: McpCallEntry): Promise<void> {
       .insert(mcpCalls)
       .values({
         loginId,
+        // The email as it is now, so the row still names who once the
+        // login is gone (0416).
+        loginEmail: loginId
+          ? sql`(select u."email" from "auth"."users" u where u."id" = ${loginId}::uuid)`
+          : null,
         via: e.via,
         workspaceId: uuidOrNull(e.workspaceId),
         sessionId: sessionIdSql(loginId, e.via),

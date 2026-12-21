@@ -169,6 +169,10 @@ describe('the lists', () => {
    *  the owner rule (an email change reaches the box owner's login too), so
    *  they stay out of admin; a box Admin calls them over the box's MCP. */
   const SIGN_IN_TOOLS = ['user_email_set', 'user_sso_list', 'user_sso_set'];
+  // The box's audit trail (who did what on the box, every login's MCP
+  // calls): a box Admin reads it over the box's own MCP; not reviewed for
+  // the Control Center, so it stays out of admin.
+  const TRAIL_TOOLS = ['audit_list'];
 
   it('never: a login tool only once reviewed for the owner rule; a vault value stays sealed', () => {
     // A builtin of the users area, or one named for logins, users, members
@@ -189,7 +193,7 @@ describe('the lists', () => {
         expect(toolAllowed('admin', d), d.slug).toBe(false);
         continue;
       }
-      if (SIGN_IN_TOOLS.includes(d.slug)) {
+      if (SIGN_IN_TOOLS.includes(d.slug) || TRAIL_TOOLS.includes(d.slug)) {
         expect(area, d.slug).toBe('users');
         expect(toolAllowed('admin', d), d.slug).toBe(false);
         continue;

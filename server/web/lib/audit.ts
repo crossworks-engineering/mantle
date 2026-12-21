@@ -72,6 +72,12 @@ export type AuditEntry = {
     // Allow on the consent page and a code was made; a consent password
     // was wrong (or too many tries); the client exchanged its code, or
     // refreshed its grant. detail.clientId names the client.
+    // A bearer the MCP route refused (lib/mcp-auth.ts noteRefusedBearer):
+    // an OAuth token revoked or unknown, a login that may no longer
+    // connect, a peer token, a password hold (detail.reason). Never an
+    // expired token, a request with no bearer, or an API key (key.refused).
+    // At most one row a minute per address.
+    | 'auth.mcp_refused'
     | 'oauth.consent'
     | 'oauth.consent_failed'
     | 'oauth.code_exchanged'

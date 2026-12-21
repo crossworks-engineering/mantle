@@ -302,6 +302,7 @@ const HTTP_SURFACE = [
   'app_render',
   'app_snapshot_list',
   'app_timer_list',
+  'audit_list',
   'box_status',
   'brain_brief',
   'brain_capacity',

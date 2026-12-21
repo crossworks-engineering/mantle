@@ -158,7 +158,7 @@
     },
     "GET /api/assistant/turn/stage": { "none": "machinery: a screen helper for an open window" },
     "GET /api/attachments/:id": { "none": "machinery: picture bytes for a screen" },
-    "GET /api/audit": { "planned": "audit_list" },
+    "GET /api/audit": "audit_list",
     "GET /api/auth/bootstrap-state": {
       "none": "machinery: the sign-in flow of a person or a device"
     },

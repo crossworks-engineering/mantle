@@ -578,6 +578,32 @@ export async function grantFromAccessToken(token: string): Promise<{
 }
 
 /**
+ * Why an OAuth access token grantFromAccessToken refused was refused, for
+ * the trail (mcp-auth.ts noteRefusedBearer): `expired` (the routine end of
+ * an access token: the client refreshes; not worth a row), `revoked`,
+ * `login` (a live token whose login may no longer connect: disabled, its
+ * sessions ended, its role changed), or `unknown` (no such token). With the
+ * token's login when there is one. Read only on the refusal path.
+ */
+export async function accessTokenRefusal(
+  token: string,
+): Promise<{ reason: 'expired' | 'revoked' | 'login' | 'unknown'; actorId: string | null }> {
+  const [row] = await db
+    .select({
+      actorId: oauthAccessTokens.actorId,
+      revokedAt: oauthAccessTokens.revokedAt,
+      expiresAt: oauthAccessTokens.expiresAt,
+    })
+    .from(oauthAccessTokens)
+    .where(eq(oauthAccessTokens.tokenHash, sha256Hex(token)))
+    .limit(1);
+  if (!row) return { reason: 'unknown', actorId: null };
+  if (row.revokedAt) return { reason: 'revoked', actorId: row.actorId };
+  if (row.expiresAt.getTime() <= Date.now()) return { reason: 'expired', actorId: row.actorId };
+  return { reason: 'login', actorId: row.actorId };
+}
+
+/**
  * The scope word that keeps an OAuth grant read-only:
  * migration 0268 adds it to the grants of a login whose MCP Write switch
  * was off when the switch was archived, and a refresh copies the scope, so

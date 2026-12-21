@@ -35,6 +35,8 @@ import { handlerBodyFor, stripNonCode } from './test-support';
 /** Handlers that legitimately never see an owner, each with the reason. */
 const OWNER_FREE: Record<string, string> = {
   calculate: 'pure arithmetic on the arguments; touches no store',
+  audit_list:
+    "the box's audit trail (audit_log, mcp_calls): one per box, no owner column; the users area gates it",
   location_distance: 'pure geo maths between two given points',
   web_fetch: 'fetches a public URL through the SSRF guard; no owner state',
   app_authoring_guide: 'reads one docs file baked into the image, the same for every owner',
@@ -150,8 +152,9 @@ describe('the OWNER_FREE list', () => {
     // service switch, one per box. 21 with the nine sync_* tools (Sync plan
     // M3): the Sync service's accounts, whose data the sidecar lands under
     // the brain owner it resolves itself. 22 with user_sso_list: company
-    // sign-in's links, one per login on the box.
-    expect(Object.keys(OWNER_FREE).length).toBeLessThanOrEqual(22);
+    // sign-in's links, one per login on the box. 23 with audit_list: the
+    // box's audit trail, one per box, with no owner column.
+    expect(Object.keys(OWNER_FREE).length).toBeLessThanOrEqual(23);
     for (const [slug, why] of Object.entries(OWNER_FREE)) {
       expect(why.length, `${slug} needs a real reason, not a placeholder`).toBeGreaterThan(25);
     }

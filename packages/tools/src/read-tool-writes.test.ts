@@ -284,6 +284,8 @@ const NO_WRITE_FOUND: readonly string[] = [
   'workspaces_list',
   // The users area's read: auth.users and workspace seats, no write.
   'users_list',
+  // The users area's audit trail: audit_log and mcp_calls, no write.
+  'audit_list',
   // Company sign-in for the users area: auth.users, the links and the
   // outside marks, through the login admin bridge; no write.
   'user_sso_list',

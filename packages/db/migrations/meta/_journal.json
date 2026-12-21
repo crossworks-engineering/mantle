@@ -2906,6 +2906,13 @@
       "when": 1793030400000,
       "tag": "0415_ws_peer_resource",
       "breakpoints": true
+    },
+    {
+      "idx": 416,
+      "version": "7",
+      "when": 1793044800000,
+      "tag": "0416_mcp_calls_keep",
+      "breakpoints": true
     }
   ]
 }

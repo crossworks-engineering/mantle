@@ -1,5 +1,5 @@
 /**
- * users_list and workspace_user_set (builtins-users.ts) on a real, migrated
+ * users_list, workspace_user_set and audit_list (builtins-users.ts) on a real, migrated
  * Postgres, through the one dispatcher:
  *
  *  - as the Control Center's admin channel calls them: no scope, a system
@@ -305,6 +305,34 @@ describe.skipIf(!URL)('users_list and workspace_user_set', () => {
     });
     expect(r.ok).toBe(false);
     expect((await asLogin(ann, 'users_list', {})).ok).toBe(false);
+    expect((await asLogin(ann, 'audit_list', {})).ok).toBe(false);
+    expect((await asLogin(ann, 'audit_list', { source: 'mcp' })).ok).toBe(false);
     expect(await place(ben, solo)).toBe('moderator');
+  });
+
+  it("audit_list: an Admin user reads who did what, an item's rows, every login's MCP calls without arguments", async () => {
+    const item = randomUUID();
+    await su!`insert into audit_log (actor_email, action, method, path, detail) values
+      (${emailOf(ann)}, 'api.write', 'MCP', '/api/mcp', ${su!.json({ tool: 'page_update', targets: [item] })})`;
+    await su!`insert into mcp_calls (login_id, login_email, via, session_id, tool, args, ok, error,
+        duration_ms, item_ids, result_bytes) values
+      (${ben}, ${emailOf(ben)}, 'oauth', gen_random_uuid(), 'node_read',
+       ${su!.json({ secretish: 'what ben asked' })}, false, 'the error text', 3, ${[item]}::uuid[], 9)`;
+    const audit = await asLogin(boss, 'audit_list', { item });
+    expect(audit.ok, audit.ok ? '' : String(audit.error)).toBe(true);
+    const a = (audit as { output: { rows: Row[] } }).output.rows;
+    expect(a.map((r) => [r.actorEmail, r.action])).toEqual([[emailOf(ann), 'api.write']]);
+    const mcp = await asLogin(boss, 'audit_list', { source: 'mcp', item });
+    expect(mcp.ok, mcp.ok ? '' : String(mcp.error)).toBe(true);
+    const c = (mcp as { output: { rows: Row[] } }).output.rows;
+    expect(c.map((r) => [r.actorEmail, r.tool, r.ok])).toEqual([
+      [emailOf(ben), 'node_read', false],
+    ]);
+    expect(JSON.stringify(c)).not.toContain('what ben asked');
+    expect(JSON.stringify(c)).not.toContain('the error text');
+    // Refusals before the read: a bad item id, a bad day, an unknown source.
+    expect((await asLogin(boss, 'audit_list', { item: 'nope' })).ok).toBe(false);
+    expect((await asLogin(boss, 'audit_list', { from: '21/12/2026' })).ok).toBe(false);
+    expect((await asLogin(boss, 'audit_list', { source: 'traces' })).ok).toBe(false);
   });
 });

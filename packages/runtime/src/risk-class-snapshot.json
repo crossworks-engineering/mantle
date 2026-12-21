@@ -63,6 +63,7 @@
   "app_update": "write",
   "ask_as_responder": "write",
   "ask_responder": "write",
+  "audit_list": "read",
   "box_status": "read",
   "brain_brief": "read",
   "brain_capacity": "read",

@@ -28,7 +28,10 @@ import { authUsers } from './auth-users';
  * landed in, when it has one (a snapshot: no foreign key).
  *
  * Read: a login its own rows only; an Admin user, too, reads only its own (the row rule of
- * 0345). Every row is kept (plan 8a2019f2, Q3: Jason 2026-12-01): the
+ * 0345), in its own scope. The users area's audit trail (audit_list, on the
+ * system pool) shows an Admin user who called which tool on which items and
+ * when, never the arguments or the error (owner's word, 2026-12-21). A row
+ * outlives its login (0416: SET NULL, `login_email` kept). Every row is kept (plan 8a2019f2, Q3: Jason 2026-12-01): the
  * 90-day `mcp-calls-reap` sweep is gone, as the log is the only record of
  * the work. About 13 MB a month on the busiest box.
  */
@@ -38,7 +41,11 @@ export const mcpCalls = pgTable(
     id: uuid('id')
       .primaryKey()
       .default(sql`gen_random_uuid()`),
-    loginId: uuid('login_id').references(() => authUsers.id, { onDelete: 'cascade' }),
+    /** SET NULL on the login's delete (0416): the row outlives its login. */
+    loginId: uuid('login_id').references(() => authUsers.id, { onDelete: 'set null' }),
+    /** The login's email when the row was written (0416), so a row still
+     *  names who after its login is gone. NULL: no login. */
+    loginEmail: text('login_email'),
     /** How the login connected: oauth, key, peer, stdio. */
     via: text('via').notNull(),
     workspaceId: uuid('workspace_id'),

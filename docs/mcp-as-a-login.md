@@ -335,12 +335,17 @@ said on the console at most once every ten minutes, never retried. A call
 the MCP SDK refuses before the handler runs (input that fails the tool's
 schema, an unknown tool name) is not logged yet.
 
-Who reads it is the database's rule: a login reads its own rows only, and
-so does an Admin user (being an Admin user is management, not reading,
+Who reads it: a login reads its own full rows only, and so does an Admin
+user (being an Admin user is management, not reading,
 [workspaces.md](./workspaces.md)), as with its chat
 (`GET /api/mcp-calls`, in the caller's scope; filters `session`, `tool`,
-`before`, `limit`). A reader across logins, such as the later learner,
-reads on the system pool. No login's scope may write
+`before`, `limit`). The users area reads who called which tool on which
+items and when, for every login, never the arguments or the error text
+(owner's word, 2026-12-21): `audit_list` with `source: mcp` and
+`GET /api/audit?source=mcp`, on the system pool after the area check
+(`packages/db/src/audit-trail.ts`). A row outlives its login (0416:
+`login_id` is SET NULL, `login_email` keeps who). Other readers across
+logins, such as the session digest, read on the system pool. No login's scope may write
 the table. Every row is kept: the log is the only record of the work
 (Jason, 2026-12-01; the 90-day `mcp-calls-reap` sweep is gone). It grows
 about 13 MB a month on the busiest box. One job reads it with a model: the

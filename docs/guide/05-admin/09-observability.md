@@ -29,7 +29,7 @@ Every assistant turn, extraction and background job leaves a record in the app. 
 - **Why is an item not found in search?** Open **Debug > Integrity** and check the item got a summary and an embedding.
 - **What is costing money?** **Debug > Spend**, then sort **Traces** by cost.
 - **Did the update land?** **Settings > Config** lists anything missing.
-- **Who changed this?** **Settings > Audit log**, filtered by action and date.
+- **Who changed this?** **Settings > Audit log**, filtered by action and date. From an admin's MCP client: `audit_list` with the item's id.
 
 Container logs on the box are covered in [Troubleshooting](11-troubleshooting.md).
 
