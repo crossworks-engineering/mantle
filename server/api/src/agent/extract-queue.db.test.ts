@@ -28,6 +28,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
 /** The stubbed extractor: it records each run, and a run of a node in

@@ -1,12 +1,13 @@
 /**
  * The crops of a drawing for the image check (`POST /dwg/crop`), as the
  * brain reads them: the tools `dwg_render` and `circuit_verify` call it.
- * It stays in the core, on its route: only the read of a drawing moved to
- * the package `drawing-cad` (./pipelines/pkg/ee/drawing-cad). The transport,
+ * It sits in an ee folder (Enterprise Edition, LICENSE-EE.md) and loads only
+ * when an ee tool imports it (`@mantle/files/parser-cad`). The read of a
+ * drawing is the package `drawing-cad` (../pipelines/pkg/ee/drawing-cad). The transport,
  * the errors and the per-bytes failure count are the one parser client's
- * (./parser-client.ts). The reply's frame is read as the step reads it.
+ * (../parser-client.ts). The reply's frame is read as the step reads it.
  */
-import { asResult, parserJson, type ParserResult } from './parser-client';
+import { asResult, parserJson, type ParserResult } from '../parser-client';
 import {
   count,
   finite,
@@ -15,7 +16,7 @@ import {
   windowOf,
   type DwgFrame,
   type DwgWindow,
-} from './pipelines/pkg/ee/drawing-cad/cad-reply';
+} from '../pipelines/pkg/ee/drawing-cad/cad-reply';
 
 export type {
   DgnFacts,
@@ -24,7 +25,7 @@ export type {
   DwgRender,
   DwgSymbolFacts,
   DwgWindow,
-} from './pipelines/pkg/ee/drawing-cad/cad-reply';
+} from '../pipelines/pkg/ee/drawing-cad/cad-reply';
 
 /** At most 48 crops of at most 2000x2000 px plus an overview, base64. */
 const DWG_CROP_WIRE_MAX_BYTES = 160 * 1024 * 1024;

@@ -21,6 +21,12 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ensureTestAnchor, superuserExec } from '@mantle/db/test-support';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 /** Runs after each file a test's call saves: a flip while the crops are made,
  *  after the store's first check and before its transaction. */
 const midStore = vi.hoisted(() => ({ hook: null as null | (() => Promise<void>) }));

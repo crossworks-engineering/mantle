@@ -30,6 +30,7 @@ import {
   isDefaultFileText,
   INGESTABLE_EXTS,
   isDrawingExt,
+  isEnterpriseDrawingExt,
   MEDIA_EXTS,
   parserRouteForExt,
   exportHintForExt,
@@ -37,6 +38,7 @@ import {
   LEGACY_SHEET_EXTS,
   type ParserError,
 } from '@mantle/files';
+import { editionFeature } from '@mantle/config';
 import { log, recordSkippedTrace, step } from '@mantle/tracing';
 import { errorMessage, ProviderWaitError, providerWaitOf } from '@mantle/std';
 import { documentWorkerPrefersNative } from '@mantle/runtime/agent';
@@ -1212,7 +1214,12 @@ export async function loadExtractableBody(
       rawBody,
       title: node.title,
     });
-  if (hollow && parserRouteForExt(fileExt) === 'none') {
+  // A drawing on a box with the drawing readers off (Enterprise Edition,
+  // switch `cad`) has no reader there, so it gets the default text too.
+  const noReader =
+    parserRouteForExt(fileExt) === 'none' ||
+    (isEnterpriseDrawingExt(fileExt) && !editionFeature('cad'));
+  if (hollow && noReader) {
     rawBody = await step(
       { name: 'default_text', kind: 'compute', input: { ext: fileExt, filename: fileNameForType } },
       async (h) => {

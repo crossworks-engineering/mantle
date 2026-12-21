@@ -20,6 +20,7 @@
     "./doclang-view": "./src/doclang-view.ts",
     "./shapes": "./src/pipelines/shapes.ts",
     "./dwg": "./src/dwg.ts",
+    "./parser-cad": "./src/ee/parser-cad.ts",
     "./extraction-status": "./src/extraction-status.ts",
     "./read-cut": "./src/read-cut.ts",
     "./read-cut-sink": "./src/read-cut-sink.ts",

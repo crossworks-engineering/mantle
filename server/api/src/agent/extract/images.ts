@@ -7,6 +7,7 @@
 
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
+import { editionFeature } from '@mantle/config';
 import { createPartOfFile, db, markContentChanged, nodes } from '@mantle/db';
 import { readAgainOf } from '@mantle/db/answer-cache';
 import {
@@ -21,6 +22,7 @@ import {
   ensureExtractedImagesFolder,
   isCadExt,
   isDrawingExt,
+  isEnterpriseDrawingExt,
   isParserError,
   pictureOfCurrentBytesSql,
   picturesPartsOf,
@@ -154,6 +156,9 @@ export async function maybeExtractEmbeddedImages(
   if (typeof data.sourceFileId === 'string') return;
   const nameForExt = typeof data.filename === 'string' ? data.filename : node.title;
   const ext = extOf(nameForExt);
+  // A drawing's pictures are the drawing readers' (Enterprise Edition, switch
+  // `cad`): with it off the box loads no drawing bytes and writes no step.
+  if (isEnterpriseDrawingExt(ext) && !editionFeature('cad')) return;
   // A format the core reads no pictures of: its own Reader's pictures, when
   // the box has one that gives them (`produces.pictures`) and it is on where
   // the file lives (docs/pipelines.md, "Text and pictures from every

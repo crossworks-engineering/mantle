@@ -29,6 +29,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Tool } from '@mantle/db';
 import { DWG_ANSWERS_KEY } from '@mantle/files/dwg-keys';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
 const VEC = Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0));

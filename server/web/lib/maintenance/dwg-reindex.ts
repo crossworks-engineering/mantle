@@ -101,7 +101,7 @@ import {
 } from '@mantle/files';
 import { mspdiRootPresent } from '@mantle/files/mspdi-sniff';
 import { CAD_NAME_PATTERN, extOf, isCadExt } from '@mantle/files/slug';
-import { envNum } from '@mantle/config';
+import { editionFeature, envNum } from '@mantle/config';
 import { errorMessage, isUuid } from '@mantle/std';
 
 /** A row of a brain's own space: an extract reads no other (not_brain_owner). */
@@ -1203,6 +1203,12 @@ async function runTableMode(argv: readonly string[], print: Print): Promise<numb
   const problem = scopeProblem(scope);
   if (problem) {
     print(`[dwg-reindex] ${problem}. Nothing done.`);
+    return 2;
+  }
+  if (!editionFeature('cad')) {
+    print(
+      '[dwg-reindex] the drawing readers are off on this box (switch cad, docs/editions.md). Nothing done.',
+    );
     return 2;
   }
   if (apply && !argv.includes('--may-spend')) {

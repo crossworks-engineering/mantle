@@ -10,14 +10,8 @@
  * sees it as an image; a mini app asks for `bytes` and gets it in the output
  * (app-bytes.ts), so an app can show a drawing with no sandbox step.
  */
-import {
-  fileById,
-  isCadExt,
-  parserDwgCrop,
-  readFileById,
-  type DwgFrame,
-  type DwgWindow,
-} from '@mantle/files';
+import { fileById, isCadExt, readFileById, type DwgFrame, type DwgWindow } from '@mantle/files';
+import { parserDwgCrop } from '@mantle/files/parser-cad';
 import { APP_BYTES_MAX, appBytesRefusal, appBytesTooLarge } from '../../app-bytes';
 import { FILE_ID_PRE } from '../../builtins-common';
 import { boolOpt as bool, str } from '../../coerce';

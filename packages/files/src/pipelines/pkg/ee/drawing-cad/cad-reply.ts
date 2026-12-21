@@ -6,7 +6,7 @@
  * `job.cadRender`; before the move the brain read the same JSON from the
  * parser job `dwgRender`, so the readers are unchanged.
  *
- * The crops of the image check stay in the core (../../../parser-cad.ts),
+ * The crops of the image check sit in ../../../ee/parser-cad.ts,
  * which reads its frame with readFrame here.
  */
 // ── DWG parse + render ──────────────────────────────────────────────

@@ -59,6 +59,7 @@
  * steps of the package `drawing-pdf`.
  */
 import { createHash } from 'node:crypto';
+import { editionFeature } from '@mantle/config';
 import { getDefaultWorker, llmWorkAllowed, nodes } from '@mantle/db';
 import { withAnswerCache } from '@mantle/db/answer-cache';
 import { resolveEmbeddingConfig } from '@mantle/embeddings';
@@ -171,6 +172,9 @@ export async function sketchIngestPdfNode(
   ownerId: string,
   notNow?: (why: string) => void,
 ): Promise<{ text: string } | null> {
+  // The sketch read is a drawing reader (Enterprise Edition, switch `cad`):
+  // with it off, a scan drawing is read as any other PDF.
+  if (!editionFeature('cad')) return null;
   const none = (why: string): null => {
     notNow?.(why);
     return null;

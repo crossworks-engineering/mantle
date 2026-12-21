@@ -4,7 +4,7 @@
  * `runChild`), so the server's kill of the job takes them with it. Ported from the media sidecar's HTTP handlers
  * (_op_dwf_render, _op_dwg_render, _op_dwg_crop, _op_extract_audio): the
  * same child modes, the same index files, the same reply shapes, so the
- * brain's readers (packages/files/src/parser-cad.ts) did not change.
+ * brain's readers (packages/files/src/ee/parser-cad.ts) did not change.
  *
  * Runs inside a job process (./job.ts), never in the server.
  */

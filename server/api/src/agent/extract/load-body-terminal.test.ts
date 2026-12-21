@@ -241,6 +241,8 @@ describe('loadExtractableBody: terminal skips', () => {
   });
 
   it('a type WITH a reader whose bytes are not that type keeps the no_parser skip', async () => {
+    // The drawing readers are Enterprise Edition (switch `cad`): on here.
+    vi.stubEnv('MANTLE_EDITION_FEATURES', 'cad=on');
     h.loadFileBytes.mockResolvedValue({
       bytes: Buffer.from('PK\u0003\u0004 not a drawing at all'),
       filename: 'renamed-office-file.dwg',
@@ -248,9 +250,25 @@ describe('loadExtractableBody: terminal skips', () => {
       mime: 'image/vnd.dwg',
     });
     const res = await run(fileNode('renamed-office-file.dwg', 'image/vnd.dwg'));
+    vi.unstubAllEnvs();
     expect(res.ok).toBe(false);
     expect(terminal()).toBe('no_parser');
     expect(h.recordSkippedTrace).not.toHaveBeenCalled();
+  });
+
+  it('a drawing on a box with the drawing readers off gets the default text', async () => {
+    vi.stubEnv('MANTLE_EDITION_FEATURES', '');
+    h.loadFileBytes.mockResolvedValue({
+      bytes: Buffer.from('AC1032 a drawing'),
+      filename: 'unit-plot-plan.dwg',
+      ext: 'dwg',
+      mime: 'image/vnd.dwg',
+    });
+    const res = await run(fileNode('unit-plot-plan.dwg', 'image/vnd.dwg'));
+    vi.unstubAllEnvs();
+    expect(res.ok).toBe(true);
+    expect(res.ok && res.rawBody).toContain('File name:');
+    expect(terminal()).toBeUndefined();
   });
 
   // One box, 2026-11-25: 75 Word files "read OK" with their own name as the

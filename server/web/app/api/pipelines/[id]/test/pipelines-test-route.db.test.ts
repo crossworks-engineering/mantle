@@ -28,6 +28,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { asSuperuser, teamWorkspaceSql } from '@mantle/db/test-support';
 import { inProcessPipelineFetch } from '@mantle/files/pipelines/test-job';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 /** The parser's URL and fetch before this file's, put back after it. */
 let parserSaved: { url: string | undefined; fetch: typeof fetch } | undefined;
 

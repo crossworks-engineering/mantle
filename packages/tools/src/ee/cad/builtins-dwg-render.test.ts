@@ -15,6 +15,7 @@ vi.mock('@mantle/files', async () => {
   const { isCadExt } = await vi.importActual<typeof import('@mantle/files')>('@mantle/files');
   return { ...files, isCadExt };
 });
+vi.mock('@mantle/files/parser-cad', () => ({ parserDwgCrop: files.parserDwgCrop }));
 
 import { APP_BYTES_MAX } from '../../app-bytes';
 import { dwg_render } from './builtins-dwg-render';

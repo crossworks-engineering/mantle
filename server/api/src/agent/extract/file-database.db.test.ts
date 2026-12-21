@@ -23,6 +23,12 @@ import { ensureTestAnchor } from '@mantle/db/test-support';
 import { inProcessPipelineFetch } from '@mantle/files/pipelines/test-job';
 import { withReadCutSink } from '@mantle/files/read-cut-sink';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
 type Reply = (url?: unknown, init?: RequestInit) => Response | Promise<Response>;

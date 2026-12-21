@@ -32,6 +32,12 @@ import type { PipelineList, PipelineRow } from '@mantle/client-types';
 import type { PipelineManifest } from '@mantle/files';
 import { asSuperuser, teamWorkspaceSql } from '@mantle/db/test-support';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
 const TEST_AFTER = {
