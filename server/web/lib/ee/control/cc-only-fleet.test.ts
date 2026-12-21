@@ -29,6 +29,7 @@ const h = vi.hoisted(() => {
 vi.mock('@/lib/ee/control/fleet', () => h.flag('control/fleet')());
 vi.mock('@/lib/ee/control/run', () => h.flag('control/run')());
 vi.mock('@/lib/ee/control/key', () => h.flag('control/key')());
+vi.mock('@/lib/ee/control/service', () => h.flag('control/service')());
 vi.mock('@/lib/ee/control/invite-keys', () => h.flag('control/invite-keys')());
 vi.mock('@mantle/db/ee/control-center', () => h.flag('db/control-center')());
 vi.mock('@/lib/auth', async (orig) => ({
@@ -108,7 +109,7 @@ const REPO = join(WEB, '../..');
 
 /** The CC-only modules, by their path in the repo (no extension). */
 const CC_ONLY = [
-  /^server\/web\/lib\/ee\/control\/(fleet|run|key|key-lines|collect|tool-calls|invite-keys)$/,
+  /^server\/web\/lib\/ee\/control\/(fleet|run|key|key-lines|collect|tool-calls|invite-keys|service)$/,
   /^packages\/db\/src\/ee\/control-center$/,
   /^packages\/tools\/src\/ee\/builtins-control(-tools)?$/,
 ];
@@ -125,7 +126,7 @@ function target(file: string, spec: string): string | null {
 /** The files that are CC code themselves, or a script an operator runs by
  *  hand: they may import it at top level. */
 const CC_FILES = [
-  /^server\/web\/lib\/ee\/control\/(fleet|run|key|key-lines|collect|tool-calls|invite-keys)\.ts$/,
+  /^server\/web\/lib\/ee\/control\/(fleet|run|key|key-lines|collect|tool-calls|invite-keys|service)\.ts$/,
   /^packages\/tools\/src\/ee\/builtins-control(-tools)?\.ts$/,
 ];
 

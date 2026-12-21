@@ -25,8 +25,7 @@ export type SubjectConfig =
   | { on: false; reason: string | null };
 
 /** The CC side: the edition switch `control-center` (docs/editions.md,
- *  "Edition switches"). Base registers no switch, so this is false on every
- *  base box; an edition that has the Control Center registers the key. */
+ *  "Edition switches"), off unless the box's .env or pack turns it on. */
 export function isControlCenter(): boolean {
   return editionFeature(CONTROL_CENTER_SWITCH);
 }

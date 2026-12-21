@@ -1,5 +1,5 @@
 import { ownerCaller } from '@/lib/auth';
-import { runBulletinTool } from '@/lib/ee/bulletin-route';
+import { editionOff } from '@/lib/edition-off';
 import { routePolicy } from '@/lib/auth/route-declaration';
 
 export const policy = routePolicy({
@@ -13,5 +13,8 @@ export const policy = routePolicy({
  */
 export async function GET() {
   const user = ownerCaller();
+  const off = editionOff('bulletin');
+  if (off) return off;
+  const { runBulletinTool } = await import('@/lib/ee/bulletin-route');
   return runBulletinTool('bulletin_read', {}, user);
 }

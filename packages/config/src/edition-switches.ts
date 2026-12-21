@@ -10,8 +10,9 @@
  *   1. the box's .env: MANTLE_EDITION_FEATURES=bulletin=on,other=off
  *   2. the settings pack: `features` in pack.json (pack-json.ts)
  *   3. the edition's default (EDITION_SWITCHES)
- * A key the edition does not register is off, whatever 1 and 2 say: base
- * registers none, so a base box runs no edition feature.
+ * A key the edition does not register is off, whatever 1 and 2 say. The
+ * Enterprise Edition registers its keys off (edition.ts), so a box runs an
+ * EE feature only when its .env or pack turns it on.
  *
  * The pack is read once per process, at the first ask: a pack change
  * reaches a box by a restart, as the rest of the pack does.

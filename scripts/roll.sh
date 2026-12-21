@@ -843,8 +843,9 @@ pack_check
 # box: a release with the Control Center back in base as an Enterprise
 # Edition feature (packages/config/src/edition.ts registers
 # control-center), MANTLE_EDITION_FEATURES=control-center=on in its .env,
-# and the old line out of it: with no such line, nothing is asked. The .env is readable here (2h read it). One check, of this script
-# only: the box's own updater (the in-app Update button) does not ask it.
+# and the old line out of it: with no such line, nothing is asked. The
+# .env is readable here (2h read it). One check, of this script only: the
+# box's own updater (the in-app Update button) does not ask it.
 CC_KEY_LINE_RE='^[[:space:]]*MANTLE_IS_CONTROL_CENTER:'
 CC_OLD=$(rsh "sed -n 's/^MANTLE_IS_CONTROL_CENTER=//p' '$STACK/.env' | tail -1") \
   || die "cannot read $STACK/.env on $SSH_ALIAS for MANTLE_IS_CONTROL_CENTER. Nothing was changed."

@@ -1,8 +1,7 @@
 /**
  * CC code is never loaded off a Control Center (owner decision B,
- * 2026-11-09; docs/control-center.md). A base box is never one: the check
- * is the edition switch `control-center`, which base does not register. So
- * here, with no switch:
+ * 2026-11-09; docs/control-center.md). The check is the edition switch
+ * `control-center`, off by default. So here, with the switch off:
  *
  *  - every SCIM route answers the plain 404, and so does the setup screen's
  *    SCIM-token route; GET /api/users/scim answers `{ on: false }`; none of
@@ -41,9 +40,8 @@ vi.mock('@/lib/auth', async (orig) => ({
 }));
 
 beforeAll(() => {
-  // In base the box's own line says on, and the switch stays off: base
-  // registers none. An edition that registers it (EDITION_SWITCHES) runs
-  // this test with the line off.
+  // Where the switch is registered (the EE, in base since 2026-12-21) the
+  // test turns it off; with no such key, a line that says on stays off.
   vi.stubEnv(
     'MANTLE_EDITION_FEATURES',
     Object.hasOwn(EDITION_SWITCHES, CONTROL_CENTER_SWITCH)

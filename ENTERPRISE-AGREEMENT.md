@@ -308,10 +308,10 @@ The EE Features on the date of this version. Each is off until its switch
 (`MANTLE_EDITION_FEATURES` in the Box's environment, or the settings pack)
 turns it on. [`docs/editions.md`](./docs/editions.md) has the current list.
 
-| Switch key       | Feature                                                                        |
-| ---------------- | ------------------------------------------------------------------------------ |
-| `bulletin`       | Bulletin: notices that an Admin posts to every user of a Box.                  |
-| `control-center` | Control Center: one Box that watches, updates and reports on a fleet of Boxes. |
+| Switch key       | Feature                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `bulletin`       | Bulletin board: a board of cards (pages, presents, links) that every user of a Box reads, from a feed that another Box publishes. |
+| `control-center` | Control Center: one Box that watches, updates and reports on a fleet of Boxes.                                                    |
 
 ---
 

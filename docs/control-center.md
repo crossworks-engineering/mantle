@@ -55,8 +55,9 @@ each subject box                             checks the signature, runs one of i
 Owner decision B (2026-11-09): what only a CC needs is never loaded
 elsewhere. The one check is the edition switch `control-center`
 (`isControlCenter()`, `server/web/lib/control/env.ts`, which asks
-`editionFeature`). Base registers no such switch, so on base it is off
-whatever `.env` holds. Each place asks it, then imports the CC code lazily:
+`editionFeature`). The EE registers it, off by default, so a box is a CC
+only when its `.env` or pack turns it on. Each place asks it, then imports
+the CC code lazily:
 
 - SCIM ([scim.md](scim.md)): every `/scim/v2` route and the setup screen's
   SCIM-token route answer the plain 404 off a CC; `GET /api/users/scim`

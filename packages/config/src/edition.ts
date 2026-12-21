@@ -24,9 +24,8 @@ export const EDITION_SWITCHES: Readonly<Record<string, EditionSwitch>> = {
     default: false,
     doc: 'the Bulletin board: its screen, its routes and the bulletin_* tools (docs/bulletin.md)',
   },
-  // The key is base's CONTROL_CENTER_SWITCH (control-lines.ts): base asks
-  // it (isControlCenter, SCIM) and registers none, so only an EE box can
-  // be a Control Center.
+  // The key is CONTROL_CENTER_SWITCH (control-lines.ts), which the box half
+  // asks (isControlCenter, SCIM).
   'control-center': {
     default: false,
     doc: 'this box is a Control Center: the Fleet routes, the control_* tools, the control service and SCIM (docs/control-center-ee.md)',

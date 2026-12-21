@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ownerCaller } from '@/lib/auth';
 import { readBody } from '@/lib/read-body';
-import { runBulletinTool } from '@/lib/ee/bulletin-route';
+import { editionOff } from '@/lib/edition-off';
 import { routePolicy } from '@/lib/auth/route-declaration';
 
 export const policy = routePolicy({
@@ -20,6 +20,9 @@ export const policy = routePolicy({
  */
 export async function GET() {
   const user = ownerCaller();
+  const off = editionOff('bulletin');
+  if (off) return off;
+  const { runBulletinTool } = await import('@/lib/ee/bulletin-route');
   return runBulletinTool('bulletin_feed', {}, user);
 }
 
@@ -28,6 +31,9 @@ const PutBody = z.object({ feed: z.string().max(2000) });
 /** Set the link; one that is not a public share link answers 400. */
 export async function PUT(req: Request) {
   const user = ownerCaller();
+  const off = editionOff('bulletin');
+  if (off) return off;
   const { feed } = await readBody(req, PutBody);
+  const { runBulletinTool } = await import('@/lib/ee/bulletin-route');
   return runBulletinTool('bulletin_feed', { feed }, user);
 }

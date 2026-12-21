@@ -8,9 +8,8 @@
  * no-store by default.
  *
  * The `bulletin` switch closes the routes with the tools: off, every route
- * answers 404, as on a box with no Bulletin board.
+ * answers 404 (editionOff, lib/edition-off.ts) before it loads this module.
  */
-import { editionFeature } from '@mantle/config';
 import { NextResponse } from '@/server/http-compat';
 import { dispatchTool, getBuiltin, ownerWebCaller } from '@mantle/tools';
 import type { Tool } from '@mantle/db';
@@ -24,8 +23,6 @@ export async function runBulletinTool(
   user: { id: string; actor: { id: string } },
   failStatus = 400,
 ): Promise<Response> {
-  if (!editionFeature('bulletin'))
-    return NextResponse.json({ error: 'not found' }, { status: 404 });
   const def = getBuiltin(slug);
   if (!def) return NextResponse.json({ error: 'internal error' }, { status: 500 });
   const row = { slug: def.slug, handler: { kind: 'builtin', ref: def.slug } } as unknown as Tool;

@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ACTOR_BINDER_PINS, binderSites } from './actor-binders.mjs';
-import { editionStubs, isEditionPath } from './edition-paths.mjs';
 
 /**
  * The process inventory is pinned (workspaces arch plan v2, section 4.3;
@@ -33,17 +32,12 @@ import { editionStubs, isEditionPath } from './edition-paths.mjs';
  * A file nobody tracks yet (new, not yet committed) is scanned too, so a new
  * entry is caught before its first commit.
  *
- * An edition's own files are left out (edition-paths.mjs; docs/editions.md,
- * "Base tests count base"): a stub an edition replaces, such as the control
- * service's slot (server/web/workers/control.ts), and a file under an
- * `edition` folder. The edition names its own entries.
+ * The Enterprise Edition's files (folders named ee) are in base and are
+ * scanned as every other file.
  */
 const ROOT = join(__dirname, '..');
 /** The doc whose `entries` block lists every process entry. */
 const INVENTORY = 'docs/process-inventory.md';
-
-/** The edition's stubs (scripts/edition-stubs.txt). */
-const STUBS: string[] = editionStubs(ROOT);
 
 const DB_IMPORT = /\bimport\s+(?!type\b)[^;]*?\bfrom\s+['"]@mantle\/db['"]/;
 
@@ -73,8 +67,7 @@ function productFiles(): string[] {
       out
         .split('\n')
         .filter((f) => /\.(ts|tsx)$/.test(f))
-        .filter((f) => !/\.test\.tsx?$|\.d\.ts$|\/scripts\/|\.gen\.ts$/.test(f))
-        .filter((f) => !isEditionPath(f, STUBS)),
+        .filter((f) => !/\.test\.tsx?$|\.d\.ts$|\/scripts\/|\.gen\.ts$/.test(f)),
     ),
   ].sort();
 }

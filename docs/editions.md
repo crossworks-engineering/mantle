@@ -53,12 +53,12 @@ The one list is `scripts/edition-stubs.txt`.
 | `server/web/lib/auth/route-mcp-ledger.edition.json` | the route-to-tool lines of the edition's own routes                                                                       | `route-mcp-ledger.test.ts`                                                                          |
 | `packages/tools/src/owner-call-sites.edition.json`  | a line per call site of the edition's own files that runs a tool                                                          | `owner-call-sites.test.ts`                                                                          |
 | `packages/tools/src/person-only-acts.edition.ts`    | `EDITION_PERSON_ONLY_ACTS`: the person-only rows of the edition's own tools                                               | `person-only-acts.ts`, so the gate                                                                  |
-| `server/web/workers/control.ts`                     | the control service of an edition that has the Control Center (base: it idles)                                            | the compose service `worker_control` (profile `control`)                                            |
+| `server/web/workers/control.ts`                     | the control service: it imports `lib/ee/control/service.ts` when the Control Center is on, and idles when it is off       | the compose service `worker_control` (profile `control`)                                            |
 
 Two more places take an edition's files, with no stub. `@mantle/db` and
-`@mantle/tools` export `./edition/*` (`src/edition/*.ts`): an edition's own
-store or helper goes in that folder, which base leaves empty, and is
-imported as `@mantle/db/ee/<name>`. And three rate limit names in
+`@mantle/tools` export `./ee/*` (`src/ee/*.ts`): an EE store or helper goes
+in that folder, and is imported as `@mantle/db/ee/<name>` (only from EE code,
+or lazily behind its switch). And three rate limit names in
 `server/web/lib/route-limits.ts` (`EDITION_RATE_LIMITS`) are kept for the
 Control Center's routes, because a route names its limit from that one
 table.
@@ -312,9 +312,8 @@ every call site that runs a tool (the edition's call sites go in its stub).
 The tests of the stubs check their shape, not that they are empty. The
 edition brings its own tests for its own tools and routes.
 
-A base pin that lists files leaves out an edition's own by path
-(`eslint-rules/edition-paths.mjs`): a stub, and a file in a folder named
-`ee` or `(ee)`.
+The EE's files are in base, so a base pin that lists files (the process
+inventory, `docs/process-inventory.md`) lists them too.
 
 ## Person-only acts
 
