@@ -223,8 +223,18 @@ describe('loadExtractableBody: terminal skips', () => {
     });
 
     it('a type WITH a reader keeps its own local read (the name, never a default text)', async () => {
+      // The drawing readers are Enterprise Edition (switch `cad`): on here.
+      vi.stubEnv('MANTLE_EDITION_FEATURES', 'cad=on');
       const local = await readNodeBodyLocal(fileNode('renamed-office-file.dwg', 'image/vnd.dwg'));
+      vi.unstubAllEnvs();
       expect(local).toBe('renamed-office-file.dwg');
+    });
+
+    it('a drawing with the drawing readers off gets the default text locally too', async () => {
+      vi.stubEnv('MANTLE_EDITION_FEATURES', '');
+      const local = await readNodeBodyLocal(fileNode('unit-plot-plan.dwg', 'image/vnd.dwg'));
+      vi.unstubAllEnvs();
+      expect(local).toContain('File name:');
     });
   });
 

@@ -20,7 +20,6 @@
  * which takes the extractor's hollow-skip carve-out like a foreign zip named .dwf does
  * on the dwf route.
  */
-import { createHash } from 'node:crypto';
 import { envNum } from '@mantle/config';
 import { sniffCad, sniffDgn, sniffDwg } from './cad-sniff';
 import { describeImageBytes, type EmbeddedImage } from './embedded-images';
@@ -38,48 +37,26 @@ import { noteReadCuts } from './read-cut-sink';
 import { CAD_FTS_SKIP_COLUMNS } from './pipelines/pkg/ee/drawing-cad/cad';
 import { CAD_PICTURE } from './pipelines/pkg/ee/drawing-cad/step';
 import type { CadExt } from './slug';
-export { DWG_ANSWERS_KEY, DWG_VERIFY_RUNS_KEY, withoutDwgAnswers } from './dwg-keys';
+import { dwgSourceSha } from './dwg-keys';
+export {
+  DWG_ANSWERS_KEY,
+  DWG_CHECKED_VERSION_KEY,
+  DWG_CHECKS_TAB,
+  DWG_REINDEXED_VERSION_KEY,
+  DWG_SOURCE_SHA_KEY,
+  DWG_VERIFY_RUNS_KEY,
+  dwgSourceSha,
+  dwgTableEdited,
+  withoutDwgAnswers,
+} from './dwg-keys';
 export { sniffCad, sniffDgn, sniffDwg, sniffDxf } from './cad-sniff';
 export { CAD_FTS_SKIP_COLUMNS };
-
-/** The tab the image check used to add to a drawing's table. Nothing reads
- *  it as answers now (DWG_ANSWERS_KEY); dwg-reindex's table mode keeps a tab
- *  by this name through a rebuild, as it keeps any person's data, and its
- *  `--count` leaves it out. */
-export const DWG_CHECKS_TAB = 'Checks';
-/** Table node data key: the version an image-check commit made on a table
- *  that was unedited before it, so dwg-reindex does not count it an edit. */
-export const DWG_CHECKED_VERSION_KEY = 'dwgCheckedVersion';
-/** Table node data key: the table version the last dwg-reindex committed. */
-export const DWG_REINDEXED_VERSION_KEY = 'dwgReindexedVersion';
-/** Table node data key: the sha256 of the drawing bytes the table's tabs
- *  were built from (the import, then each dwg-reindex). The image check
- *  files its answers under this revision, and refuses a sheet whose file
- *  now holds other bytes (replaced in place) until it is re-indexed. */
-export const DWG_SOURCE_SHA_KEY = 'sourceSha256';
 
 /** The maintenance command that builds one drawing's database from its file's
  *  bytes now (the task's default mode, no model pass), quoted as a tool result
  *  shows it. */
 export function dwgReindexCommand(fileId: string | null): string {
   return `\`pnpm maintain dwg-reindex --file=${fileId ?? '<file id>'} --again --apply\``;
-}
-
-/** The sha256 of a drawing's bytes, as DWG_SOURCE_SHA_KEY holds it. */
-export function dwgSourceSha(bytes: Buffer): string {
-  return createHash('sha256').update(bytes).digest('hex');
-}
-
-/** Whether a drawing's table was edited by someone since its import, its
- *  last re-index or its last image-check commit (neither of which is an
- *  edit): its version moved past all three. The one rule dwg-reindex and
- *  the image check's store both read. */
-export function dwgTableEdited(t: {
-  version: number;
-  reindexedVersion: number | null;
-  checkedVersion?: number | null;
-}): boolean {
-  return t.version > Math.max(t.reindexedVersion ?? 1, t.checkedVersion ?? 0);
 }
 
 /** Env dial for render sharpness, mirroring DWF_RENDER_DPI (docs there).
