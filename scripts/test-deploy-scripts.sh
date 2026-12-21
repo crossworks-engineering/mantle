@@ -2467,7 +2467,7 @@ ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.804.26
 check "control center, the old key on, a target that no longer reads it: refused before anything" \
   sh -c "test '$rc' = 1 && grep -q 'CONTROL CENTER: this box is one (MANTLE_IS_CONTROL_CENTER=on in .*), and v0.804.26 no longer reads that key' '$RS/out' && ! grep -q '^db-dump' '$RS/calls' && test ! -e '$RS/request.seen'"
 check "control center: the way on is named" \
-  sh -c "grep -q 'v0.804.25 is the last' '$RS/out' && grep -q 'MANTLE_EDITION_FEATURES=control-center=on' '$RS/out'"
+  sh -c "grep -q 'MANTLE_EDITION_FEATURES=control-center=on' '$RS/out' && grep -q 'registers control-center' '$RS/out'"
 
 roll_box cc-refused-dry
 printf 'MANTLE_IS_CONTROL_CENTER=on\n' >> "$RS/stack/.env"
