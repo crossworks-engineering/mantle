@@ -46,10 +46,10 @@
  */
 
 import { createHash } from 'node:crypto';
-import { envNum } from '@mantle/config';
+import { editionFeature, envNum } from '@mantle/config';
 import { sniffImage } from './image-probe';
 import { noteReadCut } from './read-cut-sink';
-import { extOf, isCadExt, slugifyFolder } from './slug';
+import { extOf, isCadExt, isEnterpriseDrawingExt, slugifyFolder } from './slug';
 
 /** Where the image sits in its source document. Which field is populated
  *  depends on what the format can tell us: PDFs know pages, decks know
@@ -285,6 +285,11 @@ export async function extractEmbeddedImages(
   const cap = Math.max(0, opts?.maxImages ?? MAX_EMBEDDED_IMAGES_PER_DOC);
   if (opts?.reader) return gateAndCap(picturesOfRun(await opts.reader(bytes)), cap);
   const lower = ext.toLowerCase();
+  // The drawing readers are the Enterprise Edition's (switch `cad`): off,
+  // a drawing gives no pictures here and nothing of theirs loads.
+  if (isEnterpriseDrawingExt(lower) && !editionFeature('cad')) {
+    return { images: [], rejected: {}, candidates: 0 };
+  }
   if (isCadExt(lower)) {
     const { extractCadFileImages } = await import('./dwg');
     return gateAndCap(await extractCadFileImages(bytes, lower), cap);

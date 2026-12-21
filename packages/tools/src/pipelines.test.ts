@@ -22,6 +22,12 @@ import {
 import { writeDocFile } from '@mantle/tabledb/write';
 import type { ToolHandlerContext } from './types';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 type Row = { id: string; path: string; title: string; data: Record<string, unknown> };
 const h = vi.hoisted(() => ({
   rows: new Map<string, Row>(),

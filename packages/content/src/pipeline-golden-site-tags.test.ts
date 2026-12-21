@@ -1,7 +1,7 @@
 /**
  * The golden compare of the move of `site-tags` (docs/pipelines.md, "The
  * same-result proof of a move"). The golden files in
- * packages/files/src/pipelines/pkg/site-tags/golden/ were written by the OLD
+ * packages/files/src/pipelines/pkg/ee/site-tags/golden/ were written by the OLD
  * path (the adapter in file-database.ts, in the brain's process) before the
  * move, in their own commit, for each made-up database of fixtures/ with
  * the defaults and with the one set of options of fixtures/options.json.
@@ -45,7 +45,7 @@ import { afterSheetsOf } from './file-database';
 import { afterGoldenOf, writeFixtureDatabase } from './pipeline-golden';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'site-tags');
+const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'ee', 'site-tags');
 const SITE = BUILTIN_PIPELINES.find((p) => p.id === 'site-tags')!;
 const OPTIONS = (
   JSON.parse(readFileSync(path.join(PKG, 'fixtures', 'options.json'), 'utf8')) as {

@@ -63,7 +63,7 @@ const BUNDLED_ASSETS = [
   {
     name: 'LibTIFF (Debian package libtiff6)',
     license: 'libtiff',
-    path: 'the parser image (Dockerfile), read by server/parser/cad/drawing_raster.py',
+    path: 'the parser image (Dockerfile), read by server/parser/cad/ee/drawing_raster.py',
     licenseFile: 'scripts/license-texts/libtiff.txt',
   },
   {

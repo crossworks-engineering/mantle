@@ -19,6 +19,7 @@ import {
 } from './contract';
 import {
   BUILTIN_PIPELINES,
+  EDITION_PIPELINES,
   afterMatches,
   asksMaxOf,
   dbExtsOf,
@@ -104,7 +105,9 @@ describe('the built-in pipelines', () => {
       if (m.runtime === 'bun') expect(m.entry).toBe('step.ts');
       else {
         // The parser runs it from its CAD tier folder (builtinPythonEntry).
-        expect(m.entry).toMatch(/^[a-z_]+\.py$/);
+        expect(m.entry).toMatch(/^(ee\/)?[a-z_]+\.py$/);
+        // An Enterprise built-in's file is in the tier's ee folder, and only it.
+        expect(m.entry?.startsWith('ee/'), p.id).toBe(p.id in EDITION_PIPELINES);
         const file = new URL(`../../../../server/parser/cad/${m.entry}`, import.meta.url);
         expect(existsSync(file), `${p.id}: no ${m.entry}`).toBe(true);
       }

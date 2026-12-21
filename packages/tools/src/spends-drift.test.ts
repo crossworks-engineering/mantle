@@ -14,8 +14,14 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { BUILTIN_TOOLS } from './builtins';
+import { describe, expect, it, vi } from 'vitest';
+import { listBuiltins } from './registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 /** Calls that start paid model work. */
 const SPEND_CALLS = [
@@ -108,13 +114,15 @@ describe('the spends flag', () => {
   });
 
   it('every builtin that calls a paid model adapter carries spends: true', () => {
-    const bySlug = new Map(BUILTIN_TOOLS.map((t) => [t.slug, t]));
+    const bySlug = new Map(listBuiltins().map((t) => [t.slug, t]));
     const missing = [...detected].filter((slug) => bySlug.get(slug)?.spends !== true).sort();
     expect(missing, 'add `spends: true` to these builtins').toEqual([]);
   });
 
   it('nothing carries the flag without spending (it would refuse a free tool)', () => {
-    const flagged = BUILTIN_TOOLS.filter((t) => t.spends === true).map((t) => t.slug);
+    const flagged = listBuiltins()
+      .filter((t) => t.spends === true)
+      .map((t) => t.slug);
     expect(flagged.filter((slug) => !detected.has(slug)).sort()).toEqual([]);
   });
 });

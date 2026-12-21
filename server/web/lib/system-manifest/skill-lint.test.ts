@@ -13,8 +13,14 @@
  * manifest.test.ts; this file only guarantees the referenced surface exists.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MANIFEST_SKILLS, KNOWN_TOOL_SLUGS } from './manifest';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 /** Lowercase with at least one underscore: the shape of our tool slugs.
  *  Same regex as description-lint's SLUG_SHAPE; keep them in sync. */

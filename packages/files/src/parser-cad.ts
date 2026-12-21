@@ -2,7 +2,7 @@
  * The crops of a drawing for the image check (`POST /dwg/crop`), as the
  * brain reads them: the tools `dwg_render` and `circuit_verify` call it.
  * It stays in the core, on its route: only the read of a drawing moved to
- * the package `drawing-cad` (./pipelines/pkg/drawing-cad). The transport,
+ * the package `drawing-cad` (./pipelines/pkg/ee/drawing-cad). The transport,
  * the errors and the per-bytes failure count are the one parser client's
  * (./parser-client.ts). The reply's frame is read as the step reads it.
  */
@@ -15,7 +15,7 @@ import {
   windowOf,
   type DwgFrame,
   type DwgWindow,
-} from './pipelines/pkg/drawing-cad/cad-reply';
+} from './pipelines/pkg/ee/drawing-cad/cad-reply';
 
 export type {
   DgnFacts,
@@ -24,7 +24,7 @@ export type {
   DwgRender,
   DwgSymbolFacts,
   DwgWindow,
-} from './pipelines/pkg/drawing-cad/cad-reply';
+} from './pipelines/pkg/ee/drawing-cad/cad-reply';
 
 /** At most 48 crops of at most 2000x2000 px plus an overview, base64. */
 const DWG_CROP_WIRE_MAX_BYTES = 160 * 1024 * 1024;
@@ -85,7 +85,7 @@ export type DwgCrops = {
   /** The drawing's frame, when a `view` asked for one. */
   frame?: DwgFrame;
   /** Pattern hatches drawn as their outline only (too many dashes to draw:
-   *  cad/cad_frontend.py), in the whole drawing, not only in the crops; 0
+   *  cad/ee/cad_frontend.py), in the whole drawing, not only in the crops; 0
    *  from a CAD tier before it. */
   hatchesOutlined?: number;
 };

@@ -313,7 +313,7 @@ RUN apt-get update \
 FROM modules AS parser-base
 ENV NODE_ENV=production
 # ffmpeg for the audio extract; Debian's python3 + venv for the CAD tier;
-# libtiff6 for the raster reader (cad/drawing_raster.py), which reads a 1-bit
+# libtiff6 for the raster reader (cad/ee/drawing_raster.py), which reads a 1-bit
 # TIFF strip by strip through it, so a 1.4 gigapixel plot stays packed in
 # memory. Named here so the image promises it (ffmpeg brings it today).
 RUN apt-get update \
@@ -322,12 +322,12 @@ RUN apt-get update \
 # CAD tier: ezdwf (MIT, Rust wheel) renders Autodesk DWF plot-set sheets;
 # matplotlib is its raster backend. ezdxf parses and renders the document
 # (the one code path downstream of the readers). ezdwg (MIT, Rust core) reads
-# AutoCAD DWG into an ezdxf document (cad/dwg_read.py). All pinned: their
+# AutoCAD DWG into an ezdxf document (cad/ee/dwg_read.py). All pinned: their
 # versions decide the rendered pixels, and ezdwf is pre-alpha. ezdwg installs
 # from the ezdwg-build stage's wheel: upstream main's build of the reader (see
 # that stage for the way to an official release).
 # ezdgn (MIT, Rust core) reads MicroStation DGN (V8, V7 2D) into an ezdxf
-# document (cad/dgn_read.py). It installs from the ezdgn-build stage's wheel:
+# document (cad/ee/dgn_read.py). It installs from the ezdgn-build stage's wheel:
 # upstream main's build with the DGN data reader (see that stage for the way
 # to a PyPI release).
 # ezdxf installs from the ezdxf-build stage's wheel: our fork's build of

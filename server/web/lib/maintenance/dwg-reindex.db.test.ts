@@ -350,8 +350,8 @@ describe.skipIf(!URL)('dwg-reindex', () => {
   });
 
   it('a sealed answer filed by circuit_verify is untouched by a real rebuild: the seal holds and it still applies (L6)', async () => {
-    const store = await import('../../../../packages/tools/src/circuit-trace/checks-store');
-    const check = await import('../../../../packages/tools/src/circuit-trace/check');
+    const store = await import('../../../../packages/tools/src/ee/cad/circuit-trace/checks-store');
+    const check = await import('../../../../packages/tools/src/ee/cad/circuit-trace/check');
     const revision = BYTES_SHA.slice(0, 16);
     const t = await c.createTable(anchor, {
       title: `${tag} sealed`,

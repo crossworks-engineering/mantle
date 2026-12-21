@@ -14,6 +14,8 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+# The CAD readers are Enterprise Edition code (LICENSE-EE.md), in ../ee.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ee"))
 sys.path.insert(0, HERE)
 
 import cad  # noqa: E402
@@ -262,7 +264,7 @@ class LabelLayoutTests(unittest.TestCase):
         self.assertEqual(wrap(["  spaced   out  "], 0, len), ["spaced out"])
 
     def test_the_builder_fixture_is_current(self):
-        # packages/tools/src/drawing-redraw/label-fixtures.json is these
+        # packages/tools/src/ee/cad/drawing-redraw/label-fixtures.json is these
         # drawings' rows: write it again with `python label_fixtures.py`.
         if not os.path.exists(label_fixtures.JSON_PATH):
             self.skipTest("the builder's fixture is not on this box (the parser image holds no tools package)")

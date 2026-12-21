@@ -70,8 +70,10 @@ function refusal(file: string, spec: string): string | null {
   if (spec.startsWith('.') || path.isAbsolute(spec)) {
     if (/\.test(\.|$)/.test(path.basename(spec))) return 'a test file: the check never reads it';
     const rel = path.relative(PKG, file).split(path.sep);
-    // A file in a package folder owns that folder; the index owns pkg/.
-    const own = rel.length > 1 ? path.join(PKG, rel[0]!) : PKG;
+    // A file in a package folder owns that folder; the index owns pkg/. An
+    // Enterprise package's folder is one down, in pkg/ee.
+    const depth = rel[0] === 'ee' ? 2 : 1;
+    const own = rel.length > depth ? path.join(PKG, ...rel.slice(0, depth)) : PKG;
     const target = path.resolve(path.dirname(file), spec);
     if (target.startsWith(own + path.sep)) return null;
     if (KIT.has(target.replace(CODE, ''))) return null;

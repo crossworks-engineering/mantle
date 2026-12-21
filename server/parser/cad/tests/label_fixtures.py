@@ -7,7 +7,7 @@ person works out on paper for it: the point on its first line's baseline
 (`rotation`) and its lines. test_label_layout.py holds the parser to those;
 the same rows, written by `python label_fixtures.py` (then `pnpm format`),
 are the fixture of the redraw builder's test
-(packages/tools/src/drawing-redraw/label-fixtures.json), and a test here
+(packages/tools/src/ee/cad/drawing-redraw/label-fixtures.json), and a test here
 fails when that file is stale.
 
 The paper rules, for a text of height h turned 0 (up is +y):
@@ -427,6 +427,7 @@ if __name__ == "__main__":
     import sys
 
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ee"))
     import cad  # noqa: E402
 
     with open(JSON_PATH, "w", encoding="utf-8") as f:

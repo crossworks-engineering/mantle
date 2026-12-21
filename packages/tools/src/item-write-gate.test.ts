@@ -13,6 +13,12 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const area = vi.hoisted(() => ({ users: false, scope: true }));
 vi.mock('./admin-gate', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./admin-gate')>()),

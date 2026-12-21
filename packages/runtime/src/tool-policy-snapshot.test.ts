@@ -268,7 +268,6 @@ const LISTS: Record<string, readonly string[]> = {
     'app_create',
     'app_duplicate',
     'app_import',
-    'drawing_redraw',
     'event_create',
     'file_copy',
     'file_create',
@@ -327,7 +326,6 @@ const LISTS: Record<string, readonly string[]> = {
     'api_tool_list',
     'api_tool_test',
     'api_tool_update',
-    'circuit_verify',
     'config_models_check',
     'extraction_get',
     'extraction_set',
@@ -383,7 +381,6 @@ const LISTS: Record<string, readonly string[]> = {
   MEMBER_APP_REFUSED_SLUGS: [
     'access_grant_add',
     'access_grant_remove',
-    'circuit_verify',
     'extract_from_image',
     'model_call',
     'my_item_open',
@@ -397,7 +394,6 @@ const LISTS: Record<string, readonly string[]> = {
   BANNED_ITEM_TOOLS: [
     'access_grant_add',
     'access_grant_remove',
-    'circuit_verify',
     'invoke_agent',
     'run_append',
     'run_audit',

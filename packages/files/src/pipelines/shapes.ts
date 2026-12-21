@@ -5,10 +5,10 @@
  * read when it is there (an older file may lack it). Pure.
  *
  * The lists live here, and the consumers take them from here:
- *   drawing-v1   packages/tools/src/drawing-redraw/read.ts (ASKS)
- *   circuit-v1   packages/tools/src/circuit-trace/read.ts
+ *   drawing-v1   packages/tools/src/ee/cad/drawing-redraw/read.ts (ASKS)
+ *   circuit-v1   packages/tools/src/ee/cad/circuit-trace/read.ts
  *   pdf-file-v1  packages/files/src/pdf-drawing-sheets.ts (pdfFileTabOf)
- *   texts-v1     the `after` pipeline Site tags (./pkg/site-tags/site-tags.ts)
+ *   texts-v1     the `after` pipeline Site tags (./pkg/ee/site-tags/site-tags.ts)
  *   pages-v1     the `after` pipeline Links (./pkg/links/step.ts)
  *
  * The body of an `after` pipeline (afterBodyOf, packages/content) holds each

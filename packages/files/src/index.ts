@@ -23,6 +23,7 @@ export {
   CAD_NAME_PATTERN,
   isCadExt,
   isDrawingExt,
+  isEnterpriseDrawingExt,
   extractWeightOfExt,
   extractWeightOfFile,
   BOOK_HEAVY_MIN_BYTES,
@@ -250,6 +251,8 @@ export {
 } from './pipelines/contract';
 export {
   BUILTIN_PIPELINES,
+  EDITION_PIPELINES,
+  builtinsOn,
   PIPELINE_STAMP_KEYS,
   afterMatches,
   asksMaxOf,

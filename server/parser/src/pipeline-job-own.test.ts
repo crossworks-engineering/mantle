@@ -256,16 +256,26 @@ describe('a Python built-in (drawing-raster)', () => {
     expect(manifest).toMatchObject({
       id: 'drawing-raster',
       runtime: 'python',
-      entry: 'drawing_raster.py',
+      entry: 'ee/drawing_raster.py',
     });
-    expect(builtinPythonEntry('drawing_raster.py')).toBe(
-      path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'cad', 'drawing_raster.py'),
+    // Enterprise Edition code: the tier's ee folder.
+    expect(builtinPythonEntry('ee/drawing_raster.py')).toBe(
+      path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        '..',
+        'cad',
+        'ee',
+        'drawing_raster.py',
+      ),
     );
     // A path in the entry never leaves the folder.
     expect(path.basename(builtinPythonEntry('../../x/drawing_raster.py'))).toBe(
       'drawing_raster.py',
     );
     expect(path.dirname(builtinPythonEntry('../../x/drawing_raster.py'))).toBe(
+      path.dirname(builtinPythonEntry('drawing_raster.py')),
+    );
+    expect(path.dirname(builtinPythonEntry('ee/../../x/drawing_raster.py'))).toBe(
       path.dirname(builtinPythonEntry('drawing_raster.py')),
     );
     // drawing-raster and the book reader pdf-pages.

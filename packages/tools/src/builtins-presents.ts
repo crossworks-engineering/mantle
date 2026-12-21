@@ -18,7 +18,7 @@
  * template's SVG, or a PNG of any other canvas. The canvas stays the
  * editable source; the export is a copy.
  */
-import { checksOverviewOf, traceSourceOf } from './circuit-trace/overview';
+import { editionFeature } from '@mantle/config';
 import {
   createPresent,
   deletePresent,
@@ -538,10 +538,13 @@ const present_get: BuiltinToolDef = {
     const store = input.data === true ? await readCanvasDataFor(ctx.ownerId, id) : null;
     // A traced P&ID, asked for: the overview of its image checks, read as
     // the caller (the drawings it names, the answers on their file rows), the
-    // app's panel's. Only on `checks: true`, so a plain get reads none.
+    // app's panel's. Only on `checks: true`, so a plain get reads none, and
+    // only while the `cad` switch is on (its code is loaded only then).
     const checks =
-      input.checks === true && tpl && traceSourceOf(tpl.data)
-        ? await checksOverviewOf(ctx.ownerId, tpl.data)
+      input.checks === true && tpl && editionFeature('cad')
+        ? await import('./ee/cad/circuit-trace/overview').then((o) =>
+            o.traceSourceOf(tpl.data) ? o.checksOverviewOf(ctx.ownerId, tpl.data) : null,
+          )
         : null;
     const assets = await assetsOf(ctx.ownerId, p.meta.assets ?? []);
     return {

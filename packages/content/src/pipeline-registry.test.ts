@@ -9,8 +9,14 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CURATED_ONLY } from '@mantle/config';
-import { BUILTIN_PIPELINES, PDF_KINDS } from '@mantle/files';
+import { BUILTIN_PIPELINES, EDITION_PIPELINES, PDF_KINDS } from '@mantle/files';
 import { BUILTIN_HAS_ID, NOT_ON_DISK, pipelinesOf, type BoxPipeline } from './pipeline-registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 const pipelines = pipelinesOf([]);
 
@@ -89,6 +95,28 @@ describe('the registry of a box with the built-ins only', () => {
     const again = pipelinesOf([]);
     expect(again).not.toBe(pipelines);
     expect(again.all).not.toBe(pipelines.all);
+  });
+});
+
+describe('the registry of a box with the switch cad off (the base edition)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('lists no Enterprise built-in: a drawing has no reader, a PDF only the base readers', () => {
+    vi.stubEnv('MANTLE_EDITION_FEATURES', 'cad=off');
+    const box = pipelinesOf([]);
+    const ee = Object.keys(EDITION_PIPELINES);
+    expect(ee.length).toBe(7);
+    expect(box.all.map((p) => p.id)).toEqual(
+      BUILTIN_PIPELINES.map((p) => p.id).filter((id) => !ee.includes(id)),
+    );
+    for (const id of ee) expect(box.byId(id), id).toBeNull();
+    for (const ext of ['dwg', 'dxf', 'dgn', 'dwf', 'dwfx', 'tif', 'smf', '000']) {
+      expect(box.readerFor(ext), ext).toBeNull();
+    }
+    // A drawing the router names has no reader: the core reads it as a PDF.
+    expect(box.readerFor('pdf', 'pid')).toBeNull();
+    expect(box.readerFor('pdf', 'book')?.id).toBe('pdf-pages');
+    expect(box.after.map((p) => p.id)).toEqual(['links']);
   });
 });
 

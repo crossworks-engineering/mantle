@@ -54,6 +54,7 @@ import { checkStepResult } from '@mantle/files/pipelines/step-check';
 import { tabRowsOf } from '@mantle/files/pipelines/tabs-body';
 import {
   CAD_DIR,
+  CAD_EE_DIR,
   childFailure,
   dwfRenderer,
   dwgRender,
@@ -203,9 +204,11 @@ export async function stepOf(
 }
 
 /** The file of a Python built-in: in the CAD tier's folder (CAD_DIR), by
- *  the base name of its manifest's entry. */
+ *  the base name of its manifest's entry, or in its ee folder for an entry
+ *  `ee/<file>` (Enterprise Edition code, LICENSE-EE.md). */
 export function builtinPythonEntry(entry: string): string {
-  return path.join(CAD_DIR, path.basename(entry));
+  const name = path.basename(entry);
+  return entry === `ee/${name}` ? path.join(CAD_EE_DIR, name) : path.join(CAD_DIR, name);
 }
 
 /** The boot smoke's check: the file of each Python built-in is there, so a
@@ -221,7 +224,7 @@ export async function pythonBuiltinsThere(): Promise<number> {
     const ended = await runChild(
       pythonOf(),
       ['-c', 'import drawing_raster; drawing_raster.libtiff()'],
-      { timeoutMs: 60_000, cwd: CAD_DIR, env: childEnv(tmp, { PYTHONDONTWRITEBYTECODE: '1' }) },
+      { timeoutMs: 60_000, cwd: CAD_EE_DIR, env: childEnv(tmp, { PYTHONDONTWRITEBYTECODE: '1' }) },
     );
     if (ended.code !== 0) throw childFailure(ended, 'the raster reader');
   }

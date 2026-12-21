@@ -210,10 +210,12 @@ const CAD_PKG = path.join(
   'src',
   'pipelines',
   'pkg',
+  'ee',
   'drawing-cad',
 );
 const CAD_TIER_DATA = path.join(
   CAD_PKG,
+  '..',
   '..',
   '..',
   '..',

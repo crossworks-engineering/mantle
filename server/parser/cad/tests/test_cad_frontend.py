@@ -25,8 +25,10 @@ import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP = os.path.join(os.path.dirname(HERE), "cad.py")
+APP = os.path.join(os.path.dirname(HERE), "ee", "cad.py")
 sys.path.insert(0, os.path.dirname(HERE))
+# The CAD readers are Enterprise Edition code (LICENSE-EE.md), in ../ee.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ee"))
 
 try:
     import ezdxf

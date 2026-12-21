@@ -7,7 +7,7 @@
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import { env } from '@mantle/config';
-import { CAD_DIR } from './cad';
+import { CAD_EE_DIR } from './cad';
 import { mppConverterVersion } from './mpp';
 import { runGroup } from './proc';
 
@@ -24,7 +24,7 @@ function packageVersion(name: string): string | null {
 }
 
 // `ezdwg_reader`: `ok`, or `missing` when this ezdwg is not our build and
-// every DWG is refused (the one rule, cad/dwg_read.py `reads_dwg`).
+// every DWG is refused (the one rule, cad/ee/dwg_read.py `reads_dwg`).
 const PY_VERSIONS = [
   'import sys, importlib.metadata as m',
   "print('python', sys.version.split()[0])",
@@ -42,7 +42,7 @@ async function probe(): Promise<Record<string, string>> {
     const v = packageVersion(name);
     if (v) out[name.replace(/^@[^/]+\//, '')] = v;
   }
-  const py = await runGroup(env('PARSER_PYTHON') ?? 'python3', ['-c', PY_VERSIONS, CAD_DIR], {
+  const py = await runGroup(env('PARSER_PYTHON') ?? 'python3', ['-c', PY_VERSIONS, CAD_EE_DIR], {
     timeoutMs: 15_000,
     stdout: true,
   });

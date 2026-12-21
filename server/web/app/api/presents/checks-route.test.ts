@@ -9,6 +9,12 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { runRoute } from '@/server/run-route';
 import { standInLogin } from '@/server/run-route-stand-ins';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const ANCHOR = '33333333-3333-4333-8333-333333333333';
 const CANVAS = '11111111-1111-4111-8111-111111111111';
 const MISSING = '44444444-4444-4444-8444-444444444444';

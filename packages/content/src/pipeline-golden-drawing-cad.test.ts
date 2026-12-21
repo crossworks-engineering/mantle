@@ -1,7 +1,7 @@
 /**
  * The golden compare of the move of `drawing-cad` (docs/pipelines.md, "The
  * same-result proof of a move"). The golden files in
- * packages/files/src/pipelines/pkg/drawing-cad/golden/ were written by the
+ * packages/files/src/pipelines/pkg/ee/drawing-cad/golden/ were written by the
  * OLD path (the adapter in file-database.ts, the text digest and the picture
  * of the brain's dwg.ts, all on one parser exchange `dwgRender`) in the
  * parser image, before the move, in their own commit. With them, the CAD
@@ -34,6 +34,12 @@ import { inProcessPipelineFetch } from '@mantle/files/pipelines/test-job';
 import { parseFileSheets } from './file-database';
 import { CAD_GOLDEN as G, cadGoldenPasses } from './pipeline-golden';
 import { pipelinesOf } from './pipeline-registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 /** The box's pipelines (the registry): the built-ins. */
 const pipelines = pipelinesOf([]);
 

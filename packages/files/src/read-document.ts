@@ -98,9 +98,9 @@ export async function readDocumentText(bytes: Buffer, ext: string): Promise<stri
   // (a foreign zip renamed `.dwf`, bytes that are not a zip): '', the
   // extractor's honest hollow skip. A corrupt container throws.
   if (e === 'dwf' || e === 'dwfx') {
-    const { sniffDwf, parseDwf } = await import('./pipelines/pkg/plot-dwf/dwf');
+    const { sniffDwf, parseDwf } = await import('./pipelines/pkg/ee/plot-dwf/dwf');
     if (sniffDwf(bytes)) return parseDwf(bytes);
-    return (await import('./pipelines/pkg/plot-dwf/dwfx')).parseDwfx(bytes);
+    return (await import('./pipelines/pkg/ee/plot-dwf/dwfx')).parseDwfx(bytes);
   }
   // `.xml` is a container, not a format: only a document that is actually
   // MSPDI gets the plan renderer. A file that sniffs as a plan but yields no

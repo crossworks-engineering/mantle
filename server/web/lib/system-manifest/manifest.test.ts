@@ -2,7 +2,7 @@ import { AGENT_PROMPTS, SKILL_INSTRUCTIONS } from './prompts';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { CURATED_MODEL_POOLS } from '@mantle/client-types/model-pools-data';
 import {
   WORKSPACE_DELEGATE_SLUGS,
@@ -37,6 +37,12 @@ import {
   WORKER_SYSTEM_PROMPT,
   WORKER_TOOL_GROUP_SLUGS,
 } from '@mantle/runs';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 /**
  * Manifest drift guard (modeled on packages/voice/.../catalog-consistency.test.ts).

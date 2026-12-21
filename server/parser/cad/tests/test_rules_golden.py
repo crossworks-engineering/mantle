@@ -1,6 +1,6 @@
 """The circuit rules of the DWG bones (dwg_bones.py) against the golden cases
 circuit_trace is held to as well (packages/files/src/dwg-circuit-rules.golden.json;
-the TypeScript half is packages/tools/src/circuit-trace/rules-golden.test.ts).
+the TypeScript half is packages/tools/src/ee/cad/circuit-trace/rules-golden.test.ts).
 The two sides used to copy the rules by hand; this file and its TypeScript
 twin are what keeps them one rule.
 
@@ -20,6 +20,8 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+# The CAD readers are Enterprise Edition code (LICENSE-EE.md), in ../ee.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ee"))
 
 import dwg_bones  # noqa: E402
 

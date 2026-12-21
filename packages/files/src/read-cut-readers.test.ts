@@ -10,7 +10,7 @@ import ExcelJS from 'exceljs';
 import { noteReadCut, noteReadCuts, withReadCutSink } from './read-cut-sink';
 import { parseXlsx } from './xlsx';
 import { parseMarkupBytes } from './markup';
-import { parseDwf } from './pipelines/pkg/plot-dwf/dwf';
+import { parseDwf } from './pipelines/pkg/ee/plot-dwf/dwf';
 import { vsdxImages } from './vsdx';
 import { notePicturesLeftOut } from './embedded-images';
 

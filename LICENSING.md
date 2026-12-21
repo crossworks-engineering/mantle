@@ -46,8 +46,8 @@ offering.
 
 ### 🏢 The Enterprise Edition — Open Code, Paid Switch
 
-Some features are for larger teams and fleets: today the Bulletin board and the
-Control Center. Their code ships in every copy of Mantle, in folders named `ee`,
+Some features are for larger teams and fleets: today the Bulletin board, the
+Control Center and the engineering drawing readers. Their code ships in every copy of Mantle, in folders named `ee`,
 under the [Enterprise Edition License](./LICENSE-EE.md). Anyone may read it,
 change it and test it. Each feature stays off until a switch on the box turns it
 on, and an off feature loads nothing. Turning one on for production use needs an

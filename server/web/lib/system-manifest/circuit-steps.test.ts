@@ -1,15 +1,15 @@
 /**
  * DWG bones phase 6, "same check for every author": the steps for a
  * circuit drawn from the uploaded P&IDs (trace, circuit_verify, trace
- * again, save) are ONE text (@mantle/tools circuit-trace/workflow.ts), and
+ * again, save) are ONE text (@mantle/tools circuit-workflow.ts), and
  * every author reads it: the internal agents through their skills
  * (Draftsman: diagram_design; Presenter: canvas_authoring) and a client
  * over MCP in circuit_trace's result (`workflow`, which
- * packages/tools/src/circuit-parity.test.ts pins), pointed to by the
+ * packages/tools/src/ee/cad/circuit-parity.test.ts pins), pointed to by the
  * server instructions. The image check is a help, not a guarantee: the
  * steps say so in one line (IMAGE_CHECK_NOTE).
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CIRCUIT_DRAWING_STEPS,
   CIRCUIT_STEPS_POINTER,
@@ -20,6 +20,12 @@ import {
 import { MANTLE_MCP_INSTRUCTIONS, mcpInstructionsFor } from '@mantle/mcp-core';
 import { MANIFEST_AGENTS } from './manifest';
 import { SKILL_INSTRUCTIONS } from './prompts';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 describe('the circuit drawing steps reach every author the same', () => {
   it('names the check between the trace and the save, and never spends on its own', () => {

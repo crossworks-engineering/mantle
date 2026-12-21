@@ -13,8 +13,8 @@ import {
   glyphRuns,
   parseDwfx,
   parseDwfxStructured,
-} from './pipelines/pkg/plot-dwf/dwfx';
-import { DWFX_DESCRIPTION, step } from './pipelines/pkg/plot-dwf/step';
+} from './pipelines/pkg/ee/plot-dwf/dwfx';
+import { DWFX_DESCRIPTION, step } from './pipelines/pkg/ee/plot-dwf/step';
 import { readDocumentText } from './read-document';
 import { withReadCutSink } from './read-cut-sink';
 import {

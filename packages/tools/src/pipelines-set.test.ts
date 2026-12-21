@@ -25,6 +25,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PipelineManifest } from '@mantle/files';
 import type { ToolHandlerContext } from './types';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const TEST_AFTER: PipelineManifest = {
   id: 'test-after',
   name: 'Test tags',
@@ -59,6 +65,7 @@ vi.mock('@mantle/files', async (importOriginal) => {
   return {
     ...real,
     BUILTIN_PIPELINES: [...real.BUILTIN_PIPELINES, TEST_AFTER],
+    builtinsOn: () => [...real.builtinsOn(), TEST_AFTER],
     fileIdsWithDatabase: vi.fn(async () => {
       h.looks += 1;
       return [];

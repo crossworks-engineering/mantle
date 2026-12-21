@@ -44,7 +44,7 @@ import { createServer } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   BUILTIN_PIPELINES,
   effectiveOptions,
@@ -83,6 +83,12 @@ import {
 } from './pipeline-runner';
 import { writeFileDatabaseDoc } from './table-broker';
 import { pipelinesOf, type BoxPipeline } from './pipeline-registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 /** The box's pipelines (the registry): the built-ins. */
 const pipelines = pipelinesOf([]);
 
@@ -616,7 +622,7 @@ describe.skipIf(!mppThere)('plan-mspdi on a native Project file (a real converte
 });
 
 describe('plot-dwf through a real parser job (the move MV4)', () => {
-  const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'plot-dwf');
+  const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'ee', 'plot-dwf');
   const names = readdirSync(path.join(PKG, 'fixtures'))
     .filter((n) => n.endsWith('.dwf'))
     .sort();
@@ -658,7 +664,7 @@ describe('plot-dwf through a real parser job (the move MV4)', () => {
 });
 
 describe('site-tags through a real parser job (the move MV2)', () => {
-  const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'site-tags');
+  const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'ee', 'site-tags');
   const SITE = BUILTIN_PIPELINES.find((p) => p.id === 'site-tags')!;
   const OPTIONS = (
     JSON.parse(readFileSync(path.join(PKG, 'fixtures', 'options.json'), 'utf8')) as {
@@ -827,7 +833,7 @@ describe('sheet through a real parser job (the move MV3)', () => {
 });
 
 describe('the PDF set through a real parser job (the move MV5)', () => {
-  const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'drawing-pdf');
+  const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'ee', 'drawing-pdf');
   const names = readdirSync(path.join(PKG, 'fixtures'))
     .filter((n) => n.endsWith('.pdf'))
     .sort();

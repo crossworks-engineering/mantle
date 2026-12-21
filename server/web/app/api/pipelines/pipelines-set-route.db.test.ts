@@ -53,7 +53,11 @@ const TEST_AFTER = {
 
 vi.mock('@mantle/files', async (importOriginal) => {
   const real = await importOriginal<typeof import('@mantle/files')>();
-  return { ...real, BUILTIN_PIPELINES: [...real.BUILTIN_PIPELINES, TEST_AFTER] };
+  return {
+    ...real,
+    BUILTIN_PIPELINES: [...real.BUILTIN_PIPELINES, TEST_AFTER],
+    builtinsOn: () => [...real.builtinsOn(), TEST_AFTER],
+  };
 });
 
 type Json = Record<string, unknown>;

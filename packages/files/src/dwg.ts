@@ -1,6 +1,6 @@
 /**
  * AutoCAD DWG/DXF and MicroStation DGN, on the brain's side: the one run of
- * the package `drawing-cad` for a drawing (./pipelines/pkg/drawing-cad), kept
+ * the package `drawing-cad` for a drawing (./pipelines/pkg/ee/drawing-cad), kept
  * for the extract, and what the passes take from it.
  *
  * The step reads a drawing in ONE parser job (`pipelineRun`): the CAD tier
@@ -35,25 +35,12 @@ import {
 import { BUILTIN_PIPELINES } from './pipelines/builtin';
 import { keptReaderRun, memoReaderRun, readerRunFailure, readerRunKey } from './reader-memo';
 import { noteReadCuts } from './read-cut-sink';
-import { CAD_FTS_SKIP_COLUMNS } from './pipelines/pkg/drawing-cad/cad';
-import { CAD_PICTURE } from './pipelines/pkg/drawing-cad/step';
+import { CAD_FTS_SKIP_COLUMNS } from './pipelines/pkg/ee/drawing-cad/cad';
+import { CAD_PICTURE } from './pipelines/pkg/ee/drawing-cad/step';
 import type { CadExt } from './slug';
-import { DWG_ANSWERS_KEY, DWG_VERIFY_RUNS_KEY } from './dwg-keys';
-
-export { DWG_ANSWERS_KEY, DWG_VERIFY_RUNS_KEY };
+export { DWG_ANSWERS_KEY, DWG_VERIFY_RUNS_KEY, withoutDwgAnswers } from './dwg-keys';
 export { sniffCad, sniffDgn, sniffDwg, sniffDxf } from './cad-sniff';
 export { CAD_FTS_SKIP_COLUMNS };
-
-/** `data` without the image check's bookkeeping: a reader that hands `data`
- *  to a model leaves it out, as a drawing's answers can add 256 KB. */
-export function withoutDwgAnswers<T extends object>(data: T): T {
-  const {
-    [DWG_ANSWERS_KEY]: _a,
-    [DWG_VERIFY_RUNS_KEY]: _r,
-    ...rest
-  } = data as Record<string, unknown>;
-  return rest as T;
-}
 
 /** The tab the image check used to add to a drawing's table. Nothing reads
  *  it as answers now (DWG_ANSWERS_KEY); dwg-reindex's table mode keeps a tab

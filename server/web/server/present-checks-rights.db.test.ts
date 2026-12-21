@@ -82,8 +82,8 @@ describe.skipIf(!URL)('the image check overview reads drawing files as the viewe
         values (${id}, ${home}, false, true)`);
     });
 
-  const storeOf = () => import('../../../packages/tools/src/circuit-trace/checks-store');
-  const readOf = () => import('../../../packages/tools/src/circuit-trace/read');
+  const storeOf = () => import('../../../packages/tools/src/ee/cad/circuit-trace/checks-store');
+  const readOf = () => import('../../../packages/tools/src/ee/cad/circuit-trace/read');
   const sheetOf = (id: string, name: string) => ({
     tableId: id,
     title: name,

@@ -54,6 +54,8 @@ describe('the server instructions', () => {
     expect(head).toContain('chat_record');
   });
 
+  // circuit_trace and circuit_verify are named only with the switch cad on
+  // (Enterprise Edition): server/web/lib/system-manifest/circuit-steps.test.ts.
   it('names every tool the shorter text named before (the tool map lists a named read in full)', () => {
     const text = TEXTS['a login, the tool map']!;
     for (const name of [
@@ -69,8 +71,6 @@ describe('the server instructions', () => {
       'file_list',
       'file_get',
       'file_sql',
-      'circuit_trace',
-      'circuit_verify',
       'workspaces_list',
       'tool_read',
       'tool_write',

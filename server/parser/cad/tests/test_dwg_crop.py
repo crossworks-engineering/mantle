@@ -22,6 +22,8 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+# The CAD readers are Enterprise Edition code (LICENSE-EE.md), in ../ee.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ee"))
 
 import dwg_crop  # noqa: E402
 
@@ -167,7 +169,7 @@ class RenderTests(unittest.TestCase):
         }
 
     def test_the_child_writes_crops_and_an_overview(self):
-        app = os.path.join(os.path.dirname(HERE), "cad.py")
+        app = os.path.join(os.path.dirname(HERE), "ee", "cad.py")
         with tempfile.TemporaryDirectory() as tmp:
             src = self.drawing(tmp)
             spec_path = os.path.join(tmp, "spec.json")
