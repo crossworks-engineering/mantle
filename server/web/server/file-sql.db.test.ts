@@ -799,7 +799,7 @@ describe.skipIf(!URL)('file_sql', () => {
     });
 
     it('drawing_redraw reads through the same check: refused as file_sql is, past it a drawing only', async () => {
-      const redraw = t.BUILTIN_TOOLS.find((d) => d.slug === 'drawing_redraw')!;
+      const redraw = t.getBuiltin('drawing_redraw')!;
       const as = (login: string, id: string) =>
         m.withViewer({ login }, () => redraw.handler({ file_id: id }, { ownerId: owner }));
       // No read of the row: not found, no path, nothing saved.
