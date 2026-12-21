@@ -1599,7 +1599,7 @@ export async function deskAnswerLine(
 
 /**
  * A report from a box, on the Control Center (the submissions sweep,
- * lib/control/collect.ts): a copy line in the CC's own oldest live group
+ * lib/ee/control/collect.ts): a copy line in the CC's own oldest live group
  * whose intake form is the report's kind. A system line with the sender's
  * name and box, the title and the body, the files (`files`: rows on bytes
  * already in the store), and the event `desk_copy` that names the CC's

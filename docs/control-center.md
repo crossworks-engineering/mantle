@@ -55,15 +55,16 @@ each subject box                             checks the signature, runs one of i
 Owner decision B (2026-11-09): what only a CC needs is never loaded
 elsewhere. The one check is the edition switch `control-center`
 (`isControlCenter()`, `server/web/lib/control/env.ts`, which asks
-`editionFeature`). Base registers no such switch, so on base it is off
-whatever `.env` holds. Each place asks it, then imports the CC code lazily:
+`editionFeature`). The EE registers it, off by default, so a box is a CC
+only when its `.env` or pack turns it on. Each place asks it, then imports
+the CC code lazily:
 
 - SCIM ([scim.md](scim.md)): every `/scim/v2` route and the setup screen's
   SCIM-token route answer the plain 404 off a CC; `GET /api/users/scim`
   answers `{ on: false }`; the token hash, a screen token and
   `MANTLE_SCIM_AUTO_LINK` count for nothing.
 - The Fleet routes (the edition's) answer 404 before they load the CC
-  store (`@mantle/db/edition/control-center`, the edition's file).
+  store (`@mantle/db/ee/control-center`, the edition's file).
 - The `control_*` tools and the `control` tool group are the edition's,
   registered with the switch on only.
 - The control service idles: it loads no key, no run, no store. In base
@@ -659,7 +660,7 @@ email, key }`. `MANTLE_CONTROL_CENTER_SCOPE=none` refuses it (`scope`),
   every control call acts.
 - **The code is a secret.** The CC's web process makes a one-time RSA key
   pair (2048 bits) for each invite and sends the public key with the ask
-  (the edition's `lib/control/invite-keys.ts`). The box locks the code to it
+  (the edition's `lib/ee/control/invite-keys.ts`). The box locks the code to it
   (RSA-OAEP, SHA-256). The call queue (`control_boxes.tool_job`), its
   answer and the control service's logs only ever hold the locked bytes.
   The private key is in the web process's memory only, until the answer

@@ -23,7 +23,7 @@
     "./tool-loading": "./src/selection/loading.ts",
     "./trace-shape": "./src/trace-shape.ts",
     "./box-status": "./src/box-status-bridge.ts",
-    "./edition/*": "./src/edition/*.ts",
+    "./ee/*": "./src/ee/*.ts",
     "./ai-workers": "./src/ai-workers.ts",
     "./model-routes": "./src/model-routes.ts",
     "./shared-read": "./src/shared-read.ts"

@@ -8,8 +8,9 @@ import { env } from './index';
 import { editionFeature } from './edition-switches';
 
 /** The edition switch of the Control Center feature (docs/editions.md,
- *  "Edition switches"). Base registers no switch, so a base box is never a
- *  Control Center; an edition that has the feature registers this key. */
+ *  "Edition switches"). The Enterprise Edition registers it, off by
+ *  default: a box is a Control Center only when its .env or pack turns it
+ *  on. */
 export const CONTROL_CENTER_SWITCH = 'control-center';
 
 export type ControlLines =

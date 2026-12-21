@@ -1,12 +1,30 @@
 /**
- * The edition slot for tools (docs/editions.md). Base ships this file empty.
- * An edition build replaces it, and only it, with the edition's own builtin
- * tool definitions; the registry (registry.ts) registers them after the
- * base builtins, and the MCP surface lists them (mcp-core build-server.ts).
+ * The edition slot for tools (docs/editions.md), as the Enterprise Edition
+ * fills it. The registry (registry.ts) registers these after the base
+ * builtins, and the MCP surface lists them (mcp-core build-server.ts).
+ *
+ * A feature's tools are here only while its switch is on
+ * (docs/editions.md, "Edition switches"): off, they are in no process and
+ * no MCP list. The switch is read once, when this module loads.
  *
  * An edition adds tools here. It never changes a base tool: a slug that a
  * base builtin already holds fails the load (registry.ts).
  */
+import { editionFeature } from '@mantle/config';
 import type { BuiltinToolDef } from './types';
 
-export const EDITION_TOOLS: readonly BuiltinToolDef[] = [];
+// Off, a feature adds no load: its tools' module is imported only while its
+// switch is on (owner, 2026-12-21), so none of its code is loaded.
+const BULLETIN: readonly BuiltinToolDef[] = editionFeature('bulletin')
+  ? (await import('./ee/bulletin/tools')).BULLETIN_TOOLS
+  : [];
+
+// The Control Center's tools (control_*, docs/control-center-ee.md) are CC
+// code (owner decision B, 2026-11-09): their module is imported on a
+// Control Center only, so off a CC no control_* tool exists in any process
+// and none of their code is loaded.
+const CONTROL: readonly BuiltinToolDef[] = editionFeature('control-center')
+  ? (await import('./ee/builtins-control')).CONTROL_TOOLS
+  : [];
+
+export const EDITION_TOOLS: readonly BuiltinToolDef[] = [...BULLETIN, ...CONTROL];
