@@ -42,6 +42,8 @@ BEGIN
 END
 $$;
 --> statement-breakpoint
+-- The key is checked over the rows already there in this transaction (the
+-- runner gives each migration one): a few seconds at about 13 MB a month.
 ALTER TABLE "public"."mcp_calls"
   ADD CONSTRAINT "mcp_calls_login_id_fkey"
   FOREIGN KEY ("login_id") REFERENCES "auth"."users"("id") ON DELETE SET NULL;

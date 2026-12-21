@@ -107,16 +107,42 @@ function memberMcpCaller(
 export async function resolveMcpCaller(req: Request): Promise<McpCaller | null> {
   const caller = await findMcpCaller(req);
   if (caller && (await grantPasswordHold(caller.loginId)) !== null) {
-    auditMcpRefusal(req, 'password-hold', caller.loginId);
+    trackRefusal(auditMcpRefusal(req, 'password-hold', caller.loginId));
     return null;
   }
-  if (!caller) await noteRefusedBearer(req);
+  // Fire and forget: the 401 never waits for its row.
+  if (!caller) trackRefusal(noteRefusedBearer(req));
   return caller;
 }
 
-/** At most one `auth.mcp_refused` row a minute per address. */
+/** At most one `auth.mcp_refused` row a minute per address, and at most
+ *  MCP_REFUSAL_AUDIT_PER_MINUTE rows a minute in all (many addresses). */
 const MCP_REFUSAL_AUDIT_EVERY_MS = 60_000;
+const MCP_REFUSAL_AUDIT_PER_MINUTE = 60;
 const lastMcpRefusal = new Map<string, number>();
+const refusalMinute = { start: 0, rows: 0 };
+/** The refusal notes in flight (mcpRefusalsSettled, tests). */
+const refusalNotes = new Set<Promise<void>>();
+
+function trackRefusal(note: Promise<void>): void {
+  refusalNotes.add(note);
+  void note.finally(() => refusalNotes.delete(note));
+}
+
+/** Tests: resolves once every refusal note started has settled. */
+export async function mcpRefusalsSettled(): Promise<void> {
+  while (refusalNotes.size > 0) await Promise.allSettled([...refusalNotes]);
+}
+
+/** Whether a refusal from this address may still be written this minute. */
+function refusalRowDue(ipKey: string, now: number): boolean {
+  if (now - refusalMinute.start >= 60_000) {
+    refusalMinute.start = now;
+    refusalMinute.rows = 0;
+  }
+  if (refusalMinute.rows >= MCP_REFUSAL_AUDIT_PER_MINUTE) return false;
+  return now - (lastMcpRefusal.get(ipKey) ?? 0) >= MCP_REFUSAL_AUDIT_EVERY_MS;
+}
 
 /**
  * A bearer the MCP route refused, on the trail (`auth.mcp_refused`): an
@@ -133,26 +159,29 @@ async function noteRefusedBearer(req: Request): Promise<void> {
   // An API key leaves its own row (key.refused). (Asked of a copy: the
   // predicate would narrow `token` to never below.)
   if (isAccessKey(String(token))) return;
+  // Before the token's lookup: past the caps no query runs.
+  if (!refusalRowDue(clientIpKey(req), Date.now())) return;
   if (token.startsWith(PEER_TOKEN_PREFIX)) {
-    auditMcpRefusal(req, 'peer', null);
+    await auditMcpRefusal(req, 'peer', null);
     return;
   }
   try {
     const why = await accessTokenRefusal(token);
     if (why.reason === 'expired') return;
-    auditMcpRefusal(req, why.reason, why.actorId);
+    await auditMcpRefusal(req, why.reason, why.actorId);
   } catch (err) {
     log('mcp-auth').error('refusal not audited', err);
   }
 }
 
-function auditMcpRefusal(req: Request, reason: string, actorId: string | null): void {
+function auditMcpRefusal(req: Request, reason: string, actorId: string | null): Promise<void> {
   const ipKey = clientIpKey(req);
   const now = Date.now();
-  if (now - (lastMcpRefusal.get(ipKey) ?? 0) < MCP_REFUSAL_AUDIT_EVERY_MS) return;
+  if (!refusalRowDue(ipKey, now)) return Promise.resolve();
   if (lastMcpRefusal.size >= 10_000) lastMcpRefusal.clear();
   lastMcpRefusal.set(ipKey, now);
-  void (async () => {
+  refusalMinute.rows += 1;
+  return (async () => {
     let email = 'mcp';
     if (actorId) {
       const [row] = await db

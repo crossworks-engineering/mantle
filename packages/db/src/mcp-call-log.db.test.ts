@@ -103,6 +103,10 @@ describe.skipIf(!URL)('the MCP call log (0345)', () => {
       { via: string; args: unknown; duration_ms: number; result_bytes: number; n: number }[]
     >`select via, args, duration_ms, result_bytes, cardinality(item_ids) as n
         from mcp_calls where login_id = ${member} and tool = 'm1'`;
+    // The login's email, read in the insert on the narrow route (0416).
+    const [kept] = await su<{ login_email: string }[]>`
+      select login_email from mcp_calls where login_id = ${member} and tool = 'm1'`;
+    expect(kept!.login_email).toBe(`mcp-${member.slice(0, 8)}@example.invalid`);
     expect(full).toEqual({
       via: 'oauth',
       args: { id: 'x' },

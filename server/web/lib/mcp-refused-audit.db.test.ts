@@ -58,7 +58,8 @@ describe.skipIf(!URL)('a refused MCP bearer on the trail', () => {
 
   /** The auth.mcp_refused rows, oldest first, once every write landed. */
   const rows = async () => {
-    await new Promise((r) => setTimeout(r, 100));
+    await auth.mcpRefusalsSettled();
+    await new Promise((r) => setTimeout(r, 50));
     await audit.auditsSettled();
     return sql<Row[]>`select actor_id, actor_email, ip, detail from audit_log
       where action = 'auth.mcp_refused' order by created_at, id`;
@@ -92,12 +93,16 @@ describe.skipIf(!URL)('a refused MCP bearer on the trail', () => {
     expect(await auth.resolveMcpCaller(request('mtlmcp_at_nobody'))).toBeNull();
     expect(await auth.resolveMcpCaller(request('mtlpeer_nobody'))).toBeNull();
     const got = await rows();
-    expect(got.map((r) => [r.actor_id, r.actor_email, (r.detail as Row).reason])).toEqual([
+    // Written in the background: in any order.
+    const seen = got
+      .map((r) => [r.actor_id, r.actor_email, (r.detail as Row).reason] as const)
+      .sort((a, b) => String(a[2]).localeCompare(String(b[2])));
+    expect(seen).toEqual([
+      [null, 'mcp', 'peer'],
       [login, `${tag}-a@example.com`, 'revoked'],
       [null, 'mcp', 'unknown'],
-      [null, 'mcp', 'peer'],
     ]);
-    expect(got[0]!.ip).toBe('198.51.100.1');
+    expect(got.find((r) => (r.detail as Row).reason === 'revoked')!.ip).toBe('198.51.100.1');
     // Never the token.
     expect(JSON.stringify(got)).not.toContain('mtlmcp_at_');
   });
