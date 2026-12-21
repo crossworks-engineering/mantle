@@ -32,6 +32,10 @@ let parserSaved: { url: string | undefined; fetch: typeof fetch } | undefined;
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
+// circuit_trace is an Enterprise drawing tool: on here, set before
+// @mantle/tools loads (its edition list is read at import).
+process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+
 vi.mock('@mantle/content', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   recordAppAccess: vi.fn(),
@@ -578,7 +582,7 @@ describe.skipIf(!URL)('file_sql', () => {
       expect(allAreas.text).toContain(name.replace(/\.dwg$/, ''));
 
       // Below Admin, a count and no name.
-      const tool = t.CIRCUIT_TOOLS.find((d) => d.slug === 'circuit_trace')!;
+      const tool = t.getBuiltin('circuit_trace')!;
       const asMember = JSON.stringify(
         await m.withViewer({ login: member }, () =>
           tool.handler({ circuit: 'K-1' }, { ownerId: owner }),
@@ -623,7 +627,7 @@ describe.skipIf(!URL)('file_sql', () => {
       expect(
         await m.withViewer({ login: outsider }, () => files.fileDataRow(owner, id)),
       ).toBeNull();
-      const tool = t.CIRCUIT_TOOLS.find((d) => d.slug === 'circuit_trace')!;
+      const tool = t.getBuiltin('circuit_trace')!;
       const traced = async (login: string) =>
         JSON.stringify(
           await m.withViewer({ login }, () => tool.handler({ circuit: 'K-1' }, { ownerId: owner })),
@@ -795,7 +799,7 @@ describe.skipIf(!URL)('file_sql', () => {
     });
 
     it('drawing_redraw reads through the same check: refused as file_sql is, past it a drawing only', async () => {
-      const redraw = t.BUILTIN_TOOLS.find((d) => d.slug === 'drawing_redraw')!;
+      const redraw = t.getBuiltin('drawing_redraw')!;
       const as = (login: string, id: string) =>
         m.withViewer({ login }, () => redraw.handler({ file_id: id }, { ownerId: owner }));
       // No read of the row: not found, no path, nothing saved.

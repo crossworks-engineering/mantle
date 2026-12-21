@@ -24,6 +24,12 @@ import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { estimateMeasurer, render, SET_NAV_HEIGHT, validate } from '@mantle/diagram-templates';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const h = vi.hoisted(() => ({
   activeShare: vi.fn(async (): Promise<unknown> => null),
   getPresent: vi.fn(),
@@ -81,8 +87,8 @@ vi.mock('@mantle/db', async (importOriginal) => {
 });
 // A traced P&ID's image check overview (present_get): its drawing file and
 // answers, stood in.
-vi.mock('./circuit-trace/read', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./circuit-trace/read')>()),
+vi.mock('./ee/cad/circuit-trace/read', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./ee/cad/circuit-trace/read')>()),
   dwgSheetsByIds: vi.fn(async (_o: string, ids: string[]) =>
     ids.map((id) => ({
       id,
@@ -100,7 +106,7 @@ vi.mock('@mantle/app-build', () => ({
 }));
 
 import { PRESENT_TOOLS, DIAGRAM_RENDER_TOOLS, OPEN_LINK_SAVE_NOTE } from './builtins-presents';
-import { readCircuitChecks } from './circuit-trace/read';
+import { readCircuitChecks } from './ee/cad/circuit-trace/read';
 import { registerCanvasRenderer, type CanvasRenderRequest } from './canvas-render-bridge';
 import type { ToolHandlerContext } from './types';
 

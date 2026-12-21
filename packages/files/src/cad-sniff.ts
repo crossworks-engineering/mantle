@@ -1,7 +1,7 @@
 /**
  * The sniffs of a CAD drawing (kit, ./pipelines/kit.ts): whether bytes are
  * the format their extension names. The step of `drawing-cad`
- * (./pipelines/pkg/drawing-cad) asks them, and so does the core before any
+ * (./pipelines/pkg/ee/drawing-cad) asks them, and so does the core before any
  * parser job: a sniff miss is the free hollow skip on every pass (the
  * database, the text, the picture, the readings of dwg-reindex). No imports:
  * a package may read this file.

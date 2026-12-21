@@ -29,7 +29,9 @@
 #      images are not in the registry yet (2g); refuse a roll that would
 #      turn a Control Center off: a box whose .env says
 #      MANTLE_IS_CONTROL_CENTER=on, to a release that no longer reads that
-#      key (2i)
+#      key (2i); refuse a roll that would turn the drawing readers off: a
+#      box with drawing files and no cad=on in MANTLE_EDITION_FEATURES, to a
+#      release that registers the switch cad (2j)
 #   3. backup: scripts/db-dump.sh on the box, strict, its OWN exit status
 #      (no pipe in front of it). Skipped only when the box's updater takes
 #      its own strict pre-roll backup (see pre_roll_backup in
@@ -860,6 +862,38 @@ case "$CC_OLD" in
     esac ;;
   *) echo "control center: not this box (no MANTLE_IS_CONTROL_CENTER=on in its .env)" ;;
 esac
+
+# ── 2j. drawings, from the release that makes them an EE switch ────────────
+# From the release whose packages/config/src/edition.ts registers `cad`
+# (owner, 2026-12-21; docs/editions.md, "The drawing readers"), the drawing
+# readers and tools are Enterprise Edition code, off by default: a box rolled
+# there with no `cad=on` keeps its drawings as plain files, with no reads,
+# no circuit_trace and no drawing tools. So a box whose files hold a drawing
+# (DWG, DXF, DGN, DWF, DWFX by name) is refused such a target unless its
+# .env has MANTLE_EDITION_FEATURES with cad=on. A target this checkout
+# cannot tell is read from this checkout (release_file), which registers it.
+# One check, of this script only, as 2i.
+CAD_REG=$(release_file "$TAG" packages/config/src/edition.ts 2> /dev/null | grep -cE '^[[:space:]]+cad: \{' || true)
+if [ "${CAD_REG:-0}" -gt 0 ]; then
+  CAD_FEAT=$(rsh "sed -n 's/^MANTLE_EDITION_FEATURES=//p' '$STACK/.env' | tail -1") \
+    || die "cannot read $STACK/.env on $SSH_ALIAS for MANTLE_EDITION_FEATURES. Nothing was changed."
+  CAD_FEAT=$(printf '%s' "$CAD_FEAT" | tr -d '\r"'"'"' ' | tr '[:upper:]' '[:lower:]')
+  if printf ',%s,' "$CAD_FEAT" | grep -qE ',cad=(1|true|yes|on),'; then
+    echo "drawings: cad=on in this box's .env"
+  else
+    CAD_N=$(rsh "docker exec -i mantle_pg psql -U postgres -d postgres -v ON_ERROR_STOP=1 -At" << 'SQL'
+select count(*) from nodes
+where type = 'file'
+  and lower(coalesce(data->>'filename', title)) ~ '\.(dwg|dxf|dgn|dwf|dwfx)$';
+SQL
+    ) || die "cannot count this box's drawings (psql on $SSH_ALIAS), and $TAG makes the drawing readers an Enterprise Edition switch. Nothing was changed."
+    CAD_N=$(printf '%s' "$CAD_N" | tr -dc '0-9')
+    if [ "${CAD_N:-0}" -gt 0 ]; then
+      die "DRAWINGS: this box holds $CAD_N drawing files, and $TAG makes the drawing readers an Enterprise Edition switch (cad), off by default: this roll would turn them off. Nothing was changed. Add cad=on to MANTLE_EDITION_FEATURES in $STACK/.env (comma between switches, such as control-center=on,cad=on), then roll again (docs/editions.md, \"The drawing readers\")."
+    fi
+    echo "drawings: none on this box, so cad may stay off"
+  fi
+fi
 
 if [ -n "$DRY" ]; then
   echo "dry run: stopping before the backup and the request"

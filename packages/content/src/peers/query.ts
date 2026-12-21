@@ -10,7 +10,7 @@
  */
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { db, nodes, peerShares, peerShareScopes } from '@mantle/db';
-import { withoutDwgAnswers } from '@mantle/files/dwg';
+import { withoutDwgAnswers } from '@mantle/files/dwg-keys';
 import { grantUnionFilter, searchChunks, searchNodes } from '@mantle/search';
 import { isPeerShareableType } from './grants';
 

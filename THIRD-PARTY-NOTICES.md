@@ -35496,7 +35496,7 @@ Apache License
 #### LibTIFF (Debian package libtiff6)
 
 - License: libtiff
-- Shipped as: `the parser image (Dockerfile), read by server/parser/cad/drawing_raster.py`
+- Shipped as: `the parser image (Dockerfile), read by server/parser/cad/ee/drawing_raster.py`
 
 ```
 LibTIFF (https://gitlab.com/libtiff/libtiff)

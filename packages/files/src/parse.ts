@@ -25,8 +25,16 @@
  * extractor) treats '' as the honest "no_text_layer" / "no_parser" skip.
  */
 
+import { editionFeature } from '@mantle/config';
 import { readCodeText } from './code-text';
-import { CODE_EXTS, INGESTABLE_EXTS, isCadExt, parserRouteForExt, TEXT_EXTS } from './slug';
+import {
+  CODE_EXTS,
+  INGESTABLE_EXTS,
+  isCadExt,
+  isEnterpriseDrawingExt,
+  parserRouteForExt,
+  TEXT_EXTS,
+} from './slug';
 
 export async function parseDocumentBytes(
   bytes: Buffer,
@@ -37,6 +45,9 @@ export async function parseDocumentBytes(
   if (reader && parserRouteForExt(e) === 'none') return reader(bytes);
   if (TEXT_EXTS.has(e)) return bytes.toString('utf8');
   if (CODE_EXTS.has(e)) return readCodeText(bytes, e);
+  // The drawing readers are the Enterprise Edition's (switch `cad`): off,
+  // a drawing has no text here and nothing of theirs loads.
+  if (isEnterpriseDrawingExt(e) && !editionFeature('cad')) return '';
   // CAD drawings (DWG, DXF, DGN): a sniff miss returns '' (the hollow skip);
   // a failed exchange throws the parser's typed error.
   if (isCadExt(e)) return (await import('./dwg')).parseCadFile(bytes, e);

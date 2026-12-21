@@ -3,11 +3,17 @@
  * area the map can draw a line for from builtins (two or more of them outside
  * the core) has a gloss, and no gloss names an area that is gone.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import '../registry';
-import { listBaseBuiltins } from '../registry';
+import { editionTools, listBaseBuiltins } from '../registry';
 import { TOOL_AREA_GLOSSES } from './areas';
 import { isAlwaysFull } from './deferred';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 function mappableAreas(): Map<string, string[]> {
   const byArea = new Map<string, string[]>();
@@ -29,7 +35,9 @@ describe('TOOL_AREA_GLOSSES', () => {
 
   it('names no area the builtins no longer draw a line for', () => {
     const areas = mappableAreas();
-    const stale = Object.keys(TOOL_AREA_GLOSSES).filter((a) => !areas.has(a));
+    // An Enterprise area (circuit, switch `cad`: on here) keeps its gloss.
+    const edition = new Set(editionTools().map((d) => d.slug.split('_')[0]!));
+    const stale = Object.keys(TOOL_AREA_GLOSSES).filter((a) => !areas.has(a) && !edition.has(a));
     expect(stale).toEqual([]);
   });
 

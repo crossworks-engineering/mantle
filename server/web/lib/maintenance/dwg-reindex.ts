@@ -65,17 +65,13 @@ import {
 } from '@mantle/content/file-database';
 import { createTableSnapshot } from '@mantle/content/table-snapshots';
 import {
-  cadTableWorkbook,
   DWG_CHECKED_VERSION_KEY as CHECKED_VERSION_KEY,
   DWG_CHECKS_TAB as CHECKS_TAB,
   DWG_REINDEXED_VERSION_KEY,
   DWG_SOURCE_SHA_KEY,
-  dgnReading,
-  dwgReading,
   dwgSourceSha,
   dwgTableEdited,
-  symbolsReading,
-} from '@mantle/files/dwg';
+} from '@mantle/files/dwg-keys';
 import { tableSqlSurface } from '@mantle/content/table-storage';
 import { describeWorkbook, readDocFile, TableTooLargeError } from '@mantle/tabledb';
 import {
@@ -101,7 +97,7 @@ import {
 } from '@mantle/files';
 import { mspdiRootPresent } from '@mantle/files/mspdi-sniff';
 import { CAD_NAME_PATTERN, extOf, isCadExt } from '@mantle/files/slug';
-import { envNum } from '@mantle/config';
+import { editionFeature, envNum } from '@mantle/config';
 import { errorMessage, isUuid } from '@mantle/std';
 
 /** A row of a brain's own space: an extract reads no other (not_brain_owner). */
@@ -271,6 +267,9 @@ export async function buildTabs(bytes: Buffer, filename: string) {
   const ext = isCadExt(named) ? named : 'dwg';
   // A Table keeps the registry and the bones: the symbols (up to 16 MB of
   // SVG) belong in the file's database alone.
+  // The drawing reader is Enterprise Edition code (switch `cad`): loaded
+  // only when a run reads a drawing.
+  const { cadTableWorkbook } = await import('@mantle/files/dwg');
   const { sheets, description } = await cadTableWorkbook(bytes, ext);
   const tabs = tabsOfSheets(sheets.slice(0, envNum('MANTLE_MAX_AUTO_TABLE_TABLES')));
   return { tabs, description };
@@ -599,10 +598,14 @@ const READER_FLAGS: Record<string, Reader> = {
   '--dwg-reader': 'dwg',
   '--symbols': 'symbols',
 };
+// The drawing reader loads only when a reading runs (Enterprise Edition
+// code, switch `cad`).
+const dwgReader = () => import('@mantle/files/dwg');
 const READINGS: Record<Reader, (bytes: Buffer, ext: string) => Promise<string>> = {
-  dgn: dgnReading,
-  dwg: dwgReading,
-  symbols: async (bytes, ext) => (isCadExt(ext) ? symbolsReading(bytes, ext) : 'not-cad'),
+  dgn: async (bytes) => (await dwgReader()).dgnReading(bytes),
+  dwg: async (bytes) => (await dwgReader()).dwgReading(bytes),
+  symbols: async (bytes, ext) =>
+    isCadExt(ext) ? (await dwgReader()).symbolsReading(bytes, ext) : 'not-cad',
 };
 /** What a file the parser reads the old way writes in the log. */
 const OLD_READER_LINE: Record<Reader, string> = {
@@ -1203,6 +1206,12 @@ async function runTableMode(argv: readonly string[], print: Print): Promise<numb
   const problem = scopeProblem(scope);
   if (problem) {
     print(`[dwg-reindex] ${problem}. Nothing done.`);
+    return 2;
+  }
+  if (!editionFeature('cad')) {
+    print(
+      '[dwg-reindex] the drawing readers are off on this box (switch cad, docs/editions.md). Nothing done.',
+    );
     return 2;
   }
   if (apply && !argv.includes('--may-spend')) {

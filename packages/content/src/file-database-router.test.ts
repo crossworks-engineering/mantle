@@ -19,6 +19,12 @@ import { CLOCK_COLUMNS, PAGE_KINDS_NOTE, resetParserFailures } from '@mantle/fil
 import { OPTS_LENGTH_HEADER } from '@mantle/files/parser-wire';
 import { inProcessPipelineFetch } from '@mantle/files/pipelines/test-job';
 import { pipelinesOf } from './pipeline-registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 /** The box's pipelines (the registry): the built-ins. */
 const pipelines = pipelinesOf([]);
 
@@ -81,6 +87,7 @@ const PDFS = path.join(
   'src',
   'pipelines',
   'pkg',
+  'ee',
   'drawing-pdf',
   'fixtures',
 );

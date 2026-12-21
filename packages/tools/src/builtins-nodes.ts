@@ -15,7 +15,7 @@ import {
   resignalNode,
   workspaces,
 } from '@mantle/db';
-import { withoutDwgAnswers } from '@mantle/files/dwg';
+import { withoutDwgAnswers } from '@mantle/files/dwg-keys';
 import { extractionOf } from '@mantle/files/extraction-status';
 import { hasReadCut, readCutViews, readCutsOf } from '@mantle/files/read-cut';
 import { resolveSupersededTargets } from '@mantle/search';

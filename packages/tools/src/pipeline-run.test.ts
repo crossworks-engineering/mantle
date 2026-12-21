@@ -23,6 +23,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_PIPELINES, asksMaxOf, isAgent, type FileDataRow } from '@mantle/files';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const FOLDER = '0f000000-0000-4000-8000-000000000000';
 const OWNER = '00000000-0000-4000-8000-000000000000';
 const WS_A = 'aa000000-0000-4000-8000-000000000000';

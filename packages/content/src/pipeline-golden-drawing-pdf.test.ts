@@ -1,7 +1,7 @@
 /**
  * The golden compare of the move of the PDF set, `pdf-router` and
  * `drawing-pdf` (docs/pipelines.md, "The same-result proof of a move"). The
- * golden files in packages/files/src/pipelines/pkg/drawing-pdf/golden/ were
+ * golden files in packages/files/src/pipelines/pkg/ee/drawing-pdf/golden/ were
  * written by the OLD path (parsePdfDrawing through a real parser's
  * pdfDrawing job) before the move, in their own commit. Here the core's own
  * read runs (parseFileSheets: the router's job, then the reader's), with the
@@ -70,6 +70,12 @@ import { inProcessPipelineFetch, inProcessStepJob } from '@mantle/files/pipeline
 import { PIPELINE_PACKAGES } from '@mantle/files/pipelines/pkg';
 import { goldenOf } from './pipeline-golden';
 import { pipelinesOf } from './pipeline-registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 /** The box's pipelines (the registry): the built-ins. */
 const pipelines = pipelinesOf([]);
 
@@ -87,7 +93,7 @@ const { parseFileSheets } = await import('./file-database');
 type ParsedFile = Awaited<ReturnType<typeof parseFileSheets>>;
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'drawing-pdf');
+const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'ee', 'drawing-pdf');
 const FIXTURES = readdirSync(path.join(PKG, 'fixtures'))
   .filter((n) => n.endsWith('.pdf'))
   .sort();

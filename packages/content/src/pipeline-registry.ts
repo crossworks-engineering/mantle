@@ -35,6 +35,7 @@
 import { CURATED_ONLY, ownPipelinesAllowed } from '@mantle/config';
 import {
   BUILTIN_PIPELINES,
+  builtinsOn,
   PIPELINE_API,
   checkManifest,
   dbExtsOf,
@@ -157,7 +158,7 @@ function ownProblem(
 }
 
 /** The pipelines of a box from its own rows: the built-ins, then each own
- *  row by id, checked. Pure but for the curated switch. The one builder:
+ *  row by id, checked. Pure but for the curated and edition switches. The one builder:
  *  boxPipelines gives it the rows of the box (and `gone`, the ids whose
  *  files are not on disk); a draft test (pipeline_test with `files`) adds
  *  its draft in place of the row of its id. */
@@ -166,7 +167,8 @@ export function pipelinesOf(
   draft?: BoxPipeline,
   gone?: ReadonlySet<string>,
 ): BoxPipelines {
-  const builtins: BoxPipeline[] = BUILTIN_PIPELINES.map((p) => ({ ...p, source: 'builtin' }));
+  // The Enterprise built-ins only with their switch on (builtinsOn).
+  const builtins: BoxPipeline[] = builtinsOn().map((p) => ({ ...p, source: 'builtin' }));
   const runs: BoxPipeline[] = [...builtins];
   const all: BoxPipeline[] = [...builtins];
   const problems = new Map<string, string>();

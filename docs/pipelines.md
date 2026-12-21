@@ -1016,7 +1016,7 @@ at most 16,000,000 characters, and the tab holds at most 100,000 rows. Past a bo
 a warning in the log says so. On a desktop the largest made-up cases take
 about one second.
 
-**Where it runs.** Site tags is a package (`pkg/site-tags/`, since MV2): one
+**Where it runs.** Site tags is a package (`pkg/ee/site-tags/`, since MV2): one
 parser job `pipelineRun` for each run, with `needs.timeMs` 120,000 (the time
 of the light parser jobs). Its body is the rows of `Texts`, which the core
 reads from the database (`afterBodyOf`). A drawing with no `Texts` tab, or
@@ -1556,7 +1556,7 @@ The second built-in Agent, `pdf-sheet-read` (owner's word, 2026-11-17: "One
 Agent, list answer"). It reads a PDF drawing page by page into two tabs:
 `Title block` (the fields) and `Sheet list` (the tags, line numbers and
 sheet numbers on the sheet). The package is
-`packages/files/src/pipelines/pkg/pdf-sheet-read/step.ts`.
+`packages/files/src/pipelines/pkg/ee/pdf-sheet-read/step.ts`.
 
 **Which files.** The extension `pdf`, and the kind the PDF router stored in
 the file's database: `scan`, `isometric`, `unsure` or `other_drawing`. The
@@ -2287,7 +2287,7 @@ reads them again if wanted.
 
 ## The DWF reader as a package
 
-`plot-dwf` moved in MV4. Its folder is `pkg/plot-dwf/`: `step.ts`, the
+`plot-dwf` moved in MV4. Its folder is `pkg/ee/plot-dwf/`: `step.ts`, the
 container reader `dwf.ts`, and since 1.1.0 the DWFx reader `dwfx.ts` (see
 "DWFx in plot-dwf" below). The step reads the bytes in hand, by the bytes,
 not the name: bytes with the DWF magic are a DWF, any other bytes are tried
@@ -2306,13 +2306,13 @@ picture code and the config, which are not kit. The manifest's
 a heavy file: the lane comes from the extension (`extractWeightOfExt`), so
 one DWF extract at a time, as before. The parser's `grid` job no longer
 reads DWF. The rows of a DWF did not change in the move: the golden files of
-the old path (`pkg/plot-dwf/golden/`) hold it. They hold it in 1.1.0 too.
+the old path (`pkg/ee/plot-dwf/golden/`) hold it. They hold it in 1.1.0 too.
 
 ## DWFx in plot-dwf
 
 A DWFx is the XPS form of a DWF set: a plain zip of XPS parts, with no
 `(DWF ` magic and no W2D stream, so `dwf.ts` cannot read it. `plot-dwf`
-1.1.0 matches `dwfx` too, and reads it with `pkg/plot-dwf/dwfx.ts`, in two
+1.1.0 matches `dwfx` too, and reads it with `pkg/ee/plot-dwf/dwfx.ts`, in two
 places. The core text read (route `dwfx`, `read-document.ts`) gives one
 `## Sheet` block a page: the sheet title from the DWF `manifest.xml`, the
 source drawing, layout and author from the `descriptor.xml` beside the
@@ -2332,7 +2332,7 @@ rows would be the same. Nothing reads them again by itself.
 ## The CAD reader as a package
 
 `drawing-cad` moved in MV6: one pipeline for DWG, DXF and DGN. Its folder is
-`pkg/drawing-cad/`: `step.ts`, the reader of the CAD tier's reply
+`pkg/ee/drawing-cad/`: `step.ts`, the reader of the CAD tier's reply
 (`cad-reply.ts`) and the builder of the tabs, the description and the text
 digest (`cad.ts`), with its tests. The Python CAD tier stays where it is, as
 kit; the step starts it through `job.cadRender`. The sniffs (`cad-sniff.ts`)
@@ -2370,8 +2370,8 @@ The manifest's `needs.timeMs` is 240 s, the deadline of the old `dwgRender`
 job, and a drawing is still a heavy file (one at a time). The parser job
 `dwgRender` and its route `/dwg/render` are gone. The rows, the stamp and the
 version did not change: the golden files of the old path
-(`pkg/drawing-cad/golden/`) hold it, with the CAD tier's recorded reply to
-each fixture (`pkg/drawing-cad/fixtures/replies/`) for the compare in
+(`pkg/ee/drawing-cad/golden/`) hold it, with the CAD tier's recorded reply to
+each fixture (`pkg/ee/drawing-cad/fixtures/replies/`) for the compare in
 process. The compare through a real parser with the CAD tier
 (`packages/content/src/pipeline-golden-drawing-cad.parser.test.ts`) runs
 only on the workstation, in the parser image built from the branch, with the
@@ -2388,7 +2388,7 @@ compare checks the picture's provenance and form, not its bytes.
 `drawing-raster` reads scanned and plotted drawings with no model: a 1-bit TIF
 (`.tif`, `.tiff`), an Imagenation SMF raster (`.smf`, gzip or not, with one
 TIFF inside) and an HP-GL/2 plot (`.000`). It is the one built-in in
-Python: its code is `server/parser/cad/drawing_raster.py`, in the CAD tier's
+Python: its code is `server/parser/cad/ee/drawing_raster.py`, in the CAD tier's
 folder, and its manifest says `runtime: 'python'` and `entry:
 'drawing_raster.py'`. The parser runs it as it runs an own Python step
 (`pythonStep`), from that folder by the entry's name
@@ -2448,7 +2448,7 @@ call each. A photo `.tif` (`not_mine`) is read raw, as before.
 ## Site tags as a package
 
 `site-tags` is the first Transformer that moved (MV2). Its folder is
-`pkg/site-tags/`: `step.ts`, and `site-tags.ts` with its tests. The grammar
+`pkg/ee/site-tags/`: `step.ts`, and `site-tags.ts` with its tests. The grammar
 `pdf-tags.ts` is kit. The step reads the rows of `Texts` with
 `job.tabRows('Texts')`, builds the tab `Site tags`, and returns it in one
 write call with its warnings. The core (`afterSheetsOf`) adds the warning of
@@ -2456,7 +2456,7 @@ the row cap. Every caller goes through `afterSheetsOf`: the patch at upload,
 the run on demand on a file or a folder, `pipeline-reread`, the Test and
 `pipeline-compare`. Each checks the match rule first, and `afterSheetsOf`
 asks no job for a `Texts` tab with no row. The fixed set is nine made-up
-databases as JSON (`pkg/site-tags/fixtures/`), each read with the defaults
+databases as JSON (`pkg/ee/site-tags/fixtures/`), each read with the defaults
 and with one set of options; the golden files hold the rows, the warnings
 and the `pipelines_after` entry the old path gave.
 

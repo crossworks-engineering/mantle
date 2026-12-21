@@ -23,6 +23,7 @@ export {
   CAD_NAME_PATTERN,
   isCadExt,
   isDrawingExt,
+  isEnterpriseDrawingExt,
   extractWeightOfExt,
   extractWeightOfFile,
   BOOK_HEAVY_MIN_BYTES,
@@ -108,19 +109,20 @@ export {
 } from './parser-client';
 export { PARSER_COUNTED_CODES } from './parser-wire';
 export { keptReaderRun, memoReaderRun, readerRunKey, READER_MEMO_MAX } from './reader-memo';
-export {
-  parserDwgCrop,
-  type DwgCrop,
-  type DwgCropItem,
-  type DwgCropSpec,
-  type DwgCrops,
-  type DwgFrame,
-  type DgnFacts,
-  type DwgRender,
-  type DwgViewItem,
-  type DwgViewSpec,
-  type DwgWindow,
-} from './parser-cad';
+// Types only: the crop call (parserDwgCrop) is ee code and loads through
+// '@mantle/files/parser-cad', so the base index never pulls it in.
+export type {
+  DwgCrop,
+  DwgCropItem,
+  DwgCropSpec,
+  DwgCrops,
+  DwgFrame,
+  DgnFacts,
+  DwgRender,
+  DwgViewItem,
+  DwgViewSpec,
+  DwgWindow,
+} from './ee/parser-cad';
 
 export { MAX_UPLOAD_BYTES, maxStreamedUploadBytes } from './limits';
 
@@ -250,6 +252,8 @@ export {
 } from './pipelines/contract';
 export {
   BUILTIN_PIPELINES,
+  EDITION_PIPELINES,
+  builtinsOn,
   PIPELINE_STAMP_KEYS,
   afterMatches,
   asksMaxOf,

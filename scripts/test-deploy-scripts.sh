@@ -1819,6 +1819,7 @@ case "$1" in
               *bridge_key*) echo "${FAKE_WS:-0 0 0}" ;;
               *mantle_check_box_mode*) echo "${FAKE_FLOOR:-on on}" ;;
               *mantle_login_role_guard*) echo "${FAKE_SEAT:-0}" ;;
+              *dwfx*) echo "${FAKE_DRAWINGS:-0}" ;;
             esac ;;
         esac ;;
       *) : ;;
@@ -2497,6 +2498,43 @@ printf 'MANTLE_IS_CONTROL_CENTER=off\n' >> "$RS/stack/.env"
 ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.804.26
 check "control center: an off word is not a Control Center" \
   sh -c "test '$rc' = 0 && grep -q 'control center: not this box' '$RS/out' && test -e '$RS/request.seen'"
+
+# Step 2j: v0.805.0's packages/config/src/edition.ts registers the switch
+# cad (the drawing readers became Enterprise Edition code); the older tags
+# here have no such file. No release number is written in roll.sh.
+mkdir -p "$RG/packages/config/src"
+printf 'export const EDITION_SWITCHES = {\n  cad: {\n    default: false,\n  },\n};\n' > "$RG/packages/config/src/edition.ts"
+git -C "$RG" add -A
+git -C "$RG" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm h
+git -C "$RG" tag v0.805.0
+check "drawings: base's edition.ts registers cad (what step 2j reads)" \
+  sh -c "grep -qE '^[[:space:]]+cad: \\{' '$ROOT/packages/config/src/edition.ts'"
+
+roll_box cad-refused
+FAKE_DRAWINGS=3 ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.805.0
+check "drawings, no cad=on, a target that registers cad: refused before anything, the way on named" \
+  sh -c "test '$rc' = 1 && grep -q 'DRAWINGS: this box holds 3 drawing files' '$RS/out' && grep -q 'Add cad=on to MANTLE_EDITION_FEATURES' '$RS/out' && ! grep -q '^db-dump' '$RS/calls' && test ! -e '$RS/request.seen'"
+
+roll_box cad-refused-dry
+FAKE_DRAWINGS=3 ROLL_RELEASE_GIT="$RG" roll_sh --dry-run --ssh fakebox v0.805.0
+check "drawings: a dry run refuses it too" \
+  sh -c "test '$rc' = 1 && grep -q 'DRAWINGS: this box holds 3' '$RS/out' && ! grep -q 'dry run: stopping' '$RS/out'"
+
+roll_box cad-on
+printf 'MANTLE_EDITION_FEATURES="control-center=on,CAD=On"\n' >> "$RS/stack/.env"
+FAKE_DRAWINGS=3 ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.805.0
+check "drawings, cad=on in the .env: the roll goes ahead, and says so" \
+  sh -c "test '$rc' = 0 && grep -q 'drawings: cad=on in this box' '$RS/out' && test -e '$RS/request.seen'"
+
+roll_box cad-none
+ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.805.0
+check "drawings: a box with none may roll with cad off" \
+  sh -c "test '$rc' = 0 && grep -q 'drawings: none on this box' '$RS/out' && test -e '$RS/request.seen'"
+
+roll_box cad-older
+FAKE_DRAWINGS=3 ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.804.26
+check "drawings: a target that does not register cad is not asked" \
+  sh -c "test '$rc' = 0 && ! grep -q 'drawings:' '$RS/out' && test -e '$RS/request.seen'"
 
 # ═════════════════════════════════════════════════════════════════════════════
 echo "box-maintain.sh: a sibling container, the env through a pipe, one run per box"

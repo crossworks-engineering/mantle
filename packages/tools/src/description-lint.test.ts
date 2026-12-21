@@ -15,9 +15,15 @@
  * same guide but linted by eye for now.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { listBuiltins } from './registry';
 import type { BuiltinToolDef } from './types';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 const TOOLS = listBuiltins();
 const SLUGS = new Set(TOOLS.map((t) => t.slug));

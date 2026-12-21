@@ -1,14 +1,14 @@
 /**
  * A drawing's symbols in its database: the Symbols and Placements tabs from
- * the CAD tier's reply (cad/dwg_symbols.py), what the description says of
+ * the CAD tier's reply (cad/ee/dwg_symbols.py), what the description says of
  * them, and the guard of `dwg-reindex --symbols`. The reply is made up: no
  * drawing's bytes, no client data.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { symbolsReading } from './dwg';
 import { cadRun, sniffCad } from './dwg';
-import { cadGrids, type DwgGrids } from './pipelines/pkg/drawing-cad/cad';
-import { cadReplyOf } from './pipelines/pkg/drawing-cad/cad-reply';
+import { cadGrids, type DwgGrids } from './pipelines/pkg/ee/drawing-cad/cad';
+import { cadReplyOf } from './pipelines/pkg/ee/drawing-cad/cad-reply';
 import { inProcessPipelineFetch } from './pipelines/test-job';
 import type { CadExt } from './slug';
 

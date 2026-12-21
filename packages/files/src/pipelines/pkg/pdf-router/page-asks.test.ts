@@ -25,7 +25,8 @@ import type { PipelineStepRequest } from '../../contract';
 import { step } from './step';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const pdf = (name: string) => readFileSync(path.join(HERE, '..', 'drawing-pdf', 'fixtures', name));
+const pdf = (name: string) =>
+  readFileSync(path.join(HERE, '..', 'ee', 'drawing-pdf', 'fixtures', name));
 const dir = mkdtempSync(path.join(os.tmpdir(), 'page-asks-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 

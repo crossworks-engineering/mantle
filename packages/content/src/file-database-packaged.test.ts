@@ -15,6 +15,12 @@ import type { ParsedSheet } from '@mantle/files/sheet-to-grid';
 import { parsedFileOfRun, parseFileSheets } from './file-database';
 import { goldenOf } from './pipeline-golden';
 import { pipelinesOf } from './pipeline-registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 /** The box's pipelines (the registry): the built-ins. */
 const pipelines = pipelinesOf([]);
 

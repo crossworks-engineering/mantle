@@ -14,7 +14,7 @@
  */
 import { NextResponse } from '@/server/http-compat';
 import { ownerCaller } from '@/lib/auth';
-import { presentChecksOverview } from '@mantle/tools/present-checks';
+import { editionOff } from '@/lib/edition-off';
 import type { RouteParams } from '@/lib/route-params';
 import { routePolicy } from '@/lib/auth/route-declaration';
 
@@ -26,7 +26,12 @@ export const policy = routePolicy({
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = ownerCaller();
+  // The checks are the drawing tools' (switch `cad`, Enterprise Edition):
+  // off, a 404 as for a canvas with nothing to read, and nothing loaded.
+  const off = editionOff('cad');
+  if (off) return off;
   const { id } = await ctx.params;
+  const { presentChecksOverview } = await import('@mantle/tools/present-checks');
   const checks = await presentChecksOverview(user.id, id);
   if (!checks) return NextResponse.json({ error: 'not found' }, { status: 404 });
   return NextResponse.json({ checks });

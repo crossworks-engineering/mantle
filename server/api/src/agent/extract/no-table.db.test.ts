@@ -21,6 +21,12 @@ import { ensureTestAnchor } from '@mantle/db/test-support';
 import { DWG_ANSWERS_KEY, DWG_VERIFY_RUNS_KEY } from '@mantle/files/dwg-keys';
 import { pipelineRunAnswer } from '@mantle/files/pipelines/test-job';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 const DIM = 768;
 const DWG_VALUE = 'K-90417';

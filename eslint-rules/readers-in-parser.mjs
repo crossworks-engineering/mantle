@@ -30,7 +30,7 @@ export const READERS = Object.freeze([
   'legacy-sheet',
   'markup',
   'pipelines/pkg/plan-mspdi/mspdi',
-  'pipelines/pkg/plot-dwf/dwf',
+  'pipelines/pkg/ee/plot-dwf/dwf',
   'ooxml-media',
   'pdf',
   'pdf-drawing',

@@ -20,7 +20,7 @@ import {
   parseDwfToGrids,
   scrapeW2d,
   sniffDwf,
-} from './pipelines/pkg/plot-dwf/dwf';
+} from './pipelines/pkg/ee/plot-dwf/dwf';
 import { passesGate } from './embedded-images';
 import { readEmbeddedImages } from './embedded-images-read';
 import { readDocumentText } from './read-document';

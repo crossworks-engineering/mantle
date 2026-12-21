@@ -28,6 +28,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { ensureTestAnchor } from '@mantle/db/test-support';
 import type { PipelineStep } from '@mantle/files';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
 const h = vi.hoisted(() => ({

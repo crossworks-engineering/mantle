@@ -1,10 +1,10 @@
 /**
  * The CAD tier and the audio extract, as parser jobs: each runs a Python
- * (cad/cad.py) or ffmpeg child in the job's process group (./proc.ts
+ * (cad/ee/cad.py) or ffmpeg child in the job's process group (./proc.ts
  * `runChild`), so the server's kill of the job takes them with it. Ported from the media sidecar's HTTP handlers
  * (_op_dwf_render, _op_dwg_render, _op_dwg_crop, _op_extract_audio): the
  * same child modes, the same index files, the same reply shapes, so the
- * brain's readers (packages/files/src/parser-cad.ts) did not change.
+ * brain's readers (packages/files/src/ee/parser-cad.ts) did not change.
  *
  * Runs inside a job process (./job.ts), never in the server.
  */
@@ -19,9 +19,14 @@ import type { SheetPictureSpec, SheetPictures } from '@mantle/files/pipelines/co
 import { childEnv, runChild, type Ended } from './proc';
 import { JobFailure } from './job-failure';
 
-/** Where cad.py, dwg_bones.py, dwg_crop.py and dwg_frame.py sit. */
+/** The parser's Python tier: the PDF and picture scripts (pdf_*.py,
+ *  sheet_pictures.py, tiff_copy.py). */
 export const CAD_DIR =
   env('PARSER_CAD_DIR') ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'cad');
+/** The drawing readers, Enterprise Edition code (LICENSE-EE.md, switch
+ *  `cad`): cad.py, the dwg_*.py, dgn_read.py, cad_frontend.py and
+ *  drawing_raster.py. The brain sends no job of theirs with `cad` off. */
+export const CAD_EE_DIR = path.join(CAD_DIR, 'ee');
 
 /** The parser's Python (the venv of the image, /opt/cad, on a box). */
 export function pythonOf(): string {
@@ -60,7 +65,7 @@ async function runCad(
   jobTimeoutMs: number,
   what: string,
 ): Promise<void> {
-  const ended = await runChild(pythonOf(), [path.join(CAD_DIR, 'cad.py'), ...args], {
+  const ended = await runChild(pythonOf(), [path.join(CAD_EE_DIR, 'cad.py'), ...args], {
     timeoutMs: childTimeout(jobTimeoutMs),
     cwd: workdir,
     // Its own environment, nothing of the parser's; its temp files in the

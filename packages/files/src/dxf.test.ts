@@ -8,9 +8,15 @@ import {
 } from './dwg';
 import { parseDocumentBytes } from './parse';
 import { resetParserFailures } from './parser-client';
-import { cadGrids, type DwgGrids } from './pipelines/pkg/drawing-cad/cad';
-import { cadReplyOf } from './pipelines/pkg/drawing-cad/cad-reply';
+import { cadGrids, type DwgGrids } from './pipelines/pkg/ee/drawing-cad/cad';
+import { cadReplyOf } from './pipelines/pkg/ee/drawing-cad/cad-reply';
 import { inProcessPipelineFetch } from './pipelines/test-job';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 /** A DXF through the brain's passes over the one run of drawing-cad. The
  *  CAD tier is faked: the step's `cadRender` answers the test's reply. */

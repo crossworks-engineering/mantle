@@ -258,6 +258,13 @@ export function isDrawingExt(ext: string): boolean {
   return CAD_EXTS.has(ext) || ext === 'dwf';
 }
 
+/** A drawing whose own read is the Enterprise Edition's (switch `cad`,
+ *  LICENSE-EE.md): the CAD list, DWF and DWFX. With the switch off, the core
+ *  passes give such a file no text and no pictures. */
+export function isEnterpriseDrawingExt(ext: string): boolean {
+  return isDrawingExt(ext) || ext === 'dwfx';
+}
+
 /** The raster and plot drawings the Reader `drawing-raster` reads: a 1-bit
  *  scan (TIF), an Imagenation SMF, an HP-GL/2 plot (.000). */
 const RASTER_DRAWING_EXTS: ReadonlySet<string> = new Set(['tif', 'tiff', 'smf', '000']);
@@ -345,11 +352,11 @@ export const INGESTABLE_EXTS = new Set<string>([
   // The old binary `.vsd` has no reader (EXPORT_REQUIRED_EXTS below).
   'vsdx',
   // Autodesk DWF drawing sets (published plots): the container digest, read
-  // in the parser (packages/files/src/pipelines/pkg/plot-dwf/dwf.ts). Metadata + layer/label
+  // in the parser (packages/files/src/pipelines/pkg/ee/plot-dwf/dwf.ts). Metadata + layer/label
   // digest, not vector geometry.
   'dwf',
   // Autodesk DWFx (the XPS form of a DWF set): sheet names and page text,
-  // read in the parser (packages/files/src/pipelines/pkg/plot-dwf/dwfx.ts).
+  // read in the parser (packages/files/src/pipelines/pkg/ee/plot-dwf/dwfx.ts).
   // Not a drawing for the CAD tier (isDrawingExt); a heavy file, as its
   // Reader plot-dwf is (extractWeightOfExt).
   'dwfx',
@@ -455,9 +462,9 @@ export type ParserRoute =
    *  (server/parser/src/mpp.ts), then read as the plan it is. */
   | 'mpp'
   | 'utf8'
-  /** Autodesk DWF container: sheets/layers/labels digest (./pipelines/pkg/plot-dwf/dwf.ts). */
+  /** Autodesk DWF container: sheets/layers/labels digest (./pipelines/pkg/ee/plot-dwf/dwf.ts). */
   | 'dwf'
-  /** Autodesk DWFx (XPS): sheet names and page text (./pipelines/pkg/plot-dwf/dwfx.ts). */
+  /** Autodesk DWFx (XPS): sheet names and page text (./pipelines/pkg/ee/plot-dwf/dwfx.ts). */
   | 'dwfx'
   /** DWG, DXF and DGN (CAD_EXTS): the CAD tier's registry digest (./dwg.ts),
    *  a route named by the extension. */

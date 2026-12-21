@@ -2,7 +2,7 @@
  * Autodesk DWF plot set → its sheet pictures: the picture read of a DWF,
  * which stays on its route (the parser job `images`, through
  * ./embedded-images-read.ts). The container reader is the package
- * `plot-dwf` (./pipelines/pkg/plot-dwf/dwf.ts), which gives the database read
+ * `plot-dwf` (./pipelines/pkg/ee/plot-dwf/dwf.ts), which gives the database read
  * and the text; this file only adds the pictures, so the package keeps to
  * the kit (it does not import ./embedded-images.ts or the config).
  *
@@ -36,7 +36,12 @@
  */
 import { envNum } from '@mantle/config';
 import { describeImageBytes, type EmbeddedImage } from './embedded-images';
-import { declaredSize, openDwf, parseDwfStructured, sniffDwf } from './pipelines/pkg/plot-dwf/dwf';
+import {
+  declaredSize,
+  openDwf,
+  parseDwfStructured,
+  sniffDwf,
+} from './pipelines/pkg/ee/plot-dwf/dwf';
 
 /** Ceiling on an inflated sheet thumbnail (real ones are ~5-10 KB). */
 const MAX_THUMBNAIL_BYTES = 2 * 1024 * 1024;

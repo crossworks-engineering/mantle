@@ -39,7 +39,6 @@ import {
   FORMULA_AUTO_GRANT_SLUGS,
   CALCULATE_TOOL_SLUGS,
   DIAGRAM_TOOL_SLUGS,
-  CIRCUIT_TOOL_SLUGS,
   PRESENT_READ_SLUGS,
   LOCATION_TOOL_SLUGS,
   PROFILE_TOOL_SLUGS,
@@ -47,6 +46,12 @@ import {
   WORKSPACE_DELEGATE_SLUGS as TOOLS_WORKSPACE_DELEGATE_SLUGS,
   type HttpHandler,
 } from '@mantle/tools';
+
+/** The engineering drawing tools that are on (the `cad` switch,
+ *  docs/editions.md): an EE tool is in the edition's list only while its
+ *  switch is on, so a group names it only then. */
+const EDITION_TOOL_SLUGS: ReadonlySet<string> = new Set(editionTools().map((t) => t.slug));
+const whenOn = (...slugs: string[]): string[] => slugs.filter((s) => EDITION_TOOL_SLUGS.has(s));
 import type { AiWorkerKind, AiWorkerParams, AgentMemoryConfig } from '@mantle/db';
 import { HEARTBEAT_TOOL_SPECS } from '@mantle/runtime/heartbeats/specs';
 import {
@@ -1114,7 +1119,8 @@ const SHIPPED_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     name: 'Piping circuits',
     description:
       "Trace one piping circuit across the uploaded DWG, DXF and DGN drawings the caller can read: runs, tees, deadlegs, valves, line numbers, sheet links and a ready P&ID template input; differences against an outside register when given one (read only, no spend). And check the trace's guesses with an image model on close-up crops (circuit_verify: spends the owner's vision key, only when called; answers stored on the drawing's file). And draw one drawing to look at it: the sheet, a window of it, or all of model space (dwg_render: read only, no spend).",
-    toolSlugs: [...CIRCUIT_TOOL_SLUGS],
+    // Empty while the `cad` switch is off.
+    toolSlugs: whenOn('circuit_trace', 'circuit_verify', 'dwg_render'),
   },
   {
     slug: 'present-read',
@@ -1139,8 +1145,9 @@ const SHIPPED_TOOL_GROUPS: readonly ManifestToolGroup[] = [
       'present_update',
       'present_restore',
       'present_export',
-      // One drawing rebuilt as a canvas from its own file database.
-      'drawing_redraw',
+      // One drawing rebuilt as a canvas from its own file database (the
+      // `cad` switch).
+      ...whenOn('drawing_redraw'),
       // The library guides, for the exact versions the runtime serves.
       'canvas_library',
     ],

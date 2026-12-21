@@ -26,7 +26,11 @@ describe('the bulletin switch', () => {
     vi.stubEnv('MANTLE_EDITION_PACK_DIR', '');
     const { editionFeatures } = await import('@mantle/config');
     // Every EE switch is off by default.
-    expect(editionFeatures()).toEqual({ bulletin: false, 'control-center': false });
+    expect(editionFeatures()).toEqual({
+      bulletin: false,
+      cad: false,
+      'control-center': false,
+    });
   });
 
   it('holds the bulletin tools only while it is on', async () => {

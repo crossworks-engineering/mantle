@@ -1,7 +1,7 @@
 /**
  * The ONE client for the parser service (server/parser): the container that
  * reads every untrusted file the brain receives. Documents (text, pictures,
- * grids, PDF pages), CAD drawings (./parser-cad.ts builds on this module),
+ * grids, PDF pages), CAD drawings (./ee/parser-cad.ts builds on this module),
  * images for thumbnails and vision, and audio out of uploaded video all go
  * through here; nothing in api/web opens such a file itself.
  *
@@ -706,7 +706,7 @@ export async function asResult<T>(run: () => Promise<T>): Promise<ParserResult<T
   }
 }
 
-/** For ./parser-cad.ts: one JSON job. */
+/** For ./ee/parser-cad.ts: one JSON job. */
 export async function parserJson(
   job: ParserJob,
   bytes: Buffer,

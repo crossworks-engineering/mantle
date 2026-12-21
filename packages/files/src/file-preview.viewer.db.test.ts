@@ -19,8 +19,14 @@
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/file-preview.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { superuserExec, teamWorkspaceSql } from '@mantle/db/test-support';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 

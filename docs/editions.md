@@ -91,6 +91,7 @@ The EE registers these, each off by default:
 | Key              | Feature                                                                      |
 | ---------------- | ---------------------------------------------------------------------------- |
 | `bulletin`       | the Bulletin board ([bulletin.md](bulletin.md))                              |
+| `cad`            | the drawing readers and drawing tools ("The drawing readers", below)         |
 | `control-center` | the Control Center's own half ([control-center-ee.md](control-center-ee.md)) |
 
 One switch closes the feature everywhere:
@@ -345,6 +346,35 @@ the old line out of its `.env`, and roll it to a release whose
 line, step 2i asks nothing. The check is `roll.sh`'s only. The box's own
 updater (the Update button) does not ask it, so do not update such a box
 from its own screen.
+
+## The drawing readers
+
+The readers of engineering drawings are EE (owner, 2026-12-21), behind the
+switch `cad`: the built-ins drawing-cad (DWG, DXF, DGN), plot-dwf (DWF,
+DWFX), drawing-pdf (PDF drawings), drawing-raster (TIF scans, SMF, HP-GL
+plots), site-tags, iso-title-block and pdf-sheet-read, and the tools
+circuit_trace, circuit_verify, dwg_render and drawing_redraw. Their code is
+in `packages/files/src/pipelines/pkg/ee/`, `server/parser/cad/ee/` and
+`packages/tools/src/ee/cad/`. The readers ezdwg, ezdgn and ezdxf stay
+third-party code under their own MIT licences. Base keeps the PDF router,
+the PDF book, page and form readers, sheets, mail, Access, DocLang, links
+and plans.
+
+Off, `EDITION_PIPELINES` (`packages/files/src/pipelines/builtin.ts`) keeps
+these built-ins off the box's list (`builtinsOn`, the registry's
+`pipelinesOf`), so no job of theirs is sent and no step of theirs loads. A
+drawing stays a plain file: the core gives it no text and no pictures
+(`isEnterpriseDrawingExt`, `@mantle/files/slug`), and a PDF the router
+names a drawing has no reader. The tools are not registered, and the MCP
+server text does not name circuit_trace. Their ids stay the built-ins', so
+no own pipeline takes them.
+
+**A box with drawings.** Every box that reads drawings gets
+`cad=on` in `MANTLE_EDITION_FEATURES` in its `.env` before its roll (owner,
+2026-12-21). `scripts/roll.sh` refuses to roll a box that holds drawing
+files (by name: DWG, DXF, DGN, DWF, DWFX) and has no `cad=on` in its `.env`
+to a release whose `packages/config/src/edition.ts` registers `cad` (step
+2j). A dry run refuses it too. As 2i, the check is `roll.sh`'s only.
 
 ## What is not a hook
 

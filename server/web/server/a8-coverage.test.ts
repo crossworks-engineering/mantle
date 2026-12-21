@@ -20,7 +20,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ITEM_KINDS, ITEM_KIND_NAMES } from '@mantle/client-types/kinds';
 import { A8_KINDS } from '@mantle/db/matrix/a8-grid';
 import {
@@ -34,6 +34,12 @@ import {
 import { a8RoutePlan, A8_ROUTE_MODES, type A8ManifestEntry } from './test-support/a8-route-cells';
 import { a8AllTools } from './a8-tools.list';
 import { routeManifest } from './route-manifest.gen';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 const PINS = join(__dirname, '../../../scripts/arch-scoreboard.pins.json');
 

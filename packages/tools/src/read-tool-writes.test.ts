@@ -40,11 +40,17 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { READ_PATH_WRITES } from '@mantle/db';
-import { BUILTIN_TOOLS } from './index';
+import { listBuiltins } from './index';
 import { appDataCaller } from './builtins-app-data';
 import type { ToolHandlerContext } from './types';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -311,7 +317,7 @@ function classified(): Set<string> {
 
 describe('the writes inside read tools (A5 step 3a)', () => {
   const items = itemTables();
-  const byName = new Map(BUILTIN_TOOLS.map((d) => [d.slug, d]));
+  const byName = new Map(listBuiltins().map((d) => [d.slug, d]));
 
   it('reads the item tables (not vacuous)', () => {
     for (const t of ['nodes', 'pages', 'app_databases', 'content_chunks']) {
@@ -327,7 +333,9 @@ describe('the writes inside read tools (A5 step 3a)', () => {
 
   it('classifies every read builtin of the policy table (a new one fails here)', () => {
     const known = classified();
-    const reads = BUILTIN_TOOLS.filter((d) => d.policy.effect === 'read').map((d) => d.slug);
+    const reads = listBuiltins()
+      .filter((d) => d.policy.effect === 'read')
+      .map((d) => d.slug);
     expect(reads.length).toBeGreaterThan(50);
     const unclassified = reads.filter((slug) => !known.has(slug));
     expect(

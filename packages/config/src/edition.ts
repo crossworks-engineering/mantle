@@ -24,6 +24,10 @@ export const EDITION_SWITCHES: Readonly<Record<string, EditionSwitch>> = {
     default: false,
     doc: 'the Bulletin board: its screen, its routes and the bulletin_* tools (docs/bulletin.md)',
   },
+  cad: {
+    default: false,
+    doc: 'the engineering drawing readers (DWG, DXF, DGN, DWF, PDF drawings, scans and plots, site tags, title blocks) and the drawing tools (circuit_trace, circuit_verify, dwg_render, drawing_redraw)',
+  },
   // The key is CONTROL_CENTER_SWITCH (control-lines.ts), which the box half
   // asks (isControlCenter, SCIM).
   'control-center': {

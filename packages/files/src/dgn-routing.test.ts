@@ -1,7 +1,7 @@
 /**
  * DGN takes the CAD route, and DWG and DXF keep theirs. Made-up bytes only
  * (public repo): a signature and padding, never a real drawing. The CAD
- * tier's reply is faked, as in ./pipelines/pkg/drawing-cad/cad.test.ts.
+ * tier's reply is faked, as in ./pipelines/pkg/ee/drawing-cad/cad.test.ts.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cadRun, dgnReading, sniffCad, sniffDgn, sniffDwg, sniffDxf } from './dwg';
@@ -9,7 +9,7 @@ import {
   dwgTableDescription as tableDescription,
   formatOf,
   type DwgGrids,
-} from './pipelines/pkg/drawing-cad/cad';
+} from './pipelines/pkg/ee/drawing-cad/cad';
 import { inProcessPipelineFetch } from './pipelines/test-job';
 import { CAD_EXT_LIST } from './cad-sniff';
 import type { CadExt } from './slug';
@@ -25,6 +25,12 @@ import {
   mimeForExt,
   parserRouteForExt,
 } from './slug';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 
 const CFB = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 

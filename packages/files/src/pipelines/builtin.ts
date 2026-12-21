@@ -32,6 +32,7 @@
  * reader's job reads the file (readSheets,
  * packages/content/src/file-database.ts).
  */
+import { editionFeature } from '@mantle/config';
 import { TITLE_BLOCK_MM } from '../pdf-rows';
 import { CAD_EXTS } from '../slug';
 import {
@@ -108,7 +109,7 @@ const pkgAgent = <Id extends string, Match extends PipelineManifest['match']>(
 });
 
 // A Python package in the image: its entry is a file of the CAD tier
-// (server/parser/cad/<entry>), run with the tier's venv by the parser job
+// (server/parser/cad/<entry>; an Enterprise one is ee/<file>), run with the tier's venv by the parser job
 // `pipelineRun` as a child (pythonStep), as an own Python step is. It has no
 // key in ./pkg/index.ts, which holds Bun loaders (builtin.test.ts holds the
 // file). `runtime` and `entry` are not in the version pin.
@@ -285,7 +286,7 @@ export const BUILTIN_PIPELINES = [
     name: 'DWF plot set',
     description:
       'Reads a DWF plot set and writes its sheets, their layers and their labels as tabs; a DWFx plot set, its sheets and the text on each sheet.',
-    // 1.1.0: reads DWFx too (./pkg/plot-dwf/dwfx.ts). A DWF reads as before.
+    // 1.1.0: reads DWFx too (./pkg/ee/plot-dwf/dwfx.ts). A DWF reads as before.
     version: '1.1.0',
     match: { ext: ['dwf', 'dwfx'] },
     produces: {},
@@ -305,7 +306,7 @@ export const BUILTIN_PIPELINES = [
     produces: { shapes: ['drawing-v1', 'circuit-v1'] },
     // The deadline of the old path's job for this read (the job `dwgRender`,
     // 240 s), so a drawing that fit before fits now. One step gives the
-    // tabs, the text and the picture (./pkg/drawing-cad/step.ts).
+    // tabs, the text and the picture (./pkg/ee/drawing-cad/step.ts).
     needs: { weight: 'heavy', timeMs: 240_000 },
   }),
   // Raster and plot drawings: a 1-bit scan (TIF), an Imagenation SMF raster,
@@ -315,7 +316,8 @@ export const BUILTIN_PIPELINES = [
   // drawing reader").
   pkgPython({
     id: 'drawing-raster',
-    entry: 'drawing_raster.py',
+    // Enterprise Edition code (LICENSE-EE.md): the tier's ee folder.
+    entry: 'ee/drawing_raster.py',
     name: 'Raster and plot drawing',
     description:
       'Reads a 1-bit scanned TIF drawing, an Imagenation SMF raster or an HP-GL/2 plot (.000): its size and the title the file names, as the tab Drawing, with pictures of the sheet. It asks no model. A photo TIF is left as it was.',
@@ -394,7 +396,7 @@ export const BUILTIN_PIPELINES = [
     needs: { weight: 'light', timeMs: 240_000 },
   }),
   // An `after` pipeline: it reads the Texts tab of a drawing's database and
-  // adds the tab `Site tags`. Model-free, a package (./pkg/site-tags), one
+  // adds the tab `Site tags`. Model-free, a package (./pkg/ee/site-tags), one
   // parser job a run. On in every workspace, as every pipeline is.
   pkg({
     id: 'site-tags',
@@ -463,7 +465,7 @@ export const BUILTIN_PIPELINES = [
     needs: { weight: 'light', timeMs: 120_000 },
   }),
   // The first Agent: it reads the title block of a raster or plot
-  // isometric. A package (./pkg/iso-title-block): its one step cuts two
+  // isometric. A package (./pkg/ee/iso-title-block): its one step cuts two
   // pictures in the parser and asks the vision worker for each. It is no
   // reader of these extensions: the built-in Reader `drawing-raster` above
   // makes the file's database, and the Agent adds its tab to it. A file
@@ -483,7 +485,7 @@ export const BUILTIN_PIPELINES = [
   }),
   // The PDF Agent: it reads a PDF drawing the router called a scan, an
   // isometric, an other drawing or unsure, page by page, into the tabs
-  // Title block and Sheet list (./pkg/pdf-sheet-read). The Reader
+  // Title block and Sheet list (./pkg/ee/pdf-sheet-read). The Reader
   // `drawing-pdf` makes the file's database; the core gives the step the
   // kind stored in it, and the Reader's options for the title block box.
   // 1.2.0 (2026-11-23, M4): it reads the drawing-lane pages the core
@@ -681,6 +683,33 @@ export type BuiltinPipeline = (typeof BUILTIN_PIPELINES)[number];
 
 /** The ids of the built-ins, as literals. */
 export type BuiltinId = BuiltinPipeline['id'];
+
+/**
+ * The built-ins of the Enterprise Edition (LICENSE-EE.md), each by the
+ * switch that turns it on (@mantle/config EDITION_SWITCHES). Their packages
+ * sit in ./pkg/ee and the Python one in server/parser/cad/ee. With its
+ * switch off a built-in is not on the box's list (builtinsOn, the registry's
+ * pipelinesOf): no job of it is sent, so its step never loads. Its id stays
+ * the built-in's, so no own pipeline takes it.
+ */
+export const EDITION_PIPELINES: Readonly<Partial<Record<BuiltinId, string>>> = {
+  'drawing-cad': 'cad',
+  'drawing-pdf': 'cad',
+  'drawing-raster': 'cad',
+  'iso-title-block': 'cad',
+  'pdf-sheet-read': 'cad',
+  'plot-dwf': 'cad',
+  'site-tags': 'cad',
+};
+
+/** The built-ins this box runs: every base one, and each Enterprise one
+ *  whose switch is on. */
+export function builtinsOn(): readonly BuiltinPipeline[] {
+  return BUILTIN_PIPELINES.filter((p) => {
+    const key = EDITION_PIPELINES[p.id];
+    return key === undefined || editionFeature(key);
+  });
+}
 
 /** The built-ins that read a file: no `match.after`, not a router, and not
  *  an Agent. */

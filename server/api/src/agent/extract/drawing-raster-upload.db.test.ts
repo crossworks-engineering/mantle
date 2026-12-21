@@ -27,6 +27,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { ensureTestAnchor } from '@mantle/db/test-support';
 import type { PipelineStepRequest } from '@mantle/files';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 const vision = vi.hoisted(() => ({ calls: 0 }));
 vi.mock('./images', async (orig) => ({
   ...(await orig<typeof import('./images')>()),

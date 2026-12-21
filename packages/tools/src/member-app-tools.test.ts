@@ -5,6 +5,12 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 vi.mock('./resolve', () => ({
   resolveTool: vi.fn(async () => {
     throw new Error('a refused slug must be refused before any lookup');

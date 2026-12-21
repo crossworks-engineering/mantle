@@ -326,7 +326,7 @@ the 240 s job waits, for every pipeline (`parserClientTimeoutMs`, 420 s), a
 backstop only, since the server answers `timeout` at its own kill.
 
 A DWG is read by ezdwg's reader (MIT, clean room, Rust core) in
-`server/parser/cad/dwg_read.py`, into an in-memory ezdxf document (converter
+`server/parser/cad/ee/dwg_read.py`, into an in-memory ezdxf document (converter
 `ezdwg`), and from there the registry, bones, circuits, picture and crops
 are the one ezdxf path. ezdwg's own DXF export is not used: it loses text
 the reader has. There is one reader and no fallback: a DWG it cannot read is
@@ -474,7 +474,7 @@ it showed that on every run.
 
 **One drawing frontend, and the hatches it will not draw in full.**
 `model.png`, the crops and the symbol SVGs all draw through
-`server/parser/cad/cad_frontend.py`: ezdxf's frontend with two changes, for
+`server/parser/cad/ee/cad_frontend.py`: ezdxf's frontend with two changes, for
 pattern hatches only. ezdxf collects every dash of a pattern before it draws
 one, and its hatching timeout only looks at the clock between pattern lines,
 so a fine pattern over a large boundary (a billion dashes) takes all the
@@ -504,7 +504,7 @@ whose bytes hold the name of the DGN header stream (`Dgn~H`, in UTF-16; a
 byte search, not a walk of the compound file's directory). (`dwg_render` and the crops send
 the bytes as they are; the worker's ezdgn refuses a compound file with no DGN
 streams, and the call fails with that reason.) The worker reads it with ezdgn (MIT) in
-`server/parser/cad/dgn_read.py`, into the same in-memory ezdxf document a DWG
+`server/parser/cad/ee/dgn_read.py`, into the same in-memory ezdxf document a DWG
 becomes (converter `ezdgn`). From there the registry, bones, circuits,
 picture and crops are the DWG path. The reply's `dgn` key states what was read
 and what was not, and the digest repeats it in words.
@@ -872,7 +872,7 @@ spend).
 Each customer draws a P&ID with its own symbols. So the render keeps them, in
 the file's own database (owner decision, plan of 2026-11-12: no shared library,
 no link between databases). After the picture, `--dwg-render` reads every
-INSERT in model space (`server/parser/cad/dwg_symbols.py`) and the reply gains
+INSERT in model space (`server/parser/cad/ee/dwg_symbols.py`) and the reply gains
 `symbols`, `placements`, `placements_capped`, `symbol_facts` and
 `symbols_error`. The file database gets two tabs from them:
 
@@ -975,8 +975,8 @@ picture stay as they were, as for `--dwg-reader`.
 
 ### Redraw a drawing from its symbols (`drawing_redraw`)
 
-`drawing_redraw` (`packages/tools/src/builtins-drawing-redraw.ts`, the pure
-builder in `packages/tools/src/drawing-redraw/build.ts`) rebuilds one DWG, DXF
+`drawing_redraw` (`packages/tools/src/ee/cad/builtins-drawing-redraw.ts`, the pure
+builder in `packages/tools/src/ee/cad/drawing-redraw/build.ts`) rebuilds one DWG, DXF
 or DGN as a Present canvas from the file's own database. No model call and no
 parser call: it reads the tabs read only (tabledb `readTabColumns`) and saves
 through the same path as `present_create`, or, with `canvas_id`, as
@@ -1166,11 +1166,11 @@ drawings of `server/parser/cad/tests/label_fixtures.py` (every
 justification, every attachment point, turned, scaled and mirrored blocks
 with attributes, a small PFD and a small P&ID) are the unit tests of both
 sides: `test_label_layout.py` holds the parser to what a person works out on
-paper, `packages/tools/src/drawing-redraw/labels.test.ts` holds the canvas
+paper, `packages/tools/src/ee/cad/drawing-redraw/labels.test.ts` holds the canvas
 to the same rows.
 
 The picture of a DWG, DXF or DGN frames the sheet, not model space
-(`server/parser/cad/dwg_frame.py`). Model space has no paper, so a note parked
+(`server/parser/cad/ee/dwg_frame.py`). Model space has no paper, so a note parked
 far off the sheet would otherwise hold the sheet in a corner of the picture.
 The frame is the sheet's border when there is one: the largest closed polyline
 whose box holds at least 90% of the geometry, text not counted. It loses to a

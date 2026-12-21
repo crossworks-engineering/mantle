@@ -21,6 +21,12 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ensureTestAnchor, superuserExec } from '@mantle/db/test-support';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 /** Runs inside the stubbed sidecar pass: a user acting while it runs. */
 const midRun = vi.hoisted(() => ({ hook: null as null | (() => Promise<void>) }));
 
@@ -350,8 +356,8 @@ describe.skipIf(!URL)('dwg-reindex', () => {
   });
 
   it('a sealed answer filed by circuit_verify is untouched by a real rebuild: the seal holds and it still applies (L6)', async () => {
-    const store = await import('../../../../packages/tools/src/circuit-trace/checks-store');
-    const check = await import('../../../../packages/tools/src/circuit-trace/check');
+    const store = await import('../../../../packages/tools/src/ee/cad/circuit-trace/checks-store');
+    const check = await import('../../../../packages/tools/src/ee/cad/circuit-trace/check');
     const revision = BYTES_SHA.slice(0, 16);
     const t = await c.createTable(anchor, {
       title: `${tag} sealed`,

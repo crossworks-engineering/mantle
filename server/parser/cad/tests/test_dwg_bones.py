@@ -19,6 +19,8 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+# The CAD readers are Enterprise Edition code (LICENSE-EE.md), in ../ee.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ee"))
 
 import dwg_bones  # noqa: E402
 

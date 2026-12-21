@@ -13,6 +13,12 @@ import { isParserError, resetParserFailures, withParserScope } from '@mantle/fil
 import { inProcessPipelineFetch } from '@mantle/files/pipelines/test-job';
 import { parseFileSheets } from './file-database';
 import { pipelinesOf } from './pipeline-registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 /** The box's pipelines (the registry): the built-ins. */
 const pipelines = pipelinesOf([]);
 
@@ -347,6 +353,7 @@ describe('a PDF, read by the packages pdf-router and drawing-pdf', () => {
     'src',
     'pipelines',
     'pkg',
+    'ee',
     'drawing-pdf',
     'fixtures',
   );

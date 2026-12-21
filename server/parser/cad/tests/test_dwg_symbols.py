@@ -27,6 +27,8 @@ from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+# The CAD readers are Enterprise Edition code (LICENSE-EE.md), in ../ee.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ee"))
 
 try:
     import ezdxf
@@ -473,7 +475,7 @@ class APatternedHatch(unittest.TestCase):
     def test_two_processes_draw_the_same_picture(self):
         import json
 
-        first, second = (json.loads(out) for out in self.two_runs(HATCH_SVGS, os.path.dirname(HERE)))
+        first, second = (json.loads(out) for out in self.two_runs(HATCH_SVGS, os.path.join(os.path.dirname(HERE), "ee")))
         self.assertEqual(len(first), 1)
         self.assertIn("<path", first[0])
         self.assertEqual(first, second)
@@ -483,7 +485,7 @@ class APatternedHatch(unittest.TestCase):
             import matplotlib  # noqa: F401
         except Exception:
             self.skipTest("matplotlib not installed")
-        first, second = self.two_runs(HATCH_PICTURE, os.path.join(os.path.dirname(HERE), "cad.py"))
+        first, second = self.two_runs(HATCH_PICTURE, os.path.join(os.path.dirname(HERE), "ee", "cad.py"))
         self.assertEqual(len(first.strip()), 64)
         self.assertEqual(first, second)
 

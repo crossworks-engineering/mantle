@@ -30,6 +30,7 @@ import {
   isDefaultFileText,
   INGESTABLE_EXTS,
   isDrawingExt,
+  isEnterpriseDrawingExt,
   MEDIA_EXTS,
   parserRouteForExt,
   exportHintForExt,
@@ -37,6 +38,7 @@ import {
   LEGACY_SHEET_EXTS,
   type ParserError,
 } from '@mantle/files';
+import { editionFeature } from '@mantle/config';
 import { log, recordSkippedTrace, step } from '@mantle/tracing';
 import { errorMessage, ProviderWaitError, providerWaitOf } from '@mantle/std';
 import { documentWorkerPrefersNative } from '@mantle/runtime/agent';
@@ -96,8 +98,16 @@ function fileTypeOf(node: typeof nodes.$inferSelect): {
   return { filename, ext, mime };
 }
 
-/** True when the read of a file no reader takes (route `none`) gave its
- *  name only: it gets the default text. */
+/** True when no reader takes the file on this box: route `none`, or a
+ *  drawing with the drawing readers off (Enterprise Edition, switch `cad`). */
+function noReaderFor(ext: string): boolean {
+  return (
+    parserRouteForExt(ext) === 'none' || (isEnterpriseDrawingExt(ext) && !editionFeature('cad'))
+  );
+}
+
+/** True when the read of a file no reader takes gave its name only: it gets
+ *  the default text. */
 function noReaderHollow(
   node: typeof nodes.$inferSelect,
   type: { ext: string; mime: string },
@@ -105,7 +115,7 @@ function noReaderHollow(
 ): boolean {
   const parserRoute = parserRouteForExt(type.ext);
   return (
-    parserRoute === 'none' &&
+    noReaderFor(type.ext) &&
     isHollowFilenameBody({ mime: type.mime, parserRoute, rawBody: body, title: node.title })
   );
 }
@@ -1212,7 +1222,9 @@ export async function loadExtractableBody(
       rawBody,
       title: node.title,
     });
-  if (hollow && parserRouteForExt(fileExt) === 'none') {
+  // A drawing on a box with the drawing readers off has no reader there,
+  // so it gets the default text too (noReaderFor).
+  if (hollow && noReaderFor(fileExt)) {
     rawBody = await step(
       { name: 'default_text', kind: 'compute', input: { ext: fileExt, filename: fileNameForType } },
       async (h) => {

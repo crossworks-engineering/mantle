@@ -26,6 +26,12 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AGENT_TEXT_MAX_CHARS } from '@mantle/content/pipeline-agent';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 vi.mock('@mantle/embeddings', async (orig) => ({
   ...(await orig<typeof import('@mantle/embeddings')>()),
   embedBatch: async (_owner: string, texts: string[]) => texts.map(() => new Array(768).fill(0)),

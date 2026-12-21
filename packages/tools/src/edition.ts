@@ -27,4 +27,15 @@ const CONTROL: readonly BuiltinToolDef[] = editionFeature('control-center')
   ? (await import('./ee/builtins-control')).CONTROL_TOOLS
   : [];
 
-export const EDITION_TOOLS: readonly BuiltinToolDef[] = [...BULLETIN, ...CONTROL];
+// The engineering drawing tools (the `cad` switch, docs/editions.md): a
+// piping circuit traced across the uploaded DWG, DXF and DGN drawings and
+// its image check (circuit_trace, circuit_verify), a drawing drawn
+// (dwg_render), and a drawing rebuilt as a Present canvas (drawing_redraw).
+const CAD: readonly BuiltinToolDef[] = editionFeature('cad')
+  ? [
+      ...(await import('./ee/cad/builtins-circuits')).CIRCUIT_TOOLS,
+      ...(await import('./ee/cad/builtins-drawing-redraw')).DRAWING_REDRAW_TOOLS,
+    ]
+  : [];
+
+export const EDITION_TOOLS: readonly BuiltinToolDef[] = [...BULLETIN, ...CONTROL, ...CAD];

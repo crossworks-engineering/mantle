@@ -1,7 +1,7 @@
 /**
  * The golden compare of the move of `plot-dwf` (docs/pipelines.md, "The
  * same-result proof of a move"). The golden files in
- * packages/files/src/pipelines/pkg/plot-dwf/golden/ were written by the OLD
+ * packages/files/src/pipelines/pkg/ee/plot-dwf/golden/ were written by the OLD
  * path (the adapter in file-database.ts and the parser's grid job) before the
  * move, in their own commits. Here the step runs in this process, its result
  * is mapped as readSheets maps it, and it must give the same golden text,
@@ -34,7 +34,7 @@ import { parsedFileOfRun, type ParsedFile } from './file-database';
 import { goldenOf } from './pipeline-golden';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'plot-dwf');
+const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'ee', 'plot-dwf');
 const FIXTURES = readdirSync(path.join(PKG, 'fixtures'))
   .filter((n) => n.endsWith('.dwf'))
   .sort();

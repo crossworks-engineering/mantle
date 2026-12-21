@@ -11,6 +11,12 @@
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 type Scenario = 'clean' | 'exposed' | 'missing' | 'shared' | 'agent' | 'group' | 'exports';
 const state: { scenario: Scenario } = { scenario: 'clean' };
 
@@ -56,7 +62,7 @@ vi.mock('@mantle/db/viewer', async (importOriginal) => ({
   asSystem: (fn: () => unknown) => fn(),
 }));
 
-import { listBaseBuiltins } from './registry';
+import { isEditionTool, listBaseBuiltins } from './registry';
 import { builtinPolicy, policyLowers } from './tool-policy';
 import {
   clientSourcedGate,
@@ -528,7 +534,10 @@ describe("the client-sourced guard answers as main's WRITE_RULES did (A5 step 6d
 
   it('main named only builtins that exist, and every builtin write', () => {
     const known = new Set(tools.map((t) => t.slug));
-    expect(Object.keys(MAIN_WRITE_RULES).filter((s) => !known.has(s))).toEqual([]);
+    // The Enterprise drawing tools main named are the edition's (on here).
+    expect(Object.keys(MAIN_WRITE_RULES).filter((s) => !known.has(s) && !isEditionTool(s))).toEqual(
+      [],
+    );
   });
 
   it('every builtin and input shape, in every database answer', async () => {

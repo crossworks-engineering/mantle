@@ -22,6 +22,8 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+# The CAD readers are Enterprise Edition code (LICENSE-EE.md), in ../ee.
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "ee"))
 
 try:
     import cv2  # noqa: F401
@@ -37,7 +39,7 @@ except ImportError:  # pragma: no cover - depends on the environment
         raise
     HAVE = False
 
-STEP_PY = os.path.join(os.path.dirname(HERE), "drawing_raster.py")
+STEP_PY = os.path.join(os.path.dirname(HERE), "ee", "drawing_raster.py")
 
 
 def sheet_tiff(w=2100, h=1500, dpi=200, mode="1", compression="group4"):

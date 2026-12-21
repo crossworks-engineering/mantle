@@ -26,6 +26,12 @@ import {
   Where,
 } from './pipeline-compare';
 import { pipelinesOf as registryOf } from '@mantle/content/pipeline-registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 /** The box's pipelines (the registry): the built-ins. */
 const pipelines = registryOf([]);
 const pipelinesOf = async () => pipelines;

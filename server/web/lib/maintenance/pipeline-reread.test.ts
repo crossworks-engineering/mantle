@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readerFor, BUILTIN_PIPELINES, isAgent } from '@mantle/files';
 import { BAD_LIMIT } from './dwg-reindex';
 import { AGENT_REFUSED, readByOlder, runPipelineReread } from './pipeline-reread';
 import { pipelinesOf as registryOf } from '@mantle/content/pipeline-registry';
+
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
 /** The box's pipelines (the registry): the built-ins. */
 const pipelines = registryOf([]);
 const pipelinesOf = async () => pipelines;

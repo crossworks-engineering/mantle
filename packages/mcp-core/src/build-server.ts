@@ -45,8 +45,6 @@ import {
   APP_GUIDE_TOOLS,
   CODE_TOOLS,
   DIAGRAM_TOOLS,
-  CIRCUIT_TOOLS,
-  DRAWING_REDRAW_TOOLS,
   FILE_SQL_TOOLS,
   FILE_PROCESSING_TOOLS,
   FILE_REINDEX_TOOLS,
@@ -118,7 +116,7 @@ import {
 } from '@mantle/tools';
 import { FILE_HISTORY_TOOLS } from '@mantle/tools';
 import {} from '@mantle/content';
-import { feature, telegramAllowed } from '@mantle/config';
+import { editionFeature, feature, telegramAllowed } from '@mantle/config';
 import { makeRegisterContext } from './register/context';
 import type { LoginMcpChannel, OwnerSurfaceVia } from '@mantle/tools';
 import { registerSearchTools } from './register/search';
@@ -445,12 +443,6 @@ export function registerMantleTools(
   // read from the guide files in the image, so an outside agent draws to the
   // same rules as the Draftsman. Static reads, no spend.
   registerBuiltinTools(DIAGRAM_TOOLS);
-  // A piping circuit traced across the uploaded DWG, DXF and DGN drawings, in the
-  // caller's scope (the table reads of table_sql). Read only, no spend.
-  registerBuiltinTools(CIRCUIT_TOOLS);
-  // One drawing rebuilt as a Present canvas from its own file database, in
-  // the caller's scope (file_sql's read); saved as present_create saves.
-  registerBuiltinTools(DRAWING_REDRAW_TOOLS);
   // One read-only SELECT over a table-type file's own database, in the
   // caller's scope. Read only, no spend.
   registerBuiltinTools(FILE_SQL_TOOLS);
@@ -663,8 +655,9 @@ export const MANTLE_MCP_INSTRUCTIONS = [
   "A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists those with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call.",
   // Loaded on every connection, so a pointer: circuit_trace's result
   // carries the steps the internal agents' skills give (`workflow`, one
-  // text: @mantle/tools circuit-trace/workflow.ts).
-  CIRCUIT_STEPS_POINTER,
+  // text: @mantle/tools circuit-workflow.ts). Only where the drawing tools
+  // are on (switch `cad`, Enterprise Edition): it names no tool a box lacks.
+  ...(editionFeature('cad') ? [CIRCUIT_STEPS_POINTER] : []),
 ].join(' ');
 
 /** Create a fresh `McpServer` with the full Mantle tool surface, scoped to

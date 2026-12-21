@@ -19,6 +19,12 @@ import { ensureWorkbookDoc, tableDocFromGrid } from '@mantle/content-core/table-
 import { inProcessPipelineFetch, pipelineRunAnswer } from '@mantle/files/pipelines/test-job';
 import type { ToolHandlerContext } from './types';
 
+// The drawing readers and tools are Enterprise Edition code (switch `cad`,
+// LICENSE-EE.md): on for this file, before any module reads the switch.
+vi.hoisted(() => {
+  process.env.MANTLE_EDITION_FEATURES = 'cad=on';
+});
+
 type Row = { id: string; path: string; title: string; data: Record<string, unknown> };
 const h = vi.hoisted(() => ({
   rows: new Map<string, Row>(),
@@ -294,6 +300,7 @@ describe('testPipeline: a reader', () => {
         'src',
         'pipelines',
         'pkg',
+        'ee',
         'drawing-pdf',
         'fixtures',
         'unsure-vector.pdf',
