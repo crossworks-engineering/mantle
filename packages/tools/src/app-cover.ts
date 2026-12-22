@@ -4,10 +4,16 @@
  * (Bun.Image), so a generated picture of a few MB never reaches a card. The
  * shape is left as it is: the card crops it.
  */
-import { setAppCover } from '@mantle/content';
+import { APP_COVER_MAX_BYTES, setAppCover } from '@mantle/content';
 
-/** The width a card needs at twice the pixels. */
-const COVER_WIDTH = 960;
+/** The width a card needs at twice the pixels, then smaller tries for a
+ *  picture so busy that its WebP passes what an app may keep. */
+const COVER_TRIES = [
+  { width: 960, quality: 78 },
+  { width: 960, quality: 55 },
+  { width: 640, quality: 50 },
+  { width: 480, quality: 40 },
+] as const;
 /** A picture past this many pixels is refused before it is decoded. */
 const COVER_MAX_PIXELS = 50_000_000;
 /** Past this, app_update does not read the file. */
@@ -30,11 +36,14 @@ export async function appCoverWebp(bytes: Uint8Array): Promise<Buffer | null> {
   try {
     const { width, height } = await new Image(bytes).metadata();
     if (width * height > COVER_MAX_PIXELS) return null;
-    const out = await new Image(bytes)
-      .resize(COVER_WIDTH, COVER_WIDTH, { fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 78 })
-      .bytes();
-    return Buffer.from(out);
+    for (const { width: side, quality } of COVER_TRIES) {
+      const out = await new Image(bytes)
+        .resize(side, side, { fit: 'inside', withoutEnlargement: true })
+        .webp({ quality })
+        .bytes();
+      if (out.length <= APP_COVER_MAX_BYTES) return Buffer.from(out);
+    }
+    return null;
   } catch {
     return null;
   }

@@ -88,11 +88,7 @@ import {
 import { BUNDLE_READ_LIMITS, BundleReadError, readBundleTree } from './code/git-bundle-read';
 import { recordIngest } from '@mantle/tracing';
 import { buildAndStageApp } from './app-build-stage';
-import {
-  APP_COVER_SOURCE_MAX_BYTES,
-  APP_COVER_UNREADABLE,
-  setAppCoverFromImage,
-} from './app-cover';
+import { APP_COVER_SOURCE_MAX_BYTES, APP_COVER_UNREADABLE, appCoverWebp } from './app-cover';
 import { APP_ICON_MAX, APP_TINTS, type AppTint } from '@mantle/client-types/app-nav';
 import { resolveTool } from './resolve';
 import { appToolWarnings, toolReachesTables } from './app-tool-level';
@@ -348,10 +344,10 @@ const app_update: BuiltinToolDef = {
       };
     }
     try {
-      // The picture first: a file that is no picture changes nothing.
-      if (coverId === '') {
-        if (!(await setAppCover(ctx.ownerId, id, null))) return notFound('app', id, 'app_list');
-      } else if (coverId) {
+      // Read and shrunk before anything is written: a file that is no picture
+      // changes nothing.
+      let cover: Buffer | null = null;
+      if (coverId) {
         const file = await fileById({ ownerId: ctx.ownerId, fileId: coverId });
         if (!file) return notFound('file', coverId, 'file_list / search_nodes');
         if (!file.mimeType?.startsWith('image/') || file.sizeBytes > APP_COVER_SOURCE_MAX_BYTES) {
@@ -359,12 +355,14 @@ const app_update: BuiltinToolDef = {
         }
         const read = await readFileById({ ownerId: ctx.ownerId, fileId: coverId });
         if (!read) return { ok: false, error: `Couldn't read file ${coverId} from storage.` };
-        const done = await setAppCoverFromImage(ctx.ownerId, id, read.bytes);
-        if (done === 'unreadable') return { ok: false, error: APP_COVER_UNREADABLE };
-        if (done === 'no-app') return notFound('app', id, 'app_list');
+        cover = await appCoverWebp(read.bytes);
+        if (!cover) return { ok: false, error: APP_COVER_UNREADABLE };
       }
       const app = await updateAppMeta(ctx.ownerId, id, patch);
       if (!app) return notFound('app', id, 'app_list');
+      if (coverId !== null && !(await setAppCover(ctx.ownerId, id, cover))) {
+        return notFound('app', id, 'app_list');
+      }
       void notifyAppNavChanged(ctx.ownerId);
       ctx.step?.setOutput({
         id,
@@ -379,7 +377,7 @@ const app_update: BuiltinToolDef = {
           icon: app.icon,
           color: app.color,
           tags: app.tags,
-          has_cover: !!app.coverAt,
+          has_cover: coverId === null ? !!app.coverAt : cover !== null,
         },
       };
     } catch (err) {

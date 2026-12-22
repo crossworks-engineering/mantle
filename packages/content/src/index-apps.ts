@@ -77,6 +77,7 @@ export {
   assertNewAppCodeRight,
   updateAppMeta,
   setAppCover,
+  APP_COVER_MAX_BYTES,
   getAppCover,
   setAppAuthorLevel,
   lowerAuthorLevel,
