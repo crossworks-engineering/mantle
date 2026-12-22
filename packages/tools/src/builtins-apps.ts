@@ -2048,63 +2048,76 @@ async function versionsTooBig(ownerId: string, id: string): Promise<string | nul
 }
 
 /**
- * app_export's git mode: the app's versions (each publish) as commits of
- * one branch, oldest first, in a `.bundle` file saved where a package
- * export lands. Code only: each version's published tree (never the draft a
- * row keeps, nor the data, the manifest's tools or any secret). The right
- * is a package's without data (assertMayCopyApp: a read of the app), and
- * the rows are read in the caller's scope. The work is bounded before any
- * code is read (GIT_EXPORT_MAX_SOURCE_BYTES), the bundle is written on disk
- * (GitBundleWriter), and a process runs GIT_EXPORT_MAX_PARALLEL at a time.
+ * An app's versions (each publish) as commits of one branch, oldest first,
+ * in a git bundle at `dest`. Code only: each version's published tree (never
+ * the draft a row keeps, nor the data, the manifest's tools or any secret).
+ * The right is a package's without data (assertMayCopyApp: a read of the
+ * app), and the rows are read in the caller's scope. The work is bounded
+ * before any code is read (GIT_EXPORT_MAX_SOURCE_BYTES), the bundle is
+ * written on disk (GitBundleWriter), and a process runs
+ * GIT_EXPORT_MAX_PARALLEL at a time. `dest` is the caller's to remove.
  */
-async function exportGitBundle(
-  ctx: Parameters<BuiltinToolDef['handler']>[1],
-  id: string,
-): Promise<ToolHandlerResult> {
+export async function writeAppGitBundle(ownerId: string, id: string, dest: string) {
   if (gitExportsRunning >= GIT_EXPORT_MAX_PARALLEL) {
     return {
-      ok: false,
+      ok: false as const,
       error:
         'other git exports are running: try again in a minute, or compare versions in place with code_diff',
     };
   }
   gitExportsRunning++;
   let work: string | null = null;
-  let dest: string | null = null;
   let writer: GitBundleWriter | null = null;
   try {
     await assertMayCopyApp(id, false);
-    const app = await getApp(ctx.ownerId, id);
+    const app = await getApp(ownerId, id);
     if (!app) return notFound('app', id, 'app_list');
-    const tooBig = await versionsTooBig(ctx.ownerId, id);
-    if (tooBig) return { ok: false, error: tooBig };
+    const tooBig = await versionsTooBig(ownerId, id);
+    if (tooBig) return { ok: false as const, error: tooBig };
     work = await appPackageTempPath('.gitwork');
-    dest = await appPackageTempPath('.bundle');
     writer = new GitBundleWriter(work);
     let versions = 0;
-    for await (const v of appVersionSources(ctx.ownerId, id)) {
+    for await (const v of appVersionSources(ownerId, id)) {
       if (!v.source) continue;
       await writer.add(versionCommit({ ...v, source: v.source }));
       versions++;
       if (writer.packedBytes > GIT_BUNDLE_MAX_BYTES) {
         return {
-          ok: false,
+          ok: false as const,
           error: `the app's versions pass the ${MB(GIT_BUNDLE_MAX_BYTES)} MB a git bundle may hold: compare versions in place with app_log and code_diff instead`,
         };
       }
     }
     if (versions === 0) {
       return {
-        ok: false,
+        ok: false as const,
         error: `app ${id} has no version with code: compare in place with app_log and code_diff, or export the package (format mantleapp)`,
       };
     }
     const bundle = await writer.finish(dest);
     writer = null;
+    return { ok: true as const, filename: `${exportStem(app.title)}.bundle`, bundle };
+  } finally {
+    gitExportsRunning--;
+    await writer?.discard();
+    if (work) await rm(work, { force: true });
+  }
+}
+
+/** app_export's git mode: the bundle, saved where a package export lands. */
+async function exportGitBundle(
+  ctx: Parameters<BuiltinToolDef['handler']>[1],
+  id: string,
+): Promise<ToolHandlerResult> {
+  let dest: string | null = null;
+  try {
+    dest = await appPackageTempPath('.bundle');
+    const written = await writeAppGitBundle(ctx.ownerId, id, dest);
+    if (!written.ok) return written;
+    const { bundle, filename } = written;
     const spooled = await spoolUpload(createReadStream(dest), {
       maxBytes: GIT_BUNDLE_MAX_BYTES + 64 * 1024 * 1024,
     });
-    const filename = `${exportStem(app.title)}.bundle`;
     const { file, landedIn } = await saveExport({ ownerId: ctx.ownerId, filename, spooled });
     ctx.step?.setOutput({ id, file_id: file.id, commits: bundle.commits });
     return {
@@ -2130,9 +2143,6 @@ async function exportGitBundle(
   } catch (err) {
     return toolError(err, 'app_export git');
   } finally {
-    gitExportsRunning--;
-    await writer?.discard();
-    if (work) await rm(work, { force: true });
     if (dest) await rm(dest, { force: true });
   }
 }

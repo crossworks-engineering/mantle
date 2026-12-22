@@ -123,6 +123,8 @@ POST /api/apps/:id/cover: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rot
 DELETE /api/apps/:id/cover: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/apps/:id/cover: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a5 key-revoked=a5
 POST /api/apps/:id/db-broker: disabled-cookie=a10 bumped-cookie=a10 gone-cookie=a10 rotated-bearer=a10 expired-bearer=a10 key-unknown=a3 key-revoked=a3
+GET /api/apps/:id/diff: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
+HEAD /api/apps/:id/diff: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 PUT /api/apps/:id/draft: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 DELETE /api/apps/:id/draft: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/apps/:id/duplicate: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3

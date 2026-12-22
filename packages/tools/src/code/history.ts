@@ -104,6 +104,149 @@ const describeSide = (s: Side) => ({
   ...(s.noDraft ? { no_draft: true } : {}),
 });
 
+type ComparedFile = {
+  path: string;
+  change: 'added' | 'removed' | 'modified';
+  diff?: string;
+  /** Changed, and past the answer's limit: ask for its path alone. */
+  diff_omitted?: true;
+};
+
+type Compared = {
+  ok: true;
+  output: {
+    target: string;
+    from: ReturnType<typeof describeSide>;
+    to: ReturnType<typeof describeSide>;
+    entry_changed?: { from: string; to: string };
+    changed: number;
+    unchanged: number;
+    files: ComparedFile[];
+    hint?: string;
+  };
+};
+
+/**
+ * The compare itself: what code_diff answers, and what the app's Info panel
+ * shows (GET /api/apps/:id/diff). Reads in the caller's scope.
+ */
+export async function compareAppCode(
+  ownerId: string,
+  id: string,
+  input: { from?: unknown; to?: unknown; path?: unknown },
+): Promise<Compared | Fail> {
+  const from = parseDiffRef(input.from, 'live');
+  if ('ok' in from) return from;
+  const to = parseDiffRef(input.to, 'draft');
+  if ('ok' in to) return to;
+  try {
+    const app = await getApp(ownerId, id);
+    if (!app) return notFound('app', id, 'app_list');
+    const a = await readSide(ownerId, app, id, from);
+    if ('ok' in a) return a;
+    const b = await readSide(ownerId, app, id, to);
+    if ('ok' in b) return b;
+    const target = `${APP_TARGET_PREFIX}${id}`;
+
+    const asked = normCodePath(input.path);
+    let paths: string[];
+    if (asked) {
+      const inA = codeFileKey(a.tree.files, input.path);
+      const inB = codeFileKey(b.tree.files, input.path);
+      const key = Object.hasOwn(b.tree.files, inB) ? inB : inA;
+      if (!Object.hasOwn(a.tree.files, key) && !Object.hasOwn(b.tree.files, key)) {
+        const all = [
+          ...new Set([...Object.keys(a.tree.files), ...Object.keys(b.tree.files)]),
+        ].sort();
+        return {
+          ok: false,
+          error: `no file '${asked.slice(0, 120)}' in ${a.ref} or ${b.ref}. Its files: ${all.slice(0, 20).join(', ')}${all.length > 20 ? ', …' : ''}`,
+        };
+      }
+      paths = [key];
+    } else {
+      paths = [...new Set([...Object.keys(a.tree.files), ...Object.keys(b.tree.files)])].sort();
+    }
+
+    const cutHint = asked
+      ? 'compare fewer versions apart, or read the file with code_view (the draft)'
+      : 'pass path for that one file';
+    let budget = ALL_DIFF_LINES;
+    let cells = ALL_DIFF_CELLS;
+    let chars = ALL_DIFF_CHARS;
+    let coarse = 0;
+    let unchanged = 0;
+    let omitted = 0;
+    const files: ComparedFile[] = [];
+    for (const p of paths) {
+      const had = Object.hasOwn(a.tree.files, p);
+      const has = Object.hasOwn(b.tree.files, p);
+      const before = had ? toLf(a.tree.files[p]!) : '';
+      const after = has ? toLf(b.tree.files[p]!) : '';
+      if (had && has && before === after) {
+        unchanged++;
+        continue;
+      }
+      const change = !had ? 'added' : !has ? 'removed' : 'modified';
+      if (!asked && (budget <= 0 || chars <= 0)) {
+        omitted++;
+        files.push({ path: p, change, diff_omitted: true });
+        continue;
+      }
+      const max = asked ? ONE_FILE_DIFF_LINES : Math.min(FILE_DIFF_LINES, budget);
+      // The match's cost at most (before the common head and tail go).
+      const cost = splitLines(before).lines.length * splitLines(after).lines.length;
+      const allowed = Math.min(DIFF_MAX_CELLS, cells);
+      if (cost > allowed) coarse++;
+      cells -= Math.min(cost, allowed);
+      let diff = unifiedDiff(p, before, after, max, cutHint, allowed);
+      if (diff.length > chars) {
+        if (!asked) {
+          omitted++;
+          files.push({ path: p, change, diff_omitted: true });
+          continue;
+        }
+        diff = `${diff.slice(0, chars)}\n… diff cut at ${chars} characters; ${cutHint}`;
+      }
+      chars -= diff.length;
+      budget -= diff.split('\n').length;
+      files.push({ path: p, change, diff });
+    }
+    const notes: string[] = [];
+    if (a.noDraft || b.noDraft) {
+      notes.push('There is no draft you can see, so the draft side is the live code.');
+    }
+    if (omitted) {
+      notes.push(
+        `${omitted} changed file(s) are listed without a diff (the answer's limit): pass path for one.`,
+      );
+    }
+    if (coarse) {
+      notes.push(
+        `${coarse} file diff(s) may show a large change as whole blocks (the compare's work limit): pass path for one.`,
+      );
+    }
+    if (files.length === 0) notes.push(`No change between ${a.ref} and ${b.ref}.`);
+    return {
+      ok: true,
+      output: {
+        target,
+        from: describeSide(a),
+        to: describeSide(b),
+        ...(a.tree.entry !== b.tree.entry
+          ? { entry_changed: { from: a.tree.entry, to: b.tree.entry } }
+          : {}),
+        changed: files.length,
+        unchanged,
+        files,
+        ...(notes.length ? { hint: notes.join(' ') } : {}),
+      },
+    };
+  } catch (err) {
+    return toolError(err, 'code tools');
+  }
+}
+
 const code_diff: BuiltinToolDef = {
   slug: 'code_diff',
   policy: {
@@ -159,117 +302,12 @@ const code_diff: BuiltinToolDef = {
         error: `target ${shown} names no source tree: write app:<id>, the app's id from app_list`,
       };
     }
-    const from = parseDiffRef(input.from, 'live');
-    if ('ok' in from) return from;
-    const to = parseDiffRef(input.to, 'draft');
-    if ('ok' in to) return to;
-    try {
-      const app = await getApp(ctx.ownerId, id);
-      if (!app) return notFound('app', id, 'app_list');
-      const a = await readSide(ctx.ownerId, app, id, from);
-      if ('ok' in a) return a;
-      const b = await readSide(ctx.ownerId, app, id, to);
-      if ('ok' in b) return b;
-      const target = `${APP_TARGET_PREFIX}${id}`;
-
-      const asked = normCodePath(input.path);
-      let paths: string[];
-      if (asked) {
-        const inA = codeFileKey(a.tree.files, input.path);
-        const inB = codeFileKey(b.tree.files, input.path);
-        const key = Object.hasOwn(b.tree.files, inB) ? inB : inA;
-        if (!Object.hasOwn(a.tree.files, key) && !Object.hasOwn(b.tree.files, key)) {
-          const all = [
-            ...new Set([...Object.keys(a.tree.files), ...Object.keys(b.tree.files)]),
-          ].sort();
-          return {
-            ok: false,
-            error: `no file '${asked.slice(0, 120)}' in ${a.ref} or ${b.ref}. Its files: ${all.slice(0, 20).join(', ')}${all.length > 20 ? ', …' : ''}`,
-          };
-        }
-        paths = [key];
-      } else {
-        paths = [...new Set([...Object.keys(a.tree.files), ...Object.keys(b.tree.files)])].sort();
-      }
-
-      const cutHint = asked
-        ? 'compare fewer versions apart, or read the file with code_view (the draft)'
-        : 'pass path for that one file';
-      let budget = ALL_DIFF_LINES;
-      let cells = ALL_DIFF_CELLS;
-      let chars = ALL_DIFF_CHARS;
-      let coarse = 0;
-      let unchanged = 0;
-      let omitted = 0;
-      const files: Record<string, unknown>[] = [];
-      for (const p of paths) {
-        const had = Object.hasOwn(a.tree.files, p);
-        const has = Object.hasOwn(b.tree.files, p);
-        const before = had ? toLf(a.tree.files[p]!) : '';
-        const after = has ? toLf(b.tree.files[p]!) : '';
-        if (had && has && before === after) {
-          unchanged++;
-          continue;
-        }
-        const change = !had ? 'added' : !has ? 'removed' : 'modified';
-        if (!asked && (budget <= 0 || chars <= 0)) {
-          omitted++;
-          files.push({ path: p, change, diff_omitted: true });
-          continue;
-        }
-        const max = asked ? ONE_FILE_DIFF_LINES : Math.min(FILE_DIFF_LINES, budget);
-        // The match's cost at most (before the common head and tail go).
-        const cost = splitLines(before).lines.length * splitLines(after).lines.length;
-        const allowed = Math.min(DIFF_MAX_CELLS, cells);
-        if (cost > allowed) coarse++;
-        cells -= Math.min(cost, allowed);
-        let diff = unifiedDiff(p, before, after, max, cutHint, allowed);
-        if (diff.length > chars) {
-          if (!asked) {
-            omitted++;
-            files.push({ path: p, change, diff_omitted: true });
-            continue;
-          }
-          diff = `${diff.slice(0, chars)}\n… diff cut at ${chars} characters; ${cutHint}`;
-        }
-        chars -= diff.length;
-        budget -= diff.split('\n').length;
-        files.push({ path: p, change, diff });
-      }
-      ctx.step?.setOutput({ target, from: a.ref, to: b.ref, changed: files.length });
-      const notes: string[] = [];
-      if (a.noDraft || b.noDraft) {
-        notes.push('There is no draft you can see, so the draft side is the live code.');
-      }
-      if (omitted) {
-        notes.push(
-          `${omitted} changed file(s) are listed without a diff (the answer's limit): pass path for one.`,
-        );
-      }
-      if (coarse) {
-        notes.push(
-          `${coarse} file diff(s) may show a large change as whole blocks (the compare's work limit): pass path for one.`,
-        );
-      }
-      if (files.length === 0) notes.push(`No change between ${a.ref} and ${b.ref}.`);
-      return {
-        ok: true,
-        output: {
-          target,
-          from: describeSide(a),
-          to: describeSide(b),
-          ...(a.tree.entry !== b.tree.entry
-            ? { entry_changed: { from: a.tree.entry, to: b.tree.entry } }
-            : {}),
-          changed: files.length,
-          unchanged,
-          files,
-          ...(notes.length ? { hint: notes.join(' ') } : {}),
-        },
-      };
-    } catch (err) {
-      return toolError(err, 'code tools');
+    const done = await compareAppCode(ctx.ownerId, id, input);
+    if (done.ok) {
+      const { target, from, to, changed } = done.output;
+      ctx.step?.setOutput({ target, from: from.ref, to: to.ref, changed });
     }
+    return done;
   },
 };
 

@@ -142,7 +142,14 @@ export {
 export { FILE_HISTORY_TOOLS } from './builtins';
 export { PAGE_TOOLS, PAGE_TOOL_SLUGS } from './builtins-pages';
 export { DRAW_TOOLS, DRAW_TOOL_SLUGS } from './builtins-draws';
-export { APP_TOOLS, APP_TOOL_SLUGS, APP_DATA_TOOLS, APP_DATA_TOOL_SLUGS } from './builtins-apps';
+export {
+  APP_TOOLS,
+  APP_TOOL_SLUGS,
+  APP_DATA_TOOLS,
+  APP_DATA_TOOL_SLUGS,
+  writeAppGitBundle,
+} from './builtins-apps';
+export { compareAppCode } from './code/history';
 // App timers (docs/app-timers.md): the maintenance worker's tick.
 export { runDueAppTimers, type AppTimerTick } from './app-timers/tick';
 // The one plan of an app tool call: the broker's and the timers'.

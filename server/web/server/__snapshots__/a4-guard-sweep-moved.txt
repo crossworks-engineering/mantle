@@ -274,7 +274,7 @@ m272 500 content-type=application/json cache-control=no-store  [pipeline:login o
 m273 500 content-type=application/json cache-control=no-store  [pipeline:login ok {"email":"admin-5555@example.invalid","kind":"admin","loginId":"55555555-5555-4555-8555-555555555555","sessionEpoch":0,"source":"api","user.actor":{"id":"55555555-5555-4555-8555-555555555555","email":"admin-5555@example.invalid","displayName":"admin 5555","isOwner":false},"user.email":"admin-5555@example.invalid","user.id":"33333333-3333-4333-8333-333333333333"} actor=login:rw:55555555-5555-4555-8555-555555555555 out=user:false]
 m274 500 content-type=application/json cache-control=no-store  [pipeline:login ok {"email":"member-2222@example.invalid","kind":"member","loginId":"22222222-2222-4222-8222-222222222222","member.anchorId":"33333333-3333-4333-8333-333333333333","member.contactId":null,"member.displayName":"member 2222","member.email":"member-2222@example.invalid","member.loginId":"22222222-2222-4222-8222-222222222222","member.role":"member","sessionEpoch":0,"source":"api"} actor=login:rw:22222222-2222-4222-8222-222222222222 out=user:false]
 
-# cells whose guard entry moved to the pipeline: 11363
+# cells whose guard entry moved to the pipeline: 11387
 first GET /api/access-keys owner-cookie=m1
 first GET /api/access-keys admin-cookie=m2
 first GET /api/access-keys limited-cookie=m3
@@ -732,6 +732,20 @@ first POST /api/apps/:id/db-broker member-cookie=m54
 first POST /api/apps/:id/db-broker admin-bearer=m55
 first POST /api/apps/:id/db-broker member-bearer=m56
 first POST /api/apps/:id/db-broker revoked-bearer=m57
+first GET /api/apps/:id/diff owner-cookie=m21
+first GET /api/apps/:id/diff admin-cookie=m22
+first GET /api/apps/:id/diff limited-cookie=m23
+first GET /api/apps/:id/diff member-cookie=m24
+first GET /api/apps/:id/diff admin-bearer=m25
+first GET /api/apps/:id/diff member-bearer=m26
+first GET /api/apps/:id/diff revoked-bearer=m27
+first HEAD /api/apps/:id/diff owner-cookie=m28
+first HEAD /api/apps/:id/diff admin-cookie=m29
+first HEAD /api/apps/:id/diff limited-cookie=m30
+first HEAD /api/apps/:id/diff member-cookie=m31
+first HEAD /api/apps/:id/diff admin-bearer=m32
+first HEAD /api/apps/:id/diff member-bearer=m33
+first HEAD /api/apps/:id/diff revoked-bearer=m34
 first PUT /api/apps/:id/draft owner-cookie=m45
 first PUT /api/apps/:id/draft admin-cookie=m46
 first PUT /api/apps/:id/draft limited-cookie=m47
@@ -7332,6 +7346,16 @@ more POST /api/apps/:id/db-broker bumped-cookie=m57
 more POST /api/apps/:id/db-broker gone-cookie=m57
 more POST /api/apps/:id/db-broker rotated-bearer=m57
 more POST /api/apps/:id/db-broker expired-bearer=m57
+more GET /api/apps/:id/diff disabled-cookie=m27
+more GET /api/apps/:id/diff bumped-cookie=m27
+more GET /api/apps/:id/diff gone-cookie=m27
+more GET /api/apps/:id/diff rotated-bearer=m27
+more GET /api/apps/:id/diff expired-bearer=m27
+more HEAD /api/apps/:id/diff disabled-cookie=m34
+more HEAD /api/apps/:id/diff bumped-cookie=m34
+more HEAD /api/apps/:id/diff gone-cookie=m34
+more HEAD /api/apps/:id/diff rotated-bearer=m34
+more HEAD /api/apps/:id/diff expired-bearer=m34
 more PUT /api/apps/:id/draft disabled-cookie=m27
 more PUT /api/apps/:id/draft bumped-cookie=m27
 more PUT /api/apps/:id/draft gone-cookie=m27
