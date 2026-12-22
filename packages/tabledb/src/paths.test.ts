@@ -22,9 +22,9 @@ describe('tableDbRoot default', () => {
     const root = tableDbRoot();
     expect(path.isAbsolute(root)).toBe(true);
     expect(path.basename(root)).toBe('.table-dbs');
-    // Its parent must be the workspace root (the dir holding pnpm-workspace.yaml),
+    // Its parent must be the workspace root (the dir holding .bun-version),
     // so every workspace process resolves the same directory regardless of cwd.
-    expect(fs.existsSync(path.join(path.dirname(root), 'pnpm-workspace.yaml'))).toBe(true);
+    expect(fs.existsSync(path.join(path.dirname(root), '.bun-version'))).toBe(true);
     expect(root).not.toContain(`${path.sep}apps${path.sep}`);
   });
 });

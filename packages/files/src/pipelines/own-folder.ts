@@ -20,10 +20,10 @@
  * version (`x.y.z`) and a draft's word (DRAFT_WORD). Nothing else of a
  * request goes into a path; a word that fails its pattern gives null.
  */
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env } from '@mantle/config';
+import { repoRoot } from '@mantle/std/repo-root';
 import { PIPELINE_ID } from './manifest-check';
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
@@ -42,16 +42,7 @@ export function pipelinesDir(): string {
   const configured = env('MANTLE_PIPELINES_DIR');
   if (configured) return configured;
   if (repoDefault) return repoDefault;
-  let root = process.cwd();
-  for (let cur = path.dirname(fileURLToPath(import.meta.url)); ;) {
-    if (existsSync(path.join(cur, 'pnpm-workspace.yaml'))) {
-      root = cur;
-      break;
-    }
-    const parent = path.dirname(cur);
-    if (parent === cur) break;
-    cur = parent;
-  }
+  const root = repoRoot(path.dirname(fileURLToPath(import.meta.url))) ?? process.cwd();
   return (repoDefault = path.join(root, 'data', 'pipelines'));
 }
 

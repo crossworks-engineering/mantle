@@ -10,13 +10,13 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 import type { MaintenanceTask } from './registry';
 import type { MaintenanceRunView, RunState } from '@mantle/client-types/types/maintenance';
 import { finishRun, recordRunStart } from './history';
 import { errorMessage } from '@mantle/std';
+import { repoRoot } from '@mantle/std/repo-root';
 import { tsCommand } from '@mantle/std/self-spawn';
 
 const MAX_LINES = 2000;
@@ -47,15 +47,10 @@ interface RunRecord {
 
 const store = globalThis as unknown as { __mantleMaintenanceRun?: RunRecord };
 
-/** Walk up from cwd to the workspace root (next dev/start runs in server/web). */
-function repoRoot(): string {
-  let dir = process.cwd();
-  for (let i = 0; i < 6; i += 1) {
-    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir;
-    const parent = dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
+/** The workspace root, from cwd (next dev/start runs in server/web). */
+function workspaceRoot(): string {
+  const root = repoRoot(process.cwd());
+  if (root) return root;
   throw new Error('maintenance: could not locate the workspace root from ' + process.cwd());
 }
 
@@ -134,7 +129,7 @@ export function startRun(
     truncated: false,
   };
 
-  const cwd = resolve(repoRoot(), task.cwd);
+  const cwd = resolve(workspaceRoot(), task.cwd);
   pushLine(
     run,
     `$ bun ${task.script}${args.length ? ' ' + args.join(' ') : ''}  (${live ? 'LIVE' : 'dry-run'})`,

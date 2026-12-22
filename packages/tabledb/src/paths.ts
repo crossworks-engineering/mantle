@@ -1,7 +1,7 @@
 import path from 'node:path';
-import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { env } from '@mantle/config';
+import { repoRoot } from '@mantle/std/repo-root';
 
 /**
  * Storage layout: sqlite workbook files per Table node, under
@@ -25,7 +25,7 @@ import { env } from '@mantle/config';
 
 let cachedDefaultRoot: string | undefined;
 
-/** Nearest ancestor dir containing pnpm-workspace.yaml = the monorepo root.
+/** `.table-dbs` in the monorepo root (repoRoot).
  *  Falls back to cwd when the marker isn't found (e.g. a bundled runtime with
  *  no source tree — but such deployments set TABLE_DB_DIR explicitly). */
 function defaultTableDbRoot(): string {
@@ -36,16 +36,7 @@ function defaultTableDbRoot(): string {
   } catch {
     dir = process.cwd();
   }
-  let root = process.cwd();
-  for (let cur = dir; ;) {
-    if (fs.existsSync(path.join(cur, 'pnpm-workspace.yaml'))) {
-      root = cur;
-      break;
-    }
-    const parent = path.dirname(cur);
-    if (parent === cur) break;
-    cur = parent;
-  }
+  const root = repoRoot(dir) ?? process.cwd();
   cachedDefaultRoot = path.join(root, '.table-dbs');
   return cachedDefaultRoot;
 }

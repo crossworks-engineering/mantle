@@ -12,6 +12,7 @@
     "./egress-test-net": "./src/egress-test-net.ts",
     "./host-ips": "./src/host-ips.ts",
     "./kill-with-parent": "./src/kill-with-parent.ts",
+    "./repo-root": "./src/repo-root.ts",
     "./self-spawn": "./src/self-spawn.ts",
     "./shutdown": "./src/shutdown.ts",
     "./undici": "./src/undici.ts"

@@ -13,7 +13,6 @@
  * so it stays out of client/edge bundles.
  */
 import { copyFile, mkdir, open, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
-import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { and, eq, isNull, lt, sql } from 'drizzle-orm';
@@ -36,6 +35,7 @@ import {
 } from '@mantle/db';
 import { env } from '@mantle/config';
 import { defineDomainError, errorMessage, sleep } from '@mantle/std';
+import { repoRoot } from '@mantle/std/repo-root';
 import { stripLiterals } from '@mantle/tabledb';
 import { linkHistoryTree } from './history-files';
 import {
@@ -118,16 +118,7 @@ export function appDbRoot(): string {
   } catch {
     dir = process.cwd();
   }
-  let root = process.cwd();
-  for (let cur = dir; ;) {
-    if (fs.existsSync(path.join(cur, 'pnpm-workspace.yaml'))) {
-      root = cur;
-      break;
-    }
-    const parent = path.dirname(cur);
-    if (parent === cur) break;
-    cur = parent;
-  }
+  const root = repoRoot(dir) ?? process.cwd();
   return (cachedRoot = path.join(root, '.app-dbs'));
 }
 
