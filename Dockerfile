@@ -161,7 +161,7 @@ COPY . .
 # missing`.
 # maturin v1.16.0, pinned by its multi-arch index digest (amd64 and arm64):
 # a moved tag cannot change the build.
-FROM ghcr.io/pyo3/maturin@sha256:50bf2ff99eeff7b09332bad9baf4a5e925e2502304ae2f88f48ce8c06fd9957c AS ezdwg-build
+FROM ghcr.io/pyo3/maturin@sha256:6e723130120ea0835868c53a3f216dd9bc89c95a5c9a90a3cb9377a08b6613cc AS ezdwg-build
 ARG EZDWG_COMMIT
 ADD --checksum=sha256:8ccc0d9393808fc34cdfdb3df24a7f0c6ae9c5583b50016df60ad7bcaae2e830 \
   https://github.com/monozukuri-ai/ezdwg/archive/${EZDWG_COMMIT}.tar.gz /tmp/ezdwg-src.tar.gz
@@ -190,7 +190,7 @@ RUN maturin build --release --locked --interpreter python3.15 --out /wheels
 # one check (`reads_data`) finds what the installed ezdgn reads.
 # maturin v1.16.0, pinned by its multi-arch index digest (amd64 and arm64):
 # a moved tag cannot change the build.
-FROM ghcr.io/pyo3/maturin@sha256:50bf2ff99eeff7b09332bad9baf4a5e925e2502304ae2f88f48ce8c06fd9957c AS ezdgn-build
+FROM ghcr.io/pyo3/maturin@sha256:6e723130120ea0835868c53a3f216dd9bc89c95a5c9a90a3cb9377a08b6613cc AS ezdgn-build
 ARG EZDGN_COMMIT
 # Our fork's branch fix/v8-model-description-length: upstream main 08d1092
 # plus one fix (a V8 model index description length is a u16, not a u32; a
