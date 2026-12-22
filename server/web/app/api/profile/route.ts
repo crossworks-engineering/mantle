@@ -124,14 +124,11 @@ export async function PUT(req: Request) {
     persistThoughts,
     thinkingBudget,
   } = parsed.data;
+  // Each key is applied only when sent: the cards on Appearance (site and
+  // peer name) and Agents, Style save only their own keys, with no timezone
+  // or locale, and must not need one (owner, 2026-12-22).
   const tz = (timezone ?? '').trim();
   const loc = (locale ?? '').trim();
-  if (!tz && !loc) {
-    return NextResponse.json(
-      { error: 'Set timezone or locale (or both) before saving.' },
-      { status: 400 },
-    );
-  }
   const purposeTrimmed = (purpose ?? '').trim();
   // Refuse, never trim (see @mantle/client-types/purpose-limits).
   if (purposeTrimmed.length > PURPOSE_MAX_CHARS) {
@@ -201,7 +198,9 @@ export async function PUT(req: Request) {
     // explicit clear (back to initials).
     ...(avatarSeed !== undefined ? { avatarSeed: avatarSeed.trim() } : {}),
     ...(avatarParts !== undefined ? { avatarParts } : {}),
-    reminderAgentSlug: (reminderAgentSlug ?? '').trim(),
+    // Applied only when SENT: a card that saves other keys must not clear
+    // the reminder agent. '' (sent) is still "most recent chat".
+    ...(reminderAgentSlug !== undefined ? { reminderAgentSlug: reminderAgentSlug.trim() } : {}),
     ...(isReminderChannel((reminderChannel ?? '').trim())
       ? { reminderChannel: (reminderChannel ?? '').trim() as 'telegram' | 'mobile' }
       : {}),

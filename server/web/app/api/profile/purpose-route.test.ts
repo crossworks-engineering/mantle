@@ -107,3 +107,30 @@ describe('profile brand keys', () => {
     expect(h.saved[0]?.siteName).toBe('New');
   });
 });
+
+describe('profile header names with no timezone (Settings > Appearance)', () => {
+  // The Header card sends only its own keys. A save with no timezone and no
+  // locale once answered 400 "Set timezone or locale (or both) before
+  // saving.", whatever the login had set on Profile.
+  it('saves a site name alone, and writes no personal key', async () => {
+    const res = await runRoute(OWNER, 'PUT', '/api/profile', { siteName: 'New' });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(h.saved).toEqual([{ siteName: 'New' }]);
+  });
+
+  it('saves a peer name alone', async () => {
+    const res = await runRoute(OWNER, 'PUT', '/api/profile', { peerName: 'North' });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(h.saved).toEqual([{ peerName: 'North' }]);
+  });
+
+  it('saves both names as the card sends them, for an Admin user with the users area', async () => {
+    h.areas = ['users'];
+    const res = await runRoute(ADMIN, 'PUT', '/api/profile', {
+      siteName: 'New',
+      peerName: 'North',
+    });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(h.saved).toEqual([{ siteName: 'New', peerName: 'North' }]);
+  });
+});

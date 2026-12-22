@@ -3,7 +3,7 @@
 # Every other cell of a10-body-sweep.txt answers byte for byte as recorded.
 # bad-json-400 (malformed): 181 cells
 # chunked-413: 194 cells
-# opaque-500 (fold 2: a plain error, its text was the reply): 28 cells
+# opaque-500 (fold 2: a plain error, its text was the reply): 31 cells
 # t15 (an error code added, or "memory core" for "brain"): 70 cells
 # worker-kind (the Translator, the Scan reader and the Reranker: a worker kind more each, its 400 names them): 2 cells
 # batch-op (host.db.batch: the db broker takes a third op, and its 400 says so): 2 cells
@@ -1191,9 +1191,18 @@ PATCH /api/pending/:id owner chunked [chunked-413]
 PATCH /api/presents/:id owner array [t15 (an error code added, or "memory core" for "brain")]
   main 400 application/json {"error":"Invalid input: expected object, received array"}
   now  400 application/json {"error":"Invalid input: expected object, received array","code":"bad_input"}
+PUT /api/profile owner valid [opaque-500 (fold 2: a plain error, its text was the reply)]
+  main 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now  500 application/json {"error":"internal error"}
 PUT /api/profile owner malformed [bad-json-400 (malformed)]
   main 400 application/json {"error":"Set timezone or locale (or both) before saving."}
   now  400 application/json {"error":"invalid JSON"}
+PUT /api/profile owner empty [opaque-500 (fold 2: a plain error, its text was the reply)]
+  main 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now  500 application/json {"error":"internal error"}
+PUT /api/profile owner nul [opaque-500 (fold 2: a plain error, its text was the reply)]
+  main 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now  500 application/json {"error":"internal error"}
 PUT /api/profile owner chunked [chunked-413]
   main 400 application/json {"error":"Set timezone or locale (or both) before saving."}
   now  413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}

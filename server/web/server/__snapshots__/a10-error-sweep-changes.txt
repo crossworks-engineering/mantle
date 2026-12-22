@@ -1,9 +1,9 @@
 # A10 part 2 fold 2: the cells that answer otherwise than before the move, each
 # with its named kind (changeKind, a10-error-sweep.test.ts), its answer before and
 # now. Every other cell of a10-error-sweep.txt answers byte for byte as recorded.
-# domain-by-table: 518 cells
+# domain-by-table: 525 cells
 # opaque-500: 56 cells
-# opaque-500 (an earlier fault): 20 cells
+# opaque-500 (an earlier fault): 22 cells
 # ok-false-public: 6 cells
 # t15 (an error code added, or "memory core" for "brain"): 9 cells
 GET /api/agents tree-not-found [domain-by-table]
@@ -1367,6 +1367,33 @@ GET /api/profile tree-gone [domain-by-table]
   now    410 application/json {"error":"sweep: folder shares have ended","code":"gone"}
 GET /api/profile tree-visibility [domain-by-table]
   before 500 application/json {"error":"internal error"}
+  now    409 application/json {"error":"visibility","changes":[{"workspaceId":"11111111-1111-4111-8111-111111111111","gained":1,"lost":0}],"total":1}
+PUT /api/profile plain [opaque-500 (an earlier fault)]
+  before 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now    500 application/json {"error":"internal error"}
+PUT /api/profile db [opaque-500 (an earlier fault)]
+  before 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now    500 application/json {"error":"internal error"}
+PUT /api/profile scope [domain-by-table]
+  before 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now    403 application/json {"error":"forbidden","reason":"item-workspace","code":"forbidden","message":"You cannot change this item in your workspaces."}
+PUT /api/profile busy [domain-by-table]
+  before 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now    409 application/json {"error":"Another change to this item is under way; try again in a moment."}
+PUT /api/profile tree-not-found [domain-by-table]
+  before 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now    404 application/json {"error":"sweep: folder not found"}
+PUT /api/profile tree-conflict [domain-by-table]
+  before 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now    409 application/json {"error":"sweep: a folder of that name exists"}
+PUT /api/profile tree-invalid [domain-by-table]
+  before 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now    400 application/json {"error":"sweep: not a valid name"}
+PUT /api/profile tree-gone [domain-by-table]
+  before 400 application/json {"error":"Set timezone or locale (or both) before saving."}
+  now    410 application/json {"error":"sweep: folder shares have ended","code":"gone"}
+PUT /api/profile tree-visibility [domain-by-table]
+  before 400 application/json {"error":"Set timezone or locale (or both) before saving."}
   now    409 application/json {"error":"visibility","changes":[{"workspaceId":"11111111-1111-4111-8111-111111111111","gained":1,"lost":0}],"total":1}
 POST /api/push/reset tree-not-found [domain-by-table]
   before 500 application/json {"error":"internal error"}
