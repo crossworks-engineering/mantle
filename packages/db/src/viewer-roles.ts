@@ -336,7 +336,7 @@ export async function ensureViewerRoles(
       select datname from pg_database
        where datallowconn and datname <> current_database()
          and datname not in ('postgres', 'template1')
-         and has_database_privilege('public', datname, 'CONNECT')
+         and has_database_privilege('public', oid, 'CONNECT')
        order by datname`;
     if (open.length > 0) {
       console.warn(
