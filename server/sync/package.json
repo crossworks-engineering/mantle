@@ -14,9 +14,9 @@
     "@mantle/email": "workspace:*",
     "@mantle/std": "workspace:*",
     "ical.js": "2.2.1",
-    "imapflow": "2.12.2",
-    "mailparser": "3.15.2",
-    "nodemailer": "10.6.1"
+    "imapflow": "2.15.1",
+    "mailparser": "3.15.6",
+    "nodemailer": "10.6.8"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
