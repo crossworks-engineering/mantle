@@ -58,7 +58,9 @@ describe.skipIf(!URL)('the image check store', () => {
   let admin: (strings: TemplateStringsArray, ...v: unknown[]) => Promise<Row[]>;
   let sqlTag: typeof import('drizzle-orm').sql;
   let anchor = '';
-  const tag = `ckst${randomUUID().slice(0, 6)}`;
+  // With a digit of its own: a circuit's name must hold one (walk.ts,
+  // CIRCUIT_NAME), and about 1 of 360 random ids holds none.
+  const tag = `ckst1${randomUUID().slice(0, 6)}`;
   const root = mkdtempSync(path.join(tmpdir(), 'mantle-ckst-'));
   const wsId = randomUUID();
   const ids: string[] = [];
