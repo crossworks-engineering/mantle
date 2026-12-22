@@ -146,7 +146,7 @@ describe('table_sql child processes', () => {
   it.each([
     // Each value is legal, and the row is built before the reply cap can read it.
     ['SQLite says it: values made while the row is built', 64, ''],
-    ['the engine ends the process: values read one by one', 16, ' - n'],
+    ['the engine ends the process: values read one by one', 48, ' - n'],
   ])('refuses one wide row at the kernel limit (Linux): %s', async (_how, width, less) => {
     process.env.TABLE_SQL_TIMEOUT_MS = '10000';
     await noChildren();

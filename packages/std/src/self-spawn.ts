@@ -95,7 +95,7 @@ const JIT_POOL_BYTES = 128 * 1024 * 1024;
  * `cmd` under a hard memory limit of `mb` MB, set by the kernel. Bun ignores a worker's `resourceLimits` and a heap flag, and a thread
  * cannot have a limit of its own, so a cap needs a process.
  *
- * The limit is RLIMIT_DATA. Measured on Bun 1.4.4 on Linux: past it the heap,
+ * The limit is RLIMIT_DATA. Measured on Bun 1.5.0 on Linux: past it the heap,
  * a Uint8Array and WebAssembly memory each fail (a RangeError, or an abort when
  * the engine cannot go on). RLIMIT_AS would not start: the engine reserves
  * gigabytes it does not use. Bun needs about 300 MB of it to start.

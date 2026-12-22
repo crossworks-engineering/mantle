@@ -161,9 +161,9 @@ ENV NODE_PATH=/opt/mantle-kit/node/node_modules:/usr/local/lib/node_modules \
     DISABLE_AUTOUPDATER=1
 
 # Bun (x64: the baseline build, which needs no AVX2).
-ARG BUN_VERSION=1.4.5
-ARG BUN_SHA256_AMD64=dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463
-ARG BUN_SHA256_ARM64=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84
+ARG BUN_VERSION=1.5.0
+ARG BUN_SHA256_AMD64=95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d
+ARG BUN_SHA256_ARM64=24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159
 RUN case "$TARGETARCH" in \
       amd64) a=x64-baseline; sum=$BUN_SHA256_AMD64 ;; \
       arm64) a=aarch64; sum=$BUN_SHA256_ARM64 ;; \

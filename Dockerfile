@@ -296,11 +296,11 @@ RUN set -e; cd /work; /out/mpp-to-mspdi --version | grep -qx 'mpxj [0-9.]*'; \
 # hides it. The version is .bun-version's (eslint-rules/bun-version.test.ts).
 FROM node:26-slim AS bun-binary
 ARG TARGETARCH
-ADD --checksum=sha256:dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463 \
-    https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64-baseline.zip \
+ADD --checksum=sha256:95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d \
+    https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip \
     /tmp/bun-amd64.zip
-ADD --checksum=sha256:18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84 \
-    https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-aarch64.zip \
+ADD --checksum=sha256:24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 \
+    https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip \
     /tmp/bun-arm64.zip
 RUN apt-get update \
     && apt-get install -y --no-install-recommends unzip \

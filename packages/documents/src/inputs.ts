@@ -147,7 +147,7 @@ const htmlText = (s: string): string => s.replace(/[&<>{}]/g, (c) => `&#${c.char
  * store leave it unchanged, so the name checked here is the name the engine
  * stores, and one exact compare in `take` finds two names it would confuse.
  * What changes a name on the way, by source:
- *  - `"`: Bun's FormData writes it as %22 (1.4.4 and 1.4.5); an older writer
+ *  - `"`: Bun's FormData writes it as %22 (1.4.4 to 1.5.0); an older writer
  *    sent it raw, and Go's ParseMediaType then took a `filename*` instead.
  *  - `\`: Go drops it before a special character (mime consumeValue), and
  *    Gotenberg cuts the name at it (sanitizeFilename, 8.40.0).

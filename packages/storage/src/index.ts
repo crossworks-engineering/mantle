@@ -106,8 +106,9 @@ let _bunClass: BunS3Class | undefined;
 
 /** Keys Bun sends as the SDK does: segments of letters, digits, `.`, `_` and
  *  `-`, each starting with no dot, and no empty segment. Bun drops a `?` or
- *  `#` from a key and a leading or trailing `/`, where the SDK keeps them, so
- *  any other key (copy-from reads keys of another store) takes the SDK.
+ *  `#` from a key and a leading `/` (before 1.5 a trailing one too), where the
+ *  SDK keeps them, so any other key (copy-from reads keys of another store)
+ *  takes the SDK.
  *  Content keys are hex and slashes. */
 const BUN_SAFE_KEY = /^[A-Za-z0-9_-][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$/;
 

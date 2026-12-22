@@ -24,7 +24,7 @@
  * Caddy can send a request on a socket the server is closing. Caddy cannot
  * send a POST again once it has started it, so it answers 502, and that 502
  * has no CORS headers. So the server keeps an idle socket longer than Caddy
- * does: Caddy always closes first. Measured on Bun 1.4.4 (2026-11-17): the
+ * does: Caddy always closes first. Measured on Bun 1.5.0 (2026-12-22): the
  * value is honoured (75 s set, closed at 76 s), and the 60 s headersTimeout
  * does not cut a socket that has been idle longer than 60 s.
  */
