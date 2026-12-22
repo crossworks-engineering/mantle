@@ -80,8 +80,9 @@ try {
   );
   status = run.status ?? 1;
   const junit = readFileSync(report, 'utf8');
-  // A flag such as `-t <name>` leaves files without a test on purpose.
-  const empty = flags.length === 0 ? filesWithoutTests(junit) : [];
+  // `-t <name>` leaves files without a test on purpose.
+  const byName = flags.some((f) => /^(-t|--test-name-pattern)(=|$)/.test(f));
+  const empty = byName ? [] : filesWithoutTests(junit);
   if (empty.length > 0) {
     console.error(`\n No test found in: ${empty.join(', ')}`);
     status ||= 1;
