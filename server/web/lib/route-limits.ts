@@ -145,6 +145,9 @@ export const RATE_LIMITS = {
   // has a budget of its own, which the route takes once it has resolved
   // the bearer (app/api/mcp/route.ts, named in route-plumbing.mjs).
   mcp: { ...perIp('mcp', 300), machine: true },
+  /** A linked box's reads of shared files, one bucket for all its users: a
+   *  gallery asks for a thumbnail a file, and a first one is rendered. */
+  federationFiles: perIp('federation-files', 600),
   oauthRegister: { ...perIp('oauth:register', 10), machine: true },
   oauthToken: { ...perIp('oauth:token', 30), machine: true },
   // Per login, once the caller is answered.

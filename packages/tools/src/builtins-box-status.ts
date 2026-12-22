@@ -179,8 +179,7 @@ export async function runWithDeadlines<K>(
 
 /** box_status on one peer's MCP endpoint, with the token we call it with:
  *  its reply held to numbers. The transport is the peer tools' egress fetch
- *  (peerMcpFetch: every hop checked, the token dropped on a hop to another
- *  origin), the URL the peer row's own. */
+ *  (peerMcpFetch: a redirect is refused), the URL the peer row's own. */
 async function peerBoxStatus(
   baseUrl: string,
   token: string,

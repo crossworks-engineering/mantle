@@ -248,7 +248,11 @@ On the source box a file's bytes are `GET /api/federation/files/<id>` with
 the peer token. It is read only, asks the box login's read of that file for
 each request, and answers 404 for a file the workspace does not hold. It
 answers a peer that acts as a login, not a status-only link, and only while
-remote MCP is on.
+remote MCP is on. One limit holds it, 600 requests a minute for each address
+(`federationFiles`), and each request is a `federation_request` trace.
+
+A linked box answers itself: this box refuses a redirect from it, for a read
+and for a file ([egress.md](egress.md)). Link a box by its final address.
 
 **What the source box needs on:** remote MCP (Settings > MCP). While it is
 off, the receiving box shows that the box does not answer.

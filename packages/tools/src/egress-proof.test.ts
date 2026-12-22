@@ -131,8 +131,6 @@ const ROWS: Record<string, (base: string) => Promise<string>> = {
   },
 };
 
-const META_REFUSED = 'error: refusing to fetch a private/internal address (169.254.169.254)';
-
 /** Rows the table no longer has, and why. Any other missing row fails. */
 const REMOVED_ROWS: Record<string, string> = {
   // video_ingest fetched a link through the media sidecar (yt-dlp). The
@@ -146,9 +144,17 @@ const NAMED: NamedChanges = {
   // The streamed cap: the same first 5 MB of text, the rest never read.
   web_fetch: { 'oversized body': { oversizedRead: 'stopped at 5 MB' } },
   // The linked peer's MCP endpoint keeps private and tailnet addresses
-  // (allowLan) but a redirect into link-local space is refused.
+  // (allowLan) but any redirect is refused: a linked box answers itself.
   'peer MCP transport': {
-    'redirect to 169.254.169.254': { answer: META_REFUSED, reached: ['meta-redirect.test'] },
+    'redirect to 169.254.169.254': {
+      answer: 'error: fetch failed',
+      reached: ['meta-redirect.test'],
+    },
+    'redirect to another host with Authorization': {
+      answer: 'error: fetch failed',
+      reached: ['cross-redirect.test'],
+      authorizationAtOtherHost: 'other host not reached',
+    },
     'oversized body': {
       answer: 'error: response body is over the 33554432-byte cap',
       oversizedRead: 'stopped at 32 MB',

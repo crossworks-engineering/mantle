@@ -73,7 +73,8 @@ export async function fileBytesAnswer(
     const res = await openFileById({ ownerId, fileId });
     if (!res) return apiError('not_found');
     const head = req.method === 'HEAD';
-    if (head) res.stream.destroy();
+    // Not read: closed, and a late failure to open it is nobody's.
+    if (head) res.stream.on('error', () => {}).destroy();
     return new Response(head ? null : (Readable.toWeb(res.stream) as unknown as ReadableStream), {
       status: 200,
       headers: {

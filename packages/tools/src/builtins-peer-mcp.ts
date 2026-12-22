@@ -16,7 +16,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { markPeerContacted, peerCallTarget } from '@mantle/content';
 import { readFileById } from '@mantle/files';
 import { errorMessage } from '@mantle/std';
-import { PLATFORM_MAX_REDIRECTS, capEventStream, egressFetch } from '@mantle/std/egress';
+import { capEventStream, egressFetch } from '@mantle/std/egress';
 import type { BuiltinToolDef, ToolHandlerResult } from './types';
 import { boolOpt, str, strOpt } from './coerce';
 import { FILE_ID_PRE } from './builtins-common';
@@ -33,10 +33,9 @@ const COPY_MAX_BYTES = 48 * 1024 * 1024;
 
 /** The fetch the peer's MCP transport runs on: the one egress fetch with
  *  `allowLan`, because the owner may link a brain on a private
- *  or tailnet address. Every hop is checked, so a redirect to link-local
- *  space (the cloud metadata address) is refused, and Authorization is
- *  dropped on a hop to another origin. Up to 20 redirects, the platform's
- *  limit. A reply is read up to `maxBytes`. Exported for the egress proof
+ *  or tailnet address. A redirect is refused: a linked brain answers
+ *  itself, and must not send this one to an address of its choosing. A
+ *  reply is read up to `maxBytes`. Exported for the egress proof
  *  table (egress-proof.test.ts) and peer_status (a far lower cap). */
 export function peerMcpFetchCapped(maxBytes: number): typeof fetch {
   return async (input, init) => {
@@ -51,7 +50,7 @@ export function peerMcpFetchCapped(maxBytes: number): typeof fetch {
     // the standing GET event stream is long-lived, so each event on it is
     // capped instead (one endless line would grow the parser's memory).
     const isSseGet = method === 'GET' && accept.includes('text/event-stream');
-    const egress = { allowLan: true, maxRedirects: PLATFORM_MAX_REDIRECTS } as const;
+    const egress = { allowLan: true, redirect: 'error' } as const;
     if (isSseGet) return capEventStream(await egressFetch(input, init, egress));
     return egressFetch(input, init, { ...egress, maxBytes });
   };

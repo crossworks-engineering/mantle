@@ -540,6 +540,12 @@ const SWEEP_CELLS: readonly SweepCell[] = [
     query: '?thumb=1',
     limits: [members('member-thumbs', 60)],
   }),
+  // The other end: a linked box asks for them, one budget for each address.
+  ...getHead('/api/federation/files/:id', {
+    cred: 'none',
+    query: '?raw=1',
+    limits: [ip('federation-files', 600)],
+  }),
   ...getHead('/api/v1/files/:id/download', {
     cred: 'member',
     limits: [members('member-bytes', 240)],

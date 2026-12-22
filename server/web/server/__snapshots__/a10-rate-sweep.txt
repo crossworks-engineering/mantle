@@ -291,6 +291,12 @@ HEAD /api/shared/:peer/files/:id?thumb=1 member member-thumbs window => 59s: 429
 HEAD /api/shared/:peer/files/:id?thumb=1 member member-thumbs scope => other address 429; other login 404; other login, other address 404
 HEAD /api/shared/:peer/files/:id?thumb=1 member member-thumbs order: no login => first 429 at 0; answer 401; then 404
 HEAD /api/shared/:peer/files/:id?thumb=1 member member-thumbs order: an Admin user => first 429 at 0; then 404
+GET /api/federation/files/:id?raw=1 none federation-files count (ip 600/60s) => first 429 at 601; #600 401; over 429 application/json retry-after=60 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":60}
+GET /api/federation/files/:id?raw=1 none federation-files window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 60s: 401
+GET /api/federation/files/:id?raw=1 none federation-files scope => other address 401
+HEAD /api/federation/files/:id?raw=1 none federation-files count (ip 600/60s) => first 429 at 601; #600 401; over 429 application/json retry-after=60 cache-control=no-store 
+HEAD /api/federation/files/:id?raw=1 none federation-files window => 59s: 429 application/json retry-after=1 cache-control=no-store ; 60s: 401
+HEAD /api/federation/files/:id?raw=1 none federation-files scope => other address 401
 GET /api/v1/files/:id/download member member-bytes count (login 240/60s members) => first 429 at 0; #240 403; over -
 GET /api/v1/files/:id/download member member-bytes window => 59s: 403 application/json retry-after=- cache-control=- {"error":"forbidden","reason":"member-login","message":"Not available to member logins."}; 60s: 403
 GET /api/v1/files/:id/download member member-bytes scope => other address 403; other login 403; other login, other address 403

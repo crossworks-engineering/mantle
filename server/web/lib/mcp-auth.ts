@@ -115,6 +115,15 @@ export async function resolveMcpCaller(req: Request): Promise<McpCaller | null> 
   return caller;
 }
 
+/** The linked box that calls with its peer token, as the login its MCP reads
+ *  run as, or null (answer 401). Any other bearer is not looked at, and a
+ *  status-only peer reads no content. */
+export async function resolvePeerCaller(req: Request): Promise<McpCaller | null> {
+  if (!bearerFrom(req)?.startsWith(PEER_TOKEN_PREFIX)) return null;
+  const caller = await resolveMcpCaller(req);
+  return caller?.statusOnly ? null : caller;
+}
+
 /** At most one `auth.mcp_refused` row a minute per address, and at most
  *  MCP_REFUSAL_AUDIT_PER_MINUTE rows a minute in all (many addresses). */
 const MCP_REFUSAL_AUDIT_EVERY_MS = 60_000;
@@ -196,7 +205,7 @@ function auditMcpRefusal(req: Request, reason: string, actorId: string | null): 
       actorEmail: email,
       action: 'auth.mcp_refused',
       method: req.method,
-      path: '/api/mcp',
+      path: new URL(req.url).pathname,
       ...requestMetaFrom(req),
       detail: { reason },
     });

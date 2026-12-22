@@ -797,7 +797,7 @@ owner rows open to members (160):
   PUT /api/recall/maps/:id/cards/:card
   PUT /api/tables/:id/draft
   PUT /api/tree/items/:id/pin
-public (no credential, or its own) (49):
+public (no credential, or its own) (48):
   DELETE /api/auth/oidc/link
   DELETE /api/sidecar/mail/accounts/:id
   DELETE /api/sidecar/state/:key
@@ -810,7 +810,6 @@ public (no credential, or its own) (49):
   GET /api/auth/oidc/status
   GET /api/auth/pair/:id
   GET /api/auth/whoami
-  GET /api/federation/files/:id
   GET /api/federation/node/:id
   GET /api/gateway/registry
   GET /api/microsoft/oauth/callback

@@ -34,8 +34,10 @@ export async function GET(
   const res = await sharedFile(user.id, peer, id, part, {
     ws: q.get('ws') ?? undefined,
     signal: req.signal,
+    // A HEAD asks the box for no bytes either.
+    method: req.method === 'HEAD' ? 'HEAD' : 'GET',
   });
-  if (!res?.ok || !res.body) {
+  if (!res?.ok) {
     await res?.body?.cancel();
     return apiError('not_found');
   }

@@ -14647,7 +14647,7 @@
  },
  {
   "name": "shared_read",
-  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, node_read, read_section, search, search_chunks; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. Ids are that box's own, from `shared_search` or a list. Read only.",
+  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, node_read, read_section, search; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. Ids are that box's own, from `shared_search` or a list. Read only.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -14673,8 +14673,7 @@
       "note_get",
       "node_read",
       "read_section",
-      "search",
-      "search_chunks"
+      "search"
      ],
      "description": "The read to run."
     },

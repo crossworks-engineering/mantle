@@ -232,18 +232,17 @@
    ]
   },
   "redirect to 169.254.169.254": {
-   "answer": "error: refusing to fetch a private/internal address (169.254.169.254)",
+   "answer": "error: fetch failed",
    "reached": [
     "meta-redirect.test"
    ]
   },
   "redirect to another host with Authorization": {
-   "answer": "status 200, 23 bytes",
+   "answer": "error: fetch failed",
    "reached": [
-    "cross-redirect.test",
-    "other.test"
+    "cross-redirect.test"
    ],
-   "authorizationAtOtherHost": "not sent"
+   "authorizationAtOtherHost": "other host not reached"
   },
   "oversized body": {
    "answer": "error: response body is over the 33554432-byte cap",

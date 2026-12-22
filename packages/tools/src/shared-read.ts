@@ -57,7 +57,6 @@ export const SHARED_READ_TOOLS = [
   'node_read',
   'read_section',
   'search',
-  'search_chunks',
 ] as const;
 
 export type SharedReadTool = (typeof SHARED_READ_TOOLS)[number];
@@ -184,7 +183,7 @@ export async function sharedFile(
   peerId: string,
   fileId: string,
   part: SharedFilePart,
-  opts: { ws?: string; signal?: AbortSignal } = {},
+  opts: { ws?: string; signal?: AbortSignal; method?: 'GET' | 'HEAD' } = {},
 ): Promise<Response | null> {
   const id = peerId.toLowerCase();
   if (!(await scopeHoldsPeer(id))) return null;
@@ -196,7 +195,11 @@ export async function sharedFile(
   try {
     return await egressFetch(
       url,
-      { headers: { Authorization: `Bearer ${target.token}` }, signal: opts.signal },
+      {
+        method: opts.method ?? 'GET',
+        headers: { Authorization: `Bearer ${target.token}` },
+        signal: opts.signal,
+      },
       // The box itself answers: a redirect could send this box to an address
       // of the other side's choosing.
       { allowLan: true, redirect: 'error' },

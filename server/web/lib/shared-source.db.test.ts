@@ -47,6 +47,8 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
   const wsLocal = randomUUID();
   const files = mkdtempSync(path.join(tmpdir(), 'shared-source-'));
   let web: Server;
+  /** The linked box answers every call with a redirect to itself. */
+  let redirect = false;
 
   /** The caller of one MCP request with the box's token. */
   const callerOf = (query = '') =>
@@ -153,6 +155,11 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       req.on('data', (c: Buffer) => chunks.push(c));
       req.on('end', async () => {
         const url = new globalThis.URL(req.url ?? '/', 'http://x');
+        if (redirect && !url.searchParams.has('again')) {
+          url.searchParams.set('again', '1');
+          res.writeHead(307, { location: `${url.pathname}${url.search}` });
+          return void res.end();
+        }
         const request = new Request(url, {
           method: req.method,
           headers: req.headers as Record<string, string>,
@@ -219,9 +226,10 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
 
   it('GET /api/federation/files/:id streams a shared file, and only a shared one', async () => {
     const { GET } = await import('@/app/api/federation/files/[id]/route');
-    const get = (id: string, query = '?raw=1', bearer = token) =>
+    const get = (id: string, query = '?raw=1', bearer = token, method = 'GET') =>
       GET(
         new Request(`http://x/api/federation/files/${id}${query}`, {
+          method,
           headers: { authorization: `Bearer ${bearer}` },
         }),
         { params: Promise.resolve({ id }) },
@@ -236,18 +244,61 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     expect((await get(fileOther, `?raw=1&ws=${wsOther}`)).status).toBe(404);
     expect((await get(fileA, '')).status).toBe(400);
     expect((await get(fileA, '?raw=1', 'mtlpeer_none')).status).toBe(401);
+    const head = await get(fileA, '?raw=1', token, 'HEAD');
+    expect(head.headers.get('content-length')).toBe('21');
+    expect(await head.text()).toBe('');
+    // Every read is a trace row, a small picture's too (here: none to make).
+    const traces = async () =>
+      (await sql`select count(*)::int as n from traces where kind = 'federation_request'`)[0]!.n;
+    const before = await traces();
+    expect((await get(fileA, '?thumb=1')).status).toBe(404);
+    expect(await traces()).toBe(before + 1);
+    // A status-only link, a link or a login switched off, remote MCP off.
+    const refused = async (off: () => Promise<unknown>, on: () => Promise<unknown>) => {
+      await off();
+      const { status } = await get(fileA);
+      await on();
+      return status;
+    };
+    const scope = (to: string) => sql`update mantle_peers set access_scope = ${to}`;
+    expect(
+      await refused(
+        () => scope('status'),
+        () => scope('full'),
+      ),
+    ).toBe(401);
+    const link = (on: boolean) => sql`update mantle_peers set enabled = ${on}`;
+    expect(
+      await refused(
+        () => link(false),
+        () => link(true),
+      ),
+    ).toBe(401);
+    const disabled = (off: boolean) =>
+      sql`update auth.users set disabled_at = case when ${off} then now() end where id = ${box}`;
+    expect(
+      await refused(
+        () => disabled(true),
+        () => disabled(false),
+      ),
+    ).toBe(401);
+    const remote = (on: boolean) =>
+      sql`update profiles set preferences = jsonb_build_object('remoteMcpEnabled', ${on}::boolean)`;
+    expect(
+      await refused(
+        () => remote(false),
+        () => remote(true),
+      ),
+    ).toBe(404);
+    expect((await get(fileA)).status).toBe(200);
   });
 
   it('a linked box does not read a third box through this one', async () => {
+    // The tools that read a linked box are not on a linked box's surface.
     const on = await surface();
-    for (const [tool, args] of [
-      ['shared_list', {}],
-      ['shared_search', { q: 'pump' }],
-      ['shared_read', { box: 'x', tool: 'page_list' }],
-    ] as const) {
-      const handler = on.get(tool);
-      if (!handler) continue; // not on its surface at all
-      expect(((await handler(args, {})) as Reply).isError, tool).toBe(true);
+    expect(on.has('note_list')).toBe(true);
+    for (const tool of ['shared_list', 'shared_search', 'shared_read']) {
+      expect(on.has(tool), tool).toBe(false);
     }
   });
 
@@ -268,6 +319,14 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       const file = await shared.sharedFile(anchor, peerId, fileA, 'raw', { ws: wsA });
       expect(await file!.text()).toBe('the bytes of pump.txt');
       expect((await shared.sharedFile(anchor, peerId, fileOther, 'raw'))!.status).toBe(404);
+      const head = await shared.sharedFile(anchor, peerId, fileA, 'raw', { method: 'HEAD' });
+      expect(head!.status).toBe(200);
+      expect(await head!.text()).toBe('');
+      // A linked box that redirects is not followed.
+      redirect = true;
+      expect(await shared.sharedFile(anchor, peerId, fileA, 'raw')).toBeNull();
+      expect((await shared.sharedRead(anchor, peerId, 'note_list', {})).ok).toBe(false);
+      redirect = false;
     });
   });
 
