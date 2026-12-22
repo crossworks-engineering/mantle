@@ -52,7 +52,7 @@
     "./pipelines/test-job": "./src/pipelines/test-job.ts"
   },
   "scripts": {
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@fast-csv/parse": "^5.0.8",

@@ -29,7 +29,7 @@
     "./shared-read": "./src/shared-read.ts"
   },
   "scripts": {
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@mantle/api-keys": "workspace:*",

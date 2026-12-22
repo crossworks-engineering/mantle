@@ -13,7 +13,7 @@
     "./provider-outage": "./src/provider-outage.ts"
   },
   "scripts": {
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@mantle/api-keys": "workspace:*",

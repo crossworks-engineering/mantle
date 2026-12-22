@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "PARSER_HOST=127.0.0.1 bun --no-env-file --watch src/main.ts",
     "start": "bun --no-env-file src/main.ts",
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@mantle/config": "workspace:*",

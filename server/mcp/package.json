@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "bun --watch --env-file=../web/.env.local src/server.ts",
     "start": "bun --env-file=../web/.env.local src/server.ts",
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@mantle/config": "workspace:*",

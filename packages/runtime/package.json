@@ -15,7 +15,7 @@
     "./assistant": "./src/assistant/index.ts"
   },
   "scripts": {
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@mantle/api-keys": "workspace:*",

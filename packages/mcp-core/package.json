@@ -12,7 +12,7 @@
     "./tool-listings": "./src/tool-listings.ts"
   },
   "scripts": {
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@mantle/client-types": "workspace:*",

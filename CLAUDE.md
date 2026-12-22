@@ -94,12 +94,11 @@ switch and no Node path for them.
 - Prefer what Bun gives natively where the plan says so (for example
   `Bun.S3Client` in `packages/storage`).
 - Node stays, on purpose, for these only: the tools on a dev host and in CI
-  that are not Bun's own (the repo's `.mjs` scripts), the image build, and the
-  contract packages that mantle-client's tools (its build and tests) load on
-  Node. The shipped
-  client has no Node: Bun runs its box host, the rest runs in a browser
-  (Jason, 2026-12-14). `bun run test:node` checks that those packages, and
-  packages/config, load on Node.
+  that are not Bun's own (the repo's scripts that start with `node`), the image
+  build, and the contract packages that mantle-client's tools (its build and
+  tests) load on Node. The shipped client has no Node: Bun runs its box host,
+  the rest runs in a browser (Jason, 2026-12-14). `bun run test:node` checks
+  that those packages, and packages/config, load on Node.
 - Neither run image has Node (`scripts/drop-node.sh`). In the image, `pnpm`
   is a small script (`scripts/pnpm-shim.sh`), so `docker exec ... pnpm -C ...`
   still works.

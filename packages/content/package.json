@@ -61,7 +61,7 @@
     "./grants": "./src/grants.ts"
   },
   "scripts": {
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@mantle/client-types": "workspace:*",

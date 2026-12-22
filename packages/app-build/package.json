@@ -12,7 +12,7 @@
     "src"
   ],
   "scripts": {
-    "typecheck": "bun check",
+    "typecheck": "bun check --no-script",
     "build:runtime": "node scripts/build-runtime.ts ../../server/web"
   },
   "dependencies": {

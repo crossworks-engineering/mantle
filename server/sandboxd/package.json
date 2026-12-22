@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun --watch --env-file=../web/.env.local src/main.ts",
     "start": "bun --env-file=../web/.env.local src/main.ts",
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "devDependencies": {
     "@types/node": "^26.6.11"

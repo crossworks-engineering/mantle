@@ -21,7 +21,7 @@
     "undici": "^8.14.1"
   },
   "scripts": {
-    "typecheck": "bun check"
+    "typecheck": "bun check --no-script"
   },
   "devDependencies": {
     "@types/node": "^26.6.11"
