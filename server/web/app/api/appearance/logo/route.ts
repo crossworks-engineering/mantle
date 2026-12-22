@@ -28,7 +28,8 @@ export const policy = routePolicy({
  *
  * SVG defense-in-depth (uploads are already script-rejected): CSP pins every
  * capability off, so even a hostile SVG opened as a top-level document can't
- * run script or fetch; nosniff stops type games. Content is sha-addressed —
+ * run script or fetch (a picture inside the SVG, as a data: URL, still
+ * shows); nosniff stops type games. Content is sha-addressed —
  * the key changes when the logo does — so `immutable` caching is safe with
  * the `?v=<sha8>` the clients append.
  *
@@ -40,6 +41,8 @@ export const policy = routePolicy({
  * (PACK_MARKS), whatever the box uploaded: they name the product, not the
  * box. 404 when the pack has none.
  */
+const LOGO_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
+
 function packLogo(logo: PackLogo): Response {
   return new Response(new Uint8Array(logo.bytes), {
     headers: {
@@ -47,7 +50,7 @@ function packLogo(logo: PackLogo): Response {
       'content-length': String(logo.bytes.length),
       'Cache-Control': CACHE_CONTROL.publicImmutable,
       'x-content-type-options': 'nosniff',
-      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
+      'content-security-policy': LOGO_CSP,
       'content-disposition': 'inline',
     },
   });
@@ -78,7 +81,7 @@ export async function GET(req: Request) {
       'content-type': type,
       'Cache-Control': CACHE_CONTROL.publicImmutable,
       'x-content-type-options': 'nosniff',
-      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
+      'content-security-policy': LOGO_CSP,
       'content-disposition': 'inline',
     });
     if (obj.contentLength) headers.set('content-length', String(obj.contentLength));

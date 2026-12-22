@@ -127,7 +127,10 @@ describe("the settings pack's logo", () => {
     });
     const square = await variantOf('?variant=product-square');
     expect(square.headers.get('content-type')).toBe('image/svg+xml');
-    expect(square.headers.get('content-security-policy')).toContain("default-src 'none'");
+    // Shut, but for a picture inside the SVG itself.
+    expect(square.headers.get('content-security-policy')).toBe(
+      "default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+    );
     expect(Buffer.from(await square.arrayBuffer())).toEqual(marks.square!.bytes);
     // Not in the pack: never another picture in its place.
     expect((await variantOf('?variant=product-square-dark')).status).toBe(404);
