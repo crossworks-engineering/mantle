@@ -137,7 +137,7 @@
     "drizzle-orm": "^0.45.4",
     "esbuild": "^0.28.2",
     "hast-util-to-html": "^9.0.5",
-    "hono": "^4.13.26",
+    "hono": "^5.0.3",
     "katex": "0.19.1",
     "libsodium-wrappers": "^0.8.4",
     "lowlight": "^3.3.0",
