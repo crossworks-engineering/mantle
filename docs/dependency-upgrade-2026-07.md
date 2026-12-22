@@ -529,6 +529,13 @@ queued/scheduled state. Filed as its own task.
 
 ## Deferred: TypeScript 5.9 → 7.0
 
+> **Changed 2026-12-22 (Jason): the gate's type check is TypeScript 7.** `bun check`
+> took the place of `tsc`. It uses the checker inside Bun, TypeScript 7.1.2 in
+> Bun 1.5.0, so its version moves with `.bun-version`. The lint is `bun lint`. What
+> stays deferred is the `typescript` **package** (5.9.3), which editors, the
+> `typescript-eslint` parser and the count scripts load. The text below is about
+> that package.
+
 **Recommendation: do not attempt in this effort.** TypeScript 7 is the native
 port, a different compiler implementation, not an incremental release. It lands
 across all 29 workspace packages at once, and `typescript-eslint` 8.65 is very
@@ -787,8 +794,10 @@ for a damaged schema, never as the routine way back.
 
 ## Held, with reasons
 
-- **TypeScript 7**: `typescript-eslint` 8.71.1 still peers
-  `typescript >=4.8.4 <6.1.0`. Revisit condition unchanged.
+- **TypeScript 7**, the package only: `typescript-eslint` 8.71.1 still peers
+  `typescript >=4.8.4 <6.1.0`. Revisit condition unchanged. The gate's type check
+  is on TypeScript 7 since 2026-12-22 (`bun check`, see the section "Deferred:
+  TypeScript 5.9 → 7.0").
 - **mcp-handler 2.3**: still peers `@modelcontextprotocol/server` 2, the SDK
   successor package. A migration of the MCP core, not a bump.
 - **Apache Tika 4**: a migration (Markdown by default on `/tika`, `X-Tika-PDF*`
