@@ -1,6 +1,20 @@
 import { sql } from 'drizzle-orm';
-import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  customType,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { nodes } from './nodes';
+
+/** Postgres `bytea` as a Node Buffer (the header picture). */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
 
 /**
  * Apps: mini apps the Appsmith agent authors as real TSX, bundled by esbuild
@@ -65,6 +79,11 @@ export const apps = pgTable('apps', {
   // True once the app ever ran at the ceiling (0236, a trigger sets it): the
   // admin's "Trust its tools" switch stays on its page after a trust.
   authorCeilingSeen: boolean('author_ceiling_seen').default(false).notNull(),
+  // The Gallery card's header picture (0418): a small WebP, and when it was
+  // set (its version). No list reads `cover`; GET /api/apps/:id/cover serves
+  // it. Null: the card shows the app's icon on its tint.
+  cover: bytea('cover'),
+  coverAt: timestamp('cover_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });

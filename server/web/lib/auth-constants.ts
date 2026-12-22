@@ -65,6 +65,9 @@ export function isAssetPath(path: string): boolean {
     // A Present canvas's snapshot, the picture a page embeds (the route
     // reads readerAssetCaller, as the drawing's SVG).
     /^\/api\/presents\/[^/]+\/poster$/.test(path) ||
+    // An app's header picture on its Gallery card (the route reads
+    // readerAssetCaller, as a canvas's snapshot).
+    /^\/api\/apps\/[^/]+\/cover$/.test(path) ||
     // A file on a task (files on tasks): a task's screenshot is an <img src>.
     // The route reads readerAssetCaller and asks read of the task.
     /^\/api\/tasks\/[^/]+\/files\/[^/]+$/.test(path) ||

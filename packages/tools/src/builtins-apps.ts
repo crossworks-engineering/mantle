@@ -23,6 +23,7 @@ import {
   declareAppSchema,
   publishApp,
   updateAppMeta,
+  setAppCover,
   deleteApp,
   notifyAppNavChanged,
   workingSource,
@@ -62,7 +63,7 @@ import {
 } from '@mantle/content/app-package';
 import { createReadStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
-import { openFileById, saveExport, spoolUpload } from '@mantle/files';
+import { fileById, openFileById, readFileById, saveExport, spoolUpload } from '@mantle/files';
 import { importAppPackage } from './app-package-import';
 import { FILE_ID_PRE } from './tables/common';
 import {
@@ -87,6 +88,11 @@ import {
 import { BUNDLE_READ_LIMITS, BundleReadError, readBundleTree } from './code/git-bundle-read';
 import { recordIngest } from '@mantle/tracing';
 import { buildAndStageApp } from './app-build-stage';
+import {
+  APP_COVER_SOURCE_MAX_BYTES,
+  APP_COVER_UNREADABLE,
+  setAppCoverFromImage,
+} from './app-cover';
 import { APP_ICON_MAX, APP_TINTS, type AppTint } from '@mantle/client-types/app-nav';
 import { resolveTool } from './resolve';
 import { appToolWarnings, toolReachesTables } from './app-tool-level';
@@ -286,7 +292,7 @@ const app_update: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: "Update a mini app's name and look",
   description:
-    "Change an app's name, description, icon, tile colour or tags; returns the updated app. Pass only what changes. Touches neither the code (use `app_file_write`) nor the data.",
+    "Change an app's name, description, icon, tile colour, tags or header picture; returns the updated app. Pass only what changes. Touches neither the code (use `app_file_write`) nor the data.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -314,6 +320,11 @@ const app_update: BuiltinToolDef = {
         maxItems: 20,
         description: "Replaces the tags, e.g. ['work'].",
       },
+      cover_image_id: {
+        type: 'string',
+        description:
+          "An image file's id: a small copy becomes the header picture of the app's card. Make one with `generate_image` (wide, calm, no text). '' clears it: the card shows the icon.",
+      },
     },
     required: ['id'],
   },
@@ -329,14 +340,36 @@ const app_update: BuiltinToolDef = {
       ...(typeof input.color === 'string' ? { color: input.color as AppTint } : {}),
       ...(Array.isArray(input.tags) ? { tags: strArr(input.tags) } : {}),
     };
-    if (!Object.keys(patch).length) {
-      return { ok: false, error: 'nothing to change: pass name, description, icon, color or tags' };
+    const coverId = typeof input.cover_image_id === 'string' ? input.cover_image_id.trim() : null;
+    if (!Object.keys(patch).length && coverId === null) {
+      return {
+        ok: false,
+        error: 'nothing to change: pass name, description, icon, color, tags or cover_image_id',
+      };
     }
     try {
+      // The picture first: a file that is no picture changes nothing.
+      if (coverId === '') {
+        if (!(await setAppCover(ctx.ownerId, id, null))) return notFound('app', id, 'app_list');
+      } else if (coverId) {
+        const file = await fileById({ ownerId: ctx.ownerId, fileId: coverId });
+        if (!file) return notFound('file', coverId, 'file_list / search_nodes');
+        if (!file.mimeType?.startsWith('image/') || file.sizeBytes > APP_COVER_SOURCE_MAX_BYTES) {
+          return { ok: false, error: APP_COVER_UNREADABLE };
+        }
+        const read = await readFileById({ ownerId: ctx.ownerId, fileId: coverId });
+        if (!read) return { ok: false, error: `Couldn't read file ${coverId} from storage.` };
+        const done = await setAppCoverFromImage(ctx.ownerId, id, read.bytes);
+        if (done === 'unreadable') return { ok: false, error: APP_COVER_UNREADABLE };
+        if (done === 'no-app') return notFound('app', id, 'app_list');
+      }
       const app = await updateAppMeta(ctx.ownerId, id, patch);
       if (!app) return notFound('app', id, 'app_list');
       void notifyAppNavChanged(ctx.ownerId);
-      ctx.step?.setOutput({ id, changed: Object.keys(patch) });
+      ctx.step?.setOutput({
+        id,
+        changed: [...Object.keys(patch), ...(coverId === null ? [] : ['cover'])],
+      });
       return {
         ok: true,
         output: {
@@ -346,6 +379,7 @@ const app_update: BuiltinToolDef = {
           icon: app.icon,
           color: app.color,
           tags: app.tags,
+          has_cover: !!app.coverAt,
         },
       };
     } catch (err) {

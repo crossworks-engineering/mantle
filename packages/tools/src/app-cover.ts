@@ -1,0 +1,70 @@
+/**
+ * An app's header picture (the Gallery card, brain task f06dfc45): any image
+ * in, the small WebP the app keeps out. Bun's own image codec does it
+ * (Bun.Image), so a generated picture of a few MB never reaches a card. The
+ * shape is left as it is: the card crops it.
+ */
+import { setAppCover } from '@mantle/content';
+
+/** The width a card needs at twice the pixels. */
+const COVER_WIDTH = 960;
+/** A picture past this many pixels is refused before it is decoded. */
+const COVER_MAX_PIXELS = 50_000_000;
+/** Past this, app_update does not read the file. */
+export const APP_COVER_SOURCE_MAX_BYTES = 20 * 1024 * 1024;
+
+export const APP_COVER_UNREADABLE =
+  'That file is not a picture this box can read. Use a PNG, JPEG or WebP image.';
+
+type BunImage = {
+  metadata(): Promise<{ width: number; height: number }>;
+  resize(w: number, h: number, o: { fit: 'inside'; withoutEnlargement: boolean }): BunImage;
+  webp(o: { quality: number }): BunImage;
+  bytes(): Promise<Uint8Array>;
+};
+type BunImageClass = new (bytes: Uint8Array) => BunImage;
+
+/** The WebP of `bytes`, or null when it is no picture this box reads. */
+export async function appCoverWebp(bytes: Uint8Array): Promise<Buffer | null> {
+  const { Image } = (globalThis as unknown as { Bun: { Image: BunImageClass } }).Bun;
+  try {
+    const { width, height } = await new Image(bytes).metadata();
+    if (width * height > COVER_MAX_PIXELS) return null;
+    const out = await new Image(bytes)
+      .resize(COVER_WIDTH, COVER_WIDTH, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 78 })
+      .bytes();
+    return Buffer.from(out);
+  } catch {
+    return null;
+  }
+}
+
+/** Give the app this picture. `unreadable`: nothing changed. */
+export async function setAppCoverFromImage(
+  ownerId: string,
+  appId: string,
+  bytes: Uint8Array,
+): Promise<'set' | 'unreadable' | 'no-app'> {
+  const webp = await appCoverWebp(bytes);
+  if (!webp) return 'unreadable';
+  return (await setAppCover(ownerId, appId, webp)) ? 'set' : 'no-app';
+}
+
+/** What Generate header asks for: the app's own words, in one calm style, so
+ *  the cards of a workspace sit well together. */
+export function appCoverPrompt(app: {
+  title: string;
+  description: string | null;
+  summary: string | null;
+}): string {
+  const about = (app.description ?? app.summary ?? '').trim().slice(0, 500);
+  return [
+    `A calm wide header illustration for a work tool named "${app.title}".`,
+    about ? `What the tool does: ${about}` : '',
+    'Simple flat shapes, soft muted colours, plenty of empty space, one clear subject in the middle.',
+    "No text, no letters, no logos, no people's faces.",
+  ]
+    .filter(Boolean)
+    .join(' ');
+}

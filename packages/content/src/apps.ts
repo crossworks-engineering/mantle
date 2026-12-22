@@ -147,6 +147,8 @@ type SidecarCols = {
   authorLevel?: AppAuthorLevel;
   /** apps.author_ceiling_seen (0236): it ever ran at the ceiling. */
   authorCeilingSeen?: boolean;
+  /** apps.cover_at (0418): when the header picture was set. */
+  coverAt?: Date | null;
   /** apps.draft_updated_at: detail only (the editor's save check). */
   draftUpdatedAt?: Date | null;
   /** apps.draft_updated_by (0406) and that login's shown name: detail only
@@ -181,6 +183,7 @@ function rowOf(n: RowNode, s: Partial<SidecarCols> = {}): AppRow {
     // sees a shape it can render.
     icon: projectAppIcon(d.icon) ?? null,
     color: projectAppTint(d.color) ?? null,
+    coverAt: s.coverAt?.toISOString() ?? null,
     tags: n.tags ?? [],
     summary: typeof d.summary === 'string' ? d.summary : null,
     description: typeof manifest.description === 'string' ? manifest.description : null,
@@ -354,6 +357,7 @@ export async function listApps(
         mcpAccess: apps.mcpAccess,
         authorLevel: apps.authorLevel,
         authorCeilingSeen: apps.authorCeilingSeen,
+        coverAt: apps.coverAt,
         shareSettings: shares.settings,
         shareExpiresAt: shares.expiresAt,
       })
@@ -378,6 +382,7 @@ export async function listApps(
       mcpAccess: r.mcpAccess === true,
       authorLevel: r.authorLevel === 'team' ? 'team' : 'admin',
       authorCeilingSeen: r.authorCeilingSeen === true,
+      coverAt: r.coverAt ?? null,
     }),
   );
 }
@@ -417,6 +422,7 @@ async function loadDetail(ownerId: string, id: string): Promise<AppDetail | null
         mcpAccess: apps.mcpAccess,
         authorLevel: apps.authorLevel,
         authorCeilingSeen: apps.authorCeilingSeen,
+        coverAt: apps.coverAt,
         draftUpdatedAt: draftColumn<Date>(apps.draftUpdatedAt),
         draftUpdatedBy: draftColumn<string>(apps.draftUpdatedBy),
         shareSettings: shares.settings,
@@ -443,6 +449,7 @@ async function loadDetail(ownerId: string, id: string): Promise<AppDetail | null
     mcpAccess: row.mcpAccess === true,
     authorLevel: row.authorLevel === 'team' ? 'team' : 'admin',
     authorCeilingSeen: row.authorCeilingSeen === true,
+    coverAt: row.coverAt ?? null,
     draftUpdatedAt: row.draftUpdatedAt ?? null,
     draftUpdatedBy: row.draftUpdatedBy ?? null,
     draftUpdatedByName: await draftWriterName(ownerId, row.draftUpdatedBy ?? null),
@@ -676,6 +683,49 @@ export type UpdateAppInput = Partial<{
    *  app's data. The owner's app update route is its one writer. */
   mcpAccess: boolean;
 }>;
+
+/** The most a stored header picture weighs (it is a 960 px WebP). */
+export const APP_COVER_MAX_BYTES = 200_000;
+
+/**
+ * Set an app's header picture (a small WebP), or clear it with null. An edit
+ * of the app, as its icon is; not a code change, so no draft, version or
+ * index work. False: no such app.
+ */
+export async function setAppCover(
+  ownerId: string,
+  id: string,
+  webp: Buffer | null,
+): Promise<boolean> {
+  if (webp && webp.length > APP_COVER_MAX_BYTES) throw new Error('the header picture is too large');
+  await assertItemRight(id, 'edit', { changes: true });
+  const [node] = await db
+    .select({ id: nodes.id })
+    .from(nodes)
+    .where(and(eq(nodes.id, id), eq(nodes.ownerId, ownerId), eq(nodes.type, 'app')))
+    .limit(1);
+  if (!node) return false;
+  const written = await db
+    .update(apps)
+    .set({ cover: webp, coverAt: webp ? new Date() : null })
+    .where(eq(apps.nodeId, id))
+    .returning({ id: apps.nodeId });
+  return written.length > 0;
+}
+
+/** An app's header picture as the reader's scope reads the app, or null. */
+export async function getAppCover(
+  ownerId: string,
+  id: string,
+): Promise<{ webp: Buffer; at: string } | null> {
+  const [row] = await db
+    .select({ webp: apps.cover, at: apps.coverAt })
+    .from(apps)
+    .innerJoin(nodes, eq(nodes.id, apps.nodeId))
+    .where(and(eq(apps.nodeId, id), eq(nodes.ownerId, ownerId), eq(nodes.type, 'app')))
+    .limit(1);
+  return row?.webp && row.at ? { webp: row.webp, at: row.at.toISOString() } : null;
+}
 
 export async function updateAppMeta(
   ownerId: string,

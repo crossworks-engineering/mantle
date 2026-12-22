@@ -76,6 +76,8 @@ export {
   createApp,
   assertNewAppCodeRight,
   updateAppMeta,
+  setAppCover,
+  getAppCover,
   setAppAuthorLevel,
   lowerAuthorLevel,
   saveDraftSource,

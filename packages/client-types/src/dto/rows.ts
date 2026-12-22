@@ -195,6 +195,9 @@ export type AppRow = {
   icon: string | null;
   /** Tile tint key (APP_TINTS); null = the client's neutral default. */
   color: AppTint | null;
+  /** When the header picture was set (GET /api/apps/:id/cover?v=<coverAt>);
+   *  null = none, the card shows the icon. Absent from an older brain. */
+  coverAt?: string | null;
   tags: string[];
   summary: string | null;
   description: string | null;

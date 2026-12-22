@@ -270,6 +270,10 @@ export const RATE_LIMITS = {
   // A canvas's snapshot in a page, per login: a page with many canvases
   // loads one each, and a stamp asks ?meta=1 for each.
   presentPoster: perLogin('present-poster', 600),
+  // An app's header picture, per login: the Gallery loads one a card.
+  appCover: perLogin('app-cover', 1200),
+  // Generate header: each one spends on the box's image worker.
+  appCoverMake: perLogin('app-cover-make', 20, HOUR),
   // A canvas's data store (DWG phase 7a), per login: what the canvas asks
   // through `mantle.data`, forwarded by its host page. Reads load a canvas's
   // marks or suggestions; writes save them (a meeting's markup, a vote).

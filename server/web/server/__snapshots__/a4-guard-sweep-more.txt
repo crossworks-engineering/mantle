@@ -9,26 +9,26 @@ a7 401 content-type=application/json cache-control=no-store  [getOwnerOr401 R401
 a8 200 content-type=application/json cache-control=public, max-age=30
 a9 404 content-type=text/plain;charset=UTF-8 cache-control=no-store
 a10 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getOwnerOr401WithLogin R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
-a11 401 content-type=text/plain;charset=UTF-8 cache-control=no-store
-a12 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getChatLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
-a13 401 content-type=application/json cache-control=no-store  [getChatLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
-a14 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getOwnerForAsset R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
-a15 401 content-type=application/json cache-control=no-store  [getOwnerForAsset R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
-a16 500 content-type=application/json cache-control=no-store {"error":"internal error"}
-a17 500 content-type=application/json cache-control=no-store 
-a18 401 content-type=application/json cache-control=no-store {"error":"Not signed in."} [getLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
-a19 401 content-type=application/json cache-control=no-store {"error":"Invalid email or password."}
-a20 404 content-type=application/json cache-control=no-store {"error":"Invite not found."}
-a21 404 content-type=application/json cache-control=no-store 
-a22 401 content-type=application/json cache-control=no-store {"error":"This invite is not valid. Ask for a new one."}
-a23 200 content-type=application/json cache-control=no-store {"ok":true} [getLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
-a24 429 content-type=application/json cache-control=no-store retry-after=60 {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":60}
-a25 404 content-type=application/json cache-control=no-store {"error":"Not found."}
-a26 401 content-type=application/json cache-control=no-store {"error":"That code didn't work. Show a fresh one on the web app and scan again."}
-a27 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getCookieUpgradeLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
-a28 404 content-type=application/json cache-control=no-store {"error":"not found"}
-a29 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getReaderForAsset R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
-a30 401 content-type=application/json cache-control=no-store  [getReaderForAsset R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a11 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getReaderForAsset R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a12 401 content-type=application/json cache-control=no-store  [getReaderForAsset R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a13 401 content-type=text/plain;charset=UTF-8 cache-control=no-store
+a14 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getChatLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a15 401 content-type=application/json cache-control=no-store  [getChatLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a16 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getOwnerForAsset R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a17 401 content-type=application/json cache-control=no-store  [getOwnerForAsset R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a18 500 content-type=application/json cache-control=no-store {"error":"internal error"}
+a19 500 content-type=application/json cache-control=no-store 
+a20 401 content-type=application/json cache-control=no-store {"error":"Not signed in."} [getLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a21 401 content-type=application/json cache-control=no-store {"error":"Invalid email or password."}
+a22 404 content-type=application/json cache-control=no-store {"error":"Invite not found."}
+a23 404 content-type=application/json cache-control=no-store 
+a24 401 content-type=application/json cache-control=no-store {"error":"This invite is not valid. Ask for a new one."}
+a25 200 content-type=application/json cache-control=no-store {"ok":true} [getLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a26 429 content-type=application/json cache-control=no-store retry-after=60 {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":60}
+a27 404 content-type=application/json cache-control=no-store {"error":"Not found."}
+a28 401 content-type=application/json cache-control=no-store {"error":"That code didn't work. Show a fresh one on the web app and scan again."}
+a29 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getCookieUpgradeLoginOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
+a30 404 content-type=application/json cache-control=no-store {"error":"not found"}
 a31 401 content-type=application/json cache-control=no-store {"error":"unauthorized"} [getMemberOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
 a32 401 content-type=application/json cache-control=no-store  [getMemberOr401 R401 {"error":"unauthorized"} actor=system:http:no-login out=-]
 a33 400 content-type=text/html; charset=utf-8 cache-control=no-store
@@ -118,6 +118,10 @@ GET /api/apps/:id/bundle: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rot
 HEAD /api/apps/:id/bundle: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 GET /api/apps/:id/bundle/css: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/apps/:id/bundle/css: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
+GET /api/apps/:id/cover: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
+POST /api/apps/:id/cover: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
+DELETE /api/apps/:id/cover: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
+HEAD /api/apps/:id/cover: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a5 key-revoked=a5
 POST /api/apps/:id/db-broker: disabled-cookie=a10 bumped-cookie=a10 gone-cookie=a10 rotated-bearer=a10 expired-bearer=a10 key-unknown=a3 key-revoked=a3
 PUT /api/apps/:id/draft: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 DELETE /api/apps/:id/draft: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
@@ -125,8 +129,8 @@ POST /api/apps/:id/duplicate: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6
 GET /api/apps/:id/export: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/apps/:id/export: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 POST /api/apps/:id/format: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
-GET /api/apps/:id/frame: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
-HEAD /api/apps/:id/frame: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a5 key-revoked=a5
+GET /api/apps/:id/frame: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a3 key-revoked=a3
+HEAD /api/apps/:id/frame: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
 POST /api/apps/:id/frame-ticket: disabled-cookie=a10 bumped-cookie=a10 gone-cookie=a10 rotated-bearer=a10 expired-bearer=a10 key-unknown=a3 key-revoked=a3
 POST /api/apps/:id/opened: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/apps/:id/publish: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
@@ -149,67 +153,67 @@ POST /api/apps/import: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotate
 POST /api/apps/import-package: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/assistant/:agentId/call: disabled-cookie=a2 bumped-cookie=a2 gone-cookie=a2 rotated-bearer=a2 expired-bearer=a2 key-unknown=a3 key-revoked=a3
 POST /api/assistant/:agentId/call/token: disabled-cookie=a2 bumped-cookie=a2 gone-cookie=a2 rotated-bearer=a2 expired-bearer=a2 key-unknown=a3 key-revoked=a3
-GET /api/assistant/conversations: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-HEAD /api/assistant/conversations: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
-GET /api/assistant/messages: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-HEAD /api/assistant/messages: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
-POST /api/assistant/read: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-GET /api/assistant/stream: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-HEAD /api/assistant/stream: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
-GET /api/assistant/thread: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-HEAD /api/assistant/thread: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
-GET /api/assistant/threads: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-POST /api/assistant/threads: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-HEAD /api/assistant/threads: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
-GET /api/assistant/threads/:id: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-HEAD /api/assistant/threads/:id: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
-POST /api/assistant/threads/:id/continue: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-POST /api/assistant/threads/:id/summarize: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-POST /api/assistant/transcribe: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-POST /api/assistant/turn: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-POST /api/assistant/turn/:turnId/cancel: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-GET /api/assistant/turn/:turnId/stream: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-HEAD /api/assistant/turn/:turnId/stream: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
+GET /api/assistant/conversations: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+HEAD /api/assistant/conversations: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+GET /api/assistant/messages: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+HEAD /api/assistant/messages: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+POST /api/assistant/read: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+GET /api/assistant/stream: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+HEAD /api/assistant/stream: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+GET /api/assistant/thread: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+HEAD /api/assistant/thread: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+GET /api/assistant/threads: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+POST /api/assistant/threads: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+HEAD /api/assistant/threads: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+GET /api/assistant/threads/:id: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+HEAD /api/assistant/threads/:id: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+POST /api/assistant/threads/:id/continue: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+POST /api/assistant/threads/:id/summarize: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+POST /api/assistant/transcribe: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+POST /api/assistant/turn: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+POST /api/assistant/turn/:turnId/cancel: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+GET /api/assistant/turn/:turnId/stream: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+HEAD /api/assistant/turn/:turnId/stream: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
 GET /api/assistant/turn/:turnId/suggestion: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/assistant/turn/:turnId/suggestion: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
-POST /api/assistant/turn/:turnId/ui/:callId: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
+POST /api/assistant/turn/:turnId/ui/:callId: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
 GET /api/assistant/turn/stage: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/assistant/turn/stage: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
-GET /api/attachments/:id: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
-HEAD /api/attachments/:id: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+GET /api/attachments/:id: disabled-cookie=a16 bumped-cookie=a16 gone-cookie=a16 rotated-bearer=a16 expired-bearer=a16 key-unknown=a3 key-revoked=a3
+HEAD /api/attachments/:id: disabled-cookie=a17 bumped-cookie=a17 gone-cookie=a17 rotated-bearer=a17 expired-bearer=a17 key-unknown=a5 key-revoked=a5
 GET /api/audit: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/audit: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
-GET /api/auth/bootstrap-state: disabled-cookie=a16 bumped-cookie=a16 gone-cookie=a16 rotated-bearer=a16 expired-bearer=a16 key-unknown=a16 key-revoked=a16
-HEAD /api/auth/bootstrap-state: disabled-cookie=a17 bumped-cookie=a17 gone-cookie=a17 rotated-bearer=a17 expired-bearer=a17 key-unknown=a17 key-revoked=a17
-POST /api/auth/change-password: disabled-cookie=a18 bumped-cookie=a18 gone-cookie=a18 rotated-bearer=a18 expired-bearer=a18 key-unknown=a18 key-revoked=a18
-POST /api/auth/device-login: disabled-cookie=a19 bumped-cookie=a19 gone-cookie=a19 rotated-bearer=a19 expired-bearer=a19 key-unknown=a19 key-revoked=a19
-GET /api/auth/invite/:code: disabled-cookie=a20 bumped-cookie=a20 gone-cookie=a20 rotated-bearer=a20 expired-bearer=a20 key-unknown=a20 key-revoked=a20
-HEAD /api/auth/invite/:code: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
-POST /api/auth/invite/accept: disabled-cookie=a22 bumped-cookie=a22 gone-cookie=a22 rotated-bearer=a22 expired-bearer=a22 key-unknown=a22 key-revoked=a22
-POST /api/auth/login: disabled-cookie=a19 bumped-cookie=a19 gone-cookie=a19 rotated-bearer=a19 expired-bearer=a19 key-unknown=a19 key-revoked=a19
-POST /api/auth/logout: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
-POST /api/auth/mobile-login: disabled-cookie=a19 bumped-cookie=a19 gone-cookie=a19 rotated-bearer=a24 expired-bearer=a24 key-unknown=a24 key-revoked=a24
+GET /api/auth/bootstrap-state: disabled-cookie=a18 bumped-cookie=a18 gone-cookie=a18 rotated-bearer=a18 expired-bearer=a18 key-unknown=a18 key-revoked=a18
+HEAD /api/auth/bootstrap-state: disabled-cookie=a19 bumped-cookie=a19 gone-cookie=a19 rotated-bearer=a19 expired-bearer=a19 key-unknown=a19 key-revoked=a19
+POST /api/auth/change-password: disabled-cookie=a20 bumped-cookie=a20 gone-cookie=a20 rotated-bearer=a20 expired-bearer=a20 key-unknown=a20 key-revoked=a20
+POST /api/auth/device-login: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
+GET /api/auth/invite/:code: disabled-cookie=a22 bumped-cookie=a22 gone-cookie=a22 rotated-bearer=a22 expired-bearer=a22 key-unknown=a22 key-revoked=a22
+HEAD /api/auth/invite/:code: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
+POST /api/auth/invite/accept: disabled-cookie=a24 bumped-cookie=a24 gone-cookie=a24 rotated-bearer=a24 expired-bearer=a24 key-unknown=a24 key-revoked=a24
+POST /api/auth/login: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
+POST /api/auth/logout: disabled-cookie=a25 bumped-cookie=a25 gone-cookie=a25 rotated-bearer=a25 expired-bearer=a25 key-unknown=a25 key-revoked=a25
+POST /api/auth/mobile-login: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a26 expired-bearer=a26 key-unknown=a26 key-revoked=a26
 POST /api/auth/mobile-logout: disabled-cookie=a1 bumped-cookie=a1 gone-cookie=a1 rotated-bearer=a1 expired-bearer=a1 key-unknown=a1 key-revoked=a1
-GET /api/auth/oidc/callback: disabled-cookie=a25 bumped-cookie=a25 gone-cookie=a25 rotated-bearer=a25 expired-bearer=a25 key-unknown=a25 key-revoked=a25
-HEAD /api/auth/oidc/callback: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
+GET /api/auth/oidc/callback: disabled-cookie=a27 bumped-cookie=a27 gone-cookie=a27 rotated-bearer=a27 expired-bearer=a27 key-unknown=a27 key-revoked=a27
+HEAD /api/auth/oidc/callback: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
 GET /api/auth/oidc/config: disabled-cookie=a1 bumped-cookie=a1 gone-cookie=a1 rotated-bearer=a1 expired-bearer=a1 key-unknown=a1 key-revoked=a1
 HEAD /api/auth/oidc/config: disabled-cookie=a1 bumped-cookie=a1 gone-cookie=a1 rotated-bearer=a1 expired-bearer=a1 key-unknown=a1 key-revoked=a1
-POST /api/auth/oidc/exchange: disabled-cookie=a25 bumped-cookie=a25 gone-cookie=a25 rotated-bearer=a25 expired-bearer=a25 key-unknown=a25 key-revoked=a25
-POST /api/auth/oidc/fresh: disabled-cookie=a25 bumped-cookie=a25 gone-cookie=a25 rotated-bearer=a25 expired-bearer=a25 key-unknown=a25 key-revoked=a25
-POST /api/auth/oidc/link: disabled-cookie=a25 bumped-cookie=a25 gone-cookie=a25 rotated-bearer=a25 expired-bearer=a25 key-unknown=a25 key-revoked=a25
-DELETE /api/auth/oidc/link: disabled-cookie=a25 bumped-cookie=a25 gone-cookie=a25 rotated-bearer=a25 expired-bearer=a25 key-unknown=a25 key-revoked=a25
-POST /api/auth/oidc/offer: disabled-cookie=a25 bumped-cookie=a25 gone-cookie=a25 rotated-bearer=a25 expired-bearer=a25 key-unknown=a25 key-revoked=a25
-GET /api/auth/oidc/start: disabled-cookie=a25 bumped-cookie=a25 gone-cookie=a25 rotated-bearer=a25 expired-bearer=a25 key-unknown=a25 key-revoked=a25
-HEAD /api/auth/oidc/start: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
+POST /api/auth/oidc/exchange: disabled-cookie=a27 bumped-cookie=a27 gone-cookie=a27 rotated-bearer=a27 expired-bearer=a27 key-unknown=a27 key-revoked=a27
+POST /api/auth/oidc/fresh: disabled-cookie=a27 bumped-cookie=a27 gone-cookie=a27 rotated-bearer=a27 expired-bearer=a27 key-unknown=a27 key-revoked=a27
+POST /api/auth/oidc/link: disabled-cookie=a27 bumped-cookie=a27 gone-cookie=a27 rotated-bearer=a27 expired-bearer=a27 key-unknown=a27 key-revoked=a27
+DELETE /api/auth/oidc/link: disabled-cookie=a27 bumped-cookie=a27 gone-cookie=a27 rotated-bearer=a27 expired-bearer=a27 key-unknown=a27 key-revoked=a27
+POST /api/auth/oidc/offer: disabled-cookie=a27 bumped-cookie=a27 gone-cookie=a27 rotated-bearer=a27 expired-bearer=a27 key-unknown=a27 key-revoked=a27
+GET /api/auth/oidc/start: disabled-cookie=a27 bumped-cookie=a27 gone-cookie=a27 rotated-bearer=a27 expired-bearer=a27 key-unknown=a27 key-revoked=a27
+HEAD /api/auth/oidc/start: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
 GET /api/auth/oidc/status: disabled-cookie=a1 bumped-cookie=a1 gone-cookie=a1 rotated-bearer=a1 expired-bearer=a1 key-unknown=a1 key-revoked=a1
 HEAD /api/auth/oidc/status: disabled-cookie=a1 bumped-cookie=a1 gone-cookie=a1 rotated-bearer=a1 expired-bearer=a1 key-unknown=a1 key-revoked=a1
 POST /api/auth/pair: disabled-cookie=a2 bumped-cookie=a2 gone-cookie=a2 rotated-bearer=a2 expired-bearer=a2 key-unknown=a2 key-revoked=a2
 GET /api/auth/pair/:id: disabled-cookie=a2 bumped-cookie=a2 gone-cookie=a2 rotated-bearer=a2 expired-bearer=a2 key-unknown=a2 key-revoked=a2
 HEAD /api/auth/pair/:id: disabled-cookie=a4 bumped-cookie=a4 gone-cookie=a4 rotated-bearer=a4 expired-bearer=a4 key-unknown=a4 key-revoked=a4
-POST /api/auth/pair/claim: disabled-cookie=a26 bumped-cookie=a26 gone-cookie=a26 rotated-bearer=a26 expired-bearer=a26 key-unknown=a26 key-revoked=a26
-POST /api/auth/signup: disabled-cookie=a16 bumped-cookie=a16 gone-cookie=a16 rotated-bearer=a16 expired-bearer=a16 key-unknown=a24 key-revoked=a24
-POST /api/auth/sso: disabled-cookie=a27 bumped-cookie=a27 gone-cookie=a27 rotated-bearer=a27 expired-bearer=a27 key-unknown=a27 key-revoked=a27
-POST /api/auth/token: disabled-cookie=a24 bumped-cookie=a24 gone-cookie=a24 rotated-bearer=a24 expired-bearer=a24 key-unknown=a24 key-revoked=a24
+POST /api/auth/pair/claim: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
+POST /api/auth/signup: disabled-cookie=a18 bumped-cookie=a18 gone-cookie=a18 rotated-bearer=a18 expired-bearer=a18 key-unknown=a26 key-revoked=a26
+POST /api/auth/sso: disabled-cookie=a29 bumped-cookie=a29 gone-cookie=a29 rotated-bearer=a29 expired-bearer=a29 key-unknown=a29 key-revoked=a29
+POST /api/auth/token: disabled-cookie=a26 bumped-cookie=a26 gone-cookie=a26 rotated-bearer=a26 expired-bearer=a26 key-unknown=a26 key-revoked=a26
 POST /api/auth/token/refresh: disabled-cookie=a3 bumped-cookie=a3 gone-cookie=a3 rotated-bearer=a3 expired-bearer=a3 key-unknown=a3 key-revoked=a3
 GET /api/auth/whoami: disabled-cookie=a2 bumped-cookie=a2 gone-cookie=a2 rotated-bearer=a2 expired-bearer=a2 key-unknown=a2 key-revoked=a2
 HEAD /api/auth/whoami: disabled-cookie=a4 bumped-cookie=a4 gone-cookie=a4 rotated-bearer=a4 expired-bearer=a4 key-unknown=a4 key-revoked=a4
@@ -241,7 +245,7 @@ GET /api/contacts/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotate
 PATCH /api/contacts/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 DELETE /api/contacts/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/contacts/:id: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
-POST /api/control/call: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
+POST /api/control/call: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
 GET /api/dashboard: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/dashboard: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 GET /api/dashboard/summary: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
@@ -308,8 +312,8 @@ HEAD /api/draws/:id: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-
 POST /api/draws/:id/commit: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/draws/:id/discard-draft: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 PUT /api/draws/:id/draft: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
-GET /api/draws/:id/svg: disabled-cookie=a29 bumped-cookie=a29 gone-cookie=a29 rotated-bearer=a29 expired-bearer=a29 key-unknown=a3 key-revoked=a3
-HEAD /api/draws/:id/svg: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a5 key-revoked=a5
+GET /api/draws/:id/svg: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
+HEAD /api/draws/:id/svg: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a5 key-revoked=a5
 GET /api/email/accounts: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/email/accounts: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 GET /api/email/contact-gate: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
@@ -343,8 +347,8 @@ GET /api/events/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-
 PATCH /api/events/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 DELETE /api/events/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/events/:id: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
-GET /api/export/:id: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
-HEAD /api/export/:id: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+GET /api/export/:id: disabled-cookie=a16 bumped-cookie=a16 gone-cookie=a16 rotated-bearer=a16 expired-bearer=a16 key-unknown=a3 key-revoked=a3
+HEAD /api/export/:id: disabled-cookie=a17 bumped-cookie=a17 gone-cookie=a17 rotated-bearer=a17 expired-bearer=a17 key-unknown=a5 key-revoked=a5
 POST /api/federation/chunks: disabled-cookie=a3 bumped-cookie=a3 gone-cookie=a3 rotated-bearer=a3 expired-bearer=a3 key-unknown=a3 key-revoked=a3
 GET /api/federation/node/:id: disabled-cookie=a3 bumped-cookie=a3 gone-cookie=a3 rotated-bearer=a3 expired-bearer=a3 key-unknown=a3 key-revoked=a3
 HEAD /api/federation/node/:id: disabled-cookie=a5 bumped-cookie=a5 gone-cookie=a5 rotated-bearer=a5 expired-bearer=a5 key-unknown=a5 key-revoked=a5
@@ -353,11 +357,11 @@ GET /api/files/files: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated
 POST /api/files/files: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 DELETE /api/files/files: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/files/files: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
-GET /api/files/files/:id: disabled-cookie=a29 bumped-cookie=a29 gone-cookie=a29 rotated-bearer=a29 expired-bearer=a29 key-unknown=a3 key-revoked=a3
+GET /api/files/files/:id: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
 POST /api/files/files/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 PATCH /api/files/files/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 DELETE /api/files/files/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
-HEAD /api/files/files/:id: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a5 key-revoked=a5
+HEAD /api/files/files/:id: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a5 key-revoked=a5
 POST /api/files/files/:id/database: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 GET /api/files/files/:id/doclang: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/files/files/:id/doclang: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
@@ -367,8 +371,8 @@ HEAD /api/files/files/:id/extract: disabled-cookie=a7 bumped-cookie=a7 gone-cook
 GET /api/files/files/:id/history: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/files/files/:id/history: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 DELETE /api/files/files/:id/history/:sid: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
-GET /api/files/files/:id/history/:sid/download: disabled-cookie=a29 bumped-cookie=a29 gone-cookie=a29 rotated-bearer=a29 expired-bearer=a29 key-unknown=a3 key-revoked=a3
-HEAD /api/files/files/:id/history/:sid/download: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a5 key-revoked=a5
+GET /api/files/files/:id/history/:sid/download: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
+HEAD /api/files/files/:id/history/:sid/download: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a5 key-revoked=a5
 POST /api/files/files/:id/history/:sid/restore: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 GET /api/files/files/:id/processing: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/files/files/:id/processing: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
@@ -472,10 +476,10 @@ POST /api/keys/:id/rotate: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 ro
 POST /api/keys/import: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/keys/test: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/livekit/webhook: disabled-cookie=a3 bumped-cookie=a3 gone-cookie=a3 rotated-bearer=a3 expired-bearer=a3 key-unknown=a3 key-revoked=a3
-GET /api/mcp: disabled-cookie=a16 bumped-cookie=a16 gone-cookie=a16 rotated-bearer=a16 expired-bearer=a16 key-unknown=a16 key-revoked=a16
-POST /api/mcp: disabled-cookie=a16 bumped-cookie=a16 gone-cookie=a16 rotated-bearer=a16 expired-bearer=a16 key-unknown=a16 key-revoked=a16
-DELETE /api/mcp: disabled-cookie=a16 bumped-cookie=a16 gone-cookie=a16 rotated-bearer=a16 expired-bearer=a16 key-unknown=a16 key-revoked=a16
-HEAD /api/mcp: disabled-cookie=a17 bumped-cookie=a17 gone-cookie=a17 rotated-bearer=a17 expired-bearer=a17 key-unknown=a17 key-revoked=a17
+GET /api/mcp: disabled-cookie=a18 bumped-cookie=a18 gone-cookie=a18 rotated-bearer=a18 expired-bearer=a18 key-unknown=a18 key-revoked=a18
+POST /api/mcp: disabled-cookie=a18 bumped-cookie=a18 gone-cookie=a18 rotated-bearer=a18 expired-bearer=a18 key-unknown=a18 key-revoked=a18
+DELETE /api/mcp: disabled-cookie=a18 bumped-cookie=a18 gone-cookie=a18 rotated-bearer=a18 expired-bearer=a18 key-unknown=a18 key-revoked=a18
+HEAD /api/mcp: disabled-cookie=a19 bumped-cookie=a19 gone-cookie=a19 rotated-bearer=a19 expired-bearer=a19 key-unknown=a19 key-revoked=a19
 GET /api/mcp-calls: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/mcp-calls: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 DELETE /api/mcp-clients/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
@@ -595,7 +599,7 @@ PATCH /api/notes/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated
 DELETE /api/notes/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/notes/:id: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 GET /api/oauth/authorize: disabled-cookie=a33 bumped-cookie=a33 gone-cookie=a33 rotated-bearer=a33 expired-bearer=a33 key-unknown=a33 key-revoked=a33
-POST /api/oauth/authorize: disabled-cookie=a16 bumped-cookie=a16 gone-cookie=a16 rotated-bearer=a16 expired-bearer=a16 key-unknown=a16 key-revoked=a16
+POST /api/oauth/authorize: disabled-cookie=a18 bumped-cookie=a18 gone-cookie=a18 rotated-bearer=a18 expired-bearer=a18 key-unknown=a18 key-revoked=a18
 HEAD /api/oauth/authorize: disabled-cookie=a33 bumped-cookie=a33 gone-cookie=a33 rotated-bearer=a33 expired-bearer=a33 key-unknown=a33 key-revoked=a33
 POST /api/oauth/register: disabled-cookie=a34 bumped-cookie=a34 gone-cookie=a34 rotated-bearer=a34 expired-bearer=a34 key-unknown=a34 key-revoked=a34
 POST /api/oauth/token: disabled-cookie=a35 bumped-cookie=a35 gone-cookie=a35 rotated-bearer=a35 expired-bearer=a35 key-unknown=a35 key-revoked=a35
@@ -684,11 +688,11 @@ GET /api/presents/:id/data: disabled-cookie=a10 bumped-cookie=a10 gone-cookie=a1
 PUT /api/presents/:id/data: disabled-cookie=a10 bumped-cookie=a10 gone-cookie=a10 rotated-bearer=a10 expired-bearer=a10 key-unknown=a3 key-revoked=a3
 DELETE /api/presents/:id/data: disabled-cookie=a10 bumped-cookie=a10 gone-cookie=a10 rotated-bearer=a10 expired-bearer=a10 key-unknown=a3 key-revoked=a3
 HEAD /api/presents/:id/data: disabled-cookie=a36 bumped-cookie=a36 gone-cookie=a36 rotated-bearer=a36 expired-bearer=a36 key-unknown=a5 key-revoked=a5
-GET /api/presents/:id/frame: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
-HEAD /api/presents/:id/frame: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a5 key-revoked=a5
+GET /api/presents/:id/frame: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a3 key-revoked=a3
+HEAD /api/presents/:id/frame: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
 POST /api/presents/:id/frame-ticket: disabled-cookie=a10 bumped-cookie=a10 gone-cookie=a10 rotated-bearer=a10 expired-bearer=a10 key-unknown=a3 key-revoked=a3
-GET /api/presents/:id/poster: disabled-cookie=a29 bumped-cookie=a29 gone-cookie=a29 rotated-bearer=a29 expired-bearer=a29 key-unknown=a3 key-revoked=a3
-HEAD /api/presents/:id/poster: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a5 key-revoked=a5
+GET /api/presents/:id/poster: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
+HEAD /api/presents/:id/poster: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a5 key-revoked=a5
 GET /api/presents/:id/revisions: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/presents/:id/revisions: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 GET /api/profile: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
@@ -713,10 +717,10 @@ PUT /api/profile/neat-background: disabled-cookie=a6 bumped-cookie=a6 gone-cooki
 GET /api/profile/personal: disabled-cookie=a2 bumped-cookie=a2 gone-cookie=a2 rotated-bearer=a2 expired-bearer=a2 key-unknown=a3 key-revoked=a3
 PUT /api/profile/personal: disabled-cookie=a2 bumped-cookie=a2 gone-cookie=a2 rotated-bearer=a2 expired-bearer=a2 key-unknown=a3 key-revoked=a3
 HEAD /api/profile/personal: disabled-cookie=a4 bumped-cookie=a4 gone-cookie=a4 rotated-bearer=a4 expired-bearer=a4 key-unknown=a5 key-revoked=a5
-GET /api/profile/photo: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+GET /api/profile/photo: disabled-cookie=a16 bumped-cookie=a16 gone-cookie=a16 rotated-bearer=a16 expired-bearer=a16 key-unknown=a3 key-revoked=a3
 PUT /api/profile/photo: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 DELETE /api/profile/photo: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
-HEAD /api/profile/photo: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+HEAD /api/profile/photo: disabled-cookie=a17 bumped-cookie=a17 gone-cookie=a17 rotated-bearer=a17 expired-bearer=a17 key-unknown=a5 key-revoked=a5
 GET /api/profile/reminder-channel: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 PUT /api/profile/reminder-channel: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/profile/reminder-channel: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
@@ -887,9 +891,9 @@ PATCH /api/tasks/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated
 DELETE /api/tasks/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/tasks/:id: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 POST /api/tasks/:id/files: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
-GET /api/tasks/:id/files/:fileId: disabled-cookie=a29 bumped-cookie=a29 gone-cookie=a29 rotated-bearer=a29 expired-bearer=a29 key-unknown=a3 key-revoked=a3
+GET /api/tasks/:id/files/:fileId: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
 DELETE /api/tasks/:id/files/:fileId: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
-HEAD /api/tasks/:id/files/:fileId: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a5 key-revoked=a5
+HEAD /api/tasks/:id/files/:fileId: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a5 key-revoked=a5
 POST /api/tasks/:id/reply: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/tasks/:id/submit: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 GET /api/tasks/submit: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
@@ -904,14 +908,14 @@ HEAD /api/team-admin/settings: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a
 GET /api/team-admin/shares: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/team-admin/shares: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
 PATCH /api/telegram/chats/:id: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
-POST /api/telegram/chats/:id/block: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-POST /api/telegram/chats/:id/unpair: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-GET /api/telegram/moderated-chats: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-HEAD /api/telegram/moderated-chats: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
-GET /api/telegram/my-chats: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-HEAD /api/telegram/my-chats: disabled-cookie=a13 bumped-cookie=a13 gone-cookie=a13 rotated-bearer=a13 expired-bearer=a13 key-unknown=a5 key-revoked=a5
-DELETE /api/telegram/my-chats/:id: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
-POST /api/telegram/pair: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a3 key-revoked=a3
+POST /api/telegram/chats/:id/block: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+POST /api/telegram/chats/:id/unpair: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+GET /api/telegram/moderated-chats: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+HEAD /api/telegram/moderated-chats: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+GET /api/telegram/my-chats: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+HEAD /api/telegram/my-chats: disabled-cookie=a15 bumped-cookie=a15 gone-cookie=a15 rotated-bearer=a15 expired-bearer=a15 key-unknown=a5 key-revoked=a5
+DELETE /api/telegram/my-chats/:id: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
+POST /api/telegram/pair: disabled-cookie=a14 bumped-cookie=a14 gone-cookie=a14 rotated-bearer=a14 expired-bearer=a14 key-unknown=a3 key-revoked=a3
 GET /api/tool-groups: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/tool-groups: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/tool-groups: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
@@ -1002,10 +1006,10 @@ HEAD /api/v1/events: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-
 GET /api/v1/files: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/v1/files: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/v1/files: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
-GET /api/v1/files/:id: disabled-cookie=a29 bumped-cookie=a29 gone-cookie=a29 rotated-bearer=a29 expired-bearer=a29 key-unknown=a3 key-revoked=a3
-HEAD /api/v1/files/:id: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a5 key-revoked=a5
-GET /api/v1/files/:id/download: disabled-cookie=a29 bumped-cookie=a29 gone-cookie=a29 rotated-bearer=a29 expired-bearer=a29 key-unknown=a3 key-revoked=a3
-HEAD /api/v1/files/:id/download: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a5 key-revoked=a5
+GET /api/v1/files/:id: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
+HEAD /api/v1/files/:id: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a5 key-revoked=a5
+GET /api/v1/files/:id/download: disabled-cookie=a11 bumped-cookie=a11 gone-cookie=a11 rotated-bearer=a11 expired-bearer=a11 key-unknown=a3 key-revoked=a3
+HEAD /api/v1/files/:id/download: disabled-cookie=a12 bumped-cookie=a12 gone-cookie=a12 rotated-bearer=a12 expired-bearer=a12 key-unknown=a5 key-revoked=a5
 GET /api/v1/journal: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 POST /api/v1/journal: disabled-cookie=a6 bumped-cookie=a6 gone-cookie=a6 rotated-bearer=a6 expired-bearer=a6 key-unknown=a3 key-revoked=a3
 HEAD /api/v1/journal: disabled-cookie=a7 bumped-cookie=a7 gone-cookie=a7 rotated-bearer=a7 expired-bearer=a7 key-unknown=a5 key-revoked=a5
@@ -1074,8 +1078,8 @@ GET /s/:token: disabled-cookie=a45 bumped-cookie=a45 gone-cookie=a45 rotated-bea
 HEAD /s/:token: disabled-cookie=a45 bumped-cookie=a45 gone-cookie=a45 rotated-bearer=a45 expired-bearer=a45 key-unknown=a45 key-revoked=a45
 GET /s/:token/a/:fileId: disabled-cookie=a9 bumped-cookie=a9 gone-cookie=a9 rotated-bearer=a9 expired-bearer=a9 key-unknown=a9 key-revoked=a9
 HEAD /s/:token/a/:fileId: disabled-cookie=a9 bumped-cookie=a9 gone-cookie=a9 rotated-bearer=a9 expired-bearer=a9 key-unknown=a9 key-revoked=a9
-GET /s/:token/aggregate: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-HEAD /s/:token/aggregate: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
+GET /s/:token/aggregate: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+HEAD /s/:token/aggregate: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
 GET /s/:token/bundle: disabled-cookie=a46 bumped-cookie=a46 gone-cookie=a46 rotated-bearer=a46 expired-bearer=a46 key-unknown=a46 key-revoked=a46
 HEAD /s/:token/bundle: disabled-cookie=a46 bumped-cookie=a46 gone-cookie=a46 rotated-bearer=a46 expired-bearer=a46 key-unknown=a46 key-revoked=a46
 GET /s/:token/bundle/css: disabled-cookie=a46 bumped-cookie=a46 gone-cookie=a46 rotated-bearer=a46 expired-bearer=a46 key-unknown=a46 key-revoked=a46
@@ -1088,30 +1092,30 @@ GET /s/:token/draw: disabled-cookie=a9 bumped-cookie=a9 gone-cookie=a9 rotated-b
 HEAD /s/:token/draw: disabled-cookie=a9 bumped-cookie=a9 gone-cookie=a9 rotated-bearer=a9 expired-bearer=a9 key-unknown=a9 key-revoked=a9
 GET /s/:token/draw/:drawId: disabled-cookie=a9 bumped-cookie=a9 gone-cookie=a9 rotated-bearer=a9 expired-bearer=a9 key-unknown=a9 key-revoked=a9
 HEAD /s/:token/draw/:drawId: disabled-cookie=a9 bumped-cookie=a9 gone-cookie=a9 rotated-bearer=a9 expired-bearer=a9 key-unknown=a9 key-revoked=a9
-POST /s/:token/evaluate: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
+POST /s/:token/evaluate: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
 GET /s/:token/frame: disabled-cookie=a46 bumped-cookie=a46 gone-cookie=a46 rotated-bearer=a46 expired-bearer=a46 key-unknown=a46 key-revoked=a46
 HEAD /s/:token/frame: disabled-cookie=a46 bumped-cookie=a46 gone-cookie=a46 rotated-bearer=a46 expired-bearer=a46 key-unknown=a46 key-revoked=a46
 POST /s/:token/frame-ticket: disabled-cookie=a46 bumped-cookie=a46 gone-cookie=a46 rotated-bearer=a46 expired-bearer=a46 key-unknown=a46 key-revoked=a46
 GET /s/:token/present/:presentId: disabled-cookie=a9 bumped-cookie=a9 gone-cookie=a9 rotated-bearer=a9 expired-bearer=a9 key-unknown=a9 key-revoked=a9
 HEAD /s/:token/present/:presentId: disabled-cookie=a9 bumped-cookie=a9 gone-cookie=a9 rotated-bearer=a9 expired-bearer=a9 key-unknown=a9 key-revoked=a9
-GET /s/:token/rows: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-HEAD /s/:token/rows: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
+GET /s/:token/rows: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+HEAD /s/:token/rows: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
 POST /s/:token/tool-broker: disabled-cookie=a47 bumped-cookie=a47 gone-cookie=a47 rotated-bearer=a47 expired-bearer=a47 key-unknown=a47 key-revoked=a47
-GET /s/:token/view: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-HEAD /s/:token/view: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
-GET /scim/v2/ResourceTypes: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-HEAD /scim/v2/ResourceTypes: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
-GET /scim/v2/Schemas: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-HEAD /scim/v2/Schemas: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
-GET /scim/v2/ServiceProviderConfig: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-HEAD /scim/v2/ServiceProviderConfig: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
-GET /scim/v2/Users: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-POST /scim/v2/Users: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-HEAD /scim/v2/Users: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
-GET /scim/v2/Users/:id: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-PUT /scim/v2/Users/:id: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-PATCH /scim/v2/Users/:id: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-DELETE /scim/v2/Users/:id: disabled-cookie=a28 bumped-cookie=a28 gone-cookie=a28 rotated-bearer=a28 expired-bearer=a28 key-unknown=a28 key-revoked=a28
-HEAD /scim/v2/Users/:id: disabled-cookie=a21 bumped-cookie=a21 gone-cookie=a21 rotated-bearer=a21 expired-bearer=a21 key-unknown=a21 key-revoked=a21
+GET /s/:token/view: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+HEAD /s/:token/view: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
+GET /scim/v2/ResourceTypes: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+HEAD /scim/v2/ResourceTypes: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
+GET /scim/v2/Schemas: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+HEAD /scim/v2/Schemas: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
+GET /scim/v2/ServiceProviderConfig: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+HEAD /scim/v2/ServiceProviderConfig: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
+GET /scim/v2/Users: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+POST /scim/v2/Users: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+HEAD /scim/v2/Users: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
+GET /scim/v2/Users/:id: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+PUT /scim/v2/Users/:id: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+PATCH /scim/v2/Users/:id: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+DELETE /scim/v2/Users/:id: disabled-cookie=a30 bumped-cookie=a30 gone-cookie=a30 rotated-bearer=a30 expired-bearer=a30 key-unknown=a30 key-revoked=a30
+HEAD /scim/v2/Users/:id: disabled-cookie=a23 bumped-cookie=a23 gone-cookie=a23 rotated-bearer=a23 expired-bearer=a23 key-unknown=a23 key-revoked=a23
 
 # the first sweep, its cells that wanted a database, with the reads stood in

@@ -114,6 +114,33 @@ describe.skipIf(!URL)('app history on Postgres', () => {
       (r) => r.name,
     );
 
+  it("keeps an app's header picture beside it, and takes it off again (migration 0418)", async () => {
+    const id = await publishedApp('cover');
+    const webp = Buffer.from('RIFF-a-small-webp');
+    expect((await apps.getApp(owner, id))?.coverAt ?? null).toBeNull();
+    expect(await apps.getAppCover(owner, id)).toBeNull();
+
+    expect(await apps.setAppCover(owner, id, webp)).toBe(true);
+    const kept = await apps.getAppCover(owner, id);
+    expect(kept?.webp.equals(webp)).toBe(true);
+    // The row names the picture by its time, never its bytes.
+    const listed = (await apps.listApps(owner)).find((a) => a.id === id)!;
+    expect(listed.coverAt).toBe(kept!.at);
+    expect(listed).not.toHaveProperty('cover');
+    expect(await apps.getApp(owner, id)).not.toHaveProperty('cover');
+
+    // Another brain's id reads and writes nothing.
+    expect(await apps.getAppCover(budgetOwner, id)).toBeNull();
+    expect(await apps.setAppCover(budgetOwner, id, null)).toBe(false);
+    await expect(
+      apps.setAppCover(owner, id, Buffer.alloc(apps.APP_COVER_MAX_BYTES + 1)),
+    ).rejects.toThrow(/too large/);
+    expect((await apps.getAppCover(owner, id))?.webp.equals(webp)).toBe(true);
+
+    expect(await apps.setAppCover(owner, id, null)).toBe(true);
+    expect(await apps.getAppCover(owner, id)).toBeNull();
+  });
+
   it('publish appends a version; a snapshot keeps the code and the data', async () => {
     const id = await publishedApp('timeline');
     const snap = await snaps.createAppSnapshot(owner, id, { note: 'safe point' });

@@ -66,6 +66,7 @@ export {
 
 export { notFound, sanitizeToolError, type NotFoundResult } from './errors';
 export { buildAndStageApp, type AppBuildOutcome } from './app-build-stage';
+export { APP_COVER_UNREADABLE, appCoverPrompt, setAppCoverFromImage } from './app-cover';
 export { appAuthorSummary } from './publish-summary';
 export { latestCanvasPicture } from './builtins-presents';
 export { importAppPackage, type AppPackageImportResult } from './app-package-import';

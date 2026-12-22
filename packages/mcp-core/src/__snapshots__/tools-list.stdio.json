@@ -1328,7 +1328,7 @@
  },
  {
   "name": "app_update",
-  "description": "Change an app's name, description, icon, tile colour or tags; returns the updated app. Pass only what changes. Touches neither the code (use `app_file_write`) nor the data.",
+  "description": "Change an app's name, description, icon, tile colour, tags or header picture; returns the updated app. Pass only what changes. Touches neither the code (use `app_file_write`) nor the data.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1379,6 +1379,10 @@
       "maxLength": 40
      },
      "description": "Replaces the tags, e.g. ['work']."
+    },
+    "cover_image_id": {
+     "type": "string",
+     "description": "An image file's id: a small copy becomes the header picture of the app's card. Make one with `generate_image` (wide, calm, no text). '' clears it: the card shows the icon."
     }
    },
    "required": [

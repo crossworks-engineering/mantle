@@ -162,6 +162,19 @@ POST /api/apps/:id/frame-ticket member member-frame-ticket count (login 30/60s) 
 POST /api/apps/:id/frame-ticket member member-frame-ticket window => 59s: 429 application/json retry-after=1 cache-control=- {"ok":false,"error":"too many requests"}; 60s: 404
 POST /api/apps/:id/frame-ticket member member-frame-ticket scope => other address 429; other login 404; other login, other address 404
 POST /api/apps/:id/frame-ticket member member-frame-ticket order: no login => first 429 at 0; answer 401; then 404
+# 2026-12-22 (an app's header picture, migration 0418): /api/apps/:id/cover had no route on main; its cells are the branch's own answers
+GET /api/apps/:id/cover member app-cover count (login 1200/60s) => first 429 at 1201; #1200 404; over 429 application/json retry-after=60 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":60}
+GET /api/apps/:id/cover member app-cover window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 60s: 404
+GET /api/apps/:id/cover member app-cover scope => other address 429; other login 404; other login, other address 404
+GET /api/apps/:id/cover member app-cover order: no login => first 429 at 0; answer 401; then 404
+HEAD /api/apps/:id/cover member app-cover count (login 1200/60s) => first 429 at 1201; #1200 404; over 429 application/json retry-after=60 cache-control=no-store 
+HEAD /api/apps/:id/cover member app-cover window => 59s: 429 application/json retry-after=1 cache-control=no-store ; 60s: 404
+HEAD /api/apps/:id/cover member app-cover scope => other address 429; other login 404; other login, other address 404
+HEAD /api/apps/:id/cover member app-cover order: no login => first 429 at 0; answer 401; then 404
+POST /api/apps/:id/cover owner app-cover-make count (login 20/3600s) => first 429 at 21; #20 404; over 429 application/json retry-after=3600 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":3600}
+POST /api/apps/:id/cover owner app-cover-make window => 3599s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 3600s: 404
+POST /api/apps/:id/cover owner app-cover-make scope => other address 429; other login 404; other login, other address 404
+POST /api/apps/:id/cover owner app-cover-make order: no login => first 429 at 0; answer 401; then 404
 GET /api/presents/:id/poster member present-poster count (login 600/60s) => first 429 at 601; #600 404; over 429 application/json retry-after=60 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":60}
 GET /api/presents/:id/poster member present-poster window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 60s: 404
 GET /api/presents/:id/poster member present-poster scope => other address 429; other login 404; other login, other address 404
