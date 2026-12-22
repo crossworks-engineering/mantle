@@ -18,8 +18,8 @@ describe("the Enterprise Edition's route ledger", () => {
   it('holds every Fleet route and every Bulletin route', () => {
     const keys = Object.keys(LEDGER);
     expect(keys.filter((k) => k.includes(' /api/fleet')).length).toBe(19);
-    expect(keys.filter((k) => k.includes(' /api/bulletin')).length).toBe(4);
-    expect(keys.length).toBe(23);
+    expect(keys.filter((k) => k.includes(' /api/bulletin')).length).toBe(2);
+    expect(keys.length).toBe(21);
   });
 
   it('keeps its person-only lines', () => {

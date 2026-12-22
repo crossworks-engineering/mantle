@@ -310,7 +310,7 @@ turns it on. [`docs/editions.md`](./docs/editions.md) has the current list.
 
 | Switch key       | Feature                                                                                                                           |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `bulletin`       | Bulletin board: a board of cards (pages, presents, links) that every user of a Box reads, from a feed that another Box publishes. |
+| `atlas`          | Atlas: a front page of cards (the Bulletin) for each workspace, read by its users and by the Boxes it is shared with.             |
 | `cad`            | Drawing readers: the readers of engineering drawings (CAD files, drawing plots, PDF drawings and scans) and the drawing tools.     |
 | `control-center` | Control Center: one Box that watches, updates and reports on a fleet of Boxes.                                                    |
 

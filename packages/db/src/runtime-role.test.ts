@@ -476,12 +476,13 @@ describe('the narrow system role rights', () => {
       'mantle_ws_set_assistant',
       'mantle_ws_set_contact',
       'mantle_ws_set_landing',
+      'mantle_ws_set_bulletin',
       'mantle_ws_update_about',
       'mantle_workspace_event',
       'mantle_lock_heads',
       'mantle_share_close_admin',
     ];
-    expect(writers).toHaveLength(14);
+    expect(writers).toHaveLength(15);
     for (const body of writers) {
       expect(
         Object.keys(NARROW_DENIED_FUNCTIONS).some((f) => f.startsWith(`public.${body}(`)),

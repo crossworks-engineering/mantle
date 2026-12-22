@@ -15,7 +15,7 @@ import type { BuiltinToolDef } from './types';
 
 // Off, a feature adds no load: its tools' module is imported only while its
 // switch is on (owner, 2026-12-21), so none of its code is loaded.
-const BULLETIN: readonly BuiltinToolDef[] = editionFeature('bulletin')
+const BULLETIN: readonly BuiltinToolDef[] = editionFeature('atlas')
   ? (await import('./ee/bulletin/tools')).BULLETIN_TOOLS
   : [];
 

@@ -20,6 +20,7 @@
  * (sharedFile), under the same first check.
  */
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { editionFeature } from '@mantle/config';
 import {
   asSystem,
   db,
@@ -43,8 +44,9 @@ const logger = log('shared-read');
 export const SHARED_UNREACHABLE =
   'The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.';
 
-/** The source box's tools a shared read may call: its core reads. */
-export const SHARED_READ_TOOLS = [
+/** The source box's tools a shared read may call: its core reads, and the
+ *  shared workspace's Bulletin with the `atlas` switch on (docs/bulletin.md). */
+export const SHARED_READ_TOOLS: readonly string[] = [
   'workspaces_list',
   'folder_list',
   'file_list',
@@ -57,12 +59,11 @@ export const SHARED_READ_TOOLS = [
   'node_read',
   'read_section',
   'search',
-] as const;
+  ...(editionFeature('atlas') ? ['bulletin_read'] : []),
+];
 
-export type SharedReadTool = (typeof SHARED_READ_TOOLS)[number];
-
-export function isSharedReadTool(tool: string): tool is SharedReadTool {
-  return (SHARED_READ_TOOLS as readonly string[]).includes(tool);
+export function isSharedReadTool(tool: string): boolean {
+  return SHARED_READ_TOOLS.includes(tool);
 }
 
 /** Whether the caller's scope holds the linked box `peerId`. Outside a

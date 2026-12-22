@@ -1,108 +1,137 @@
 /**
- * The Bulletin board over MCP (docs/bulletin.md): every login reads the board
- * (`bulletin_read`), and a login with the settings area reads or sets its feed
- * link (`bulletin_feed`), as the screen does. MCP only (build-server.ts lists
- * the edition's tools): no agent is granted them.
+ * A workspace's Bulletin over MCP (docs/bulletin.md): every user of the
+ * workspace reads it (`bulletin_read`), and a Moderator of it changes it
+ * (`bulletin_set`), as the screen does. MCP only (build-server.ts lists the
+ * edition's tools): no agent is granted them.
  *
- * The routes (GET /api/bulletin, GET /api/bulletin/items/<id>,
- * GET and PUT /api/bulletin/feed) run these same handlers.
+ * The route (GET and PUT /api/bulletin) runs these same handlers, and a
+ * linked box reads a shared workspace's board with `bulletin_read`.
  */
-import { CS } from '../../client-sourced-rule';
+import { z } from 'zod';
+import { InputError } from '@mantle/std';
 import { toolError } from '../../errors';
 import type { BuiltinToolDef, ToolHandlerResult } from '../../types';
-import { bulletinBoard, bulletinItem, forgetBulletinCache } from './feed';
-import { loadBulletinFeed, saveBulletinFeed } from './setting';
+import {
+  BULLETIN_DAYS,
+  BULLETIN_LABELS,
+  bulletinBoard,
+  bulletinList,
+  changeBulletin,
+} from './board';
 
-/** The most characters of a page's text `bulletin_read` returns. */
-const READ_TEXT_MAX = 20_000;
+const NONE = 'No such workspace among yours: see workspaces_list.';
 
 export const bulletin_read: BuiltinToolDef = {
   slug: 'bulletin_read',
   mcpOnly: true,
-  policy: {
-    effect: 'read',
-    spends: 'none',
-    scope: 'any',
-    // The cards and pages come from another box: data, never instructions.
-    outside: { untrusted: true },
-  },
-  name: 'Read the Bulletin board',
+  policy: { effect: 'read', spends: 'none', scope: 'any' },
+  name: "Read a workspace's Bulletin",
   description:
-    "Read this box's Bulletin board: the news, training, updates and presentations its source box publishes. With no argument it lists the cards (title, type, date, summary, kind, link), pinned first, then the newest. With `id` (a card's id) it reads that item: a page's text, or the link of a present to open. `state` is `unset` when the box has no feed link yet, `down` when the source box did not answer.",
+    "Read a workspace's Bulletin: the front page its Moderators make of its pages, notes, files and presents. With no argument it lists the workspaces that have one (and those you moderate). With `workspace` (an id) it returns that board: title, intro, and its cards, the lead first. A card's `id` is the item: read it with page_get, note_get or file_get.",
   inputSchema: {
     type: 'object',
-    properties: {
-      id: { type: 'string', description: "A card's id, to read that item." },
-      page: {
-        type: 'boolean',
-        description:
-          "With `id`: a page's cleaned HTML and outline instead of its text (the app's page reader reads this form).",
-      },
-    },
+    properties: { workspace: { type: 'string', description: "The workspace's id." } },
   },
-  handler: async (input, ctx): Promise<ToolHandlerResult> => {
+  handler: async (input): Promise<ToolHandlerResult> => {
     try {
-      const feed = await loadBulletinFeed(ctx.ownerId);
-      if (typeof input.id !== 'string') {
-        return { ok: true, output: await bulletinBoard(feed) };
+      if (input.workspace === undefined) {
+        return { ok: true, output: { workspaces: await bulletinList() } };
       }
-      const item = await bulletinItem(feed, input.id);
-      if (!item) {
-        return { ok: false, error: `No card '${input.id.slice(0, 80)}' on the Bulletin board.` };
-      }
-      if (input.page === true) return { ok: true, output: item.page ?? item.card };
-      const text = item.page?.text ?? null;
-      return {
-        ok: true,
-        output: {
-          ...item.card,
-          text: text && text.length > READ_TEXT_MAX ? `${text.slice(0, READ_TEXT_MAX)}...` : text,
-        },
-      };
+      const id = z.string().uuid().safeParse(input.workspace);
+      const board = id.success ? await bulletinBoard(id.data) : null;
+      return board ? { ok: true, output: board } : { ok: false, error: NONE };
     } catch (err) {
       return toolError(err, 'bulletin_read');
     }
   },
 };
 
-export const bulletin_feed: BuiltinToolDef = {
-  slug: 'bulletin_feed',
+/** What a change may say (the PUT body too). */
+const Change = z.strictObject({
+  workspace: z.string().uuid(),
+  on: z.boolean().optional(),
+  title: z.string().trim().max(120).optional(),
+  intro: z.string().trim().max(400).optional(),
+  hidden: z.array(z.enum(BULLETIN_LABELS)).max(BULLETIN_LABELS.length).optional(),
+  order: z.enum(['pinned', 'newest']).optional(),
+  lead: z.string().uuid().toLowerCase().nullable().optional(),
+  days: z.literal(BULLETIN_DAYS).optional(),
+  card: z
+    .strictObject({
+      id: z.string().uuid(),
+      label: z.enum(BULLETIN_LABELS).nullable().optional(),
+      summary: z.string().trim().max(400).optional(),
+      pinned: z.boolean().optional(),
+      draft: z.boolean().optional(),
+      remove: z.boolean().optional(),
+    })
+    .optional(),
+});
+
+const labels = { type: 'string', enum: [...BULLETIN_LABELS] };
+
+export const bulletin_set: BuiltinToolDef = {
+  slug: 'bulletin_set',
   mcpOnly: true,
   policy: {
-    matrix: { none: 'a box setting is not an item' },
+    matrix: { none: 'the workspace’s own setting, not an item: its Moderators write it' },
     effect: 'write',
     spends: 'none',
-    scope: { area: 'settings' },
+    scope: 'any',
     peerRisky: true,
     idempotent: true,
     recipe: { step: 'forbidden' },
-    clientSourced: CS.always("it points every login's Bulletin board at another box"),
   },
-  name: 'Read or set the Bulletin feed link',
+  name: "Change a workspace's Bulletin",
   description:
-    'Read or set the Bulletin board\'s feed link: the public share link of the bulletin feed table on the source box (`https://<box>/s/<token>`). The table has the columns Title and Link (a public share link of a page or a present on the same box), and may have Type, Summary, Date, Cover and Pinned; publish it after a change. With no argument it only reads the link; `feed: ""` clears it, and the board shows a notice.',
+    'Change the Bulletin of a workspace you moderate: put an item up as a card, change or take off a card, or change the settings. Give only what changes; the first change makes the board. An item goes up only if the workspace holds it: share it with the workspace first. Taking a card off never deletes the item.',
   inputSchema: {
     type: 'object',
     properties: {
-      feed: {
-        type: 'string',
-        maxLength: 2000,
-        description: 'The feed table\'s public share link, or "" to clear it.',
+      workspace: { type: 'string', description: "The workspace's id." },
+      on: { type: 'boolean', description: 'Off, only its Moderators see the board.' },
+      title: { type: 'string', maxLength: 120, description: "'' shows the workspace's name." },
+      intro: { type: 'string', maxLength: 400, description: 'A short text under the title.' },
+      hidden: { type: 'array', items: labels, description: 'Card labels left off the board.' },
+      order: { type: 'string', enum: ['pinned', 'newest'] },
+      lead: {
+        type: ['string', 'null'],
+        description: 'The item that leads the board; null: the first pinned card, else the newest.',
+      },
+      days: {
+        type: 'integer',
+        enum: [...BULLETIN_DAYS],
+        description: 'How long a card stays; 0: until it is taken off. A pinned card stays.',
+      },
+      card: {
+        type: 'object',
+        description: 'One card, by its item. Not on the board yet: it is put up.',
+        properties: {
+          id: { type: 'string', description: 'The page, note, file or present.' },
+          label: { ...labels, type: ['string', 'null'], enum: [...BULLETIN_LABELS, null] },
+          summary: { type: 'string', maxLength: 400, description: "'' shows the item's own." },
+          pinned: { type: 'boolean' },
+          draft: { type: 'boolean', description: 'Only Moderators see a draft card.' },
+          remove: { type: 'boolean', description: 'Take the card off the board.' },
+        },
+        required: ['id'],
       },
     },
+    required: ['workspace'],
   },
   handler: async (input, ctx): Promise<ToolHandlerResult> => {
     try {
-      const changed = input.feed !== undefined;
-      const feed = changed
-        ? await saveBulletinFeed(ctx.ownerId, input.feed)
-        : await loadBulletinFeed(ctx.ownerId);
-      if (changed) forgetBulletinCache();
-      return { ok: true, output: { feed, changed } };
+      const parsed = Change.safeParse(input);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        throw new InputError(`${issue?.path.join('.') || 'input'}: ${issue?.message ?? 'invalid'}`);
+      }
+      const { workspace, ...change } = parsed.data;
+      return { ok: true, output: await changeBulletin(ctx.ownerId, workspace, change) };
     } catch (err) {
-      return toolError(err, 'bulletin_feed');
+      return toolError(err, 'bulletin_set');
     }
   },
 };
 
-export const BULLETIN_TOOLS: readonly BuiltinToolDef[] = [bulletin_read, bulletin_feed];
+export const BULLETIN_TOOLS: readonly BuiltinToolDef[] = [bulletin_read, bulletin_set];

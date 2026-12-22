@@ -8,7 +8,7 @@
  *
  * The snapshots and the base tests run with every switch off.
  * packages/tools/src/ee/bulletin/switch.test.ts
- * holds the bulletin switch to its default and its tools;
+ * holds the atlas switch to its default and its tools;
  * packages/tools/src/ee/builtins-control.test.ts holds the control-center one.
  */
 import type { EnvFeatureName } from './features';
@@ -20,9 +20,9 @@ export const EDITION_FEATURE_DEFAULTS: Readonly<Partial<Record<EnvFeatureName, b
 export type EditionSwitch = Readonly<{ default: boolean; doc: string }>;
 
 export const EDITION_SWITCHES: Readonly<Record<string, EditionSwitch>> = {
-  bulletin: {
+  atlas: {
     default: false,
-    doc: 'the Bulletin board: its screen, its routes and the bulletin_* tools (docs/bulletin.md)',
+    doc: "Atlas: each workspace's Bulletin (its screen, its route and the bulletin_* tools, docs/bulletin.md), here and on the shared workspaces of linked boxes, and the Shared menu's own name",
   },
   cad: {
     default: false,

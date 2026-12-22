@@ -7,7 +7,7 @@
  * GET /api/shell sends `editionFeatures()` to the client.
  *
  * The order (owner, 2026-12-15), first answer wins:
- *   1. the box's .env: MANTLE_EDITION_FEATURES=bulletin=on,other=off
+ *   1. the box's .env: MANTLE_EDITION_FEATURES=atlas=on,other=off
  *   2. the settings pack: `features` in pack.json (pack-json.ts)
  *   3. the edition's default (EDITION_SWITCHES)
  * A key the edition does not register is off, whatever 1 and 2 say. The
@@ -20,7 +20,7 @@
 import { EDITION_SWITCHES, type EditionSwitch } from './edition';
 import { env } from './index';
 import { parseFlag } from './parse';
-import { imageVersion, readPackJson } from './pack-json';
+import { imageVersion, readPackJson, type PackInfo } from './pack-json';
 
 /** `key=word,key=word` from MANTLE_EDITION_FEATURES, in the one flag
  *  dialect (parse.ts). A word that is neither on nor off reads as off, as a
@@ -51,14 +51,22 @@ function registered(key: string): EditionSwitch | undefined {
   return Object.hasOwn(test, key) ? test[key] : undefined;
 }
 
-let packCache: Readonly<Record<string, boolean>> | null = null;
+let packCache: PackInfo | null | undefined;
 
-/** The pack's switches: none unless pack.json passes its check. */
-function packSwitches(): Readonly<Record<string, boolean>> {
-  if (packCache) return packCache;
+/** The settings pack's pack.json: null unless it passes its check. */
+function packInfo(): PackInfo | null {
+  if (packCache !== undefined) return packCache;
   const read = readPackJson(env('MANTLE_EDITION_PACK_DIR'), imageVersion());
-  packCache = read.state === 'read' && read.fault === null ? (read.info?.features ?? {}) : {};
+  packCache = read.state === 'read' && read.fault === null ? read.info : null;
   return packCache;
+}
+
+const packSwitches = (): Readonly<Record<string, boolean>> => packInfo()?.features ?? {};
+
+/** What the Shared menu header is called: null is base's own word, Shared.
+ *  With the `atlas` switch on, the pack's `sharedName`, else Atlas. */
+export function sharedName(): string | null {
+  return editionFeature('atlas') ? (packInfo()?.sharedName ?? 'Atlas') : null;
 }
 
 /** Whether edition feature `key` is on for this box. */
@@ -93,7 +101,7 @@ export function editionFeatureSource(key: string): 'env' | 'pack' | 'edition' | 
 
 /** Test seam: read the pack again at the next ask. */
 export function __resetEditionSwitchesForTests(): void {
-  packCache = null;
+  packCache = undefined;
 }
 
 /** Test seam: register switches as an edition would, off by default, so a

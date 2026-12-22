@@ -10,15 +10,7 @@
     },
     "GET /api/bulletin": {
       "planned": "bulletin_read",
-      "note": "built: on a box with the bulletin switch only, so the test MCP list does not hold it"
-    },
-    "GET /api/bulletin/feed": {
-      "planned": "bulletin_feed",
-      "note": "built: on a box with the bulletin switch only, so the test MCP list does not hold it"
-    },
-    "GET /api/bulletin/items/:id": {
-      "planned": "bulletin_read",
-      "note": "built: on a box with the bulletin switch only, so the test MCP list does not hold it"
+      "note": "built: on a box with the atlas switch only, so the test MCP list does not hold it"
     },
     "GET /api/fleet": {
       "planned": "control_box_list",
@@ -81,9 +73,9 @@
       "planned": "control_tool_call",
       "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it; control_tool_list reads a box's list (list: true)"
     },
-    "PUT /api/bulletin/feed": {
-      "planned": "bulletin_feed",
-      "note": "built: on a box with the bulletin switch only, so the test MCP list does not hold it"
+    "PUT /api/bulletin": {
+      "planned": "bulletin_set",
+      "note": "built: on a box with the atlas switch only, so the test MCP list does not hold it"
     },
     "PUT /api/fleet/default-model": {
       "planned": "control_default_model_set",

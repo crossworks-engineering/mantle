@@ -63,6 +63,9 @@ export const workspaces = pgTable(
      *  the neutral colour and the default icon of its kind. */
     color: text('color'),
     icon: text('icon'),
+    /** The workspace's Bulletin (0420, an EE screen, docs/bulletin.md): its
+     *  settings and its cards. NULL = none yet. */
+    bulletin: jsonb('bulletin').$type<Record<string, unknown>>(),
     createdBy: uuid('created_by').references(() => authUsers.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

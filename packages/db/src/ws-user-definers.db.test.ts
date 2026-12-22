@@ -118,6 +118,7 @@ const WRITERS: Readonly<Record<string, string>> = {
   mantle_ws_update_about: 'rule: the acting login, no system work (0309, S2b)',
   mantle_ws_set_contact: 'rule: the acting login, no system work (0309, S2b)',
   mantle_ws_set_landing: 'rule: the acting login, no system work (0309, S2b)',
+  mantle_ws_set_bulletin: 'rule: the acting login, no system work (0420)',
   mantle_ws_archive: 'rule: the acting login, no system work (0309, S2b)',
   mantle_ws_team_normal: 'exemption: migrator only (the switch)',
   mantle_ws_review_off: 'exemption: migrator only (the switch)',

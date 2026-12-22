@@ -416,6 +416,7 @@ export const NARROW_DENIED_FUNCTIONS: Readonly<Record<string, string>> = {
   'public.mantle_ws_set_assistant(uuid,uuid,uuid)': 'workspaces: never a narrow statement',
   'public.mantle_ws_set_contact(uuid,uuid,uuid)': 'workspaces: never a narrow statement',
   'public.mantle_ws_set_landing(uuid,uuid,uuid)': 'workspaces: never a narrow statement',
+  'public.mantle_ws_set_bulletin(uuid,uuid,jsonb)': 'workspaces: never a narrow statement',
   'public.mantle_ws_update_about(uuid,uuid,jsonb)': 'workspaces: never a narrow statement',
   'public.mantle_workspace_event(uuid,uuid,text,jsonb)':
     'workspace_events: written by the workspace definers, never a narrow statement',

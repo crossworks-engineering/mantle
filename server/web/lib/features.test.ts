@@ -32,6 +32,7 @@ describe('shell features', () => {
       'treeCustomOrder',
       'sync',
       'edition',
+      'sharedName',
     ]);
   });
 

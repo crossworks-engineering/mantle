@@ -1,90 +1,67 @@
-# The Bulletin board (Enterprise Edition)
+# The Bulletin (Enterprise Edition, Atlas)
 
-A Workspace screen with preview cards: news, training, updates and
-presentations that one source box publishes for every box of a company.
-Each box reads them from the source box through public share links. It
-stores nothing, and it adds no table.
-
-## On the source box
-
-1. Make a table, the **bulletin feed table**, with these columns (names in
-   any case):
-
-   | Column  | Needed | What                                                       |
-   | ------- | ------ | ---------------------------------------------------------- |
-   | Title   | yes    | the card's title                                           |
-   | Link    | yes    | a public share link of a page or a present on the same box |
-   | Type    | no     | News, Training, Update, Presentation, or any word          |
-   | Summary | no     | the card's text; a page with none shows its first lines    |
-   | Date    | no     | newest first                                               |
-   | Cover   | no     | a picture link; a page with none shows its first picture   |
-   | Pinned  | no     | a checkbox; pinned cards come first                        |
-
-2. Share the table by a public link. Share each item (page or present) by
-   its own public link and put that link in the Link column.
-3. Publish the table after a change: a draft row does not show.
-
-A public link is open to all who hold it. Put no client data in a
-bulletin item.
-
-A Link of another box, or of a web page, shows as a card that opens in a
-new tab; the board reads nothing from it.
-
-## On each box
-
-Set the feed link, the table's public share link (`https://<box>/s/<token>`):
-
-- on the Bulletin screen, at the bottom (a login with the settings area), or
-- over MCP: `bulletin_feed` with `feed`. With no argument it reads the link;
-  `feed: ""` clears it.
+Every workspace can have a **Bulletin**: a front page of cards that its
+Moderators make of the pages, notes, files and presents the workspace holds.
+The local team reads it, and a box that the workspace is shared with reads
+the same one, live and read only. So the local view is the preview.
 
 ## The switch
 
-The switch key is `bulletin` (base `docs/editions.md`, "Edition switches").
-EE registers it off. A box turns it on in its settings pack
-(`"features": { "bulletin": true }` in `pack.json`) or in its `.env`
-(`MANTLE_EDITION_FEATURES=bulletin=on`); the `.env` wins. Off, the routes
-answer 404, the `bulletin_*` tools are in no process and no MCP list, and
-the client hides the menu item (GET /api/shell `features.edition`).
+The switch key is `atlas` ([editions.md](editions.md), "Edition switches"). EE
+registers it off. A box turns it on in its settings pack
+(`"features": { "atlas": true }` in `pack.json`) or in its `.env`
+(`MANTLE_EDITION_FEATURES=atlas=on`); the `.env` wins. Off, the route answers
+404, the `bulletin_*` tools are in no process and no MCP list, and the client
+hides the screen.
 
-The screen is in base mantle-client (`/bulletin`, its menu item in
-Workspace after Pages), so the desktop app shows it too. Every login may
-open it, as its routes serve members.
+On, the menu header **Shared** ([federation.md](federation.md), "Shared
+workspaces") is called **Atlas**, or what the pack's `sharedName` says
+(`GET /api/shell` `features.sharedName`).
 
-## What a login sees
+A board shows on a linked box only when both boxes have the switch on: the
+source box gives the board, the receiving box asks for it.
 
-- The cards: the pinned first, then the newest, at most 60.
-- A page opens on this box, in the page reader. Its text is cleaned here by
-  an allow list (`packages/tools/src/ee/bulletin/clean-html.ts`): nothing that
-  can run or load stays, and its pictures load from the source box.
-- A present opens its public link in a new tab. A present cannot be framed
-  here: the source box allows no other site to frame a shared canvas
-  (`frame-ancestors 'self'`), and the client frames only its own brain
-  (`client/web/lib/csp.ts`, `frame-src`).
-- No feed link: a short notice. Source box down: a notice; nothing else on
-  the box is affected.
+The switch `bulletin` and its board, which read a feed table of another box
+through a public link, are gone (2026-12-22). A pack or an `.env` that still
+names `bulletin` turns nothing on.
 
-Over MCP, `bulletin_read` lists the cards, or with `id` reads one item's
-text.
+## What a board is
 
-## How it reads
+- **Cards.** A card names an item. Its title, its summary and its picture are
+  read from the item each time, in the reader's own scope, and only while the
+  workspace holds the item. So a card shows nobody an item they could not
+  open, and an item taken off the workspace leaves the board. A Moderator may
+  give the card a label (News, Training, Update, Presentation, Procedure,
+  Lesson), its own summary, a pin, and the draft mark (only Moderators see it).
+- **The picture** is the image file itself, or the first picture in a page or
+  a note that the workspace holds too.
+- **The lead** is the card a Moderator chose, else the first of the order:
+  pinned first, then the newest (or the newest alone).
+- **How long a card stays**: 30 days, 90 days, a year, or until it is taken
+  off. A pinned card and the chosen lead stay. Taking a card off never deletes
+  the item.
+- A board that is off, or was never made, shows to Moderators only.
+- A board holds at most 60 cards. One more takes the oldest off, a pinned card and the
+  chosen lead last.
 
-The routes and the tools run one implementation
-(`packages/tools/src/ee/bulletin/`):
+## Who
 
-| Route                           | Who                   | Tool            |
-| ------------------------------- | --------------------- | --------------- |
-| `GET /api/bulletin`             | every login           | `bulletin_read` |
-| `GET /api/bulletin/items/<id>`  | every login           | `bulletin_read` |
-| `GET`, `PUT /api/bulletin/feed` | a login with settings | `bulletin_feed` |
+Every user of the workspace reads its board. A Moderator of it changes it. A
+linked box reads as any user does; a box is never a Moderator, so it hears no
+draft and no settings.
 
-The board reads the table's `/s/<token>/view` and `/s/<token>/rows` (at
-most 500 rows), then each item's `/s/<token>/view`, four at a time. It
-keeps the board for 2 minutes (30 seconds when the source did not answer)
-and each item for 10 minutes, in memory only. So a box reads the source at
-most about 60 times in 2 minutes, well under the source's limit of 120
-share views a minute per address. Each read goes through the egress check
-(`egressFetch`), with an 8 second limit.
+| Route               | Who                          | Tool            |
+| ------------------- | ---------------------------- | --------------- |
+| `GET /api/bulletin` | a user of the workspace      | `bulletin_read` |
+| `PUT /api/bulletin` | a Moderator of the workspace | `bulletin_set`  |
 
-The feed link is kept on the brain's profile row (`bulletinFeed`), as the
-search languages are.
+The route runs the tools' own handlers (`packages/tools/src/ee/bulletin/`). A
+receiving box reads `bulletin_read` as it reads the rest of a shared
+workspace, by `GET /api/shared/:peer/:tool`.
+
+## Where it is kept
+
+In one column, `workspaces.bulletin` (migration 0420): the settings, and the
+cards by item id. No title, text or picture is copied into it.
+`mantle_ws_set_bulletin` writes it, for a Moderator, as
+`mantle_ws_set_landing` writes the landing app.

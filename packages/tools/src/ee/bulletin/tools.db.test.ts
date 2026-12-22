@@ -1,36 +1,38 @@
 /**
- * bulletin_feed and bulletin_read on a migrated scratch brain on workspaces,
- * each call in the caller's own scope as an MCP call runs: an Admin user with
- * the settings area sets the feed link, and it lands on the brain's (the
- * anchor's) row; a member reads the board of that link, and is refused a
- * change, with nothing written. The handlers are called directly, so the
- * member's refusal is the row rule's own; the gate refuses the same caller
- * before it (scope settings).
+ * bulletin_read and bulletin_set on a migrated scratch brain on workspaces,
+ * each call in the caller's own scope as an MCP call runs. The handlers are
+ * called directly, so a refusal is the database rule's own
+ * (mantle_ws_set_bulletin, 0420).
  *
  *   MANTLE_TEST_DATABASE_URL=postgres://... bun run test packages/tools/src/ee/bulletin/tools.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { BulletinBoard } from './board';
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
-const FEED = 'https://source.example/s/feedtoken1';
 
 describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
   type Ts = typeof import('@mantle/db/test-support');
   let scratch: Awaited<ReturnType<Ts['createMigratedScratchDatabase']>> | undefined;
   let m: typeof import('@mantle/db');
   let tools: typeof import('./tools');
-  let feed: typeof import('./feed');
   let sqlTag: typeof import('drizzle-orm').sql;
   let su: (q: ReturnType<typeof import('drizzle-orm').sql>) => Promise<unknown[]>;
 
   const tag = `bb${randomUUID().replace(/-/g, '').slice(0, 8)}`;
   const owner = randomUUID();
-  const adminB = randomUUID();
-  const memberA = randomUUID();
+  const mod = randomUUID();
+  const member = randomUUID();
+  const outsider = randomUUID();
   const W = randomUUID();
+  const V = randomUUID();
+  const page = randomUUID();
+  const picture = randomUUID();
+  const elsewhere = randomUUID();
+  const note = randomUUID();
 
-  type Reply = { ok: boolean; output?: Record<string, unknown>; error?: string };
+  type Reply = { ok: boolean; output?: unknown; error?: string };
   /** The tool in `loginId`'s write request scope, as an MCP call with a
    *  write key runs it (api-tool-update-area.db.test.ts does the same). */
   const call = (slug: string, loginId: string, input: Record<string, unknown> = {}) =>
@@ -47,12 +49,14 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
         },
       } as never);
     }) as Promise<Reply>;
-  const stored = async (id: string) =>
-    (
-      (await su(
-        sqlTag`select preferences->>'bulletinFeed' as v from profiles where user_id = ${id}`,
-      )) as { v: string | null }[]
-    )[0]?.v ?? null;
+  const board = async (loginId: string) => {
+    const res = await call('bulletin_read', loginId, { workspace: W });
+    expect(res.error).toBeUndefined();
+    return res.output as BulletinBoard;
+  };
+  const put = (loginId: string, change: Record<string, unknown>) =>
+    call('bulletin_set', loginId, { workspace: W, ...change });
+  const ids = (b: BulletinBoard) => b.cards.map((c) => c.id);
 
   beforeAll(async () => {
     const ts: Ts = await import('@mantle/db/test-support');
@@ -61,7 +65,6 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     m = await import('@mantle/db');
     tools = await import('./tools');
-    feed = await import('./feed');
     sqlTag = (await import('drizzle-orm')).sql;
     await ts.ensureTestViewerRoles(URL!, process.env.MANTLE_MASTER_KEY);
     su = (q) => ts.superuserExec(scratch!.url, q);
@@ -70,79 +73,170 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
       values (${owner}, ${`${tag}-o@example.invalid`}, 'x', 'admin', true, 'Olive Owner')`);
     await ts.runWorkspacesSwitch(scratch.url);
     await su(sqlTag`insert into auth.users (id, email, password_hash, role, display_name) values
-      (${adminB}, ${`${tag}-b@example.invalid`}, 'x', 'admin', 'Bea Admin'),
-      (${memberA}, ${`${tag}-a@example.invalid`}, 'x', 'member', 'Ann')`);
-    const [adminWs] = (await su(
-      sqlTag`select id::text as id from workspaces where is_admin and archived_at is null limit 1`,
-    )) as { id: string }[];
-    await su(sqlTag`insert into workspace_users (workspace_id, login_id) values (${adminWs!.id}, ${adminB})
-      on conflict do nothing`);
-    // And of System: the settings area needs it (the System workspace).
-    await su(sqlTag`insert into workspace_users (workspace_id, login_id, moderator)
-      values (mantle_ws_system_id(${owner}::uuid), ${adminB}, true) on conflict do nothing`);
+      (${mod}, ${`${tag}-m@example.invalid`}, 'x', 'member', 'Mo'),
+      (${member}, ${`${tag}-a@example.invalid`}, 'x', 'member', 'Ann'),
+      (${outsider}, ${`${tag}-z@example.invalid`}, 'x', 'member', 'Zed')`);
+    await su(sqlTag`insert into workspaces (id, owner_id, name) values
+      (${W}, ${owner}, ${`${tag} W`}), (${V}, ${owner}, ${`${tag} V`})`);
     await su(
-      sqlTag`insert into workspaces (id, owner_id, name) values (${W}, ${owner}, ${`${tag} W`})`,
+      sqlTag`delete from workspace_users where login_id in (${mod}, ${member}, ${outsider})`,
     );
-    await su(sqlTag`delete from workspace_users where login_id = ${memberA}`);
-    await su(
-      sqlTag`insert into workspace_users (workspace_id, login_id) values (${W}, ${memberA})`,
+    // The Moderator of W is in V too, where one of the pictures is.
+    await su(sqlTag`insert into workspace_users (workspace_id, login_id, moderator) values
+      (${W}, ${mod}, true), (${W}, ${member}, false), (${V}, ${mod}, true), (${V}, ${outsider}, true)`);
+    const item = async (id: string, type: string, title: string, data: object, ws: string) => {
+      await su(sqlTag`insert into nodes (id, owner_id, type, title, path, data)
+        values (${id}, ${owner}, ${type}, ${title}, ${`t.${id.replace(/-/g, '_')}`}::ltree,
+                ${JSON.stringify(data)}::jsonb)`);
+      await su(sqlTag`insert into item_grants (node_id, workspace_id) values (${id}, ${ws})
+        on conflict do nothing`);
+    };
+    await item(page, 'page', 'Shutdown plan', { summary: 'Each unit runs a reduced crew.' }, W);
+    await item(picture, 'file', 'unit.png', { mime_type: 'image/png' }, W);
+    await item(elsewhere, 'file', 'other.png', { mime_type: 'image/png' }, V);
+    await item(
+      note,
+      'note',
+      'Gate hours',
+      { content: `Open from six.\n\n![Gate](media:${picture})` },
+      W,
     );
-    // No network: the source box answers nothing.
-    feed.__setBulletinFetchForTests(async () => {
-      throw new Error('connect ECONNREFUSED');
-    });
+    const img = (id: string) => ({ type: 'image', attrs: { src: `/api/files/files/${id}?raw=1` } });
+    await su(sqlTag`insert into pages (node_id, doc, doc_text) values (${page},
+      ${JSON.stringify({ type: 'doc', content: [img(elsewhere), img(picture)] })}::jsonb, 'Words')
+      on conflict (node_id) do update set doc = excluded.doc, doc_text = excluded.doc_text`);
   }, 180_000);
 
   afterAll(async () => {
-    feed?.__setBulletinFetchForTests();
     await m?.closeDb();
     await scratch?.drop();
   }, 120_000);
 
-  it('a fresh memory core has no feed, and the board says so', async () => {
-    expect(await call('bulletin_feed', adminB)).toEqual({
-      ok: true,
-      output: { feed: null, changed: false },
+  it('a workspace has no Bulletin until a Moderator makes one', async () => {
+    expect(await board(member)).toMatchObject({ on: false, cards: [], moderator: false });
+    expect((await call('bulletin_read', member)).output).toEqual({ workspaces: [] });
+    expect((await call('bulletin_read', mod)).output).toMatchObject({
+      workspaces: [
+        { id: V, on: false, moderator: true },
+        { id: W, on: false, moderator: true },
+      ],
     });
-    expect(await call('bulletin_read', memberA)).toEqual({ ok: true, output: { state: 'unset' } });
   });
 
-  it('a member is refused a change, and nothing is written', async () => {
-    const res = await call('bulletin_feed', memberA, { feed: FEED });
-    expect(res.ok).toBe(false);
-    expect(await stored(owner)).toBeNull();
-    expect(await stored(memberA)).toBeNull();
+  it('a user who is no Moderator changes nothing', async () => {
+    const res = await put(member, { card: { id: page } });
+    expect(res).toMatchObject({ ok: false });
+    expect(res.error).toContain('Only a Moderator');
+    expect(await board(member)).toMatchObject({ on: false });
   });
 
-  it('a link that is not a public share link is refused', async () => {
-    const res = await call('bulletin_feed', adminB, { feed: 'https://source.example/pages/1' });
-    expect(res.ok).toBe(false);
-    expect(res.error).toContain('not a public share link');
-    expect(await stored(owner)).toBeNull();
+  it("another workspace's user reads and changes nothing", async () => {
+    expect(await call('bulletin_read', outsider, { workspace: W })).toMatchObject({ ok: false });
+    expect(await put(outsider, { on: true })).toMatchObject({ ok: false });
   });
 
-  it("an Admin user sets it; it lands on the brain's row, and a member's board reads it", async () => {
-    const res = await call('bulletin_feed', adminB, { feed: `${FEED}/` });
-    expect(res).toEqual({ ok: true, output: { feed: FEED, changed: true } });
-    expect(await stored(owner)).toBe(FEED);
-    expect(await stored(adminB)).toBeNull();
-    // The source box is down: a notice, nothing thrown.
-    expect(await call('bulletin_read', memberA)).toEqual({
-      ok: true,
-      output: {
-        state: 'down',
-        source: 'https://source.example',
-        reason: 'The source box did not answer.',
+  it('a card shows its item, with a picture only the workspace holds', async () => {
+    expect((await put(mod, { card: { id: page, label: 'News' } })).error).toBeUndefined();
+    const b = await board(member);
+    expect(b).toMatchObject({ on: true, moderator: false });
+    expect(b.settings).toBeUndefined();
+    expect(b.cards).toMatchObject([
+      {
+        id: page,
+        kind: 'page',
+        label: 'News',
+        title: 'Shutdown plan',
+        summary: 'Each unit runs a reduced crew.',
+        cover: picture,
       },
+    ]);
+  });
+
+  it('an item the workspace does not hold cannot go up', async () => {
+    const res = await put(mod, { card: { id: elsewhere } });
+    expect(res.error).toContain('Share the item with the workspace first');
+  });
+
+  it('a draft card and a board that is off are a Moderator’s only', async () => {
+    await put(mod, { card: { id: note, draft: true, pinned: true } });
+    expect(ids(await board(mod))).toEqual([note, page]);
+    expect(ids(await board(member))).toEqual([page]);
+    await put(mod, { on: false });
+    expect(await board(member)).toMatchObject({ on: false, cards: [] });
+    expect(ids(await board(mod))).toEqual([note, page]);
+    await put(mod, { on: true, card: { id: note, draft: false } });
+    expect(ids(await board(member))).toEqual([note, page]);
+    // The note has no summary: its own first words, and the picture it names.
+    expect((await board(member)).cards[0]).toMatchObject({
+      summary: 'Open from six.',
+      cover: picture,
     });
   });
 
-  it('"" clears it', async () => {
-    expect(await call('bulletin_feed', adminB, { feed: '' })).toEqual({
-      ok: true,
-      output: { feed: null, changed: true },
-    });
-    expect(await stored(owner)).toBe('');
-    expect(await call('bulletin_read', memberA)).toEqual({ ok: true, output: { state: 'unset' } });
+  it('a full board takes its oldest card off, a pinned one last', async () => {
+    const at = (day: number) => new Date(Date.UTC(2020, 0, day)).toISOString();
+    const full = Array.from({ length: 60 }, (_, i) => ({
+      id: randomUUID(),
+      label: null,
+      summary: '',
+      pinned: i === 0,
+      draft: false,
+      at: at(i + 1),
+    }));
+    const kept = async () =>
+      (
+        (await su(sqlTag`select bulletin from workspaces where id = ${W}`))[0] as {
+          bulletin: unknown;
+        }
+      ).bulletin as {
+        cards: { id: string }[];
+      };
+    const before = await kept();
+    const set = (b: unknown) =>
+      su(sqlTag`update workspaces set bulletin = ${JSON.stringify(b)}::jsonb where id = ${W}`);
+    await set({ ...before, cards: full });
+    await put(mod, { card: { id: page } });
+    const after = (await kept()).cards.map((c) => c.id);
+    expect(after).toHaveLength(60);
+    expect(after).toContain(page);
+    expect(after).toContain(full[0]!.id);
+    expect(after).not.toContain(full[1]!.id);
+    await set(before);
+  });
+
+  it('a chosen lead comes first, and a label left off hides its cards', async () => {
+    await put(mod, { lead: page });
+    expect(ids(await board(member))).toEqual([page, note]);
+    await put(mod, { hidden: ['News'] });
+    expect(ids(await board(member))).toEqual([note]);
+    await put(mod, { hidden: [], lead: null });
+  });
+
+  it('a value that is not a setting is refused', async () => {
+    for (const bad of [{ days: 7 }, { order: 'x' }, { card: { id: page, label: 'Gossip' } }]) {
+      expect(await put(mod, bad)).toMatchObject({ ok: false });
+    }
+  });
+
+  it('an item whose card grew too old can go up again, as new', async () => {
+    const old = '2020-01-01T00:00:00.000Z';
+    await su(sqlTag`update workspaces set bulletin = jsonb_set(bulletin, '{cards}', (
+      select jsonb_agg(c || jsonb_build_object('at', ${old}::text, 'pinned', false))
+      from jsonb_array_elements(bulletin->'cards') c)) where id = ${W}`);
+    await put(mod, { days: 30 });
+    expect(ids(await board(mod))).toEqual([]);
+    await put(mod, { card: { id: note } });
+    expect(ids(await board(member))).toEqual([note]);
+    await put(mod, { days: 0, card: { id: page } });
+    expect(ids(await board(member)).sort()).toEqual([note, page].sort());
+  });
+
+  it('an item taken off the workspace leaves the board, and a card taken off leaves the item', async () => {
+    await su(sqlTag`delete from item_grants where node_id = ${note} and workspace_id = ${W}`);
+    expect(ids(await board(member))).toEqual([page]);
+    await put(mod, { card: { id: page, remove: true } });
+    expect(ids(await board(member))).toEqual([]);
+    const left = await su(sqlTag`select 1 from nodes where id = ${page}`);
+    expect(left).toHaveLength(1);
   });
 });

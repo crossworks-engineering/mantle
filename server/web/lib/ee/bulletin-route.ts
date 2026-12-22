@@ -1,5 +1,5 @@
 /**
- * The Bulletin board's routes run its MCP tools (@mantle/tools
+ * The Bulletin's route runs its MCP tools (@mantle/tools
  * bulletin/tools.ts) through dispatch and the one gate, as the signed-in
  * login's own web call (as the dev-tools console route does). So the screen
  * and an agent read and set the same thing by one implementation, and the
@@ -7,7 +7,7 @@
  * caller first (docs/bulletin.md). It sets no cache header: /api answers
  * no-store by default.
  *
- * The `bulletin` switch closes the routes with the tools: off, every route
+ * The `atlas` switch closes the routes with the tools: off, every route
  * answers 404 (editionOff, lib/edition-off.ts) before it loads this module.
  */
 import { NextResponse } from '@/server/http-compat';
@@ -18,7 +18,7 @@ import type { Tool } from '@mantle/db';
  *  `id` the brain, `actor.id` the login); a refusal answers `failStatus`
  *  with the tool's own words. */
 export async function runBulletinTool(
-  slug: 'bulletin_read' | 'bulletin_feed',
+  slug: 'bulletin_read' | 'bulletin_set',
   input: Record<string, unknown>,
   user: { id: string; actor: { id: string } },
   failStatus = 400,

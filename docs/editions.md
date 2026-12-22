@@ -79,7 +79,7 @@ default, in `EDITION_SWITCHES` (the stub `packages/config/src/edition.ts`).
 `editionFeature(key)` (`@mantle/config`, `edition-switches.ts`) is the one
 reader. The first answer wins:
 
-1. the box's `.env`: `MANTLE_EDITION_FEATURES=bulletin=on,other=off`;
+1. the box's `.env`: `MANTLE_EDITION_FEATURES=atlas=on,other=off`;
 2. the settings pack: `features` in its `pack.json` (below);
 3. the edition's default in `EDITION_SWITCHES`.
 
@@ -90,7 +90,7 @@ The EE registers these, each off by default:
 
 | Key              | Feature                                                                      |
 | ---------------- | ---------------------------------------------------------------------------- |
-| `bulletin`       | the Bulletin board ([bulletin.md](bulletin.md))                              |
+| `atlas`          | each workspace's Bulletin ([bulletin.md](bulletin.md))                       |
 | `cad`            | the drawing readers and drawing tools ("The drawing readers", below)         |
 | `control-center` | the Control Center's own half ([control-center-ee.md](control-center-ee.md)) |
 
@@ -187,7 +187,7 @@ empty when it is absent).
 ```
 edition-pack/
   pack.json             id, name, version, minVersion, productName, shortName,
-                        defaultTheme, features
+                        sharedName, defaultTheme, features
   manifest/<list>.json  one JSON array per list: skills, toolGroups, agents,
                         workers, httpTools, recallMaps, pipelines
   prompts/<name>.md     the texts the entries name

@@ -97,11 +97,12 @@ const PEND_ASKER: Record<string, string | null> = {
 
 /** Main's recorded lines of the section being compared, by cell (the F4
  *  changes compare a write context's answer with main's read one). */
-/** The shell's edition switches, the last field of `features`: empty on a
+/** The shell's edition switches and what the edition calls the Shared menu
+ *  (null while `atlas` is off), the last fields of `features`: empty on a
  *  base box, and in an edition's build one flat on or off per switch
  *  (docs/editions.md, "Base tests count base"). The sweep takes the field
  *  away whole, so an edition's switches do not read as a change. */
-const EDITION_SWITCHES_FIELD = /,"edition":\{[^{}]*\}\}/;
+const EDITION_SWITCHES_FIELD = /,"edition":\{[^{}]*\},"sharedName":null\}/;
 /** A member's tree kinds since 0400: secrets, between tables and apps. */
 const SECRETS_TREE_KIND = '"tables","secrets","apps"';
 
@@ -504,8 +505,8 @@ const NAMED_CHANGES: Record<
         'holds secrets, a workspace kind since 0400 (its own screen); and the shell says the ' +
         "settings pack's productName (null here: the sweep's box has no pack), and the " +
         'edition switches (features.edition: none on a base box, and an edition names its ' +
-        'own, flat, on or off). Every other byte ' +
-        'answers as main.',
+        'own, flat, on or off, with features.sharedName, null while `atlas` is off). ' +
+        'Every other byte answers as main.',
       back: (now) =>
         now
           .replace(',"noAutoTables":false,', ',')

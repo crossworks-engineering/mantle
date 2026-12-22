@@ -282,6 +282,8 @@ const DEFINERS_THE_WRITE_ROLE_RUNS: Readonly<Record<string, string>> = {
     WRITE_ROLE_FUNCTIONS['public.mantle_ws_set_contact(uuid,uuid,uuid)']!,
   'mantle_ws_set_landing(uuid,uuid,uuid)':
     WRITE_ROLE_FUNCTIONS['public.mantle_ws_set_landing(uuid,uuid,uuid)']!,
+  'mantle_ws_set_bulletin(uuid,uuid,jsonb)':
+    WRITE_ROLE_FUNCTIONS['public.mantle_ws_set_bulletin(uuid,uuid,jsonb)']!,
   'mantle_tg_chat_set(uuid,uuid,uuid,text,uuid)':
     WRITE_ROLE_FUNCTIONS['public.mantle_tg_chat_set(uuid,uuid,uuid,text,uuid)']!,
   'mantle_canvas_data_put(uuid,text,text,text)':
