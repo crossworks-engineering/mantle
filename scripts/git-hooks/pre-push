@@ -28,9 +28,9 @@ echo "── pre-push: typecheck + tests ─────────────
 # harnesses drop them too; this is the second layer.
 while IFS= read -r gv; do unset "$gv"; done < <(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p')
 
-if ! pnpm verify; then
+if ! bun run verify; then
   echo
-  echo "✘ pre-push: pnpm verify failed — fix above before pushing."
+  echo "✘ pre-push: bun run verify failed — fix above before pushing."
   echo "  (or push with --no-verify if you have a good reason)"
   exit 1
 fi

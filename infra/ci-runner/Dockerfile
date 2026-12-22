@@ -9,7 +9,7 @@ USER root
 # modules that have no prebuilt binary for this Node. qpdf: the page cap
 # test cuts its pages with the real one
 # (server/parser/src/pdf-split.cap.test.ts), and the runner has no sudo to
-# install it in the job. Nothing else: the workflow installs Node and pnpm
+# install it in the job. Nothing else: the workflow installs Node and Bun
 # itself.
 # postgresql-client-18: pg_dump and pg_restore at least as new as the test
 # server (dump-restore.db.test.ts), from the PostgreSQL apt repository.

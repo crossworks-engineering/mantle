@@ -21,8 +21,8 @@ import { BOOT_SMOKE_MARK, BOOT_SMOKE_VALUE } from '../packages/config/src/boot-s
  *  - Every workspace package declares "type": "module", so no runtime loads
  *    one as CommonJS. A package that cannot is named in TYPE_MODULE_EXEMPT
  *    with the reason.
- *  - The boot smoke (scripts/boot-smoke.mjs, `pnpm boot:smoke`, part of
- *    `pnpm verify` and CI) runs every compose service on the server image;
+ *  - The boot smoke (scripts/boot-smoke.mjs, `bun run boot:smoke`, part of
+ *    `bun run verify` and CI) runs every compose service on the server image;
  *    these tests hold its compose reading and the web entry's lazy loads in
  *    step with the files they read.
  */
@@ -84,7 +84,7 @@ describe('the boot smoke (scripts/boot-smoke.mjs)', () => {
   it('runs the stdio MCP entry the way a client starts it, and the entry has a checkpoint', () => {
     const extra = EXTRA as { name: string; command: string[] }[];
     expect(extra.find((e) => e.name === 'mcp-stdio')?.command).toEqual([
-      'pnpm',
+      'scripts/pnpm-shim.sh',
       '-C',
       'server/mcp',
       'start',

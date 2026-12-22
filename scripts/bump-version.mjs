@@ -4,10 +4,10 @@
 // drift. next.config.ts reads the root value and inlines it into the build.
 //
 // Usage:
-//   pnpm version:bump patch          # 0.19.0-alpha -> 0.19.1
-//   pnpm version:bump minor          # 0.19.0-alpha -> 0.20.0
-//   pnpm version:bump major          # 0.19.0-alpha -> 1.0.0
-//   pnpm version:bump 0.19.3-alpha   # set explicitly (pre-release tag allowed)
+//   bun run version:bump patch          # 0.19.0-alpha -> 0.19.1
+//   bun run version:bump minor          # 0.19.0-alpha -> 0.20.0
+//   bun run version:bump major          # 0.19.0-alpha -> 1.0.0
+//   bun run version:bump 0.19.3-alpha   # set explicitly (pre-release tag allowed)
 //
 // While pre-1.0 we carry a `-alpha` pre-release tag (single-user, schema still
 // churning). patch/minor/major bumps operate on the numeric core and DROP the
@@ -37,7 +37,7 @@ const args = process.argv.slice(2);
 const force = args.includes('--force');
 const arg = args.find((a) => !a.startsWith('--'));
 if (!arg) {
-  console.error('usage: pnpm version:bump <patch|minor|major|x.y.z> [--force]');
+  console.error('usage: bun run version:bump <patch|minor|major|x.y.z> [--force]');
   process.exit(1);
 }
 
@@ -83,7 +83,15 @@ for (const file of targets) {
   writeFileSync(file, JSON.stringify(json, null, 2) + '\n');
 }
 
-console.log(`✔ ${current} → ${next}  (updated ${targets.length} package.json files)`);
+// bun.lock holds the version of a workspace package. Left behind, the next
+// `bun install` writes it, and merge-branch.sh refuses a changed tree.
+const lock = join(root, 'bun.lock');
+const entry = /("server\/web": \{\n\s*"name": "[^"]*",\n\s*"version": ")[^"]*"/;
+const text = readFileSync(lock, 'utf8');
+if (!entry.test(text)) throw new Error('bun.lock names no version for server/web');
+writeFileSync(lock, text.replace(entry, `$1${next}"`));
+
+console.log(`✔ ${current} → ${next}  (updated ${targets.length} package.json files and bun.lock)`);
 
 // The README's "By the numbers" block quotes the version alongside counted repo
 // stats. Regenerating it here means every release commit carries fresh numbers
@@ -92,7 +100,7 @@ console.log(`✔ ${current} → ${next}  (updated ${targets.length} package.json
 try {
   execSync('node scripts/readme-stats.mjs', { cwd: root, stdio: 'inherit' });
 } catch {
-  console.warn('⚠ README stats not regenerated (run `pnpm readme:stats` by hand)');
+  console.warn('⚠ README stats not regenerated (run `bun run readme:stats` by hand)');
 }
 
 console.log(`  Next:  git commit -am "release: v${next}"`);

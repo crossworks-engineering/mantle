@@ -89,33 +89,28 @@ jobs:
           done
           echo "✓ $tag matches the checked-out tree"
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 11.28.5
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-          cache: pnpm
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm -r typecheck
+        run: bun run --filter '*' typecheck
 
       - name: Lint
-        run: pnpm lint
+        run: bun run lint
 
       - name: Format check
-        run: pnpm format:check
+        run: bun run format:check
 
       - name: Docs paths
-        run: pnpm docs:check
+        run: bun run docs:check
 
       # Replay every migration from scratch, exactly as build-check does, so
       # the DB-gated suites (packages/db schema drift, the runs engine) run
@@ -128,8 +123,8 @@ jobs:
           MANTLE_CHECK_FLOOR: keep
           MANTLE_CHECK_FLOOR_REASON: CI, the suites set the modes
         run: |
-          pnpm -C packages/db init-scratch
-          pnpm -C packages/db migrate
+          bun run --cwd packages/db init-scratch
+          bun run --cwd packages/db migrate
 
       # DATABASE_URL itself is NOT exported here, only the *_TEST_ vars, so the
       # tests that assert DB-less behaviour keep meaning what they say.
@@ -137,14 +132,14 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test
+        run: bun run test
 
       # The contract packages run on Electron: test them on Node too.
       - name: Test (on Node)
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test:node
+        run: bun run test:node
 
   publish:
     needs: verify
@@ -154,18 +149,20 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           registry-url: 'https://registry.npmjs.org'
 
-      # pnpm publish packs from a workspace context; give it an installed one.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      # The packer needs an installed workspace.
       # --ignore-scripts: the packages ship TS source, nothing needs building,
       # and skipping native postinstalls keeps the job fast.
       - name: 'Install workspace'
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: bun install --frozen-lockfile --ignore-scripts
 
       # Gate 2. Stages the manifests exactly as the publish will, refuses any
       # private @mantle/* dependency that survived the alias pass, packs each
@@ -187,7 +184,7 @@ jobs:
           else echo "have=false" >> "$GITHUB_OUTPUT"; echo "::notice::NPM_TOKEN not set, skipping contract publish"; fi
 
       # Fails unless every package is visible on the registry afterwards.
-      # "✅ Published" from pnpm only means npm ACCEPTED the upload; the
+      # A publish that succeeds only means npm ACCEPTED the upload; the
       # v0.232.354 versions took ~27 minutes to reach `npm view`, and the run
       # was green while jackdaw could not install them. The script polls
       # `npm view <pkg>@<ver>` for up to 40 min (PUBLISH_VERIFY_TIMEOUT_S), so

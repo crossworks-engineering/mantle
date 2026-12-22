@@ -73,48 +73,41 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # pnpm first, so setup-node's pnpm cache has a binary to key on. Version
-      # matches package.json `packageManager` (pnpm@11.28.5).
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 11.28.5
-
-      # Node stays for pnpm, tsc and eslint.
+      # Node stays for tsc, eslint and prettier.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26 # package.json engines: node >=26
-          cache: pnpm
 
-      # Everything else runs on Bun, the tests included.
+      # Everything else runs on Bun: the install and the tests included.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
 
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm -r typecheck
+        run: bun run --filter '*' typecheck
 
       # Lint (ESLint flat config) + formatting (Prettier) — the quality gate.
       # Cheap and fails fast, so a formatting/lint slip is caught before the
       # slower test + build steps run.
       - name: Lint
-        run: pnpm lint
+        run: bun run lint
 
       - name: Format check
-        run: pnpm format:check
+        run: bun run format:check
 
       # Every repo path a live doc names must exist (docs are indexed into the
       # brain, so a dead path misleads the assistant too).
       - name: Docs paths
-        run: pnpm docs:check
+        run: bun run docs:check
 
       # The architecture scoreboard against its pins (workspaces arch plan
       # v2, section 11): a count over its pin, or one that went down without
       # its pin, fails. Static, a few seconds.
       - name: Architecture counts
-        run: pnpm arch:check
+        run: bun run arch:check
 
       # The parser's CAD tier (server/parser/cad): the DWG bones'
       # network and circuit rules, and the registry on synthetic DXF files
@@ -153,7 +146,7 @@ jobs:
       # passed. No database, no network; about 15 to 30 s on a Mac, 40 to 60 s
       # on CI.
       - name: Boot smoke
-        run: pnpm boot:smoke
+        run: bun run boot:smoke
 
       # Replay every migration from scratch. This is the only place the full
       # 0000→latest path runs (boxes only ever apply the increment), so a
@@ -167,8 +160,8 @@ jobs:
           MANTLE_CHECK_FLOOR: keep
           MANTLE_CHECK_FLOOR_REASON: CI, the suites set the modes
         run: |
-          pnpm -C packages/db init-scratch
-          pnpm -C packages/db migrate
+          bun run --cwd packages/db init-scratch
+          bun run --cwd packages/db migrate
 
       # A scanned page whose picture is past the pixel cap, through the real
       # tools: qpdf's cut, the fit (pdfium, in the venv above), then pdfjs,
@@ -194,7 +187,7 @@ jobs:
               sudo -n apt-get install -y -qq --no-install-recommends qpdf
             fi
           fi
-          pnpm test server/parser/src/pdf-split.cap.test.ts
+          bun run test server/parser/src/pdf-split.cap.test.ts
 
       # The tests hold real time limits (an app SQL statement stops at 5 s),
       # so a machine that stalls fails them in files no change touched. This
@@ -208,7 +201,7 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test
+        run: bun run test
 
       # What still runs on Node, on Node (scripts/node-load.mjs): each module
       # of the contract packages loads.
@@ -216,7 +209,7 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test:node
+        run: bun run test:node
 
       # The db package and the route sweeps again with the actor check off
       # (workspaces arch A2a): the plain production path of a box whose
@@ -225,7 +218,7 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test:actor-off
+        run: bun run test:actor-off
 
       # The write-path cells with the actor check on (workspaces arch A2b2b),
       # as on a box whose check is on: a scoped login write runs on the
@@ -234,7 +227,7 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test:actor-on
+        run: bun run test:actor-on
 
       # The same cells and the edit-check cells with both checks on
       # (workspaces arch A3a), each scratch database switched as an operator
@@ -243,7 +236,7 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test:edit-on
+        run: bun run test:edit-on
 
       # The suites whose rights the plan v3 steps move, again with the app's
       # pools on the runtime role (docs/runtime-role.md), as on a box after
@@ -251,7 +244,7 @@ jobs:
       # the catalog), the write gateway and the write-role cells, the grants,
       # and the workspace definer tests (the workspace libraries, their
       # ticks, the assistant attach, the landing app, and any ws-* definer
-      # suite). The whole set runs on the workstation (pnpm
+      # suite). The whole set runs on the workstation (bun run
       # test:runtime-role); this keeps the role's rights in step with the
       # code on every push.
       - name: Test (runtime role)
@@ -259,7 +252,7 @@ jobs:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
         run: >-
-          pnpm test:runtime-role
+          bun run test:runtime-role
           packages/db/src
           server/web/server/a2b2b-write-gateway
           server/web/server/f4-admin-write-role
@@ -280,7 +273,7 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test:matrix
+        run: bun run test:matrix
 
       # The files that change what the whole cluster shares (a role's
       # password), alone: no other test runs beside them.
@@ -288,7 +281,7 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test:serial
+        run: bun run test:serial
 
       # provision on Bun, after the tests: it makes the runner engine's own
       # database, and the route sweeps expect a brain without it.
@@ -297,11 +290,11 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           MANTLE_CHECK_FLOOR: keep
           MANTLE_CHECK_FLOOR_REASON: CI, the suites set the modes
-        run: pnpm -C server/api provision
+        run: bun run --cwd server/api provision
 
       # The real edge/webpack gate. Runs without a DB, same as the image build.
       - name: Build (server/web)
-        run: pnpm -C server/web build
+        run: bun run --cwd server/web build
 
       # What the probe saw, also (above all) when a step failed.
       - name: Host pressure probe (report)

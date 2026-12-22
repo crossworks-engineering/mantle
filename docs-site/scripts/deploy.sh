@@ -17,8 +17,8 @@ cd "$(dirname "$0")/.."
 HOST="${DOCS_DEPLOY_HOST:?set DOCS_DEPLOY_HOST to the site box ssh login (see mantle-site DEPLOY.md)}"
 
 if [[ "${1:-}" != "--no-build" ]]; then
-  pnpm install --frozen-lockfile
-  pnpm build
+  bun install --frozen-lockfile
+  bun run build
 fi
 
 [[ -f dist/index.html ]] || { echo "dist/index.html missing: build failed?" >&2; exit 1; }

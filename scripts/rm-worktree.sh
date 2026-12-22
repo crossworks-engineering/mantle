@@ -80,8 +80,8 @@ if [ "$drop_logins" = 1 ]; then
     : # git refuses the removal below; leave the logins until it goes
   else
     echo "→ dropping the per-database viewer logins of \"$wt_db\""
-    if ! pnpm -C "$dir/packages/db" -s drop-viewer-logins "$wt_db"; then
-      echo "⚠ could not drop them. Later: pnpm -C packages/db drop-viewer-logins $wt_db" >&2
+    if ! bun run --silent --cwd "$dir/packages/db" drop-viewer-logins "$wt_db"; then
+      echo "⚠ could not drop them. Later: bun run --cwd packages/db drop-viewer-logins $wt_db" >&2
       echo "  (or any migrate on that cluster drops them once the database is gone)" >&2
     fi
     echo "  The database \"$wt_db\" is still on the cluster: drop it when you are done with it."

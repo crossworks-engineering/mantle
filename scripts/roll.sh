@@ -78,7 +78,7 @@
 #
 # <box-label> is looked up in .mantle-fleet.json at the repo root (untracked,
 # see .mantle-fleet.example.json; MANTLE_FLEET_FILE points elsewhere), the same
-# file `pnpm status` reads: `ssh` (required here), `url` (for /api/version) and
+# file `bun run status` reads: `ssh` (required here), `url` (for /api/version) and
 # optional `stack`. Hostnames never live in this script or anywhere tracked.
 # Without `stack` the stack dir is read from the box's updater container
 # (MANTLE_STACK_DIR), so a box whose stack is not in ~/mantle is still right.

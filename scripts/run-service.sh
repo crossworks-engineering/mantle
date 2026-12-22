@@ -8,8 +8,8 @@
 # Starts one service on Bun, in its package's folder, with --no-env-file:
 # compose gives the environment, and Bun must not read a .env beside the code.
 # exec: Bun takes this process's place, so a stop signal reaches it, and no
-# pnpm or tsx process stays above it (each cost about 100 MB at rest, and
-# `pnpm start` quit 1.4 s into the API's drain). Compose gives each of these
+# package-script or tsx process stays above it (each cost about 100 MB at rest, and
+# `bun run start` quit 1.4 s into the API's drain). Compose gives each of these
 # services `init: true`: tini is PID 1, so a stop during boot, before the
 # service has a handler, still ends at once.
 set -eu

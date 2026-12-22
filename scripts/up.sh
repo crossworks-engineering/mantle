@@ -4,9 +4,7 @@
 # the pg-boss schema, then run the dev servers. Idempotent — safe to run on a
 # clean machine or against an already-running stack.
 #
-# Invoke via `pnpm start` (the canonical name). `pnpm up` is pnpm's built-in
-# alias for `update`, so the script `up` is shadowed — `pnpm run up` works if
-# you must, but `pnpm start` is friction-free.
+# Invoke via `bun run start`.
 
 set -euo pipefail
 
@@ -75,12 +73,12 @@ bash scripts/dev-compose.sh up -d --wait --remove-orphans
 # Plain S3 CreateBucket through the app's own storage package, with the same
 # .env.local credentials the app uses: no vendor CLI, works on any backend.
 echo "→ Ensuring the object-store bucket exists…"
-pnpm -C packages/storage objectstore:ensure \
+bun run --cwd packages/storage objectstore:ensure \
   || echo "  (bucket setup failed — proceeding; the sanity check will flag it)"
 
 # ── 5. Migrations ----------------------------------------------------------
 echo "→ Running Drizzle migrations…"
-pnpm -C packages/db migrate
+bun run --cwd packages/db migrate
 
 # ── 5b. pg-boss schema ------------------------------------------------------
 # Create the `pgboss` schema deterministically BEFORE the dev servers start.
@@ -88,8 +86,8 @@ pnpm -C packages/db migrate
 # pg-boss `start()` at once on a fresh DB and race to create it — leaving the
 # schema missing (a storm of `relation "pgboss.*" does not exist`). Idempotent.
 echo "→ Ensuring pg-boss schema…"
-pnpm -C server/web pgboss:init
+bun run --cwd server/web pgboss:init
 
 # ── 6. Dev servers ---------------------------------------------------------
 echo "→ Starting dev servers…"
-exec pnpm dev
+exec bun run dev

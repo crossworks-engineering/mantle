@@ -7,7 +7,7 @@
 #   scripts/sync-test-box.sh                # sync current tree → test box
 #   scripts/sync-test-box.sh mantle-prod    # → another box running the override
 #
-# Box-local dirs (node_modules, .next, .pnpm-store, .env*) are excluded from
+# Box-local dirs (node_modules, .next, .env*) are excluded from
 # --delete so a sync never clobbers the box's install or env.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -32,7 +32,6 @@ exec rsync -az --delete --rsync-path="$RSYNC_PATH" \
   --exclude 'node_modules' \
   --exclude '.next' \
   --exclude '.turbo' \
-  --exclude '.pnpm-store' \
   --exclude '.env*' \
   --exclude 'hermes-agent' \
   --exclude '.claude' \

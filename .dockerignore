@@ -29,7 +29,7 @@ README.md
 # the image only needs docs/ itself.
 docs-site
 
-# Generated at image build (pnpm build) — never ship a dev checkout copy
+# Generated at image build (bun run build) — never ship a dev checkout copy
 server/web/public/share-runtime/
 server/web/public/app-runtime/
 server/web/server/route-manifest.gen.ts

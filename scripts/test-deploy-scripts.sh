@@ -8,7 +8,7 @@
 #   bash scripts/test-deploy-scripts.sh
 #   TEST_SH=dash bash scripts/test-deploy-scripts.sh   # closer to busybox ash
 #
-# Not wired into `pnpm verify`: the test suite (server/web/lib/*.test.ts)
+# Not wired into `bun run verify`: the test suite (server/web/lib/*.test.ts)
 # lifts single functions out of updater.sh and pins its literals; this
 # exercises whole flows and needs a shell, not node. A one-file test
 # that execFileSyncs this script would wire it in.
@@ -69,7 +69,7 @@
 # shellcheck disable=SC2010,SC2012,SC2016
 
 set -euo pipefail
-# Drop every GIT_* variable first. Run from a git hook (pre-push runs pnpm
+# Drop every GIT_* variable first. Run from a git hook (pre-push runs bun run
 # verify, which runs this), git exports GIT_DIR and friends for the REAL repo,
 # and any git command in here would then write to it, not to a temp repo.
 while IFS= read -r gv; do unset "$gv"; done < <(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p')
@@ -3311,7 +3311,7 @@ echo "Dockerfile: neither run image has Node"
 # Node (the server's web build), and compose names nothing of Node (node,
 # npx, npm, tsx, corepack or a node_modules/.bin shim) outside a comment.
 # The release probes check the built images.
-check "the parser and the server stage drop Node, the server after its web build" sh -c "sed -n '/^FROM parser-base AS parser\$/,/^CMD/p' '$ROOT/Dockerfile' | grep -qx 'RUN sh scripts/drop-node.sh' && sed -n '/^FROM deps AS server\$/,/^CMD/p' '$ROOT/Dockerfile' | sed -n '/^RUN pnpm -C server\/web build/,\$p' | grep -qx 'RUN sh scripts/drop-node.sh'"
+check "the parser and the server stage drop Node, the server after its web build" sh -c "sed -n '/^FROM parser-base AS parser\$/,/^CMD/p' '$ROOT/Dockerfile' | grep -qx 'RUN sh scripts/drop-node.sh' && sed -n '/^FROM deps AS server\$/,/^CMD/p' '$ROOT/Dockerfile' | sed -n '/^RUN bun run --cwd server\/web build/,\$p' | grep -qx 'RUN sh scripts/drop-node.sh'"
 # The whole file, comment lines left out, so a shared block (the worker
 # healthcheck anchor) counts too.
 check "docker-compose.yml names nothing of Node" sh -c "! grep -vE '^[[:space:]]*#' '$ROOT/docker-compose.yml' | grep -qE '(^|[^a-z_.-])(node|npx|npm|tsx|corepack)([^a-z_.-]|\$)|\.bin/'"

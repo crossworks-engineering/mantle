@@ -2,7 +2,7 @@
 # runs-on: mac. A dev or operator machine, the Mac included: keep it bash 3.2 and BSD-tool safe.
 #
 # Behavioural tests for scripts/tag-release.sh, on a throwaway clone whose
-# origin is a local bare repo, with a stubbed pnpm (no verify run). Nothing
+# origin is a local bare repo, with a stubbed bun (no verify run). Nothing
 # here talks to GitHub. Run by hand:
 #
 #   bash scripts/test-tag-release.sh
@@ -12,7 +12,7 @@
 # verifies before tagging, pushes main + tag atomically without the pre-push
 # hook, and asks origin (git ls-remote) whether both landed at HEAD.
 set -uo pipefail
-# Drop every GIT_* variable first. Run from a git hook (pre-push runs pnpm
+# Drop every GIT_* variable first. Run from a git hook (pre-push runs bun run
 # verify, which runs this), git exports GIT_DIR and friends for the REAL repo,
 # and any git command in here would then write to it, not to a temp repo.
 while IFS= read -r gv; do unset "$gv"; done < <(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p')
@@ -25,21 +25,21 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 fails=0
 
-# pnpm stub: logs its args; `pnpm verify` runs $PNPM_VERIFY_SIDE (a shell
+# bun stub: logs its args; `bun run verify` runs $BUN_STUB_VERIFY_SIDE (a shell
 # snippet, in the clone, standing in for another session) if set, then exits
-# $PNPM_VERIFY_RC (default 0).
+# $BUN_STUB_VERIFY_RC (default 0).
 mkdir -p "$tmp/bin"
-cat >"$tmp/bin/pnpm" <<'STUB'
+cat >"$tmp/bin/bun" <<'STUB'
 #!/usr/bin/env bash
-echo "$*" >>"$PNPM_LOG"
-if [ "${1:-}" = verify ]; then
-  [ -n "${PNPM_VERIFY_SIDE:-}" ] && sh -c "$PNPM_VERIFY_SIDE"
-  exit "${PNPM_VERIFY_RC:-0}"
+echo "$*" >>"$BUN_STUB_LOG"
+if [ "${1:-} ${2:-}" = "run verify" ]; then
+  [ -n "${BUN_STUB_VERIFY_SIDE:-}" ] && sh -c "$BUN_STUB_VERIFY_SIDE"
+  exit "${BUN_STUB_VERIFY_RC:-0}"
 fi
 exit 0
 STUB
-chmod +x "$tmp/bin/pnpm"
-export PATH="$tmp/bin:$PATH" PNPM_LOG="$tmp/pnpm.log" TAG_RELEASE_RECHECK_SECONDS=0
+chmod +x "$tmp/bin/bun"
+export PATH="$tmp/bin:$PATH" BUN_STUB_LOG="$tmp/bun.log" TAG_RELEASE_RECHECK_SECONDS=0
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid
 export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
@@ -48,7 +48,7 @@ export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
 # release commit for <version>, pushed except for that release commit.
 fresh() {
   local v=$1
-  rm -rf "$tmp/origin.git" "$tmp/repo" "$PNPM_LOG"
+  rm -rf "$tmp/origin.git" "$tmp/repo" "$BUN_STUB_LOG"
   git init -q --bare "$tmp/origin.git"
   git init -q -b main "$tmp/repo"
   cd "$tmp/repo" || exit 1
@@ -108,7 +108,9 @@ expect() {
   [ "$want_local" = missing ] && l=missing
   [ "$want_local" = obj ] && l=$obj
   [ "$got_local" = "$l" ] || why="$why local tag=$got_local want $want_local;"
-  printf '%s\n' "$out" | grep -q -- "$want_out" || why="$why output lacks [$want_out];"
+  # A here-string, not a pipe: grep -q stops at the first match, and pipefail
+  # then fails the test when printf is still writing.
+  grep -q -- "$want_out" <<<"$out" || why="$why output lacks [$want_out];"
   if [ -z "$why" ]; then
     echo "ok   $name"
   else
@@ -123,21 +125,21 @@ TAG=v1.2.3
 fresh 1.2.3
 expect "tags, pushes main + tag, and origin confirms both" 0 head head head \
   "origin confirms both" --
-grep -qx verify "$PNPM_LOG" || {
-  echo "FAIL the happy path did not run pnpm verify"
+grep -qx "run verify" "$BUN_STUB_LOG" || {
+  echo "FAIL the happy path did not run bun run verify"
   fails=$((fails + 1))
 }
 
 fresh 1.2.3
-export PNPM_VERIFY_RC=1
+export BUN_STUB_VERIFY_RC=1
 expect "a failed verify leaves no tag and pushes nothing" nonzero old missing missing \
   "NOT tagged, NOT pushed" --
-unset PNPM_VERIFY_RC
+unset BUN_STUB_VERIFY_RC
 
 fresh 1.2.3
-export PNPM_VERIFY_RC=1
-expect "--no-verify skips pnpm verify" 0 head head head "skipping pnpm verify" -- --no-verify
-unset PNPM_VERIFY_RC
+export BUN_STUB_VERIFY_RC=1
+expect "--no-verify skips bun run verify" 0 head head head "skipping bun run verify" -- --no-verify
+unset BUN_STUB_VERIFY_RC
 
 fresh 1.2.3
 mkdir -p "$tmp/hooks"
@@ -164,10 +166,10 @@ expect "a push that exits 0 without landing the tag is caught" nonzero head miss
   "origin $TAG: missing" --
 
 # and a rerun resumes it: the tag exists at HEAD, it is pushed, no 2nd verify.
-rm -f "$tmp/origin.git/hooks/post-receive" "$PNPM_LOG"
+rm -f "$tmp/origin.git/hooks/post-receive" "$BUN_STUB_LOG"
 expect "a rerun resumes the push of a tag already at HEAD" 0 head head head "resuming" --
-[ ! -f "$PNPM_LOG" ] || {
-  echo "FAIL the resumed push ran pnpm verify again"
+[ ! -f "$BUN_STUB_LOG" ] || {
+  echo "FAIL the resumed push ran bun run verify again"
   fails=$((fails + 1))
 }
 
@@ -187,7 +189,7 @@ expect_mispointed() {
   local out rc
   out="$("$BASH" "$SCRIPT" 2>&1)"
   rc=$?
-  if [ "$rc" != 0 ] && printf '%s\n' "$out" | grep -q "already exists" &&
+  if [ "$rc" != 0 ] && grep -q "already exists" <<<"$out" &&
     [ "$(remote_ref "refs/tags/$TAG")" = missing ]; then
     echo "ok   a tag on another commit is still refused"
   else
@@ -229,8 +231,8 @@ expect "a failed ls-remote says the state is unknown, with its stderr" nonzero h
   "state unknown" --
 PATH=$saved_path
 out="$(PATH="$tmp/lsfail:$PATH" "$BASH" "$SCRIPT" 2>&1)"
-if printf '%s\n' "$out" | grep -q "stub: origin unreachable for ls-remote" &&
-  ! printf '%s\n' "$out" | grep -q "missing"; then
+if grep -q "stub: origin unreachable for ls-remote" <<<"$out" &&
+  ! grep -q "missing" <<<"$out"; then
   echo "ok   the unknown state shows ls-remote's stderr and never says missing"
 else
   echo "FAIL the unknown state shows ls-remote's stderr and never says missing"
@@ -254,10 +256,10 @@ expect "a non-fast-forward refusal says to delete the local tag" nonzero other m
 # Tagging HEAD and pushing `main` by name would release it unverified. The script must refuse: no local tag,
 # and origin gets nothing (its main stays at the commit before the release).
 fresh 1.2.3
-export PNPM_VERIFY_SIDE='echo landed >landed.txt && git add landed.txt && git commit -q -m "landed during verify"'
+export BUN_STUB_VERIFY_SIDE='echo landed >landed.txt && git add landed.txt && git commit -q -m "landed during verify"'
 expect "a commit landed on main during verify is neither tagged nor pushed" \
   nonzero old missing missing "HEAD moved during the verify" --
-unset PNPM_VERIFY_SIDE
+unset BUN_STUB_VERIFY_SIDE
 if [ "$(git log -1 --pretty=%s)" = "landed during verify" ] &&
   [ "$(remote_ref refs/heads/main)" = "$(git rev-parse HEAD~2)" ] &&
   [ -z "$(git --git-dir="$tmp/origin.git" for-each-ref refs/tags)" ]; then
@@ -272,13 +274,13 @@ fi
 # tag would die with its bare "fatal: tag already exists"; the script must
 # give its own refusal with a next step, tag nothing, and push nothing.
 fresh 1.2.3
-export PNPM_VERIFY_SIDE="git tag $TAG HEAD~1"
+export BUN_STUB_VERIFY_SIDE="git tag $TAG HEAD~1"
 expect "a tag made on another commit during verify is refused with a next step" \
   nonzero old missing obj "It was made while the verify ran" --
-unset PNPM_VERIFY_SIDE
+unset BUN_STUB_VERIFY_SIDE
 fresh 1.2.3
-out="$(PNPM_VERIFY_SIDE="git tag $TAG HEAD~1" "$BASH" "$SCRIPT" 2>&1)"
-if printf '%s\n' "$out" | grep -q "already exists (at" && ! printf '%s\n' "$out" | grep -q "fatal:"; then
+out="$(BUN_STUB_VERIFY_SIDE="git tag $TAG HEAD~1" "$BASH" "$SCRIPT" 2>&1)"
+if grep -q "already exists (at" <<<"$out" && ! grep -q "fatal:" <<<"$out"; then
   echo "ok   the mid-verify tag gets the script's own message, not git's fatal"
 else
   echo "FAIL the mid-verify tag gets the script's own message, not git's fatal"
@@ -289,14 +291,14 @@ fi
 # ...and one made at HEAD by another run is refused too, then a rerun
 # resumes its push with no second verify.
 fresh 1.2.3
-export PNPM_VERIFY_SIDE="git tag $TAG HEAD"
+export BUN_STUB_VERIFY_SIDE="git tag $TAG HEAD"
 expect "a tag made at HEAD during verify is refused, nothing pushed" \
   nonzero old missing head "rerun this to" --
-unset PNPM_VERIFY_SIDE
-rm -f "$PNPM_LOG"
+unset BUN_STUB_VERIFY_SIDE
+rm -f "$BUN_STUB_LOG"
 expect "a rerun then resumes the push of that tag" 0 head head head "resuming" --
-[ ! -f "$PNPM_LOG" ] || {
-  echo "FAIL the resume after a mid-verify tag ran pnpm verify again"
+[ ! -f "$BUN_STUB_LOG" ] || {
+  echo "FAIL the resume after a mid-verify tag ran bun run verify again"
   fails=$((fails + 1))
 }
 

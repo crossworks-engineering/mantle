@@ -7,7 +7,7 @@
  *                                              scripts/arch-scoreboard.pins.json
  *   node scripts/arch-scoreboard.ts --pin      write today's numbers as pins
  *
- * `pnpm verify` runs --check, so no number can grow. A number that went
+ * `bun run verify` runs --check, so no number can grow. A number that went
  * down is reported: lower its pin in the same change (--pin). The numbers
  * of a box (410 hits, the check settings) are not here: they live in
  * scripts/arch-scoreboard-box.sh, which verify never runs.
@@ -280,9 +280,9 @@ const problems = [
 ];
 /**
  * The Dockerfile's `modules` stage copies every workspace package.json by
- * name before `pnpm install --frozen-lockfile`; one missing fails every
+ * name before `bun install --frozen-lockfile`; one missing fails every
  * image build ("lockfile mismatch"), one left after its package went fails
- * the COPY. Its list must equal the workspace's (pnpm-workspace.yaml:
+ * the COPY. Its list must equal the workspace's (`workspaces` in package.json:
  * server/* and packages/*). Pure: the two lists in, the differences out.
  */
 function manifestListProblems(copied: string[], workspace: string[]): string[] {

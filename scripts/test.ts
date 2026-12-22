@@ -3,7 +3,7 @@
  *
  *   bun --no-env-file scripts/test.ts [--lane=<name>] [part of a path ...] [bun test flags ...]
  *
- * `pnpm test` is the full lane; `pnpm test:<name>` the others. A path part
+ * `bun run test` is the full lane; `bun run test:<name>` the others. A path part
  * keeps the lane's files whose path holds it. From the first flag on, each
  * argument goes to `bun test` as it is (`-t <name>`, `-u`, `--bail`).
  *

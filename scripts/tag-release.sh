@@ -25,7 +25,7 @@ set -euo pipefail
 #   3. HEAD is that version's release commit (subject "release: vX.Y.Z")
 #   4. the tag vX.Y.Z does not already exist (checked again just before the
 #      tag is made: another session may tag it while verify runs)
-# then runs `pnpm verify` on that tree, creates the tag at that commit only
+# then runs `bun run verify` on that tree, creates the tag at that commit only
 # if it passed, pushes that commit as main + the tag together in one atomic
 # push (the push is what cuts the release: it fires release.yml and
 # publish-contract.yml), and finally asks origin, with git ls-remote, whether
@@ -50,7 +50,7 @@ set -euo pipefail
 # judged right too.
 #
 # Why the verify runs here and the push skips the pre-push hook: the hook ran
-# the same `pnpm verify` on the same tree, but INSIDE `git push`, after git had
+# the same `bun run verify` on the same tree, but INSIDE `git push`, after git had
 # opened the connection to GitHub and before it sent anything. After minutes
 # of verify GitHub has closed that idle connection, and git dies of SIGPIPE
 # (exit 141) on its first write, saying nothing but ssh's one line
@@ -75,7 +75,7 @@ set -euo pipefail
 # Usage:
 #   scripts/tag-release.sh              # assert, verify, tag, push, check origin
 #   scripts/tag-release.sh --no-push    # assert, verify, tag; print the push
-#   scripts/tag-release.sh --no-verify  # skip `pnpm verify` (the gates already
+#   scripts/tag-release.sh --no-verify  # skip `bun run verify` (the gates already
 #                                       # ran on this exact release commit)
 #
 push=true
@@ -179,16 +179,16 @@ fi
 
 if ! $resume; then
   if $verify; then
-    echo "→ pnpm verify on $short, before the tag exists"
-    if ! pnpm verify; then
+    echo "→ bun run verify on $short, before the tag exists"
+    if ! bun run verify; then
       echo >&2
-      echo "✗ pnpm verify failed on the release commit: NOT tagged, NOT pushed" >&2
+      echo "✗ bun run verify failed on the release commit: NOT tagged, NOT pushed" >&2
       echo "  Fix it on a branch and land it, or, if the failure is the host and not the" >&2
       echo "  tree, rerun with --no-verify (CI still runs on the tag)." >&2
       exit 1
     fi
   else
-    echo "→ --no-verify: skipping pnpm verify"
+    echo "→ --no-verify: skipping bun run verify"
   fi
   # HEAD must still be the commit the checks and the verify judged. If
   # another session landed a commit on main meanwhile, that commit carries no

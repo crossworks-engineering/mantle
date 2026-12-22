@@ -4,10 +4,10 @@
   "type": "module",
   "scripts": {
     "brand": "node scripts/sync-brand.mjs",
-    "tools": "pnpm -C ../server/web exec bun --no-env-file ../../docs-site/scripts/mcp-tools.ts",
-    "prepare-data": "node scripts/sync-brand.mjs && (pnpm run tools || echo 'mcp-tools: skipped (install the mantle workspace at the repo root to include the MCP tool page)')",
-    "dev": "pnpm run prepare-data && astro dev",
-    "build": "pnpm run prepare-data && astro build",
+    "tools": "bun --cwd=../server/web --no-env-file ../../docs-site/scripts/mcp-tools.ts",
+    "prepare-data": "node scripts/sync-brand.mjs && (bun run tools || echo 'mcp-tools: skipped (install the mantle workspace at the repo root to include the MCP tool page)')",
+    "dev": "bun run prepare-data && astro dev",
+    "build": "bun run prepare-data && astro build",
     "preview": "astro preview",
     "check": "node scripts/check-pages.mjs"
   },
@@ -18,5 +18,9 @@
     "@fontsource/michroma": "^5.3.0",
     "astro": "^7.4.4",
     "sharp": "^0.35.5"
-  }
+  },
+  "trustedDependencies": [
+    "esbuild",
+    "sharp"
+  ]
 }

@@ -1,0 +1,4 @@
+# Its own install, not a part of the mantle workspace (README.md).
+[install]
+# A day, as pnpm had it: a bad release is mostly found within hours.
+minimumReleaseAge = 86400

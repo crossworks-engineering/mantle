@@ -36,7 +36,7 @@ This will:
   • Stop + remove the dev containers (mantle_dev_pg, mantle_dev_objectstore, mantle_dev_browser)
   • DELETE the bind-mounted data dirs $DATA_DIR/{postgres,rustfs,minio}
     (your dev brain, uploads, embeddings cache — all gone)
-  • Re-run \`pnpm start\` (infra → bucket → migrate → pg-boss → dev servers)
+  • Re-run \`bun run start\` (infra → bucket → migrate → pg-boss → dev servers)
 
 What it KEEPS:
   • server/web/.env.local (your API keys, master key)
@@ -96,6 +96,6 @@ fi
 
 # ── 4. Bring everything back up via the canonical path ---------------------
 echo
-echo "→ Bringing fresh stack up via pnpm start…"
+echo "→ Bringing fresh stack up via bun run start…"
 echo
 exec bash scripts/up.sh

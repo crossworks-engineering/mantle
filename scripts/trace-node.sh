@@ -31,7 +31,7 @@ PG="${MANTLE_PG_CONTAINER:-$(pick_pg)}"
 psql() { docker exec "$PG" psql -U postgres -d postgres "$@"; }
 
 if ! docker exec "$PG" pg_isready -U postgres -d postgres >/dev/null 2>&1; then
-  echo "postgres container '$PG' not reachable — is the stack up? (pnpm infra:up)" >&2
+  echo "postgres container '$PG' not reachable — is the stack up? (bun run infra:up)" >&2
   exit 1
 fi
 

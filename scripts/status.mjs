@@ -11,18 +11,18 @@
 // was parked. Those belong on the page; everything below belongs to a script.
 //
 // Usage:
-//   pnpm status              human-readable
-//   pnpm status --json       machine-readable
-//   pnpm status --no-fleet   skip the fleet HTTP probes
-//   pnpm status --no-peers   skip the other-machine ssh probe
-//   pnpm status --local      skip both — pure git, no network
+//   bun run status              human-readable
+//   bun run status --json       machine-readable
+//   bun run status --no-fleet   skip the fleet HTTP probes
+//   bun run status --no-peers   skip the other-machine ssh probe
+//   bun run status --local      skip both — pure git, no network
 //
 // ─────────────────────────────────────────────────────────────────────────────
 // FLEET HOSTS ARE NOT IN THIS FILE, AND MUST NEVER BE. This repo is public;
 // hostnames, IPs and client names are operational detail that lives on the dev
 // brain. Point the script at your own fleet with either:
 //
-//   MANTLE_FLEET="dev=https://a.example,prod=https://b.example" pnpm status
+//   MANTLE_FLEET="dev=https://a.example,prod=https://b.example" bun run status
 //
 // or an untracked .mantle-fleet.json at the repo root (see
 // .mantle-fleet.example.json). Without either, the fleet section is skipped.

@@ -23,7 +23,7 @@
  * calls "read before touching code", and eight docs pointed at a
  * docs/db-less-dev.md that had never been written. Docs are also indexed
  * into the brain, so a dead path there misleads the assistant, not just a
- * reader. Runs in build-check; `pnpm docs:check` locally.
+ * reader. Runs in build-check; `bun run docs:check` locally.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -35,7 +35,7 @@ const root = resolve(new URL('..', import.meta.url).pathname);
 // `data` is the dev stack's bind-mount root (gitignored, docker-compose.dev.yml).
 // It holds no docs, and `data/postgres` is owned by the container's uid with
 // mode 0700 — walking into it throws EACCES and takes the whole check (and so
-// the pre-push gate) down on any clone that has ever run `pnpm infra:up`.
+// the pre-push gate) down on any clone that has ever run `bun run infra:up`.
 // design-guide/upstream is vendored verbatim from Impeccable the same way: its
 // links name reference files Mantle did not take (docs/design-guide/README.md).
 const SKIP_DIRS = new Set(['_archive', '_changelog', 'node_modules', 'diagram-guides', 'data']);

@@ -12,7 +12,7 @@
 # journal `when` at or below main's last (the runner skips a `when` it has
 # seen, in silence). A refusal merges nothing and frees the lock.
 set -uo pipefail
-# Drop every GIT_* variable first. Run from a git hook (pre-push runs pnpm
+# Drop every GIT_* variable first. Run from a git hook (pre-push runs bun run
 # verify, which runs this), git exports GIT_DIR and friends for the REAL repo,
 # and any git command in here would then write to it, not to a temp repo.
 while IFS= read -r gv; do unset "$gv"; done < <(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p')
@@ -50,6 +50,7 @@ fresh() {
   printf '{ "version": "0.0.1" }\n' >package.json
   printf '{ "version": "0.0.1" }\n' >server/web/package.json
   printf 'readme\n' >README.md
+  printf '{}\n' >bun.lock
   cat >scripts/bump-version.mjs <<'STUB'
 import fs from 'node:fs';
 for (const f of ['package.json', 'server/web/package.json']) {
@@ -96,7 +97,9 @@ expect() {
       ;;
   esac
   [ ! -d "$(git rev-parse --git-common-dir)/mantle-merge-branch.lock" ] || why="$why lock left;"
-  printf '%s\n' "$out" | grep -q -- "$want_out" || why="$why output lacks [$want_out];"
+  # A here-string, not a pipe: grep -q stops at the first match, and pipefail
+  # then fails the test when printf is still writing.
+  grep -q -- "$want_out" <<<"$out" || why="$why output lacks [$want_out];"
   if [ -z "$why" ]; then
     echo "ok   $name"
   else

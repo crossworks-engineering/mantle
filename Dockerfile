@@ -41,39 +41,44 @@ ARG EZDWG_COMMIT=1e66f0d853a785e9f984a6385a72b5bb16d96842
 # image as the label `mantle.ezdxf.commit`. CI's CAD tests read this line.
 ARG EZDXF_COMMIT=8eba1d30925ce19766bc658370710c626cb185c3
 
+# ── 0. bun-binary: Bun, which installs the packages and runs the services ──
+# One zip per platform, each pinned by its checksum; amd64 takes the baseline
+# build, because the plain one needs AVX2 and stops with SIGILL on a VM that
+# hides it. The version is .bun-version's (eslint-rules/bun-version.test.ts).
+FROM node:26-slim AS bun-binary
+ARG TARGETARCH
+ADD --checksum=sha256:95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d \
+    https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip \
+    /tmp/bun-amd64.zip
+ADD --checksum=sha256:24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 \
+    https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip \
+    /tmp/bun-arm64.zip
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends unzip \
+    && unzip -j "/tmp/bun-${TARGETARCH}.zip" '*/bun' -d /usr/local/bin \
+    && chmod 755 /usr/local/bin/bun
+
 # ── 1. modules: the workspace's installed dependencies (no source yet) ──────
-# Node runs the build only: pnpm's install here and the web build in the
-# server stage. Each run image deletes it before it is done.
+# Bun installs. Node runs the build only: the packages' own install scripts
+# here and the web build in the server stage. Each run image deletes it before
+# it is done.
 # Node 26 — the current line, adopted 2026-07-25 for the V8 14.6 performance
 # work. It is NOT yet LTS: 26 is an even-numbered line and promotes to Active
 # LTS around Oct 2026, at which point this pin simply becomes the LTS pin. Until
 # then we ride "current", so watch the release notes on minor bumps.
-# pnpm 11.28.5 (pinned in packageManager) imports a Node builtin not present in
-# Node 20, so node:20-slim fails install with ERR_UNKNOWN_BUILTIN_MODULE; 26 is
-# safely above that. corepack is unbundled from Node 25+, so we install pnpm via
-# npm directly.
 FROM node:26-slim AS modules
 WORKDIR /app
-# pnpm 11 checks the installed dependencies before `pnpm run` and `pnpm
-# exec` (every operator command starts that way), and
-# by default INSTALLS when it finds them out of date: on a box, at container
-# start, with lifecycle scripts, from the network (or, in the parser, with
-# none). An image's dependencies are the frozen install below and nothing
-# else, so a mismatch is an image bug: `error` refuses to start with the
-# reason instead. Set as an env var (pnpm reads `pnpm_config_*`, not
-# `npm_config_*`), so the images only: a developer's `pnpm dev` keeps
-# pnpm's install-before-run.
-ENV pnpm_config_verify_deps_before_run=error
+COPY --from=bun-binary /usr/local/bin/bun /usr/local/bin/bun
 
 # Copy manifests first so the install layer is cached when only source changes.
 # This list MUST contain every workspace package.json (server/* + packages/*) or
-# `pnpm install --frozen-lockfile` below fails ("missing"/"lockfile mismatch")
-# because the workspace it sees doesn't match the lockfile. `pnpm arch:check`
+# `bun install --frozen-lockfile` below fails ("listed in bun.lock but not on
+# disk"), or leaves out a package nothing here depends on. `bun run arch:check`
 # fails when it differs from the workspace (scripts/arch-scoreboard.ts,
 # dockerfileManifestProblems), so a new package is added here in the same
 # change.
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-# pnpm-workspace.yaml's `patchedDependencies` are resolved DURING install, so
+COPY bun.lock bunfig.toml package.json ./
+# package.json's `patchedDependencies` are resolved DURING install, so
 # every patch file must already be in the context. A missing one is a hard
 # ENOENT that fails all four arch builds identically, and it fails here — in the
 # cached manifest layer — where the cause is furthest from the symptom. Adding a
@@ -118,22 +123,21 @@ COPY packages/voice/package.json packages/voice/package.json
 COPY packages/voice-client/package.json packages/voice-client/package.json
 
 # Install the build toolchain (python3 / build-essential, needed to COMPILE
-# native modules), pnpm, and the workspace — then PURGE the toolchain in the
+# native modules) and the workspace — then PURGE the toolchain in the
 # SAME layer so its ~340MB doesn't ship in the image. The compiled `.node`
 # artifacts stay in node_modules; only the compiler is removed. ca-certificates
 # is kept (runtime HTTPS). Caches are cleaned to keep the layer lean.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 build-essential ca-certificates \
-    && npm install -g pnpm@11.28.5 \
     # ELECTRON_SKIP_BINARY_DOWNLOAD is vestigial: it existed because
     # client/desktop was a workspace member and dragged electron's ~100MB
     # binary into this image. The desktop app moved to the mantle-client repo on
     # 2026-08-13 and this workspace is server/* + packages/* only, so nothing
     # depends on electron any more. Kept as a cheap guard in case a transitive
     # dep ever reintroduces it.
-    && ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile \
+    && ELECTRON_SKIP_BINARY_DOWNLOAD=1 bun install --frozen-lockfile \
     && apt-get purge -y python3 build-essential && apt-get autoremove -y \
-    && rm -rf /var/lib/apt/lists/* /root/.npm /root/.local/share/pnpm/store /root/.cache
+    && rm -rf /var/lib/apt/lists/* /root/.npm /root/.bun /root/.cache
 
 # ── 1a. deps: the installed workspace plus its source (the server image's base)
 FROM modules AS deps
@@ -290,23 +294,6 @@ RUN set -e; cd /work; /out/mpp-to-mspdi --version | grep -qx 'mpxj [0-9.]*'; \
     echo 'no plan' > none.mpp; \
     e=0; /out/mpp-to-mspdi none.mpp out.xml || e=$?; [ "$e" = 4 ]
 
-# ── 1a½. bun-binary: the Bun runtime, for the parser and the server ───────
-# One zip per platform, each pinned by its checksum; amd64 takes the baseline
-# build, because the plain one needs AVX2 and stops with SIGILL on a VM that
-# hides it. The version is .bun-version's (eslint-rules/bun-version.test.ts).
-FROM node:26-slim AS bun-binary
-ARG TARGETARCH
-ADD --checksum=sha256:95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d \
-    https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip \
-    /tmp/bun-amd64.zip
-ADD --checksum=sha256:24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 \
-    https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip \
-    /tmp/bun-arm64.zip
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends unzip \
-    && unzip -j "/tmp/bun-${TARGETARCH}.zip" '*/bun' -d /usr/local/bin \
-    && chmod 755 /usr/local/bin/bun
-
 # ── 1b. parser-base: the parser's programs, BEFORE any source ──────────────
 # ffmpeg and the CAD tier's Python depend on nothing in the source tree, so they are installed on the `modules` stage: these layers
 # are rebuilt when the lockfile or this block changes, not on every release.
@@ -403,7 +390,6 @@ LABEL mantle.ezdwg.commit=$EZDWG_COMMIT
 # ezdxf's source commit (the ezdxf-build stage), for `docker inspect`.
 ARG EZDXF_COMMIT
 LABEL mantle.ezdxf.commit=$EZDXF_COMMIT
-COPY --from=bun-binary /usr/local/bin/bun /usr/local/bin/bun
 COPY . .
 # Compose runs this image with a read-only root filesystem and a tmpfs on
 # /tmp, where the server keeps nothing: the check after every job wants
@@ -412,7 +398,7 @@ COPY . .
 # (each job's own caches sit in its directory, proc.ts jobEnv).
 ENV BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
 # Node leaves the run image: scripts/drop-node.sh, after the last step that
-# needs Node. pnpm stays, on Bun.
+# needs Node. `pnpm` stays as a small command (scripts/pnpm-shim.sh).
 RUN sh scripts/drop-node.sh
 ENTRYPOINT []
 # The base image's unprivileged user: a job that breaks out of its reader
@@ -434,7 +420,6 @@ CMD ["env", "-C", "server/parser", "bun", "--no-env-file", "src/main.ts"]
 # a moved tag cannot change the build.
 FROM rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466 AS rclone-binary
 FROM deps AS sync
-COPY --from=bun-binary /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=rclone-binary /usr/local/bin/rclone /usr/local/bin/rclone
 ENV NODE_ENV=production
 RUN rclone version >/dev/null
@@ -455,7 +440,6 @@ CMD ["scripts/run-service.sh", "server/sync", "src/main.ts"]
 # Node runs the web build below, then leaves the image.
 FROM deps AS server
 ENV NODE_ENV=production
-COPY --from=bun-binary /usr/local/bin/bun /usr/local/bin/bun
 # The checks' floor (migration 0301): migrate raises a check below on that no
 # recorded lowering covers. A box kept below on on purpose sets keep in its
 # .env (docs/update-prod.md, "Keep one box below on, on purpose").
@@ -493,9 +477,9 @@ ENV MANTLE_BUILD_TIME=$MANTLE_BUILD_TIME
 # Generate the runtime assets: mini-app runtime (public/app-runtime), the
 # route manifest, and the share-runtime bundle (Tailwind styles + share
 # islands + KaTeX) for the server-rendered /s + /print surfaces.
-RUN pnpm -C server/web build
+RUN bun run --cwd server/web build
 # Node leaves the run image: scripts/drop-node.sh, after the last step that
-# needs Node. pnpm stays, on Bun.
+# needs Node. `pnpm` stays as a small command (scripts/pnpm-shim.sh).
 RUN sh scripts/drop-node.sh
 ENTRYPOINT []
 # Release-owned deploy files, embedded so (a) the updater sidecar can extract
@@ -537,8 +521,8 @@ COPY scripts/peer-link.sh /app/release/scripts/peer-link.sh
 # (untested pairings) or sits on a hand pin forever (no UI updates).
 COPY client-pair.tag /app/release/client-tag
 EXPOSE 3000
-# scripts/run-service.sh execs Bun itself, with no pnpm or tsx process above it. Never the run-script form:
-# `pnpm run start` interposes an `sh -c` layer that swallows SIGTERM, so a
+# scripts/run-service.sh execs Bun itself, with no package manager above it. Never the run-script form:
+# A package script (`bun run start`) interposes an `sh -c` layer that swallows SIGTERM, so a
 # stop would burn the whole grace period before SIGKILL (the v0.202.0 audit).
 # Compose gives the service `init: true`: tini is PID 1 and the runtime its
 # child.

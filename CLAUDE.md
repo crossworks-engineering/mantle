@@ -18,8 +18,8 @@ scripts/new-worktree.sh <name> [base]      # base defaults to main
 cd .claude/worktrees/<name>
 ```
 
-It forks a branch (`feat/<name>`), `pnpm install`s (hardlinked from the shared
-store, so ~seconds), and copies `.env.local`. Tear down with
+It forks a branch (`feat/<name>`), runs `bun install` (from Bun's shared
+cache, so ~seconds), and copies `.env.local`. Tear down with
 `scripts/rm-worktree.sh <name>`.
 
 **Rules of the road**
@@ -35,7 +35,7 @@ store, so ~seconds), and copies `.env.local`. Tear down with
   anywhere, operates in the integrator): ff-only merge, then the version bump as
   its own `release:` commit ON MAIN. Feature branches never touch version
   fields; bumping there made every concurrent session edit the same 4
-  package.json lines, a guaranteed conflict; `pnpm version:bump` now refuses to
+  package.json lines, a guaranteed conflict; `bun run version:bump` now refuses to
   run off main. If the merge isn't a fast-forward, rebase in your worktree and
   re-run the script.
 - **Refs are shared** across worktrees, branches, tags, and the **stash stack**.
@@ -44,12 +44,12 @@ store, so ~seconds), and copies `.env.local`. Tear down with
 - Each worktree has its own `.next`, so concurrent `next build`s are safe (the
   "one build at a time" hazard only applies inside a _shared_ checkout).
 - Run the dev server on a non-default port when another session holds `:3000`
-  (`PORT=3100 pnpm -C server/web dev`).
+  (`PORT=3100 bun run --cwd server/web dev`).
 - **The dev stack belongs to the original clone, not to your worktree.** Its
   Postgres and object-store (RustFS) data are bind mounts resolved relative to compose's working
   directory, and the compose project name is pinned (`mantle-dev`), so running
   compose from a worktree does not give you a separate stack, it gives you THE
-  SAME containers pointed at a DIFFERENT data directory. `pnpm infra:up`,
+  SAME containers pointed at a DIFFERENT data directory. `bun run infra:up`,
   `start`, `stop`, `reset` and friends all go through `scripts/dev-compose.sh`,
   which resolves the clone from the shared git dir and operates there; use those
   rather than a bare `docker compose -f docker-compose.dev.yml`. Your worktree
@@ -74,7 +74,7 @@ A `commit-msg` hook strips them mechanically, but only once the clone opts in:
 git config core.hooksPath scripts/git-hooks   # once per clone/worktree
 ```
 
-That same setting enables the `pre-push` gate, which runs `pnpm verify` before
+That same setting enables the `pre-push` gate, which runs `bun run verify` before
 a push (bypass with `--no-verify`). Write commit messages without the trailers
 anyway; the hook is the backstop, not the rule.
 
@@ -94,18 +94,25 @@ switch and no Node path for them.
 - Prefer what Bun gives natively where the plan says so (for example
   `Bun.S3Client` in `packages/storage`).
 - Node stays, on purpose, for these only: the tools on a dev host and in CI
-  (pnpm, tsc, eslint, prettier), the image build, and the contract packages
+  (tsc, eslint, prettier), the image build, and the contract packages
   that mantle-client's tools (its build and tests) load on Node. The shipped
   client has no Node: Bun runs its box host, the rest runs in a browser
-  (Jason, 2026-12-14). `pnpm test:node` checks that those packages, and
+  (Jason, 2026-12-14). `bun run test:node` checks that those packages, and
   packages/config, load on Node.
 - Neither run image has Node (`scripts/drop-node.sh`). In the image, `pnpm`
-  runs on Bun, so `docker exec ... pnpm -C ...` still works.
+  is a small script (`scripts/pnpm-shim.sh`), so `docker exec ... pnpm -C ...`
+  still works.
+- Bun is the package manager too (`bun install`, `bun.lock`; Jason,
+  2026-12-22). pnpm is gone: `packageManager` names Bun, so an old `pnpm`
+  command stops with a message. Scripts run with `bun run <script>`, in a
+  package with `bun run --cwd <dir> <script>`. `bun run <script>` reads no
+  `.env` file; `bun <file>` does, unless it gets `--no-env-file`. Why each
+  version is pinned: `docs/dependency-overrides.md`.
 
 You need Bun on your path at the version in `.bun-version`.
 
 The tests run on `bun test` (Jason, 2026-12-22; vitest is gone). Run one file
-with `pnpm test <path>`: a bare `bun test` skips the setup in `scripts/test.ts`.
+with `bun run test <path>`: a bare `bun test` skips the setup in `scripts/test.ts`.
 Test files still import from `'vitest'`: that name is a module inside Bun.
 
 ## KISS: a complex solution is not a good solution
@@ -157,7 +164,7 @@ A new approval, confirm, attest or publish step goes on it or on the test's stat
   `docs/_archive/plan-v3-*-handover.md` are read for step codes (R0, S3,
   S11a): a code in neither `HISTORY_HEADING_CODES` nor
   `HEADING_CODES_LEFT_OUT` (`eslint-rules/cleanup-counts.mjs`, the latter
-  with why) fails `pnpm arch:check`, so `pnpm verify` and CI go red. Add it
+  with why) fails `bun run arch:check`, so `bun run verify` and CI go red. Add it
   to one of them, with the handover, and re-pin `historyCodeComments` if
   the count moves.
 - **The frontend lives in its own repo since 2026-08-13** (named jackdaw
@@ -167,7 +174,7 @@ A new approval, confirm, attest or publish step goes on it or on the test's stat
   (the owner UI + Tauri shell + web-ui kit + UI e2e; the Electron shell was
   removed on 2026-11-25). It consumes this repo's published contract packages
   (@crossworks/{client-types,content-core,voice-client,share-ui,app-build}).
-  Plain `pnpm dev` here runs the BRAIN (server + workers) and expects a full
+  Plain `bun run dev` here runs the BRAIN (server + workers) and expects a full
   local stack.
 - **A new route gets its line in `server/web/lib/auth/route-mcp-ledger.json` in
   the same commit** (owner, 2026-11-06: whatever a person can do in the client,

@@ -2,7 +2,7 @@
 # runs-on: mac. A dev or operator machine, the Mac included: keep it bash 3.2 and BSD-tool safe.
 #
 # arch-scoreboard-box.sh: the scoreboard numbers of ONE box (workspaces arch
-# plan v2, section 3; A0), read over ssh. Not part of pnpm verify, which
+# plan v2, section 3; A0), read over ssh. Not part of bun run verify, which
 # counts the repo only (scripts/arch-scoreboard.ts) and never reaches a box.
 #
 #   - 410 hits: lines `[gone] 410 <path>` in mantle_web's log (lib/gone.ts),

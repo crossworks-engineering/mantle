@@ -6,8 +6,8 @@ This folder builds docs.mantleos.io from the pages in `docs/guide/` and the rele
 
 ```bash
 cd docs-site
-pnpm install
-pnpm dev
+bun install
+bun run dev
 ```
 
 Open the address it prints. Edits to `docs/guide/` show at once.
@@ -21,7 +21,7 @@ Open the address it prints. Edits to `docs/guide/` show at once.
 5. Run the checks:
 
 ```bash
-pnpm check
+bun run check
 node ../scripts/docs-check.mjs
 ```
 
@@ -32,7 +32,7 @@ A new page in a section folder shows in the sidebar on the next start. A new sec
 | Page | Made from |
 |---|---|
 | Changelog | `CHANGELOG.md`, one page per minor version |
-| MCP tools | the real MCP server surface, by `scripts/mcp-tools.ts`. Needs `pnpm install` at the repo root. Without it, the page is left out. |
+| MCP tools | the real MCP server surface, by `scripts/mcp-tools.ts`. Needs `bun install` at the repo root. Without it, the page is left out. |
 
 The logo (the wordmark) and the favicon (the sun icon) come from `brand/` at build. Change them there.
 

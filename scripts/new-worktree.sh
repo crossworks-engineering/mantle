@@ -66,13 +66,13 @@ for env in server/web/.env.local .env.local; do
 done
 [ "$copied" = 1 ] || echo "  (no .env.local to copy — set one up in the worktree if you need the dev server)"
 
-echo "→ pnpm install (hardlinks from the shared store — usually seconds)"
-( cd "$dir" && pnpm install >/dev/null )
+echo "→ bun install (from Bun's shared cache, usually seconds)"
+( cd "$dir" && bun install >/dev/null )
 
 cat <<EOF
 
 ✓ worktree ready
     cd $dir            # branch $branch, forked from $base
-    PORT=3100 pnpm -C server/web dev   # use a non-default port if :3000 is taken
+    PORT=3100 bun run --cwd server/web dev   # use a non-default port if :3000 is taken
     scripts/rm-worktree.sh $slug     # tear it down when done
 EOF

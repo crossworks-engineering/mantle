@@ -2,7 +2,7 @@
 # runs-on: mac. A dev or operator machine, the Mac included: keep it bash 3.2 and BSD-tool safe.
 #
 # Behavioural tests for scripts/rm-worktree.sh's viewer-login cleanup, on a
-# throwaway git repo with a stubbed pnpm (no database). Run by hand:
+# throwaway git repo with a stubbed bun (no database). Run by hand:
 #
 #   bash scripts/test-rm-worktree.sh
 #
@@ -12,7 +12,7 @@
 # only on request (--drop-viewer-logins), and only for a database that is not
 # the integrator's.
 set -uo pipefail
-# Drop every GIT_* variable first. Run from a git hook (pre-push runs pnpm
+# Drop every GIT_* variable first. Run from a git hook (pre-push runs bun run
 # verify, which runs this), git exports GIT_DIR and friends for the REAL repo,
 # and any git command in here would then write to it, not to a temp repo.
 while IFS= read -r gv; do unset "$gv"; done < <(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p')
@@ -26,12 +26,12 @@ trap 'rm -rf "$tmp"' EXIT
 fails=0
 
 mkdir -p "$tmp/bin"
-cat >"$tmp/bin/pnpm" <<'STUB'
+cat >"$tmp/bin/bun" <<'STUB'
 #!/usr/bin/env bash
-echo "$*" >>"$PNPM_LOG"
+echo "$*" >>"$BUN_LOG"
 STUB
-chmod +x "$tmp/bin/pnpm"
-export PATH="$tmp/bin:$PATH" PNPM_LOG="$tmp/pnpm.log"
+chmod +x "$tmp/bin/bun"
+export PATH="$tmp/bin:$PATH" BUN_LOG="$tmp/bun.log"
 
 git init -q "$tmp/repo"
 cd "$tmp/repo" || exit 1
@@ -50,7 +50,7 @@ check() {
     shift
   done
   local expect=$2
-  rm -f "$PNPM_LOG" server/web/.env.local
+  rm -f "$BUN_LOG" server/web/.env.local
   [ "$main_db" = - ] ||
     printf 'DATABASE_URL=postgres://u:p@h:5432/%s\nMANTLE_VIEWER_ROLES_PER_DATABASE=1\n' "$main_db" >server/web/.env.local
   git worktree add -q --detach ".claude/worktrees/t" 2>/dev/null
@@ -63,13 +63,13 @@ check() {
   # ${a[@]+"${a[@]}"}: bash before 4.4 calls an empty array unbound under set -u.
   out="$("$BASH" "$SCRIPT" t ${args[@]+"${args[@]}"} 2>&1)"
   local got=none
-  [ -f "$PNPM_LOG" ] && got="$(cat "$PNPM_LOG")"
+  [ -f "$BUN_LOG" ] && got="$(cat "$BUN_LOG")"
   local want=none
-  [ "$expect" = none ] || want="-C .claude/worktrees/t/packages/db -s drop-viewer-logins $expect"
+  [ "$expect" = none ] || want="run --silent --cwd .claude/worktrees/t/packages/db drop-viewer-logins $expect"
   if [ "$got" = "$want" ] && [ ! -d .claude/worktrees/t ]; then
     echo "ok   $name"
   else
-    echo "FAIL $name: pnpm=[$got] want=[$want]"
+    echo "FAIL $name: bun=[$got] want=[$want]"
     echo "$out" | sed 's/^/     /'
     fails=$((fails + 1))
     git worktree remove --force .claude/worktrees/t 2>/dev/null

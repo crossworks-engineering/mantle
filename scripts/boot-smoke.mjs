@@ -3,7 +3,7 @@
  * Boot smoke: start every server process the way the image does, up to the
  * point where its import graph links, and fail if one cannot.
  *
- *   node scripts/boot-smoke.mjs            (pnpm boot:smoke; part of pnpm verify)
+ *   node scripts/boot-smoke.mjs            (bun run boot:smoke; part of bun run verify)
  *
  * Every service runs on Bun (scripts/run-service.sh, migrate's steps, the
  * parser), each as compose starts it.
@@ -61,11 +61,12 @@ export const SKIP = {};
 
 /** Entries no mantle-server service runs, smoked the way they are started:
  *  the stdio MCP server is spawned by a client, on a box as
- *  `docker exec -i mantle_web pnpm -C server/mcp start` (docs/connecting-claude.md);
+ *  `docker exec -i mantle_web pnpm -C server/mcp start` (docs/connecting-claude.md),
+ *  where `pnpm` is scripts/pnpm-shim.sh;
  *  the parser service runs on its own image (mantle-parser, the Dockerfile's
  *  parser stage) with this command. */
 export const EXTRA = [
-  { name: 'mcp-stdio', command: ['pnpm', '-C', 'server/mcp', 'start'] },
+  { name: 'mcp-stdio', command: ['scripts/pnpm-shim.sh', '-C', 'server/mcp', 'start'] },
   {
     name: 'parser',
     command: ['env', '-C', 'server/parser', 'bun', '--no-env-file', 'src/main.ts'],
@@ -216,11 +217,11 @@ async function main() {
 
   // server/web loads its routes through the generated manifest (gitignored,
   // written by the image build); write it so the web entry can load them.
-  const gen = spawnSync('pnpm', ['-C', 'server/web', 'route-manifest'], {
+  const gen = spawnSync('bun', ['run', '--cwd', 'server/web', 'route-manifest'], {
     cwd: ROOT,
     stdio: ['ignore', 'pipe', 'inherit'],
   });
-  if (gen.status !== 0) throw new Error('pnpm -C server/web route-manifest failed');
+  if (gen.status !== 0) throw new Error('bun run --cwd server/web route-manifest failed');
 
   // Each process loads the whole workspace (300-400 MB): at most 4 at once.
   const jobs = Math.max(1, Math.min(4, Math.floor(os.availableParallelism() / 2)));

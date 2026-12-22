@@ -1,7 +1,7 @@
 // Writes the MCP tool list (name + description) the Mantle server registers,
 // for the "MCP tools" reference page. It registers the real surface onto a
 // capturing fake server, so the list can never drift from the code. Needs the
-// mantle workspace installed (run `pnpm install` at the repo root); touches
+// mantle workspace installed (run `bun install` at the repo root); touches
 // no database.
 //
 //   bun --no-env-file scripts/mcp-tools.ts   (from docs-site/)

@@ -11,7 +11,7 @@
  *
  * These packages ship TypeScript source (their exports point at ./src/*.ts).
  * That is deliberate: the sole consumer is the jackdaw Next app, which
- * transpiles them exactly as pnpm workspace deps are transpiled today.
+ * transpiles them exactly as workspace deps are transpiled today.
  *
  * Usage:
  *   node scripts/publish-contract.mjs <version> [--dry-run]
@@ -20,9 +20,8 @@
  *   own version, so it runs on any checkout.)
  *
  * --check is the pre-publish smoke test: it stages every manifest exactly as
- * a publish would, packs each package with `pnpm pack` (the packer behind
- * `pnpm publish`, so the tarball is what would ship), and installs each
- * tarball into a fresh temp project with `npm install --ignore-scripts`
+ * a publish would, packs each package with `bun pm pack` (the packer the
+ * publish uses too), and installs each tarball into a fresh temp project with `npm install --ignore-scripts`
  * against the real registry. A dependency that does not exist on npm fails
  * HERE, before anything is uploaded, instead of in a consumer's install after
  * the version is immutable. Needs network; leaves the tree clean.
@@ -37,7 +36,7 @@
  * exported for server/web/lib/publish-contract.test.ts; importing this file
  * runs nothing.
  */
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -85,7 +84,7 @@ export function stageManifest(manifest, { pkg, version, scope = NPM_SCOPE, packa
   // that name) but point it at the published package via an npm alias, the
   // exact shape the 0.230.43 release shipped with. Leaving `workspace:*`
   // breaks the publish: by the time share-ui packs, its sibling manifests are
-  // already renamed to @crossworks/*, so pnpm finds no workspace project
+  // already renamed to @crossworks/*, so the packer finds no workspace project
   // named @mantle/client-types and errors with
   // CANNOT_RESOLVE_WORKSPACE_PROTOCOL (the v0.230.57 run).
   //
@@ -111,7 +110,7 @@ export function stageManifest(manifest, { pkg, version, scope = NPM_SCOPE, packa
  * name; the one allowed shape is a sibling contract package whose key stayed
  * @mantle/<name> and whose spec was aliased to npm:@crossworks/<name>@<v>,
  * the deliberate shape stageManifest documents. Checked across every
- * dependency section: a workspace: spec anywhere breaks `pnpm publish`, and a
+ * dependency section: a workspace: spec anywhere breaks the pack, and a
  * private name in a consumer-facing section breaks every consumer's install.
  * Returns [] for a publishable manifest.
  *
@@ -147,7 +146,7 @@ export function findPrivateDeps(manifest, { scope = NPM_SCOPE } = {}) {
  * Throw, naming the package and every offending dependency, if the staged
  * manifest would publish an uninstallable package. The v0.232.122-153
  * app-build tarballs shipped "@mantle/config": "0.0.1" and
- * "@mantle/std": "0.0.1" (pnpm publish had turned workspace:* into the
+ * "@mantle/std": "0.0.1" (the publish had turned workspace:* into the
  * workspace version) and no consumer could install them; npm versions are
  * immutable, so those releases are unfixable. This is the gate that makes a
  * repeat impossible: it runs before anything is packed or uploaded.
@@ -167,8 +166,8 @@ export function assertPublishable(manifest, opts = {}) {
 }
 
 /**
- * Poll the registry until every `name@version` resolves, or give up. `pnpm
- * publish` printing "✅ Published" only means npm ACCEPTED the upload; the
+ * Poll the registry until every `name@version` resolves, or give up. `npm
+ * publish` succeeding only means npm ACCEPTED the upload; the
  * version reaches the packument (what `npm view` and every install read)
  * later. Usually two to five minutes, but the v0.232.354 uploads (accepted
  * 13:35Z) only appeared at 14:01-14:03Z, and for that whole window the run
@@ -299,13 +298,45 @@ function stageAll(version, backups) {
   return new Map([...staged].map(([pkg, { j }]) => [pkg, j]));
 }
 
+/** Pack every staged package into its own folder under `tmp`: the tarballs by package. */
+function packAll(tmp) {
+  const tarballs = new Map();
+  for (const pkg of PACKAGES) {
+    const dest = path.join(tmp, 'tarballs', pkg);
+    fs.mkdirSync(dest, { recursive: true });
+    // The packer reads one folder only: it does not see the root LICENSE.md, and
+    // it does not read the root .gitignore, so tsc's cache would ship.
+    fs.rmSync(path.join(pkgDir(pkg), 'tsconfig.tsbuildinfo'), { force: true });
+    const licence = path.join(pkgDir(pkg), 'LICENSE.md');
+    fs.copyFileSync(path.join(ROOT, 'LICENSE.md'), licence);
+    try {
+      execFileSync('bun', ['pm', 'pack', '--destination', dest], {
+        cwd: pkgDir(pkg),
+        stdio: ['ignore', 'pipe', 'inherit'],
+      });
+    } finally {
+      fs.rmSync(licence, { force: true });
+    }
+    const tgz = fs.readdirSync(dest).filter((f) => f.endsWith('.tgz'));
+    if (tgz.length !== 1) {
+      throw new Error(`bun pm pack of ${pkg} left ${tgz.length} tarballs in ${dest}, expected one`);
+    }
+    tarballs.set(pkg, path.join(dest, tgz[0]));
+    console.log(`packed ${tgz[0]}`);
+  }
+  return tarballs;
+}
+
 function publishAll(staged, version, dryRun) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'publish-contract-'));
+  const tarballs = packAll(tmp);
   for (const pkg of PACKAGES) {
     console.log(`→ ${staged.get(pkg).name}@${version}${dryRun ? ' (dry run)' : ''}`);
     try {
-      const out = execSync(
-        `pnpm publish --access public --no-git-checks${dryRun ? ' --dry-run' : ''}`,
-        { cwd: pkgDir(pkg), stdio: ['inherit', 'pipe', 'pipe'], encoding: 'utf8' },
+      const out = execFileSync(
+        'npm',
+        ['publish', tarballs.get(pkg), '--access', 'public', ...(dryRun ? ['--dry-run'] : [])],
+        { stdio: ['inherit', 'pipe', 'pipe'], encoding: 'utf8' },
       );
       process.stdout.write(out);
     } catch (err) {
@@ -322,6 +353,7 @@ function publishAll(staged, version, dryRun) {
       throw err;
     }
   }
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
 
 /** Contract packages `pkg` reaches through its aliased @mantle/* keys, transitively. */
@@ -355,21 +387,7 @@ function siblingClosure(staged, pkg) {
 function smokeInstall(staged, version) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'publish-contract-'));
   try {
-    const tarballs = new Map();
-    for (const pkg of PACKAGES) {
-      const dest = path.join(tmp, 'tarballs', pkg);
-      fs.mkdirSync(dest, { recursive: true });
-      execFileSync('pnpm', ['pack', '--pack-destination', dest], {
-        cwd: pkgDir(pkg),
-        stdio: ['ignore', 'pipe', 'inherit'],
-      });
-      const tgz = fs.readdirSync(dest).filter((f) => f.endsWith('.tgz'));
-      if (tgz.length !== 1) {
-        throw new Error(`pnpm pack of ${pkg} left ${tgz.length} tarballs in ${dest}, expected one`);
-      }
-      tarballs.set(pkg, path.join(dest, tgz[0]));
-      console.log(`packed ${tgz[0]}`);
-    }
+    const tarballs = packAll(tmp);
     for (const pkg of PACKAGES) {
       const dir = path.join(tmp, 'install', pkg);
       fs.mkdirSync(dir, { recursive: true });

@@ -1,5 +1,5 @@
 /**
- * `pnpm test:node`: every module of the contract packages loads on Node.
+ * `bun run test:node`: every module of the contract packages loads on Node.
  *
  * The tests run on Bun. These packages are the ones mantle-client's tools (its
  * build and its tests) load on Node, so a module that uses something only Bun

@@ -63,7 +63,7 @@ The updater sidecar (`infra/updater/updater.sh`) treats the Caddyfile and the
 shapes like `docker-compose.yml`: on a roll it extracts the release's copy
 from the target image and swaps it in when the box copy is byte-identical to
 its `.release` baseline. A locally edited copy is left alone, logged loudly,
-and shown as drift on `/settings/updates` and in `pnpm status`. When a refresh
+and shown as drift on `/settings/updates` and in `bun run status`. When a refresh
 lands, caddy is recreated so the new file is really read (a bind mount keeps
 the old inode until then).
 

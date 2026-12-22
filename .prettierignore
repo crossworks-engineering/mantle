@@ -12,6 +12,6 @@ data
 **/data
 
 # Generated / vendored — not ours to format
-pnpm-lock.yaml
+bun.lock
 packages/db/migrations/**
 THIRD-PARTY-NOTICES.md

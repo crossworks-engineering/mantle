@@ -1,6 +1,6 @@
 # Release pipeline — fires on a version tag push:
 #
-#   pnpm version:bump patch && git commit … && git tag v0.20.71
+#   bun run version:bump patch && git commit … && git tag v0.20.71
 #   git push origin main v0.20.71
 #
 # 1. Builds BOTH Mantle images (v0.200.0 split — mantle-server runs web/agent/
@@ -131,16 +131,10 @@ jobs:
             exit 0
           done
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        if: steps.reuse.outputs.hit != 'true'
-        with:
-          version: 11.28.5
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.reuse.outputs.hit != 'true'
         with:
           node-version: 26
-          cache: pnpm
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: steps.reuse.outputs.hit != 'true'
@@ -149,26 +143,26 @@ jobs:
 
       - name: Install
         if: steps.reuse.outputs.hit != 'true'
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Typecheck
         if: steps.reuse.outputs.hit != 'true'
-        run: pnpm -r typecheck
+        run: bun run --filter '*' typecheck
 
       - name: Lint + format
         if: steps.reuse.outputs.hit != 'true'
-        run: pnpm lint && pnpm format:check
+        run: bun run lint && bun run format:check
 
       - name: Docs paths
         if: steps.reuse.outputs.hit != 'true'
-        run: pnpm docs:check
+        run: bun run docs:check
 
       # Every server process links its imports the way the image starts it
       # (scripts/boot-smoke.mjs), before a single image layer is built: the
       # v0.300.64 images crash-looped at start with every other gate green.
       - name: Boot smoke
         if: steps.reuse.outputs.hit != 'true'
-        run: pnpm boot:smoke
+        run: bun run boot:smoke
 
       # Replay every migration from scratch, exactly as build-check does, so
       # the drift + runs suites below run against the schema this tag ships.
@@ -181,8 +175,8 @@ jobs:
           MANTLE_CHECK_FLOOR: keep
           MANTLE_CHECK_FLOOR_REASON: CI, the suites set the modes
         run: |
-          pnpm -C packages/db init-scratch
-          pnpm -C packages/db migrate
+          bun run --cwd packages/db init-scratch
+          bun run --cwd packages/db migrate
 
       # DATABASE_URL itself is NOT exported here, only the *_TEST_ vars, so the
       # tests that assert DB-less behaviour keep meaning what they say.
@@ -191,7 +185,7 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test
+        run: bun run test
 
       # What still runs on Node, on Node (scripts/node-load.mjs).
       - name: Test (on Node)
@@ -199,7 +193,7 @@ jobs:
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
-        run: pnpm test:node
+        run: bun run test:node
 
       # provision on Bun, after the tests: it makes the runner engine's own
       # database, and the route sweeps expect a brain without it.
@@ -209,7 +203,7 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           MANTLE_CHECK_FLOOR: keep
           MANTLE_CHECK_FLOOR_REASON: CI, the suites set the modes
-        run: pnpm -C server/api provision
+        run: bun run --cwd server/api provision
 
       - name: Assert tag matches the checked-out version
         run: |
@@ -389,24 +383,21 @@ jobs:
               if command -v "$c"; then echo "$c is in the image"; exit 1; fi
             done'
 
-      # pnpm refuses stale dependencies (the Dockerfile's
-      # pnpm_config_verify_deps_before_run=error) for everything that starts
-      # through it: every operator command (`docker exec ... pnpm -C ...`).
-      # The services start as the runtime itself and never pass through pnpm.
-      # pnpm must read the setting as `error`, or a box would install at the
-      # first such command instead, and a pnpm command in the image's own
-      # package must pass the check: a script on the server (pnpm's script
-      # runner, as `pnpm maintain` and the MCP stdio door use it), an exec on
-      # the parser.
-      - name: Probe that pnpm refuses stale dependencies
+      # `pnpm` in the image is scripts/pnpm-shim.sh: the operator commands
+      # (`docker exec ... pnpm -C ...`) and the MCP stdio door start through it.
+      # A script must run with no network, and an install must be refused: the
+      # image's dependencies are its own frozen install.
+      - name: Probe the pnpm command
         run: |
-          v=$(docker run --rm --network none "${IMAGE}:${{ github.ref_name }}" pnpm config get verify-deps-before-run)
-          [ "$v" = error ] || { echo "verify-deps-before-run is '$v', expected error"; exit 1; }
+          image="${IMAGE}:${{ github.ref_name }}"
           cmd="pnpm -C server/web maintain list"
           [ "${{ matrix.target }}" = parser ] && cmd="pnpm -C server/parser exec true"
           [ "${{ matrix.target }}" = sync ] && cmd="pnpm -C server/sync exec true"
-          docker run --rm --network none "${IMAGE}:${{ github.ref_name }}" $cmd > /dev/null \
-            || { echo "$cmd refused the image's own dependencies"; exit 1; }
+          docker run --rm --network none "$image" $cmd > /dev/null \
+            || { echo "$cmd failed in the image"; exit 1; }
+          if docker run --rm --network none "$image" pnpm install > /dev/null 2>&1; then
+            echo "pnpm install ran in the image, expected a refusal"; exit 1
+          fi
 
       # Tables v2 foundation gate: node:sqlite is experimental upstream, so the
       # engine behaviors table storage leans on (readOnly enforcement, FTS5
@@ -418,7 +409,7 @@ jobs:
         if: matrix.target == 'server'
         run: |
           docker run --rm "${IMAGE}:${{ github.ref_name }}" \
-            pnpm -C server/web exec bun --no-env-file ../../packages/tabledb/src/probes-cli.ts
+            bun --cwd=server/web --no-env-file ../../packages/tabledb/src/probes-cli.ts
 
       # The parser image carries every reader: the CAD tier's Python modules
       # and ffmpeg. A missing one fails the release here, not as a typed

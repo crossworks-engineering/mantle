@@ -1,3 +1,8 @@
 # `bun test` (scripts/test.ts starts it). The setup runs in every test file.
 [test]
 preload = ["./test-setup.ts"]
+
+[install]
+linker = "isolated"
+# A day, as pnpm had it: a bad release is mostly found within hours.
+minimumReleaseAge = 86400
