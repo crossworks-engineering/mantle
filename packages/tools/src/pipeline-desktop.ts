@@ -346,7 +346,27 @@ export type PipelineAnswerResult = {
   busy: boolean;
   /** Why the Agent does not take the file, when it does not. */
   skipped: string | null;
+  /** The answers sent with no `correct` for an ask that has its rows: the
+   *  rows stand, so these answers change nothing. */
+  stands: number;
+  /** What to do about them, when there are some. */
+  hint?: string;
 };
+
+/** How many of `hashes` name an ask whose rows the Agent's tab `tab` holds.
+ *  0 when the file has no database, or the tab cannot be read. */
+async function withRows(
+  ownerId: string,
+  fileId: string,
+  tab: string | undefined,
+  hashes: readonly string[],
+): Promise<number> {
+  const row = tab ? await fileDataRow(ownerId, fileId) : null;
+  const sqlite = row ? await fileDbSqlitePath(row.id, fileSha256Of(row)) : null;
+  if (!tab || !sqlite) return 0;
+  const stored = rowsByHash(sqlite, tab);
+  return hashes.filter((h) => stored.has(h)).length;
+}
 
 /**
  * Keep a desktop agent's answers for one file and queue the Agent's run. A
@@ -425,7 +445,19 @@ export async function pipelineAnswer(
   if (!dry.ok) return dry;
   const skip = Object.keys(dry.answer.skipped)[0] ?? null;
   if (skip !== null)
-    return { ok: true, answer: { kept: 0, queued: false, busy: false, skipped: skip } };
+    return { ok: true, answer: { kept: 0, queued: false, busy: false, skipped: skip, stands: 0 } };
+  // An answer with no `correct` for an ask that has its rows changes
+  // nothing (the rows stand): the reply says so, and how to replace them.
+  // Read before the keep, so a failed read keeps nothing.
+  const stands =
+    input.correct === true
+      ? 0
+      : await withRows(
+          ownerId,
+          fileId,
+          p.produces.tabs?.[0],
+          answers.map((a) => a.hash),
+        );
   await keepDesktopAnswers(fileId, answers);
   const run = await runPipelines(ownerId, { file_id: fileId, pipeline: p.id, apply: true });
   if (!run.ok) return run;
@@ -436,6 +468,12 @@ export async function pipelineAnswer(
       queued: run.answer.queued > 0,
       busy: run.answer.busy,
       skipped: null,
+      stands,
+      ...(stands > 0
+        ? {
+            hint: `${stands} of the answers are for asks that already have rows: those rows stand, so these answers change nothing. To replace the rows, send them again with \`correct: true\` beside \`answers\` (not inside an answer).`,
+          }
+        : {}),
     },
   };
 }

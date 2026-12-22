@@ -1412,7 +1412,11 @@ of the model that read them. It keeps the answers for the file in the
 answer cache, kind `desktop`, each under the hash of its ask
 (`keepDesktopAnswers`, `packages/db/src/answer-cache.ts`), and queues the
 Agent's run through `runPipelines`, with its one rights check and its
-skips. An Agent that does not take the file keeps nothing.
+skips. An Agent that does not take the file keeps nothing. The reply
+counts in `stands` the answers sent with no `correct` for an ask that has
+its rows: those rows stand, so such an answer changes nothing, and `hint`
+then says to send it again as a correction (below). Before 2026-12-22 the
+reply said only `kept` and `queued` for such an answer.
 
 **The run takes a kept answer before any call.** The run job reads the kept
 answers of the file one time (`desktopAnswersOf`, `desktopGivenFrom`) and
