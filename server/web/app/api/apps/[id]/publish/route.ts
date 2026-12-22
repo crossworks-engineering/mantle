@@ -14,16 +14,18 @@
  * The MCP `app_publish` tool deliberately keeps the explicit build-then-publish
  * loop: agents want the compile errors as their own feedback step.
  *
- * Body (optional): `{ summary, confirmOtherAuthor }` (AppPublishBody,
+ * Body (optional): `{ summary, confirmOtherAuthor, note }` (AppPublishBody,
  * @mantle/client-types). `summary`: the author's summary of the app (Journal v3
  * J9), kept until a new one is passed: appAuthorSummary's, as app_publish's
  * is. `confirmOtherAuthor`: the person has seen that another login changed
  * the draft last, or that no writer is recorded (AppDetail.draftUpdatedBy);
  * without it such a publish answers 409 `reason: 'draft_other_author'`
- * (publishApp's one guard, AppDraftOtherAuthorError, as app_publish's). With no draft it is written alone (setAppAuthorSummary): a staged
+ * (publishApp's one guard, AppDraftOtherAuthorError, as app_publish's). With
+ * no draft the summary is written alone (setAppAuthorSummary): a staged
  * rebuild is never promoted by this route without a draft. No model call
  * here: without one, the app's extract job writes it (server/api
- * extract/app-summary.ts).
+ * extract/app-summary.ts). `note`: what changed, kept on the new version's
+ * history row, as app_publish's note is.
  */
 import { NextResponse } from '@/server/http-compat';
 import { ownerCaller } from '@/lib/auth';
@@ -50,6 +52,7 @@ export const policy = routePolicy({
 const PublishBody = z.object({
   summary: z.string().max(PUBLISHED_SUMMARY_MAX_CHARS).optional(),
   confirmOtherAuthor: z.boolean().optional(),
+  note: z.string().max(500).optional(),
 });
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -86,6 +89,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const app = await publishApp(user.id, id, {
     summary,
     confirmOtherAuthor: body.confirmOtherAuthor === true,
+    note: body.note,
   });
   if (!app) return NextResponse.json({ error: 'app not found' }, { status: 404 });
   return NextResponse.json({ app });

@@ -51,14 +51,11 @@ import {
   appHeldBeyondAdmin,
   buildMeetsRules,
   auditAct,
-  currentActor,
-  currentCaller,
-  currentWorkspaceScope,
 } from '@mantle/db';
 import { loginFaces } from './people';
 import { defineDomainError } from '@mantle/std';
 import { notifyAppNavChanged } from './app-nav';
-import { codeHash, envMbBytes, insertNodeSnapshot } from './node-snapshot-rows';
+import { appLoginNow, codeHash, envMbBytes, insertNodeSnapshot } from './node-snapshot-rows';
 import { lockAppHistory } from './app-history-lock';
 import { log } from '@mantle/tracing';
 import type { AppRow, AppDetail, AppTint, HistoryActor } from '@mantle/client-types';
@@ -218,22 +215,8 @@ function detailOf(n: Node, s: SidecarCols): AppDetail {
   };
 }
 
-/**
- * The login the current work acts for: the workspace scope's, else the
- * call's (an MCP connection, a turn), else the bound login actor's (the
- * owner's own request runs in no workspace scope); null for work no login
- * does (a script, a worker, a workspace assistant with no user). As file
- * history's actorNow (packages/files/src/file-history.ts). Written as the
- * draft's writer (apps.draft_updated_by) and read as the publisher, so the
- * publish guard compares one reading with itself.
- */
-export function appLoginNow(): string | null {
-  const scope = currentWorkspaceScope();
-  const caller = currentCaller();
-  const bound = currentActor();
-  const id = scope?.loginId ?? caller?.loginId ?? (bound?.kind === 'login' ? bound.loginId : null);
-  return id ? id.toLowerCase() : null;
-}
+/** Beside the history insert that reads it too (node-snapshot-rows.ts). */
+export { appLoginNow };
 
 /** The shown name of a draft's writer as the current login may see that
  *  person (people.ts loginFaces, the one gate of a person read), or null:

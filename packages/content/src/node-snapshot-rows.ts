@@ -9,6 +9,9 @@ import { eq, sql } from 'drizzle-orm';
 import { envNum } from '@mantle/config';
 import {
   advisoryXactLock,
+  currentActor,
+  currentCaller,
+  currentWorkspaceScope,
   db,
   type NewNodeSnapshot,
   type NodeSnapshot,
@@ -20,6 +23,23 @@ type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 /** sha256 of a code payload as JSON: a cheap "did the code change" check. */
 export function codeHash(code: unknown): string {
   return createHash('sha256').update(JSON.stringify(code)).digest('hex');
+}
+
+/**
+ * The login the current work acts for: the workspace scope's, else the
+ * call's (an MCP connection, a turn), else the bound login actor's (the
+ * owner's own request runs in no workspace scope); null for work no login
+ * does (a script, a worker, a workspace assistant with no user). As file
+ * history's actorNow (packages/files/src/file-history.ts). Written as an
+ * app's draft writer (apps.draft_updated_by), read as the publisher, and
+ * kept on each app history row as its "who".
+ */
+export function appLoginNow(): string | null {
+  const scope = currentWorkspaceScope();
+  const caller = currentCaller();
+  const bound = currentActor();
+  const id = scope?.loginId ?? caller?.loginId ?? (bound?.kind === 'login' ? bound.loginId : null);
+  return id ? id.toLowerCase() : null;
 }
 
 /**
@@ -44,9 +64,14 @@ export async function insertNodeSnapshot(
         hasDraft: row.code?.draft != null,
       }
     : {};
+  // Who: an app's row names the login whenever one acts (the app history
+  // panel, brain task f06dfc45), not only a member's; MantleOS's own rows
+  // (nightly, system) name none. A caller that names one keeps it.
+  const actorLoginId =
+    row.actorLoginId ?? (row.nodeKind === 'app' && row.actor !== 'system' ? appLoginNow() : null);
   const [inserted] = await tx
     .insert(nodeSnapshots)
-    .values({ ...row, ...sizes, seq: Number(top?.next ?? 1) })
+    .values({ ...row, actorLoginId, ...sizes, seq: Number(top?.next ?? 1) })
     .returning();
   if (!inserted) throw new Error('could not record the snapshot row');
   return inserted;

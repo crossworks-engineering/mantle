@@ -624,6 +624,30 @@ describe.skipIf(!URL)('app history on Postgres', () => {
     }
   });
 
+  it('each row names the login that made it, and the list shows the name', async () => {
+    const id = await publishedApp('who');
+    // A login acts (a web request, an MCP call): its row names it, though
+    // the caller passed no actorLoginId (the app history panel's "who").
+    const snap = (await m.runAsActor(m.loginActor(owner, 'owner'), () =>
+      snaps.createAppSnapshot(owner, id, { note: 'by hand' }),
+    ))!;
+    expect(snap.actorLoginId).toBe(owner);
+    const list = await m.runAsActor(m.loginActor(owner, 'owner'), () =>
+      snaps.listAppSnapshots(owner, id),
+    );
+    const row = list.find((s) => s.id === snap.id)!;
+    expect(row.actorLoginId).toBe(owner);
+    expect(row.actorName).toEqual(expect.any(String));
+    // MantleOS's own rows (nightly) name nobody, a login bound or not.
+    const nightly = (await m.runAsActor(m.loginActor(owner, 'owner'), () =>
+      snaps.createAppSnapshot(owner, id, { trigger: 'nightly', actor: 'system' }),
+    ))!;
+    expect(nightly.actorLoginId).toBeNull();
+    // No login reads: the list names nobody.
+    const bare = await snaps.listAppSnapshots(owner, id);
+    expect(bare.find((s) => s.id === snap.id)!.actorName).toBeNull();
+  });
+
   it('a fresh restore marker stops the app’s SQL; a stale one is ignored', async () => {
     const id = await publishedApp('marker');
     const live = (await broker.appDatabasePath(owner, id))!;

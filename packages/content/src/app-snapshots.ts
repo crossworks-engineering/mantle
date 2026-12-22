@@ -55,7 +55,14 @@ import { lockAppHistory } from './app-history-lock';
 import { SnapshotNotRecorded, stageThenFlipSnapshot } from './snapshot-broker';
 import { scheduleAppTableExportSync } from './app-table-exports';
 import { envNumDefault } from '@mantle/config';
-import { codeHash, envMbBytes, insertNodeSnapshot, pruneHistoryRows } from './node-snapshot-rows';
+import {
+  appLoginNow,
+  codeHash,
+  envMbBytes,
+  insertNodeSnapshot,
+  pruneHistoryRows,
+} from './node-snapshot-rows';
+import { loginFaces } from './people';
 
 export type AppSnapshotTrigger = Exclude<AppSnapshot['trigger'], 'publish'>;
 
@@ -175,6 +182,7 @@ const summaryCols = {
   fileCount: sql<number>`coalesce(${nodeSnapshots.fileCount}, 0)`,
   sourceBytes: sql<number>`coalesce(${nodeSnapshots.sourceBytes}, 0)`,
   hasDraft: sql<boolean>`coalesce(${nodeSnapshots.hasDraft}, false)`,
+  actorLoginId: nodeSnapshots.actorLoginId,
 };
 
 type SummaryRow = {
@@ -190,6 +198,7 @@ type SummaryRow = {
   fileCount: number;
   sourceBytes: number | string;
   hasDraft: boolean;
+  actorLoginId: string | null;
 };
 
 function toSummary(r: SummaryRow): AppSnapshot {
@@ -207,6 +216,7 @@ function toSummary(r: SummaryRow): AppSnapshot {
     fileCount: Number(r.fileCount),
     sourceBytes: Number(r.sourceBytes),
     hasDraft: r.hasDraft === true,
+    actorLoginId: r.actorLoginId,
   };
 }
 
@@ -565,7 +575,20 @@ export async function listAppSnapshots(
     )
     .orderBy(desc(nodeSnapshots.seq))
     .limit(Math.min(Math.max(opts.limit ?? 100, 1), 500));
-  return rows.map(toSummary);
+  return withActorNames(ownerId, rows.map(toSummary));
+}
+
+/** Names each entry's login as the current login may see that person
+ *  (people.ts loginFaces, the one gate of a person read); null when no
+ *  login reads, or for one it may not see. */
+async function withActorNames(ownerId: string, list: AppSnapshot[]): Promise<AppSnapshot[]> {
+  const reader = appLoginNow();
+  const ids = [...new Set(list.map((s) => s.actorLoginId).filter((id): id is string => !!id))];
+  const faces = reader && ids.length ? await loginFaces({ ownerId, loginId: reader }, ids) : null;
+  return list.map((s) => ({
+    ...s,
+    actorName: (s.actorLoginId && faces?.get(s.actorLoginId)?.name) || null,
+  }));
 }
 
 /** One entry with its code, or null. */

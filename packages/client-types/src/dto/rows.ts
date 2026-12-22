@@ -295,6 +295,8 @@ export type AppPublishBody = {
    *  writer (AppDetail.draftUpdatedBy): the person has seen whose draft it
    *  is. Without it such a publish answers 409 AppPublishOtherAuthorRefusal. */
   confirmOtherAuthor?: boolean;
+  /** What changed, kept on the new version's row (its History note). */
+  note?: string;
 };
 
 /** 409 from POST /api/apps/:id/publish: the draft's last writer is not the
@@ -348,6 +350,11 @@ export type AppSnapshot = {
   sourceBytes: number;
   /** Whether an unpublished draft was saved with it. */
   hasDraft: boolean;
+  /** The login that made it (node_snapshots.actor_login_id), or null for
+   *  MantleOS's own rows and rows older than this field. */
+  actorLoginId?: string | null;
+  /** That person's shown name, as the reader may see them (the list only). */
+  actorName?: string | null;
 };
 
 /** What a restore puts back: code into the draft, the data, or both live. */
