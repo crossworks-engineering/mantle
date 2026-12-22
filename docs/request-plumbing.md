@@ -534,7 +534,8 @@ each named with its reason:
   check and given back on a right password, and the keys made an hour,
   counted only once the password passed), `POST /api/oauth/authorize` (the
   consent password failure budget; its 429 is the consent page again, a
-  page, not the JSON 429), and `/api/mcp` (each MCP caller's own budget, an
+  page, not the JSON 429), `/api/federation/files/:id` (each linked box's own
+  budget, as on `/api/mcp`), and `/api/mcp` (each MCP caller's own budget, an
   API key's, a peer's or a login's, keyed by the bearer the route resolves
   itself; the per-address limit before it is the row's);
 - `server/web/lib/workspace-turn.ts`: a member's 6 turns a minute counts the

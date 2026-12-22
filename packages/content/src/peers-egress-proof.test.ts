@@ -46,15 +46,21 @@ afterEach(() => vi.unstubAllGlobals());
 
 const ROW = 'federation client (peer_query)';
 
-/** The named changes: a redirect into link-local space (the metadata
- *  address) is refused, and a reply over the 32 MB cap is not read (before,
+/** The named changes: a redirect is refused (a linked box answers itself), and
+ *  a reply over the 32 MB cap is not read (before,
  *  the whole body was read and the parse failure read as "no nodes"). */
 const NAMED: NamedChanges = {
   [ROW]: {
     'redirect to 169.254.169.254': {
       answer:
-        'error: Could not reach Linked memory core (https://meta-redirect.test): refusing to fetch a private/internal address (169.254.169.254)',
+        'error: Could not reach Linked memory core (https://meta-redirect.test): fetch failed',
       reached: ['meta-redirect.test'],
+    },
+    'redirect to another host with Authorization': {
+      answer:
+        'error: Could not reach Linked memory core (https://cross-redirect.test): fetch failed',
+      reached: ['cross-redirect.test'],
+      authorizationAtOtherHost: 'other host not reached',
     },
     'oversized body': {
       answer:

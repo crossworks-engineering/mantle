@@ -98,7 +98,7 @@ the platform's own connect.
 | MCP connector OAuth endpoints | `packages/tools/src/mcp-oauth.ts` | `redirect: 'error'`, 30 s, 1 MB |
 | peer MCP transport | `packages/tools/src/builtins-peer-mcp.ts` | `allowLan`, `redirect: 'error'`, a reply capped at 32 MB (the standing GET event stream: 4 MB per event, no total cap) |
 | a shared file's bytes from a linked box | `packages/tools/src/shared-read.ts` | `allowLan`, `redirect: 'error'`, streamed to the reader and never kept, no size cap |
-| federation client (`peer_query`, `peer_node_get`, `peer_search_chunks`) | `packages/content/src/peers-client.ts` | `allowLan`, the token as a secret, 15 s, 32 MB, 20 redirects |
+| federation client (`peer_query`, `peer_node_get`, `peer_search_chunks`) | `packages/content/src/peers-client.ts` | `allowLan`, `redirect: 'error'`, the token as a secret, 15 s, 32 MB |
 
 Not moved, and why:
 
@@ -115,13 +115,13 @@ Not moved, and why:
   `packages/embeddings`): owner config pointing at a LAN or tailnet host on
   purpose, outside the swept packages.
 
-The default is 5 redirects. Two callers that used the platform's
-`redirect: 'follow'` before the fold (the ICS feed, the federation client)
-keep its limit of 20 (`PLATFORM_MAX_REDIRECTS`), so a feed or peer behind a
-long redirect chain answers as before. The peer MCP transport did too, until
-every user of a workspace could read a linked box through it: a linked box
-could then send this one to an internal address, so a redirect is refused
-(owner decision, 2026-12-22). A box behind a proxy that redirects must be
+The default is 5 redirects. The ICS feed used the platform's
+`redirect: 'follow'` before the fold and keeps its limit of 20
+(`PLATFORM_MAX_REDIRECTS`), so a feed behind a long redirect chain answers as
+before. The federation client and the peer MCP transport did too, until
+every user of a workspace could read a linked box: a linked box could then
+send this one to an internal address, so every call to one refuses a
+redirect (owner decision, 2026-12-22). A box behind a proxy that redirects must be
 linked by its final address.
 
 ### The proof
@@ -167,6 +167,7 @@ loopback answers as before.
 | `video_ingest` link | public host, cross-host redirect, oversized | handed to the sidecar | the link is reached once (no body read), then handed to the sidecar |
 | `video_ingest` link | slow server | handed to the sidecar | refused after 10 s (fix round 1: the walk fails closed, as on too many redirects) |
 | federation client | redirect to 169.254.169.254 | fetched the metadata, read as "no nodes" | refused |
+| federation client | redirect to another host | followed, without Authorization | refused |
 | federation client | oversized body | read 33 MB, the parse failure read as "no nodes" | refused at 32 MB |
 | peer MCP transport | redirect to 169.254.169.254 | fetched the metadata | refused |
 | peer MCP transport | redirect to another host | followed, without Authorization | refused |

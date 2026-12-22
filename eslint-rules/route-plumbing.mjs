@@ -147,6 +147,8 @@ export const RATE_LIMIT_ALLOW = Object.freeze({
     'the consent password failure budget, taken around the password check and given back on a right one; its 429 is the consent page again, a page and not the one JSON 429',
   'server/web/app/api/mcp/route.ts':
     "each MCP caller's own budget (an API key's, a peer's, a login's), keyed by the bearer the route resolves itself after its own switch check; the per-address limit before it is the row's",
+  'server/web/app/api/federation/files/[id]/route.ts':
+    "a linked box's own budget, keyed by the peer token the route resolves itself, as on /api/mcp; the per-address limit before it is the row's",
 });
 
 /** The limiter calls no file outside RATE_LIMIT_ALLOW makes

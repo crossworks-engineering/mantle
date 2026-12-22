@@ -11,7 +11,7 @@
  */
 import { getOutboundToken, listPeers, markPeerContacted, type PeerRow } from './peers';
 import { errorMessage } from '@mantle/std';
-import { EgressTooLargeError, PLATFORM_MAX_REDIRECTS, egressFetch } from '@mantle/std/egress';
+import { EgressTooLargeError, egressFetch } from '@mantle/std/egress';
 
 const FETCH_TIMEOUT_MS = 15_000;
 /** The largest federation reply read: a granted node's whole content fits
@@ -58,10 +58,9 @@ async function callPeer(
   try {
     // The one egress fetch (docs/egress.md). allowLan: the owner
     // may link a brain on a private or tailnet address, and that keeps
-    // working; every hop is still checked, so a redirect into link-local
-    // space (the cloud metadata address) is refused, the token is dropped
-    // on a hop to another origin, and a reply over PEER_MAX_BYTES is not
-    // read.
+    // working. A linked box answers itself: a redirect could send this box
+    // to an address of the other's choice, so it is refused. A reply over
+    // PEER_MAX_BYTES is not read.
     const res = await egressFetch(
       `${peer.baseUrl}${path}`,
       {
@@ -74,11 +73,10 @@ async function callPeer(
       },
       {
         allowLan: true,
+        redirect: 'error',
         secrets: [token],
         timeoutMs: FETCH_TIMEOUT_MS,
         maxBytes: PEER_MAX_BYTES,
-        // The platform's own limit, which this call followed before the fold.
-        maxRedirects: PLATFORM_MAX_REDIRECTS,
       },
     );
     const json = await res.json().catch((err: unknown) => {

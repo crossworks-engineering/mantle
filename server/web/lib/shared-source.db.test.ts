@@ -253,6 +253,9 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     const before = await traces();
     expect((await get(fileA, '?thumb=1')).status).toBe(404);
     expect(await traces()).toBe(before + 1);
+    // A workspace it is not in: refused, and the row is there.
+    expect((await get(fileA, `?raw=1&ws=${wsOther}`)).status).toBe(404);
+    expect(await traces()).toBe(before + 2);
     // A status-only link, a link or a login switched off, remote MCP off.
     const refused = async (off: () => Promise<unknown>, on: () => Promise<unknown>) => {
       await off();
@@ -356,5 +359,21 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     expect(page).toMatchObject({ ok: true, untrusted: true, output: { title: 'Pump page' } });
     expect((await run('shared_read', { box: 'site', tool: 'page_create' })).ok).toBe(false);
     expect((await run('shared_read', { box: 'other', tool: 'page_list' })).ok).toBe(false);
+  });
+
+  // Last: it spends the whole budget.
+  it('a linked box has one budget for files, whatever address it calls from', async () => {
+    const { GET } = await import('@/app/api/federation/files/[id]/route');
+    const { rateLimit } = await import('./rate-limit');
+    const budget = { max: 600, windowMs: 60_000 };
+    while (rateLimit(`federation-files:${peerId}`, budget).ok);
+    const out = await GET(
+      new Request(`http://x/api/federation/files/${fileA}?raw=1`, {
+        headers: { authorization: `Bearer ${token}`, 'x-forwarded-for': '203.0.113.9' },
+      }),
+      { params: Promise.resolve({ id: fileA }) },
+    );
+    expect(out.status).toBe(429);
+    expect(Number(out.headers.get('retry-after'))).toBeGreaterThan(0);
   });
 });

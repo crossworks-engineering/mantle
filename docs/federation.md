@@ -120,9 +120,7 @@ Her Mantle (asking)                         Your Mantle (answering)
   name/id, sign with the sealed outbound token, fetch with a 15s timeout).
   Since A10 part 1 the fetch is the one egress fetch with `allowLan`
   ([egress.md](egress.md)): a peer on a private, loopback or tailnet address
-  keeps working, a redirect to link-local space (the cloud metadata address)
-  is refused, the token is dropped on a hop to another origin, and a reply
-  over 32 MB is not read. The peer MCP tools' transport runs on the same.
+  keeps working, any redirect is refused, and a reply over 32 MB is not read. The peer MCP tools' transport runs on the same.
   Surfaced as three builtins (`peer_list` / `peer_query` / `peer_node_get`, in
   `@mantle/tools`) for Saskia AND three MCP tools (same names) for Claude
   Desktop/Code; both thin wrappers over the one client. Verified live via a
@@ -248,8 +246,9 @@ On the source box a file's bytes are `GET /api/federation/files/<id>` with
 the peer token. It is read only, asks the box login's read of that file for
 each request, and answers 404 for a file the workspace does not hold. It
 answers a peer that acts as a login, not a status-only link, and only while
-remote MCP is on. One limit holds it, 600 requests a minute for each address
-(`federationFiles`), and each request is a `federation_request` trace.
+remote MCP is on. It takes 600 requests a minute from each address
+(`federationFiles`) and 600 from each linked box, and each request it reads
+is a `federation_request` trace.
 
 A linked box answers itself: this box refuses a redirect from it, for a read
 and for a file ([egress.md](egress.md)). Link a box by its final address.

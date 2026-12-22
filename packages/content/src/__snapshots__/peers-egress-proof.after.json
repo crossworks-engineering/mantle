@@ -19,18 +19,17 @@
    ]
   },
   "redirect to 169.254.169.254": {
-   "answer": "error: Could not reach Linked memory core (https://meta-redirect.test): refusing to fetch a private/internal address (169.254.169.254)",
+   "answer": "error: Could not reach Linked memory core (https://meta-redirect.test): fetch failed",
    "reached": [
     "meta-redirect.test"
    ]
   },
   "redirect to another host with Authorization": {
-   "answer": "ok, 1 nodes",
+   "answer": "error: Could not reach Linked memory core (https://cross-redirect.test): fetch failed",
    "reached": [
-    "cross-redirect.test",
-    "other.test"
+    "cross-redirect.test"
    ],
-   "authorizationAtOtherHost": "not sent"
+   "authorizationAtOtherHost": "other host not reached"
   },
   "oversized body": {
    "answer": "error: Could not reach Linked memory core (https://huge.test): response body is over the 33554432-byte cap",
