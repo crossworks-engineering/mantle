@@ -57,6 +57,15 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
   const put = (loginId: string, change: Record<string, unknown>) =>
     call('bulletin_set', loginId, { workspace: W, ...change });
   const ids = (b: BulletinBoard) => b.cards.map((c) => c.id);
+  /** The column as it is kept. */
+  const kept = async () =>
+    (
+      (await su(sqlTag`select bulletin from workspaces where id = ${W}`))[0] as {
+        bulletin: { cards: { id: string; summary: string }[] };
+      }
+    ).bulletin;
+  const keep = (b: unknown) =>
+    su(sqlTag`update workspaces set bulletin = ${JSON.stringify(b)}::jsonb where id = ${W}`);
 
   beforeAll(async () => {
     const ts: Ts = await import('@mantle/db/test-support');
@@ -173,35 +182,32 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
     });
   });
 
-  it('a full board takes its oldest card off, a pinned one last', async () => {
-    const at = (day: number) => new Date(Date.UTC(2020, 0, day)).toISOString();
-    const full = Array.from({ length: 60 }, (_, i) => ({
-      id: randomUUID(),
+  it('a full board takes no other card, and loses none', async () => {
+    const full = Array.from({ length: 60 }, (_, i) => ({ id: randomUUID(), i }));
+    for (const { id, i } of full) {
+      await su(sqlTag`insert into nodes (id, owner_id, type, title, path)
+        values (${id}, ${owner}, 'note', ${`Card ${i}`}, ${`t.${id.replace(/-/g, '_')}`}::ltree)`);
+      await su(sqlTag`insert into item_grants (node_id, workspace_id) values (${id}, ${W})
+        on conflict do nothing`);
+    }
+    const before = await kept();
+    const cards = full.map(({ id }) => ({
+      id,
       label: null,
       summary: '',
-      pinned: i === 0,
+      pinned: false,
       draft: false,
-      at: at(i + 1),
+      at: '2020-01-01T00:00:00.000Z',
     }));
-    const kept = async () =>
-      (
-        (await su(sqlTag`select bulletin from workspaces where id = ${W}`))[0] as {
-          bulletin: unknown;
-        }
-      ).bulletin as {
-        cards: { id: string }[];
-      };
-    const before = await kept();
-    const set = (b: unknown) =>
-      su(sqlTag`update workspaces set bulletin = ${JSON.stringify(b)}::jsonb where id = ${W}`);
-    await set({ ...before, cards: full });
-    await put(mod, { card: { id: page } });
-    const after = (await kept()).cards.map((c) => c.id);
-    expect(after).toHaveLength(60);
-    expect(after).toContain(page);
-    expect(after).toContain(full[0]!.id);
-    expect(after).not.toContain(full[1]!.id);
-    await set(before);
+    // One whose item is gone takes no place: a Moderator could not see it.
+    const gone = { ...cards[0]!, id: randomUUID() };
+    await keep({ ...before, cards: [gone, ...cards] });
+    expect((await put(mod, { card: { id: page } })).error).toContain('The board is full');
+    expect((await kept()).cards).toHaveLength(61);
+    expect((await put(mod, { card: { id: cards[0]!.id, pinned: true } })).error).toBeUndefined();
+    await put(mod, { card: { id: cards[1]!.id, remove: true } });
+    expect((await put(mod, { card: { id: page } })).error).toBeUndefined();
+    await keep(before);
   });
 
   it('a chosen lead comes first, and a label left off hides its cards', async () => {
@@ -218,7 +224,7 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
     }
   });
 
-  it('an item whose card grew too old can go up again, as new', async () => {
+  it('a card past its time is kept and not shown, and its item can go up again as new', async () => {
     const old = '2020-01-01T00:00:00.000Z';
     await su(sqlTag`update workspaces set bulletin = jsonb_set(bulletin, '{cards}', (
       select jsonb_agg(c || jsonb_build_object('at', ${old}::text, 'pinned', false))
@@ -227,8 +233,10 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
     expect(ids(await board(mod))).toEqual([]);
     await put(mod, { card: { id: note } });
     expect(ids(await board(member))).toEqual([note]);
-    await put(mod, { days: 0, card: { id: page } });
-    expect(ids(await board(member)).sort()).toEqual([note, page].sort());
+    expect((await kept()).cards.map((c) => c.id).sort()).toEqual([note, page].sort());
+    // A longer time shows it again.
+    await put(mod, { days: 0 });
+    expect(ids(await board(member))).toEqual([note, page]);
   });
 
   it('an item taken off the workspace leaves the board, and a card taken off leaves the item', async () => {

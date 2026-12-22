@@ -41,11 +41,12 @@ or its settings pack, and says no `atlas`, to a release with the new name
 - **The lead** is the card a Moderator chose, else the first of the order:
   pinned first, then the newest (or the newest alone).
 - **How long a card stays**: 30 days, 90 days, a year, or until it is taken
-  off. A pinned card and the chosen lead stay. Taking a card off never deletes
-  the item.
+  off. A pinned card and the chosen lead stay. A card past its time is kept
+  and not shown: a longer time shows it again, and its item can go up again
+  as new. Taking a card off never deletes the item.
 - A board that is off, or was never made, shows to Moderators only.
-- A board holds at most 60 cards. One more takes the oldest off, a pinned card and the
-  chosen lead last.
+- A board that shows 60 cards is full: it takes no other card until a
+  Moderator takes one off.
 
 ## Who
 

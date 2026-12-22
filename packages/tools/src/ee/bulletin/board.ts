@@ -46,7 +46,7 @@ export type BulletinKind = (typeof BULLETIN_KINDS)[number];
 /** How long a card stays, in days; 0: until it is taken off. */
 export const BULLETIN_DAYS = [30, 90, 365, 0] as const;
 
-/** The most cards on a board. One more takes the oldest off. */
+/** The most cards a board shows. A full board takes no other card. */
 export const BULLETIN_MAX = 60;
 /** How much of an item's body is looked through for a picture. */
 const BODY_CHARS = 200_000;
@@ -211,10 +211,14 @@ const PICTURE = '(?:/api/files/files/|media:)([0-9a-f-]{36})';
 
 /** The cards with what their items say today; one whose item is gone, or
  *  that the workspace no longer holds, is left out. */
-async function dressed(ws: string, cards: StoredCard[]): Promise<BulletinCard[]> {
+async function dressed(
+  ws: string,
+  cards: StoredCard[],
+  on: Pick<Tx, 'select'> = db,
+): Promise<BulletinCard[]> {
   if (cards.length === 0) return [];
   const body = sql`left(coalesce(${pages.doc}::text, ${nodes.data}->>'content', ''), ${BODY_CHARS}::int)`;
-  const rows = await db
+  const rows = await on
     .select({
       id: nodes.id,
       kind: nodes.type,
@@ -244,7 +248,7 @@ async function dressed(ws: string, cards: StoredCard[]): Promise<BulletinCard[]>
     named.length === 0
       ? []
       : (
-          await db
+          await on
             .select({ id: nodes.id })
             .from(nodes)
             .where(
@@ -307,9 +311,7 @@ export async function changeBulletin(
     if (!row) throw new InputError('No such workspace among yours: see workspaces_list.');
     const { card, ...settings } = change;
     const next = { ...storedOf(row.bulletin), ...settings };
-    // A card too old for the board goes for good here, so its item can be put
-    // up again as new.
-    if (card) next.cards = await withCard(tx, ws, staying(next, now), next.lead, card, now);
+    if (card) next.cards = await withCard(tx, ws, next, card, now);
     try {
       // A savepoint, so a refusal is the caller's and not a dead transaction.
       await tx.transaction((sp) =>
@@ -326,20 +328,21 @@ export async function changeBulletin(
   return board;
 }
 
-/** The cards with one put up, changed or taken off. */
+/** The cards with one put up, changed or taken off. A card too old for the
+ *  board is kept and not shown; put up again, it is new. */
 async function withCard(
   tx: Tx,
   ws: string,
-  cards: StoredCard[],
-  lead: string | null,
+  s: Stored,
   { id: raw, remove, ...patch }: NonNullable<BulletinChange['card']>,
   now: Date,
 ): Promise<StoredCard[]> {
   const id = raw.toLowerCase();
-  const rest = cards.filter((c) => c.id !== id);
+  const rest = s.cards.filter((c) => c.id !== id);
   if (remove) return rest;
-  const old = cards.find((c) => c.id === id);
-  if (old) return cards.map((c) => (c.id === id ? { ...c, ...patch } : c));
+  if (staying(s, now).some((c) => c.id === id)) {
+    return s.cards.map((c) => (c.id === id ? { ...c, ...patch } : c));
+  }
   const [item] = await tx
     .select({ id: nodes.id })
     .from(nodes)
@@ -350,16 +353,12 @@ async function withCard(
       'The workspace holds no such page, note, file or present. Share the item with the workspace first.',
     );
   }
-  const card = { label: null, summary: '', pinned: false, draft: false, ...patch };
-  // A pinned card and the chosen lead stay the longest.
-  const kept = [...rest]
-    .sort(
-      (a, b) =>
-        Number(b.pinned || b.id === lead) - Number(a.pinned || a.id === lead) ||
-        b.at.localeCompare(a.at),
-    )
-    .slice(0, BULLETIN_MAX - 1);
-  return [...kept, { id, ...card, at: now.toISOString() }];
+  if ((await dressed(ws, shownCards(s, true, now), tx)).length >= BULLETIN_MAX) {
+    throw new InputError(`The board is full: ${BULLETIN_MAX} cards. Take a card off first.`);
+  }
+  const old = s.cards.find((c) => c.id === id);
+  const card = { label: null, summary: '', pinned: false, draft: false, ...old, ...patch };
+  return [...rest, { ...card, id, at: now.toISOString() }];
 }
 
 /** The definer's refusals, in plain words. */
@@ -367,6 +366,11 @@ function refusal(err: unknown): InputError | null {
   const text = `${String(err)} ${String((err as { cause?: unknown })?.cause ?? '')}`;
   if (text.includes('mantle_ws:bulletin_forbidden')) {
     return new InputError('Only a Moderator of this workspace can change its Bulletin.');
+  }
+  if (text.includes('mantle_ws:bulletin_invalid')) {
+    return new InputError(
+      'This Bulletin keeps too many cards. Show the old ones (days: 0, "Until removed") and take some off.',
+    );
   }
   if (text.includes('mantle_ws:archived')) {
     return new InputError('This workspace is archived and cannot be changed.');
