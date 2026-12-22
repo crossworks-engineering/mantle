@@ -6,7 +6,7 @@
  * not expired). `?ws=<id>` keeps the apps that
  * workspace holds and echoes it; a workspace the caller may not see is 404
  * `code: 'not_found'`. Only the owner check is stubbed.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/app/api/apps/apps-list-chips.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/apps/apps-list-chips.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

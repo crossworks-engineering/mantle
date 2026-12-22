@@ -22,7 +22,7 @@
  * packages/db/src/workspaces-user-threads-orphan.db.test.ts.)
  *
  * Only the model, its key and the outside hosts are faked.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/w7-int-fix4.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7-int-fix4.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

@@ -4,7 +4,7 @@
  * and a second row cannot exist. The re-run happens inside ONE transaction
  * that is rolled back, so no other test file sees a change.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/brain-identity-migration.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/brain-identity-migration.db.test.ts
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

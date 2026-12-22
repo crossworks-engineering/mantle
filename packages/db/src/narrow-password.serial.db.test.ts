@@ -3,7 +3,7 @@
  * password then fails (28P01), and migrate's role step sets it again (the
  * b1 re-audit's P5, end to end). The role is the cluster's, so a committed
  * change would fail every other test file's narrow login while it holds:
- * this file runs alone (`pnpm test:serial`, vitest.serial.config.ts: no
+ * this file runs alone (`pnpm test:serial`, scripts/test-lanes.ts: no
  * other file at the same time; the default configs leave
  * `*.serial.db.test.ts` out).
  *

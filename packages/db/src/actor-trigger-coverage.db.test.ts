@@ -11,7 +11,7 @@
  * switches the setting and the triggers together. And no limited role may
  * take heads or sign a held list (fix round 2, M2).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/actor-trigger-coverage.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/actor-trigger-coverage.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

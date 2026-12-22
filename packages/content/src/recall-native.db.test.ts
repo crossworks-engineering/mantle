@@ -11,7 +11,7 @@
  * Every refusal is also checked for its RECOVERY, because an error that only
  * says "no" sends an agent into a retry loop.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/recall-native.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/recall-native.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

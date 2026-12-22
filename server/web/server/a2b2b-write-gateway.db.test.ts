@@ -37,7 +37,7 @@
  *    (M3, the new-item confirm read in the transaction, went with that
  *    confirm on 2026-11-12: a new item asks nothing.)
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a2b2b-write-gateway.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a2b2b-write-gateway.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

@@ -6,7 +6,7 @@
  * role's, the miss log is capped, and the app's system pool sets the actor
  * on its transactions and on each write it sends.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/actor-check.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/actor-check.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql as sqlTag } from 'drizzle-orm';

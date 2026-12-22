@@ -5,7 +5,7 @@
  * admin `needs_you_changed` event fires when what an admin sees changes, and
  * not on the per-error counters). Events are matched by this file's own
  * random owner id, so the shared test database is fine.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/provider-alerts.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/provider-alerts.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -5,7 +5,7 @@
  * without `windows` the search is the hybrid as before; the windows go with
  * their chunk (FK cascade). Seeds its own rows on the shared anchor, scoped
  * by node id, and removes them after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/search/src/chunk-windows.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/search/src/chunk-windows.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

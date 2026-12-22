@@ -18,7 +18,7 @@
  *    (provisioned by the reconcile); an assistant made later gets them once;
  *  - the ids of deleted agents leave the record.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/system-manifest/workspace-delegation.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/workspace-delegation.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

@@ -9,7 +9,7 @@
  * without a token. Since workspaces W5b2 the read path reads no level: 0262
  * retired any client link left live, and the mark alone decides.
  * Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/retire-client-links.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/retire-client-links.db.test.ts
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

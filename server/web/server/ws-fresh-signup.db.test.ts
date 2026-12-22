@@ -20,7 +20,7 @@
  * test:runtime-role (CI's subset matches /ws-): the box mode is set 'on'
  * here whatever the run's MANTLE_ACTOR_CHECK.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/ws-fresh-signup.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/ws-fresh-signup.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -222,7 +222,7 @@ describe.skipIf(!URL)('the first sign-up on a fresh memory core, actor check on'
       select bridge_key as key, actor from fsu_ws_actor order by bridge_key`;
     expect(seen.map((r) => r.key)).toContain('admin');
     expect([...new Set(seen.map((r) => r.actor))]).toEqual(['system:first-owner-attach']);
-    // No miss on the way (vitest.setup.ts fails a test on any, too).
+    // No miss on the way (test-setup.ts fails a test on any, too).
     expect(await su`select source, check_name, actor from actor_check_misses`).toEqual([]);
   });
 

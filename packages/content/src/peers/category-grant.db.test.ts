@@ -8,7 +8,7 @@
  * Telegram (Files / Auto-filed uploads, T19). A per-node grant still
  * reaches one of them when the owner picks it. Every peer read is checked:
  * the list, the ranked search and the single-node read.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/peers/category-grant.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/peers/category-grant.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -10,7 +10,7 @@
  * The switch is the brain's own preference, so this file sets it through
  * the real route and puts it back as it found it.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/mcp-oauth-grants.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/mcp-oauth-grants.db.test.ts
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

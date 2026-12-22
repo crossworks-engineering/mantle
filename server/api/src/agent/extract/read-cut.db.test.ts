@@ -9,7 +9,7 @@
  *
  * The parser is faked at the fetch, the model is a fake chat adapter, the
  * embedder gives each text its own vector. Generated data only.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/extract/read-cut.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/read-cut.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';

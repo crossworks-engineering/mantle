@@ -32,7 +32,7 @@
  *
  * Run in the full DB run (the actor check warn) and test:actor-on (on).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/auth/s9-area-fold.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/auth/s9-area-fold.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

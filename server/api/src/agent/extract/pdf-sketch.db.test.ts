@@ -7,7 +7,7 @@
  * the real steps of pdf-router and drawing-pdf in this process on the same
  * made-up facts. The vision worker is a stand-in that is counted. Made-up
  * values.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/extract/pdf-sketch.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/pdf-sketch.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';

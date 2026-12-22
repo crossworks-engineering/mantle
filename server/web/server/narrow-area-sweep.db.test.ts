@@ -26,7 +26,7 @@
  * writing `self` row of the route table, as the owner or as a member).
  * Every GET of an area row or a `self` row too (sweepReadRows): none
  * refused by the narrow role.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/narrow-area-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/narrow-area-sweep.db.test.ts
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

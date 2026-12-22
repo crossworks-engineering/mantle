@@ -6,7 +6,7 @@
  * what is inside, except past a folder's "Removed here" or a grant set on
  * an item; a folder deleted lifts its contents, a merged subfolder taking
  * the folder it merges into. Each confirmed write ends as the list said.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/tree/tree-grants-confirm.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree-grants-confirm.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

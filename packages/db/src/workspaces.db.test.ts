@@ -11,7 +11,7 @@
  *
  * Seeds its own brain-kind owner so it never touches the shared anchor's
  * items, and removes everything it made.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/workspaces.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';

@@ -1,7 +1,7 @@
 /**
  * The item tree on Files, against a real, migrated Postgres and a temporary
  * files root (docs/folder-tree.md):
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/tree/tree.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';

@@ -12,7 +12,7 @@
  *  - a peer bound to a member acts as that member, narrowed by its own
  *    Write switch only (plan 7.6; the per-login switches went in W7b).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/app-data-mcp.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/app-data-mcp.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

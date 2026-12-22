@@ -3,7 +3,7 @@
  * grant of a role to a role is the cluster's: while this case holds its hand
  * grants, mantle_runtime inherits mantle_owner in every database, and a test
  * file beside it that reads the runtime role's rights met that. This file runs
- * alone (`pnpm test:serial`, vitest.serial.config.ts; the default configs leave
+ * alone (`pnpm test:serial`, scripts/test-lanes.ts; the default configs leave
  * `*.serial.db.test.ts` out).
  *
  *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test:serial

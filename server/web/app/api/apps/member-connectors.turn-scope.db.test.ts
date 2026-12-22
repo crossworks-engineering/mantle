@@ -18,7 +18,7 @@
  *
  * Only the sign-in, the app lookup, the app logs and the remote dispatch are
  * stood in; every rule is the real one on Postgres.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/app/api/apps/member-connectors.turn-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/apps/member-connectors.turn-scope.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

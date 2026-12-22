@@ -9,7 +9,7 @@
  * no stored shape, however malformed, makes them throw. A canvas is kind
  * `present` (0333). Pinned here so the
  * two cannot drift.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/embed-edges.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/embed-edges.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';

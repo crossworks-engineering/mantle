@@ -14,7 +14,7 @@
  * the shared roles, can get into the other brain's database to SET ROLE
  * there (the membership is cluster-wide; CONNECT is what stops it).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/viewer-roles.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/viewer-roles.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import postgres from 'postgres';

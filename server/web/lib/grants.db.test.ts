@@ -21,7 +21,7 @@
  *  - embeds: "Grant these too", and the pairs skipped;
  *  - every write took its heads first (no new heads_check_misses).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/grants.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/grants.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

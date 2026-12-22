@@ -16,7 +16,7 @@
  * every cell answers as recorded or is a named change (CHANGES: its kind
  * and its exact answer now).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a10-lows.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a10-lows.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

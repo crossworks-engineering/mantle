@@ -6,7 +6,7 @@
  * a new token (POST /api/peers/:id/rotate) and for turning it back on
  * (PATCH enabled: true), and nothing changes; turning it off stays open to
  * them. The owner may do both. A `full` peer bound to nobody is as before.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/peer-status-owner.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/peer-status-owner.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

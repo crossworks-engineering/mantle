@@ -21,7 +21,7 @@
  *  - the rollback: rollback/<tag>.revert.sql drops the function and takes
  *    0314 off the ledger; a roll forward applies it again.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/ws-connector-options-0314.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/ws-connector-options-0314.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

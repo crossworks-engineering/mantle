@@ -13,7 +13,7 @@
  *  - in a scope, only for a path where the scope reads an item at or above
  *    it: any other path, in a branch or not, is NULL alike (no probe for
  *    the branch paths), and NULL is the refusing answer for its callers.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/mail-branch-definer-0296.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/mail-branch-definer-0296.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

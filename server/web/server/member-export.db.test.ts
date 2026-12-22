@@ -20,7 +20,7 @@
  *    signalled; an editor is allowed. The signal is stubbed (resignalNode):
  *    no extractor and no model runs (cost safety).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/member-export.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/member-export.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';

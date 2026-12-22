@@ -132,7 +132,7 @@ describe.skipIf(!URL)('0317: the promotion and assistant delete on the narrow ro
     expect(m.pgErrorCode(err)).toBe('42501');
     expect(await spaceState(a.items)).toBe(before);
     // The refusal is this cell's own: drained, so the run's denial check
-    // (vitest.setup.ts) does not count it.
+    // (test-setup.ts) does not count it.
     const ts = await import('@mantle/db/test-support');
     expect(ts.takeNarrowDenials().length).toBeGreaterThan(0);
     // The product path: the role change's transaction at login-credential.

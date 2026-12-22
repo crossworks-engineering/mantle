@@ -3,7 +3,7 @@
  * attachment when asked (a key without Search: access matrix T4, A1), in the
  * query itself, so a page of results stays full and the count matches. On a
  * real, migrated Postgres.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/email-copies-list.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/email-copies-list.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

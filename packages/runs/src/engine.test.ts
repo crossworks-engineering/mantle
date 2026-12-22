@@ -9,7 +9,7 @@
  * and drops it again afterwards; the URL's own database is never written.
  * Without the env var the suite skips (CI has no Postgres).
  *
- *   RUNS_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/runs
+ *   RUNS_TEST_DATABASE_URL=postgres://… pnpm test packages/runs
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

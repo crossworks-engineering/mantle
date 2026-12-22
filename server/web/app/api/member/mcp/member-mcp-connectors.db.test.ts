@@ -7,7 +7,7 @@
  * connector tools of the member's workspaces, read and write (no per-login
  * switch; the call checks Write and Moderator). Only the login check is
  * stubbed (an any-login row since 2026-12-18).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run member-mcp-connectors.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test member-mcp-connectors.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

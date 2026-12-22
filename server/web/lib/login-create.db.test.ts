@@ -7,7 +7,7 @@
  * Admin membership, written only by the definers; the login bridge is a
  * no-op. On a scratch database of its own (a test trigger makes the Admin
  * row fail).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/login-create.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/login-create.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

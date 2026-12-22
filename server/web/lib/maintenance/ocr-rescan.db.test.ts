@@ -5,7 +5,7 @@
  * apply clears what the bad pass wrote and reports a batch the agent never
  * finished instead of sending it again. No agent runs here, so no model is
  * ever reached.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/maintenance/ocr-rescan.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/ocr-rescan.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -6,7 +6,7 @@
  * and digest search stop returning a thread no UI can reach. A second agent's
  * stream is the control: it must survive both. Only the owner check is stubbed.
  * Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run agent-delete.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test agent-delete.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

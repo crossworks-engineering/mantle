@@ -2,7 +2,7 @@
  * The writer: what one extract writes for a table-type file, a database, a
  * word, a Table, or nothing, on a real migrated Postgres and a real files root.
  * The parser is faked at the fetch and counted; the file's bytes are real.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/extract/file-database.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/file-database.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import {

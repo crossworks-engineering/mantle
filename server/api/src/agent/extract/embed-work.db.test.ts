@@ -48,7 +48,7 @@
  * The embedder is a stub that gives each distinct text its own vector, so
  * the test can tell which text a stored vector came from. A migrated scratch
  * database, dropped after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/extract/embed-work.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/embed-work.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

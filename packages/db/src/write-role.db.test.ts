@@ -17,7 +17,7 @@
  *    scope reads, the guards refuse, a delete reaps what the login cannot
  *    read.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/write-role.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/write-role.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

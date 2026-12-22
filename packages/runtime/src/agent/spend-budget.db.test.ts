@@ -11,7 +11,7 @@
  *   - a chat round moves it by its tokens in + out;
  *   - a narrated status line (a chat call charged to the turn) moves it too.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/runtime/src/agent/spend-budget.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/runtime/src/agent/spend-budget.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

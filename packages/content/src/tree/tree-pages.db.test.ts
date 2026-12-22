@@ -5,7 +5,7 @@
  * tree shows, and the page detail names its folder. The confirm before a
  * page reaches another workspace (made in or moved into a folder) is
  * tree-grants-confirm.db.test.ts (W5b2: grants decide).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/tree/tree-pages.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree-pages.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

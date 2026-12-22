@@ -1,7 +1,7 @@
 /**
  * The part-repair task on a scratch brain: old worker-made items in Admin. It
  * changes the ones with the untouched default, and leaves and counts the rest.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/maintenance/part-repair.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/part-repair.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

@@ -8,7 +8,7 @@
  * are frozen since W5b2 (0261) and their upkeep triggers gone, so the
  * fixture's inserts name the folder share, inherited and embed levels a
  * brain made before the switch holds.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/workspaces-dry-run.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-dry-run.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

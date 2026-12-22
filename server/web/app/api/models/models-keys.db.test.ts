@@ -14,7 +14,7 @@
  * workspace ids (and one with none) each send their own row's id, on the
  * model list and on a chat call, however the lookups interleave. The id
  * rides on the credential the lookup returns; nothing is keyed by the value.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run models-keys.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test models-keys.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';

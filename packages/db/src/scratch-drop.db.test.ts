@@ -8,7 +8,7 @@
  * array-type lookup: an unhandled CONNECTION_CLOSED that failed the run. A
  * query in flight must now finish first; an idle connection the drop ends
  * rejects nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/scratch-drop.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/scratch-drop.db.test.ts
  */
 import { describe, expect, it, vi } from 'vitest';
 import postgres from 'postgres';

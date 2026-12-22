@@ -11,7 +11,7 @@
  * fresh box pgboss:init grants it again once pg-boss made them
  * (grantPgBossReads).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/integrity/pgboss-routines.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/integrity/pgboss-routines.db.test.ts
  */
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

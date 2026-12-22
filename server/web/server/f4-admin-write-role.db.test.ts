@@ -48,7 +48,7 @@
  *
  * `pnpm test:edit-on` and `pnpm test:runtime-role` run this file too.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/f4-admin-write-role.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/f4-admin-write-role.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

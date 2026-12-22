@@ -21,7 +21,7 @@
  *    writes or row-locks the four tables unless it is SECURITY DEFINER,
  *    directly or through an invoker function it calls.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/ws-runtime-read.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/ws-runtime-read.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';

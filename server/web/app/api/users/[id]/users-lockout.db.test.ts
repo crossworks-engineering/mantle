@@ -13,7 +13,7 @@
  *     private drafts;
  *   - no login row takes the client role (W8a, migration 0272).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run 'server/web/app/api/users/[id]/users-lockout.db.test.ts'
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test 'server/web/app/api/users/[id]/users-lockout.db.test.ts'
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

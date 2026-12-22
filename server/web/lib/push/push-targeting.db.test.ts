@@ -14,7 +14,7 @@
  *    devices with it.
  *
  * Before mobile_roles_push pushOutbound and pushApproval listed every device of the brain.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/push/push-targeting.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/push/push-targeting.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

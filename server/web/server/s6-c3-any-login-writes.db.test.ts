@@ -37,7 +37,7 @@
  * sweep (a4-guard-sweep.test.ts) records that the 12 rows now enter the
  * scope (out=user) with every answer byte-equal.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/s6-c3-any-login-writes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/s6-c3-any-login-writes.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

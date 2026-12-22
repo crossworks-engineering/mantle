@@ -31,7 +31,7 @@
  *    a manual snapshot: the cheap rights read asks in every mode, the
  *    pre-check removal), nothing written.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a3b2-store-brokers.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a3b2-store-brokers.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import {

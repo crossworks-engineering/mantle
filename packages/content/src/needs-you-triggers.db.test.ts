@@ -5,7 +5,7 @@
  * function mentions the channel. The review queue and team requests the
  * event once counted for were removed in workspaces W5c; the triggers stay
  * (provider outages still raise it).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/needs-you-triggers.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/needs-you-triggers.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

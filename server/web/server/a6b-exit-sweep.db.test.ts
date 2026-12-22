@@ -19,7 +19,7 @@
  * <section>.<mode>.txt. Recorded on main with A6B_RECORD=<section,...|all>;
  * a normal run only compares.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a6b-exit-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a6b-exit-sweep.db.test.ts
  */
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

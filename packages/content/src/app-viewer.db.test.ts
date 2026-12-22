@@ -5,7 +5,7 @@
  * from the login row, never an email; and a write through the broker records
  * the server-filled values. Seeds its own owner, login and two apps on random
  * ids; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/app-viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/app-viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

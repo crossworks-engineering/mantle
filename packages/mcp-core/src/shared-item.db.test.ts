@@ -5,7 +5,7 @@
  * key or a peer cannot change what it embeds. A revoked or expired link, a
  * page only Admin holds, and a page whose level alone says team do not
  * count.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/mcp-core/src/shared-item.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/mcp-core/src/shared-item.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

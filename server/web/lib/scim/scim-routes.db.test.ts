@@ -17,7 +17,7 @@
  *  - the leaver report lists what is left, with every credential ended;
  *  - the SCIM rate limit answers 429 past 600 a minute from one address.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/scim/scim-routes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/scim/scim-routes.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

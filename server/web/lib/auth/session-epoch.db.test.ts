@@ -16,7 +16,7 @@
  * went in arch A7) and GET /api/pending/not-a-uuid (the same for an
  * admin).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/auth/session-epoch.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/auth/session-epoch.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

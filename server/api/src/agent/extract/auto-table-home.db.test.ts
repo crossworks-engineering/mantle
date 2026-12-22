@@ -4,7 +4,7 @@
  * login reads and manages them in a workspace scope; a workspace with no grant,
  * Admin included, does not. Against a real, migrated Postgres; the byte load
  * is stubbed with a small CSV.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/extract/auto-table-home.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/auto-table-home.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';

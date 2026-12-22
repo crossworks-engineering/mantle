@@ -8,7 +8,7 @@
  * refusal here is areaSystem's own check; the dispatch gate's refusal of
  * the same callers is pinned by the MCP surface snapshots.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/tools/src/builtins-update-notice.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/builtins-update-notice.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

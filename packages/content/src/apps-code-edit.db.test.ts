@@ -5,7 +5,7 @@
  * write back only while its files are as that write left them; the History
  * list and the lookups by id leave the rows out; the newest 20 are kept.
  * Seeds its own owner and apps on random ids; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/apps-code-edit.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/apps-code-edit.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

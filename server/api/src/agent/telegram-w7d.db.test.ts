@@ -17,7 +17,7 @@
  *  - a member's turn claims its slot through the ledger definers (0326,
  *    0327) under the turn's own actor, the cap refuses with one plain reply,
  *    and an Admin user's turn takes no slot.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/telegram-w7d.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/telegram-w7d.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

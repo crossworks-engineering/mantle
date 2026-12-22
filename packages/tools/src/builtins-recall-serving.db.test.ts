@@ -15,7 +15,7 @@
  * R5) that a leftover page-built row, one with no tree item, is never served.
  *
  * Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/tools/src/builtins-recall-serving.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/builtins-recall-serving.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

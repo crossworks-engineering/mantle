@@ -32,7 +32,7 @@
  *  8. an app the Admin workspace alone holds, run by the owner: lands where
  *     an admin's export lands, as before.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/team-app-documents.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/team-app-documents.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

@@ -40,7 +40,7 @@
  * (READ_PATH_WRITES) or move: report it, never list it to pass.
  *
  * No database on the Mac: CI runs this.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a5-read-tools-ro.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a5-read-tools-ro.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

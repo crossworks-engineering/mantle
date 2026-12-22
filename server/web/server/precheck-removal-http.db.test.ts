@@ -49,7 +49,7 @@
  * It sets both checks itself, so it runs in `pnpm test` only (not again in
  * `pnpm test:edit-on`).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/precheck-removal-http.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/precheck-removal-http.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

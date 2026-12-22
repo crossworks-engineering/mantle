@@ -25,7 +25,7 @@
  *    mantle_login_role says admin for any user of Admin, no app role
  *    may run the seat itself, and the seat is inlinable (round 5).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/role-guard.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/role-guard.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

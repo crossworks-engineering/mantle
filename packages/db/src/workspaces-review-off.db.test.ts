@@ -25,7 +25,7 @@
  * the deadline starts at mantle_ws_switch_off, the deadline error names the
  * time budget, and under a budget only the deadline ends the retries, with
  * a pause of at least 1 s between them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/workspaces-review-off.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-review-off.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

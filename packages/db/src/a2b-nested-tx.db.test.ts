@@ -19,7 +19,7 @@
  *    transaction id taken: a later first lock is refused (fix round 2, L3,
  *    a known limit in docs/actors.md).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/a2b-nested-tx.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/a2b-nested-tx.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql as sqlTag } from 'drizzle-orm';

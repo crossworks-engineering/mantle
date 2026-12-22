@@ -7,7 +7,7 @@
  * boot step repairs nothing: an item left without a home is what
  * workspaces:check counts. Own scratch databases (the migration writes
  * brain-wide rows).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/workspaces-migrate.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/workspaces-migrate.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

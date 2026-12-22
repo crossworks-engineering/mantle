@@ -6,7 +6,7 @@
  * privacy flag (an editor save used to drop it). Both write paths: upload /
  * editor (`upsertFile`) and the disk watcher (`syncFileFromDisk`).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/files/src/content-change.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/content-change.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

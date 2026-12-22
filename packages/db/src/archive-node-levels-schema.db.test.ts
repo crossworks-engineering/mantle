@@ -5,7 +5,7 @@
  * Each column's type (data_type and udt_name) and nullability, from
  * information_schema, against the drizzle columns; and the archived level
  * columns keep the type of the nodes columns they copy.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/archive-node-levels-schema.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/archive-node-levels-schema.db.test.ts
  */
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

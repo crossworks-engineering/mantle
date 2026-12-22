@@ -6,7 +6,7 @@
  * the 'areas' limits, the same set-the-assistant copies, and the same
  * functions overall. A migration shape the reader misses fails here, not
  * as a wrong pin.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/rights-catalog.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/rights-catalog.db.test.ts
  */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

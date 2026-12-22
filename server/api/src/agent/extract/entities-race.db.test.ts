@@ -7,7 +7,7 @@
  * wrapped error does not carry (it sits on `err.cause`). The mention was
  * dropped, so 5 speaker mentions across 19 notes had no entity edge. Against a
  * real, migrated Postgres:
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/extract/entities-race.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/entities-race.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

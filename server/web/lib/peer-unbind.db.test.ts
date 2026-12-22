@@ -10,7 +10,7 @@
  *
  * An unbound peer keeps its federation grants; it only stops acting as the
  * login (mcp-auth.ts refuses a peer bound to nobody).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/peer-unbind.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/peer-unbind.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

@@ -7,7 +7,7 @@
  * approval never claims an elevated call. None is a scoped system write,
  * which is refused (plan v3.2 S4b).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/pending-calls.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/pending-calls.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';

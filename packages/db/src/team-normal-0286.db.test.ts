@@ -13,7 +13,7 @@
  *    Team's rows;
  *  - "Team" is no reserved name any more; "Admin" still is.
  * And a new brain switched after 0286 has no Team at all.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/team-normal-0286.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/team-normal-0286.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

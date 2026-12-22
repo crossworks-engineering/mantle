@@ -15,7 +15,7 @@
  * There is no client login since W8a, and the draw reader reads in the
  * current scope only since W8d (no member or client reader of its own).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/draw-reader.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/draw-reader.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';

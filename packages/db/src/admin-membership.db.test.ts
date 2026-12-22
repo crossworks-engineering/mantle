@@ -21,7 +21,7 @@
  *    0305 anywhere in the journal, and a
  *    database at the migration before it applies it and only it.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/admin-membership.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/admin-membership.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

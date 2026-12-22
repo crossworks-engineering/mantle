@@ -16,7 +16,7 @@
  *  - the operator's manual switch of a box that reports "clients present"
  *    still runs after it (mantle_ws_migrate_locked with
  *    mantle.ws_former_clients = 'reviewed'), while the boot step skips it.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/workspace-kind-gone-0295.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspace-kind-gone-0295.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -6,7 +6,7 @@
  * whole and a tool_loading 'deferred' went back to full on the next version.
  * The persona's params are never touched by either path.
  * Seeds its own brain (random owner, own api key row); removes it.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/system-manifest/specialist-switches.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/specialist-switches.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

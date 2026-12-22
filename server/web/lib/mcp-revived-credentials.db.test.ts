@@ -29,7 +29,7 @@
  * 0268 reads them: each scratch brain stops before 0272. The app code runs
  * as it is now, so a static token is no credential at all and a client
  * login's key is refused on /api/v1 too.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/mcp-revived-credentials.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/mcp-revived-credentials.db.test.ts
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

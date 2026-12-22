@@ -12,7 +12,7 @@
  * `=<value>`, or `alias=<value>` (only the legacy name set) for a variable
  * with a legacy alias. NaN is recorded as the string "NaN".
  *
- *   pnpm vitest run server/web/server/a10-flags.test.ts
+ *   pnpm test server/web/server/a10-flags.test.ts
  *   A10_FLAGS_RECORD=main …   writes a10-flags.main.json (on main only)
  *   A10_FLAGS_RECORD=now …    writes a10-flags.now.json (to name changes)
  */

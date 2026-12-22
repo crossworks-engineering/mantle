@@ -3,7 +3,7 @@
  * drain and the missed-event sweep (`unextractedNodeConds`) never re-queue a
  * Forum archive page or a team request no admin has acted on yet, and they
  * do pick the request up once it is reviewed (audit F08).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/extract-exempt.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/extract-exempt.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

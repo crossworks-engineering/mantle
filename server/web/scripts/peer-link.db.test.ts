@@ -12,7 +12,7 @@
  *  - each change leaves its audit row, which names no token;
  *  - the column: an existing peer is `full`, and a value outside the three
  *    is refused by the CHECK.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/scripts/peer-link.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/scripts/peer-link.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

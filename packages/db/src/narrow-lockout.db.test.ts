@@ -23,7 +23,7 @@
  *    tables, closed in S7d) runs again over its own end state and leaves it
  *    as it was (0322's end-state check, 0319 with the rules after it).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/narrow-lockout.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/narrow-lockout.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';

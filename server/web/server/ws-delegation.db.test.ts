@@ -30,7 +30,7 @@
  *  - the Admin persona's delegation is unchanged (it still reaches the
  *    researcher).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/ws-delegation.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/ws-delegation.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

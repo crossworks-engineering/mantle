@@ -9,7 +9,7 @@
  * Runs on a scratch database of its own (migrated from scratch, dropped
  * after): the workspaces migration and the database-wide heads setting are
  * per database.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/workspaces-bridge-writers.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/workspaces-bridge-writers.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';

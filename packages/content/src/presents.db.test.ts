@@ -5,7 +5,7 @@
  * text change marks the canvas due, a colour change does not, the flush
  * announces once and clears it), and a delete that takes the sidecar and its
  * versions. Seeds its own owner on random ids; removes it.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/presents.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/presents.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

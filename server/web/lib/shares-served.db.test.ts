@@ -14,7 +14,7 @@
  *    does not embed is not served; the item itself always is.
  *
  * Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run shares-served.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test shares-served.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

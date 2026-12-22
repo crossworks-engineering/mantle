@@ -16,7 +16,7 @@
  *
  * A name-based test pins the same list's shape (item-write-gate.test.ts);
  * this one runs the handlers.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/w7a-area-system-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7a-area-system-sweep.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -419,7 +419,7 @@ describe.skipIf(!URL)('the systemWhole tools touch no item on the system pool', 
   // the trap off (its statements reach Postgres), the box's actor check in
   // warn: its system-pool work runs as mantle_system_narrow (uses by
   // system:admin-area), which since S7c neither reads nor writes a content
-  // table, with no denial (vitest.setup.ts fails the test on one). Last in
+  // table, with no denial (test-setup.ts fails the test on one). Last in
   // the file: it reopens the pools without the trap.
   it('the narrow-role proof: every listed tool on the narrow role, none refused', async () => {
     const actor = await import('../../../packages/db/src/actor');

@@ -14,7 +14,7 @@
  * Under the runtime role lane too: the new columns are read on the login
  * lookup and written at the full-route spot login-credential.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/auth/password-hold.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/auth/password-hold.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

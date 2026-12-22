@@ -14,7 +14,7 @@
  *  - the rollback: rollback/<tag>.revert.sql puts the branch back and takes
  *    0344 off the ledger; a roll forward applies it again.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/narrow-observe-removed-0344.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/narrow-observe-removed-0344.db.test.ts
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -7,9 +7,9 @@
  * removed at the spot login-credential, the member's by the narrow login
  * itself (its statements counted on the narrow route as
  * system:http:login-self); no statement is refused by the narrow role
- * (vitest.setup.ts fails a test on any denial). The relay is stubbed (no
+ * (test-setup.ts fails a test on any denial). The relay is stubbed (no
  * network).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/narrow-push-routes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/narrow-push-routes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

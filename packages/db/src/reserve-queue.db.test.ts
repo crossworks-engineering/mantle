@@ -21,7 +21,7 @@
  * route under an Admin-area exit, 4 at once, one backend killed: closeDb
  * returns), P6 (the system pool, one connection), and the write pool.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/reserve-queue.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/reserve-queue.db.test.ts
  */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';

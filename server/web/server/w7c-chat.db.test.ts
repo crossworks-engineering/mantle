@@ -25,7 +25,7 @@
  *  - Fix round 2, Low: each chat writer stores the login it names, a
  *    writer naming none stores the anchor's (the resumed run with no login).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/w7c-chat.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7c-chat.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

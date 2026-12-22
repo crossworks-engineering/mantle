@@ -5,7 +5,7 @@
  * the runtime default. updateAgent merges memory_config with jsonb `||` and
  * removes the keys sent as null. Real Postgres, one throwaway agent on the
  * shared test anchor, removed at the end.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/agents-memory-config.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/agents-memory-config.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

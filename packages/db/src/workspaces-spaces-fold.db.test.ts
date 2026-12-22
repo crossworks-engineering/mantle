@@ -17,7 +17,7 @@
  * archived, no login gaining a read, every author reaching its items, the
  * extract queue unchanged, no extractor notify, and a second run moving
  * nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/workspaces-spaces-fold.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-spaces-fold.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

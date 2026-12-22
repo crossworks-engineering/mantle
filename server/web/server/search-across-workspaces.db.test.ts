@@ -22,7 +22,7 @@
  * so the row rules keep out what the login does not read. Nothing here is
  * filtered in TypeScript.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/search-across-workspaces.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/search-across-workspaces.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

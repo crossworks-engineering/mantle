@@ -5,7 +5,7 @@
  * the relay; another login's devices never move. The rows dropped equal
  * the cap's raw text (the reference below), run first and rolled back.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/push/device-cap.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/push/device-cap.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

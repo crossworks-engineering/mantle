@@ -6,7 +6,7 @@
  * (migration 0241) equals the registry's class. A new enum value without a
  * registry entry, or a class changed on one side only, fails here.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/kind-registry.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/kind-registry.db.test.ts
  */
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

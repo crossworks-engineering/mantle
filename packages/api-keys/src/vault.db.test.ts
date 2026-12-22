@@ -7,7 +7,7 @@
  * when applied as an approved call. Made-up values only; nothing calls a
  * provider (the token tested here has no adapter).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run vault.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test vault.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

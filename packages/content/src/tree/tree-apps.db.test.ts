@@ -2,7 +2,7 @@
  * Apps join the item tree (phase 3): the old layout document and a login's
  * pins and opens move into rows once, and /api/app-nav's view is built from
  * the rows. Against a real, migrated Postgres:
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/tree/tree-apps.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree-apps.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

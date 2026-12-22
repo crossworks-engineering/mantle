@@ -36,7 +36,7 @@
  * in `pnpm test:edit-on`, where its 160 cells were that run's long pole and
  * its load made other suites miss their limits on CI: fix round A).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/precheck-removal.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/precheck-removal.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';

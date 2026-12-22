@@ -16,7 +16,7 @@
  *    since) is ended first, so it does not come back to life;
  *  - a member's and the owner's credentials are left exactly as they were;
  *  - re-runnable: a second run changes nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/logins-carry-nothing-0272.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/logins-carry-nothing-0272.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

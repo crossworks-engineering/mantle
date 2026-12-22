@@ -7,7 +7,7 @@
  * Synthetic migrations (each makes one table) on an empty scratch database
  * of its own, so the real ledger, the real transactions and the real gate
  * run, and nothing of the brain's schema is touched.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/migrate-runner.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/migrate-runner.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import postgres from 'postgres';

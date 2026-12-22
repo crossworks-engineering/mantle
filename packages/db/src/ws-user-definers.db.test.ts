@@ -39,7 +39,7 @@
  *    puts the four functions back byte for byte as a database just before 0307 has
  *    them, takes 0307 off the ledger, and a roll forward applies it again.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/ws-user-definers.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/ws-user-definers.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

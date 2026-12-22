@@ -20,7 +20,7 @@
  * test opens no request, where the kind root's system write may run). There is
  * no client login to test (0272 refuses the role).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/tree/tree-member-apps.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree-member-apps.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

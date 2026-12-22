@@ -26,7 +26,7 @@
  *  asker never approves (plan section 31). `pnpm test:edit-on` runs this
  *  file with the actor check and the edit check on too.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a8-findings.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a8-findings.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

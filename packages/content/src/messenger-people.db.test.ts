@@ -20,7 +20,7 @@
  * system pool, so a scope changes nothing). The messenger re-exports the
  * gate: the same functions.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/messenger-people.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/messenger-people.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

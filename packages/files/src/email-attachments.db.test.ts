@@ -5,7 +5,7 @@
  * id or by path, reaches one; a malformed path is refused. A Files document
  * that also came by mail (sync links it by its bytes) is not one, nor is a
  * plain file or another owner's attachment.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/files/src/email-attachments.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/email-attachments.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -6,7 +6,7 @@
  * is refused before anything is made; a duplicate keeps the builds (live at
  * once), the draft and the data, and none of the original's history.
  * Seeds its own owner and apps on random ids; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/app-package.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/app-package.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';

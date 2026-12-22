@@ -5,7 +5,7 @@
  * rows clears the mark, a write during a sync keeps it, and the catch-up syncs what a lost timer left
  * dirty and nothing that is fresh. Seeds its own owner and app on random ids;
  * removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/app-table-exports-dirty.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/app-table-exports-dirty.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

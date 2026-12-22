@@ -13,7 +13,7 @@
  * brain's owner, another Admin user, a member, no login). No owner session
  * is minted on a real brain: the logins are rows of the scratch database.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a4-head-logins.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a4-head-logins.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

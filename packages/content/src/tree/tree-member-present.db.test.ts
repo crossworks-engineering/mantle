@@ -18,7 +18,7 @@
  * The HTTP side (the frame ticket and the frame for a member) is pinned by
  * w6a-route-sweep.db.test.ts.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/tree/tree-member-present.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree-member-present.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

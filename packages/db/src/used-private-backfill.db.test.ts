@@ -9,7 +9,7 @@
  *
  * and nothing else: not another login's replies, not a portal (contact)
  * thread, not a reply outside the window.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/used-private-backfill.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/used-private-backfill.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

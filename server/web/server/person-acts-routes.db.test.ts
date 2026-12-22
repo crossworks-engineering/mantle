@@ -13,7 +13,7 @@
  *  - that client acts at once on a group, which takes only what an agent may grant;
  *  - a history entry's id that is not a uuid names nothing: a 404, not a 500.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/person-acts-routes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/person-acts-routes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

@@ -6,7 +6,7 @@
  * and the read is served. On a normal role both are still written.
  *
  * The tree's own reads are in tree/tree-readonly.db.test.ts.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/read-only-writes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/read-only-writes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import type { SQL } from 'drizzle-orm';

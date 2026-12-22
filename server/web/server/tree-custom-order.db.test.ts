@@ -21,7 +21,7 @@
  * login's MCP surface (prepareCallerTools, an OAuth connection), whose
  * writes run on the write role.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/tree-custom-order.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/tree-custom-order.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

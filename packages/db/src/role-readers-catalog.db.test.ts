@@ -7,7 +7,7 @@
  * a role at all is one the reader catches, so a new way to read the column
  * fails here, not as a wrong pin. Plan v3.2 S8b pins each reader as
  * migration-only or reading the column the membership definers keep exact.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/role-readers-catalog.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/role-readers-catalog.db.test.ts
  */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

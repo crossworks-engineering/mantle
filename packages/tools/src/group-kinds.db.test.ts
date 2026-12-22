@@ -3,7 +3,7 @@
  * follows the same kinds as tool_group_ensure. On a real, migrated Postgres,
  * through the one gate, with a turn's caller and the agent's context.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/tools/src/group-kinds.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/group-kinds.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

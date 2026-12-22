@@ -7,7 +7,7 @@
  * even before the migration ran, and an old team token is still recognised so
  * /s can tell its visitor to sign in as a member.
  * Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/retire-team-links.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/retire-team-links.db.test.ts
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

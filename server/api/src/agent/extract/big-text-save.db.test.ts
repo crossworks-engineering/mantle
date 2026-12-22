@@ -13,7 +13,7 @@
  * The parser is faked at the fetch (its /text answers the book), the model
  * is a fake chat adapter, and the embedder gives each text a vector. The
  * rows and the chunks are real. A migrated scratch database, dropped after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/extract/big-text-save.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/big-text-save.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';

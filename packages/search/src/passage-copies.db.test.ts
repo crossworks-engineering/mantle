@@ -9,7 +9,7 @@
  *  - the copy kept is the closer one.
  *
  * Seeds its own rows on the shared anchor and removes them after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/search/src/passage-copies.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/search/src/passage-copies.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

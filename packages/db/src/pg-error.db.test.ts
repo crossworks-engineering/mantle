@@ -2,7 +2,7 @@
  * What a duplicate insert really throws, on a real, migrated Postgres. The
  * unit test (pg-error.test.ts) fakes the shape; this pins it, so a drizzle
  * upgrade that changes the wrapping fails here first.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/pg-error.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/pg-error.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

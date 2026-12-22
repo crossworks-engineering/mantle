@@ -13,7 +13,7 @@
  *  - off: with MANTLE_SCIM_AUTO_LINK off, with SCIM off, with company
  *    sign-in off.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/scim/scim-oid-link.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/scim/scim-oid-link.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

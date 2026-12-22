@@ -24,7 +24,7 @@
  * it). No model and no embedder run: the extractor is not running, only its
  * channel is listened to. The logins are rows of a scratch database.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a10-content-changed.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a10-content-changed.db.test.ts
  *   A10_REINDEX_RECORD=main …   writes a10-content-changed.main.json (on main only)
  *   A10_REINDEX_RECORD=now …    writes a10-content-changed.now.json (to name changes)
  */

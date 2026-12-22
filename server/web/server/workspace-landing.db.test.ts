@@ -13,7 +13,7 @@
  *    name is 404; an app the workspace lost is the Built-in home;
  *  - GET /api/member/home (older apps): the Team workspace's landing page.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/workspace-landing.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/workspace-landing.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -9,7 +9,7 @@
  * of them. And 0340: on a brain with no Admin workspace mantle_login_area
  * answers no (its rollback puts 0304's yes back).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/fail-closed.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/fail-closed.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

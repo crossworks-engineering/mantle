@@ -14,7 +14,7 @@
  *    workspace the caller may not name (unknown, archived, not a user of
  *    it, not an id) is 404 `not_found`.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/list-workspaces.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/list-workspaces.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

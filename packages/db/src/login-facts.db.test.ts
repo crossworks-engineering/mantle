@@ -28,7 +28,7 @@
  *  - the renumber proof: 0304's `when` is above every one before it, and
  *    a database at main's last migration applies it and only it.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/login-facts.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/login-facts.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -27,7 +27,7 @@
  * its source); network is stubbed. The full run covers every actor mode,
  * test:actor-off only off, test:actor-on only on.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/app-draft-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/app-draft-scope.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -152,7 +152,7 @@ describe.skipIf(!URL)('app drafts under the row lock read as the caller’s scop
    *  needs a Moderator of the app's home (owner decision D4, 0280), so in
    *  warn each such write is noted, not refused. With the actor check off
    *  the write runs unscoped on the system pool and nothing is checked. The
-   *  only note a test may leave, and only for the writer (vitest.setup.ts
+   *  only note a test may leave, and only for the writer (test-setup.ts
    *  fails on any other). */
   const takeCodeNotes = (login: Login, modes: Modes) => {
     const all = m.takeActorMisses();

@@ -5,7 +5,7 @@
  * same transaction, merging with the member's existing folders by path and
  * clamped to the tree's folder levels. Against a real, migrated Postgres and a
  * temporary files root:
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/tree/tree-carry.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree-carry.db.test.ts
  *
  * A carry reaches every personal space in the database (one brain per
  * database), so a test file that moves a folder of the same path moves this

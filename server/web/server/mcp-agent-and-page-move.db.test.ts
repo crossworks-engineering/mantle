@@ -19,7 +19,7 @@
  *    follow-up runs as the system step 'tree-refold'). Both tools move a
  *    page there and answer ok, and back to the top level.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/mcp-agent-and-page-move.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/mcp-agent-and-page-move.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

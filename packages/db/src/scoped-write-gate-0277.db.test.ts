@@ -3,7 +3,7 @@
  * wait for mantle.actor_check before they refuse a write on the write role
  * (mantle_write_user), and refuse as before everywhere else.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/scoped-write-gate-0277.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/scoped-write-gate-0277.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

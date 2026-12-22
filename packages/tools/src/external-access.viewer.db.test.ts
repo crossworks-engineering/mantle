@@ -18,7 +18,7 @@
  * voids the mark; the author warnings follow the workspaces;
  * only a person may switch it on through `api_tool_update`;
  * each switch writes an audit row with the actor.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/tools/src/external-access.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/external-access.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

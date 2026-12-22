@@ -17,7 +17,7 @@
  *  - the 0262 fill: a live open link on an item frozen at client is retired
  *    and marked, every other live open link gets its list, once.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run shares-route.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test shares-route.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

@@ -5,7 +5,7 @@
  * again, and the boot refuses to serve while that fails). Driven on a fresh
  * scratch brain with a former client login (archived by 0272), which makes
  * mantle_ws_migrate_locked skip it ("clients present").
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/auth/first-owner.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/auth/first-owner.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

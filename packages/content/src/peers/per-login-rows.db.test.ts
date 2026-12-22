@@ -11,7 +11,7 @@
  * node not found) and one made before the refusal reaches nothing and is
  * not listed. The controls: the owner's shared note and file of the same
  * types are found, read and searched by the same peer.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/peers/per-login-rows.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/peers/per-login-rows.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

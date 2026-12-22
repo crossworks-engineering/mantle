@@ -18,7 +18,7 @@
  * the same counts (it is read on the system pool, in the caller's scope).
  * A move's confirm list names and counts only the items the caller reads.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/folder-count-cells.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/folder-count-cells.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

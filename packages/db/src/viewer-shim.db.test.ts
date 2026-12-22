@@ -14,7 +14,7 @@
  *    (W5c): nothing exports it and no scope sets the human flag.
  * The static half (every caller names whom it acts for) is
  * eslint-rules/viewer-shim-sweep.test.ts.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/viewer-shim.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/viewer-shim.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

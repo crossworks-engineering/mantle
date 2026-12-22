@@ -10,7 +10,7 @@
  * email. Moved out of the folder it is an ordinary file, and a Files document
  * that also came by mail (never stamped) stays one. Seeds its own owner and
  * rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/files/src/email-attachments-orphan.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/email-attachments-orphan.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -7,7 +7,7 @@
  * canvas itself: the share route answers the picture only.
  *
  * Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run shares-present-embed.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test shares-present-embed.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

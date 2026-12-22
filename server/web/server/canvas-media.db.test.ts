@@ -23,7 +23,7 @@
  *    copy, a missing or too large size, a closed or expired link: 404;
  *    the link's frame ticket names the link's list.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/canvas-media.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/canvas-media.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

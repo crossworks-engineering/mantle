@@ -21,7 +21,7 @@
  *  4. the migration raised no summarize_due, conversation_changed,
  *     login_notice or node_ingested, queued no pg-boss job, left the
  *     summarizer's backlog and the extract queue as they were.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/workspaces-user-threads.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-user-threads.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

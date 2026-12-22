@@ -26,7 +26,7 @@
  * kept), and an HTTP route's own `api.write` per request (auditMutation,
  * kept as it was) names no tool. So no surface doubles.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a5-call-audit.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a5-call-audit.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

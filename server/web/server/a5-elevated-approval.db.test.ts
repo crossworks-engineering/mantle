@@ -38,7 +38,7 @@
  * call, approved, still spends nothing on the owner's keys and keeps its
  * connection's id (L3, L7), stamped or elevated (L6). The surface each
  * approved call ran on is recorded at its dispatch.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a5-elevated-approval.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a5-elevated-approval.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

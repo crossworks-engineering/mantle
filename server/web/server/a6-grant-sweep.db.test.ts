@@ -60,7 +60,7 @@
  * exit (A6_GRANT_HARNESS=main A6_GRANT_RECORD_PER_LOGIN=1, the test filtered
  * to "per-login"), and must answer as main in warn, on and off.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a6-grant-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a6-grant-sweep.db.test.ts
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

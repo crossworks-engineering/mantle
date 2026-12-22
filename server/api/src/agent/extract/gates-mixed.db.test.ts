@@ -6,7 +6,7 @@
  * locally from its live text (pages.doc, folded), stamps it refolded, and
  * keeps the mark. Against a real, migrated Postgres; the embedder, the
  * extractor config and the model key check are stubbed.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/extract/gates-mixed.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/gates-mixed.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

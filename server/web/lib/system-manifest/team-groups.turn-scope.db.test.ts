@@ -8,7 +8,7 @@
  * whole turn's own reads: the context loader and the tool groups it resolves.
  *
  * On a scratch database of its own: the workspaces migration is per brain.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/system-manifest/team-groups.turn-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/team-groups.turn-scope.db.test.ts
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -4,7 +4,7 @@
  * agent and no `onboardedAt` is set up: the answer is read, and the stamp
  * that saves the next call the lookup is best effort. GET /api/onboarding
  * answered 500 there, for a write the answer never needed.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run onboarding-readonly.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test onboarding-readonly.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -4,7 +4,7 @@
  * retry of the same turn id is not counted again, the cap and the token
  * budget refuse, a released claim gives the slot back, and two claims at once
  * cannot both take the last slot.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/member-turn-ledger.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/member-turn-ledger.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

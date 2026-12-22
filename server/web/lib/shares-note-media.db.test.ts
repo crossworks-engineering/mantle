@@ -9,7 +9,7 @@
  * revoked share
  * refuses everything, through the real /s routes. Only the file byte store is
  * stubbed. Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run shares-note-media.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test shares-note-media.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

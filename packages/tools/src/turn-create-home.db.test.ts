@@ -12,7 +12,7 @@
  *    passes its grants); one who does not, in the folder's home.
  *
  * Before A0 a turn named no home, so the first two landed in Admin.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/tools/src/turn-create-home.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/turn-create-home.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';

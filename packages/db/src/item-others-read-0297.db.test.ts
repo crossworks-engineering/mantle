@@ -12,7 +12,7 @@
  *  - in a scope, only for an item the scope reads: any other item, held,
  *    Admin's alone or missing, is NULL alike (no one-bit oracle of its
  *    holders or links), and NULL is the refusing answer for othersCanRead.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/item-others-read-0297.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/item-others-read-0297.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

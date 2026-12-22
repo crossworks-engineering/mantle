@@ -8,7 +8,7 @@
  * byte keys). Other formats are opened as before. Against a real, migrated
  * Postgres (the pass's dedupe query); the byte load is stubbed and records
  * which nodes the pass opened.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/api/src/agent/extract/images-new-upload.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/images-new-upload.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

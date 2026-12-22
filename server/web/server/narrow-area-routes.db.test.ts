@@ -4,12 +4,12 @@
  * handler writes a content table on its area exit, so it must reach that
  * write at a named full-route spot (packages/db/src/viewer.ts
  * FULL_ROUTE_SPOTS). A write the narrow role refuses is recorded and fails
- * the test (vitest.setup.ts); a row also fails on a 500, on a database
+ * the test (test-setup.ts); a row also fails on a 500, on a database
  * error's own text in the answer, and when the write it exists for did not
  * happen (so a row cannot pass by doing nothing).
  *
  * A new area route that writes a content table gets a row here.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/narrow-area-routes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/narrow-area-routes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -216,7 +216,7 @@ describe.skipIf(!URL)('the Admin area routes that write content, switch on', () 
     // Not a content write: the measure of the narrow role's EXECUTE on
     // mantle_tg_chat_set (0313; runtime-role.ts NARROW_SYSTEM_FUNCTIONS).
     // The area route's exit runs the definer on the narrow route; a refused
-    // EXECUTE is a narrow denial, which fails the test (vitest.setup.ts).
+    // EXECUTE is a narrow denial, which fails the test (test-setup.ts).
     const agent = randomUUID();
     const channel = randomUUID();
     const account = randomUUID();

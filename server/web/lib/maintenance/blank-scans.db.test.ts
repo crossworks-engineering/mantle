@@ -3,7 +3,7 @@
  * the finder lists exactly the PDFs page OCR read, and the prepare step
  * clears a file and stamps it in one go, so a second run never lists it. No
  * agent runs here, so no model is ever reached.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/lib/maintenance/blank-scans.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/blank-scans.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

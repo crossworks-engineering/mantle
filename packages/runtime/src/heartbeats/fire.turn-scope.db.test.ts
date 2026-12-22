@@ -10,7 +10,7 @@
  * delegation on a scratch brain the workspaces migration made live.
  *
  * On a scratch database of its own: the workspaces migration is per brain.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/runtime/src/heartbeats/fire.turn-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/runtime/src/heartbeats/fire.turn-scope.db.test.ts
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 

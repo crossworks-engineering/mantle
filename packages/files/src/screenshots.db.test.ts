@@ -8,7 +8,7 @@
  * the database's row security (the workspace the file landed in, as for
  * any upload): logins in and out of that workspace, through the routes and
  * the MCP tool, in server/web/server/screenshots-members.db.test.ts.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/files/src/screenshots.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/screenshots.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';

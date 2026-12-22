@@ -5,7 +5,7 @@
  * only) reads in its own scope, as every other user. The rollback switch
  * case went with the switch in arch A7.
  * No owner session is made: the two logins are not the brain owner.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/w7-int-fix3-session.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7-int-fix3-session.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

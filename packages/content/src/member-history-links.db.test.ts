@@ -8,7 +8,7 @@
  * does the same for the contact it redeems, in its transaction. And
  * listTeamAccess filters by login and returns it.
  * Seeds its own brain row, logins and contacts, removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/content/src/member-history-links.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/member-history-links.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

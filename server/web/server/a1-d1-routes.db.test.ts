@@ -25,7 +25,7 @@
  * item content with the owner's rights. Recall adds its cards, revisions,
  * prompt confirm and revision restore; formulas their calculator.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/a1-d1-routes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a1-d1-routes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

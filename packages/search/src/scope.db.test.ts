@@ -15,7 +15,7 @@
  *    at its lock limit without leaving an index behind.
  *
  * Seeds its own rows on the shared anchor and removes them after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/search/src/scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/search/src/scope.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest';

@@ -17,7 +17,7 @@
  *    ahead, a client login added later included;
  *  - the two copies (roll.sh, updater.sh) are the same text.
  * The answer is one row: refuse (1 or 0), client logins, client-level items.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/db/src/ws-switch-preflight.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/ws-switch-preflight.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
