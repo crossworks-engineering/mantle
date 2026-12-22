@@ -91,7 +91,16 @@ const SIDE_WRITES: readonly SideWrite[] = [
   },
   {
     // Best-effort since the low round: a refused write is skipped.
-    tools: ['peer_query', 'peer_search_chunks', 'peer_node_get', 'peer_tools', 'peer_status'],
+    tools: [
+      'peer_query',
+      'peer_search_chunks',
+      'peer_node_get',
+      'peer_tools',
+      'peer_status',
+      'shared_list',
+      'shared_read',
+      'shared_search',
+    ],
     table: 'mantle_peers',
     where: 'packages/content/src/peers/registry.ts (markPeerContacted)',
   },

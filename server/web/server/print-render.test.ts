@@ -10,6 +10,7 @@
  * No database: login rows are stood in (lib/auth/login-row is mocked), and
  * the content reads return fixed rows.
  */
+import { Readable } from 'node:stream';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,10 +101,14 @@ vi.mock('./pages/appearance', () => ({ loadAppearanceAttrs: async () => undefine
 
 vi.mock('../lib/files', async (orig) => ({
   ...(await orig<typeof import('../lib/files')>()),
-  readFileById: async ({ ownerId, fileId }: { ownerId: string; fileId: string }) => {
+  openFileById: async ({ ownerId, fileId }: { ownerId: string; fileId: string }) => {
     h.fileReads.push(ownerId);
     return fileId === 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-      ? { bytes: Buffer.from('png'), row: { mimeType: 'image/png', filename: 'a.png' } }
+      ? {
+          size: 3,
+          stream: Readable.from([Buffer.from('png')]),
+          row: { mimeType: 'image/png', filename: 'a.png' },
+        }
       : null;
   },
 }));

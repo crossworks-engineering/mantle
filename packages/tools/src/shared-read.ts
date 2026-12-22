@@ -13,12 +13,25 @@
  * Then the peer's row and token are read and the call is made on the
  * system pool by the reason `connector-call`, as a workspace connector's
  * remote call is: the peer's own credentials, no brain content.
+ *
+ * `ws` names one workspace of the source box: the box answers from that one
+ * alone (its MCP's `?ws=`), so two shared workspaces never mix. A file's
+ * bytes, which no MCP read carries, come by the box's own route
+ * (sharedFile), under the same first check.
  */
-import { sql } from 'drizzle-orm';
-import { asSystem, db } from '@mantle/db';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import {
+  asSystem,
+  db,
+  liveWorkspace,
+  mantlePeers,
+  workspaceResources,
+  workspaces,
+} from '@mantle/db';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
 import { peerCallTarget } from '@mantle/content';
 import { UUID_RE } from '@mantle/std';
+import { egressFetch } from '@mantle/std/egress';
 import { log } from '@mantle/tracing';
 import type { ToolHandlerResult } from './types';
 import { CALL_TIMEOUT_MS, openPeerTarget, resultOutput } from './builtins-peer-mcp';
@@ -39,6 +52,7 @@ export const SHARED_READ_TOOLS = [
   'file_read',
   'page_list',
   'page_get',
+  'note_list',
   'note_get',
   'node_read',
   'read_section',
@@ -63,13 +77,69 @@ export async function scopeHoldsPeer(peerId: string): Promise<boolean> {
   return (res as unknown as unknown[]).length > 0;
 }
 
+/** The one exit: a linked box's own row (and token), which no scope reads,
+ *  for a box the caller's scope was seen to hold. */
+function peerSystem<T>(fn: () => Promise<T>): Promise<T> {
+  return asSystem(fn, 'connector-call');
+}
+
+/** The linked box's row and token, for a scope that holds it. */
+function targetOf(ownerId: string, peerId: string) {
+  return peerSystem(() => peerCallTarget(ownerId, peerId));
+}
+
+/** A linked box a workspace of the caller holds: its name, its address (to
+ *  open an item there) and the workspaces here that hold it. */
+export type SharedBox = {
+  id: string;
+  name: string;
+  url: string;
+  workspaces: { id: string; name: string }[];
+};
+
+/** The linked boxes the caller's scope holds, by name. Nothing is asked of
+ *  a box here. */
+export async function sharedBoxes(ownerId: string): Promise<SharedBox[]> {
+  if (!currentWorkspaceScope()) return [];
+  const held = await db
+    .select({ peer: workspaceResources.refId, id: workspaces.id, name: workspaces.name })
+    .from(workspaceResources)
+    .innerJoin(workspaces, eq(workspaces.id, workspaceResources.workspaceId))
+    .where(and(eq(workspaceResources.type, 'peer'), liveWorkspace()))
+    .orderBy(asc(workspaces.name));
+  if (held.length === 0) return [];
+  const peers = await peerSystem(() =>
+    db
+      .select({ id: mantlePeers.id, name: mantlePeers.displayName, url: mantlePeers.baseUrl })
+      .from(mantlePeers)
+      .where(
+        and(
+          eq(mantlePeers.ownerId, ownerId),
+          inArray(mantlePeers.id, [...new Set(held.map((h) => h.peer))]),
+        ),
+      ),
+  );
+  return peers
+    .map((p) => ({
+      ...p,
+      workspaces: held.filter((h) => h.peer === p.id).map(({ id, name }) => ({ id, name })),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The most text one shared read hands a screen (a folder tree, a long
+ *  page). A model's tool reads under the lower cap of resultOutput. */
+export const SHARED_SCREEN_CAP = 16 * 1024 * 1024;
+
 /** Read `tool` on the linked box `peerId` with `args`, for a user of a
- *  workspace that holds it. The result is the other box's content: untrusted. */
+ *  workspace that holds it. `ws`: from that one workspace of the box. The
+ *  result is the other box's content: untrusted. */
 export async function sharedRead(
   ownerId: string,
   peerId: string,
   tool: string,
   args: Record<string, unknown>,
+  opts: { ws?: string; cap?: number } = {},
 ): Promise<ToolHandlerResult> {
   const id = peerId.toLowerCase();
   if (!isSharedReadTool(tool)) {
@@ -78,14 +148,10 @@ export async function sharedRead(
   if (!(await scopeHoldsPeer(id))) {
     return { ok: false, error: 'No workspace of yours holds this linked box.' };
   }
-  // The one exit: the peer's row and token, and the session they open.
-  const s = await asSystem(
-    async () => openPeerTarget(ownerId, await peerCallTarget(ownerId, id)),
-    'connector-call',
-  );
+  const s = await openPeerTarget(ownerId, await targetOf(ownerId, id), opts.ws);
   if ('error' in s) {
     // The transport's own words may carry the box's reply: logged, not shown.
-    logger.warn('shared read: could not open the linked box', s.error);
+    logger.warn('shared read: could not open the linked box', s.error.slice(0, 500));
     return { ok: false, error: SHARED_UNREACHABLE };
   }
   try {
@@ -93,10 +159,50 @@ export async function sharedRead(
       { name: tool, arguments: args },
       { timeout: CALL_TIMEOUT_MS },
     );
-    return resultOutput(res);
+    return resultOutput(res, opts.cap);
   } catch (err) {
-    return toolError(err, 'shared_read', `${s.peerName}: `);
+    // A failed reply carries the box's own words: cut, as resultOutput does.
+    const failed = toolError(err, 'shared_read', `${s.peerName}: `);
+    return failed.ok ? failed : { ...failed, error: failed.error.slice(0, 500) };
   } finally {
     await s.close();
+  }
+}
+
+/** What of a shared file is asked: the file, its thumbnail or its view copy. */
+export type SharedFilePart = 'raw' | 'thumb' | 'view';
+
+/**
+ * A shared file's bytes, streamed from the linked box `peerId` (its GET
+ * /api/federation/files/:id, as the box login the other side bound us to):
+ * the box's own answer, or null when no workspace of the caller holds the
+ * box, or it did not answer. The body is the other box's and is passed on,
+ * never kept; the caller names the headers it sends with it.
+ */
+export async function sharedFile(
+  ownerId: string,
+  peerId: string,
+  fileId: string,
+  part: SharedFilePart,
+  opts: { ws?: string; signal?: AbortSignal } = {},
+): Promise<Response | null> {
+  const id = peerId.toLowerCase();
+  if (!(await scopeHoldsPeer(id))) return null;
+  const target = await targetOf(ownerId, id);
+  if ('error' in target) return null;
+  const url = new URL(`${target.peer.baseUrl}/api/federation/files/${encodeURIComponent(fileId)}`);
+  url.searchParams.set(part, '1');
+  if (opts.ws) url.searchParams.set('ws', opts.ws);
+  try {
+    return await egressFetch(
+      url,
+      { headers: { Authorization: `Bearer ${target.token}` }, signal: opts.signal },
+      // The box itself answers: a redirect could send this box to an address
+      // of the other side's choosing.
+      { allowLan: true, redirect: 'error' },
+    );
+  } catch (err) {
+    logger.warn('shared file: the linked box did not answer', err);
+    return null;
   }
 }

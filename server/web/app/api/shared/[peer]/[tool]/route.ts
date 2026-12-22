@@ -2,12 +2,18 @@ import { NextResponse } from '@/server/http-compat';
 import { ownerCaller } from '@/lib/auth';
 import { routePolicy } from '@/lib/auth/route-declaration';
 import { apiError } from '@/lib/api-error';
-import { isSharedReadTool, scopeHoldsPeer, sharedRead } from '@mantle/tools/shared-read';
+import {
+  SHARED_SCREEN_CAP,
+  isSharedReadTool,
+  scopeHoldsPeer,
+  sharedRead,
+} from '@mantle/tools/shared-read';
 
 /**
- * GET /api/shared/:peer/:tool?args=<json>: one read on a linked box, for a
+ * GET /api/shared/:peer/:tool?args=<json>&ws=<id>: one read on a linked box, for a
  * user of a workspace that holds it (docs/federation.md, "Shared
- * workspaces"). The box answers as the login it bound us to; the result is
+ * workspaces"). The box answers as the login it bound us to, from the one
+ * workspace `ws` names (none: every one shared with us); the result is
  * its content, live, and nothing is kept here. The checks are the reader's
  * (@mantle/tools/shared-read): the scope holds the peer, the tool is a read.
  */
@@ -20,7 +26,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ peer: string; t
   const { peer, tool } = await ctx.params;
   if (!isSharedReadTool(tool)) return apiError('bad_input', `${tool}: not a shared read.`);
   if (!(await scopeHoldsPeer(peer))) return apiError('not_found');
-  const raw = new URL(req.url).searchParams.get('args');
+  const q = new URL(req.url).searchParams;
+  const raw = q.get('args');
   let args: unknown = {};
   if (raw) {
     try {
@@ -32,7 +39,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ peer: string; t
   if (!args || typeof args !== 'object' || Array.isArray(args)) {
     return apiError('bad_input', 'args: a JSON object.');
   }
-  const res = await sharedRead(user.id, peer, tool, args as Record<string, unknown>);
+  const res = await sharedRead(user.id, peer, tool, args as Record<string, unknown>, {
+    ws: q.get('ws') ?? undefined,
+    cap: SHARED_SCREEN_CAP,
+  });
   if (!res.ok) return apiError('upstream', res.error);
   return NextResponse.json({ result: res.output });
 }

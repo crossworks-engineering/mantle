@@ -636,7 +636,7 @@ member logins (6):
   GET /api/member/push/subscriptions
   GET /api/member/realtime
   PUT /api/member/push/preferences
-owner rows open to members (159):
+owner rows open to members (160):
   DELETE /api/apps/:id
   DELETE /api/apps/:id/cover
   DELETE /api/apps/:id/draft
@@ -698,6 +698,7 @@ owner rows open to members (159):
   GET /api/search
   GET /api/secrets
   GET /api/secrets/:id
+  GET /api/shared
   GET /api/shared/:peer/:tool
   GET /api/shares
   GET /api/tables
@@ -796,7 +797,7 @@ owner rows open to members (159):
   PUT /api/recall/maps/:id/cards/:card
   PUT /api/tables/:id/draft
   PUT /api/tree/items/:id/pin
-public (no credential, or its own) (48):
+public (no credential, or its own) (49):
   DELETE /api/auth/oidc/link
   DELETE /api/sidecar/mail/accounts/:id
   DELETE /api/sidecar/state/:key
@@ -809,6 +810,7 @@ public (no credential, or its own) (48):
   GET /api/auth/oidc/status
   GET /api/auth/pair/:id
   GET /api/auth/whoami
+  GET /api/federation/files/:id
   GET /api/federation/node/:id
   GET /api/gateway/registry
   GET /api/microsoft/oauth/callback

@@ -229,6 +229,9 @@
     "GET /api/events": "event_list",
     "GET /api/events/:id": "event_get",
     "GET /api/export/:id": { "tool": ["export_node", "pdf_render"], "gap": "no md or csv" },
+    "GET /api/federation/files/:id": {
+      "none": "outside: a linked brain calls this with its peer token"
+    },
     "GET /api/federation/node/:id": {
       "none": "outside: a linked brain calls this with its peer token"
     },
@@ -411,7 +414,11 @@
     },
     "GET /api/settings/search-languages": "search_languages",
     "GET /api/settings/worker-groups": "worker_group_list",
-    "GET /api/shared/:peer/:tool": { "planned": "shared_read" },
+    "GET /api/shared": "shared_list",
+    "GET /api/shared/:peer/:tool": "shared_read",
+    "GET /api/shared/:peer/files/:id": {
+      "none": "bytes: the picture or download of a shared file; shared_read gives its text"
+    },
     "GET /api/shares": { "planned": "link_list" },
     "GET /api/shares/all": { "planned": "link_list" },
     "GET /api/shell": {

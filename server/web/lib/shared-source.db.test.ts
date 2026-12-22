@@ -1,0 +1,301 @@
+/**
+ * What a linked box reads here as its box login (docs/federation.md,
+ * "Shared workspaces: a box is a user"), end to end on a real, migrated
+ * Postgres: the peer token becomes the caller, the one MCP surface runs in
+ * the box login's workspaces, and `?ws=` narrows a connection to one
+ * of them. The box login has no private workspace of its own.
+ *
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/shared-source.db.test.ts
+ */
+import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { type Server, createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createMigratedScratchDatabase, superuserExec } from '@mantle/db/test-support';
+import { boxLoginEmail } from '@mantle/client-types/box-login';
+
+const URL = process.env.MANTLE_TEST_DATABASE_URL;
+
+type Handler = (args: Record<string, unknown>, extra: unknown) => Promise<unknown>;
+type Reply = { isError?: boolean; content?: { text?: string }[] };
+
+describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => {
+  let m: typeof import('@mantle/db');
+  let sql: Parameters<typeof m.ensureViewerRoles>[0];
+  let ls: typeof import('@mantle/mcp-core');
+  let auth: typeof import('./mcp-auth');
+  let scratch: Awaited<ReturnType<typeof createMigratedScratchDatabase>> | null = null;
+  const anchor = randomUUID();
+  const box = randomUUID();
+  const wsA = randomUUID();
+  const wsB = randomUUID();
+  const wsOther = randomUUID();
+  let noteOther = '';
+  let pageA = '';
+  let fileA = '';
+  let fileOther = '';
+  const peerNode = randomUUID();
+  const peerId = randomUUID();
+  const token = `mtlpeer_${randomUUID().replace(/-/g, '')}`;
+  // The receiving side: this same brain, linked to itself (the peer's own
+  // address and token), and one of its users.
+  const reader = randomUUID();
+  const outsider = randomUUID();
+  const wsLocal = randomUUID();
+  const files = mkdtempSync(path.join(tmpdir(), 'shared-source-'));
+  let web: Server;
+
+  /** The caller of one MCP request with the box's token. */
+  const callerOf = (query = '') =>
+    auth.resolveMcpCaller(
+      new Request(`http://x/api/mcp${query}`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}` },
+      }),
+    );
+  const surface = async (query = '') => {
+    const caller = await callerOf(query);
+    if (!caller) throw new Error('no caller');
+    const prepared = await ls.prepareCallerTools(caller);
+    const out = new Map<string, Handler>();
+    const fake = {
+      registerTool: (name: string, _c: unknown, handler: Handler) => void out.set(name, handler),
+    };
+    ls.registerPreparedTools(fake as never, prepared);
+    return out;
+  };
+  const read = async (tool: string, args: Record<string, unknown> = {}, query = '') => {
+    const handler = (await surface(query)).get(tool);
+    if (!handler) throw new Error(`${tool} is not on the surface`);
+    const r = (await handler(args, {})) as Reply;
+    const text = (r.content ?? []).map((p) => p.text ?? '').join('\n');
+    return { isError: r.isError ?? false, text, json: r.isError ? null : JSON.parse(text) };
+  };
+
+  beforeAll(async () => {
+    scratch = await createMigratedScratchDatabase(URL!);
+    process.env.DATABASE_URL = scratch.url;
+    // The view roles' passwords come from the cluster's shared test key; the
+    // peer's token is sealed with a real one.
+    process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
+    process.env.MANTLE_MASTER_KEY_NEXT = Buffer.alloc(32, 7).toString('base64');
+    process.env.MANTLE_FILES_ROOT = path.join(files, 'files');
+    m = await import('@mantle/db');
+    sql = (m.systemDb as unknown as { $client: typeof sql }).$client;
+    ls = await import('@mantle/mcp-core');
+    auth = await import('./mcp-auth');
+    const { hashToken } = await import('@mantle/content/peers-crypto');
+    await sql`insert into auth.users (id, email, password_hash, is_owner, role, display_name) values
+      (${anchor}, 'owner@example.invalid', 'x', true, 'admin', 'Olive Owner')`;
+    await sql`insert into spaces (id, kind, login_id) values (${anchor}, 'brain', ${anchor})
+      on conflict (id) do nothing`;
+    await (await import('@mantle/db/test-support')).runWorkspacesSwitch();
+    await sql`insert into auth.users (id, email, password_hash, is_owner, role, display_name)
+      values (${box}, ${boxLoginEmail(box)}, 'x', false, 'member', 'Site box'),
+             (${reader}, 'reader@example.invalid', 'x', false, 'member', 'Rita Reader'),
+             (${outsider}, 'outsider@example.invalid', 'x', false, 'member', 'Otto Outsider')`;
+    await sql`insert into profiles (user_id, preferences)
+      values (${anchor}, '{"remoteMcpEnabled":true}'::jsonb)
+      on conflict (user_id) do update set preferences = excluded.preferences`;
+    await superuserExec(
+      scratch.url,
+      m.sql`insert into workspaces (id, owner_id, name) values
+        (${wsA}, ${anchor}, 'Engineering'), (${wsB}, ${anchor}, 'Safety'),
+        (${wsOther}, ${anchor}, 'Not shared'), (${wsLocal}, ${anchor}, 'Site team')`,
+    );
+    await superuserExec(
+      scratch.url,
+      m.sql`insert into workspace_users (workspace_id, login_id) values (${wsA}, ${box}), (${wsB}, ${box}), (${wsLocal}, ${reader}),
+        (${wsOther}, ${outsider})`,
+    );
+    const notes = await import('@mantle/content/notes');
+    const grant = async (id: string, ws: string) => {
+      await m.withSubtreeHeads(id, [], (tx) =>
+        tx.execute(m.sql`insert into item_grants (node_id, workspace_id) values (${id}, ${ws})`),
+      );
+      return id;
+    };
+    const place = async (title: string, ws: string) =>
+      grant((await notes.createNote(anchor, { title, content: `# ${title}` })).id, ws);
+    await place('Pump guide', wsA);
+    await place('Permit guide', wsB);
+    noteOther = await place('Private plan', wsOther);
+    const pages = await import('@mantle/content/pages');
+    const doc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Start the pump.' }] }],
+    };
+    pageA = await grant((await pages.createPage(anchor, { title: 'Pump page', doc })).id, wsA);
+    await sql`insert into nodes (id, owner_id, type, title, slug, path)
+      values (${randomUUID()}, ${anchor}, 'branch', 'Files', 'files', 'files')`;
+    const { upsertFile } = await import('@mantle/files');
+    const file = async (filename: string, ws: string) => {
+      const row = await upsertFile({
+        ownerId: anchor,
+        parentPath: 'files',
+        filename,
+        bytes: Buffer.from(`the bytes of ${filename}`),
+      });
+      return grant(row.id, ws);
+    };
+    fileA = await file('pump.txt', wsA);
+    fileOther = await file('plan.txt', wsOther);
+    await sql`insert into nodes (id, owner_id, type, title, path)
+      values (${peerNode}, ${anchor}, 'mantle_peer', 'Site', 'peers')`;
+    // The two routes a linked box calls, served for real.
+    const mcp = await import('@/app/api/mcp/route');
+    const bytes = await import('@/app/api/federation/files/[id]/route');
+    web = createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on('data', (c: Buffer) => chunks.push(c));
+      req.on('end', async () => {
+        const url = new globalThis.URL(req.url ?? '/', 'http://x');
+        const request = new Request(url, {
+          method: req.method,
+          headers: req.headers as Record<string, string>,
+          ...(chunks.length ? { body: Buffer.concat(chunks) } : {}),
+        });
+        const id = url.pathname.split('/').pop() ?? '';
+        const out = url.pathname.startsWith('/api/federation/files/')
+          ? await bytes.GET(request, { params: Promise.resolve({ id }) })
+          : await mcp.POST(request);
+        res.writeHead(out.status, Object.fromEntries(out.headers));
+        res.end(Buffer.from(await out.arrayBuffer()));
+      });
+    });
+    await new Promise<void>((done) => web.listen(0, '127.0.0.1', done));
+    const { seal } = await import('@mantle/crypto');
+    await sql`insert into mantle_peers
+        (id, owner_id, node_id, display_name, base_url, inbound_token_hash, outbound_token_enc,
+         acts_as_login_id)
+      values (${peerId}, ${anchor}, ${peerNode}, 'Site',
+              ${`http://127.0.0.1:${(web.address() as AddressInfo).port}`},
+              ${hashToken(token)}, ${seal(token, peerId).ciphertext}, ${box})`;
+    await superuserExec(
+      scratch.url,
+      m.sql`insert into workspace_resources (workspace_id, type, ref_id)
+        values (${wsLocal}, 'peer', ${peerId})`,
+    );
+  }, 180_000);
+
+  afterAll(async () => {
+    web?.close();
+    rmSync(files, { recursive: true, force: true });
+    if (m) await m.closeDb();
+    await scratch?.drop();
+  }, 60_000);
+
+  it('lists the workspaces shared with it, and no private one', async () => {
+    const r = await read('workspaces_list');
+    expect(r.isError, r.text).toBe(false);
+    const names = (r.json as { workspaces: { name: string }[] }).workspaces.map((w) => w.name);
+    expect(names.sort()).toEqual(['Engineering', 'Safety']);
+  });
+
+  it('reads what those workspaces hold, and nothing else', async () => {
+    const list = await read('note_list');
+    const titles = (list.json as { title: string }[]).map((n) => n.title).sort();
+    expect(titles).toEqual(['Permit guide', 'Pump guide']);
+    expect((await read('note_get', { id: noteOther })).isError).toBe(true);
+  });
+
+  it('?ws= narrows a connection to one of them; one it is not in reads nothing', async () => {
+    const titles = async (query: string) =>
+      ((await read('note_list', {}, query)).json as { title: string }[]).map((n) => n.title);
+    expect(await titles(`?ws=${wsA}`)).toEqual(['Pump guide']);
+    expect(await titles(`?ws=${wsB.toUpperCase()}`)).toEqual(['Permit guide']);
+    for (const ws of [wsOther, 'not-an-id']) {
+      expect((await surface(`?ws=${ws}`)).size, ws).toBe(0);
+    }
+  });
+
+  it('a page comes with its document, for the screen that draws it', async () => {
+    const page = (await read('page_get', { id: pageA })).json as { doc: { type: string } };
+    expect(page.doc.type).toBe('doc');
+  });
+
+  it('GET /api/federation/files/:id streams a shared file, and only a shared one', async () => {
+    const { GET } = await import('@/app/api/federation/files/[id]/route');
+    const get = (id: string, query = '?raw=1', bearer = token) =>
+      GET(
+        new Request(`http://x/api/federation/files/${id}${query}`, {
+          headers: { authorization: `Bearer ${bearer}` },
+        }),
+        { params: Promise.resolve({ id }) },
+      );
+    const ok = await get(fileA);
+    expect(ok.status).toBe(200);
+    expect(await ok.text()).toBe('the bytes of pump.txt');
+    expect((await get(fileA, `?raw=1&ws=${wsA}`)).status).toBe(200);
+    // Not in that workspace, not shared at all, no part asked, no token.
+    expect((await get(fileA, `?raw=1&ws=${wsB}`)).status).toBe(404);
+    expect((await get(fileOther)).status).toBe(404);
+    expect((await get(fileOther, `?raw=1&ws=${wsOther}`)).status).toBe(404);
+    expect((await get(fileA, '')).status).toBe(400);
+    expect((await get(fileA, '?raw=1', 'mtlpeer_none')).status).toBe(401);
+  });
+
+  it('a linked box does not read a third box through this one', async () => {
+    const on = await surface();
+    for (const [tool, args] of [
+      ['shared_list', {}],
+      ['shared_search', { q: 'pump' }],
+      ['shared_read', { box: 'x', tool: 'page_list' }],
+    ] as const) {
+      const handler = on.get(tool);
+      if (!handler) continue; // not on its surface at all
+      expect(((await handler(args, {})) as Reply).isError, tool).toBe(true);
+    }
+  });
+
+  /** Run as a user of this brain, in their scope. */
+  const as = async <T>(login: string, fn: () => Promise<T>): Promise<T> =>
+    m.withTurnScope(await ls.mcpLoginScope(login), fn);
+
+  it('the other side: a user of a workspace that holds the box reads it, live', async () => {
+    const shared = await import('@mantle/tools/shared-read');
+    await as(reader, async () => {
+      const [held] = await shared.sharedBoxes(anchor);
+      expect(held).toMatchObject({ id: peerId, name: 'Site' });
+      expect(held!.workspaces).toEqual([{ id: wsLocal, name: 'Site team' }]);
+      const list = await shared.sharedRead(anchor, peerId, 'note_list', {}, { ws: wsA });
+      expect((list as { output: { title: string }[] }).output.map((n) => n.title)).toEqual([
+        'Pump guide',
+      ]);
+      const file = await shared.sharedFile(anchor, peerId, fileA, 'raw', { ws: wsA });
+      expect(await file!.text()).toBe('the bytes of pump.txt');
+      expect((await shared.sharedFile(anchor, peerId, fileOther, 'raw'))!.status).toBe(404);
+    });
+  });
+
+  it('the other side: a user no workspace of whom holds the box reads nothing', async () => {
+    const shared = await import('@mantle/tools/shared-read');
+    await as(outsider, async () => {
+      expect(await shared.sharedBoxes(anchor)).toEqual([]);
+      expect((await shared.sharedRead(anchor, peerId, 'note_list', {})).ok).toBe(false);
+      expect(await shared.sharedFile(anchor, peerId, fileA, 'raw')).toBeNull();
+    });
+  });
+
+  it('an agent lists, searches and reads what is shared, by the same reader', async () => {
+    const { SHARED_TOOLS } = await import('@mantle/tools');
+    const run = (slug: string, input: Record<string, unknown>) =>
+      as(reader, () =>
+        SHARED_TOOLS.find((t) => t.slug === slug)!.handler(input, { ownerId: anchor } as never),
+      );
+    const list = (await run('shared_list', {})) as {
+      output: { boxes: { workspaces: { name: string }[] }[] };
+    };
+    expect(list.output.boxes[0]!.workspaces.map((w) => w.name).sort()).toEqual([
+      'Engineering',
+      'Safety',
+    ]);
+    const page = await run('shared_read', { box: 'site', tool: 'page_get', args: { id: pageA } });
+    expect(page).toMatchObject({ ok: true, untrusted: true, output: { title: 'Pump page' } });
+    expect((await run('shared_read', { box: 'site', tool: 'page_create' })).ok).toBe(false);
+    expect((await run('shared_read', { box: 'other', tool: 'page_list' })).ok).toBe(false);
+  });
+});

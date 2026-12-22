@@ -17,6 +17,7 @@
  * that would reach the database is not in the sweep (the db broker, rows,
  * aggregate and evaluate run only as far as the share gate).
  */
+import { Readable } from 'node:stream';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -158,10 +159,14 @@ vi.mock('./pages/appearance', () => ({
 
 vi.mock('../lib/files', async (orig) => ({
   ...(await orig<typeof import('../lib/files')>()),
-  readFileById: async ({ fileId }: { fileId: string }) => {
+  openFileById: async ({ fileId }: { fileId: string }) => {
     await seen('file bytes');
     return fileId === 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-      ? { bytes: Buffer.from('png'), row: { mimeType: 'image/png', filename: 'a.png' } }
+      ? {
+          size: 3,
+          stream: Readable.from([Buffer.from('png')]),
+          row: { mimeType: 'image/png', filename: 'a.png' },
+        }
       : null;
   },
 }));

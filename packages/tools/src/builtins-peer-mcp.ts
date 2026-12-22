@@ -78,13 +78,16 @@ async function openPeer(ownerId: string, ref: string): Promise<PeerSession | { e
 
 /** Open an MCP session to a peer whose row and token the caller already
  *  read (openPeer: the connectors area; shared-read.ts: a user of a
- *  workspace that holds the peer). */
+ *  workspace that holds the peer). `ws`: read that one workspace of the
+ *  login the peer binds us to, and no other. */
 export async function openPeerTarget(
   ownerId: string,
   target: PeerTarget,
+  ws?: string,
 ): Promise<PeerSession | { error: string }> {
   if ('error' in target) return target;
   const url = new URL(`${target.peer.baseUrl}/api/mcp`);
+  if (ws) url.searchParams.set('ws', ws);
   const transport = new StreamableHTTPClientTransport(url, {
     requestInit: { headers: { Authorization: `Bearer ${target.token}` } },
     fetch: peerMcpFetch,
@@ -131,8 +134,9 @@ async function withPeer(
   }
 }
 
-/** A remote tool result as one output: its text joined, JSON when it parses. */
-export function resultOutput(raw: unknown): ToolHandlerResult {
+/** A remote tool result as one output: its text joined, JSON when it parses.
+ *  Text past `cap` is cut, and then it is text, not JSON. */
+export function resultOutput(raw: unknown, cap = RESULT_TEXT_CAP): ToolHandlerResult {
   const res = (raw ?? {}) as { content?: unknown; isError?: unknown };
   const parts = Array.isArray(res.content) ? res.content : [];
   let text = parts
@@ -140,10 +144,10 @@ export function resultOutput(raw: unknown): ToolHandlerResult {
       p && typeof p === 'object' && 'text' in p ? String((p as { text: unknown }).text) : '',
     )
     .join('\n');
-  const truncated = text.length > RESULT_TEXT_CAP;
-  if (truncated) text = text.slice(0, RESULT_TEXT_CAP);
+  const truncated = text.length > cap;
+  if (truncated) text = text.slice(0, cap);
   if (res.isError) return { ok: false, error: text.slice(0, 2000) || 'the peer tool failed' };
-  let output: unknown = truncated ? `${text}\n[truncated at ${RESULT_TEXT_CAP} chars]` : text;
+  let output: unknown = truncated ? `${text}\n[truncated at ${cap} chars]` : text;
   if (!truncated) {
     try {
       output = JSON.parse(text);

@@ -94,7 +94,7 @@ export function mcpGateCaller(prepared: PreparedCallerTools): GateCaller {
     admin: view,
     // The scope the listing read (none: nothing listed).
     ...(prepared.scope ? { scope: prepared.scope } : {}),
-    enterScope: mcpScopeEntry(caller.loginId),
+    enterScope: mcpScopeEntry(caller.loginId, caller.ws),
     createFallback: { privateWs: prepared.privateWs },
     createHome: mcpCreateHomeRule(prepared.privateWs, noHome),
     facts: Object.freeze({

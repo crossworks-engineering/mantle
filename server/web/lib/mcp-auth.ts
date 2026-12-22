@@ -207,7 +207,7 @@ async function findMcpCaller(req: Request): Promise<McpCaller | null> {
   const token = bearerFrom(req);
   if (!token) return null;
 
-  if (token.startsWith(PEER_TOKEN_PREFIX)) return callerFromPeerToken(token);
+  if (token.startsWith(PEER_TOKEN_PREFIX)) return callerFromPeerToken(req, token);
   if (isAccessKey(token)) return callerFromAccessKey(req, token);
 
   const grant = await grantFromAccessToken(token);
@@ -370,7 +370,7 @@ export async function auditMcpKeyCall(
   }
 }
 
-async function callerFromPeerToken(token: string): Promise<McpCaller | null> {
+async function callerFromPeerToken(req: Request, token: string): Promise<McpCaller | null> {
   const peer = await verifyInboundToken(token);
   if (!peer) return null;
   const scope = peerAccessScopeOf(peer.accessScope);
@@ -384,6 +384,7 @@ async function callerFromPeerToken(token: string): Promise<McpCaller | null> {
   if (!row || row.disabledAt || !row.email) return null;
   // A role this code does not know is no login (fail closed).
   if (!isLoginRole(row.role)) return null;
+  const ws = new URL(req.url).searchParams.get('ws');
   // A linked brain acts as the login it is bound to, as that login is now
   // (no role is kept on the peer): it reads that login's workspaces, and
   // only narrows it, with its own write switch and the risky-tool rule (the
@@ -396,6 +397,9 @@ async function callerFromPeerToken(token: string): Promise<McpCaller | null> {
     displayName: row.displayName,
     via: 'peer',
     peerId: peer.id,
+    // One shared workspace (`?ws=`): the connection reads that one of the
+    // login's workspaces, so two of them never mix (docs/federation.md).
+    ...(ws !== null ? { ws } : {}),
     // The owner's own peer: bound to the anchor login and made by it.
     peerByOwner: adminLogin(row) && row.id === peer.ownerId && peer.createdBy === peer.ownerId,
     write: peer.writeEnabled,

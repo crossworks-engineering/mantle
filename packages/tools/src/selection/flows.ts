@@ -103,7 +103,7 @@ export const TOOL_FLOWS: readonly ToolFlow[] = [
   {
     slug: 'delegate',
     title: 'Hand work to a specialist or another memory core',
-    when: "large authoring jobs, research, apps, diagrams; other people's Mantles",
+    when: "large authoring jobs, research, apps, diagrams; other people's Mantles and the workspaces linked boxes share",
     groups: ['delegation', 'federation', 'federation-write'],
   },
   {

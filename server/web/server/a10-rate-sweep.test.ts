@@ -528,6 +528,18 @@ const SWEEP_CELLS: readonly SweepCell[] = [
       limits: [members('member-thumbs', 60)],
     }),
   ]),
+  // A shared file's bytes, streamed from a linked box: the same budgets.
+  ...getHead('/api/shared/:peer/files/:id', {
+    cred: 'member',
+    query: '?raw=1',
+    limits: [members('member-bytes', 240)],
+    freeQuery: '',
+  }),
+  ...getHead('/api/shared/:peer/files/:id', {
+    cred: 'member',
+    query: '?thumb=1',
+    limits: [members('member-thumbs', 60)],
+  }),
   ...getHead('/api/v1/files/:id/download', {
     cred: 'member',
     limits: [members('member-bytes', 240)],

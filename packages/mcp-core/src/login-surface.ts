@@ -36,7 +36,6 @@ import {
   gateLists,
   loginActor,
   runAsActor,
-  loginScopeFor,
   withTurnScope,
   type PolicyRef,
   type Tool,
@@ -62,6 +61,7 @@ import { keyEmailGuard } from './key-email-guard';
 import { keyAreasAllowTool } from './mcp-policy';
 import { mcpDefinition } from './mcp-defs';
 import { mcpGateCaller } from './gate-policy';
+import { mcpLoginScope } from './mcp-scope';
 import { registerGatedTool, type McpGate } from './gated-tools';
 import type { LoginRole } from '@mantle/client-types/role-names';
 
@@ -86,6 +86,10 @@ export type McpCaller = {
   riskyAllowed?: readonly string[];
   /** The peer whose token this is (its own rate budget). */
   peerId?: string;
+  /** A peer's connection to one shared workspace (`/api/mcp?ws=<id>`,
+   *  docs/federation.md "Shared workspaces"): its calls read that workspace
+   *  of its login and no other. Only a peer sets it. */
+  ws?: string;
   /** A peer bound to the owner that the owner registered itself: only
    *  then is its app_delete the owner's (purged after
    *  30 days). Any other peer's waits in the trash for the owner. */
@@ -177,17 +181,16 @@ export type PreparedCallerTools = {
   scope?: WorkspaceScope;
 };
 
-/** What the scope of `loginId` may list: whether it holds Admin, and its
+/** What `scope` may list: whether it holds Admin, and its
  *  Admin areas. Read in the scope, once per connection. */
-async function gateViewFor(loginId: string): Promise<AdminGateView> {
-  const scope = await loginScopeFor(loginId);
+async function gateViewFor(scope: WorkspaceScope): Promise<AdminGateView> {
   if (scope.ws.length === 0) return { holdsAdmin: false, areas: new Set() };
   return withTurnScope(scope, () => scopeAdminView(SCOPE_AREAS));
 }
 
 export async function prepareCallerTools(caller: McpCaller): Promise<PreparedCallerTools> {
-  const view = await gateViewFor(caller.loginId);
-  const scope = await loginScopeFor(caller.loginId);
+  const scope = await mcpLoginScope(caller.loginId, caller.ws);
+  const view = await gateViewFor(scope);
   // A status-only peer: its owner's scope, no create home and no
   // connector tools (it registers the status tools only).
   if (caller.statusOnly) {
@@ -196,7 +199,8 @@ export async function prepareCallerTools(caller: McpCaller): Promise<PreparedCal
   let privateWs: string | null = null;
   // The create rule's fallback for a user outside Admin (the route rule):
   // made with the login, so only once it is in a workspace.
-  if (!view.holdsAdmin && scope.ws.length > 0) {
+  // A connection narrowed to one workspace (`?ws=`) has no home outside it.
+  if (!view.holdsAdmin && scope.ws.length > 0 && caller.ws === undefined) {
     // THE create-home intent's fallback (@mantle/db createHomeIntent), once
     // per connection: it makes the private workspace when there is none,
     // and the login write gateway knows the pair from it. Each create then asks the same function with it.

@@ -48,6 +48,7 @@ export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   page: 'rich documents: drafts, blocks, commit, share',
   pdf: 'print to PDF, work on PDF files',
   peer: 'other memory cores linked to this one: ask them, search them, their tools',
+  shared: 'workspaces another box shares with the user: list, search and read them',
   pending: 'tool calls waiting for approval: list, read, reject',
   pipeline: 'the pipelines that read files into their databases: list, set, test, re-read',
   present: 'Present canvases: decks, dashboards, schematics',

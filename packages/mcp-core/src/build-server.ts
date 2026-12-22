@@ -73,6 +73,7 @@ import {
   EVENT_TOOLS,
   JOURNAL_TOOLS,
   PEER_TOOLS,
+  SHARED_TOOLS,
   EMAIL_TOOLS,
   RECALL_TOOLS,
   RECALL_WRITE_TOOLS,
@@ -290,6 +291,7 @@ export function registerMantleTools(
   registerBuiltinTools(RECALL_OWNER_TOOLS);
   registerBuiltinTools(JOURNAL_TOOLS);
   registerBuiltinTools(PEER_TOOLS);
+  registerBuiltinTools(SHARED_TOOLS);
   // Outbound email included: email_send is gated by the contacts allowlist the
   // same way it is for the responder, so the allowlist stays the boundary on
   // every surface rather than the surface being its own second boundary.

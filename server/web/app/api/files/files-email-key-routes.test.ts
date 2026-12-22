@@ -7,6 +7,7 @@
  * before. The lookup itself is pinned by
  * packages/files/src/email-attachments.db.test.ts.
  */
+import { Readable } from 'node:stream';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AccessKeyGrant } from '@/lib/access-keys';
 import { runWithRequestContext } from '@/server/request-context';
@@ -69,9 +70,10 @@ vi.mock('@/lib/files', async (importOriginal) => ({
   listRecentFiles: vi.fn(async () => [row(PLAIN), row(MAIL)]),
   listFiles: vi.fn(async () => [row(PLAIN), row(MAIL)]),
   fileById: vi.fn(async ({ fileId }: { fileId: string }) => row(fileId)),
-  readFileById: vi.fn(async ({ fileId }: { fileId: string }) => ({
+  openFileById: vi.fn(async ({ fileId }: { fileId: string }) => ({
     row: { ...row(fileId), mimeType: 'application/pdf' },
-    bytes: Buffer.from('%PDF'),
+    size: 4,
+    stream: Readable.from([Buffer.from('%PDF')]),
   })),
 }));
 

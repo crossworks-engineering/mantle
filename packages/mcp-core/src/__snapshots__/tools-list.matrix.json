@@ -1,6 +1,6 @@
 {
  "admin/oauth/rw/null/[]/false:": {
-  "sha256": "94ad2e098c3359964cdcce08d9f59d3eee2c1b3be5cc061573dd77189cb98b85",
+  "sha256": "387e2dd70d314c3d68085f9ea1da239b0517868834031416293085fc7c9b1e98",
   "names": [
    "access_grant_add",
    "app_build",
@@ -236,6 +236,9 @@
    "screenshots",
    "search",
    "search_chunks",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "table_aggregate",
    "table_get",
@@ -256,7 +259,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "1868f6120be66682cd07c864084bac17c71d7a7bcb455ded57a1400ec5fa335e",
+  "sha256": "d6f963bc5ed7c2605bd703ae1c6f1a217a5bd869be19ccc51331b8d41604af6d",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -625,6 +628,9 @@
    "search",
    "search_chunks",
    "service_list",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "sync_drive_browse",
@@ -653,7 +659,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "1ea09b4bfeaa8dad087f2e8dcb09156d3e09bdab4e82de7ccf3b772440022bfb",
+  "sha256": "760fb99feec5724d45a4efce34b6a5e7506d1776bf25b7829e4e64e990d1fc88",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -966,6 +972,9 @@
    "search",
    "search_chunks",
    "service_list",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "table_aggregate",
@@ -987,7 +996,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:": {
-  "sha256": "8a3ee3e513183f18f9e2297892b5d4393c4f7604915456750a378c4fe24353c1",
+  "sha256": "a058741602db9ce5543554fbe77bec9ee9c2d9f11f44f76fa4514859420f7b53",
   "names": [
    "access_grant_add",
    "app_build",
@@ -1262,6 +1271,9 @@
    "screenshots",
    "search",
    "search_chunks",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "table_aggregate",
@@ -4177,7 +4189,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/false:": {
-  "sha256": "1bd2174695591769e6ee18fcdfc994869ceefa02f44a828d1ed58c73511d2e48",
+  "sha256": "9efb373ad5c668f88a261e168163882ac1a0c1860bb86a9036037a9cb43a0b70",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4261,6 +4273,9 @@
    "screenshots",
    "search",
    "search_chunks",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "table_aggregate",
    "table_get",
@@ -4281,7 +4296,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a9bf42e4dbc8b2ffc0c19dbc876cb2dedac7692f76d708fd0352102b1fd750e7",
+  "sha256": "28b6b1bf7734549cb64cef038f625b87cec897749fb02e8ca48f24065cad48d7",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4402,6 +4417,9 @@
    "search",
    "search_chunks",
    "service_list",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "sync_drive_browse",
@@ -4430,7 +4448,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings": {
-  "sha256": "7939fbe08e5006067f8f7f9af98cf89715d79fc90c1db589e71c9a8d5571c5e6",
+  "sha256": "39e9988afb7380eb8ff6125cb2ddd0b627917ff2a630c69233e00c34a7117c7e",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4536,6 +4554,9 @@
    "search",
    "search_chunks",
    "service_list",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "table_aggregate",
@@ -4557,7 +4578,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:": {
-  "sha256": "2a47d3d4534d2009664582f6132dcde60ff83a01c23f3e0c27712482ece994f1",
+  "sha256": "220356acd58268b1009aec61a255f51eff7c2135ba386ae773db1eba84efc87d",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4650,6 +4671,9 @@
    "screenshots",
    "search",
    "search_chunks",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "table_aggregate",
@@ -6105,7 +6129,7 @@
   ]
  },
  "member/oauth/rw/null/[]/false:": {
-  "sha256": "94ad2e098c3359964cdcce08d9f59d3eee2c1b3be5cc061573dd77189cb98b85",
+  "sha256": "387e2dd70d314c3d68085f9ea1da239b0517868834031416293085fc7c9b1e98",
   "names": [
    "access_grant_add",
    "app_build",
@@ -6341,6 +6365,9 @@
    "screenshots",
    "search",
    "search_chunks",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "table_aggregate",
    "table_get",
@@ -6361,7 +6388,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "1868f6120be66682cd07c864084bac17c71d7a7bcb455ded57a1400ec5fa335e",
+  "sha256": "d6f963bc5ed7c2605bd703ae1c6f1a217a5bd869be19ccc51331b8d41604af6d",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6730,6 +6757,9 @@
    "search",
    "search_chunks",
    "service_list",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "sync_drive_browse",
@@ -6758,7 +6788,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "1ea09b4bfeaa8dad087f2e8dcb09156d3e09bdab4e82de7ccf3b772440022bfb",
+  "sha256": "760fb99feec5724d45a4efce34b6a5e7506d1776bf25b7829e4e64e990d1fc88",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -7071,6 +7101,9 @@
    "search",
    "search_chunks",
    "service_list",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "table_aggregate",
@@ -7092,7 +7125,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:": {
-  "sha256": "8a3ee3e513183f18f9e2297892b5d4393c4f7604915456750a378c4fe24353c1",
+  "sha256": "a058741602db9ce5543554fbe77bec9ee9c2d9f11f44f76fa4514859420f7b53",
   "names": [
    "access_grant_add",
    "app_build",
@@ -7367,6 +7400,9 @@
    "screenshots",
    "search",
    "search_chunks",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "table_aggregate",
@@ -10282,7 +10318,7 @@
   ]
  },
  "member/oauth/ro/null/[]/false:": {
-  "sha256": "1bd2174695591769e6ee18fcdfc994869ceefa02f44a828d1ed58c73511d2e48",
+  "sha256": "9efb373ad5c668f88a261e168163882ac1a0c1860bb86a9036037a9cb43a0b70",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10366,6 +10402,9 @@
    "screenshots",
    "search",
    "search_chunks",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "table_aggregate",
    "table_get",
@@ -10386,7 +10425,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a9bf42e4dbc8b2ffc0c19dbc876cb2dedac7692f76d708fd0352102b1fd750e7",
+  "sha256": "28b6b1bf7734549cb64cef038f625b87cec897749fb02e8ca48f24065cad48d7",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10507,6 +10546,9 @@
    "search",
    "search_chunks",
    "service_list",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "sync_drive_browse",
@@ -10535,7 +10577,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings": {
-  "sha256": "7939fbe08e5006067f8f7f9af98cf89715d79fc90c1db589e71c9a8d5571c5e6",
+  "sha256": "39e9988afb7380eb8ff6125cb2ddd0b627917ff2a630c69233e00c34a7117c7e",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10641,6 +10683,9 @@
    "search",
    "search_chunks",
    "service_list",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "table_aggregate",
@@ -10662,7 +10707,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:": {
-  "sha256": "2a47d3d4534d2009664582f6132dcde60ff83a01c23f3e0c27712482ece994f1",
+  "sha256": "220356acd58268b1009aec61a255f51eff7c2135ba386ae773db1eba84efc87d",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10755,6 +10800,9 @@
    "screenshots",
    "search",
    "search_chunks",
+   "shared_list",
+   "shared_read",
+   "shared_search",
    "skill_get",
    "summarize_text",
    "table_aggregate",

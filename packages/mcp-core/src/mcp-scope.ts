@@ -25,6 +25,7 @@ import {
   type AdminView,
   type PolicyScope,
   type ScopeArea,
+  type WorkspaceScope,
 } from '@mantle/db';
 import { NO_SCOPE_ERROR } from '@mantle/std';
 import { scopeAdminView } from '@mantle/tools';
@@ -40,14 +41,32 @@ import { scopeAdminView } from '@mantle/tools';
 export const NO_WORKSPACE_ERROR = NO_SCOPE_ERROR;
 
 /**
+ * The scope of `loginId`'s MCP calls: the login's own, or with `ws` (a
+ * linked box's connection to one shared workspace, McpCaller.ws) that one
+ * workspace of it. It only narrows: a workspace the login is not in leaves
+ * no workspace.
+ */
+export async function mcpLoginScope(loginId: string, ws?: string): Promise<WorkspaceScope> {
+  const scope = await loginScopeFor(loginId);
+  if (ws === undefined) return scope;
+  const only = ws.toLowerCase();
+  return {
+    ...scope,
+    ws: scope.ws.filter((id) => id === only),
+    modWs: scope.modWs.filter((id) => id === only),
+  };
+}
+
+/**
  * The scope entry of `loginId`'s MCP calls (see the module comment), as a
- * gate caller's `enterScope`.
+ * gate caller's `enterScope`; `ws` as mcpLoginScope takes it.
  */
 export function mcpScopeEntry(
   loginId: string,
+  ws?: string,
 ): <T>(writes: boolean, fn: () => Promise<T>) => Promise<T> {
   return async <T>(_writes: boolean, fn: () => Promise<T>): Promise<T> => {
-    const scope = await loginScopeFor(loginId);
+    const scope = await mcpLoginScope(loginId, ws);
     if (scope.ws.length === 0) throw new AccessError('no-scope');
     return withTurnScope(scope, fn, { writes: true });
   };

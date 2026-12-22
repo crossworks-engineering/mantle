@@ -2927,6 +2927,13 @@
       "when": 1793073600000,
       "tag": "0418_app_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 419,
+      "version": "7",
+      "when": 1793232000000,
+      "tag": "0419_ws_box_no_private",
+      "breakpoints": true
     }
   ]
 }

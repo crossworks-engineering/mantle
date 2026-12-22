@@ -1,5 +1,5 @@
 export { MANTLE_MCP_INSTRUCTIONS, buildMantleMcpServer, registerMantleTools } from './build-server';
-export { NO_WORKSPACE_ERROR, mcpAdminView, mcpScopeEntry } from './mcp-scope';
+export { NO_WORKSPACE_ERROR, mcpAdminView, mcpLoginScope, mcpScopeEntry } from './mcp-scope';
 export {
   ADMIN_KIND_CREATE_ERROR,
   NO_WORKSPACE_CREATE_ERROR,

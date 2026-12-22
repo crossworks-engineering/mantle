@@ -14630,6 +14630,121 @@
   }
  },
  {
+  "name": "shared_list",
+  "description": "The workspaces other linked boxes (memory cores) share with the user, read live from each box: the box, its address and its workspaces (id, name, description). Use it when the user asks for something from another site or team, or when `search` here finds nothing. Then `shared_search` finds items in them and `shared_read` reads one.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "shared_list",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "shared_read",
+  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, node_read, read_section, search, search_chunks; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. Ids are that box's own, from `shared_search` or a list. Read only.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "box": {
+     "type": "string",
+     "description": "The box's id or name, from `shared_list`."
+    },
+    "workspace": {
+     "type": "string",
+     "description": "The shared workspace's id, from `shared_list`: read that one only."
+    },
+    "tool": {
+     "type": "string",
+     "enum": [
+      "workspaces_list",
+      "folder_list",
+      "file_list",
+      "file_get",
+      "file_read",
+      "page_list",
+      "page_get",
+      "note_list",
+      "note_get",
+      "node_read",
+      "read_section",
+      "search",
+      "search_chunks"
+     ],
+     "description": "The read to run."
+    },
+    "args": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {},
+     "description": "The read's arguments."
+    }
+   },
+   "required": [
+    "box",
+    "tool"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "shared_read",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "shared_search",
+  "description": "Find items (files, pages, notes) by meaning in the workspaces other linked boxes share with the user. Each box searches its own index, live, so the hits stay in one list per box. Without `box` it asks every shared box. Returns each hit's id, title and summary: read one with `shared_read`. `search` covers this memory core only.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "q": {
+     "type": "string",
+     "maxLength": 500,
+     "description": "The search text."
+    },
+    "box": {
+     "type": "string",
+     "description": "The box's id or name, from `shared_list`."
+    },
+    "workspace": {
+     "type": "string",
+     "description": "The shared workspace's id, from `shared_list`: read that one only."
+    },
+    "type": {
+     "type": "string",
+     "description": "One kind only: 'file', 'page' or 'note'."
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 50,
+     "description": "The most hits per box."
+    }
+   },
+   "required": [
+    "q"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "shared_search",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
   "name": "skill_get",
   "description": "Read one skill of this memory core by its slug: its name, what it is for and its steps, the same text a delegate agent follows. Use it to do a job the way the brain's own agents do it. `brain_brief` lists the skills of your assistant and its delegates.",
   "inputSchema": {

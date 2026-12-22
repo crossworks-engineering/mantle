@@ -1398,8 +1398,11 @@ const SHIPPED_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     slug: 'federation',
     name: 'Federation',
     description:
-      "Query other people's Mantles for data they've shared, and read the watched boxes' status numbers (peer_status) (docs/federation.md).",
+      "Query other people's Mantles for data they've shared, read the workspaces linked boxes share with the user (shared_list, shared_search, shared_read), and read the watched boxes' status numbers (peer_status) (docs/federation.md).",
     toolSlugs: [
+      'shared_list',
+      'shared_search',
+      'shared_read',
       'peer_list',
       'peer_query',
       'peer_search_chunks',

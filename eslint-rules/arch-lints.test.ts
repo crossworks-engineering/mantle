@@ -600,13 +600,15 @@ describe('the architecture ratchets (pinned counts)', () => {
     // (+HEAD) and PUT /api/profile/personal (every login, its own row).
     // The shared reader (+2 with a caller): GET (+HEAD)
     // /api/shared/:peer/:tool (owner, open to any login: docs/federation.md).
+    // The shared boxes and a shared file's bytes (+4 with a caller): GET
+    // (+HEAD) /api/shared and /api/shared/:peer/files/:id.
     // Page history (+5 with a caller): GET (+HEAD) /api/pages/:id/history
     // and /history/:sid, and POST /history/:sid/restore (owner).
     // An app's header picture (+4 with a caller): GET (+HEAD), POST and DELETE
     // /api/apps/:id/cover (owner; GET with an asset token too).
     // Two versions of an app compared (+2 with a caller): GET (+HEAD)
     // /api/apps/:id/diff (owner).
-    expect(base.filter((r) => r.caller).length).toBe(909);
+    expect(base.filter((r) => r.caller).length).toBe(913);
     // 894 + the 13 call rows above + the public webhook + the 8 documents
     // rows + the 2 call log rows + the description row + the 3 sounds rows
     // + the keys import row + the 2 policy rows + the 15 company sign-in rows
@@ -681,12 +683,15 @@ describe('the architecture ratchets (pinned counts)', () => {
     // + the 3 rows of a login's own time zone, language and avatar (GET,
     // HEAD and PUT /api/profile/personal).
     // + the shared reader (GET and HEAD /api/shared/:peer/:tool).
+    // + the 4 rows of the shared boxes and a shared file's bytes, and the 2
+    // public rows a linked box reads them by (GET and HEAD
+    // /api/federation/files/:id: the peer's token, no caller).
     // + the 5 page history rows (GET and HEAD /api/pages/:id/history and
     // /history/:sid, POST /history/:sid/restore).
     // + the 4 app header picture rows (GET, HEAD, POST and DELETE
     // /api/apps/:id/cover).
     // + the 2 app compare rows (GET and HEAD /api/apps/:id/diff).
-    expect(base.length).toBe(1030);
+    expect(base.length).toBe(1036);
   });
 
   it("buildRouteRow's stand-in escape is named only where it is defined; tests pass it (fix round 1 M1)", () => {

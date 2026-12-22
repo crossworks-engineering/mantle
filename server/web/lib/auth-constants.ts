@@ -71,6 +71,10 @@ export function isAssetPath(path: string): boolean {
     // A file on a task (files on tasks): a task's screenshot is an <img src>.
     // The route reads readerAssetCaller and asks read of the task.
     /^\/api\/tasks\/[^/]+\/files\/[^/]+$/.test(path) ||
+    // A file of a workspace another box shares (docs/federation.md): the
+    // <img>, <iframe> and download of the Shared screen. The route reads
+    // readerAssetCaller and streams the bytes from that box.
+    /^\/api\/shared\/[^/]+\/files\/[^/]+$/.test(path) ||
     // Member Library bytes: file bytes and drawing SVGs a member could read.
     // No route serves these paths.
     path.startsWith('/api/member/files/') ||
