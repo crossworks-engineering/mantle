@@ -669,7 +669,7 @@
     },
     "server/web": {
       "name": "@mantle/web",
-      "version": "0.804.55",
+      "version": "0.804.56",
       "dependencies": {
         "@dbos-inc/dbos-sdk": "^5.7.0",
         "@excalidraw/excalidraw": "0.18.1",
