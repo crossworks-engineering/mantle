@@ -8,10 +8,10 @@ name: mantle-dev
 
 # Mantle dev infra: Postgres + the object store (RustFS) + the PDF browser.
 # server/web, server/mcp, the workers AND the parser service (server/parser)
-# run as native Node via `pnpm dev`; the parser listens on 127.0.0.1:8095.
+# run as native Node via `bun run dev`; the parser listens on 127.0.0.1:8095.
 # Its CAD and audio jobs need python3 with ezdxf, ezdwf, ezdwg and
 # matplotlib, and ffmpeg on the dev machine; without them those jobs fail typed
-# and documents still read. Bring everything up with `pnpm up` (which runs
+# and documents still read. Bring everything up with `bun run start` (which runs
 # scripts/up.sh).
 
 services:
@@ -22,7 +22,7 @@ services:
     image: pgvector/pgvector:${POSTGRES_IMAGE_TAG:-pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782}
     container_name: mantle_dev_pg
     restart: unless-stopped
-    # The same limit as docker-compose.yml: `pnpm dev` runs the same processes
+    # The same limit as docker-compose.yml: `bun run dev` runs the same processes
     # with the same pools. connection-ceiling.test.ts keeps the two equal.
     command: ['postgres', '-c', 'max_connections=450']
     environment:
@@ -168,7 +168,7 @@ services:
 
   # Documents engine (Gotenberg), the second render sidecar: Office to PDF,
   # HTML/markdown/page prints, the PDF tools (packages/documents). Opt-in, the
-  # `documents` profile, as in prod: `COMPOSE_PROFILES=documents pnpm infra:up`
+  # `documents` profile, as in prod: `COMPOSE_PROFILES=documents bun run infra:up`
   # (or `docker compose -f docker-compose.dev.yml --profile documents up -d
   # gotenberg` through scripts/dev-compose.sh). The same policy as prod, with
   # the dev print origin (the native dev server on the host) in the allow

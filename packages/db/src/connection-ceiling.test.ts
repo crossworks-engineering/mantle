@@ -75,8 +75,8 @@ function workerEntry(service: string): string | null {
 
 // ── The installed libraries' defaults ───────────────────────────────────
 
-/** A dependency's directory as Node resolves it from `fromDir` (pnpm or a
- *  hoisted layout alike), real path. */
+/** A dependency's directory as Node resolves it from `fromDir` (an isolated or
+ *  a hoisted layout alike), real path. */
 function depDir(fromDir: string, name: string): string {
   for (let dir = fromDir; ; dir = dirname(dir)) {
     const candidate =

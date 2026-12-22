@@ -18,7 +18,7 @@
  *    bring it back;
  *  - every write leaves an audit row naming the Control Center.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/control/box.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/control/box.db.test.ts
  */
 import {
   createHash,

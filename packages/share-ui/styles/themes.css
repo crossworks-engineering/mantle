@@ -1,4 +1,4 @@
-/* GENERATED FILE — do not edit. `pnpm themes:build` regenerates it from
+/* GENERATED FILE — do not edit. `bun run themes:build` regenerates it from
  * themes/seeds.mjs (the authored source); the drift test fails CI if the two
  * disagree. Every -foreground and -ink below is SOLVED against the surfaces it
  * must be legible on (see themes/generate.mjs for the contracts), so a token

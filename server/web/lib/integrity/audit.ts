@@ -102,7 +102,7 @@ const CHECKS: CheckDef[] = [
     key: 'half_indexed',
     label: 'Half-indexed nodes',
     severity: 'medium',
-    note: 'summary present but no embedding (an interrupted index write), or embedding present but no summary. Excludes types that opt out of embedding by design (telegram_message) and the no-summary direction for files (an image/binary with no text layer legitimately has no summary — silent_miss covers the real extractor-success-without-summary case). Conversation-digest notes ARE included since 2026-06-10: the summarizer embeds them at insert (find_window cosine-ranks digests), so an un-embedded digest is a real gap — heal with `pnpm -C server/web backfill:digest-embeddings --apply`.',
+    note: 'summary present but no embedding (an interrupted index write), or embedding present but no summary. Excludes types that opt out of embedding by design (telegram_message) and the no-summary direction for files (an image/binary with no text layer legitimately has no summary — silent_miss covers the real extractor-success-without-summary case). Conversation-digest notes ARE included since 2026-06-10: the summarizer embeds them at insert (find_window cosine-ranks digests), so an un-embedded digest is a real gap — heal with `bun run --cwd server/web backfill:digest-embeddings --apply`.',
     query: (o) => sql`
       SELECT n.id, n.type::text AS kind,
              CASE WHEN n.embedding IS NULL THEN 'summary, no embedding' ELSE 'embedding, no summary' END AS detail
@@ -287,7 +287,7 @@ const CHECKS: CheckDef[] = [
     key: 'keyword_index_rls',
     label: 'Keyword index usable under row security',
     severity: 'medium',
-    note: 'whether pg_catalog.ts_match_vq (the function behind `search_tsv @@ query`) is LEAKPROOF (workspaces W3, migration 0249). If not, Postgres cannot use the text index for a limited role or the workspace role, and every keyword search arm under row security scans its whole table (about 0.5 s on a 50k-item memory core instead of about 15 ms). A box restored from pg_dump, or migrated by a non-superuser, loses or never gets the flag. A warning, not an error: the next migration run as a superuser sets it again (pnpm -C packages/db migrate).',
+    note: 'whether pg_catalog.ts_match_vq (the function behind `search_tsv @@ query`) is LEAKPROOF (workspaces W3, migration 0249). If not, Postgres cannot use the text index for a limited role or the workspace role, and every keyword search arm under row security scans its whole table (about 0.5 s on a 50k-item memory core instead of about 15 ms). A box restored from pg_dump, or migrated by a non-superuser, loses or never gets the flag. A warning, not an error: the next migration run as a superuser sets it again (bun run --cwd packages/db migrate).',
     query: () => sql`
       SELECT 'ts_match_vq' AS id, 'not leakproof' AS kind,
              'keyword arms scan under row security' AS detail
@@ -307,7 +307,7 @@ const CHECKS: CheckDef[] = [
     key: 'workspaces_grant_drift',
     label: 'Workspace grant drift',
     severity: 'medium',
-    note: 'items whose derived read, write or home columns differ from what their workspace grants give (the grants are the only truth since migration 0261; triggers keep the columns equal). Any count here is a writer that went around the derivation: the item reads by its stale columns. The same count is the first line of pnpm -C server/web workspaces:check, which also counts orphan grants, items without a home, workspaces without a Moderator, assistants not in exactly one workspace and open links with no served key.',
+    note: 'items whose derived read, write or home columns differ from what their workspace grants give (the grants are the only truth since migration 0261; triggers keep the columns equal). Any count here is a writer that went around the derivation: the item reads by its stale columns. The same count is the first line of bun run --cwd server/web workspaces:check, which also counts orphan grants, items without a home, workspaces without a Moderator, assistants not in exactly one workspace and open links with no served key.',
     query: () => sql`
       SELECT 'grants' AS id, 'drift' AS kind, d.n::text || ' item(s)' AS detail
       FROM (${sql.raw(readSql(GRANT_DRIFT_SQL))}) d WHERE d.n > 0`,

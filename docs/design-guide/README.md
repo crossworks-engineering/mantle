@@ -84,5 +84,5 @@ files. `SKILL.md` is not copied; its modes and core principles are restated in
 3. Update the version and commit here, in `NOTICE.md` and in
    `DESIGN_GUIDE_SOURCE` (the tool). Re-read the `mantle/` playbooks against
    the new upstream text.
-4. `pnpm test packages/tools/src/builtins-design-guide.test.ts` checks every
+4. `bun run test packages/tools/src/builtins-design-guide.test.ts` checks every
    topic's size and that no file has an em dash.

@@ -17,7 +17,7 @@
  *  - the revert drops both definers and takes 0326 off the ledger (last:
  *    it changes the scratch database).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/member-turn-ledger-narrow.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/member-turn-ledger-narrow.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

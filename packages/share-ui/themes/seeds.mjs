@@ -1,7 +1,7 @@
 /**
  * Theme seeds — the AUTHORED source of every colour theme. `generate.mjs`
  * turns these into styles/themes.css + the generated picker registry; nothing
- * else reads this file. Edit seeds, then `pnpm themes:build`.
+ * else reads this file. Edit seeds, then `bun run themes:build`.
  *
  * WHAT A SEED IS. The tokens that carry a theme's identity — its surfaces,
  * fills and decor — plus per-token ANCHORS for text. Surfaces and fills are

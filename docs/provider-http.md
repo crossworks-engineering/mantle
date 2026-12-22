@@ -79,7 +79,7 @@ Callers that already sent parallel requests now really do:
 
 - the extractor pool (`EXTRACT_CONCURRENCY`, 1 to 16): its chat and embed calls;
 - the decisions judge fan-out;
-- the passage-windows backfill (`pnpm maintain chunk-windows --apply`,
+- the passage-windows backfill (`bun run maintain chunk-windows --apply`,
   `--parallel=N`, 1 to 32, default 4);
 - any agent turns that run at the same time.
 

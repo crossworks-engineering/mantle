@@ -204,20 +204,20 @@ At `/settings/embedding`:
 The CLI alternative is the same code path:
 
 ```
-pnpm -C server/web re-embed --model=<model-id>
+bun run --cwd server/web re-embed --model=<model-id>
 ```
 
 For a **dimension-migration repopulation** (every embedding nulled by an ALTER), add `--repopulate` so it embeds rows whose vector is currently null rather than only refreshing populated ones:
 
 ```
-pnpm -C server/web re-embed --repopulate --model=embeddinggemma:latest
+bun run --cwd server/web re-embed --repopulate --model=embeddinggemma:latest
 ```
 
 `--model` is required when repopulating, without it the CLI falls back to the resolver's no-row default (the keyless local config) rather than the model you actually configured. A repopulation skips the extract-exempt nodes (Forum archive pages, a member's team request no admin has acted on yet; `packages/db/src/extract-exempt.ts`), which are never indexed.
 
 During rebuild, the UI shows progress per layer. Until it completes, retrieval quality on older items is inconsistent, vectors written under the old model won't cosine-match against queries embedded under the new one.
 
-A rebuild that walks `content_chunks` also deletes the memory core's passage windows (below): they were embedded in the old space. Run `pnpm maintain chunk-windows --apply` after it to rebuild them.
+A rebuild that walks `content_chunks` also deletes the memory core's passage windows (below): they were embedded in the old space. Run `bun run maintain chunk-windows --apply` after it to rebuild them.
 
 ---
 
@@ -337,7 +337,7 @@ in it (a pass opens a trace of its own only when none is open), and a trace
 opened inside it (the extractor's `extractor_run`) carries the lane too. A
 run on demand in the book lane keeps its own one trace, with the lane. The
 stale-trace reapers (`abandonedTraceSql`: the self-heal on each Activity
-poll, the nightly `traces-reap` sweep and `pnpm traces:reap`) close a
+poll, the nightly `traces-reap` sweep and `bun run traces:reap`) close a
 `running` trace after the longer of `MANTLE_EXTRACT_EXPIRE_MIN` and
 `EXTRACTION_TIME_BUDGET_MAX` (12 hours, the most a saved base budget may be)
 plus 15 minutes, so a plain read with a saved budget up to that cap is not
@@ -387,10 +387,10 @@ A retrieval chunk is about 1.6k characters with one vector. A question about one
 **Off by default.** It costs money and space, so a memory core opts in:
 
 ```
-pnpm maintain chunk-windows            # dry run: chunks, windows, tokens, estimated USD
-pnpm maintain chunk-windows --apply    # switch on, then embed every chunk's windows
-pnpm maintain chunk-windows --off      # switch off (rows kept)
-pnpm maintain chunk-windows --clear    # switch off and delete the rows
+bun run maintain chunk-windows            # dry run: chunks, windows, tokens, estimated USD
+bun run maintain chunk-windows --apply    # switch on, then embed every chunk's windows
+bun run maintain chunk-windows --off      # switch off (rows kept)
+bun run maintain chunk-windows --clear    # switch off and delete the rows
 ```
 
 `--parallel=N` (1 to 32, default 4) sets how many embed calls are in flight; each call is about 100 windows (whole chunks only, so a few over). `--apply` sets `embedding_config.chunk_windows` first, so the extractor writes windows for every chunk it (re)builds from then on; it is resumable. A one-window chunk reuses its chunk vector (no embed). The vectors are `halfvec` (half the bytes; the measured set ranked identically) in `content_chunk_windows`, which cascades with the chunk and has no text column. Window embeds skip `embedding_cache` (they are written once; the cache would only grow).
@@ -506,7 +506,7 @@ A short list of reasons to leave your current embedder alone:
 2. **You chose local deliberately.** If privacy is the point, switching to a cloud model sends your entire corpus to a third party, the exact thing you opted out of. And local embedding has no per-token cost.
 3. **Retrieval already feels solid.** Don't fix what isn't broken, the upgrade headroom on a personal English/German corpus is small (that goes for EmbeddingGemma too, which is competitive).
 4. **Your corpus is small (< 1000 vectors).** At this scale every model finds everything.
-5. **You haven't tried tuning the retrieval params first.** `top_k`, the similarity threshold, the chunk size; these often matter more than the embedding model. The responder's `memory_config.{fact_limit, content_hit_limit, chunk_limit, digest_limit}` knobs at `/settings/agents`, plus the June-2026 ranking factors (`MANTLE_{SALIENCE_LAMBDA, RECENCY_EPISODIC, RECENCY_CONTENT, RECENCY_TAU_DAYS, QUERY_ENRICH}` env) are where to look first. Ranking is no longer raw cosine, see [`memory.md` §7](./memory.md#7-the-retrieval-order-in-the-prompt) and measure changes with `pnpm -C server/web eval:recall`.
+5. **You haven't tried tuning the retrieval params first.** `top_k`, the similarity threshold, the chunk size; these often matter more than the embedding model. The responder's `memory_config.{fact_limit, content_hit_limit, chunk_limit, digest_limit}` knobs at `/settings/agents`, plus the June-2026 ranking factors (`MANTLE_{SALIENCE_LAMBDA, RECENCY_EPISODIC, RECENCY_CONTENT, RECENCY_TAU_DAYS, QUERY_ENRICH}` env) are where to look first. Ranking is no longer raw cosine, see [`memory.md` §7](./memory.md#7-the-retrieval-order-in-the-prompt) and measure changes with `bun run --cwd server/web eval:recall`.
 
 ---
 

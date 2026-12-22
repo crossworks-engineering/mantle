@@ -112,7 +112,7 @@ export const nodes = pgTable(
     derivedMixed: boolean('derived_mixed').notNull().default(false),
     /** Why: 'version' (a newer version a person named with content_supersede;
      *  never guessed from file names since v0.709, and the old name pass's
-     *  marks are cleared by `pnpm maintain name-versions-clear`), 'migrated'
+     *  marks are cleared by `bun run maintain name-versions-clear`), 'migrated'
      *  (page built from this source), 'corrected' (explicit mark — demotes
      *  harder). */
     supersededReason: text('superseded_reason').$type<'version' | 'migrated' | 'corrected'>(),

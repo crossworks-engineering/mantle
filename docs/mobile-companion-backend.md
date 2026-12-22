@@ -151,7 +151,7 @@ direction}` end-to-end (fresh-eval). Note: a _running_ dev server's bridge is a
 
 The repo hand-writes migrations (drizzle-kit snapshots collide). Added:
 `0089_mobile_tokens.sql`, `0090_assistant_read_cursors.sql`, each with a
-`meta/_journal.json` entry. Apply with `pnpm db:migrate`. **0089–0091 applied on
+`meta/_journal.json` entry. Apply with `bun run db:migrate`. **0089–0091 applied on
 prod (2026-06-14, v0.24.0);** `assistant_read_cursors` verified: composite PK
 `(owner_id, agent_id)`, `last_read_at timestamptz default now()`, FK →
 `agents(id) ON DELETE CASCADE`.
@@ -925,7 +925,7 @@ dropped).
   (`lib/auth/device-token-reap.ts`, plain SQL, no model) deletes a
   `mobile_tokens` row 30 days after it was revoked or expired. The push
   devices it enrolled go with it (FK cascade). By hand:
-  `pnpm -C server/web device-tokens:reap` (dry run unless `--apply`).
+  `bun run --cwd server/web device-tokens:reap` (dry run unless `--apply`).
 - Audit rows: `auth.token_refreshed`, `auth.token_refresh_failed` (with the
   reason), `auth.token_reuse`, and `push.relay_registered` when a member's
   Connect registers the memory core with the relay for the first time.

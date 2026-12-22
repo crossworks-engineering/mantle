@@ -26,7 +26,7 @@
  * Each cell's actor misses are its own failure. Known failures are listed
  * in a8-known-failures.ts by name (`tool:<slug> <way in> <cell>`).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test:matrix
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test:matrix
  */
 import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';

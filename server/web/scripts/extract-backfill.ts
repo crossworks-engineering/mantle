@@ -3,11 +3,11 @@
  * for existing nodes that don't have a summary or embedding yet.
  *
  * Usage:
- *   pnpm extract:backfill                        # all nodes missing index
- *   pnpm extract:backfill --types=note,file      # restrict by type
- *   pnpm extract:backfill --since=2025-01-01     # restrict by created_at
- *   pnpm extract:backfill --limit=100            # cap total per run
- *   pnpm extract:backfill --rate=2               # seconds between notifies
+ *   bun run extract:backfill                        # all nodes missing index
+ *   bun run extract:backfill --types=note,file      # restrict by type
+ *   bun run extract:backfill --since=2025-01-01     # restrict by created_at
+ *   bun run extract:backfill --limit=100            # cap total per run
+ *   bun run extract:backfill --rate=2               # seconds between notifies
  *
  * The agent (server/api) must be running — it's the LISTENer that picks
  * up each notify and runs the extractor. This script just feeds the queue.

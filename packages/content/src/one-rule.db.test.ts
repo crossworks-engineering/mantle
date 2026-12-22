@@ -8,7 +8,7 @@
  *    equals mantle_link_needs_manage (what the edit check's link need
  *    reads) for every node kind.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/one-rule.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/one-rule.db.test.ts
  */
 import { describe, expect, it } from 'vitest';
 import { linkNeedsModerator } from '@mantle/client-types/kinds';

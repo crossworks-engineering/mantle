@@ -13,7 +13,7 @@
  *  - required mode: a typed password does not make a key for a linked login;
  *  - the MCP consent page confirms with a fresh sign-in.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/oidc/oidc-handoff.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/oidc/oidc-handoff.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

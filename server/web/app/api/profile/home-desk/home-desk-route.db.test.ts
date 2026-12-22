@@ -25,7 +25,7 @@
  *    a desk the projection would change is a 400, never a 500; a body over
  *    64 KB is a 413; nothing is written in each.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/profile/home-desk/home-desk-route.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/app/api/profile/home-desk/home-desk-route.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

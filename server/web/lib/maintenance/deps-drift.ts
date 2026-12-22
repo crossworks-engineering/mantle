@@ -30,7 +30,7 @@ export type Drift = {
 export type DepsDriftResult = {
   /** Distinct packages queried. */
   checked: number;
-  /** A plain `pnpm update` would take these. */
+  /** A plain `bun update` would take these. */
   inRangeDrift: Drift[];
   /** A major exists outside the declared range — a deliberate migration. */
   majors: Drift[];

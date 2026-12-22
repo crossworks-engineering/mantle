@@ -12,7 +12,7 @@
  *  - a run on demand after the change (trace kind `pipeline_run`, 0374) is no
  *    extract: the node whose extract was missed is still picked.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/extract-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/extract-sweep.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { and } from 'drizzle-orm';

@@ -16,7 +16,7 @@
  *    serves (unchanged);
  *  - toolRules: Admin alone 'admin', any holder beyond Admin (an archived
  *    one too) 'team', whatever their number.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/app-run-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/app-run-scope.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

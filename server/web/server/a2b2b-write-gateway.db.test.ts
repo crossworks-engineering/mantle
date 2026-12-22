@@ -37,7 +37,7 @@
  *    (M3, the new-item confirm read in the transaction, went with that
  *    confirm on 2026-11-12: a new item asks nothing.)
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a2b2b-write-gateway.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/a2b2b-write-gateway.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -330,7 +330,7 @@ describe.skipIf(!URL)('A2b2b: the login write gateway', () => {
           .values({ ownerId: owner, type: 'note', title, path: 'notes', data: {} })
           .returning({ id: m.nodes.id, home: m.nodes.homeWs }),
       );
-    // With the edit check on (pnpm test:edit-on, arch A3a) an assistant with
+    // With the edit check on (bun run test:edit-on, arch A3a) an assistant with
     // no user and a public link write nothing: the read-only refusal.
     const editOn = process.env.MANTLE_TEST_EDIT_CHECK === 'on';
     for (const mode of ['warn', 'on'] as const) {
@@ -880,7 +880,7 @@ describe.skipIf(!URL)('A2b2b: the login write gateway', () => {
 
   it('S3 fix round 3: read-only callers (a read key, an assistant with no user) and their profile rows (warn, on)', async () => {
     const c = await import('@mantle/content');
-    // With the edit check on (pnpm test:edit-on) the read-only refusal on
+    // With the edit check on (bun run test:edit-on) the read-only refusal on
     // profiles (0302) refuses the read key's own row; off, nothing does.
     const editOn = process.env.MANTLE_TEST_EDIT_CHECK === 'on';
     const rowOf = async (login: string) =>

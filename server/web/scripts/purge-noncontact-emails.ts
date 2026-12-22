@@ -21,7 +21,7 @@
  * Always SAMPLE the output before re-running with --apply. Deletes are
  * irreversible.
  *
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web purge:noncontact
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web purge:noncontact
  *   ... --apply
  *   ... --account=<uuid> --limit=500
  *   ... --apply --purge-orphan-files

@@ -309,7 +309,7 @@ applyListenerTimeouts(server as HttpServer, maxStreamedUploadBytes());
 // Compose sends SIGTERM on stop/update: close the listener, let in-flight
 // requests finish, and bail hard if something (an SSE stream) pins the process.
 // NOTE: the image starts the runtime itself (scripts/run-service.sh, under
-// tini), so the signal comes straight here; a `pnpm run` script form
+// tini), so the signal comes straight here; a `bun run` script form
 // interposes an sh layer that swallows it.
 // The one shutdown helper (@mantle/std/shutdown): the listener closes, and
 // the deadline exits 0 after 5 s.

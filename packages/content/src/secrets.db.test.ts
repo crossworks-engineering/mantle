@@ -12,7 +12,7 @@
  *    reading), and a secret made in Admin stays Admin's alone;
  *  - the metadata never carries a value.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/secrets.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/secrets.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

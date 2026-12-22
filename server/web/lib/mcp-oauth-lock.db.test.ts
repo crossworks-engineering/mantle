@@ -8,7 +8,7 @@
  *  - N3: turning a login's MCP off revokes its grants and deletes its open
  *    codes, under the lock.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/mcp-oauth-lock.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/mcp-oauth-lock.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

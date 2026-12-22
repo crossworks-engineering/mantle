@@ -16,11 +16,11 @@
  * they are.
  *
  * Usage (both spend, so both need --yes):
- *   pnpm maintain persona-notes-to-journal --agent=<slug> --yes
- *   pnpm maintain persona-notes-to-journal --apply --page=<page-id> --yes
+ *   bun run maintain persona-notes-to-journal --agent=<slug> --yes
+ *   bun run maintain persona-notes-to-journal --apply --page=<page-id> --yes
  * Inside a box's container the owner id is not in the environment:
  *   docker exec -w /app -e ALLOWED_USER_ID=<owner id> mantle_web \
- *     pnpm maintain persona-notes-to-journal --agent=<slug> --yes
+ *     bun run maintain persona-notes-to-journal --agent=<slug> --yes
  */
 import { and, eq } from 'drizzle-orm';
 import { activeNotes, agents, closeDb, db, nodes, noteRef } from '@mantle/db';
@@ -192,7 +192,7 @@ async function dryRun(ownerId: string, slug: string) {
     doc: markdownToDoc(
       renderConversionPlanMarkdown(
         plan,
-        'pnpm maintain persona-notes-to-journal --apply --page=<this page id> --yes',
+        'bun run maintain persona-notes-to-journal --apply --page=<this page id> --yes',
       ),
     ),
     data: { [PLAN_DATA_KEY]: plan },
@@ -201,7 +201,7 @@ async function dryRun(ownerId: string, slug: string) {
     `review page: ${page.id}  (sorting spend ~$${spent.toFixed(3)}, embeddings not counted)`,
   );
   console.log(
-    `apply with:  pnpm maintain persona-notes-to-journal --apply --page=${page.id} --yes`,
+    `apply with:  bun run maintain persona-notes-to-journal --apply --page=${page.id} --yes`,
   );
 }
 

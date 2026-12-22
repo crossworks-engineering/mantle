@@ -18,7 +18,7 @@
  *  - the owner, who reads both, gets both answers (the control), and an owner's
  *    turn files an answer through the write role, keeping updated_at.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/present-checks-rights.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/present-checks-rights.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

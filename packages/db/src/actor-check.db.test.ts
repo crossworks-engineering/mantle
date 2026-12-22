@@ -6,7 +6,7 @@
  * role's, the miss log is capped, and the app's system pool sets the actor
  * on its transactions and on each write it sends.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/actor-check.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/actor-check.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql as sqlTag } from 'drizzle-orm';
@@ -23,7 +23,7 @@ describe.skipIf(!URL)('the actor check (arch A2a)', () => {
   const notices: string[] = [];
   const owner = randomUUID();
   // The app pool's tests below are about warn: the file sets it, so it runs
-  // the same under `pnpm test:actor-off` (whose suite env is off).
+  // the same under `bun run test:actor-off` (whose suite env is off).
   const suiteMode = process.env.MANTLE_ACTOR_CHECK;
 
   beforeAll(async () => {

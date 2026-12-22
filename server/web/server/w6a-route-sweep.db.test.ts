@@ -20,7 +20,7 @@
  *  - drafts: an Admin user reads the draft of an item it may edit; a member
  *    never reads a draft on the owner routes.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w6a-route-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w6a-route-sweep.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';

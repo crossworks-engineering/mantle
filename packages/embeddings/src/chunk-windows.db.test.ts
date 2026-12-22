@@ -4,7 +4,7 @@
  * spend). It checks the memory-shaped parts: a one-window chunk is copied in
  * SQL from its own vector, the rest go out in small embed calls that hold
  * whole chunks, a re-run finds nothing left, and --clear removes every row.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/embeddings/src/chunk-windows.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/embeddings/src/chunk-windows.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

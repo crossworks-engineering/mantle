@@ -44,9 +44,9 @@
  *     refusal above is the answer now; the bypass switch below changes
  *     nothing for it.)
  *
- * `pnpm test:edit-on` and `pnpm test:runtime-role` run this file too.
+ * `bun run test:edit-on` and `bun run test:runtime-role` run this file too.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/worker-write-role.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/worker-write-role.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

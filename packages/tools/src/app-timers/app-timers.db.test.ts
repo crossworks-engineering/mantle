@@ -24,7 +24,7 @@
  *  - the run log's retention prune (per timer, and timers gone), the
  *    result cap and the database file cap.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/app-timers/app-timers.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/app-timers/app-timers.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

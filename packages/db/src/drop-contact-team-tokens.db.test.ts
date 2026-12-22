@@ -16,7 +16,7 @@
  * It runs on a scratch database of its own (migrated from scratch, dropped
  * after), never the shared test database: its DROP CONSTRAINT locks nodes
  * and deadlocked with other test files deleting nodes.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/drop-contact-team-tokens.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/drop-contact-team-tokens.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

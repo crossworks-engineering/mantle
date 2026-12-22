@@ -591,7 +591,7 @@ export async function readSheet(
     // a polyline vessel is one long "line" (no outline), and a process line
     // drawn as one polyline is longer than a join may run along.
     limits.push(
-      `its Segments tab has no Part column (a table indexed before it came in), so each polyline reads as one straight piece: equipment outlines and joins through polylines are mostly missed, and ends that would sit at equipment or links that would be certain read as open or guessed. An owner can rebuild the table to read it fully: pnpm maintain dwg-reindex --file=${t.sourceFileId ?? '<file id>'} --again (a dry run; add --apply to rebuild)`,
+      `its Segments tab has no Part column (a table indexed before it came in), so each polyline reads as one straight piece: equipment outlines and joins through polylines are mostly missed, and ends that would sit at equipment or links that would be certain read as open or guessed. An owner can rebuild the table to read it fully: bun run maintain dwg-reindex --file=${t.sourceFileId ?? '<file id>'} --again (a dry run; add --apply to rebuild)`,
     );
   }
   await optional('the network around the circuit (other layers)', async () => {

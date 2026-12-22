@@ -10,7 +10,7 @@
  *  - the caps: the type list, an empty file, 10 MB, 5 files;
  *  - deleting the task takes its files and its folder.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/task-files.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/task-files.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

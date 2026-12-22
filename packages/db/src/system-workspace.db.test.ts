@@ -29,7 +29,7 @@
  *    already called System kept with a NOTICE; the fact behind the
  *    one check of an act on a System user's login.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/system-workspace.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/system-workspace.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -35,7 +35,7 @@ Or make a token and put its hash in the box `.env` ([scim.md](scim.md), "Turn
 it on"), then run `docker compose up -d`:
 
 ```bash
-pnpm -C server/web scim-token
+bun run --cwd server/web scim-token
 ```
 
 ## In the Entra admin center

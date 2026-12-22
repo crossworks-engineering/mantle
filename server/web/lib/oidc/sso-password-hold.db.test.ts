@@ -13,7 +13,7 @@
  *    (the password is still a way in) but never the recheck; a linked
  *    login's grant is not rechecked, an unlinked login's is.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/oidc/sso-password-hold.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/oidc/sso-password-hold.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

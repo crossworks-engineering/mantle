@@ -12,7 +12,7 @@
  *  - mem: a member: no area.
  * A System-only login cannot exist (out of Admin is out of System).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/system-areas.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/system-areas.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

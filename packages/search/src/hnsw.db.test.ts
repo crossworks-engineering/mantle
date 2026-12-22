@@ -8,7 +8,7 @@
  *
  * This file's first statement on the pool is the read below, so the old
  * probe ran on a fresh connection. Reads only: it writes nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/search/src/hnsw.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/search/src/hnsw.db.test.ts
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';

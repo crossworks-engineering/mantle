@@ -272,7 +272,7 @@ export function canvasImportMapJson(manifest: Pick<CanvasRuntimeManifest, 'impor
 /** Files another build writes into the canvas runtime folder, which a
  *  rebuild keeps: frame-look.js, the present frame's drawer for `look`
  *  (server/web/scripts/build-share-runtime.ts copies it in). Kept so
- *  `pnpm canvas-runtime` on its own leaves presents able to draw
+ *  `bun run canvas-runtime` on its own leaves presents able to draw
  *  themselves, whatever the build order. */
 export const CANVAS_RUNTIME_KEEP: readonly string[] = ['frame-look.js'];
 

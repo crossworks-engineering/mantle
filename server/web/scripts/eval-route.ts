@@ -38,13 +38,13 @@
  * Manual only: never wire this to a cron or a trigger.
  *
  * Usage (DATABASE_URL + ALLOWED_USER_ID point at a brain or a throwaway copy):
- *   pnpm -C server/web eval:route --cases=<file> [--rulesets=hybrid,auto,scored]
+ *   bun run --cwd server/web eval:route --cases=<file> [--rulesets=hybrid,auto,scored]
  *     [--vectors=<file>] [--pool=50] [--chunk-limit=8] [--k=10]
  *     [--types=T2,T3] [--case=<id>] [--baseline=<run.json>] [--target=T3]
  *     [--max-loss=2] [--out=<run.json>] [--json] [--windows]
  *
  * `--windows` turns the passage-window arm on in every hybrid search (the
- * brain needs window rows: `pnpm maintain chunk-windows --apply`); compare
+ * brain needs window rows: `bun run maintain chunk-windows --apply`); compare
  * against a run without it with `--baseline`. With it, the scored pool
  * doubles, as in the brain.
  *

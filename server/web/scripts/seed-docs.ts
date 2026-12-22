@@ -9,7 +9,7 @@
  * whole doc. Saskia delegates to it via `invoke_agent`.
  *
  * Usage:
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web seed:docs
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web seed:docs
  *
  * Idempotent: upserts the agent by (owner, slug='docs') and appends 'docs' to
  * each entry-point agent's delegate_to — only when missing. (Indexing itself is

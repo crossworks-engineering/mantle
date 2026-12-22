@@ -78,4 +78,4 @@ newer endpoints).
   again; the session was local, nothing server-side changed.
 - **The app UI fails to load at all**: the embedded UI server may have been
   built for another platform or be missing; reinstall, or for a jackdaw source
-  checkout run `pnpm -C client/desktop build:ui` there first.
+  checkout run `bun run --cwd client/desktop build:ui` there first.

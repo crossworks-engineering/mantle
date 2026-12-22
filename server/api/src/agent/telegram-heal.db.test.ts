@@ -5,7 +5,7 @@
  * set, else now()); nothing else moves. The same rows as the statement's
  * raw text (the reference below), run first and rolled back.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/telegram-heal.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/telegram-heal.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

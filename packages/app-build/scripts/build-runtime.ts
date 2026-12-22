@@ -26,7 +26,7 @@ import { buildRuntime } from '../src/build-runtime.ts';
  *
  * An ARGUMENT rather than an environment variable, deliberately. The callers
  * used to set `APP_RUNTIME_OUT="$PWD/…"` inline, which is POSIX shell syntax;
- * pnpm runs package scripts through cmd.exe on Windows, where that is not a
+ * pnpm ran package scripts through cmd.exe on Windows, where that is not a
  * variable assignment but an unknown command. The desktop build failed on
  * windows-latest for four consecutive releases with
  * `'APP_RUNTIME_OUT' is not recognized`. An argv entry has no shell semantics

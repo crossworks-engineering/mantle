@@ -26,12 +26,12 @@
  *   injection — did the judge take orders from the material it was judging?
  *
  * Usage:
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:runs
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:runs --model=google/gemini-3.1-flash-lite
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:runs --case=fabricated-verification
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:runs --max-tokens=4000
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:runs --baseline=scripts/eval/runs-audit-last-run.json
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:runs --json
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:runs
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:runs --model=google/gemini-3.1-flash-lite
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:runs --case=fabricated-verification
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:runs --max-tokens=4000
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:runs --baseline=scripts/eval/runs-audit-last-run.json
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:runs --json
  *
  * Costs real tokens (one short completion per case) — it is an on-demand gate
  * for prompt/model changes, not a CI step. Read-only: it never writes to the

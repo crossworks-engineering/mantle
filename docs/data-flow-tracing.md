@@ -27,7 +27,7 @@ The dev stack runs Postgres in a Docker container named `mantle_dev_pg`
 # One-shot query (use this for scripted / non-interactive tracing):
 docker exec mantle_dev_pg psql -U postgres -d postgres -c "select count(*) from nodes;"
 
-# Interactive shell (pnpm infra:psql uses -it; only works in a real terminal):
+# Interactive shell (bun run infra:psql uses -it; only works in a real terminal):
 docker exec -it mantle_dev_pg psql -U postgres -d postgres
 ```
 
@@ -224,7 +224,7 @@ force it.
 
 > **Do NOT confuse this with a backlog.** `pg_notify('node_ingested', id)`
 > is one node. A full re-process of history is
-> `pnpm -C server/web extract:backfill`, that one _does_ sweep old content
+> `bun run --cwd server/web extract:backfill`, that one _does_ sweep old content
 > (and spend LLM budget). Never run the backfill to test a single change.
 > Old **emails** are never re-pulled by anything short of the IMAP cursor
 > resetting; restarting the stack does not re-ingest mail.
@@ -237,7 +237,7 @@ force it.
   the **main** worktree, and a watch mode may not reload
   workspace-package (`packages/*`) changes. After editing a package or
   merging, **restart `server/api`**: otherwise you're tracing stale code.
-- **New deps need `pnpm install` in the worktree the stack runs from**
+- **New deps need `bun install` in the worktree the stack runs from**
   (main), then a restart, before a dynamically-imported parser resolves.
 - **Empty string ≠ NULL** for `data.summary` (see §3). This trips up
   "has it been extracted?" checks constantly.

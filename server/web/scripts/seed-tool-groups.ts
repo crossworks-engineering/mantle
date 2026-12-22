@@ -10,7 +10,7 @@
  * existing agent/skill/operator edit.
  *
  * Usage:
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web seed:tool-groups
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web seed:tool-groups
  *
  * Idempotent: each group is upserted by slug (gap-fill leaves an existing,
  * possibly operator-edited group untouched).

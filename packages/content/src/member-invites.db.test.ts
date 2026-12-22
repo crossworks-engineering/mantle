@@ -6,7 +6,7 @@
  * 0178 still redeems, the redeem creates a member login linked to the
  * contact, and a failed redeem writes nothing.
  * Seeds its own brain row, logins and contacts, removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/member-invites.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/member-invites.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

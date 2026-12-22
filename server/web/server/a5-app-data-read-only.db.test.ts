@@ -15,7 +15,7 @@
  *  - the same provisioning without the name, as a read-only login, is
  *    refused (ro_actor): the name is what lets it through.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a5-app-data-read-only.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/a5-app-data-read-only.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

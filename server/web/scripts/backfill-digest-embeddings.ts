@@ -20,7 +20,7 @@
  * data.topic fall back to summary/content/title.
  *
  * Dry-run by default:
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web backfill:digest-embeddings
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web backfill:digest-embeddings
  *   ... --apply
  */
 

@@ -20,7 +20,7 @@
  *    .env mode line too;
  *  - the revert file clears the label; 0399 runs again.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/ee/control/sso-label.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/ee/control/sso-label.db.test.ts
  */
 import { generateKeyPairSync, createPublicKey, randomUUID, type KeyObject } from 'node:crypto';
 import { readFileSync } from 'node:fs';

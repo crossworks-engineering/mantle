@@ -26,7 +26,7 @@
  * are frozen: the fixture writes them when
  * it inserts a row. Every folder is inserted in one statement with what it
  * holds, so it never sits empty.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/app-folders.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/app-folders.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

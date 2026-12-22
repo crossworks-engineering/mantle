@@ -32,7 +32,7 @@ if (!hasManifest && process.env.CI) {
 }
 if (!hasManifest) {
   console.warn(
-    '[auth-sweep] server/web/server/route-manifest.gen.ts is missing — run `pnpm -C server/web route-manifest` (typecheck does it) to enable this sweep',
+    '[auth-sweep] server/web/server/route-manifest.gen.ts is missing — run `bun run --cwd server/web route-manifest` (typecheck does it) to enable this sweep',
   );
 }
 

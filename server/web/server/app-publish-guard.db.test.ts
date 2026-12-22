@@ -14,7 +14,7 @@
  * second Admin user who moderates the app's home). The object store and
  * esbuild are stubbed; network is stubbed.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/app-publish-guard.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/app-publish-guard.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

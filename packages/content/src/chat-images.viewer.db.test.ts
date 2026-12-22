@@ -12,7 +12,7 @@
  *
  * Brain items belong to the shared test anchor (mantle_brain_id()). Removes
  * its rows after (the anchor stays).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/chat-images.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/chat-images.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

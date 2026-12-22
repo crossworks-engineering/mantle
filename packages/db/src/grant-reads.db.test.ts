@@ -16,7 +16,7 @@
  *    scope names, or any when it holds Admin (mantle_ws_any_shared);
  *  - one class (mantle_ws_class) under the kind, "shared" and "holder",
  *    for this brain's workspaces only.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/grant-reads.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/grant-reads.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql as sqlTag } from 'drizzle-orm';

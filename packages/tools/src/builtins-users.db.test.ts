@@ -15,7 +15,7 @@
  * archived workspace, an unknown login, a new place for a disabled login
  * and the last Moderator are refused, and no role ever changes.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/builtins-users.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/builtins-users.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

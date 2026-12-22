@@ -14,7 +14,7 @@ import { THEME_SEEDS } from '../../themes/seeds.mjs';
  * that one can't:
  *
  *   - DRIFT: the checked-in artifacts are exactly what the seeds generate.
- *     Editing themes.css by hand, or seeds without `pnpm themes:build`, fails
+ *     Editing themes.css by hand, or seeds without `bun run themes:build`, fails
  *     here — the generated file cannot rot out from under its source.
  *   - the anchored-solver's behavioural contract (a passing value is emitted
  *     byte-for-byte; a failing one moves minimally; the ROUNDED hex is what
@@ -33,14 +33,14 @@ describe('drift', () => {
   it('styles/themes.css is exactly what the seeds generate', { timeout: 30_000 }, () => {
     expect(
       read('../../styles/themes.css') === generateCss(),
-      'themes.css does not match themes/seeds.mjs — run `pnpm themes:build` (and never edit the generated file by hand)',
+      'themes.css does not match themes/seeds.mjs — run `bun run themes:build` (and never edit the generated file by hand)',
     ).toBe(true);
   });
 
   it('the picker registry is exactly what the seeds generate', { timeout: 30_000 }, () => {
     expect(
       read('./theme-registry.gen.ts') === generateRegistry(),
-      'theme-registry.gen.ts does not match themes/seeds.mjs — run `pnpm themes:build`',
+      'theme-registry.gen.ts does not match themes/seeds.mjs — run `bun run themes:build`',
     ).toBe(true);
   });
 });

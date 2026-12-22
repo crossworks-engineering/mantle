@@ -17,7 +17,7 @@
  * it, so rows of another test under the same anchor change nothing. Its
  * rows are removed after.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/pipeline-asks.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/pipeline-asks.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';

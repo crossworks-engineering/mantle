@@ -21,7 +21,7 @@
  *  - a Reply on it by who may edit the copy answers the copy once; one by
  *    who may not, or a second one, stays in the group with a line saying so.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/messenger-desks.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/messenger-desks.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';

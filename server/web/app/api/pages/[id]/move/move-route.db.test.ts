@@ -6,7 +6,7 @@
  * for a move into a folder another workspace reads until confirmed (W5b2:
  * the workspaces it would reach). Only the owner check is stubbed. On a
  * scratch brain the workspaces migration made live.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test move-route.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test move-route.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

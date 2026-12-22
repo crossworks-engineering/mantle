@@ -5,7 +5,7 @@
  * alone: the level roles and the space role are retired and hold no right
  * (0273). Their reads of the embedding config and the profiles (the rest of
  * A27) went with them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/client-level-fixes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/client-level-fixes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

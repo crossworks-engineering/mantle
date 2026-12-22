@@ -22,7 +22,7 @@
  *  - the rollback: rollback/<tag>.revert.sql drops 0309's functions, takes
  *    it off the ledger, and a roll forward applies it again.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/ws-row-definers.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/ws-row-definers.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

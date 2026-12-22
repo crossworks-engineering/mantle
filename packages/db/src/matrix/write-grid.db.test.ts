@@ -21,7 +21,7 @@
  * other error is a failure, never a deny. Cells the oracle does not cover
  * are counted ('n/a').
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/matrix/write-grid.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/matrix/write-grid.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

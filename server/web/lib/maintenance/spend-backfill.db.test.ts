@@ -12,7 +12,7 @@
  * run has ended; token counts never change; a second apply changes nothing;
  * the undo puts every row back exactly as it was. A scratch database,
  * dropped after (the walk is box-wide).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/spend-backfill.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/maintenance/spend-backfill.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

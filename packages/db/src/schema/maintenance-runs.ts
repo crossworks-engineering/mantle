@@ -3,7 +3,7 @@ import { boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle
 /**
  * Unified maintenance run history (docs/maintenance-runner.md) — one row per
  * invocation of a maintenance-registry task from any surface: the CLI
- * (`pnpm maintain`), the /debug/integrity Maintenance tab, or the nightly
+ * (`bun run maintain`), the /debug/integrity Maintenance tab, or the nightly
  * cron sweep. The cron scheduler also reads the latest 'cron' row per slug
  * as its double-fire guard. See migration 0128.
  */

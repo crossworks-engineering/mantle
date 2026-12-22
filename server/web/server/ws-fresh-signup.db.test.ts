@@ -20,7 +20,7 @@
  * test:runtime-role (CI's subset matches /ws-): the box mode is set 'on'
  * here whatever the run's MANTLE_ACTOR_CHECK.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/ws-fresh-signup.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/ws-fresh-signup.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

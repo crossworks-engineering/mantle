@@ -1,6 +1,6 @@
 # Memory benchmarks (LoCoMo, LongMemEval, the plant set)
 
-`pnpm -C server/api bench:memory` scores the memory core on the two public long-term
+`bun run --cwd server/api bench:memory` scores the memory core on the two public long-term
 memory benchmarks, end to end, through the shipped code: ingest, extraction,
 retrieval, an answer and a judge. [recall-eval.md](recall-eval.md) measures
 retrieval on your own gold set; this measures whole answers on public data,
@@ -51,7 +51,7 @@ docker run -d --name bench-pg -e POSTGRES_PASSWORD=pw -p 55441:5432 \
 cd server/api
 BENCH_PG_ADMIN_URL=postgres://postgres:pw@localhost:55441/postgres \
 BENCH_OPENROUTER_API_KEY="$(cat ~/.config/mantle-bench/openrouter.key)" \
-pnpm bench:memory --dataset=locomo --download --haystacks=1 --questions=20 --max-usd=2
+bun run bench:memory --dataset=locomo --download --haystacks=1 --questions=20 --max-usd=2
 ```
 
 | Flag                                        | Meaning                                                                                                                                              |
@@ -216,7 +216,7 @@ sets that role's password.
 cd server/api
 BENCH_PG_ADMIN_URL=postgres://postgres:pw@localhost:55441/postgres \
 BENCH_OPENROUTER_API_KEY="$(cat ~/.config/mantle-bench/openrouter.key)" \
-pnpm bench:memory --dataset=plant --answer-model=google/gemini-3.5-flash-lite \
+bun run bench:memory --dataset=plant --answer-model=google/gemini-3.5-flash-lite \
   --snapshot=plant1 --retrieve-only
 ```
 
@@ -428,7 +428,7 @@ ingest of v0.712.60 (snapshot `mr1`, USD 0.155), then four runs on it:
 
 ### The chat history cases
 
-`pnpm -C server/api bench:history` runs 10 made-up chats through the history
+`bun run --cwd server/api bench:history` runs 10 made-up chats through the history
 part of the automatic context: the last `history_limit` messages and
 `history_recall` (Jev). Nothing in them is real. The plant set's documents
 are not needed and not loaded: each case is a chat and a new message.
@@ -463,7 +463,7 @@ one cent.
 cd server/api
 BENCH_PG_ADMIN_URL=postgres://postgres:pw@localhost:55441/postgres \
 BENCH_OPENROUTER_API_KEY="$(cat ~/.config/mantle-bench/openrouter.key)" \
-pnpm bench:history --out=/tmp/hist1
+bun run bench:history --out=/tmp/hist1
 ```
 
 The chats are short next to a real one (replies of 1 to 3 sentences), so

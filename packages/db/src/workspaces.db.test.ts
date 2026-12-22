@@ -11,7 +11,7 @@
  *
  * Seeds its own brain-kind owner so it never touches the shared anchor's
  * items, and removes everything it made.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/workspaces.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -333,7 +333,7 @@ describe.skipIf(!URL)('workspaces W1: grants, derivation, heads and the workspac
   it('test 17: a chunk written without its head: warn counts it, on fails with 40001', async () => {
     const id = await node('page', 'chunk', root);
     // mantle_heads_miss records at most 100 misses of a check an hour. The
-    // suites share one test database (CI runs pnpm test, then the actor-off,
+    // suites share one test database (CI runs bun run test, then the actor-off,
     // actor-on and edit-on cells against it within the hour), so the window
     // can be full before this test: move the earlier misses of this check
     // out of it, so this miss is recorded (A5 step 6a fix round 1, the CI

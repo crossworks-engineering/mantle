@@ -16,7 +16,7 @@
  *
  * The byte load, the parser's pictures and the file write are stubbed.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/images-redraw.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/images-redraw.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

@@ -27,7 +27,7 @@
  * its source); network is stubbed. The full run covers every actor mode,
  * test:actor-off only off, test:actor-on only on.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/app-draft-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/app-draft-scope.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

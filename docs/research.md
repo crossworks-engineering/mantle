@@ -63,7 +63,7 @@ the researcher uses `search_nodes` / the recall tools instead.
 ## 3. "Researcher": the agent
 
 Seeded by [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts)
-(`pnpm -C server/web seed:researcher`):
+(`bun run --cwd server/web seed:researcher`):
 
 | Field | Value |
 |---|---|
@@ -124,7 +124,7 @@ the researcher (not double-counted into Saskia's turn).
 
 1. An `openrouter` API key at `/settings/keys` (covers chat, embeddings, *and*
    Sonar, all routed through OpenRouter).
-2. `pnpm -C server/web seed:researcher`, creates the agent + wires delegation.
+2. `bun run --cwd server/web seed:researcher`, creates the agent + wires delegation.
 3. **Restart `server/api`** so `web_search` registers in the running process.
 
 Then ask Saskia anything that needs the live web and watch `/traces`, her

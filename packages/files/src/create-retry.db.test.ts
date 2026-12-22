@@ -7,7 +7,7 @@
  * taken name and no row names them; if it still holds this create's bytes,
  * the retry lands as usual.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/create-retry.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/create-retry.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';

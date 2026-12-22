@@ -16,7 +16,7 @@
  *  - A re-extract whose run is no longer kept runs the Reader once.
  *  - A Reader that is off in the file's home workspace gives no tabs, no
  *    text and no picture, and sends no job.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/own-pipeline-text.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/own-pipeline-text.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';

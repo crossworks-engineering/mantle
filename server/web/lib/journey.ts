@@ -199,7 +199,7 @@ const BOOK_ABANDON_AFTER_MIN = Math.max(
 );
 
 /** The one rule of an abandoned trace, for every reaper (the owner-scoped
- *  self-heal, the all-owner sweep, `pnpm traces:reap`): still `running`
+ *  self-heal, the all-owner sweep, `bun run traces:reap`): still `running`
  *  past its lane's budget plus the buffer, by the database clock. The write
  *  is @mantle/tracing closeStaleTraces, shared with the restart close (the
  *  api closes its own kinds' rows at boot: leftByRestartSql). */
@@ -272,7 +272,7 @@ export async function reapAbandonedTracesAllOwners(): Promise<number> {
 }
 
 /** The traces the reapers would close, oldest first: id, kind and start
- *  (`pnpm traces:reap`'s dry run). */
+ *  (`bun run traces:reap`'s dry run). */
 export async function listAbandonedTraces(): Promise<
   Array<{ id: string; kind: string; startedAt: Date }>
 > {

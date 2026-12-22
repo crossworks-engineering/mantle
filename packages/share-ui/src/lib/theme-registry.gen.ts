@@ -1,4 +1,4 @@
-/* GENERATED FILE — do not edit. `pnpm themes:build` regenerates it from
+/* GENERATED FILE — do not edit. `bun run themes:build` regenerates it from
  * themes/seeds.mjs. Swatches are [primary, accent, background] of the generated
  * light AND dark modes, so the picker previews the theme you would actually get
  * in the mode you are in, and can never desync from the CSS. */

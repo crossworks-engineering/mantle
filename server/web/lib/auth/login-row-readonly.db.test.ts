@@ -6,7 +6,7 @@
  * SELECT, on a real migrated Postgres: it does not fail the request, and it
  * does not write.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/auth/login-row-readonly.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/auth/login-row-readonly.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

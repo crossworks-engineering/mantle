@@ -25,7 +25,7 @@
  *    a cursor that is not epoch microseconds is a 400 (LOW 7, r2 LOW 1).
  *
  * No owner session is made: the logins are rows of the scratch database.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/files/file-reindex-route.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/app/api/files/file-reindex-route.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

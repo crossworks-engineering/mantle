@@ -17,8 +17,8 @@
  * extract run is never false-flagged.
  *
  * Usage:
- *   pnpm traces:reap           # DRY RUN — report only, writes nothing
- *   pnpm traces:reap --apply   # close the stale traces
+ *   bun run traces:reap           # DRY RUN — report only, writes nothing
+ *   bun run traces:reap --apply   # close the stale traces
  *
  * Pure SQL, idempotent: once clean, it's a no-op.
  */

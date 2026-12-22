@@ -19,7 +19,7 @@
  * the job `pipelineRun` of Site tags by its real step in this process
  * (pipelineRunAnswer); any other fetch fails the test, so no model is
  * asked. A drawing with no Texts tab costs no job.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/file-database-after.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/file-database-after.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';

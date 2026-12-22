@@ -23,7 +23,7 @@
  * A stand-in provider on a loopback port answers the Test; the platform
  * fetch to the Entra issuer the tenant names is sent there.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/ee/control/sso-self.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/ee/control/sso-self.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';

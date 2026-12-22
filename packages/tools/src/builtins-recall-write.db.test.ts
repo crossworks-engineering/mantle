@@ -11,7 +11,7 @@
  * `recall_card_delete` is exercised on both arms deliberately: it is a
  * destructive tool, and destructive-coverage.test.ts requires that.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/builtins-recall-write.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/builtins-recall-write.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

@@ -7,7 +7,7 @@
  * Fix round 2: the map is right after an add or a remove made while no
  * stream was open; a history delete reaches every participant.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/realtime-messenger.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/realtime-messenger.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -27,7 +27,7 @@
  *
  * The docs store has no disk writer at all (the lint, arch-lints.test.ts).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a3b-store-brokers.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/a3b-store-brokers.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import {

@@ -9,7 +9,7 @@
  * The gap is made sure here: setFolderAside first lets the other request
  * run (for up to two seconds), then does its work.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/folder-delete-race.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/folder-delete-race.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';

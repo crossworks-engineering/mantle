@@ -26,7 +26,7 @@
  *    queues it sealed, the run sends it and clears the job, the box row
  *    keeps the answer only.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/ee/control/control.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/ee/control/control.db.test.ts
  */
 import { createHash, generateKeyPairSync, randomUUID, type KeyObject } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

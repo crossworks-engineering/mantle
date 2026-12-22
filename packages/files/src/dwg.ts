@@ -56,7 +56,7 @@ export { CAD_FTS_SKIP_COLUMNS };
  *  bytes now (the task's default mode, no model pass), quoted as a tool result
  *  shows it. */
 export function dwgReindexCommand(fileId: string | null): string {
-  return `\`pnpm maintain dwg-reindex --file=${fileId ?? '<file id>'} --again --apply\``;
+  return `\`bun run maintain dwg-reindex --file=${fileId ?? '<file id>'} --again --apply\``;
 }
 
 /** Env dial for render sharpness, mirroring DWF_RENDER_DPI (docs there).

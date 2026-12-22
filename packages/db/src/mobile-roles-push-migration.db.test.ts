@@ -10,7 +10,7 @@
  *     bound to its login's phone token only when the login holds exactly ONE
  *     live phone token (the web client's token does not count).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/mobile-roles-push-migration.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/mobile-roles-push-migration.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';

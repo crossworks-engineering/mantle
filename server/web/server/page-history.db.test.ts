@@ -14,7 +14,7 @@
  *  - the per-page keep (PAGE_HISTORY_KEEP), oldest first;
  *  - the nightly purge takes a deleted page's history.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/page-history.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/page-history.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

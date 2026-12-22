@@ -10,7 +10,7 @@
  *
  * Here, directly (dev, or `docker compose exec web ...`):
  *
- *   pnpm -C server/web peer-link <command> [flags]
+ *   bun run --cwd server/web peer-link <command> [flags]
  *
  * Shell access to the box proves ownership, as with scripts/onboard.sh: the
  * peers it makes are the brain owner's. Commands:
@@ -184,7 +184,7 @@ export function findPeer(peers: readonly PeerRow[], ref: string): PeerRow | { er
 const HELP = `Link boxes from the shell: the fleet monitor's status link.
 
   scripts/peer-link.sh <command> [flags]     on a box (runs this in the web container)
-  pnpm -C server/web peer-link <command>     in a checkout
+  bun run --cwd server/web peer-link <command>     in a checkout
 
 Commands:
   create --name <n> --url <https://...> [--status-only | --outbound-only] [--watch] [--allow-http]

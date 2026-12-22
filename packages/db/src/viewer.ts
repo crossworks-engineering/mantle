@@ -1296,17 +1296,17 @@ export function actingLoginAtSpot(): string | null {
  * eslint-rules/system-work-allowlist.mjs pins the files that pass one;
  * eslint-rules/arch-lints.test.ts refuses the strings anywhere else.
  *
- *  - `ws-clear-ticks`: pnpm -C server/web ws:clear-member-ticks
+ *  - `ws-clear-ticks`: bun run --cwd server/web ws:clear-member-ticks
  *    (workspace-ticks.ts clearMemberTicks), on mantle_ws_set_moderator.
  *  - `boot:migrate-workspaces`: the boot step (server/main.ts: the
  *    assistant attach), on mantle_ws_attach_assistants. The first
  *    owner and onboarding attach in the login's own scope instead (the
  *    assistants area), never as system work: both run inside a request.
  *  - `snapshot-copies`: the boot step that makes the read-only copies of
- *    snapshots and `pnpm maintain snapshot-copies` (snapshot-copies.ts,
+ *    snapshots and `bun run maintain snapshot-copies` (snapshot-copies.ts,
  *    under its advisory lock), on mantle_file_restamp_home (0313: the home
  *    of a copy whose create raced the files watcher).
- *  - `system-add`: pnpm -C server/web system:add (system-workspace.ts
+ *  - `system-add`: bun run --cwd server/web system:add (system-workspace.ts
  *    systemAdd), the operator's recovery of the System workspace, on
  *    mantle_ws_add_user (Admin first when the login is not an Admin user,
  *    then System).

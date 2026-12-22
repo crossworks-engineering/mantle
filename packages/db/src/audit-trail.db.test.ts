@@ -6,7 +6,7 @@
  * delete keeps its MCP rows (SET NULL), still named by email; and 0416's
  * rollback puts CASCADE back and takes it off the ledger.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/audit-trail.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/audit-trail.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

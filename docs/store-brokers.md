@@ -197,7 +197,7 @@ the snapshot store's three folders: `APP_DB_DIR/_snapshots`,
 `TABLE_DB_DIR/_snapshots`, `TABLE_DB_DIR/accepted-snapshots`, each with its
 own memory, held by its store root's restore hold),
 run nightly by the maintenance worker (task `store-sweep`) and by
-`pnpm -C server/web store:sweep [--apply [--allow-many]]`. The stores'
+`bun run --cwd server/web store:sweep [--apply [--allow-many]]`. The stores'
 file names (`revisionNode`), which registry columns name them
 (`STORE_FILE_COLUMNS`, read by `storeRows`) and the one remover of a SQLite
 file with every sidecar (`removeSqliteFile`) are the helper's, shared by
@@ -227,14 +227,14 @@ the brokers, the backups and the sweep.
   A3b; it may be the only copy), every file of an item whose row names a
   file that is missing, and a draft from before A3b
   (`<node>.draft.sqlite`). A legacy draft stays for ever once its table has
-  been committed: the dry run (`pnpm -C server/web store:sweep`) lists each
+  been committed: the dry run (`bun run --cwd server/web store:sweep`) lists each
   one ("kept, a draft from before A3b"); an operator who has checked that
   no row's `draft_path` names it removes it by hand, or with the leftovers
   command below.
 - **Leftovers, by an operator only** (A3b part 2 fix round 1): what a run
   only reports (an item's file with no row and no tombstone, a legacy
   draft; never a file of an item whose row's file is missing) is listed by
-  `pnpm -C server/web store:sweep --report-orphans <list-file>`
+  `bun run --cwd server/web store:sweep --report-orphans <list-file>`
   (`<store part>`, a tab, the path under its root, one per line). After
   review, with the lines that must stay deleted, `store:sweep
 --remove-orphans <list-file>` says what would go, and with `--apply`
@@ -255,7 +255,7 @@ the brokers, the backups and the sweep.
   disk, which would read as old revisions to remove. While the hold is
   younger than a week the store is HELD: nothing removed or marked, the
   report says `HELD until <date>`, and the maintenance run is done. Read
-  its dry run first (`pnpm -C server/web store:sweep --allow-many`, with no
+  its dry run first (`bun run --cwd server/web store:sweep --allow-many`, with no
   `--apply`: a dry run without `--allow-many` only says HELD), then run it
   with `--apply --allow-many`, or remove the hold. ANY
   other restore (a manual `pg_restore`, an untar of a table or app archive)
@@ -421,7 +421,7 @@ short transaction (the copy is outside it now).
   revision among them), marks at the rows' read time; what a backup may
   leave out, and nothing while a hold is in place).
 - `server/web/server/a3b-store-brokers.db.test.ts`: per store, with both
-  checks on (also in `pnpm test:edit-on`): a refused caller changes nothing
+  checks on (also in `bun run test:edit-on`): a refused caller changes nothing
   on disk (bytes, mtime, file list, less the `-wal` and `-shm` a read of the
   draft opens), an allowed caller writes the row and the disk in step and
   readers follow the row, a crash between stage and flip leaves the old
@@ -445,7 +445,7 @@ short transaction (the copy is outside it now).
   never one outside the root; the store root's hold; no stop while a
   tombstone names a file, nor for a snapshot folder with neither).
 - `server/web/server/a3b2-store-brokers.db.test.ts` (A3b part 2), both
-  checks on (also in `pnpm test:edit-on`): per store a refused caller changes nothing on disk (files: an
+  checks on (also in `bun run test:edit-on`): per store a refused caller changes nothing on disk (files: an
   overwrite, a rename, a file move, a folder rename and move, a delete;
   snapshots: an app snapshot, a table snapshot, a delete), an allowed
   caller writes row and disk in step, a folder move with hidden rows still

@@ -10,7 +10,7 @@
  * nodes a user has since adopted (a page someone kept editing after deleting
  * its source ebook is real content — inspect the samples before applying).
  *
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web reap:dangling-derived
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web reap:dangling-derived
  *   ... --apply                     # actually delete
  *   ... --apply --keep-pages-notes  # only images + tables; pages/notes stay
  *

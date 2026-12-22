@@ -20,7 +20,7 @@
  *    and areas; a member key acts as its login at once (no per-login MCP
  *    switch since W7b) and writes only while the key allows it.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/access-keys-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/access-keys-scope.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

@@ -10,7 +10,7 @@
  * grant reset in public never touches it), and drops the schema after. The roles stay: they
  * are cluster objects, and migrate owns them. Gated on a throwaway database:
  *   MANTLE_TEST_DATABASE_URL=postgres://postgres:…@host:port/db \
- *     pnpm test packages/db/src/viewer.db.test.ts
+ *     bun run test packages/db/src/viewer.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

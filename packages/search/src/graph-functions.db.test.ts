@@ -10,7 +10,7 @@
  *  - the path is a true shortest path, with the stated tie-break (the
  *    first path when hops are compared from the start, by verb, then id);
  *  - one owner's walk never uses another owner's edges, on the app's pool
- *    (the runtime role in `pnpm test:runtime-role`) and through graphPath;
+ *    (the runtime role in `bun run test:runtime-role`) and through graphPath;
  *  - both run as their caller, STABLE, with a pinned search_path, and run
  *    in a READ ONLY transaction;
  *  - on a random graph the reached set and the depths equal the old walk's
@@ -20,7 +20,7 @@
  * Fixtures go through a superuser client of this file's own (never the
  * app's pool, which logs in as the runtime role in that lane). Two fresh
  * logins own the rows; both are deleted after (the rows cascade).
- *   MANTLE_TEST_DATABASE_URL=postgres://... pnpm test packages/search/src/graph-functions.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://... bun run test packages/search/src/graph-functions.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -95,7 +95,7 @@ describe.skipIf(!URL)('mantle_graph_walk and mantle_graph_path', () => {
   let m: Db;
   let s: Search;
   let su: Pg;
-  /** The app's pool: the runtime role in `pnpm test:runtime-role`. */
+  /** The app's pool: the runtime role in `bun run test:runtime-role`. */
   let app: Pg;
   const ownerA = randomUUID();
   const ownerB = randomUUID();

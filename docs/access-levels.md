@@ -69,7 +69,7 @@ pg_trigger where tgname = 'nodes_share_refresh_after'` (1 is right). A
   keeps no setting) and puts both checks' triggers in step with that
   (`scripts/db-restore.sh`); it says how to set them again
   ([edit-check.md](./edit-check.md)).
-- **Grant drift.** `pnpm -C server/web workspaces:check` compares the
+- **Grant drift.** `bun run --cwd server/web workspaces:check` compares the
   derived read columns with the grants and reports drift. It reads only.
 - **Backups before a roll.** The updater takes a strict four-part backup
   (Postgres, app-dbs, table-dbs, spaces) into `backups/pre-roll/` before

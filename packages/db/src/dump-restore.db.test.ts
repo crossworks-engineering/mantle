@@ -38,7 +38,7 @@
  * only when there is no such container. With neither, the test fails on CI
  * and is skipped elsewhere.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/dump-restore.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/dump-restore.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

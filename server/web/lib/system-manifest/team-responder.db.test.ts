@@ -16,7 +16,7 @@
  * The client twin (client-responder, client-read) no longer ships (W5c).
  *
  * Only the two auth checks are stubbed. Seeds its own brains; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/team-responder.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/system-manifest/team-responder.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

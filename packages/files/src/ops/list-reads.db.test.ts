@@ -10,7 +10,7 @@
  *  - a `parentPath` that is no folder path lists nothing and finds no
  *    folder, and never throws (the ltree cast would).
  * Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/ops/list-reads.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/ops/list-reads.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

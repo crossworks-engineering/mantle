@@ -18,7 +18,7 @@
  * A database of its own (createMigratedScratchDatabase, which runs the
  * migrator's steps as migrate.ts does): it changes the box modes.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/runtime-role.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/runtime-role.db.test.ts
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

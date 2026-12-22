@@ -20,7 +20,7 @@
  *
  * It runs on a scratch database of its own: "nothing fired" must be provable
  * and the brain is looked up as THE brain space.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/login-notices.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/login-notices.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';

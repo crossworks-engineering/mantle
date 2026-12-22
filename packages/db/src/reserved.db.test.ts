@@ -26,7 +26,7 @@
  * vitest fails the run on an uncaught error, so each case also proves none
  * was raised.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/reserved.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/reserved.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -46,7 +46,7 @@ describe.skipIf(!URL)('a reserved connection that dies is never handed back', ()
   let actorSql: typeof import('./gateway/actor-sql');
   let scopeModule: typeof import('./gateway/scope');
   // The write as the actor runs only while the check is not off: the file
-  // sets warn, so it runs the same under `pnpm test:actor-off`.
+  // sets warn, so it runs the same under `bun run test:actor-off`.
   const suiteMode = process.env.MANTLE_ACTOR_CHECK;
 
   beforeAll(async () => {

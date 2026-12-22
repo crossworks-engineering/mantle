@@ -5,7 +5,7 @@
  * once when two callers reach it together (D3), a lost database file is an
  * error (D1), and a delete removes the node before the file (D6). Seeds its
  * own owner and apps on random ids; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/apps-concurrency.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/apps-concurrency.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';

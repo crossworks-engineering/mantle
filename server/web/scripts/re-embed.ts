@@ -20,12 +20,12 @@
  * doesn't duplicate the table-walk code.
  *
  * Usage:
- *   pnpm re-embed --dry-run
- *   pnpm re-embed
- *   pnpm re-embed --model=google/gemini-embedding-2-preview
- *   pnpm re-embed --tables=nodes
- *   pnpm re-embed --types=file,note --limit=200
- *   pnpm re-embed --batch-size=20
+ *   bun run re-embed --dry-run
+ *   bun run re-embed
+ *   bun run re-embed --model=google/gemini-embedding-2-preview
+ *   bun run re-embed --tables=nodes
+ *   bun run re-embed --types=file,note --limit=200
+ *   bun run re-embed --batch-size=20
  *
  * Idempotency: re-running with the same model hits the embedding_cache
  * for every row and writes the same vectors back — free + safe.

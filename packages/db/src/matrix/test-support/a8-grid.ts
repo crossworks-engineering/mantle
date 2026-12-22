@@ -1,7 +1,7 @@
 /**
  * The A8 grid at SQL level (workspaces arch plan v2, section 12 A8): the
  * fixture the oracle (../guide-oracle.ts) speaks of, the cells, and one
- * cell's run. The test is ../a8-grid.matrix.test.ts; `pnpm test:matrix` runs
+ * cell's run. The test is ../a8-grid.matrix.test.ts; `bun run test:matrix` runs
  * it with the surface cells.
  *
  * Each cell is ONE transaction, rolled back at its end. It runs the way the

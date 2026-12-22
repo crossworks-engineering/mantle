@@ -18,7 +18,7 @@
  * mantle_ws_attach_assistants puts the default assistants on
  * Admin and Team once onboarding has made them. Nothing repairs grants at
  * boot: an item left without a home (one made in another transaction while
- * the migration ran) is counted by `pnpm workspaces:check`. No LLM work, no
+ * the migration ran) is counted by `bun run workspaces:check`. No LLM work, no
  * extractor notify.
  *
  * The code has no rule for a brain off workspaces (no rollback switch, no

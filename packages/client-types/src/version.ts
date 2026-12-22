@@ -3,7 +3,7 @@
 // import from both client and server components and carries no runtime cost.
 //
 // Source of truth for the version is the ROOT package.json — bump it with
-// `pnpm version:bump <patch|minor|major|x.y.z>` (see docs/versioning.md).
+// `bun run version:bump <patch|minor|major|x.y.z>` (see docs/versioning.md).
 export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0';
 export const GIT_SHA = process.env.NEXT_PUBLIC_GIT_SHA ?? '';
 export const BUILD_TIME = process.env.NEXT_PUBLIC_BUILD_TIME ?? '';

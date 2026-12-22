@@ -7,7 +7,7 @@
  * read through the workspace role's rule (the turn-scope tests).
  * On a real, migrated Postgres; seeds its own spills on a random owner id
  * and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/tool-results.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/tool-results.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

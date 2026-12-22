@@ -25,7 +25,7 @@
  *    peer gets none of the three tools.
  *
  * No owner session is made: the logins are rows of the scratch database.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/pipelines/pipelines-install-route.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/app/api/pipelines/pipelines-install-route.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

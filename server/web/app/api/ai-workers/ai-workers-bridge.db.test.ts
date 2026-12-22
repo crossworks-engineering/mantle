@@ -7,7 +7,7 @@
  * both doors. The keys area for a key paired with a host is asked through
  * the save's writer, and the row records the writer's login. Only the owner
  * check is stubbed. Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test ai-workers-bridge.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test ai-workers-bridge.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

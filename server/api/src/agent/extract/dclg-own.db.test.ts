@@ -5,7 +5,7 @@
  * embedder alone. No model call of any kind (the chat key is never asked,
  * no parser job runs, no picture is read), and no database of its own: its
  * rows are the PDF's (the word `no-rows`). A made-up file, no client data.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/dclg-own.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/dclg-own.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

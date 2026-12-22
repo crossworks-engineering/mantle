@@ -23,7 +23,7 @@
  *    home runs in the member's scope; raw bytes are never cached; a member
  *    writes an app's rows when its workspace's grant has Write on.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7e-member-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w7e-member-scope.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

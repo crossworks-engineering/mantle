@@ -3,7 +3,7 @@
  * folder share is a grant, set in Grant Access): any `share` in the patch,
  * a level or null, answers a TreeError `gone` (410 on the route), never a
  * 500, and the folder's share stays as it was.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree-share-kinds.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/tree/tree-share-kinds.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

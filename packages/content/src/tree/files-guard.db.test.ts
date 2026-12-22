@@ -5,7 +5,7 @@
  * workspace reads is refused with the workspaces it would reach until
  * confirmed; out of one too (what it loses); a folder only Admin reads
  * passes. A new or copied file has no guard (owner's word, 2026-11-12).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/files-guard.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/tree/files-guard.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

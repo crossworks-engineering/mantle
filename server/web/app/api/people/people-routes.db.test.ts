@@ -23,7 +23,7 @@
  * The object store (getContent) is a stand-in. No owner session is minted
  * on a real brain: the logins are rows of the scratch database.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/people/people-routes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/app/api/people/people-routes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

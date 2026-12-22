@@ -329,7 +329,7 @@ a roll, a calendar sync) and for migrations that clear vectors in bulk.
 ## 4. The reminder worker
 
 `server/web/workers/events-reminders.ts`. Runs as the `events` lane in
-`pnpm dev`. Loop:
+`bun run dev`. Loop:
 
 ```
 every 30s:

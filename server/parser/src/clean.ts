@@ -8,7 +8,7 @@
  * Clean means, inside the parser's container:
  *
  *  - Processes: PID 1 (Docker's init, tini), this server (with any launcher
- *    above it, such as pnpm under `pnpm dev`; `strays`), the processes they
+ *    above it, such as the script runner under `bun run dev`; `strays`), the processes they
  *    keep under them, and processes
  *    entered from outside the container (`docker exec`: the healthcheck, an
  *    operator), whose parent is outside it. Nothing of the job: no member of its
@@ -75,7 +75,7 @@ export async function readProcs(): Promise<Proc[]> {
 export function strays(procs: readonly Proc[], self: number, job?: number): Proc[] {
   const byPid = new Map(procs.map((p) => [p.pid, p]));
   // The launcher: this server's oldest ancestor below PID 1 (the server
-  // itself in the image, where PID 1 started it; pnpm under `pnpm dev`).
+  // itself in the image, where PID 1 started it; the script runner under `bun run dev`).
   let launcher = self;
   for (let i = 0; i < 64; i++) {
     const up = byPid.get(launcher)?.ppid;

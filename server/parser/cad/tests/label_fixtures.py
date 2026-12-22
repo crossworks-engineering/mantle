@@ -5,7 +5,7 @@ customer file and nothing drawn from one. Each text comes with what a
 person works out on paper for it: the point on its first line's baseline
 (`ax`, `ay`), the side it runs to (`align`), its turn as it reads
 (`rotation`) and its lines. test_label_layout.py holds the parser to those;
-the same rows, written by `python label_fixtures.py` (then `pnpm format`),
+the same rows, written by `python label_fixtures.py` (then `bun run format`),
 are the fixture of the redraw builder's test
 (packages/tools/src/ee/cad/drawing-redraw/label-fixtures.json), and a test here
 fails when that file is stale.

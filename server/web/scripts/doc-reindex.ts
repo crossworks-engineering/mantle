@@ -4,10 +4,10 @@
  * SPENDS on --apply: one extractor model call per doc, then the embeddings.
  *
  * Usage:
- *   pnpm doc:reindex                      # DRY RUN: count, model, est. USD
- *   pnpm doc:reindex --limit=5            # dry run over the first 5 only
- *   pnpm doc:reindex --apply --limit=5    # do 5 first, then look at the result
- *   pnpm doc:reindex --apply              # all of them, in batches
+ *   bun run doc:reindex                      # DRY RUN: count, model, est. USD
+ *   bun run doc:reindex --limit=5            # dry run over the first 5 only
+ *   bun run doc:reindex --apply --limit=5    # do 5 first, then look at the result
+ *   bun run doc:reindex --apply              # all of them, in batches
  *     --batch=<n>          nodes queued per batch (default 10)
  *     --batch-timeout=<m>  minutes to wait for a batch (default 30)
  *

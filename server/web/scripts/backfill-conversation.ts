@@ -29,8 +29,8 @@
  *     not re-fire extraction.
  *
  * Run:
- *   pnpm -C server/web backfill:conversation           # dry-run report
- *   pnpm -C server/web backfill:conversation --apply    # write
+ *   bun run --cwd server/web backfill:conversation           # dry-run report
+ *   bun run --cwd server/web backfill:conversation --apply    # write
  */
 
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';

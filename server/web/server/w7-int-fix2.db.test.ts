@@ -19,7 +19,7 @@
  *  anchor's chat sees the trash of every workspace it moderates.
  *
  * Only the model, its key and the outside hosts are faked.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7-int-fix2.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w7-int-fix2.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

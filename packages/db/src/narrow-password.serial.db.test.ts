@@ -3,11 +3,11 @@
  * password then fails (28P01), and migrate's role step sets it again (the
  * b1 re-audit's P5, end to end). The role is the cluster's, so a committed
  * change would fail every other test file's narrow login while it holds:
- * this file runs alone (`pnpm test:serial`, scripts/test-lanes.ts: no
+ * this file runs alone (`bun run test:serial`, scripts/test-lanes.ts: no
  * other file at the same time; the default configs leave
  * `*.serial.db.test.ts` out).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test:serial
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test:serial
  */
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

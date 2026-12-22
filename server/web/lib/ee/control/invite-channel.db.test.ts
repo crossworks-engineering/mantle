@@ -14,7 +14,7 @@
  *    login there, a bad key, a replay, a box a release behind;
  *  - a second invite replaces the first; the owner and the Admins stay.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/ee/control/invite-channel.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/ee/control/invite-channel.db.test.ts
  */
 import {
   createHash,

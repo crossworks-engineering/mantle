@@ -8,7 +8,7 @@
  * take a file whose extract has not run for one that has. Against a real,
  * migrated Postgres; the byte load gives nothing, so the pass records why in
  * its step and stops (no parser, no model).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/images-trace.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/images-trace.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

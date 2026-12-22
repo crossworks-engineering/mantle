@@ -13,7 +13,7 @@
  *   MANTLE_OIDC_MODE=optional MANTLE_OIDC_ISSUER=http://127.0.0.1:8180/realms/mantle-test \
  *   MANTLE_OIDC_CLIENT_ID=mantle MANTLE_OIDC_CLIENT_SECRET=<test secret> \
  *   MANTLE_PUBLIC_URL=http://127.0.0.1:3999 OIDC_CHECK_USER=<test user> \
- *   OIDC_CHECK_PASSWORD=<test password> pnpm -C server/web oidc:flow-check
+ *   OIDC_CHECK_PASSWORD=<test password> bun run --cwd server/web oidc:flow-check
  *
  * Prints one line per check and exits 1 on the first that fails. Prints no
  * token, code, secret or subject.

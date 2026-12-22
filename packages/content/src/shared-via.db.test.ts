@@ -2,7 +2,7 @@
  * Which folder an item takes its sharing from (the Access control's "Shared
  * via"; workspaces W5b2: its grant rows "via folder"), against a real,
  * migrated Postgres. Read through embeds is gone: an embed gives no reads.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/shared-via.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/shared-via.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

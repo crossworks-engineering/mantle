@@ -2,7 +2,7 @@
  * A failed use count costs the `usage` part only (lib/box-status.ts
  * collectBoxStatus): it reads null, `degraded` names it, and the rest of
  * the status is whole. A reader shows "no data" for it, never stale.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/box-usage-degraded.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/box-usage-degraded.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import postgres from 'postgres';

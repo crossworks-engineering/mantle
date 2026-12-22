@@ -44,7 +44,7 @@ To get a commercial license, email **licensing@crossworks.engineering**.
 
 Mantle's production build incorporates **613** third-party packages, each under
 its own license. Every license is reproduced verbatim in
-`THIRD-PARTY-NOTICES.md` (regenerate with `pnpm licenses:notices`). The breakdown:
+`THIRD-PARTY-NOTICES.md` (regenerate with `bun run licenses:notices`). The breakdown:
 
 | License | Packages |
 | --- | ---: |

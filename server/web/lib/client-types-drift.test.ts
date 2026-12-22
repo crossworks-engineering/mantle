@@ -96,7 +96,7 @@ import { ACCESS_KEY_AREAS } from './access-keys';
  *
  * `expectTypeOf` is a COMPILE-TIME assertion, and server/web's tsconfig covers
  * every .ts file under the app — this one included. So a drifted mirror fails
- * `pnpm -r typecheck` before the test runner is reached. `SameUnion` resolves
+ * `bun run --filter '*' typecheck` before the test runner is reached. `SameUnion` resolves
  * to `true` when clean and otherwise to an object naming the offending
  * members, so the error reads `{ missingInDto: "poll"; extraInDto: never }`
  * rather than dumping two unions and leaving you to diff them by eye.

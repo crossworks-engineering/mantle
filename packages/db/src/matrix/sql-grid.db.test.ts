@@ -19,7 +19,7 @@
  * mantle.mod_ws) and its create home (mantle.private_ws for a login outside
  * Admin), no current workspace named.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/matrix/sql-grid.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/matrix/sql-grid.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

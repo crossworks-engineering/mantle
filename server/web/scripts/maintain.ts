@@ -1,13 +1,13 @@
 /**
- * `pnpm maintain` — the general maintenance runner. One terminal entrypoint
+ * `bun run maintain` — the general maintenance runner. One terminal entrypoint
  * over the maintenance task registry (lib/maintenance/registry.ts), replacing
- * the sprawl of per-script pnpm aliases with a uniform surface:
+ * the sprawl of per-script package.json aliases with a uniform surface:
  *
- *   pnpm maintain                      # list live tasks, grouped by kind
- *   pnpm maintain list --all           # include retired backfills
- *   pnpm maintain info <slug>          # full detail: flags, env, cost, notes
- *   pnpm maintain <slug> [flags…]      # run it (flags pass through)
- *   pnpm maintain <slug> --apply       # generic --apply → the script's own
+ *   bun run maintain                      # list live tasks, grouped by kind
+ *   bun run maintain list --all           # include retired backfills
+ *   bun run maintain info <slug>          # full detail: flags, env, cost, notes
+ *   bun run maintain <slug> [flags…]      # run it (flags pass through)
+ *   bun run maintain <slug> --apply       # generic --apply → the script's own
  *                                      # live flag (e.g. entities-dedupe --go)
  *
  * Safety rails (see docs/maintenance-runner.md):
@@ -78,8 +78,8 @@ function list(includeRetired: boolean): void {
   }
   console.log(
     includeRetired
-      ? '\nRun one: pnpm maintain <slug> [flags…]   Detail: pnpm maintain info <slug>'
-      : '\nRun one: pnpm maintain <slug> [flags…]   Detail: pnpm maintain info <slug>   All incl. retired: pnpm maintain list --all',
+      ? '\nRun one: bun run maintain <slug> [flags…]   Detail: bun run maintain info <slug>'
+      : '\nRun one: bun run maintain <slug> [flags…]   Detail: bun run maintain info <slug>   All incl. retired: bun run maintain list --all',
   );
 }
 
@@ -99,7 +99,9 @@ function info(slug: string): void {
 }
 
 function unknownSlug(slug: string): void {
-  console.error(`maintain: unknown task "${slug}". Run \`pnpm maintain list --all\` to see slugs.`);
+  console.error(
+    `maintain: unknown task "${slug}". Run \`bun run maintain list --all\` to see slugs.`,
+  );
   process.exit(1);
 }
 
@@ -167,7 +169,7 @@ async function run(slug: string, rawArgs: string[]): Promise<void> {
     : null;
 
   const t0 = Date.now();
-  // Bun itself, not `pnpm exec bun`: pnpm exec turns a killed task into a
+  // Bun itself, not `bun run bun`: bun run turns a killed task into a
   // plain exit 1, and the last line has to tell an out-of-memory kill apart
   // from a task that failed.
   const task = tsCommand(t.script, args);
@@ -207,13 +209,13 @@ if (!cmd || cmd === 'list') {
   list(rest.includes('--all'));
 } else if (cmd === 'info') {
   if (!rest[0]) {
-    console.error('maintain: usage — pnpm maintain info <slug>');
+    console.error('maintain: usage — bun run maintain info <slug>');
     process.exit(1);
   }
   info(rest[0]);
 } else if (cmd === 'help' || cmd === '--help' || cmd === '-h') {
   console.log(
-    'pnpm maintain [list [--all] | info <slug> | <slug> [flags…]]\n' +
+    'bun run maintain [list [--all] | info <slug> | <slug> [flags…]]\n' +
       'Runner flags: --apply (generic live switch)  --yes (confirm model spend)  --force-retired',
   );
 } else {

@@ -1,7 +1,7 @@
 /**
  * The cleanup counts (cleanup-counts.mjs): raw write SQL and history codes
  * in comments, on small inputs. The repo numbers are pinned by
- * `pnpm arch:check`.
+ * `bun run arch:check`.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

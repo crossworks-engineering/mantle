@@ -218,7 +218,7 @@ export type ContentIndexCoverage = {
  * edges per node (idempotent), but content re-edited *before* that fix may
  * carry historical duplicate `mentioned_in` / `references` rows. This surfaces
  * the count + a few labelled samples so the operator knows to run
- * `pnpm dedupe:edges`. Read-only — cleaning stays the deliberate CLI tool.
+ * `bun run dedupe:edges`. Read-only — cleaning stays the deliberate CLI tool.
  */
 export type DuplicateEdgeStats = {
   groups: number; // logical edges with >1 row
@@ -301,7 +301,7 @@ export type BrainCounts = {
  *  (source, target, relation) — i.e. duplicates. The extractor's
  *  delete-then-rebuild discipline (see architecture §9k) means this should
  *  stay 0; a non-zero value flags a regression in edge writing. The remedy is
- *  the one-shot `pnpm dedupe:edges --apply`, NOT a recurring auto-clean (which
+ *  the one-shot `bun run dedupe:edges --apply`, NOT a recurring auto-clean (which
  *  would mask the regression). */
 export type GraphIntegrity = {
   /** Distinct (source, target, relation) groups with more than one row. */

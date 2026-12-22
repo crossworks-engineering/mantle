@@ -36,12 +36,12 @@ local dev server ──▶ <your-brain>.<tailnet>.ts.net:5432   (Postgres, over 
 `scripts/prod-tailscale-serve.sh`):
 
 ```sh
-pnpm tailscale:serve          # ssh in, resolve container IPs, run `tailscale serve --tcp`
-pnpm tailscale:serve:status   # verify
+bun run tailscale:serve          # ssh in, resolve container IPs, run `tailscale serve --tcp`
+bun run tailscale:serve:status   # verify
 ```
 
 `tailscale serve` targets must be IPs and docker IPs change on container recreate,
-so the script re-resolves them each run, **re-run `pnpm tailscale:serve` after a
+so the script re-resolves them each run, **re-run `bun run tailscale:serve` after a
 prod redeploy** if the tailnet endpoints stop responding. Remove the exposure with
 `scripts/prod-tailscale-serve.sh reset`.
 
@@ -85,14 +85,14 @@ local dev server ──▶ 127.0.0.1:55432 ──ssh──▶ <pg container IP>:
 ```
 
 ```sh
-pnpm db:tunnel            # open both forwards (idempotent; re-resolves the IPs)
-pnpm db:tunnel:down       # close when done    ·  status: scripts/prod-db-tunnel.sh status
+bun run db:tunnel            # open both forwards (idempotent; re-resolves the IPs)
+bun run db:tunnel:down       # close when done    ·  status: scripts/prod-db-tunnel.sh status
 ```
 
 Then set `.env.local` to the local ports instead of the MagicDNS name:
 `DATABASE_URL=…@127.0.0.1:55432/postgres`, `S3_ENDPOINT=http://127.0.0.1:9100`.
 The tunnel is key-gated and on-demand; nothing is reachable unless it's open. It
-dies on reboot / network drop; re-run `pnpm db:tunnel`.
+dies on reboot / network drop; re-run `bun run db:tunnel`.
 
 Config knobs (env overrides; defaults match the reference deployment):
 `PROD_SSH_HOST=mantle-prod`, `MANTLE_PG_CONTAINER=mantle_pg`,
@@ -105,12 +105,12 @@ Config knobs (env overrides; defaults match the reference deployment):
 ## Running the dev server
 
 ```sh
-pnpm -C server/web dev      # web (next dev) against the remote DB
+bun run --cwd server/web dev      # web (next dev) against the remote DB
 # … other services as needed, each run directly:
-#   pnpm -C server/web worker:dev   pnpm -C server/api dev   pnpm -C server/mcp dev
+#   bun run --cwd server/web worker:dev   bun run --cwd server/api dev   bun run --cwd server/mcp dev
 ```
 
-**Don't use root `pnpm dev` / `pnpm start` in this mode.** Their `predev` hook
+**Don't use root `bun run dev` / `bun run start` in this mode.** Their `predev` hook
 (`scripts/preflight-dev.sh`) hard-requires a healthy *local* `mantle_dev_pg` container
 and will refuse to start. The per-service `dev` scripts above skip the preflight.
 
@@ -119,14 +119,14 @@ encrypted vault rows decrypt, for the reference deployment it already does.
 
 ## Before you migrate
 
-A `pnpm db:migrate` in this mode runs **against the remote DB**, and some
+A `bun run db:migrate` in this mode runs **against the remote DB**, and some
 migrations (e.g. `ALTER TYPE … ADD VALUE`) are **not cleanly reversible**. Always
 take a backup first:
 
 ```sh
 ssh mantle-prod 'docker exec mantle_pg pg_dump -U postgres -d postgres -Fc --no-owner' \
   > backups/mantle-prod-$(date +%Y%m%d-%H%M%S).dump   # confirm non-empty
-pnpm db:migrate                                        # then migrate
+bun run db:migrate                                        # then migrate
 ```
 
 Restore path + full replication steps: [`backups.md`](backups.md).
@@ -135,4 +135,4 @@ Restore path + full replication steps: [`backups.md`](backups.md).
 
 Swap `DATABASE_URL` back to `…@127.0.0.1:54323/postgres` and `S3_ENDPOINT` to
 `http://127.0.0.1:9000` (the dev RustFS: access key `minio`, secret `minio12345`),
-then `pnpm start`.
+then `bun run start`.

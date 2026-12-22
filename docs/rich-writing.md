@@ -144,9 +144,9 @@ both is a future cleanup.)
 ## 6. Applying the skill + tools
 
 ```
-ALLOWED_USER_ID=<uuid> pnpm --filter @mantle/web run seed:rich-writing
+ALLOWED_USER_ID=<uuid> bun run --filter @mantle/web seed:rich-writing
 # or target a specific agent:
-ALLOWED_USER_ID=<uuid> AGENT_SLUG=saskia pnpm --filter @mantle/web run seed:rich-writing
+ALLOWED_USER_ID=<uuid> AGENT_SLUG=saskia bun run --filter @mantle/web seed:rich-writing
 ```
 
 Idempotent. The script now also `seedBuiltinTools` (so the `page_*` rows exist)

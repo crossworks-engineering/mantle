@@ -19,9 +19,9 @@
  *    app are the same 404 for an Admin user.
  *  - A member never reaches the entity merge.
  *
- * `pnpm test:edit-on` runs this file too.
+ * `bun run test:edit-on` runs this file too.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/f4-owner-flows.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/f4-owner-flows.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';

@@ -4,7 +4,7 @@ import { env } from '@mantle/config';
 const url = env('DATABASE_URL');
 if (!url)
   throw new Error(
-    'DATABASE_URL must be set (run `pnpm infra:up` first, then copy from .env.example)',
+    'DATABASE_URL must be set (run `bun run infra:up` first, then copy from .env.example)',
   );
 
 export default defineConfig({

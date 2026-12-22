@@ -9,7 +9,7 @@
  * and stamps its trace with Team and the member's login (R3).
  *
  * On a scratch database of its own: the workspaces migration is per brain.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/runtime/src/assistant/run-team-turn.turn-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/runtime/src/assistant/run-team-turn.turn-scope.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 

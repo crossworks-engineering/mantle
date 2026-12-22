@@ -1,7 +1,7 @@
 /**
  * The rights counts (rights-counts.mjs): each counter on small inputs, and
  * the repo's numbers that must hold whatever the pins say. The pins
- * themselves are checked by `pnpm arch:check` (scripts/arch-scoreboard.ts).
+ * themselves are checked by `bun run arch:check` (scripts/arch-scoreboard.ts).
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -18,7 +18,7 @@
  *
  * The page read, the document worker, the file bytes and tracing are
  * stubbed; the writes and the reads are real.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/parser-node-keys.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/parser-node-keys.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

@@ -28,7 +28,7 @@
  * surface (prepareCallerTools, an OAuth connection) and an assistant turn
  * (dispatchTool, the turn caller).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/tree-bugs.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/tree-bugs.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

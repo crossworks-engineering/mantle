@@ -19,7 +19,7 @@
  *    after its other passages (a made-up passage: ./file-database-piece.ts
  *    has its own test on a real database file).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/agent-text.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/agent-text.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

@@ -17,7 +17,7 @@
  * ins; every route runs in the caller's own scope (withViewer), as the
  * gate runs it.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test messenger-avatars.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test messenger-avatars.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';

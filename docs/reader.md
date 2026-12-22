@@ -75,7 +75,7 @@ Returns `ok:false` (not a guess) when the fetch fails, blocked host, timeout,
 
 Defined in the [system manifest](../server/web/lib/system-manifest/manifest.ts)
 (prompt in [`prompts.ts`](../server/web/lib/system-manifest/prompts.ts)); seed it
-onto an existing memory core with `pnpm -C server/web seed:reader`.
+onto an existing memory core with `bun run --cwd server/web seed:reader`.
 
 | Field | Value |
 |---|---|
@@ -129,9 +129,9 @@ Toolsmith would inherit too, not a Reader-only fork.
 
 1. An `openrouter` API key at `/settings/keys` (the Reader's model routes
    through it; `web_fetch` itself needs no key).
-2. A reachable **parser service** (`PARSER_URL`; every box runs it, `pnpm dev`
+2. A reachable **parser service** (`PARSER_URL`; every box runs it, `bun run dev`
    starts it in development) for HTML→text.
-3. `pnpm -C server/web seed:reader` **and** `pnpm -C server/web seed:tool-groups`
+3. `bun run --cwd server/web seed:reader` **and** `bun run --cwd server/web seed:tool-groups`
    (the latter syncs the new `web-read` group's membership onto an existing
    memory core). Fresh memory cores and the version-bump boot reconcile pick it up
    automatically.

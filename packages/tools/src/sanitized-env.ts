@@ -5,7 +5,7 @@
  * one call — collapsing the whole encryption story to "don't grant this tool".
  * We drop the crypto/session/db roots by exact name and anything whose name
  * looks secret-shaped, while keeping PATH, HOME, NODE_*, PNPM_*, etc. so
- * git/pnpm/builds still run. An allowlist was rejected — it breaks too many
+ * git/bun/builds still run. An allowlist was rejected — it breaks too many
  * legit toolchains; this denylist closes the exfil path without changing what
  * commands work.
  *

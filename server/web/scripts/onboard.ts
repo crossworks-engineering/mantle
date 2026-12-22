@@ -9,7 +9,7 @@
  *
  * Here, directly (dev, or `docker compose exec web ...`):
  *
- *   pnpm -C server/web onboard [flags]
+ *   bun run --cwd server/web onboard [flags]
  *
  * Shell access to the box proves ownership, so the setup code is not asked
  * for. The steps are the wizard's own (lib/onboarding-steps.ts), so a run
@@ -182,7 +182,7 @@ export function parseSecrets(text: string): { password?: string; openrouterKey?:
 const HELP = `Terminal onboarding: create the owner and finish setup on a headless memory core.
 
   scripts/onboard.sh [flags]            on a box (runs this in the web container)
-  pnpm -C server/web onboard [flags]    in a checkout
+  bun run --cwd server/web onboard [flags]    in a checkout
 
 Every prompt has a default; press Enter to take it. A run stops cleanly at
 any point and the next run (or any Jackdaw client) picks up where it left off.

@@ -5,7 +5,7 @@
  * made in a heads transaction counts as held; the named migration bypass is
  * signed, logged and owner only; and the two TypeScript helpers for space
  * rows refuse to carry anything else.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-space-rows.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/workspaces-space-rows.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

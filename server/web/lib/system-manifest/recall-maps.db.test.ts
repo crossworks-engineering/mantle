@@ -8,7 +8,7 @@
  *    run does not seed it again;
  *  - the boot reconcile (reconcileOwner) runs the seed.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/recall-maps.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/system-manifest/recall-maps.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

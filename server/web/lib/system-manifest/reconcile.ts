@@ -774,9 +774,9 @@ export async function reconcileManifestOnBoot(): Promise<void> {
   if (ranThisProcess) return;
   ranThisProcess = true;
 
-  // Production update mechanism only — in dev you run `pnpm seed:*` by hand, and
+  // Production update mechanism only — in dev you run `bun run seed:*` by hand, and
   // dev may point at the prod DB (the tailnet workflow), which we must not mutate
-  // on a `pnpm dev` boot.
+  // on a `bun run dev` boot.
   if (env('NODE_ENV') !== 'production') return;
   if (feature('bootReconcileOff')) {
     console.log('[reconcile] disabled via MANTLE_DISABLE_BOOT_RECONCILE');

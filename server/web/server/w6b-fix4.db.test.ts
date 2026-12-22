@@ -13,7 +13,7 @@
  *  - L-4: another Admin user's change the owner alone makes on a peer bound
  *    to the owner, racing the owner's bind, lands nowhere (403).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w6b-fix4.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w6b-fix4.db.test.ts
  */
 import { randomUUID, createHash } from 'node:crypto';
 import { access, mkdtemp, rm } from 'node:fs/promises';

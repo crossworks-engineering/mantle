@@ -3,7 +3,7 @@
  * tool half of the d549fa73 fix): below admin, windowFile answers the
  * PUBLISHED workbook, never the admin's unsaved draft. Below admin is a
  * workspace scope that holds the table (its grant, workspaces W5b2).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/tables-draft-guard.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/tables-draft-guard.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';

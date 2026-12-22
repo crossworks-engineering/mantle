@@ -5,7 +5,7 @@
  * the box domain, in no workspace and no Admin user, binds the peer to it,
  * and keeps the peer's Write switch off. A second PATCH makes a second box
  * login (the first stays, as any unbound login does).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/peer-box-login.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/peer-box-login.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

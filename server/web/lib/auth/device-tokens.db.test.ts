@@ -18,7 +18,7 @@
  *    and bearer together) keeps the tab's own bearer, and gives back the
  *    upgrade's short cookie bound to it (T14, T15).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/auth/device-tokens.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/auth/device-tokens.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

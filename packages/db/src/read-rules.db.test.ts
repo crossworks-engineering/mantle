@@ -7,7 +7,7 @@
  * The text equals what the migrations wrote by hand: the access snapshot
  * (access-snapshot.db.test.ts) pins it, so the plans stay the same.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/read-rules.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/read-rules.db.test.ts
  */
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

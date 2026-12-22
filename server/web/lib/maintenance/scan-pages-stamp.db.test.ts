@@ -8,7 +8,7 @@
  * counts and writes nothing; a second run stamps none. The File tabs are
  * stand-ins (the database files are not the point here). A scratch
  * database, dropped after (the stamp is box-wide).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/scan-pages-stamp.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/maintenance/scan-pages-stamp.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

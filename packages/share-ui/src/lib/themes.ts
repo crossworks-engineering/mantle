@@ -1,6 +1,6 @@
 /**
  * Color-theme registry. The theme LIST is generated — `themes/seeds.mjs` is
- * the authored source, `pnpm themes:build` regenerates both the CSS and
+ * the authored source, `bun run themes:build` regenerates both the CSS and
  * `theme-registry.gen.ts`, and the drift test keeps them in lockstep. This
  * module owns the TYPE, the baseline and the default, and the random-theme behaviour toggles.
  *

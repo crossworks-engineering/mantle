@@ -11,7 +11,7 @@
  *  - Fix round 6: an owner PATCH that binds the peer to itself with a blank
  *    outbound token answers 400 before anything is written.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w6b-fix5.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w6b-fix5.db.test.ts
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

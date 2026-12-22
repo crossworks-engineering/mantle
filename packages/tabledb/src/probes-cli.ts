@@ -3,7 +3,7 @@
  * workflow (docker run … bun packages/tabledb/src/probes-cli.ts) so drift in
  * the shipped Bun binary is caught before a release is cut, not on a box.
  *
- *   pnpm exec bun packages/tabledb/src/probes-cli.ts
+ *   bun run bun packages/tabledb/src/probes-cli.ts
  *
  * Exit 0 when every required probe passes; 1 otherwise.
  */

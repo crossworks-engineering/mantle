@@ -4,7 +4,7 @@
  * Postgres: a move that changes nothing for the app's tools warns nothing.
  * (A folder shared with clients set the level an app was used at until
  * W5b2; folder shares are gone, so that warning has no move to follow.)
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/tree-move-app-warnings.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/tree-move-app-warnings.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

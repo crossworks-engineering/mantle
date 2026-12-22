@@ -20,7 +20,7 @@
  *
  * Seeds its own rows on the shared test anchor (unique tag), removes them by
  * id after (the anchor stays).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/runtime/src/agent/client-sourced-gate.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/runtime/src/agent/client-sourced-gate.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -13,7 +13,7 @@
  *    a box that is down keeps its failure code and gets it on a later run;
  *    GET lists the marks; bad text and unknown boxes are 400; off a CC, 404.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/ee/control/broadcast.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/ee/control/broadcast.db.test.ts
  */
 import { generateKeyPairSync, randomUUID, createPublicKey, type KeyObject } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

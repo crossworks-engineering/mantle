@@ -13,7 +13,7 @@
  *
  * On a real migrated Postgres:
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/push/enrol-lock-roles.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/push/enrol-lock-roles.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

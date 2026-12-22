@@ -6,8 +6,8 @@
  * Prints counts and ids only (safe on a client box).
  *
  * Usage:
- *   pnpm extract:skip-stamp           # DRY RUN: counts only, writes nothing
- *   pnpm extract:skip-stamp --apply   # stamp them
+ *   bun run extract:skip-stamp           # DRY RUN: counts only, writes nothing
+ *   bun run extract:skip-stamp --apply   # stamp them
  */
 
 import { env } from '@mantle/config';

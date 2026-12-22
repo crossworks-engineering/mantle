@@ -18,7 +18,7 @@
  * here one synthetic old default is added to them, so the brains can be seeded
  * without copying an old prompt into the test.
  * Seeds its own brain rows; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/prompt-upgrade.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/system-manifest/prompt-upgrade.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

@@ -14,7 +14,7 @@
  *
  * What the definer then refuses is in structure-item.db.test.ts.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/structure-item-no-secret-0401.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/structure-item-no-secret-0401.db.test.ts
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

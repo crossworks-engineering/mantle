@@ -9,7 +9,7 @@
  *    both tasks become done with the reply on the person's task;
  *  - a task edit never writes the submission block.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/submissions.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/submissions.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

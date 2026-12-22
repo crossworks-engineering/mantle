@@ -5,9 +5,9 @@ Drizzle schema, hand-written SQL migrations, and the singleton DB client.
 ## Day-to-day
 
 ```bash
-pnpm db:migrate     # apply migrations to $DATABASE_URL (idempotent)
-pnpm db:studio      # drizzle-kit table browser
-pnpm test           # run the cross-package test suite from the repo root
+bun run db:migrate     # apply migrations to $DATABASE_URL (idempotent)
+bun run db:studio      # drizzle-kit table browser
+bun run test           # run the cross-package test suite from the repo root
 ```
 
 ## Why migrations are hand-written
@@ -86,7 +86,7 @@ Constraints this implies for new migrations:
    ```json
    { "idx": N, "version": "7", "when": <epoch_ms>, "tag": "NNNN_<description>", "breakpoints": false }
    ```
-4. `pnpm db:migrate` — applies pending migrations (each in its own transaction;
+4. `bun run db:migrate` — applies pending migrations (each in its own transaction;
    idempotent). For a structural change, also verify a **from-scratch replay**:
    create a throwaway DB, run the extension + auth init SQL, then `migrate`
    against it and confirm it reaches your new migration. (If you added an enum

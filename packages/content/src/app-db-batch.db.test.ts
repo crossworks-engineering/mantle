@@ -2,7 +2,7 @@
  * host.db.batch through the store broker on Postgres: the registry row, the
  * checked statement, the viewer fill, the text checks, a restore, and the size.
  * The transaction on its own is app-sql-batch.test.ts.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/app-db-batch.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/app-db-batch.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';

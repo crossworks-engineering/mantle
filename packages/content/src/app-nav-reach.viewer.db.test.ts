@@ -17,7 +17,7 @@
  * On a scratch database of its own: the class of a workspace counts this
  * brain's only (mantle_brain_id, the anchor here).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/app-nav-reach.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/app-nav-reach.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

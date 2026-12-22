@@ -1653,7 +1653,7 @@ against the current resolver value; idempotent under the
 in-flight Map prevents double-click / multi-tab waste, the cache key
 includes `(ownerId, model, dryRun)`.
 
-The CLI `pnpm re-embed` shares the same code path. The script became a
+The CLI `bun run re-embed` shares the same code path. The script became a
 thin wrapper around `runReembed`; the UI button does the same thing
 without leaving the browser.
 
@@ -2004,7 +2004,7 @@ If you're reading the code, the canonical files to start with are:
     `embed`, `embedBatch`, `clearEmbeddingModelCache`. The resolver
     chain + per-ownerId cache.
 12. `packages/embeddings/src/reembed.ts`, `runReembed`, used by both
-    the CLI script (`pnpm re-embed`) and the workers form's
+    the CLI script (`bun run re-embed`) and the workers form's
     Rebuild Index button.
 13. `packages/decisions/src/decide.ts`, the `decider` worker's one door:
     a typed-decision model (choice / score / yes-no with probabilities, no

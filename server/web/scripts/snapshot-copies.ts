@@ -3,8 +3,8 @@
  * (lib/snapshot-copies.ts has the rule). Also run at boot after the
  * workspaces migration. Hand-run only: never wire it to a cron or a trigger.
  *
- *   pnpm maintain snapshot-copies          dry run: counts only
- *   pnpm maintain snapshot-copies --go     make the missing copies
+ *   bun run maintain snapshot-copies          dry run: counts only
+ *   bun run maintain snapshot-copies --go     make the missing copies
  *
  * No LLM work, no extractor notify, no queue job. Output is numbers only.
  */

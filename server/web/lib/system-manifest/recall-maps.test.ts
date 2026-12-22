@@ -9,7 +9,7 @@
  *    task lines match the prompt over the floor of recall_match, and
  *    unrelated lines do not. Skipped with no embedder (CI):
  *
- *   RECALL_MATCH_EMBED_URL=http://127.0.0.1:56434/v1 pnpm test server/web/lib/system-manifest/recall-maps.test.ts
+ *   RECALL_MATCH_EMBED_URL=http://127.0.0.1:56434/v1 bun run test server/web/lib/system-manifest/recall-maps.test.ts
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PIPELINES, dbExtsOf } from '@mantle/files';

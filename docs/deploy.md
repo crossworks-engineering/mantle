@@ -22,7 +22,7 @@ Companion: [`docker-compose.yml`](../docker-compose.yml) header comments,
 > the one-time data migration from a dev memory core.
 
 > **Golden rule.** Prod is your source-of-truth memory core, not a test bench.
-> Develop on the local dev stack (`pnpm start` + host hot-reload), validate, then
+> Develop on the local dev stack (`bun run start` + host hot-reload), validate, then
 > promote a built image. The integrity **probe** belongs on dev; only the
 > read-only **audit** is safe to run against prod. See the bottom of this file.
 
@@ -32,7 +32,7 @@ Companion: [`docker-compose.yml`](../docker-compose.yml) header comments,
 
 |           | Where       | How                                                                              |
 | --------- | ----------- | -------------------------------------------------------------------------------- |
-| **Dev**   | your Mac    | `docker-compose.dev.yml` (infra only) + `pnpm dev` (hot reload), separate dev DB |
+| **Dev**   | your Mac    | `docker-compose.dev.yml` (infra only) + `bun run dev` (hot reload), separate dev DB |
 | **Build** | your Mac    | `scripts/docker-build-push.sh` → Docker Hub                                      |
 | **Prod**  | Contabo VPS | `docker compose pull && up -d` (no build on the VPS)                             |
 
@@ -243,7 +243,7 @@ detail: [`infra/caddy/README.md`](../infra/caddy/README.md).
 - **Refresh + drift.** On a roll the updater swaps in the release's Caddyfile
   and shapes when the box copies match their `.release` baselines, then
   recreates caddy. A hand-edited copy is left alone and reported on
-  `/settings/updates` and by `pnpm status`. Seed the baselines once on an
+  `/settings/updates` and by `bun run status`. Seed the baselines once on an
   existing box with `scripts/compose-adopt.sh --apply` from the stack dir.
 
 Upgrading an existing box into either shape:
@@ -299,10 +299,10 @@ is fine but harder to roll back from.
 
 ### Boot smoke
 
-`pnpm boot:smoke` ([`scripts/boot-smoke.mjs`](../scripts/boot-smoke.mjs))
+`bun run boot:smoke` ([`scripts/boot-smoke.mjs`](../scripts/boot-smoke.mjs))
 starts every service compose runs on the server image (web through the image
 `CMD`, api, every worker, the four migrate steps) with its own `command:`,
-plus the stdio MCP server as a client starts it (`pnpm -C server/mcp start`),
+plus the stdio MCP server as a client starts it (`bun run --cwd server/mcp start`),
 from the repo root as the image does, under `MANTLE_BOOT_SMOKE=import-only`.
 That exact value is the only one honoured: a stray `MANTLE_BOOT_SMOKE=1` in a
 box's `.env` is ignored, so it cannot make every container exit 0 at start
@@ -312,7 +312,7 @@ lazily (the web: every route module and its boot tasks), prints
 or a queue
 ([`packages/config/src/boot-smoke.ts`](../packages/config/src/boot-smoke.ts)).
 No database, no network; about 15 to 30 s on a Mac, 40 to 60 s on CI. It runs
-in `pnpm verify`, in build-check and in the release guard before any image is
+in `bun run verify`, in build-check and in the release guard before any image is
 built. It exists because v0.300.64 crash-looped every server process at start
 (a package without `"type": "module"`, loaded by tsx as CommonJS, lost the
 names its barrel re-exported) while typecheck, tests and the build were green.
@@ -602,7 +602,7 @@ the only image still published is the licensed AIStor build).
   off, `mem_limit: 1g`. Override the tag with `RUSTFS_IMAGE_TAG`.
 
 The bucket (`S3_BUCKET`, default `mantle`) is created by the `migrate` one-shot
-(`pnpm -C packages/storage objectstore:ensure`) on every boot; there is no
+(`bun run --cwd packages/storage objectstore:ensure`) on every boot; there is no
 `createbuckets` service or `mc` any more. The app speaks plain S3 through
 `packages/storage` and never depends on which server answers.
 

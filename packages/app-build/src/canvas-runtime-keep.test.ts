@@ -7,7 +7,7 @@ import { CANVAS_RUNTIME_KEEP, clearCanvasRuntime } from './canvas-runtime';
 /**
  * A canvas runtime rebuild empties its folder but keeps the present frame's
  * drawer (frame-look.js, written there by server/web build-share-runtime.ts),
- * so `pnpm canvas-runtime` on its own does not leave every present drawing
+ * so `bun run canvas-runtime` on its own does not leave every present drawing
  * blank for `look`.
  */
 describe('clearCanvasRuntime', () => {

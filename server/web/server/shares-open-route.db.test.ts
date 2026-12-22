@@ -10,7 +10,7 @@
  *  - an app's link stays a Moderator's;
  *  - an API key and no credential get nothing here.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/shares-open-route.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/shares-open-route.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

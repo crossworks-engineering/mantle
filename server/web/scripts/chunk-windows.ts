@@ -7,10 +7,10 @@
  * need, how many must be embedded (a one-window chunk reuses its chunk
  * vector) and the estimated embedding cost. Nothing is written.
  *
- *   pnpm maintain chunk-windows            dry run: count + cost
- *   pnpm maintain chunk-windows --apply    switch windows on, then embed
- *   pnpm maintain chunk-windows --off      switch windows off (rows kept)
- *   pnpm maintain chunk-windows --clear    switch off and delete every row
+ *   bun run maintain chunk-windows            dry run: count + cost
+ *   bun run maintain chunk-windows --apply    switch windows on, then embed
+ *   bun run maintain chunk-windows --off      switch windows off (rows kept)
+ *   bun run maintain chunk-windows --clear    switch off and delete every row
  *   --parallel=N                           embed calls in flight (1-32, default 4)
  *
  * Each embed call is about 100 windows; memory stays under 2 x parallel x 100

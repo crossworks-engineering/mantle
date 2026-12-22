@@ -66,7 +66,7 @@ catalog allows the write; only positive catalog evidence rejects):
 A guard only protects the NEXT write. For rows that predate it — curated
 entries, and models already saved on an agent or worker — the `pool-fit`
 maintenance task reports the misfits and leaves the fixing to you
-(`pnpm -C server/web models:pool-fit`, nightly on the cron sweep,
+(`bun run --cwd server/web models:pool-fit`, nightly on the cron sweep,
 docs/maintenance-runner.md). It calls the same `poolModelIssue`, so the report
 and the guards can never disagree.
 

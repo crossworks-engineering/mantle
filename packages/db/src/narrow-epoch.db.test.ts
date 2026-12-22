@@ -13,7 +13,7 @@
  * The reaper's side (it keeps the epoch rows) is
  * server/web/lib/maintenance/actor-misses-reap.db.test.ts.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/narrow-epoch.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/narrow-epoch.db.test.ts
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

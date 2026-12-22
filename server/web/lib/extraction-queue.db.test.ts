@@ -16,7 +16,7 @@
  * pg-boss makes its job table at its first start, after a scratch database's
  * migrate, so the table stands in here (as maintenance-box-status.db.test.ts
  * does), with pg-boss's own `output` column.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/extraction-queue.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/extraction-queue.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 

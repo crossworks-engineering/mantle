@@ -6,7 +6,7 @@
  * tool-broker and db-broker, through the full pipeline, as the iframe's host page
  * calls them), a real file database and a real app SQLite.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/guide-sheet-copy.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/guide-sheet-copy.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';

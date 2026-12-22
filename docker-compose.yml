@@ -1,7 +1,7 @@
 name: mantle
 
 # Mantle full stack: postgres + object store + web + agent + workers.
-# For local dev, prefer `pnpm up` (uses docker-compose.dev.yml — infra only,
+# For local dev, prefer `bun run start` (uses docker-compose.dev.yml — infra only,
 # app on Bun on the host for hot-reload). This file is for prod-shaped deploys
 # where everything runs in containers.
 #
@@ -1097,7 +1097,7 @@ services:
     # which needed MinIO's `mc`: without a bucket, the first upload, app build
     # or file ingest fails "The specified bucket does not exist".
     # Each step runs on Bun in its package folder, as run-service.sh starts
-    # the others: no pnpm or tsx process, and no .env read beside the code.
+    # the others: no package-script or tsx process, and no .env read beside the code.
     command:
       [
         'sh',
@@ -1133,7 +1133,7 @@ services:
     init: true
     logging: *default-logging
     networks: *app-networks
-    # The web tier also hosts every `pnpm maintain` run (docker exec into
+    # The web tier also hosts every `maintain` run (docker exec into
     # mantle_web), and each such process loads the whole workspace (~300-400
     # MB). At the old fixed 1.5g, four maintenance runs at once OOM-restarted
     # a pilot's web tier (2026-09-24). A cap, not a reservation: set
@@ -1674,7 +1674,7 @@ services:
       <<: *app-env
 
   # Event-reminder poller: fires due calendar/event reminders. Without this,
-  # reminders silently never fire in prod (they work in `pnpm dev`).
+  # reminders silently never fire in prod (they work in `bun run dev`).
   worker_events:
     image: ${MANTLE_IMAGE_NAMESPACE:-titanwest}/mantle-server:${MANTLE_IMAGE_TAG:-latest}
     command: ['scripts/run-service.sh', 'server/web', 'workers/events-reminders.ts']

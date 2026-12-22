@@ -4,8 +4,8 @@
  * its header first). Free: no model, no queue.
  *
  * Usage:
- *   pnpm maintain scan-pages-stamp            # DRY RUN: counts only
- *   pnpm maintain scan-pages-stamp --apply    # stamp them
+ *   bun run maintain scan-pages-stamp            # DRY RUN: counts only
+ *   bun run maintain scan-pages-stamp --apply    # stamp them
  *
  * Prints counts only (safe on a client box).
  */

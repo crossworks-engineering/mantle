@@ -512,7 +512,7 @@ export type SweepOptions = {
    *  files the store holds. The rest are carried, oldest marked first. */
   budget?: number;
   /** Sweep although a restore's hold is in place or a row went back to an
-   *  older revision (the CLI's --allow-many: its dry run, `pnpm store:sweep
+   *  older revision (the CLI's --allow-many: its dry run, `bun run store:sweep
    *  --allow-many` without --apply, shows what a run would do). */
   allowMany?: boolean;
 };
@@ -688,7 +688,7 @@ export async function sweepOrphans(spec: SweepSpec, opts: SweepOptions = {}): Pr
     if (held !== null) {
       report.held = new Date(held + STORE_SWEEP_HOLD_MS).toISOString();
       console.warn(
-        `[store-sweep] ${report.label}: HELD until ${report.held} by a restore (${STORE_SWEEP_HOLD_FILE}): read the dry run (pnpm -C server/web store:sweep --allow-many, without --apply), then run it with --apply --allow-many, or remove the hold`,
+        `[store-sweep] ${report.label}: HELD until ${report.held} by a restore (${STORE_SWEEP_HOLD_FILE}): read the dry run (bun run --cwd server/web store:sweep --allow-many, without --apply), then run it with --apply --allow-many, or remove the hold`,
       );
       return report;
     }
@@ -722,7 +722,7 @@ export async function sweepOrphans(spec: SweepSpec, opts: SweepOptions = {}): Pr
       const before = state.current[row.node];
       if (before !== undefined && t < before && !opts.allowMany) {
         return stop(
-          `the row of ${row.node} names ${first}, an older revision than on the last run: a restore? Put a hold (${STORE_SWEEP_HOLD_FILE}), or read the dry run (pnpm -C server/web store:sweep --allow-many, without --apply), then run it with --apply --allow-many`,
+          `the row of ${row.node} names ${first}, an older revision than on the last run: a restore? Put a hold (${STORE_SWEEP_HOLD_FILE}), or read the dry run (bun run --cwd server/web store:sweep --allow-many, without --apply), then run it with --apply --allow-many`,
         );
       }
       // A name with no revision token (a snapshot's, a legacy file) is

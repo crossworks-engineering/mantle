@@ -11,7 +11,7 @@
  *  - an Admin user reads and disconnects its own clients the same way
  *    (owner, 2026-12-18: MCP is for all users), never another login's.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/member-mcp.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/member-mcp.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

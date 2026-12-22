@@ -2,7 +2,7 @@
  * Auto-filed against a real, migrated Postgres and a temporary files root:
  * writers land in month and document folders, and an older brain's top-level
  * day folders move in once, merged by month, without losing a file.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/auto-filed.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/auto-filed.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';

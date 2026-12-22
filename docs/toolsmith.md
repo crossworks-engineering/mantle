@@ -239,7 +239,7 @@ Manifest-driven like every specialist (server/web/lib/system-manifest):
 
 - **New installs**: onboarding's `applyManifest` provisions the agent,
   the `toolsmith` tool group, and the builtin rows automatically.
-- **Existing installs**: `ALLOWED_USER_ID=<uuid> pnpm -C server/web seed:toolsmith`
+- **Existing installs**: `ALLOWED_USER_ID=<uuid> bun run --cwd server/web seed:toolsmith`
   (overwrite mode, re-applies the canonical prompt/model/grants).
 - Model: `anthropic/claude-sonnet-4.6` via OpenRouter by default,
   `TOOLSMITH_MODEL` env to override at seed time, or edit the agent in

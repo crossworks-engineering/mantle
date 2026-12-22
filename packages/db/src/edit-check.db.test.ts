@@ -17,7 +17,7 @@
  *  - migrate's sync of the matrix-made triggers (no change takes no lock,
  *    a new trigger follows the box mode) and the coverage.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/edit-check.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/edit-check.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

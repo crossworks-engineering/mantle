@@ -6,7 +6,7 @@
  * its ask; a newer answer of the same ask takes its place; the answers are
  * per node, are no paid answer (keptAnswer never gives one), and go with
  * the node.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/answer-cache-desktop.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/answer-cache-desktop.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

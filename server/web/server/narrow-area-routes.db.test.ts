@@ -9,7 +9,7 @@
  * happen (so a row cannot pass by doing nothing).
  *
  * A new area route that writes a content table gets a row here.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/narrow-area-routes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/narrow-area-routes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

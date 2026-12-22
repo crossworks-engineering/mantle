@@ -41,7 +41,7 @@
  * scope; fixtures that seed rows past the caps write as the superuser (the
  * runtime role only reads the table).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/canvas-data-rights.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/canvas-data-rights.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

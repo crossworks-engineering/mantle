@@ -16,7 +16,7 @@
  *  - L-3: a copy's create that races to a row another create made refuses
  *    (a taken name, 409) and leaves that row as it was.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w6b-fix3.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w6b-fix3.db.test.ts
  */
 import { randomUUID, createHash } from 'node:crypto';
 import { access, mkdtemp, rm } from 'node:fs/promises';

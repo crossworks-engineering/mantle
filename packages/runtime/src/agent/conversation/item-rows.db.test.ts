@@ -8,7 +8,7 @@
  *    gives no rows, and the search goes on to the next item;
  *  - a file with no database is passed over;
  *  - a message with no word that picks rows reads nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/runtime/src/agent/conversation/item-rows.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/runtime/src/agent/conversation/item-rows.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';

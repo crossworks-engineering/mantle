@@ -10,7 +10,7 @@
  * Runs on a scratch database of its own (migrated from scratch, dropped
  * after): the migration walks EVERY owner's pages, and other test files seed
  * nested pages of their own on the shared database.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/pages-in-folders.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/tree/pages-in-folders.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

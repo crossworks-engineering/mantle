@@ -13,8 +13,8 @@
  * notifyNodeIngested). Reports per-page progress + final summary.
  *
  * Usage:
- *   pnpm -C server/web backfill:block-ids
- *   pnpm -C server/web backfill:block-ids --dry      (count only, no writes)
+ *   bun run --cwd server/web backfill:block-ids
+ *   bun run --cwd server/web backfill:block-ids --dry      (count only, no writes)
  */
 
 import { and, eq, sql } from 'drizzle-orm';

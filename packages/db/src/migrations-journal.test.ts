@@ -59,7 +59,7 @@ describe('migrations journal', () => {
     // team_notifications 0138 -> 0140 by hand, and its `when` had to be stamped
     // after 0139 because the runner gates on `when` and the workstation dev DB
     // already carried the sandboxes stamps. Nothing caught the clash; a human
-    // noticed. This is that check — it fires at merge time, in `pnpm verify`.
+    // noticed. This is that check — it fires at merge time, in `bun run verify`.
     const byNumber = new Map<string, string[]>();
     for (const f of files) {
       const n = f.slice(0, 4);

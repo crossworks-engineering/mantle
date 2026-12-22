@@ -21,7 +21,7 @@
  *    key of the Admin user reaches it only with the tool named on it.
  *
  * No owner session is made: the logins are rows of the scratch database.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/pipelines/[id]/reread/pipelines-reread-route.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/app/api/pipelines/[id]/reread/pipelines-reread-route.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

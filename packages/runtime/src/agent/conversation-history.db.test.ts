@@ -7,7 +7,7 @@
  * build and the trace are the loader's own.
  *
  * Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/runtime/src/agent/conversation-history.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/runtime/src/agent/conversation-history.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

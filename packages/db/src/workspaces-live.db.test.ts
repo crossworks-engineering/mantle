@@ -20,7 +20,7 @@
  *  - facts with a source follow their node (a grant change writes no fact),
  *    a deleted source freezes the fact's access, a cleared one too;
  *  - chat facts map to Admin.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-live.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/workspaces-live.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

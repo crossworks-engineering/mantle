@@ -35,7 +35,7 @@
  * owner session is minted on a real brain: the logins are rows of a
  * scratch database.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a5-approval-recheck.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/a5-approval-recheck.db.test.ts
  *   A5_RECHECK_RECORD=main …   writes a5-approval-recheck.main.json (on main only)
  *   A5_RECHECK_RECORD=now …    writes a5-approval-recheck.now.json (to name changes)
  */

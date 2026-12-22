@@ -4,10 +4,10 @@
  * only, no model, no provider call.
  *
  * Usage:
- *   pnpm maintain spend-backfill                    # DRY RUN: numbers only
- *   pnpm maintain spend-backfill --apply            # write the prices
- *   pnpm maintain spend-backfill --undo             # DRY RUN of the undo
- *   pnpm maintain spend-backfill --undo --apply     # take them out again
+ *   bun run maintain spend-backfill                    # DRY RUN: numbers only
+ *   bun run maintain spend-backfill --apply            # write the prices
+ *   bun run maintain spend-backfill --undo             # DRY RUN of the undo
+ *   bun run maintain spend-backfill --undo --apply     # take them out again
  *
  * Bounds, for every mode: --since=<date> --until=<date> (the step's start,
  * UTC; `until` is not included) --model=<id> (the exact id on the step).

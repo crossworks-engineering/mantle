@@ -15,7 +15,7 @@
  *     one over the cap: no setting's name reaches a person;
  *  5. the row holds the limit, and the route does not take /api/tables/:id.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/tables-import-route.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/tables-import-route.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';

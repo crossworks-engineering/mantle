@@ -15,7 +15,7 @@
  * (C5, restored: L5). The gate itself runs end to end in
  * packages/runtime/src/agent/client-sourced-gate.db.test.ts.
  * Seeds its own rows on a random owner; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/client-sourced.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/client-sourced.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

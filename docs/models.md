@@ -110,7 +110,7 @@ Four ways to read it, one report (`lib/system-manifest/model-check.ts`):
 - **Over MCP** (an Admin user's own client): `config_models_check`;
   `only_not_ok: true` returns only the rows not `ok`. The settings area.
 - **HTTP:** `GET /api/config/models` (the settings area).
-- **On the box:** `pnpm -C server/web models:check` (add `--json`), or in the
+- **On the box:** `bun run --cwd server/web models:check` (add `--json`), or in the
   image `docker exec mantle_web bun server/web/scripts/model-check.ts`.
 - **The whole fleet** (from a dev machine):
   `node scripts/fleet-model-check.mjs [label ...] [--json] [--all] [--fleet=<file>]`. It reads

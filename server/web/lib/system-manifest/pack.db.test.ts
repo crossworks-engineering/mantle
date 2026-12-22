@@ -11,7 +11,7 @@
  *    gone (the Recall map once per brain, as a base map).
  * The tests run in order: each starts from what the one before left.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/pack.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/system-manifest/pack.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';

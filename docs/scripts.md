@@ -9,10 +9,10 @@ The rule of thumb for **where a thing lives**:
 
 | Location                  | What lives there                                                                                                      | How you run it                                                     |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `scripts/`                | Repo- and host-level operations, dev stack, worktrees, DB dump/restore, install/uninstall, version bump, fleet status | `bash scripts/<name>.sh`, mostly wrapped by a root `pnpm` alias    |
-| `server/web/scripts/*.ts` | Everything that talks to **the memory core's data**: seeds, backfills, evals, repairs                                 | `pnpm maintain <slug>` (preferred) or `pnpm -C server/web <alias>` |
-| `packages/*/…`            | Package-scoped tooling, migrations, the theme generator, the mini-app runtime build                                   | `pnpm -C packages/<pkg> <alias>`, some re-exported at the root     |
-| `e2e/scripts/`            | The hermetic end-to-end stack                                                                                         | `pnpm e2e`                                                         |
+| `scripts/`                | Repo- and host-level operations, dev stack, worktrees, DB dump/restore, install/uninstall, version bump, fleet status | `bash scripts/<name>.sh`, mostly wrapped by a root `package.json` alias    |
+| `server/web/scripts/*.ts` | Everything that talks to **the memory core's data**: seeds, backfills, evals, repairs                                 | `bun run maintain <slug>` (preferred) or `bun run --cwd server/web <alias>` |
+| `packages/*/…`            | Package-scoped tooling, migrations, the theme generator, the mini-app runtime build                                   | `bun run --cwd packages/<pkg> <alias>`, some re-exported at the root     |
+| `e2e/scripts/`            | The hermetic end-to-end stack                                                                                         | `bun run e2e`                                                         |
 | `infra/updater/`          | Ships **inside the image**: the in-app update sidecar                                                                 | never invoked by hand                                              |
 | `scripts/git-hooks/`      | `commit-msg` + `pre-push` gates                                                                                       | `git config core.hooksPath scripts/git-hooks`, once per clone      |
 
@@ -29,7 +29,7 @@ Two conventions hold almost everywhere:
 
 ## 1. Daily development
 
-### `pnpm start` → `scripts/up.sh`
+### `bun run start` → `scripts/up.sh`
 
 The canonical bring-up. Idempotent, safe on a clean machine or an already-running
 stack:
@@ -40,26 +40,23 @@ stack:
 3. `docker compose -f docker-compose.dev.yml up -d --wait` (postgres + rustfs +
    the PDF browser; an existing `data/minio` is copied to `data/rustfs` once, on first
    start),
-4. ensures the `mantle` bucket (`pnpm -C packages/storage objectstore:ensure`),
-5. `pnpm -C packages/db migrate`,
-6. `pnpm -C server/web pgboss:init`, creates the `pgboss` schema _before_ the
+4. ensures the `mantle` bucket (`bun run --cwd packages/storage objectstore:ensure`),
+5. `bun run --cwd packages/db migrate`,
+6. `bun run --cwd server/web pgboss:init`, creates the `pgboss` schema _before_ the
    workers race each other to create it on a fresh DB,
-7. `exec pnpm dev`.
-
-> `pnpm up` is **pnpm's own alias for `update`** and shadows this script. Use
-> `pnpm start` (or `pnpm run up` if you must).
+7. `exec bun run dev`.
 
 It also refuses to continue if it finds the pre-2026-07 dev containers (compose
 project `mantle`, container `mantle_pg` publishing `127.0.0.1:54323`), which
 would hold the ports the current `mantle-dev` project needs.
 
 ```bash
-pnpm start
+bun run start
 ```
 
-### `pnpm dev` and the preflight
+### `bun run dev` and the preflight
 
-`pnpm dev` runs eleven processes under `concurrently`, web, client, api, mcp,
+`bun run dev` runs eleven processes under `concurrently`, web, client, api, mcp,
 and the email / telegram / files / docs / events / maintenance / runs workers.
 Its `predev` hook is `scripts/preflight-dev.sh`, which fails fast with an
 actionable message instead of a `ECONNREFUSED 127.0.0.1:54323` stack trace 30
@@ -71,20 +68,20 @@ Individual processes have their own aliases: `dev:web`, `dev:api`, `dev:mcp`,
 `dev:client`, `dev:worker`, `dev:telegram`, `dev:files`, `dev:docs`,
 `dev:events`.
 
-### `pnpm dev:fe` → the jackdaw dev server
+### `bun run dev:fe` → the jackdaw dev server
 
 Frontend-only development: runs `jackdaw` against a **deployed** memory core, no
 Docker, no Postgres, no workers. Reads `jackdaw/.env.detached.local` for
 `MANTLE_REMOTE`, migrates the pre-carve `server/web/.env.detached.local` if it
 finds one, and execs `next dev` with `MANTLE_SERVER_ORIGIN` pointed at the
-remote. Extra args pass through (`pnpm dev:fe --port 3001`).
+remote. Extra args pass through (`bun run dev:fe --port 3001`).
 
 The remote must CORS-allowlist the dev origin (`MANTLE_API_CORS_ORIGINS`; the
 wildcard is never honoured on `/api/auth`). **Mutations are live against that
 memory core**, point it at a test box, not prod. Setup and troubleshooting:
 db-less-dev.md in the jackdaw repo (moved with the frontend).
 
-### `pnpm reset` → `scripts/reset.sh`
+### `bun run reset` → `scripts/reset.sh`
 
 "Start over." Requires typing `wipe` to confirm, then: takes a best-effort
 backup via `db-dump.sh`, `docker compose down -v`, deletes the bind-mounted
@@ -98,15 +95,15 @@ source tree.
 
 ### Infra-only aliases
 
-`pnpm infra:up` / `infra:down` / `infra:logs` / `infra:psql` operate on
-`docker-compose.dev.yml` directly, without the app processes. `pnpm stop` /
-`pnpm down` bring the dev stack down.
+`bun run infra:up` / `infra:down` / `infra:logs` / `infra:psql` operate on
+`docker-compose.dev.yml` directly, without the app processes. `bun run stop` /
+`bun run down` bring the dev stack down.
 
 ---
 
 ## 2. Docker and compose
 
-The `pnpm` aliases above are thin wrappers over `docker compose`. When something
+The aliases above are thin wrappers over `docker compose`. When something
 is wedged, or you need one service rather than the stack, you drop to these.
 
 ### The four compose projects
@@ -116,7 +113,7 @@ same no matter which directory you run it from:
 
 | File                           | Project         | Containers                                                                                                           | What it is                                                                                     |
 | ------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `docker-compose.dev.yml`       | `mantle-dev`    | `mantle_dev_pg`, `mantle_dev_objectstore`, `mantle_dev_browser` (the parser runs on the host under `pnpm dev`)       | Local dev **infra only**: the app runs on your host under `pnpm dev`                           |
+| `docker-compose.dev.yml`       | `mantle-dev`    | `mantle_dev_pg`, `mantle_dev_objectstore`, `mantle_dev_browser` (the parser runs on the host under `bun run dev`)       | Local dev **infra only**: the app runs on your host under `bun run dev`                           |
 | `docker-compose.yml`           | `mantle`        | `mantle_pg`, `mantle_objectstore`, `mantle_parser`, `mantle_web`, `mantle_api`, `mantle_caddy`, `mantle_worker_*`, … | The deployed backend: ~25 services, most of them the _same_ image differing only by `command:` |
 | `docker-compose.client.yml`    | `mantle-client` | `mantle_client_web`, `mantle_client_caddy`                                                                           | The zero-secret owner UI (split out at v0.200)                                                 |
 | `e2e/stack/docker-compose.yml` | `mantle-e2e`    | `mantle_e2e_pg`, `mantle_e2e_minio`, `mantle_e2e_browser`                                                            | Throwaway stack for the Playwright suite                                                       |
@@ -129,10 +126,10 @@ same no matter which directory you run it from:
 ### Dev stack (`docker-compose.dev.yml`)
 
 ```bash
-pnpm infra:up                                    # up -d --wait
-pnpm infra:down                                  # stop + remove
-pnpm infra:logs                                  # follow all services
-pnpm infra:psql                                  # psql inside the container
+bun run infra:up                                    # up -d --wait
+bun run infra:down                                  # stop + remove
+bun run infra:logs                                  # follow all services
+bun run infra:psql                                  # psql inside the container
 ```
 
 The equivalents, plus what has no alias:
@@ -148,7 +145,7 @@ docker compose -f docker-compose.dev.yml down -v                 # + named volum
 
 Ports (all bound to `127.0.0.1`): Postgres `54323`, RustFS `9000` (S3 API) and
 `9001` (console), headless Chromium `9222`; the parser, on the host under
-`pnpm dev`, listens on `8095`.
+`bun run dev`, listens on `8095`.
 
 `down -v` is safe for data: since v0.103 Postgres and the object store are **bind mounts**
 under `MANTLE_DATA_DIR`, not named volumes, which is exactly why `reset.sh` has
@@ -168,8 +165,8 @@ docker compose down                              # stop the stack (data untouche
 docker compose up -d --remove-orphans            # converge after a compose change
 ```
 
-Root aliases exist for the common three: `pnpm prod:up`, `pnpm prod:down`,
-`pnpm prod:logs`.
+Root aliases exist for the common three: `bun run prod:up`, `bun run prod:down`,
+`bun run prod:logs`.
 
 Useful specifics:
 
@@ -265,8 +262,8 @@ why (branch switched under another session, intermingled edits, a shared
 
 Forks a branch, adds the worktree under the **original clone's**
 `.claude/worktrees/<slug>` (resolved via `git rev-parse --git-common-dir`, so it
-works from inside another worktree), copies `.env.local`, and runs `pnpm install`
-(hardlinked from the shared store, seconds).
+works from inside another worktree), copies `.env.local`, and runs `bun install`
+(from Bun's shared cache, seconds).
 
 Name handling: `remote-mcp` → branch `feat/remote-mcp`; pass a `kind/slug` like
 `fix/login` to set the prefix yourself. Base defaults to `main`. Refuses if the
@@ -282,7 +279,7 @@ Removes the worktree, **keeps the branch** (delete it separately once merged).
 Refuses when the tree is dirty unless you pass `-f`.
 
 `--drop-viewer-logins` also drops a throwaway memory core's per-database logins
-(`pnpm -C packages/db drop-viewer-logins <database>`): with
+(`bun run --cwd packages/db drop-viewer-logins <database>`): with
 `MANTLE_VIEWER_ROLES_PER_DATABASE=1` those `mantle_view_<level>_<database>`
 roles are cluster objects and would outlive it. Only on request, and never
 for the integrator's own database: `new-worktree.sh` copies its `.env.local`,
@@ -293,7 +290,7 @@ database itself alone. Tests: `bash scripts/test-rm-worktree.sh`.
 
 ## 4. Database: dump, restore, tunnel
 
-### `pnpm db:dump` → `scripts/db-dump.sh`
+### `bun run db:dump` → `scripts/db-dump.sh`
 
 Backs up **all four parts** of a running stack's state into `./backups`:
 
@@ -317,7 +314,7 @@ Container autodetection: `mantle_dev_pg` on dev machines, `mantle_pg` on
 deployed boxes; it **refuses to guess** when both are running. Override with
 `MANTLE_PG_CONTAINER` / `MANTLE_APP_CONTAINER`.
 
-### `pnpm db:restore <dump>` → `scripts/db-restore.sh`
+### `bun run db:restore <dump>` → `scripts/db-restore.sh`
 
 The standard way to move a memory core to a new machine. Order matters:
 
@@ -360,7 +357,7 @@ Extracts per-app SQLite snapshots into the container's `APP_DB_DIR`
 registry rows point at. Restore Postgres **first** (the registry rows must
 exist), then `docker compose up -d --wait`, then this, with apps idle.
 
-### `pnpm db:tunnel` / `db:tunnel:down` → `scripts/prod-db-tunnel.sh [up|down|status]`
+### `bun run db:tunnel` / `db:tunnel:down` → `scripts/prod-db-tunnel.sh [up|down|status]`
 
 SSH-forwards a remote Mantle's **data plane** (Postgres _and_ the object store) to local
 ports, so a local dev server runs as a thin client over the deployed memory core
@@ -374,7 +371,7 @@ Config via env: `PROD_SSH_HOST` (default `mantle-prod`), `MANTLE_PG_CONTAINER`,
 `MANTLE_MINIO_CONTAINER` is still honoured), `PROD_DB_LOCAL_PORT` (55432),
 `PROD_S3_LOCAL_PORT` (9100). Holds no secrets, DB password and S3 keys stay in `.env.local`.
 
-### `pnpm tailscale:serve` → `scripts/prod-tailscale-serve.sh [up|status|reset]`
+### `bun run tailscale:serve` → `scripts/prod-tailscale-serve.sh [up|status|reset]`
 
 The tunnel-free alternative: `tailscale serve --tcp` on the remote node
 publishes Postgres (5432) and the object store (9000) on the tailnet by MagicDNS. Same
@@ -468,7 +465,7 @@ steps in its order, resumable. Every prompt has a default. `--yes` takes them
 all; `--password-file` / `--key-file` pipe the owner password and the
 OpenRouter key on stdin (never argv). Other flags pass through (`--email`,
 `--purpose`, `--persona`, ... see `--help`). In a checkout:
-`pnpm -C server/web onboard`. Details: [`onboarding.md`](./onboarding.md)
+`bun run --cwd server/web onboard`. Details: [`onboarding.md`](./onboarding.md)
 section 8.
 
 ### `scripts/peer-link.sh`
@@ -482,7 +479,7 @@ no calls from that peer) and `--watch` (`peer_status` polls it) prints
 `accept --peer <id|name>` takes the other box's create output (or its
 token line) on stdin, best piped straight over ssh, or from `--token-file`
 (never argv); `list` and `revoke --peer` too. In a checkout:
-`pnpm -C server/web peer-link`. Details: [`federation.md`](./federation.md),
+`bun run --cwd server/web peer-link`. Details: [`federation.md`](./federation.md),
 "Status links".
 
 ### `scripts/compose-adopt.sh [--apply]`
@@ -511,7 +508,7 @@ each update. Status surfaces at `/signal/{status.json,stack.json,update.log}`.
 
 **Don't "improve" it into a general remote executor.**
 
-### `pnpm prod:build-push` → `scripts/docker-build-push.sh`
+### `bun run prod:build-push` → `scripts/docker-build-push.sh`
 
 Builds and pushes the single Mantle image (every runtime service is the same
 image; they differ only in the compose `command:`). Requires
@@ -528,7 +525,7 @@ the manual path (and how you'd push from a VPS).
 Rsyncs the working tree to a box running the source-run override
 (`~/mantle-src` + `docker-compose.dev-src.yml`), where the dev servers
 hot-reload on sync, no image build. Box-local dirs (`node_modules`, `.next`,
-`.pnpm-store`, `.env*`, `data`) are excluded from `--delete`, so a sync never
+`.env*`, `data`) are excluded from `--delete`, so a sync never
 clobbers the box's install or env. Handles root-owned regenerated files either
 via passwordless sudo or a docker `chown` helper.
 
@@ -536,7 +533,7 @@ via passwordless sudo or a docker `chown` helper.
 
 ## 6. Diagnostics
 
-### `pnpm status` → `scripts/status.mjs`
+### `bun run status` → `scripts/status.mjs`
 
 Derived truth about where the repo and fleet stand, the antidote to stale
 coordination notes. Prints worktrees, branches not merged into main (local and
@@ -544,11 +541,11 @@ every remote), local ahead/behind, and probes fleet boxes over HTTP and peer dev
 machines over SSH.
 
 ```bash
-pnpm status              # human-readable
-pnpm status --json       # machine-readable
-pnpm status --no-fleet   # skip HTTP probes
-pnpm status --no-peers   # skip the ssh probe
-pnpm status --local      # pure git, no network
+bun run status              # human-readable
+bun run status --json       # machine-readable
+bun run status --no-fleet   # skip HTTP probes
+bun run status --no-peers   # skip the ssh probe
+bun run status --local      # pure git, no network
 ```
 
 **Fleet hosts are not in the file and must never be**: this repo is public.
@@ -574,18 +571,18 @@ Read-only. With no id it lists the 10 newest nodes. Companion doc:
 All of these live in `server/web/scripts/*.ts` and run on Bun with
 `--env-file=./.env.local` (Bun ignores the flag when the file is not there).
 
-### `pnpm maintain`: the front door
+### `bun run maintain`: the front door
 
 One entrypoint over the maintenance task registry
 (`server/web/lib/maintenance/registry.ts`), replacing a sprawl of per-script
 aliases:
 
 ```bash
-pnpm maintain                      # list live tasks, grouped by kind
-pnpm maintain list --all           # include retired backfills
-pnpm maintain info <slug>          # flags, env, cost, notes
-pnpm maintain <slug> [flags…]      # run it
-pnpm maintain <slug> --apply       # generic --apply → the task's own live flag
+bun run maintain                      # list live tasks, grouped by kind
+bun run maintain list --all           # include retired backfills
+bun run maintain info <slug>          # flags, env, cost, notes
+bun run maintain <slug> [flags…]      # run it
+bun run maintain <slug> --apply       # generic --apply → the task's own live flag
 ```
 
 Safety rails: live runs of model-spending tasks need `--yes`, retired backfills
@@ -650,20 +647,20 @@ manifest and installs via reconcile, so there is nothing to run by hand.)
 
 ### Backfills and one-off repairs
 
-Historical, mostly retired, reachable through `pnpm maintain … --force-retired`,
+Historical, mostly retired, reachable through `bun run maintain … --force-retired`,
 which is the point: they're recorded rather than deleted, so the "why did this
 row look like that" question has an answer. Includes `relations-backfill`,
 `regenerate-digests`, `backfill:digest-embeddings`, `backfill:block-ids`,
 `backfill:conversation`, `backfill:email-salience`, `classify:backfill`,
 `widen:content-hits`, `purge:noncontact`, `merge-part-tables`,
-`retire-table-blobs`, and `pnpm backfill:rfc-msg-id` (in `packages/email`).
+`retire-table-blobs`, and `bun run backfill:rfc-msg-id` (in `packages/email`).
 
 ### Evals
 
 | Alias                            | Question it answers                                                                                                                                                 |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm -C server/web eval:recall` | "Is the librarian any good?", a gold set of (query → expected node) run through the real retrieval code, scored recall@k + MRR ([recall-eval.md](./recall-eval.md)) |
-| `pnpm -C server/web eval:runs`   | "Is the judge any good?", the runner-queue audit step, the quality gate of the whole runner                                                                         |
+| `bun run --cwd server/web eval:recall` | "Is the librarian any good?", a gold set of (query → expected node) run through the real retrieval code, scored recall@k + MRR ([recall-eval.md](./recall-eval.md)) |
+| `bun run --cwd server/web eval:runs`   | "Is the judge any good?", the runner-queue audit step, the quality gate of the whole runner                                                                         |
 
 Case files live in `server/web/scripts/eval/`.
 
@@ -679,9 +676,9 @@ because they're wired into `predev` / `prebuild` / `pretypecheck`.
 | `server/web/scripts/gen-route-manifest.ts`    | `server/web/server/route-manifest.gen.ts` from the `app/**/route.ts` tree, the bridge from Next's file-per-route convention to Hono                                         | `predev`, `build`, `pretypecheck`, the tests' setup (`scripts/test-global-setup.ts`)                    |
 | `server/web/scripts/build-share-runtime.ts`   | `public/share-runtime/`, CSS + JS for the server-rendered `/s` share pages and `/print`                                                                                     | `predev`, `build`                                                                                     |
 | `packages/app-build/scripts/build-runtime.ts` | the shared mini-app runtime into each app's `public/app-runtime/`                                                                                                           | `predev`/`prebuild` in both `server/web` and `jackdaw`                                                |
-| `packages/share-ui/themes/generate.mjs`       | `styles/themes.css` + the picker registry from `seeds.mjs`                                                                                                                  | `pnpm themes:build`; `--check` fails on drift (CI), `--report` prints per-token ΔE against a baseline |
-| `scripts/generate-notices.mjs`                | `THIRD-PARTY-NOTICES.md` from the production dependency tree, with verbatim license texts                                                                                   | `pnpm licenses:notices`, re-run after any dependency change                                           |
-| `scripts/readme-stats.mjs`                    | the **By the numbers** block in `README.md` (between the `<!-- stats:start -->` markers), LOC, test cases, migrations, manifest counts, commit cadence, the LOC-by-area pie | `pnpm readme:stats`; auto-run by `version:bump`, so every `release:` commit carries fresh numbers     |
+| `packages/share-ui/themes/generate.mjs`       | `styles/themes.css` + the picker registry from `seeds.mjs`                                                                                                                  | `bun run themes:build`; `--check` fails on drift (CI), `--report` prints per-token ΔE against a baseline |
+| `scripts/generate-notices.mjs`                | `THIRD-PARTY-NOTICES.md` from the production dependency tree, with verbatim license texts                                                                                   | `bun run licenses:notices`, re-run after any dependency change                                           |
+| `scripts/readme-stats.mjs`                    | the **By the numbers** block in `README.md` (between the `<!-- stats:start -->` markers), LOC, test cases, migrations, manifest counts, commit cadence, the LOC-by-area pie | `bun run readme:stats`; auto-run by `version:bump`, so every `release:` commit carries fresh numbers     |
 
 **Never hand-edit theme colours**: `themes.css` is generated. See
 [themes.md](./themes.md).
@@ -690,7 +687,7 @@ because they're wired into `predev` / `prebuild` / `pretypecheck`.
 
 ## 9. Release
 
-### `pnpm version:bump <patch|minor|major|x.y.z>` → `scripts/bump-version.mjs`
+### `bun run version:bump <patch|minor|major|x.y.z>` → `scripts/bump-version.mjs`
 
 The root `package.json` `version` is the single source of truth;
 `server/web` and `jackdaw` are kept in lockstep so they never drift.
@@ -698,7 +695,7 @@ The root `package.json` `version` is the single source of truth;
 pre-release tag, pass it back explicitly (`0.20.0-alpha`) to keep it.
 
 ```bash
-pnpm version:bump patch
+bun run version:bump patch
 git commit -am "release: v<new>" && git tag v<new>
 ```
 
@@ -708,8 +705,8 @@ Bump before every merge to main so the version climbs. See
 It also regenerates the README's counted stats block
 (`scripts/readme-stats.mjs`, §8), `merge-branch.sh` stages `README.md` with the
 version files, so the numbers ride along in the same `release:` commit. A stats
-failure warns and never blocks the bump; run `pnpm readme:stats` by hand if it
-does, and `pnpm readme:stats --check` to see whether the block is stale.
+failure warns and never blocks the bump; run `bun run readme:stats` by hand if it
+does, and `bun run readme:stats --check` to see whether the block is stale.
 
 ### `scripts/merge-branch.sh <branch> [patch|minor|major|x.y.z]`
 
@@ -724,7 +721,7 @@ integrator repo, a stub bump).
 ### `scripts/tag-release.sh [--no-push] [--no-verify]`
 
 Run in the integrator after `scripts/merge-branch.sh`. It asserts main's tip is
-the `release: vX.Y.Z` commit (and not behind origin), runs `pnpm verify` on that
+the `release: vX.Y.Z` commit (and not behind origin), runs `bun run verify` on that
 tree, tags only if it passed, then pushes main and the tag in one
 `git push --atomic --no-verify` and asks origin with `git ls-remote` whether
 both landed at HEAD. If either is missing it exits non-zero and names it.
@@ -753,9 +750,9 @@ main has moved on (the atomic push refused as non-fast-forward) it says to
 same script and harness; change both together. Tests:
 `bash scripts/test-tag-release.sh` (a local bare repo as origin, no GitHub).
 
-### `pnpm verify` and the git hooks
+### `bun run verify` and the git hooks
 
-`pnpm verify` = `typecheck` (all packages) + `lint` + `format:check` + `docs:check` + `arch:check` +
+`bun run verify` = `typecheck` (all packages) + `lint` + `format:check` + `docs:check` + `arch:check` +
 `boot:smoke` + the test lanes (`scripts/test.ts`, on `bun test`; the lanes are in
 `scripts/test-lanes.ts`).
 It's what CI runs and what the pre-push hook runs.
@@ -772,7 +769,7 @@ That one setting enables both hooks in `scripts/git-hooks/`:
   the commit and in the contributors graph. Anchored fixed-string matches, so a
   commit body that legitimately discusses Claude is untouched. Write messages
   without the trailers anyway; the hook is the backstop, not the rule.
-- **`pre-push`**: runs `pnpm verify` before a push. Bypass with `--no-verify`.
+- **`pre-push`**: runs `bun run verify` before a push. Bypass with `--no-verify`.
 
 They live under `scripts/` rather than `.git/hooks/` so they're versioned and
 survive fresh worktrees.
@@ -822,7 +819,7 @@ list, with its answers.
 
 ## 10. End-to-end tests
 
-### `pnpm e2e` → `e2e/scripts/run-local.sh`
+### `bun run e2e` → `e2e/scripts/run-local.sh`
 
 Boots a hermetic stack, runs Playwright, tears down. Throwaway pg/minio/browser
 on non-default ports, the web app on `:3900` and the client on `:3901`, and a
@@ -831,13 +828,13 @@ global-setup. Env is set explicitly so `server/web/.env.local`, which `next dev`
 always loads, and which may point at a real memory core, can't leak in.
 
 ```bash
-pnpm e2e          # full cycle: up → migrate → web → test → down
+bun run e2e          # full cycle: up → migrate → web → test → down
 e2e/scripts/run-local.sh up     # infra + migrations + web, for iterating
 e2e/scripts/run-local.sh test   # run the suite against an up'd stack
 e2e/scripts/run-local.sh down   # stop web + wipe the stack
 ```
 
-`pnpm e2e:same` / `pnpm e2e:split` run the same-origin and split-origin
+`bun run e2e:same` / `bun run e2e:split` run the same-origin and split-origin
 Playwright projects against an already-running stack.
 
 ---
@@ -846,7 +843,7 @@ Playwright projects against an already-running stack.
 
 - **Put it where its blast radius is.** Host/repo operations go in `scripts/`;
   anything that reads or writes memory core data goes in `server/web/scripts/` and
-  gets a registry entry so `pnpm maintain` can find it.
+  gets a registry entry so `bun run maintain` can find it.
 - **Register it, don't alias it.** New data scripts belong in
   `lib/maintenance/registry.ts` (with `kind`, cost, `requiresEnv`, and a dry-run
   or apply flag) rather than as another `package.json` line.

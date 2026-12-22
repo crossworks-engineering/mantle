@@ -5,8 +5,8 @@
  * Postgres container runs infra/postgres/init/*.sql itself on first cluster
  * init. CI (a bare service container) and a developer's scratch database do.
  *
- *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/mantle_ci pnpm -C packages/db init-scratch
- *   DATABASE_URL=… pnpm -C packages/db migrate
+ *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/mantle_ci bun run --cwd packages/db init-scratch
+ *   DATABASE_URL=… bun run --cwd packages/db migrate
  *
  * Idempotent: every statement in those files is IF NOT EXISTS.
  */

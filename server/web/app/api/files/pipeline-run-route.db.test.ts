@@ -18,7 +18,7 @@
  *
  * Every `pipeline_run` notify of the test is caught on a LISTEN. No owner
  * session is made: the logins are rows of the scratch database.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/files/pipeline-run-route.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/app/api/files/pipeline-run-route.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

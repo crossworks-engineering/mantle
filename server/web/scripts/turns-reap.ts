@@ -9,8 +9,8 @@
  * a failure count to see — just a composer stuck on "Thinking…".
  *
  * Usage:
- *   pnpm turns:reap           # DRY RUN — report only, writes nothing
- *   pnpm turns:reap --apply   # fail the stale turns
+ *   bun run turns:reap           # DRY RUN — report only, writes nothing
+ *   bun run turns:reap --apply   # fail the stale turns
  *
  * Idempotent: once clean, it's a no-op.
  */

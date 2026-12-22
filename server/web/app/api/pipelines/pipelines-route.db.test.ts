@@ -15,7 +15,7 @@
  *    has no settings area: 403. So does a member.
  *
  * No owner session is made: the logins are rows of the scratch database.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/pipelines/pipelines-route.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/app/api/pipelines/pipelines-route.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';

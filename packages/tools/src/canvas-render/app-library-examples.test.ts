@@ -16,7 +16,7 @@
  * interception answers it from server/web/public; every other request is
  * refused and counted.
  *
- * Needs a Chrome and the built runtimes (`pnpm -C server/web build`, or its
+ * Needs a Chrome and the built runtimes (`bun run --cwd server/web build`, or its
  * `canvas-runtime`, `app-runtime` and `share-runtime` scripts). Without
  * either it skips, and says so loudly.
  */
@@ -59,7 +59,7 @@ if (!chrome || !runtimeBuilt) {
   console.warn(
     [
       bar,
-      `APP LIBRARY EXAMPLES SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the app, canvas and share runtimes are not built (pnpm -C server/web build)'}.`,
+      `APP LIBRARY EXAMPLES SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the app, canvas and share runtimes are not built (bun run --cwd server/web build)'}.`,
       'The canvas_library app guides’ examples were not run in a browser.',
       bar,
     ].join('\n'),

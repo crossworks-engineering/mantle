@@ -1,7 +1,7 @@
 /**
  * The item tree on the kinds whose folders are rows only (phase 2), against a
  * real, migrated Postgres (docs/folder-tree.md):
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree-kinds.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/tree/tree-kinds.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -566,7 +566,7 @@ async function ensureDefaultCollectionsNow(ownerId: string): Promise<void> {
 /**
  * The built-in collections as fully-shaped rows, materialised WITHOUT the DB.
  *
- * For the detached dev frontend (`pnpm dev:fe`, docs/db-less-dev.md): it browses
+ * For the detached dev frontend (`bun run dev:fe`, docs/db-less-dev.md): it browses
  * the repo's on-disk docs but has no local Postgres to hold collection metadata,
  * so the disk-backed `/docs` reader falls back to these instead of a DB read.
  * Always `enabled:false` (indexing state lives only in the DB); the ids and

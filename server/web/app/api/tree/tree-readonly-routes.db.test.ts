@@ -11,7 +11,7 @@
  * insert of the kind's root row, which Postgres refuses before it looks for
  * the row. The rules themselves are proven in
  * packages/content/src/tree/tree-readonly.db.test.ts.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test tree-readonly-routes.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test tree-readonly-routes.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

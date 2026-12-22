@@ -7,7 +7,7 @@
  * (seed-remy, seed-researcher, seed-reader, seed-coder-agent, ...).
  *
  * Usage:
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web seed:remy          # alias
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web seed:remy          # alias
  *   ALLOWED_USER_ID=<uuid> bun scripts/seed-agent.ts remy pages  # any slugs
  */
 

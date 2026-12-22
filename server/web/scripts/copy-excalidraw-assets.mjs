@@ -20,7 +20,7 @@ const src = join(appRoot, 'node_modules/@excalidraw/excalidraw/dist/prod/fonts')
 const dest = join(appRoot, 'public/excalidraw-assets/fonts');
 
 if (!existsSync(src)) {
-  console.error(`[excalidraw-assets] source missing: ${src} — run pnpm install`);
+  console.error(`[excalidraw-assets] source missing: ${src} — run bun install`);
   process.exit(1);
 }
 

@@ -13,8 +13,8 @@
  * the overlap; the non-overlap — their models that aren't ours — is precisely
  * the drift. Adapters now surface it as `DiscoveryResult.liveIds`.
  *
- *   pnpm -C server/web models:drift          # human-readable
- *   pnpm -C server/web models:drift --json   # machine-readable
+ *   bun run --cwd server/web models:drift          # human-readable
+ *   bun run --cwd server/web models:drift --json   # machine-readable
  *
  * The computation lives in `lib/maintenance/models-drift.ts` so the nightly
  * cron runs the same definition; this file is the terminal presentation of it.

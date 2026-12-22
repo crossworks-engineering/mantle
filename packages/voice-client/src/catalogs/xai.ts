@@ -12,7 +12,7 @@
  * Maintenance: when xAI ships a new Grok variant, add an entry here.
  * Anything missing falls through to plain text-input ("Custom model
  * id — make sure your key has access") rather than blocking the user.
- * `pnpm -C server/web models:drift` reports what xAI serves that this
+ * `bun run --cwd server/web models:drift` reports what xAI serves that this
  * file doesn't list — grok-4.5 went unlisted long enough to be found by
  * reading @ai-sdk/xai's model union, which is what prompted that task.
  *

@@ -8,7 +8,7 @@
  * as may make a temporary object (TEMPORARY is taken from PUBLIC).
  *
  * Gated on MANTLE_TEST_DATABASE_URL (any Postgres):
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/journal-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/journal-scope.db.test.ts
  */
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { superuserClient } from '@mantle/db/test-support';

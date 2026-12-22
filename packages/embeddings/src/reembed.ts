@@ -403,7 +403,7 @@ async function _runReembedInner(ownerId: string, opts: ReembedOpts): Promise<Ree
   // record of which model made them. A walk over content_chunks is a model
   // switch or a repair, so they are dropped rather than left in a space the
   // queries no longer use (they only exist where the owner switched them
-  // on). `pnpm maintain chunk-windows --apply` rebuilds them, and the
+  // on). `bun run maintain chunk-windows --apply` rebuilds them, and the
   // extractor writes them again for every node it re-indexes.
   if (!dryRun && tables.has('content_chunks')) {
     // The heads of every node that has windows first (plan U1); none, nothing

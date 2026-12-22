@@ -21,7 +21,7 @@
  *  - no tool of an adminOnly group reaches an assistant outside Admin
  *    (groupsForAgent), asserted on the tools the agent ends up holding.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/content-kinds.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/system-manifest/content-kinds.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

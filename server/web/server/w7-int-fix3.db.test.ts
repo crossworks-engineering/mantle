@@ -16,7 +16,7 @@
  *  L4. The brand writers under /api/profile need the settings area.
  *
  * Only the model, its key, Telegram and the outside hosts are faked.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7-int-fix3.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w7-int-fix3.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

@@ -25,7 +25,7 @@
  * is counted, never "not full".
  *
  * Two ways in, one function: the audit line `file_coverage` (the five types
- * with the most files not full) and `pnpm -C server/web files:coverage`
+ * with the most files not full) and `bun run --cwd server/web files:coverage`
  * (every type).
  */
 import { and, eq, isNull, sql } from 'drizzle-orm';
@@ -374,7 +374,7 @@ export function coverageCheck(rows: readonly CoverageRow[]): AuditCheck {
     key: 'file_coverage',
     label: 'Files of popular types not read in full',
     severity: 'medium',
-    note: 'A file of a popular type whose read failed, was skipped (an empty file is not counted), has no reader, holds a shortcut cut (a reader that read only the first part), or has no file database where its Reader makes one. A Reader that is off in the workspace of a file leaves it with no database on purpose: `pipeline_list` shows where. Numbers by type only. Every type, with its states and cuts: `pnpm -C server/web files:coverage`.',
+    note: 'A file of a popular type whose read failed, was skipped (an empty file is not counted), has no reader, holds a shortcut cut (a reader that read only the first part), or has no file database where its Reader makes one. A Reader that is off in the workspace of a file leaves it with no database on purpose: `pipeline_list` shows where. Numbers by type only. Every type, with its states and cuts: `bun run --cwd server/web files:coverage`.',
     count,
     capped: false,
     ok: count === 0,

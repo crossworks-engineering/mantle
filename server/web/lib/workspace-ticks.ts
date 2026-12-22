@@ -3,13 +3,13 @@
  * Q1): the ticks are kept on the roll, counted first, and an Admin user
  * clears the member ticks right after it (the UI, or the command below).
  *
- * - teamCheckCounts (pnpm -C server/web ws:team-check): read only, numbers
+ * - teamCheckCounts (bun run --cwd server/web ws:team-check): read only, numbers
  *   only, no names, emails, titles or ids. Its second and fourth counts
  *   (the former Team's member Moderators, member-built apps with no holder)
  *   are a plain SQL block in docs/update-prod.md that runs on a box before
  *   the roll (the older image has neither this file nor 0286); keep the
  *   two in step.
- * - clearMemberTicks (pnpm -C server/web ws:clear-member-ticks): one
+ * - clearMemberTicks (bun run --cwd server/web ws:clear-member-ticks): one
  *   workspace, dry run by default, counts only. With apply it clears the
  *   Moderator tick of every user who is not an Admin user, keeps at least
  *   one Moderator, and writes the workspace_events row setModerator writes

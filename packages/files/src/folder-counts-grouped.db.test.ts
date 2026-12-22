@@ -14,7 +14,7 @@
  *  - the number of statements does not grow with the number of folders: two
  *    for the rail, two for a list, one for a list with no folders in it.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/folder-counts-grouped.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/folder-counts-grouped.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

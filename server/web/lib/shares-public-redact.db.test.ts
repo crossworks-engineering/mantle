@@ -7,7 +7,7 @@
  * out); a served item keeps its title. A task's or an event's body and a
  * task's checklist take the note rule (T18). The list 0262 fills from the frozen levels shows exactly what
  * the level rule showed. Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test shares-public-redact.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test shares-public-redact.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

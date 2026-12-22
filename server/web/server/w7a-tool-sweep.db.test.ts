@@ -28,7 +28,7 @@
  * ids of items the sweep made first). Network is stubbed: nothing leaves
  * the test. Creates run first, deletes last.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7a-tool-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w7a-tool-sweep.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

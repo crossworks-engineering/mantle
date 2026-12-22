@@ -3098,7 +3098,7 @@ into that package's folder with `git mv`.
 
 ## Compare a pipeline with what it wrote
 
-`pipeline-compare` is a maintenance task (`pnpm -C server/web
+`pipeline-compare` is a maintenance task (`bun run --cwd server/web
 pipeline:compare --pipeline=<id>`; the code is
 `server/web/lib/maintenance/pipeline-compare.ts`). It is the same-result
 proof on real files. For each file that has a database of the pipeline, it

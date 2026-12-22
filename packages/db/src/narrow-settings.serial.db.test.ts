@@ -4,10 +4,10 @@
  * takes it back. Moved out of narrow-login.db.test.ts: the role is the
  * cluster's, and migrate's role step takes back its settings in every database,
  * so a role step in any other test file wiped the row under these cases. This
- * file runs alone (`pnpm test:serial`, scripts/test-lanes.ts; the default
+ * file runs alone (`bun run test:serial`, scripts/test-lanes.ts; the default
  * configs leave `*.serial.db.test.ts` out).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test:serial
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test:serial
  */
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

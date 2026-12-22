@@ -10,7 +10,7 @@
  * passages are the same after the run as before; and the count of pg-boss
  * jobs is the same (a real pg-boss schema is made in the scratch database,
  * as audit-read-only.db.test.ts makes one).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/pipeline-reread.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/maintenance/pipeline-reread.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';

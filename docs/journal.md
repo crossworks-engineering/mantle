@@ -251,7 +251,7 @@ notes, 103k chars, 68 of them general and 435 topic rules). The move, per
 agent (both runs spend, so both take `--yes`; the task runs from a terminal
 only, since it needs `--agent` or `--page`):
 
-1. **Dry run:** `pnpm maintain persona-notes-to-journal --agent=<slug> --yes`.
+1. **Dry run:** `bun run maintain persona-notes-to-journal --agent=<slug> --yes`.
    Inside a box's container the owner id is not in the environment:
    `docker exec -w /app -e ALLOWED_USER_ID=<owner id> mantle_web pnpm maintain persona-notes-to-journal --agent=<slug> --yes`.
    The agent's own model sorts every live note at low reasoning effort, in
@@ -266,7 +266,7 @@ only, since it needs `--agent` or `--page`):
    which warns when the always-on notes outgrow tier 1 (16,000 chars, shared
    with the user's own entries). Measured 2026-09-23:
    $0.79 for 503 notes on Sonnet 5, $0.12 for 119 on grok.
-2. **Apply:** `pnpm maintain persona-notes-to-journal --apply --page=<id> --yes`
+2. **Apply:** `bun run maintain persona-notes-to-journal --apply --page=<id> --yes`
    checks the stored plan and its agent, then creates exactly the reviewed
    entries, authored as the agent (so they belong to it), tagged
    `from-persona-notes`, `data.source.persona_note_ref` set (idempotent).
@@ -325,12 +325,12 @@ never a candidate.
    the would-be retires are traced. A failed or absent decider writes exactly
    as before.
 2. **Cleanup** (maintenance task `journal-rules-reconcile`, terminal only):
-   - dry run: `pnpm maintain journal-rules-reconcile --agent=<slug> --yes`
+   - dry run: `bun run maintain journal-rules-reconcile --agent=<slug> --yes`
      judges every close pair of the agent's existing rules and writes the
      retires to a review page (plan in `data.rule_reconcile_plan`). An older
      rule matched by several newer ones goes to the newest, and a chain
      (a → b → c, each a direct yes) ends at its living end.
-   - apply: `pnpm maintain journal-rules-reconcile --apply --page=<id> --yes`
+   - apply: `bun run maintain journal-rules-reconcile --apply --page=<id> --yes`
      writes the reviewed supersede marks; a retire whose rules changed since
      the dry run is skipped.
 
@@ -418,7 +418,7 @@ agent-lane for the agent's own lessons/expectations/gaps; never world-facts
 
 ## 9. Tests
 
-Pure-logic unit tests beside the source (`pnpm test packages/content
+Pure-logic unit tests beside the source (`bun run test packages/content
 packages/content-core`):
 
 - `journal-options.test.ts` — `normalizeEntryDate` (unchanged guards), the

@@ -9,10 +9,10 @@ a running box is [`update-prod.md`](./update-prod.md).
 
 > **This repo is the memory core only.** Since the 2026-08-13 split the owner UI
 > (sign-up, onboarding, every owner screen) lives in the separate
-> [mantle-client](https://github.com/crossworks-engineering/mantle-client) repo. `pnpm start`
+> [mantle-client](https://github.com/crossworks-engineering/mantle-client) repo. `bun run start`
 > here gives you the API, the MCP server and the workers on
 > http://localhost:3000, and no screen. Run the UI from a mantle-client checkout with
-> `pnpm dev:fe` there, pointed at this memory core.
+> `bun run dev:fe` there, pointed at this memory core.
 
 ## Layout
 
@@ -37,21 +37,21 @@ mantle/
 
 ## First-time setup
 
-Prereqs: **Node.js 26+**, **pnpm 11.28.5** (the version pinned in
-`package.json`'s `packageManager`, installed in step 1), **Bun** (the version in
-`.bun-version`; the servers, workers and tests run on it), and **Docker** (Desktop
-or engine) running; `pnpm start` boots Postgres, RustFS (the S3 object store)
+Prereqs: **Node.js 26+** (tsc, eslint and the web build run on it), **Bun** (the
+version in `.bun-version`; it installs the packages, and the servers, workers
+and tests run on it), and **Docker** (Desktop
+or engine) running; `bun run start` boots Postgres, RustFS (the S3 object store)
 and the PDF-export browser in containers. The parser service, which reads
-uploaded files, runs on the host with `pnpm dev`; its CAD and audio jobs want
+uploaded files, runs on the host with `bun run dev`; its CAD and audio jobs want
 python3 (ezdxf, ezdwf, ezdwg, ezdgn, matplotlib) and ffmpeg on the machine (a DWG
 needs ezdwg 0.22.0 or later), and without them only those jobs fail ([parser.md](./parser.md)).
 
 ```bash
-# 1. Install pnpm at the pinned version
-corepack enable && corepack prepare pnpm@11.28.5 --activate
+# 1. Install Bun at the pinned version
+curl -fsSL https://bun.sh/install | bash -s "bun-v$(cat .bun-version)"
 
 # 2. Install deps
-pnpm install
+bun install
 
 # 3. Copy env (single file: the API, workers, MCP server and Drizzle all read it)
 cp .env.example server/web/.env.local
@@ -68,13 +68,8 @@ brew services start ollama    # serves on :11434 (or run the menu-bar app)
 ollama pull embeddinggemma    # the 768-dim local embedder (opt-in)
 
 # 5. Bring up the brain (Docker must be running)
-pnpm start
+bun run start
 ```
-
-> **`pnpm start`, not `pnpm up`.** `pnpm up` is a built-in alias for
-> `pnpm update` (deps), so it shadows any script of the same name. Use
-> `pnpm start` to bring the stack up (or `pnpm run up` if you prefer the old
-> name). The collision is documented at <https://pnpm.io/cli/update>.
 
 > **macOS embedder, why step 4 is optional.** The **default** embedder is
 > online, onboarding's Memory step selects `text-embedding-3-large` (or the
@@ -88,18 +83,18 @@ pnpm start
 > run Ollama natively (faster, uses the Mac GPU); on Linux `curl -fsSL
 https://ollama.com/install.sh | sh`.
 
-> **Dev vs production.** The steps above are the **local dev stack** (`pnpm start`:
+> **Dev vs production.** The steps above are the **local dev stack** (`bun run start`:
 > infra in Docker + the memory core hot-reloading on the host). **Production runs on
 > Linux** from the published images via `docker-compose.yml` plus
 > `docker-compose.client.yml`; see the
 > [install options page](./guide/01-install/07-options.md). The bundled local embedder is
 > opt-in there too, behind the `local-embedder` compose profile.
 
-`pnpm start` runs `scripts/up.sh`, which:
+`bun run start` runs `scripts/up.sh`, which:
 
 1. Brings up Postgres + RustFS + the PDF browser via `docker-compose.dev.yml` (an existing
    `data/minio` is copied to `data/rustfs` once, on first start)
-2. Ensures the `mantle` bucket exists (`pnpm -C packages/storage objectstore:ensure`)
+2. Ensures the `mantle` bucket exists (`bun run --cwd packages/storage objectstore:ensure`)
 3. Runs Drizzle migrations against the fresh DB
 4. Ensures the pg-boss schema exists (so the workers don't race to create it)
 5. Starts the dev servers: `server/web`, `server/api`, `server/mcp` and every
@@ -111,11 +106,11 @@ run jackdaw against it:
 
 ```bash
 git clone https://github.com/crossworks-engineering/mantle-client && cd mantle-client
-pnpm install
-pnpm dev:fe     # the owner UI against your brain; its README documents the env file
+bun install
+bun run dev:fe     # the owner UI against your brain; its README documents the env file
 ```
 
-Open the address `pnpm dev:fe` prints and you'll land on **Create your account**
+Open the address `bun run dev:fe` prints and you'll land on **Create your account**
 (the first-run signup, available only while `auth.users` is empty). After
 signup, the **onboarding wizard** walks you through everything the memory core needs
 to run: a model key (OpenRouter), your model picks, an optional voice (xAI)
@@ -132,20 +127,20 @@ The scripts in the root `package.json`:
 
 | Command                                                                  | What it does                                                                            |
 | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `pnpm start`                                                             | Full stack (infra + migrations + pg-boss + dev servers). The "from cold" command.       |
-| `pnpm dev`                                                               | Dev servers only (assumes infra already up). Preflight refuses politely if it's not.    |
-| `pnpm stop`                                                              | Stop infra (keeps the data)                                                             |
-| `pnpm reset`                                                             | Wipe the dev memory core + rebuild from scratch (asks for confirmation, backs up first) |
-| `pnpm infra:up`                                                          | Bring infra up without dev servers                                                      |
-| `pnpm infra:logs`                                                        | Tail the infra logs (postgres, object store, browser)                                   |
-| `pnpm infra:psql`                                                        | Open psql in the postgres container                                                     |
-| `pnpm db:migrate`                                                        | Apply Drizzle migrations                                                                |
-| `pnpm db:studio`                                                         | Drizzle Studio (browse the DB)                                                          |
-| `pnpm dev:web`                                                           | Just the HTTP API (`server/web`)                                                        |
-| `pnpm dev:api`                                                           | Just the turn runners + ingest listeners (`server/api`)                                 |
-| `pnpm dev:mcp`                                                           | Just the stdio MCP server                                                               |
-| `pnpm dev:worker`, `dev:telegram`, `dev:files`, `dev:docs`, `dev:events` | One worker at a time                                                                    |
-| `pnpm verify`                                                            | typecheck + lint + format check + docs check + tests (what the pre-push hook runs)      |
+| `bun run start`                                                             | Full stack (infra + migrations + pg-boss + dev servers). The "from cold" command.       |
+| `bun run dev`                                                               | Dev servers only (assumes infra already up). Preflight refuses politely if it's not.    |
+| `bun run stop`                                                              | Stop infra (keeps the data)                                                             |
+| `bun run reset`                                                             | Wipe the dev memory core + rebuild from scratch (asks for confirmation, backs up first) |
+| `bun run infra:up`                                                          | Bring infra up without dev servers                                                      |
+| `bun run infra:logs`                                                        | Tail the infra logs (postgres, object store, browser)                                   |
+| `bun run infra:psql`                                                        | Open psql in the postgres container                                                     |
+| `bun run db:migrate`                                                        | Apply Drizzle migrations                                                                |
+| `bun run db:studio`                                                         | Drizzle Studio (browse the DB)                                                          |
+| `bun run dev:web`                                                           | Just the HTTP API (`server/web`)                                                        |
+| `bun run dev:api`                                                           | Just the turn runners + ingest listeners (`server/api`)                                 |
+| `bun run dev:mcp`                                                           | Just the stdio MCP server                                                               |
+| `bun run dev:worker`, `dev:telegram`, `dev:files`, `dev:docs`, `dev:events` | One worker at a time                                                                    |
+| `bun run verify`                                                            | typecheck + lint + format check + docs check + tests (what the pre-push hook runs)      |
 
 API: http://localhost:3000 (a bare visit redirects to `/login`, which the UI serves)
 RustFS console: http://localhost:9001 (user `minio` / pass `minio12345`, kept from the MinIO days so existing `.env.local` files work)
@@ -269,9 +264,9 @@ rule.
 To bootstrap memory on existing content:
 
 ```bash
-pnpm -C server/web extract:backfill                  # all eligible nodes
-pnpm -C server/web extract:backfill --types=note     # restrict
-pnpm -C server/web extract:backfill --since=2025-01-01
+bun run --cwd server/web extract:backfill                  # all eligible nodes
+bun run --cwd server/web extract:backfill --types=note     # restrict
+bun run --cwd server/web extract:backfill --since=2025-01-01
 ```
 
 The agent must be running, the script just feeds `pg_notify('node_ingested')`;

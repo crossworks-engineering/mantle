@@ -16,7 +16,7 @@
  *    and for a file the login does not read;
  *  - a deleted line's file is not served.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/messenger-attachments.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/messenger-attachments.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';

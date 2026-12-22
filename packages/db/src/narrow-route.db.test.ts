@@ -7,7 +7,7 @@
  * rolls back a transaction that left the role. The archive path's write
  * scope carries the actor's write mode.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/narrow-route.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/narrow-route.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

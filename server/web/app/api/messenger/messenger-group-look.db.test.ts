@@ -21,7 +21,7 @@
  * caller's own scope (withViewer), as the gate runs it, and a thrown error
  * is answered as the app answers it (answerAppError).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test messenger-group-look.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test messenger-group-look.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

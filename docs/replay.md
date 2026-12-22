@@ -145,7 +145,7 @@ agents. Hence Remy carries no `delegate_to`.
 ### Remy's configuration
 
 Seeded by [`server/web/scripts/seed-agent.ts`](../server/web/scripts/seed-agent.ts)
-(`pnpm -C server/web seed:remy`):
+(`bun run --cwd server/web seed:remy`):
 
 | Field | Value |
 |---|---|
@@ -204,7 +204,7 @@ into the parent, so `/debug` "spend by agent" stays correct.
   so insert-time is the only embed point; canonical text is `digestEmbedText`
   in `@mantle/embeddings`, shared with the re-embed walk). Digests created
   before the fix have no vector and are invisible to `find_window`, heal
-  with `pnpm -C server/web backfill:digest-embeddings --apply`.
+  with `bun run --cwd server/web backfill:digest-embeddings --apply`.
 - **Truncation is a signal, not silent.** A window past `limit` returns the
   earliest N turns with `truncated: true`; Remy is prompted to narrow and walk
   sub-ranges rather than answer from a partial slice.
@@ -214,7 +214,7 @@ into the parent, so `/debug` "spend by agent" stays correct.
 ## 7. Setup & activation
 
 1. An `openrouter` API key must exist (`/settings/keys`), the seed resolves it.
-2. `pnpm -C server/web seed:remy`, creates/updates Remy + wires delegation.
+2. `bun run --cwd server/web seed:remy`, creates/updates Remy + wires delegation.
    Idempotent.
 3. **Restart `server/api`** so the new builtin handlers register in the running
    process; a process restart is the sure way to load a change to `packages/tools`.

@@ -21,7 +21,7 @@
  * Fixtures write the four workspace tables as the superuser (su): under
  * test:runtime-role the system pool may not (S2c).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/workspace-ticks.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/workspace-ticks.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

@@ -9,7 +9,7 @@
  * it). The lookups work on the workspace role (no draft column is read); the home
  * app is honoured only while a member may run it; the access log names the
  * member login; an app's tool rules come from its holders (R2).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/member-apps.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/member-apps.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

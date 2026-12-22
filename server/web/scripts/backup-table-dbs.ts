@@ -5,7 +5,7 @@
  * table workbooks are backed up alongside the Postgres dump — durability gate
  * 2 of Tables v2: no table file exists outside the backup surface, ever.
  *
- *   pnpm -C server/web exec bun scripts/backup-table-dbs.ts /tmp/tabledbsnap [dump-started-ms]
+ *   bun --cwd=server/web scripts/backup-table-dbs.ts /tmp/tabledbsnap [dump-started-ms]
  *
  * Exit codes: 0 all good · 1 usage/crash · 2 one or more snapshots failed
  * (loud — a backup must never silently skip a workbook).

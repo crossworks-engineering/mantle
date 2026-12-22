@@ -3,8 +3,8 @@
  * each worker and manifest agent? (lib/system-manifest/model-check.ts.)
  * Read-only: it reads config columns and changes nothing.
  *
- *   pnpm -C server/web models:check          # human-readable
- *   pnpm -C server/web models:check --json   # the report as JSON
+ *   bun run --cwd server/web models:check          # human-readable
+ *   bun run --cwd server/web models:check --json   # the report as JSON
  *
  * On a box (what scripts/fleet-model-check.mjs runs over ssh):
  *   docker exec mantle_web bun server/web/scripts/model-check.ts --json

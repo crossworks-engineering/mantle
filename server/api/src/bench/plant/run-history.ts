@@ -4,7 +4,7 @@
  *
  *   BENCH_PG_ADMIN_URL=postgres://postgres:pw@localhost:55441/postgres \
  *   BENCH_OPENROUTER_API_KEY="$(cat ~/.config/mantle-bench/openrouter.key)" \
- *   pnpm -C server/api bench:history --out=/tmp/hist1
+ *   bun run --cwd server/api bench:history --out=/tmp/hist1
  *
  * For each case: a login of the Admin workspace, its chat recorded as turns
  * of the Admin assistant (the brain's own recordTurn), then

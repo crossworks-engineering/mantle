@@ -22,7 +22,7 @@
  * (C2 and C6 are unit tests: telegram-turn.test.ts, runs-resume-turn.test.ts.)
  *
  * Only the model, its key, the vault seal and the outside hosts are faked.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7-int-fix.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w7-int-fix.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

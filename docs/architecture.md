@@ -120,7 +120,7 @@ Three deliberate constraints shape every decision:
 
 ## 2. The big picture
 
-A `pnpm dev` process tree of seven Node lanes, two Docker containers,
+A `bun run dev` process tree of seven Node lanes, two Docker containers,
 one shared Postgres + object store (RustFS) behind them. Memory is the spine, every
 ingest path lands a `nodes` row, which fires `pg_notify('node_ingested')`,
 which the extractor turns into searchable index + facts + entities.
@@ -187,14 +187,14 @@ flowchart LR
 ```
 
 Everything in the box is in `docker-compose.dev.yml` (the two infra
-containers) plus a single `pnpm dev` process tree (seven Node
+containers) plus a single `bun run dev` process tree (seven Node
 processes orchestrated by `concurrently`).
 
 ---
 
 ## 3. The processes
 
-`pnpm dev` (`package.json:11`) runs eight concurrent lanes, named `web`,
+`bun run dev` (`package.json:11`) runs eight concurrent lanes, named `web`,
 `api`, `mcp`, `worker`, `tg`, `files`, `docs`, and `events`. Plus Postgres and
 the object store (RustFS) from docker-compose. That's it.
 
@@ -217,14 +217,14 @@ the object store (RustFS) from docker-compose. That's it.
 | `events`               | `server/web/workers/events-reminders.ts`. Polls every 30s for events whose `remind_at` has passed and `reminder_sent_at` is null; sends a Telegram DM via `@mantle/telegram`. A **recurring** event (`data.recur` = daily/weekly/monthly/yearly, optional `data.recur_until`) rolls its single row forward to the next occurrence and re-arms instead of marking sent, `rollForwardRecurrence` in `@mantle/content/events`. The tick also hosts two piggybacked housekeeping jobs: the tool-result spill sweep (`maybeSweep`, §9m) and the **scheduled-backup check** (`maybeRunScheduledBackups`, [`backups.md`](./backups.md), configured at /settings/backups). |
 | `docs`                 | `server/web/workers/docs-sync.ts`. Mirrors the `docs/` collection into the memory core as `documentation` nodes (the disk-watcher counterpart for docs). A changed file nulls the node's embedding and fires `node_ingested`; if the agent is down at that moment (a roll), the extract sweep re-queues it, because it windows on `updated_at` (`@mantle/db` extract-exempt.ts).                                                                                                                                                                                                                                                                                   |
 
-> The Telegram responder loop is **no longer a `pnpm dev` lane of its own**: it
+> The Telegram responder loop is **no longer a `bun run dev` lane of its own**: it
 > moved into the `api` runner (above). It still LISTENs on
 > `telegram_message_inserted` and replies via the adapter framework, sharing
 > prompt-build + LLM helpers with the web `/assistant` through `@mantle/runtime`;
 > it just runs durably inside `server/api` now.
 
 The workers live under `server/web/workers/` (not in their own app) because they
-share `.env.local` and `@mantle/*` imports with the web, and `pnpm dev` runs
+share `.env.local` and `@mantle/*` imports with the web, and `bun run dev` runs
 them as one process tree.
 
 In **production they already are separate containers**: `docker-compose.yml`
@@ -417,7 +417,7 @@ created_at)`. Owned by `infra/postgres/init/02-auth-schema.sql`. Drizzle
 1. Postgres image initialises an empty cluster.
 2. `/docker-entrypoint-initdb.d/01-extensions.sql` runs → extensions loaded.
 3. `/docker-entrypoint-initdb.d/02-auth-schema.sql` runs → `auth.users` exists.
-4. `scripts/up.sh` then runs `pnpm db:migrate` → creates `public.*`, which FK
+4. `scripts/up.sh` then runs `bun run db:migrate` → creates `public.*`, which FK
    into `auth.users`. The order matters because every migration after 0000
    references `auth.users(id)`.
 
@@ -865,7 +865,7 @@ twin of Remy: Saskia delegates an open-web question to `researcher`
 owner's OpenRouter key) and returns a cited synthesis. Saskia decides
 whether to keep it via `note_create` (then the extractor indexes it).
 Both targets are wired into the responder's `delegate_to` by their seed
-scripts (`pnpm -C server/web seed:remy` / `seed:researcher`). Full detail
+scripts (`bun run --cwd server/web seed:remy` / `seed:researcher`). Full detail
 in [`replay.md`](./replay.md).
 
 **Shipped delegation target, "Pages" (document authoring + editing).**
@@ -884,7 +884,7 @@ in its tool list, only `page_update_draft` + the block tools; its
 persona carries a HARD RULE preserving every word verbatim with a
 pre-flight word-count check; the editor's existing draft/commit
 machinery is the off-ramp if the model misbehaves. Seed:
-`pnpm -C server/web seed:pages`. Model: `anthropic/claude-sonnet-5`,
+`bun run --cwd server/web seed:pages`. Model: `anthropic/claude-sonnet-5`,
 `max_tokens: 32000`.
 
 **Hybrid routing (2026-07-18 delegation review).** Production traces
@@ -1035,7 +1035,7 @@ button is **hard-blocked**: switching to a non-768 model needs a
 schema migration on every `vector(768)` column (nodes, entities, facts,
 content_chunks), not just a re-embed. When the dim matches but the
 _model_ changed, a **Rebuild Index** button re-embeds every stored
-vector against the saved model, same code path as the `pnpm re-embed`
+vector against the saved model, same code path as the `bun run re-embed`
 CLI via `@mantle/embeddings#runReembed`, cache-aware so re-running
 against the same model is free. Full detail in
 [`ai-workers.md` §5e](./ai-workers.md#5e-embedding--the-cross-cutting-kind).
@@ -1391,7 +1391,7 @@ Two corollaries:
   re-extract only on a deliberate **commit**, not on every keystroke (see
   [`pages.md`](./pages.md) §3, §6).
 - **Pre-fix duplicates** that accumulated before the edge fix are cleaned in
-  one pass by `pnpm dedupe:edges` (dry-run by default; collapses duplicate
+  one pass by `bun run dedupe:edges` (dry-run by default; collapses duplicate
   `mentioned_in` rows, keeping the earliest). `extract:backfill` does _not_
   clean them; it only re-fires nodes still missing their index.
 - **Duplicate-edge guard (dashboard).** Because the single writer
@@ -1399,7 +1399,7 @@ Two corollaries:
   `dedupe:edges` job (which would _mask_ a regression), the dashboard's
   **Memory-index** card shows a live duplicate count (`graphIntegrity()` in
   `server/web/lib/dashboard.ts`): green when clean, amber with the one-shot
-  `pnpm dedupe:edges --apply` remedy if a regression ever surfaces. A monitor,
+  `bun run dedupe:edges --apply` remedy if a regression ever surfaces. A monitor,
   not a fixer, see [`agent-overhaul-2026-05.md` §2e](./_archive/agent-overhaul-2026-05.md).
 
 ## 9l. Model catalog: live context, capabilities, pricing
@@ -1824,7 +1824,7 @@ mantle/
 ├── infra/postgres/init/ # SQL run at first container boot
 ├── scripts/             # up.sh — only script that ships now
 ├── docs/                # this file + memory.md + ai-workers.md + others
-├── docker-compose.dev.yml   # postgres + rustfs + the PDF browser (dev, used by `pnpm start`)
+├── docker-compose.dev.yml   # postgres + rustfs + the PDF browser (dev, used by `bun run start`)
 └── docker-compose.yml       # full production stack (Linux): built app images + bundled embedder
 ```
 
@@ -1842,50 +1842,46 @@ Why this split:
 
 Workspace package boundaries are real, `server/web` imports `@mantle/db`
 the same way `server/mcp` does. Anything labeled `@mantle/*` is a workspace
-package; `pnpm-workspace.yaml` declares them.
+package; `workspaces` in the root `package.json` declares them.
 
 ---
 
 ## 13. Dev workflow
 
-`pnpm start` (`scripts/up.sh`) is the one command:
+`bun run start` (`scripts/up.sh`) is the one command:
 
 1. Verifies Docker is running. Bails with a clear message if not.
 2. Verifies `server/web/.env.local` exists. Bails with the env vars you need
    to fill in.
 3. `docker compose -f docker-compose.dev.yml up -d --wait`, postgres +
    rustfs (the object store) + the PDF browser, health-checked.
-4. `pnpm -C packages/storage objectstore:ensure`, creates the `mantle` bucket
+4. `bun run --cwd packages/storage objectstore:ensure`, creates the `mantle` bucket
    if it is missing, with the `.env.local` credentials (plain S3 CreateBucket,
    no vendor CLI). Idempotent.
-5. `pnpm -C packages/db migrate`, applies any new Drizzle migrations.
-6. `pnpm -C server/web pgboss:init`, creates the `pgboss` schema deterministically
+5. `bun run --cwd packages/db migrate`, applies any new Drizzle migrations.
+6. `bun run --cwd server/web pgboss:init`, creates the `pgboss` schema deterministically
    so workers don't race on the first start.
-7. `exec pnpm dev`, `concurrently` starts all eight lanes (`web`, `api`, `mcp`,
+7. `exec bun run dev`, `concurrently` starts all eight lanes (`web`, `api`, `mcp`,
    `worker`, `tg`, `files`, `docs`, `events`). A `predev` preflight hook checks
-   infra is healthy first and refuses politely if not (so `pnpm dev` against down
+   infra is healthy first and refuses politely if not (so `bun run dev` against down
    infra never crashes into `ECONNREFUSED`). **The `api` runner must be up for the
    assistant to work**; turns are enqueued onto it, not run in the web request.
 
-> ⚠️ **Not `pnpm up`.** That's pnpm's built-in alias for `pnpm update` (it
-> updates dependencies and exits); it silently shadows any script with the
-> same name. Use `pnpm start` (or `pnpm run up` if you must).
-
 Granular escape hatches in `package.json`:
 
-| Script            | What                                                         |
-| ----------------- | ------------------------------------------------------------ |
-| `pnpm start`      | Full thing (infra + migrations + pg-boss + dev servers)      |
-| `pnpm dev`        | Dev servers only (preflight refuses if infra isn't ready)    |
-| `pnpm stop`       | Stop infra (keeps data)                                      |
-| `pnpm reset`      | Wipe the dev memory core + rebuild from scratch (asks first) |
-| `pnpm infra:up`   | Infra only                                                   |
-| `pnpm infra:logs` | Tail postgres + object store + browser                       |
-| `pnpm infra:psql` | `docker exec -it mantle_dev_pg psql`                         |
-| `pnpm db:migrate` | Drizzle migrate                                              |
-| `pnpm db:studio`  | Drizzle Studio (DB browser at localhost:4983)                |
-| `pnpm typecheck`  | Recursive tsc across all packages/apps                       |
-| `pnpm test`       | `bun test` on every package and the server                    |
+| Script               | What                                                         |
+| -------------------- | ------------------------------------------------------------ |
+| `bun run start`      | Full thing (infra + migrations + pg-boss + dev servers)      |
+| `bun run dev`        | Dev servers only (preflight refuses if infra isn't ready)    |
+| `bun run stop`       | Stop infra (keeps data)                                      |
+| `bun run reset`      | Wipe the dev memory core + rebuild from scratch (asks first) |
+| `bun run infra:up`   | Infra only                                                   |
+| `bun run infra:logs` | Tail postgres + object store + browser                       |
+| `bun run infra:psql` | `docker exec -it mantle_dev_pg psql`                         |
+| `bun run db:migrate` | Drizzle migrate                                              |
+| `bun run db:studio`  | Drizzle Studio (DB browser at localhost:4983)                |
+| `bun run typecheck`  | Recursive tsc across all packages/apps                       |
+| `bun run test`       | `bun test` on every package and the server                   |
 
 **Hot reload:** `next dev --turbo` for the web; `bun --watch` for the MCP +
 workers. Edit a source file, the relevant process respawns. `.env.local`
@@ -1898,7 +1894,7 @@ file or kill the process to re-read env.
 
 Two migration systems coexist:
 
-- **Drizzle** owns `public.*`. Run via `pnpm db:migrate`. Migration files
+- **Drizzle** owns `public.*`. Run via `bun run db:migrate`. Migration files
   in `packages/db/migrations/*.sql`. Journal at `migrations/meta/_journal.json`
   tracks which have been applied, Drizzle records this in a private
   `drizzle.__drizzle_migrations` table on first run.
@@ -1919,10 +1915,10 @@ commit between 0008 and 0009.
 **Adding a new column?**
 
 1. Edit the Drizzle schema in `packages/db/src/schema/`.
-2. `pnpm -C packages/db exec drizzle-kit generate`, emits a migration.
+2. `bun run --cwd packages/db drizzle-kit generate`, emits a migration.
 3. Inspect the generated SQL, hand-edit if needed (Drizzle can't emit
    GiST/GIN/HNSW operator classes, drop those in by hand).
-4. `pnpm db:migrate` to apply.
+4. `bun run db:migrate` to apply.
 
 **Adding a new node type?**
 
@@ -1977,7 +1973,7 @@ historical snapshots; safe to delete.
 - `MANTLE_MASTER_KEY`: re-encrypt every `_enc` column with the new key.
   No tooling exists for this yet; write a one-off script via `seal/open`.
 
-**Disaster recovery:** `pnpm reset` (asks first, backs up, then deletes the
+**Disaster recovery:** `bun run reset` (asks first, backs up, then deletes the
 bind-mounted data dirs + brings everything back up). Or, manually:
 
 ```bash
@@ -1986,7 +1982,7 @@ rm -rf "${MANTLE_DATA_DIR:-./data}"/{postgres,rustfs,minio}   # sudo on Linux (c
 ```
 
 nukes the memory core, note `down -v` alone does **not**: bind mounts survive
-volume removal. Then `pnpm start` brings up a virgin stack;
+volume removal. Then `bun run start` brings up a virgin stack;
 `pg_restore --data-only` loads the latest backup; insert your `auth.users`
 row by hand. Done.
 
@@ -2024,7 +2020,7 @@ was fixed, accepted, or deliberately left (and why).
   dep that Next keeps external (its `serverExternalPackages` default
   list, e.g. `@aws-sdk/client-s3`, pulled in transitively via
   `@mantle/storage`) must be resolvable _from the app dir_. Under
-  pnpm's isolated layout a transitive dep isn't, so Next errors
+  the isolated layout (`bunfig.toml`) a transitive dep isn't, so Next errors
   "Package … can't be external". Fix: list it directly in
   `server/web/package.json` (it dedupes to the workspace version). Watch
   for this whenever a workspace package adds such a dep.

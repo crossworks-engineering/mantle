@@ -5,7 +5,7 @@
  * devices never are either. An admin is a user of the Admin workspace
  * (membership decides, S8b): a login whose role column says admin without
  * that seat is not listed (r6 app L2).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/push/admin-subscriptions.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/push/admin-subscriptions.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

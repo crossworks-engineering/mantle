@@ -3,7 +3,7 @@
 This directory is the **one** declarative source for the default
 agent / skill / tool-group / worker / persona graph a Mantle brain ships with.
 Onboarding (fresh brains), the boot reconcile (existing brains on upgrade), the
-CLI `pnpm seed:*` scripts, and the `/settings/config` checker **all** derive from
+CLI `bun run seed:*` scripts, and the `/settings/config` checker **all** derive from
 [`manifest.ts`](manifest.ts). If you change what the product ships, change it
 **here**: never hardcode a model, prompt, grant, or worker anywhere else.
 
@@ -138,7 +138,7 @@ The boot reconcile runs once per `APP_VERSION` (production, best-effort). It is
   fresh installs and new provisions. A prompt rewrite reaches existing brains
   whose prompt is unedited: add the sha256 of the OLD default (the evaluated
   `AGENT_PROMPTS[slug]` string) to that agent's `retiredPromptSha256` in the
-  same change (`pnpm -C server/web prompts:retired` prints every earlier
+  same change (`bun run --cwd server/web prompts:retired` prints every earlier
   default's hash from git history and what the manifest lacks). An edited prompt is kept (Studio reset-to-default is the
   manual pull).
 - **Tool group:** edit `MANIFEST_TOOL_GROUPS` (membership overwrite-syncs). Grant
@@ -152,13 +152,13 @@ The boot reconcile runs once per `APP_VERSION` (production, best-effort). It is
 
 ## Always, before you finish
 
-1. `pnpm test apps/web/lib/system-manifest/` (from repo root), drift
+1. `bun run test apps/web/lib/system-manifest/` (from repo root), drift
    guard + pure-logic tests.
-2. `pnpm --filter @mantle/web run typecheck`.
+2. `bun run --cwd server/web typecheck`.
 3. If you added a field other code reads (e.g. a new `ManifestWorker` field),
    update its consumers: `config-diff.ts`, `integrity.ts`, the seeder.
 4. Eyeball `/settings/config`; it shows exactly how a live brain now differs
    from your template (and confirms nothing drifted unexpectedly).
 
 To force a single item onto an existing brain immediately (instead of waiting for
-the version-bump reconcile): `ALLOWED_USER_ID=<uuid> pnpm -C apps/web seed:<agent|tool-groups|…>`.
+the version-bump reconcile): `ALLOWED_USER_ID=<uuid> bun run --cwd apps/web seed:<agent|tool-groups|…>`.

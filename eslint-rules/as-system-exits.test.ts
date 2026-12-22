@@ -1,7 +1,7 @@
 /**
  * The exits engine (as-system-exits.mjs) against the ways an exit could
  * hide, and the split of the exits by route (as-system-routes.mjs). The
- * counts on the repo are pinned by `pnpm arch:check`.
+ * counts on the repo are pinned by `bun run arch:check`.
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: plain-JS module, no types shipped.

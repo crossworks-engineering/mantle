@@ -39,7 +39,7 @@ no source tree needed on the VPS.
 
 ## What a release + update does
 
-1. **tag & push** (Mac). `pnpm version:bump <patch|minor|major>` (by change
+1. **tag & push** (Mac). `bun run version:bump <patch|minor|major>` (by change
    extent), commit the `release: vX.Y.Z`, `git tag vX.Y.Z`, `git push origin main
 vX.Y.Z`. The **tag push is the publish trigger**: nothing ships until it lands.
    `client-pair.tag` at the repo root names the mantle-client tag this release
@@ -234,7 +234,7 @@ refreshes, the pre-roll backup, the prune), so prefer the updater.
 ```bash
 # ── 0. (Mac) cut the release — the tag push triggers the CI image build ───────
 cd ~/Projects/mantle && git checkout main
-pnpm version:bump minor                       # patch / minor / major, by extent
+bun run version:bump minor                     # patch / minor / major, by extent
 git commit -am "release: v0.91.0"
 git tag v0.91.0 && git push origin main v0.91.0
 gh run watch "$(gh run list -w release -L1 --json databaseId -q '.[0].databaseId')" --exit-status
@@ -794,7 +794,8 @@ v0.400.70 sandboxd does not start: a hand pin to an older tag takes that
 release's compose too.
 
 Neither image has Node. Each run stage deletes it after the build
-(`scripts/drop-node.sh`), and `pnpm` in the image runs on Bun, so every
+(`scripts/drop-node.sh`), and `pnpm` in the image is a small script on Bun
+(`scripts/pnpm-shim.sh`: it runs package scripts and refuses an install), so every
 `docker exec ... pnpm -C ...` command these docs name works as before. A
 package script that starts `node` does not (the web build, `pnpm -C
 packages/db studio`): those are tools for a dev host. Every compose from

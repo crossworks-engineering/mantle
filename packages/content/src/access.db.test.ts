@@ -3,7 +3,7 @@
  * the per-login MCP switch table went in 0273) against a real, migrated
  * Postgres, and the plain unshare of workspaces W5b2: revoking a link changes no level and no
  * grant. Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/access.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/access.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -4,8 +4,8 @@
  * Free: one UPDATE, no model.
  *
  * Usage:
- *   pnpm maintain name-versions-clear            # DRY RUN: counts only
- *   pnpm maintain name-versions-clear --apply    # clear them
+ *   bun run maintain name-versions-clear            # DRY RUN: counts only
+ *   bun run maintain name-versions-clear --apply    # clear them
  *
  * Prints counts only (safe on a client box).
  */

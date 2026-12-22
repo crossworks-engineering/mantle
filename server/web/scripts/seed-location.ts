@@ -21,8 +21,8 @@
  * The Mapbox tools stay dormant until a `mapbox` key is added under
  * Settings → API keys. See docs/remote-db-dev.md + docs/api-console.md.
  *
- * Usage:  pnpm -C server/web seed:location           (resolves the sole owner)
- *         ALLOWED_USER_ID=<uuid> pnpm -C server/web seed:location
+ * Usage:  bun run --cwd server/web seed:location           (resolves the sole owner)
+ *         ALLOWED_USER_ID=<uuid> bun run --cwd server/web seed:location
  */
 
 import { fileURLToPath } from 'node:url';

@@ -9,7 +9,7 @@
  * system:http:login-self); no statement is refused by the narrow role
  * (test-setup.ts fails a test on any denial). The relay is stubbed (no
  * network).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/narrow-push-routes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/narrow-push-routes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

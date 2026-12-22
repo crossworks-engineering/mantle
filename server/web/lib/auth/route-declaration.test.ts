@@ -1,7 +1,7 @@
 /**
  * The declaration's type and its one validator (route-declaration.ts, the
  * route declarations of plan v3.2). The type is checked by tsc on this
- * file (`pnpm -r typecheck`): each `@ts-expect-error` below is a shape the
+ * file (`bun run --filter '*' typecheck`): each `@ts-expect-error` below is a shape the
  * type refuses at the line it is written, at every level (routePolicy is
  * not generic, so an excess key is an error in a method, an item and the
  * limits alike). validateMethodPolicy says the same at run time, for the

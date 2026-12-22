@@ -61,7 +61,7 @@
  * by reason, and the counts are pinned. Each cell's actor misses are its
  * own failure.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test:matrix
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test:matrix
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

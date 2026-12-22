@@ -1,5 +1,5 @@
 /**
- * pnpm -C server/web scim-token: make a SCIM token for this box
+ * bun run --cwd server/web scim-token: make a SCIM token for this box
  * (docs/scim.md). Writes the token once, to this terminal only, for the
  * operator to paste into the identity provider, and the .env line that
  * holds its sha256. The box keeps only the hash; the token is never logged,

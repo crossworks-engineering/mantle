@@ -5,7 +5,7 @@
  * daemon and no network: installs run against a file:// release tree.
  *
  * It is wired in here, next to the tests that pin literal text in the same
- * scripts, so a change to install.sh or updater.sh cannot pass `pnpm verify`
+ * scripts, so a change to install.sh or updater.sh cannot pass `bun run verify`
  * while breaking a first roll. Two of the bugs it covers (a bundle install
  * seeding no baselines; the :? compose swapped in before the env was checked)
  * shipped precisely because nothing executed these scripts in CI.

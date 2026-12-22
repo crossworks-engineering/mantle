@@ -15,7 +15,7 @@
  *  - the directory lists the handles to every login;
  *  - a copy one way and a line back the other way at once: no deadlock.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/messenger-handles.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/messenger-handles.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

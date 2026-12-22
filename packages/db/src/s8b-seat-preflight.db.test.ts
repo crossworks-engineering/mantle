@@ -8,7 +8,7 @@
  * runs again). Whether a target ships 0330 is the deploy harness's
  * (scripts/test-deploy-scripts.sh).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/s8b-seat-preflight.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/s8b-seat-preflight.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

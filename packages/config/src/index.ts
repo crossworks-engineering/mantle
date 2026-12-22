@@ -279,7 +279,7 @@ export type KnownEnvName =
 /**
  * Canonical name → legacy name still honoured on old boxes. Reading the
  * canonical name falls back to the legacy one and warns once per process.
- * Remove an entry once `pnpm status` shows no box sets the legacy name.
+ * Remove an entry once `bun run status` shows no box sets the legacy name.
  */
 export const ENV_ALIASES: Partial<Record<KnownEnvName, string>> = {
   // video_ingest's caps were MEDIA_MAX_* while the media sidecar existed

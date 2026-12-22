@@ -8,9 +8,9 @@
  * ("cannot drift by construction") — true of a catalogue, false of a pin: a
  * delisted slug 404s at turn time and the first sign is a failed conversation.
  *
- *   pnpm -C server/web models:pinned          # human-readable
- *   pnpm -C server/web models:pinned --all    # also list the pins that are fine
- *   pnpm -C server/web models:pinned --json   # machine-readable
+ *   bun run --cwd server/web models:pinned          # human-readable
+ *   bun run --cwd server/web models:pinned --all    # also list the pins that are fine
+ *   bun run --cwd server/web models:pinned --json   # machine-readable
  *
  * The computation lives in `lib/maintenance/pinned-model-drift-run.ts` so the
  * nightly cron runs the same definition; this file is its terminal

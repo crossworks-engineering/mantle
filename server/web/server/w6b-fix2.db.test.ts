@@ -16,7 +16,7 @@
  *    and homed by its create;
  *  - GET /api/shell answers isOwner, true only for the anchor login.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w6b-fix2.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w6b-fix2.db.test.ts
  */
 import { randomUUID, createHash } from 'node:crypto';
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';

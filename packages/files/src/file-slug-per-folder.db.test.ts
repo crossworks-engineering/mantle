@@ -5,7 +5,7 @@
  * different sermons) could not both be nodes. The watcher's INSERT hit the
  * owner-wide nodes_owner_slug_uq and the second file stayed on disk with no
  * node. Against a real, migrated Postgres:
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/file-slug-per-folder.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/file-slug-per-folder.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';

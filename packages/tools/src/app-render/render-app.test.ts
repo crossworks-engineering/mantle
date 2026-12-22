@@ -11,7 +11,7 @@
  * picture waits for the app's ready and is not blank; an app that crashes at
  * start reports its error.
  *
- * Needs a Chrome and the built runtimes (`pnpm -C server/web build`, or its
+ * Needs a Chrome and the built runtimes (`bun run --cwd server/web build`, or its
  * `canvas-runtime`, `app-runtime` and `share-runtime` scripts). Without
  * either it skips, and says so loudly.
  */
@@ -64,7 +64,7 @@ if (!chrome || !built) {
   console.warn(
     [
       bar,
-      `APP RENDER SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the app, canvas and share runtimes are not built (pnpm -C server/web build)'}.`,
+      `APP RENDER SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the app, canvas and share runtimes are not built (bun run --cwd server/web build)'}.`,
       'app_render was not run in a browser.',
       bar,
     ].join('\n'),

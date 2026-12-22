@@ -1,7 +1,7 @@
 /**
  * CURATED MODEL POOLS — the repo-shipped template.
  *
- * GENERATED, by `pnpm -C server/web models:curate --apply --export` run against
+ * GENERATED, by `bun run --cwd server/web models:curate --apply --export` run against
  * a live brain (2026-09-22). The ranking is arithmetic over three public
  * datasets — OpenRouter's catalog for what exists, what it costs and what it
  * can DO; Artificial Analysis indices for what scores; OpenRouter's usage

@@ -14,7 +14,7 @@
  * every case also runs there, several times over.
  *
  * Needs a Chrome (MANTLE_TEST_CHROME, a usual install path, or puppeteer's
- * cache) and the built canvas and share runtimes (`pnpm -C server/web
+ * cache) and the built canvas and share runtimes (`bun run --cwd server/web
  * build`). Without either it skips, and says so loudly.
  */
 import { existsSync } from 'node:fs';
@@ -40,7 +40,7 @@ if (!chrome || !runtimeBuilt) {
   console.warn(
     [
       bar,
-      `CANVAS VIEWPORT RENDER SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the canvas and share runtimes are not built (pnpm -C server/web build)'}.`,
+      `CANVAS VIEWPORT RENDER SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the canvas and share runtimes are not built (bun run --cwd server/web build)'}.`,
       'The size a canvas lays out at in a render was not tried in a browser.',
       bar,
     ].join('\n'),

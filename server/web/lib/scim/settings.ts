@@ -46,7 +46,7 @@ export async function scimTokenHash(): Promise<Buffer | null> {
     if (raw.toLowerCase() === 'off') return null;
     if (!HASH_RE.test(raw)) {
       warnOnce(
-        'MANTLE_SCIM_TOKEN_HASH is not 64 hex characters (a sha256): SCIM stays off. Make one with pnpm -C server/web scim-token.',
+        'MANTLE_SCIM_TOKEN_HASH is not 64 hex characters (a sha256): SCIM stays off. Make one with bun run --cwd server/web scim-token.',
       );
       return null;
     }

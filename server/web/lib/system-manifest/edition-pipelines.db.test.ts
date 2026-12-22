@@ -14,7 +14,7 @@
  *  - the boot reconcile (reconcileOwner) runs the install.
  * The tests run in order: each starts from what the one before left.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/edition-pipelines.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/system-manifest/edition-pipelines.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

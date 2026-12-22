@@ -12,7 +12,7 @@
  *    scope is refused, the same scope runs as is;
  *  - the read rules 0254 adds for the workspace role: agents, tool groups
  *    (adminOnly, connectors as resources), and the per-login stores (R3).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/turn-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/turn-scope.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

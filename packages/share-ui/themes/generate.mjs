@@ -1,6 +1,6 @@
 /**
  * Theme generator — seeds.mjs -> styles/themes.css + the generated picker
- * registry. Run via `pnpm themes:build` (or `node themes/generate.mjs`);
+ * registry. Run via `bun run themes:build` (or `node themes/generate.mjs`);
  * `--check` regenerates in memory and fails on drift (CI calls this through
  * the drift test); `--report` prints every token that differs from a given
  * baseline css, with ΔE, so a repaint is measured instead of assumed.
@@ -502,7 +502,7 @@ const THEME_INLINE = `@theme inline {
 
 export function generateCss() {
   const parts = [
-    `/* GENERATED FILE — do not edit. \`pnpm themes:build\` regenerates it from
+    `/* GENERATED FILE — do not edit. \`bun run themes:build\` regenerates it from
  * themes/seeds.mjs (the authored source); the drift test fails CI if the two
  * disagree. Every -foreground and -ink below is SOLVED against the surfaces it
  * must be legible on (see themes/generate.mjs for the contracts), so a token
@@ -567,7 +567,7 @@ export function generateRegistry() {
     },
   },`;
   });
-  return `/* GENERATED FILE — do not edit. \`pnpm themes:build\` regenerates it from
+  return `/* GENERATED FILE — do not edit. \`bun run themes:build\` regenerates it from
  * themes/seeds.mjs. Swatches are [primary, accent, background] of the generated
  * light AND dark modes, so the picker previews the theme you would actually get
  * in the mode you are in, and can never desync from the CSS. */
@@ -597,7 +597,7 @@ function main(arg) {
       console.error(
         `drift: ${[!cssOk && 'styles/themes.css', !regOk && 'src/lib/theme-registry.gen.ts']
           .filter(Boolean)
-          .join(', ')} do not match themes/seeds.mjs — run \`pnpm themes:build\``,
+          .join(', ')} do not match themes/seeds.mjs — run \`bun run themes:build\``,
       );
       process.exit(1);
     }

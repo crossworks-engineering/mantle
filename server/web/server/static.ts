@@ -85,7 +85,7 @@ function revalidated(publicDir: string, policy?: CachePolicy) {
 
 export function mountStatic(app: Hono, publicDir: string = join(webRoot, 'public')): void {
   // serveStatic resolves `root` relative to the process CWD (which differs
-  // between `pnpm -C server/web dev` and a repo-root launch) — pin it.
+  // between `bun run --cwd server/web dev` and a repo-root launch) — pin it.
   const root = relative(process.cwd(), publicDir) || '.';
 
   // The headers go on AFTER serveStatic answers, not in its onFound hook.

@@ -10,7 +10,7 @@
  *                             its first sample's data
  *
  * The templates are committed; src/canvas-fresh.test.ts fails when they
- * are older than the source. Run: pnpm -C packages/diagram-templates build
+ * are older than the source. Run: bun run --cwd packages/diagram-templates build
  */
 import { mkdirSync, writeFileSync, statSync } from 'node:fs';
 import * as path from 'node:path';

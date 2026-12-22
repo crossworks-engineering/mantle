@@ -5,10 +5,10 @@
  * see which inputs moved, then take the new hash.
  *
  *   git stash push -- packages/db/src/matrix   # or check out the base
- *   pnpm -C packages/db -s oracle:answers a8 > /tmp/a8-before.txt
+ *   bun run --silent --cwd packages/db oracle:answers a8 > /tmp/a8-before.txt
  *   git stash pop
- *   pnpm -C packages/db -s oracle:answers a8 --against /tmp/a8-before.txt
- *   pnpm -C packages/db -s oracle:answers      # the new hashes
+ *   bun run --silent --cwd packages/db oracle:answers a8 --against /tmp/a8-before.txt
+ *   bun run --silent --cwd packages/db oracle:answers      # the new hashes
  */
 import { describe, expect, it } from 'vitest';
 import { ORACLES, oracleAnswerDiff, oracleAnswerHash } from './oracle-answers';
@@ -103,7 +103,7 @@ const PINNED: Readonly<Record<(typeof ORACLES)[number], { inputs: number; sha256
 
 describe('the access oracles’ answers', () => {
   for (const name of ORACLES) {
-    it(`${name}: every answer as pinned (pnpm -C packages/db oracle:answers ${name})`, () => {
+    it(`${name}: every answer as pinned (bun run --cwd packages/db oracle:answers ${name})`, () => {
       expect(oracleAnswerHash(name)).toEqual(PINNED[name]);
     });
   }

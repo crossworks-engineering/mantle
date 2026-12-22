@@ -12,7 +12,7 @@
  * by a real rebuild, its seal holds and it still applies. The sidecar and the
  * file bytes are stubbed (made-up drawing); no agent runs, no model is
  * reached.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/dwg-reindex.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/maintenance/dwg-reindex.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';

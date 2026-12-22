@@ -16,7 +16,7 @@
  *
  * The migration is found by its name, not its number.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/contact-shares-gone-0378.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/contact-shares-gone-0378.db.test.ts
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

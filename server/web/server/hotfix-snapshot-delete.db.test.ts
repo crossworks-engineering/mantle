@@ -26,7 +26,7 @@
  * Check modes: actor on with the edit check off and on, actor warn with the
  * edit check warn and off.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/hotfix-snapshot-delete.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/hotfix-snapshot-delete.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

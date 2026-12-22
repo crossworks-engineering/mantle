@@ -19,7 +19,7 @@
  *  6. disconnect (Settings > MCP): the token gets the 401 challenge
  *     again and the refresh token is dead.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/mcp-connector-flow.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/mcp-connector-flow.db.test.ts
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

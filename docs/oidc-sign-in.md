@@ -245,7 +245,7 @@ press Test, set the old mode, and run `docker compose up -d`. Sign-in is off in
 
 A secret that cannot be opened (the master key changed with no rotation) fails
 sign-in with a log line, and the Test answers `secret-unreadable`: never a public
-client, never off. A rotation with `pnpm -C server/web rotate:master-key` keeps it readable. Once a key is lost, set `setup` and enter the secret again. A row lost
+client, never off. A rotation with `bun run --cwd server/web rotate:master-key` keeps it readable. Once a key is lost, set `setup` and enter the secret again. A row lost
 in a restore must be entered again.
 
 **Rollback.** An older image does not know `setup`: web and api stop at boot on
@@ -785,5 +785,5 @@ The types are in `packages/client-types/src/dto/auth.ts` (`OidcConfigDTO`,
 `server/web/lib/oidc/*.test.ts` (no database), `oidc-routes.db.test.ts`
 (the app on Postgres, the provider stood in) and a round trip against a
 local provider: `server/web/scripts/oidc-flow-check.ts`
-(`pnpm -C server/web oidc:flow-check`; Keycloak or any OIDC test provider on
+(`bun run --cwd server/web oidc:flow-check`; Keycloak or any OIDC test provider on
 a loopback port). Never test with a production tenant.

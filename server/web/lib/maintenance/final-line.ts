@@ -1,5 +1,5 @@
 /**
- * The last line `pnpm maintain` prints after a task (scripts/maintain.ts).
+ * The last line `bun run maintain` prints after a task (scripts/maintain.ts).
  * Pure, so it is testable without spawning anything.
  */
 import { constants } from 'node:os';

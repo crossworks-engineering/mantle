@@ -4,7 +4,7 @@
  * GET /api/recall/maps/:id, because the summary was never given the crumbs;
  * the owner catalog and the agent catalog (recall_index) disagreed about
  * where every filed map lived. Seeds its own owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/recall.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/recall.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -6,7 +6,7 @@
  * decide: the level roles that once proved the published-columns rule went
  * in W8c.
  * Seeds its own rows under the brain's anchor and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/member-library.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/member-library.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';

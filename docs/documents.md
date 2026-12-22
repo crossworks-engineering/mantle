@@ -239,7 +239,7 @@ keeps the drawing SVG re-render (P6 is the post-back workaround, later).
 ## In dev
 
 ```sh
-COMPOSE_PROFILES=documents pnpm infra:up
+COMPOSE_PROFILES=documents bun run infra:up
 ```
 
 starts `mantle_dev_gotenberg` on `127.0.0.1:3005` with the password

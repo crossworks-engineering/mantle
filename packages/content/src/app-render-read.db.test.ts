@@ -4,7 +4,7 @@
  * registry row, no salt, no file), fill `:host_me_*` as the live app does
  * once it has a salt, and no SQL sent as a query changes a row. Seeds its own
  * owner, login and two apps on random ids; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/app-render-read.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/app-render-read.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';

@@ -18,7 +18,7 @@
  * the workstation runs the whole config): with MANTLE_DB_RUNTIME_ROLE on,
  * the app's system pool is mantle_runtime, checked here.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test:runtime-role server/web/server/ws-onboarding-attach.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test:runtime-role server/web/server/ws-onboarding-attach.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

@@ -4,7 +4,7 @@
  * root. The parser is faked at the fetch and counted, the object store and the
  * CAD pass are stand-ins. No model is reached, and a Table is touched only by the
  * table mode, asked for by name.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/dwg-reindex-database.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/maintenance/dwg-reindex-database.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import {

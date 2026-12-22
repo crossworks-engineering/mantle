@@ -4,7 +4,7 @@
  * (a grant against a move into a space) is serialised by the heads; the user
  * role cannot call the migration bypass; a space's kind is frozen; and the
  * boot drain skips an extraction the heads check parked.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-w1-fixes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/workspaces-w1-fixes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

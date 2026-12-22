@@ -2,8 +2,8 @@
  * Print an access oracle's answers, or the inputs whose answer changed
  * (oracle-answers.ts):
  *
- *   pnpm -C packages/db -s oracle:answers a8 > /tmp/a8-before.txt   # on main
- *   pnpm -C packages/db -s oracle:answers a8 --against /tmp/a8-before.txt
+ *   bun run --silent --cwd packages/db oracle:answers a8 > /tmp/a8-before.txt   # on main
+ *   bun run --silent --cwd packages/db oracle:answers a8 --against /tmp/a8-before.txt
  *
  * With no name: each oracle's input count and hash, as the test pins them.
  */

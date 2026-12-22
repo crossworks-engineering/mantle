@@ -22,7 +22,7 @@
  *
  * Its rows use made-up pipeline ids and are removed after.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/pipeline-state.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/pipeline-state.db.test.ts
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -5,7 +5,7 @@
  * only our own probes in `degraded`, and is served from its 30 second cache
  * to the next caller. The services a test box lacks (the parser, the
  * browser, the object store) report down or unknown, never fail the whole.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/box-status.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/box-status.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ensureTestAnchor } from '@mantle/db/test-support';

@@ -5,7 +5,7 @@
  * does a folder made at a kind's root. (An item or a folder a client
  * workspace holds is not seeded: a workspace has no client user since W8a,
  * there being no client login.)
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/client-sourced-grants.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/client-sourced-grants.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

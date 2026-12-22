@@ -6,7 +6,7 @@
  * adds people on the System workspace screen.
  *
  * Usage (on the box, in the web container):
- *   pnpm -C server/web system:add --email <address>
+ *   bun run --cwd server/web system:add --email <address>
  *
  * Numbers only: it prints what it added, never a name or an id.
  *

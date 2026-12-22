@@ -6,7 +6,7 @@
  * page n, however late the set mounts.
  *
  * Needs a Chrome (MANTLE_TEST_CHROME, a usual install path, or puppeteer's
- * cache) and the built canvas and share runtimes (`pnpm -C server/web
+ * cache) and the built canvas and share runtimes (`bun run --cwd server/web
  * build`). Without either it skips, and says so loudly.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ if (!chrome || !runtimeBuilt) {
   console.warn(
     [
       bar,
-      `DIAGRAM SET SLIDE RENDER SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the canvas and share runtimes are not built (pnpm -C server/web build)'}.`,
+      `DIAGRAM SET SLIDE RENDER SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the canvas and share runtimes are not built (bun run --cwd server/web build)'}.`,
       "present_render's slide on a drawing set was not tried in a browser.",
       bar,
     ].join('\n'),

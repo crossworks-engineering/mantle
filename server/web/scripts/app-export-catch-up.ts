@@ -6,8 +6,8 @@
  * not on the nightly cron. The web process resumes the dirty ones at boot.
  *
  * Usage:
- *   pnpm app-export:catch-up           # DRY RUN: counts the dirty apps only
- *   pnpm app-export:catch-up --apply   # sync them (hash-gated)
+ *   bun run app-export:catch-up           # DRY RUN: counts the dirty apps only
+ *   bun run app-export:catch-up --apply   # sync them (hash-gated)
  */
 
 import { env } from '@mantle/config';

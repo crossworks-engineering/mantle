@@ -5,7 +5,7 @@
  * text change marks the canvas due, a colour change does not, the flush
  * announces once and clears it), and a delete that takes the sidecar and its
  * versions. Seeds its own owner on random ids; removes it.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/presents.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/presents.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -36,7 +36,7 @@ describe.skipIf(!URL)('present canvases on Postgres', () => {
 
   /** A raw fixture write of the test's own, as the superuser and
    *  system(test), never through the app's pool: on the runtime role (arch
-   *  A9, `pnpm test:runtime-role`, what a fresh box runs) that pool may not
+   *  A9, `bun run test:runtime-role`, what a fresh box runs) that pool may not
    *  run the operator's setter (mantle_operator_actor) nor write a login's
    *  role, and another file may have raised the box's actor check. */
   const su = asSuperuser(URL);
@@ -352,7 +352,7 @@ describe.skipIf(!URL)('present canvases on Postgres', () => {
 
   it('on the runtime role (what a fresh box runs): creates, edits and deletes a canvas through the app pool', async () => {
     // The app's own pool, the one every write below goes through: under
-    // `pnpm test:runtime-role` it logs in as mantle_runtime (arch A9),
+    // `bun run test:runtime-role` it logs in as mantle_runtime (arch A9),
     // which owns nothing and runs only its allowlist of functions.
     const [who] = await admin<{ user: string; su: boolean }[]>`
       select current_user::text as user, (select rolsuper from pg_roles where rolname = current_user) as su`;

@@ -19,7 +19,7 @@
  *    transaction id taken: a later first lock is refused (fix round 2, L3,
  *    a known limit in docs/actors.md).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/a2b-nested-tx.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/a2b-nested-tx.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql as sqlTag } from 'drizzle-orm';
@@ -323,7 +323,7 @@ describe.skipIf(!URL)('nested system transactions (arch A2b, plan 20.2)', () => 
       m.systemActor('worker:test'),
     ];
     const before = await misses();
-    // With the edit check on (pnpm test:edit-on, arch A3a) a read-only
+    // With the edit check on (bun run test:edit-on, arch A3a) a read-only
     // actor writes nothing: its heads still lock, its write is refused (in
     // warn it is reported: no write here, so no miss).
     const edit = (process.env.MANTLE_TEST_EDIT_CHECK ?? '').trim();

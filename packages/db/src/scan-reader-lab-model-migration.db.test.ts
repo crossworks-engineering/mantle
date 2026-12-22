@@ -7,7 +7,7 @@
  * there already the old one goes; a second run changes nothing. Everything
  * runs inside ONE transaction that is rolled back.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/scan-reader-lab-model-migration.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/scan-reader-lab-model-migration.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';

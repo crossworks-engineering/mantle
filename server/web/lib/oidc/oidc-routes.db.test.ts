@@ -14,7 +14,7 @@
  *    the original account and an outside login keep their passwords;
  *  - the users area: the counts, the outside mark, an admin's unlink.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/oidc/oidc-routes.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/oidc/oidc-routes.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

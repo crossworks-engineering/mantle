@@ -11,7 +11,7 @@
  * Seeds its own agents, groups and two pages on the shared anchor (the
  * frozen audience columns are still written, so a stray read of them would
  * show), and removes them after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/runtime/src/agent/agent-level.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/runtime/src/agent/agent-level.viewer.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

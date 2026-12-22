@@ -16,7 +16,7 @@
  *  - a drawing the caller does not read is not asked for;
  *  - the file rows of a list carry it (withFileStatus).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/file-preview.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/file-preview.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

@@ -120,7 +120,7 @@ durable; commits make indexing deliberate. A 30-minute editing session is now
   Admin (`facts.derived_mixed`). The mark reads the stored content
   (`mantle_embed_host`), so a page whose embedded file was deleted is marked
   too. Notes are not marked (0248 gave 0247's notes their summary back). The
-  hand-run task `pnpm maintain refold-embeds` rewrites the text, chunks and
+  hand-run task `bun run maintain refold-embeds` rewrites the text, chunks and
   node vector of these items once, on the local embedder, with no model work;
   until it has, the extractor skips a marked item (`derived_mixed_unrefolded`,
   a terminal skip, no model). The extractor computes a page's or drawing's
@@ -497,7 +497,7 @@ cache + `extract_cost_cap_micro_usd`.
   `page_update` and `page_delete`) + file + search tools. Writes to
   `draft_doc` only via `page_update_draft`; the live page is
   structurally protected. Saskia delegates page-edits to it via
-  `invoke_agent({ agent_slug: 'pages', … })`. Seed: `pnpm seed:pages`.
+  `invoke_agent({ agent_slug: 'pages', … })`. Seed: `bun run seed:pages`.
 - **Block ids on every block-level node**: ✅ built (Phase 2b
   foundation). Every paragraph / heading / callout / column / list
   item / table cell / etc. carries an `attrs.id` (UUID, ~36 chars)

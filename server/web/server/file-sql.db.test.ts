@@ -16,7 +16,7 @@
  *  6. the broker gate, with the line and without, at admin and team rules, and
  *     app_tools_set.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/file-sql.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/file-sql.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';

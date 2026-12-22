@@ -9,7 +9,7 @@
  *  - PATCH /api/access/tool-groups/:slug answered 410 from W7b; its stub
  *    went in arch A7 (server/web/server/a7-gone-routes.test.ts).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test tool-group-level-routes.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test tool-group-level-routes.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

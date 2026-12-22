@@ -34,7 +34,7 @@
  * volumes. MANTLE_RESTORE_TEST_STALE_MS sets another age (0 removes every
  * labelled target, a run going on beside this one included).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/db-restore-run.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/db-restore-run.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

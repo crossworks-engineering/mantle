@@ -10,8 +10,8 @@
  * Table. Needs the parser service, and a writable files folder: on a box,
  * scripts/box-maintain.sh --files-writable.
  *
- *   pnpm pipeline:reread --pipeline=<id>                       # DRY RUN, whole box
- *   pnpm pipeline:reread --pipeline=<id> --apply               # read them
+ *   bun run pipeline:reread --pipeline=<id>                       # DRY RUN, whole box
+ *   bun run pipeline:reread --pipeline=<id> --apply               # read them
  *     --file=<id>[,<id>]  these files only
  *     --folder=<id>       this folder, and below
  *     --limit=<n>         files read per run (default 100, at most 1000)

@@ -5,8 +5,8 @@
  * definition. Plain SQL, no model.
  *
  * Usage:
- *   pnpm app-access-log:reap           # DRY RUN: counts only, writes nothing
- *   pnpm app-access-log:reap --apply   # delete rows older than 90 days
+ *   bun run app-access-log:reap           # DRY RUN: counts only, writes nothing
+ *   bun run app-access-log:reap --apply   # delete rows older than 90 days
  */
 
 import { env } from '@mantle/config';

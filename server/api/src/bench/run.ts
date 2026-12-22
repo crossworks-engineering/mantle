@@ -6,7 +6,7 @@
  *
  *   BENCH_PG_ADMIN_URL=postgres://postgres:pw@localhost:55440/postgres \
  *   BENCH_OPENROUTER_API_KEY=... \
- *   pnpm -C server/api bench:memory --dataset=locomo --haystacks=1 --questions=20 --max-usd=2
+ *   bun run --cwd server/api bench:memory --dataset=locomo --haystacks=1 --questions=20 --max-usd=2
  *
  * Every haystack gets its own scratch database, cloned from one migrated
  * template, on the Postgres server BENCH_PG_ADMIN_URL names. Run it against a

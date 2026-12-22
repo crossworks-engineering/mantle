@@ -8,7 +8,7 @@
  * login's scope writes the table itself; and 0345's rollback takes it off
  * the ledger only. Every row is kept: there is no reap (plan 8a2019f2, Q3).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/mcp-call-log.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/mcp-call-log.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

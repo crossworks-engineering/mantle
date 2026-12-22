@@ -5,7 +5,7 @@
  * `login`; an expired token, a request with no bearer and an API key leave
  * no row of this kind; and one address gets at most one row a minute.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/mcp-refused-audit.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/mcp-refused-audit.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

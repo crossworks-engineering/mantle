@@ -21,7 +21,7 @@
  *  (e) the drift repair is a no-op;
  *  (f) a fresh install migrated later (mantle_ws_migrate_locked) ends with
  *      plain rows too.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-bridge-off.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/workspaces-bridge-off.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

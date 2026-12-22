@@ -639,7 +639,7 @@ sits behind it, and what's planned:
 |---|---|---|---|
 | `persona` | `agents.system_prompt` (seed) + planned `agents.persona_notes` jsonb (or sibling `agent_notes` table if it grows) | **Relational** + **jsonb** | Seed live; evolution unbuilt |
 | `recent_turns` | `telegram_messages` rows, direction-tagged. Schema in `packages/db/src/schema/telegram.ts` | **Relational** + **btree** index `(chat_id, sent_at desc)` | ✓ Live |
-| `conversation_digest` | `nodes` rows of `type='note'` with `tags @> ['conversation-digest']`. jsonb data carries summary, period, source turn ids | **Relational** + **jsonb** + **FTS** (tsvector) + **pgvector** (embedded at insert since 2026-06-10, `find_window` cosine-ranks digests; backfill older ones with `pnpm -C server/web backfill:digest-embeddings`) | ✓ Live (migration 0013) |
+| `conversation_digest` | `nodes` rows of `type='note'` with `tags @> ['conversation-digest']`. jsonb data carries summary, period, source turn ids | **Relational** + **jsonb** + **FTS** (tsvector) + **pgvector** (embedded at insert since 2026-06-10, `find_window` cosine-ranks digests; backfill older ones with `bun run --cwd server/web backfill:digest-embeddings`) | ✓ Live (migration 0013) |
 | `profile` | `facts` table + `entities` + `entity_edges` for the graph axis (entity↔entity relations, traversed via `graph_path`) | **Relational** + **jsonb** + **pgvector** (every fact embedded) + **Graph** via tables + recursive CTEs (no Neo4j) | ✓ Live, see [`knowledge-graph.md`](./knowledge-graph.md) |
 | `content_index` | Columns on existing `nodes`: `title`, `tags`, `data.summary`, `data.entities`, `embedding`, `search_tsv` | **Relational** + **jsonb** + **FTS** (tsvector + GIN) + **pgvector** (IVFFlat) + **ltree** + **GIN** on tags array | Columns exist; population unbuilt |
 | `content_store` | Existing `nodes` + specialised tables (`emails`, `email_attachments`, `telegram_messages`, `secrets`, future `files`) + the object store for attachment bytes | **Relational** + **jsonb** + **ltree** (hierarchical paths) + **S3** (object bytes via RustFS or any S3) | ✓ Live |
@@ -904,7 +904,7 @@ agents. Different model type, different endpoint, different scale.
   distances. To switch cleanly:
   1. Update `MANTLE_EMBEDDING_MODEL` or the per-agent
      `memoryConfig.embedding_model` to the new slug.
-  2. Run `pnpm re-embed --model=<new-slug>` to re-vectorise every
+  2. Run `bun run re-embed --model=<new-slug>` to re-vectorise every
      stored embedding (`nodes`, `facts`, `entities`) using the new
      model. Reuses the cached summary + fact + entity text, skips
      the chat-model extraction entirely; only pays the embedding API.
@@ -969,7 +969,7 @@ agents. Different model type, different endpoint, different scale.
   2026-05-23) rather than collapsing to a single global knob, leaving room
   for a future second corpus, but the operating discipline is: **switch the
   embedding model via `MANTLE_EMBEDDING_MODEL` (or change every row at once)
-  and then run `pnpm re-embed`. Never set it on one agent alone**, or you
+  and then run `bun run re-embed`. Never set it on one agent alone**, or you
   split the memory core's vector space.
 
 ### 6.4 The agent → layer dataflow
@@ -1185,7 +1185,7 @@ into every ranker. For email it's derived from the header classifier
 (`emails.delivery_kind`: `marketing→0.25, list→0.5, automated→0.75, direct→1.0`,
 see [`email-ingest.md`](./_archive/email-ingest.md)). It is **never** a filter: a marketing
 email is still found by an explicit `search`. Set at ingest; legacy mail
-reclassified by `pnpm -C server/web classify:backfill`. The audit caught newsletters
+reclassified by `bun run --cwd server/web classify:backfill`. The audit caught newsletters
 crowding out personal notes; this fixes it without losing anything.
 
 ### 7b. Supersession: the content-currency layer

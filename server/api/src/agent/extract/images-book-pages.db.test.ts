@@ -15,7 +15,7 @@
  *    the form Agent off where the book lives it is an office page, and has
  *    (formLaneMaxOf, the audit of the form pipeline).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/images-book-pages.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/images-book-pages.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';

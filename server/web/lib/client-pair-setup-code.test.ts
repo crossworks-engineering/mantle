@@ -12,7 +12,7 @@
  * So the order is: jackdaw ships the field first; then the SAME mantle release
  * that carries the setup code sets FIRST_CLIENT_WITH_SETUP_CODE_FIELD below to
  * that jackdaw tag and bumps client-pair.tag to it (or later). Until both are
- * done this test fails, and with it `pnpm verify` and the pre-push gate, so
+ * done this test fails, and with it `bun run verify` and the pre-push gate, so
  * the setup code cannot reach main ahead of its UI by accident.
  *
  * A test, not a runtime switch: the setup code is a security gate, and making

@@ -4,7 +4,7 @@
  * (adminFacts). getLoginOr401 answers the one Login of ./login.ts.
  *
  * LOGIN_SHAPE_PIN says which of the two the type has now, and the compiler
- * holds it to the type (`pnpm -r typecheck`): a change of the login type
+ * holds it to the type (`bun run --filter '*' typecheck`): a change of the login type
  * that does not flip the pin fails typecheck, and so does a flip the type
  * does not back. The scoreboard reads the pin (loginTypeKindOrRole in
  * scripts/arch-scoreboard.pins.json, down only), so the step that takes

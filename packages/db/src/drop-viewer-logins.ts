@@ -5,7 +5,7 @@
  * brain's teardown; `scripts/rm-worktree.sh <slug> --drop-viewer-logins`
  * runs it (never for the integrator's database). Leaves the database alone.
  *
- *   pnpm -C packages/db drop-viewer-logins <database>
+ *   bun run --cwd packages/db drop-viewer-logins <database>
  *
  * DATABASE_URL (from server/web/.env.local by default) is any database on the
  * cluster, as a role that may drop roles (migrate's). A no-op when the logins

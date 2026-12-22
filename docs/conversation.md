@@ -524,7 +524,7 @@ owner's history with the Admin assistant).
 ## 8. Sequencing
 
 Phases 0–5 are the core shippable arc; 6–7 are migration + cleanup. Suggested order,
-committing per phase on `main` with `pnpm --filter @mantle/web run typecheck`:
+committing per phase on `main` with `bun run --filter @mantle/web typecheck`:
 
 ```
 0  schema (ADDITIVE only)         0071_unified_conversation.sql  ✅ columns + index, no trigger change
@@ -536,7 +536,7 @@ committing per phase on `main` with `pnpm --filter @mantle/web run typecheck`:
    + trigger swap                 0072_unified_conversation_triggers.sql                ✅
    + replay_window double-count   packages/tools/src/builtins-recall.ts (channel='web') ✅
 5  UI: channel badge + attachments server/web/.../assistant-client.tsx + messages API  ✅
-6  backfill + digest re-key       scripts/backfill-conversation.ts (pnpm backfill:conversation)  ✅
+6  backfill + digest re-key       scripts/backfill-conversation.ts (bun run backfill:conversation)  ✅
 7  docs                           promote this file from DESIGN → as-built; update architecture.md §9b/§9g
 ```
 

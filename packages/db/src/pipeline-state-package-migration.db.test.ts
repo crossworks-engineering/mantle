@@ -15,7 +15,7 @@
  * The migration is found by its name, not its number: the integrator sets
  * the number and the `when` at merge time.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/pipeline-state-package-migration.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/pipeline-state-package-migration.db.test.ts
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

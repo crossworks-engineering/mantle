@@ -21,7 +21,7 @@
  * GRANT ... ON ALL TABLES fails that file): the writers use entities and an
  * existing sequence. Makes its own functions (unique names), drops them
  * and its rows after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/integrity/audit-read-only.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/integrity/audit-read-only.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -11,7 +11,7 @@
  * twice in one morning, before anyone could say what had happened. The adapter
  * bug that caused it is fixed; this is the backstop for the next one.
  *
- * Shared by the cron sweep (sweeps.ts) and `pnpm turns:reap`, so there is one
+ * Shared by the cron sweep (sweeps.ts) and `bun run turns:reap`, so there is one
  * definition of the rule.
  */
 import { and, asc, eq, lt, sql } from 'drizzle-orm';

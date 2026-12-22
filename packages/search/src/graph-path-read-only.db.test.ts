@@ -19,7 +19,7 @@
  * GRANT ... ON ALL TABLES fails that file): the writers use entities and an
  * existing sequence. Seeds its own rows and functions (unique names) and
  * removes them after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/search/src/graph-path-read-only.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/search/src/graph-path-read-only.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

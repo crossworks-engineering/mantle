@@ -32,11 +32,11 @@
  * item pre-check is left: `was` and `now` run the same code, and the cells
  * pin the answers. Every answer is printed at the end.
  *
- * It sets both checks on itself, so it runs in `pnpm test` only (not again
- * in `pnpm test:edit-on`, where its 160 cells were that run's long pole and
+ * It sets both checks on itself, so it runs in `bun run test` only (not again
+ * in `bun run test:edit-on`, where its 160 cells were that run's long pole and
  * its load made other suites miss their limits on CI: fix round A).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/precheck-removal.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/precheck-removal.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';

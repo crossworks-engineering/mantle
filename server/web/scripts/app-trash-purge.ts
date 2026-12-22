@@ -9,8 +9,8 @@
  * (their tombstones; docs/store-brokers.md).
  *
  * Usage:
- *   pnpm app-trash:purge           # DRY RUN: counts only, removes nothing
- *   pnpm app-trash:purge --apply   # remove the history rows and work files
+ *   bun run app-trash:purge           # DRY RUN: counts only, removes nothing
+ *   bun run app-trash:purge --apply   # remove the history rows and work files
  */
 
 import { env } from '@mantle/config';

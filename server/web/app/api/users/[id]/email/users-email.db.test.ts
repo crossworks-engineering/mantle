@@ -14,7 +14,7 @@
  *   - a SCIM-managed login answers `scim: true`;
  *   - the tool's provider runs the same rules as the acting login.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test 'server/web/app/api/users/[id]/email/users-email.db.test.ts'
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test 'server/web/app/api/users/[id]/email/users-email.db.test.ts'
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

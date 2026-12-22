@@ -54,7 +54,7 @@ describe('sanitizedEnv', () => {
     expect(env.S3_SECRET_KEY).toBeUndefined();
   });
 
-  it('keeps non-secret vars so git/pnpm/builds still run (no substring false positives)', () => {
+  it('keeps non-secret vars so git/bun/builds still run (no substring false positives)', () => {
     process.env.MANTLE_TERMINAL_CWD = '/repo';
     process.env.MONKEY_BUSINESS = 'ok'; // contains "key" but not as a segment
     process.env.KEYCLOAK_URL = 'https://kc'; // starts with "key" but not a segment

@@ -2,7 +2,7 @@
  * Maintenance task registry — the single source of truth for every
  * operational/maintenance script in the repo. Consumed by:
  *
- *   - `pnpm maintain` (scripts/maintain.ts): the terminal runner
+ *   - `bun run maintain` (scripts/maintain.ts): the terminal runner
  *   - workers/maintenance.ts: pg-boss cron sweeps over `schedulable` tasks
  *   - the /debug/integrity Maintenance tab
  *
@@ -565,7 +565,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     applyFlag: '--apply',
     extraFlags: ['--limit=<n>'],
     notes:
-      'An item in Admin loses its Admin read unless the file holds Admin: that is the point, so read the counts first. An apply from the UI passes no --limit, so it changes at most 100 items a run. To try one item first, use a terminal: pnpm -C server/web part:repair --apply --limit=1. Run it again until no item is ready. A grant someone removes by hand from a repaired item that is still homed in Admin comes back if the task runs again.',
+      'An item in Admin loses its Admin read unless the file holds Admin: that is the point, so read the counts first. An apply from the UI passes no --limit, so it changes at most 100 items a run. To try one item first, use a terminal: bun run --cwd server/web part:repair --apply --limit=1. Run it again until no item is ready. A grant someone removes by hand from a repaired item that is still homed in Admin comes back if the task runs again.',
   },
   {
     slug: 'doc-reindex',
@@ -875,7 +875,7 @@ export const MAINTENANCE_TASKS: MaintenanceTask[] = [
     slug: 'deps-drift',
     title: 'Dependency drift report',
     description:
-      'Compares every declared dependency range against the npm registry and reports what a plain `pnpm update` would take. A caret range is permission, not a mechanism: @openrouter/sdk sat at 1.0.0 for 46 releases while its manifest said ^1.0.0, because nothing resolved it and nothing said so. Report-only — never installs, never writes, never touches the DB.',
+      'Compares every declared dependency range against the npm registry and reports what a plain `bun update` would take. A caret range is permission, not a mechanism: @openrouter/sdk sat at 1.0.0 for 46 releases while its manifest said ^1.0.0, because nothing resolved it and nothing said so. Report-only — never installs, never writes, never touches the DB.',
     kind: 'recurring',
     status: 'live',
     cost: 'io',

@@ -7,7 +7,7 @@
  * TABLE_HISTORY_MAX_MB; a
  * deleted table's history goes after 30 days. Seeds its own owner and tables
  * on random ids; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/table-snapshots.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/table-snapshots.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';

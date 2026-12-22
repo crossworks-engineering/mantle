@@ -12,7 +12,7 @@
  *    then dropped, with the two trigger functions left behind;
  *  - the spaces family stays (W10);
  *  - a second run changes nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/frozen-tables-out-0274.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/frozen-tables-out-0274.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -6,24 +6,24 @@
  * its bytes. No model, no Table. Needs the parser service, and a writable files
  * folder: on a box, scripts/box-maintain.sh --files-writable.
  *
- *   pnpm dwg:reindex                                  # DRY RUN over the whole box
- *   pnpm dwg:reindex --file=<id>[,<id>] --apply       # build these
- *   pnpm dwg:reindex --folder=<id> --apply            # this folder, and below
+ *   bun run dwg:reindex                                  # DRY RUN over the whole box
+ *   bun run dwg:reindex --file=<id>[,<id>] --apply       # build these
+ *   bun run dwg:reindex --folder=<id> --apply            # this folder, and below
  *     --limit=<n>     files read per run (default 100, at most 1000)
  *     --after=<id>    go on after this file id, as the last run printed it
  *     --again         also replace a file's word (.none)
- *   pnpm dwg:reindex --orphans [--apply]              # list, and only then remove:
+ *   bun run dwg:reindex --orphans [--apply]              # list, and only then remove:
  *                     names with no live row, of other bytes, of a private row,
  *                     and .build-* past the hour
- *   pnpm dwg:reindex --count [--file=... | --folder=...]
+ *   bun run dwg:reindex --count [--file=... | --folder=...]
  *                     rows per tab, old Table against database. Exits 1 on a
  *                     difference. Run it in the web container.
  *
  * Table mode, by name only. Rebuilds the auto-import workbook of DWG/DXF/DGN files in
  * place; it needs the agent (server/api) for the re-index, and it can pay.
  *
- *   pnpm dwg:reindex --table --file=<id>[,<id>]       # DRY RUN
- *   pnpm dwg:reindex --table --folder=<id> --apply --may-spend
+ *   bun run dwg:reindex --table --file=<id>[,<id>]       # DRY RUN
+ *   bun run dwg:reindex --table --folder=<id> --apply --may-spend
  *     --limit=<n>      tables per run (default 10, at most 50)
  *     --keep-edits     a table edited after its import: snapshot it, then rebuild
  *     --resummarize    let the commit run the extractor's full pass (one model

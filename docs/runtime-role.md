@@ -994,7 +994,7 @@ the derived triggers again.
 
 | Connection                                                                                                         | Role                                                                                                                                  |
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| migrate (`pnpm -C packages/db migrate`, the compose `migrate` service)                                             | `DATABASE_URL`                                                                                                                        |
+| migrate (`bun run --cwd packages/db migrate`, the compose `migrate` service)                                             | `DATABASE_URL`                                                                                                                        |
 | the system pool (`db`, `systemDb`), the LISTEN connections (realtime, push-notify, turn-cancel, the agent runtime) | `mantle_runtime` with the switch on, `DATABASE_URL` without                                                                           |
 | the scoped pools (`mantle_view_user`, `mantle_write_user`)                                                         | unchanged                                                                                                                             |
 | the workspaces switch (`mantle_ws_migrate_locked`, at the first owner and at boot)                                 | `DATABASE_URL`, through `executeAsMigrator`: it runs DDL                                                                              |
@@ -1219,5 +1219,5 @@ ROLE mantle_system`), the workspaces switch denied, the allowlist pinned
   `mantle_owner_role()` from before 0290 named, and a table left with its
   old owner still read past the row rules as `mantle_owner`. The narrow
   system role's attributes, membership and grants (above).
-- `pnpm test:runtime-role`: the database suites with the app's pools on the
+- `bun run test:runtime-role`: the database suites with the app's pools on the
   runtime role (`scripts/test-lanes.ts`).

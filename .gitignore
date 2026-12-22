@@ -27,7 +27,6 @@ dist/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
 
 # local env files
 .env*.local
@@ -117,7 +116,7 @@ server/web/public/excalidraw-assets/
 server/web/server/route-manifest.gen.ts
 server/web/public/share-runtime/
 
-# Fleet host list for `pnpm status` — hostnames are operational detail,
+# Fleet host list for `bun run status` — hostnames are operational detail,
 # never committed to this public repo. See .mantle-fleet.example.json.
 .mantle-fleet.json
 .impeccable/

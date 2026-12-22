@@ -12,7 +12,7 @@
  * table, no INSERT, UPDATE or DELETE): each returns its page, and nothing is
  * written. A brain whose roots are missing reads as empty kinds. On a normal
  * role the first read still makes the root.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/tree/tree-readonly.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/tree/tree-readonly.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import type { SQL } from 'drizzle-orm';

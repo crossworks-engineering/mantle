@@ -14,7 +14,7 @@
  *  - a login outside its workspaces lists nothing and gets a 404;
  *  - no response carries a value.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/app/api/secrets/secrets-caps.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/app/api/secrets/secrets-caps.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

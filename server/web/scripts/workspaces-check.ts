@@ -8,8 +8,8 @@
  * ONLY transaction. Numbers only; no model, no cron.
  *
  * Usage:
- *   pnpm workspaces:check          # the counts
- *   pnpm workspaces:check --json   # the same, machine-readable
+ *   bun run workspaces:check          # the counts
+ *   bun run workspaces:check --json   # the same, machine-readable
  *
  * Exits 0 even when it finds something: it reports, it does not gate.
  */

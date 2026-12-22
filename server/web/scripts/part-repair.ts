@@ -2,8 +2,8 @@
  * Give old import tables and extracted images their file's home and grants:
  * the CLI face of lib/maintenance/part-repair.ts (read its header first).
  *
- *   pnpm -C server/web part:repair                     # DRY RUN
- *   pnpm -C server/web part:repair --apply --limit=100
+ *   bun run --cwd server/web part:repair                     # DRY RUN
+ *   bun run --cwd server/web part:repair --apply --limit=100
  *
  * Prints ids and counts only (safe on a client box). Never deletes anything.
  */

@@ -12,7 +12,7 @@
  *    content verdict once, and never one whose last run was a machinery
  *    failure; a second run finds nothing.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/extract-skipped.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/extract-skipped.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';

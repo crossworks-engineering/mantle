@@ -11,7 +11,7 @@
  *  - a change to the link (/api/shares/:id) is refused to the editor;
  *  - a link made before stays live and still serves the canvas.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/present-link-moderator.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/present-link-moderator.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

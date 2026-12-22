@@ -2,7 +2,7 @@
  * The watcher's boot scan: a file copied in while the
  * worker was down has no row, and the scan finds it by name alone. Against a
  * real, migrated Postgres:
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/disk-scan.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/disk-scan.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';

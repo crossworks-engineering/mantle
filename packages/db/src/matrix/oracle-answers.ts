@@ -1,7 +1,7 @@
 /**
  * Every answer of the access oracles over every input, as lines, so a change
  * to an oracle shows as a diff of its answers. `oracle-answers.test.ts` pins a
- * hash per oracle, and `pnpm -C packages/db oracle:answers` prints the lines
+ * hash per oracle, and `bun run --cwd packages/db oracle:answers` prints the lines
  * or the inputs whose answer changed (oracle-answers-cli.ts).
  *
  * The inputs are the oracles' own lists, and the kinds are the guide's

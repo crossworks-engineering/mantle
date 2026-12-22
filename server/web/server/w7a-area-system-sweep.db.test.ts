@@ -16,7 +16,7 @@
  *
  * A name-based test pins the same list's shape (item-write-gate.test.ts);
  * this one runs the handlers.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7a-area-system-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w7a-area-system-sweep.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

@@ -13,7 +13,7 @@
  * may read but not change, is refused as a taken name (409), the row left
  * as it was.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/create-race.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/create-race.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';

@@ -4,7 +4,7 @@
  * another model reads `drift`, a switched-off agent `off`. The check only
  * reads: the rows are the same after it.
  * Seeds its own brain (random owner, own api key row); removes it.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/system-manifest/model-check.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/system-manifest/model-check.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

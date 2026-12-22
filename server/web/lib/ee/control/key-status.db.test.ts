@@ -21,7 +21,7 @@
  * Every key here is made at run time and looks like no real key; the
  * provider is a stand-in (no network).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/ee/control/key-status.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/ee/control/key-status.db.test.ts
  */
 import { createHash, generateKeyPairSync, randomUUID, type KeyObject } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

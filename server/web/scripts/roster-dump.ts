@@ -7,8 +7,8 @@
  * SEE what the model is being told without capturing a real turn. Read-only.
  *
  * Usage (against the local .env.local database):
- *   pnpm -C server/web roster:dump              # every enabled agent with delegates
- *   pnpm -C server/web roster:dump assistant    # just that agent slug
+ *   bun run --cwd server/web roster:dump              # every enabled agent with delegates
+ *   bun run --cwd server/web roster:dump assistant    # just that agent slug
  *
  * On a deployed box, run inside the web container:
  *   docker exec -it mantle_web sh -c \

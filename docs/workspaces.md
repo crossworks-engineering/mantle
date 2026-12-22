@@ -816,7 +816,7 @@ workspace with its users in it, like any other.
   and the switch timing, and the roll notes for the switch, are in
   [update-prod.md](./update-prod.md), "Rolling to the workspaces switch".
 
-- **Grant drift.** `pnpm -C server/web workspaces:check` compares the
+- **Grant drift.** `bun run --cwd server/web workspaces:check` compares the
   derived read columns with the grants and reports drift. It reads only.
 - **The audit trail** of who changed users, Moderator ticks, grants and
   resources is `workspace_events`.
@@ -824,7 +824,7 @@ workspace with its users in it, like any other.
   "Operations".
 - **Locked out of System.** When no System user is left who can sign in
   (each left, was disabled, or lost the password), the operator on the box
-  adds one login back: `pnpm -C server/web system:add --email <address>`
+  adds one login back: `bun run --cwd server/web system:add --email <address>`
   (in the web container: `docker exec <web container> pnpm -C server/web
 system:add --email <address>`). It adds the login to Admin first when it
   is not an Admin user (its personal space settled as the Users screen's

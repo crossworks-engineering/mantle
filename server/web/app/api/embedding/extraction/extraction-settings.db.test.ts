@@ -6,7 +6,7 @@
  * its source, and cleared; the column's CHECK holds it to 1 to 4 whatever
  * writes it. Only the owner check is stubbed. Seeds its own owner and rows
  * and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test extraction-settings.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test extraction-settings.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

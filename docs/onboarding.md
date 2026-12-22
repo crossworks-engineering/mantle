@@ -1,7 +1,7 @@
 # Onboarding: from a clean memory core to a working assistant
 
 > A fresh Mantle install boots into a working memory core with **no SQL and no env
-> editing**: install (or `pnpm start` the memory core and `pnpm dev:fe` the UI from a
+> editing**: install (or `bun run start` the memory core and `bun run dev:fe` the UI from a
 > [mantle-client](https://github.com/crossworks-engineering/mantle-client) checkout) → open
 > the browser → create an account → walk a resumable wizard that adds model
 > keys, provisions the assistant + specialists + AI workers, runs a sanity check, captures the memory core's **purpose**, and shapes
@@ -45,7 +45,7 @@ Three pieces make a clean boot possible (`docs/architecture.md §7` for auth):
   UUID), else the sole `auth.users` row. Long-running workers **wait** for the
   first signup instead of exiting, so you can bring the stack up on an empty DB
   and they pick up the new owner with no restart.
-- **Migrations run at start.** Dev `scripts/up.sh` runs `pnpm db:migrate`; prod
+- **Migrations run at start.** Dev `scripts/up.sh` runs `bun run db:migrate`; prod
   runs a one-shot `migrate` service before any app service. Migrations replay
   from scratch (each in its own transaction). Nothing onboarding-specific needs
   a migration; it rides existing tables + `profiles.preferences` jsonb.
@@ -168,7 +168,7 @@ a CI drift-test (`manifest.test.ts`) and a standing live checker
 agents, wires each delegate specialist into every enabled responder/assistant's
 `memory_config.delegate_to`, and attaches the persona's behaviour skills, all
 idempotent + **gap-fill** (re-running the wizard never clobbers an operator's
-customised prompt/model/params). The `pnpm -C server/web seed:*` CLIs are thin
+customised prompt/model/params). The `bun run --cwd server/web seed:*` CLIs are thin
 wrappers over the same `applyManifest` (with `mode: 'overwrite'`), so the wizard,
 the CLI, and the integrity checker can't drift. Successes are listed back in the
 wizard's Set-up step (`ProvisionResult.seededSpecialists`).
@@ -318,7 +318,7 @@ container on stdin as `password=...` and `openrouter_key=...` lines
 (`--secrets-stdin` in the script). Never as arguments: a secret-carrying flag
 (`--password`, `--key`, ...) is refused by name. Under `--yes` a missing or
 failing key stops the run with exit 1 instead of finishing half way. Inside a
-checkout the same wizard is `pnpm -C server/web onboard`.
+checkout the same wizard is `bun run --cwd server/web onboard`.
 
 The **Document parser** row asks the parser service's `/healthz`
 (`server/web/lib/onboarding-steps.ts`) and shows the anydoc and ezdxf
@@ -337,6 +337,6 @@ without it, so the owner UI a fresh install runs must have the Setup code
 field. **jackdaw ships first** (its first release with the field); then the
 SAME mantle release that carries the setup code bumps `client-pair.tag` to
 that jackdaw release or later. `server/web/lib/client-pair-setup-code.test.ts`
-enforces it: it fails (and with it `pnpm verify` and the pre-push gate) until
+enforces it: it fails (and with it `bun run verify` and the pre-push gate) until
 its `FIRST_CLIENT_WITH_SETUP_CODE_FIELD` names that jackdaw tag and
 `client-pair.tag` is at least that.

@@ -3,7 +3,7 @@
  * that has no block ids yet and writes the ids back later, fire-and-forget.
  * An autosave or a commit that lands between that read and that write must
  * win: the repair then writes nothing, and the next read repairs again.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/pages/block-id-repair.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/pages/block-id-repair.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

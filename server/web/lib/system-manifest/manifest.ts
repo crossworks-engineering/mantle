@@ -13,7 +13,7 @@
  * tool/skill lists, delegation, assist surfaces, models, params), and the
  * instruction/prompt BODIES live in ./prompts.ts (referenced by slug). Onboarding
  * (fresh brains), the boot reconcile (existing brains on upgrade), the CLI
- * `pnpm seed:*` scripts, and the /settings/config checker all derive from here —
+ * `bun run seed:*` scripts, and the /settings/config checker all derive from here —
  * see ./CLAUDE.md for the change/propagation contract. The one deliberate overlay
  * is the persona PROMPT (generated from the persona bank in onboarding); the
  * persona's structure (model/params/memoryConfig/tool groups) lives here.

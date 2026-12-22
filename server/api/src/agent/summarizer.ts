@@ -395,7 +395,7 @@ async function summarizeThread(o: {
       // search, which filters on `embedding IS NOT NULL`. Best-effort and
       // BEFORE the transaction (network call): an embedder outage must not
       // lose the digest. NULL embeddings are healed by
-      // `pnpm -C server/web backfill:digest-embeddings`.
+      // `bun run --cwd server/web backfill:digest-embeddings`.
       let topicVecs: (number[] | null)[] = topics.map(() => null);
       try {
         topicVecs = await step(

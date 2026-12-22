@@ -20,7 +20,7 @@
  *  - the row at a bare read and a write through oidcWrite, on the runtime role
  *    where the lane runs one, in a route's login exit and in SCIM's public one.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/oidc/sso-setup.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/oidc/sso-setup.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';

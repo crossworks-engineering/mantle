@@ -17,7 +17,7 @@
  *     the keys area; the anchor's tools still resolve theirs.
  *
  * Only the model, its key, the vault seal and the outside hosts are faked.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7a-fix3.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w7a-fix3.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

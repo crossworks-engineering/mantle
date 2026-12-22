@@ -4,7 +4,7 @@
  * must not learn from a test model's replies (Jason, 2026-10-05).
  *
  * Against a real, migrated Postgres:
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/reflector.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/reflector.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

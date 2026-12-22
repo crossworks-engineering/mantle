@@ -3,7 +3,7 @@
  * the items it reads (row level security on nodes); an item it does not
  * read answers as a random id and spends nothing. `save` in the brain's own
  * work makes the copy, linked to its original. The model is stubbed.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/builtins-translate.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/builtins-translate.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

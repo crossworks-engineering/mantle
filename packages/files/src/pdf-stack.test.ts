@@ -37,7 +37,7 @@ const require_ = createRequire(import.meta.url);
 /** Where each library will look for pdfjs, resolved from ITS directory rather
  *  than ours — a nested copy is exactly what this is hunting for. */
 const CONSUMERS: Record<string, string> = {
-  // Text layer. Declares `pdfjs-dist` 5.4.296; the pnpm-workspace override
+  // Text layer. Declares `pdfjs-dist` 5.4.296; the override in package.json
   // forces it onto ours. That only works because pdf-parse's ESM build imports
   // pdfjs as a bare specifier — its CJS bundle (`dist/pdf-parse/cjs/index.cjs`)
   // has a whole pdfjs 5.4.296 inlined, which the override cannot reach. If

@@ -437,7 +437,7 @@ export type VerifyReport = {
  * Prove the store's contents are intact. Every key `putContent` writes is the
  * sha256 of its bytes, so each object checks itself: stream it back, hash it,
  * compare. Used after any object-store change (a backend swap, a data-dir
- * move) and by `pnpm -C packages/storage objectstore:verify`. Reads every byte
+ * move) and by `bun run --cwd packages/storage objectstore:verify`. Reads every byte
  * once, sequentially; fine for the data sizes a brain holds.
  */
 export async function verifyObjects(): Promise<VerifyReport> {

@@ -7,7 +7,7 @@
  * and nothing changes; a deleted key reads as `key-missing`; clear clears.
  * No answer carries a key value.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/fleet-default-model.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/fleet-default-model.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

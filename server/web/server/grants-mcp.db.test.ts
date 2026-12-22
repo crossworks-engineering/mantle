@@ -15,7 +15,7 @@
  * not when the asker lost the right in between; an in-brain call's folder
  * confirm never counts. Each tool's event names where it came from (`via`).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/grants-mcp.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/grants-mcp.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

@@ -14,7 +14,7 @@
  *
  * Seeds its own rows on the shared anchor and removes them after; the
  * setting is on only inside each measure and cleared after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/search/src/search-languages.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/search/src/search-languages.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -108,7 +108,7 @@ folder share levels: migration 0212 repairs them at the next migrate, and
 under a release before 0212 the nightly `share-drift` sweep does. From
 migration 0261 on the levels are frozen (archived in
 `archive_node_levels`) and the workspace grants decide access; a restored
-memory core's grants are checked with `pnpm -C server/web workspaces:check`.
+memory core's grants are checked with `bun run --cwd server/web workspaces:check`.
 
 A restore drill brings back the SAME memory core: the plain restore keeps its
 memory core id (migration 0226). Restoring the dump as a second, separate memory core

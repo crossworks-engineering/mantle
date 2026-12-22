@@ -154,7 +154,7 @@ as one coherent provenance PR (migration + extractor + ranker), then 8-9.
 - Integrity: a `/debug/integrity` check for facts with `origin='external'`
   that superseded a `user`-tier fact (should be structurally impossible
   after the gate; the check proves it stays that way).
-- The recall eval (`pnpm -C server/web eval:recall`) is the regression gate
+- The recall eval (`bun run --cwd server/web eval:recall`) is the regression gate
   for the retrieval-discount change.
 
 ## 5. What is already fixed: do NOT redo

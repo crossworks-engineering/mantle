@@ -10,7 +10,7 @@
  * is a member: an Admin user needs the brain's Admin workspace, which this
  * shared database may not hold, so the pick between members and every
  * login is box-usage.test.ts's (usageFromCounts).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/box-usage.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/box-usage.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

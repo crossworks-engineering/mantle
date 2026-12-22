@@ -16,7 +16,7 @@
  *    queues none, and a photo `.tif` queues none. The notify is recorded at
  *    `notifyPipelineRun`; nothing listens here, so no Agent runs and no
  *    model is asked.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/drawing-raster-upload.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/drawing-raster-upload.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';

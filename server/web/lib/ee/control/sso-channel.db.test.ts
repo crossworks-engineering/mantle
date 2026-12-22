@@ -16,7 +16,7 @@
  *  - a replay is refused; a box a release behind answers bad-call;
  *  - the boot read: required with the row's names is on, without them stops.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/ee/control/sso-channel.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/ee/control/sso-channel.db.test.ts
  */
 import { generateKeyPairSync, createPublicKey, randomUUID, type KeyObject } from 'node:crypto';
 import { createServer, type Server } from 'node:http';

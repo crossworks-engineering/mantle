@@ -68,14 +68,14 @@ Pure-logic test files live next to their sources:
 Total ~85+ tests. Run from repo root:
 
 ```bash
-pnpm test
+bun run test
 ```
 
 The DB-touching parts (`fire.ts` orchestration, `tick.ts` queries) are exercised end-to-end on the dogfood install + are deliberately not covered by unit tests — see audit `NEW-2` in [`docs/heartbeats.md`](../../docs/heartbeats.md) §7 for the rationale.
 
 ## Dev tips
 
-- **`tsx --watch` doesn't reliably reload workspace packages.** After editing files in this package, restart `apps/agent` manually (Ctrl-C the dev process and `pnpm dev:agent`). Documented in `docs/heartbeats.md` §7.
+- **`tsx --watch` doesn't reliably reload workspace packages.** After editing files in this package, restart `apps/agent` manually (Ctrl-C the dev process and `bun run dev:agent`). Documented in `docs/heartbeats.md` §7.
 - **Diagnostic CLI for in-process fire**: `apps/web/scripts/test-fire-heartbeat.ts` — runs `forceFire` from a fresh node process, prints state-before/after. Useful for confirming a code change works correctly when the long-running agent is suspect.
 - **`tools.ts` carries silent diagnostic `setMeta`** on every branch path of the 3 mutation tools. View on `/traces` step rows to debug failed calls.
 

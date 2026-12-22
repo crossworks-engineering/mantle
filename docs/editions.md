@@ -49,7 +49,7 @@ The one list is `scripts/edition-stubs.txt`.
 | `packages/tools/src/edition.ts`                     | `EDITION_TOOLS`: builtin tool definitions                                                                                 | the tool registry, and the MCP surface (`editionTools()`)                                           |
 | `packages/config/src/edition.ts`                    | `EDITION_FEATURE_DEFAULTS`: another default for a base environment switch; `EDITION_SWITCHES`: the edition's own switches | `feature()` (`features.ts`), `editionFeature()` (`edition-switches.ts`); the box's `.env` line wins |
 | `server/web/lib/system-manifest/edition.ts`         | `EDITION_MANIFEST`: manifest entries and own pipelines (lists below)                                                      | the system manifest, so the seed and the reconcile                                                  |
-| `packages/share-ui/themes/edition-seeds.mjs`        | `EDITION_THEME_SEEDS`: colour theme seeds                                                                                 | `seeds.mjs`, so `pnpm themes:build` and the picker                                                  |
+| `packages/share-ui/themes/edition-seeds.mjs`        | `EDITION_THEME_SEEDS`: colour theme seeds                                                                                 | `seeds.mjs`, so `bun run themes:build` and the picker                                                  |
 | `server/web/lib/auth/route-mcp-ledger.edition.json` | the route-to-tool lines of the edition's own routes                                                                       | `route-mcp-ledger.test.ts`                                                                          |
 | `packages/tools/src/owner-call-sites.edition.json`  | a line per call site of the edition's own files that runs a tool                                                          | `owner-call-sites.test.ts`                                                                          |
 | `packages/tools/src/person-only-acts.edition.ts`    | `EDITION_PERSON_ONLY_ACTS`: the person-only rows of the edition's own tools                                               | `person-only-acts.ts`, so the gate                                                                  |
@@ -299,7 +299,7 @@ The public sample pack is `server/web/lib/system-manifest/__fixtures__/sample-pa
    hand. It does not cover generated files.
 3. Copy the overlay in.
 4. Regenerate every generated file and snapshot, since the edition's tools,
-   themes and routes change them: `pnpm themes:build`, the route manifest,
+   themes and routes change them: `bun run themes:build`, the route manifest,
    and the MCP and route-policy snapshots (`tools-list.*.json`,
    `surface-decisions.json`, `route-policy.rows.json`). Then run the full
    verify on the merged tree.

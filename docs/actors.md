@@ -275,7 +275,7 @@ runs (`WRITERS`, `packages/db/src/ws-user-definers.db.test.ts`; pin `workspaceTa
 ## 12. Adding a kind, route, tool, table, exit or definer
 
 - **A kind**: add it to `ITEM_KINDS`; the route lists, the access matrix and the A8 grid read the
-  registry. `handKindLists` (`pnpm arch:check`) fails a hand list; `a8-coverage.test.ts` fails a
+  registry. `handKindLists` (`bun run arch:check`) fails a hand list; `a8-coverage.test.ts` fails a
   kind in neither the grid nor `A8_EXEMPT`.
 - **A route**: its file's declaration (section 10: the lint and the boot fail a file without one;
   `route-policy-declarations.test.ts` holds the rows to their snapshot). A write names its item
@@ -306,11 +306,11 @@ runs (`WRITERS`, `packages/db/src/ws-user-definers.db.test.ts`; pin `workspaceTa
 
 ## 13. Proof
 
-- Suites: `pnpm test`, `test:actor-off`, `test:actor-on`, `test:edit-on`, `test:runtime-role`,
-  `test:matrix` (the A8 cells), `test:serial`. An actor miss fails a test. `pnpm verify` runs the
+- Suites: `bun run test`, `test:actor-off`, `test:actor-on`, `test:edit-on`, `test:runtime-role`,
+  `test:matrix` (the A8 cells), `test:serial`. An actor miss fails a test. `bun run verify` runs the
   gates and every suite but `test:runtime-role`, which CI runs as a subset.
-- The scoreboard (`pnpm arch:check`, `scripts/arch-scoreboard.pins.json`): each count only goes
-  down; a raise needs a reason in review. `pnpm docs:check`: every path a doc names exists, and
+- The scoreboard (`bun run arch:check`, `scripts/arch-scoreboard.pins.json`): each count only goes
+  down; a raise needs a reason in review. `bun run docs:check`: every path a doc names exists, and
   every `docs/<file>.md, "Heading"` quote names a heading.
 
 ## 14. Operating a box

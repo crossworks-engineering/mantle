@@ -16,7 +16,7 @@
  *
  * A scratch database of its own, migrated to workspaces (Team is the
  * brain's own).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/folder-share-lists.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/folder-share-lists.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

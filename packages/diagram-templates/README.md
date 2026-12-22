@@ -19,15 +19,15 @@ data (JSON) --> validate --> layout (dagre) --> route (orthogonal) --> draw (hou
 ## Quick start
 
 ```bash
-pnpm -C packages/diagram-templates build
+bun run --cwd packages/diagram-templates build
 ```
 
 ```bash
-pnpm -C packages/diagram-templates render --all
+bun run --cwd packages/diagram-templates render --all
 ```
 
 ```bash
-pnpm -C packages/diagram-templates test
+bun run --cwd packages/diagram-templates test
 ```
 
 - `build` bundles the browser runtime into `dist/` and writes the blank

@@ -6,8 +6,8 @@
  * the cron worker and this script. File removal only, no database, no model.
  *
  * Usage:
- *   pnpm files-staged:reap           # DRY RUN: counts only, removes nothing
- *   pnpm files-staged:reap --apply   # remove them
+ *   bun run files-staged:reap           # DRY RUN: counts only, removes nothing
+ *   bun run files-staged:reap --apply   # remove them
  */
 
 import { runFilesStagedReap, summariseFilesStagedReap } from '../lib/maintenance/files-staged-reap';

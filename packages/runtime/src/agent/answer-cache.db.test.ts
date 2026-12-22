@@ -19,7 +19,7 @@
  *  - a scanned figure page across tries pays its Scan reader read once and
  *    its vision call once, and waits in turn (the Scan reader's, then the
  *    vision call's) never pay twice.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/runtime/src/agent/answer-cache.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/runtime/src/agent/answer-cache.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

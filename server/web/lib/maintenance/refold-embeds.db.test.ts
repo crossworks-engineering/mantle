@@ -20,7 +20,7 @@
  * The pre-W2 rows are written as the old commit path left them (embed text
  * folded into doc_text, the summary, a chunk and a fact), then marked with
  * the migration's own function and re-folded with a fake local embedder.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/refold-embeds.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/maintenance/refold-embeds.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';

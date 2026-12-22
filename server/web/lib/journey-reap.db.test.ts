@@ -13,7 +13,7 @@
  * only its own kinds' running rows that started before its boot. A scratch
  * database (with a pg-boss schema: the audit's queue checks read it),
  * dropped after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/journey-reap.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/journey-reap.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

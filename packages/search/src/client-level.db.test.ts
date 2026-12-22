@@ -9,7 +9,7 @@
  * admin's private item) never reach it either.
  *
  * Seeds its own rows on the shared anchor and removes them after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/search/src/client-level.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/search/src/client-level.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

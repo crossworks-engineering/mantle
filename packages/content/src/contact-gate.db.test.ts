@@ -6,7 +6,7 @@
  * (contactEmails, the email_send allowlist), while loginEmails names only
  * the active logins. There is no client login since 0272. Seeds a brain and
  * logins of its own, removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/contact-gate.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/contact-gate.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

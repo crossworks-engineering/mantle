@@ -44,7 +44,7 @@
  * ternary, `??`, a list, a default parameter, `id(call)`), a holder that
  * is the default export (imported under any name), and a wrapper whose
  * sites pass different parameters on (its uses are read at one).
- * `pnpm arch:check` fails on any problem.
+ * `bun run arch:check` fails on any problem.
  *
  * A member holder (a method, a property or class field function) is
  * followed into every file by `x.name`: an object or instance can be

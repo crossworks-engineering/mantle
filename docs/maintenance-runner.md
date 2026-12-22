@@ -1,6 +1,6 @@
 # Maintenance runner: registry, CLI, scheduled sweeps
 
-Status: **all three phases shipped.** Phase 1 (registry + `pnpm maintain`
+Status: **all three phases shipped.** Phase 1 (registry + `bun run maintain`
 CLI, v0.150.0), Phase 3 (Maintenance tab on `/debug/integrity`, v0.151.0,
 brought forward so admins don't need a terminal), Phase 2 (nightly cron
 worker + `maintenance_runs` unified history, v0.153.0).
@@ -8,7 +8,7 @@ worker + `maintenance_runs` unified history, v0.153.0).
 ## Why
 
 The repo accumulated ~22 operational scripts under `server/web/scripts/` (plus one
-in `packages/email`), each with its own pnpm alias, its own flag conventions
+in `packages/email`), each with its own package.json alias, its own flag conventions
 (`--apply` vs `--go` vs `--dry-run` vs `--dry`), and no shared answer to the
 questions that actually matter before running one:
 
@@ -36,7 +36,7 @@ manifest (`server/web/lib/system-manifest/`):
 ```
 server/web/lib/maintenance/registry.ts     ← the registry (data)
         │
-        ├─ Phase 1: server/web/scripts/maintain.ts   (CLI: pnpm maintain)
+        ├─ Phase 1: server/web/scripts/maintain.ts   (CLI: bun run maintain)
         ├─ Phase 2: server/web/workers/maintenance.ts (pg-boss cron sweeps)
         └─ Phase 3: /debug/integrity Maintenance tab (UI + run history)
 ```
@@ -87,17 +87,17 @@ catch.
 task has an in-process sweep the cron will actually reach, and vice versa. See
 Phase 2 for the three tasks that silently didn't.
 
-## Phase 1: CLI (`pnpm maintain`) ✅
+## Phase 1: CLI (`bun run maintain`) ✅
 
 A single terminal entrypoint that wraps the existing battle-tested scripts
 without rewriting them:
 
 ```sh
-pnpm maintain                     # list live tasks, grouped by kind
-pnpm maintain list --all          # include retired backfills
-pnpm maintain info <slug>         # full detail: flags, env, cost, notes
-pnpm maintain <slug> [flags…]     # run it (flags pass through to the script)
-pnpm maintain <slug> --apply      # generic --apply is translated to the
+bun run maintain                     # list live tasks, grouped by kind
+bun run maintain list --all          # include retired backfills
+bun run maintain info <slug>         # full detail: flags, env, cost, notes
+bun run maintain <slug> [flags…]     # run it (flags pass through to the script)
+bun run maintain <slug> --apply      # generic --apply is translated to the
                                   # script's own flag (e.g. --go)
 ```
 
@@ -120,13 +120,13 @@ streams a run.
 The runner always ends with one line of its own: `maintain: <slug> (LIVE)
 finished OK in 12.4 min`, or `FAILED after ...: exit 1`, or `FAILED after
 ...: killed by SIGKILL (often out of memory ...)`. It spawns Bun itself, not
-`pnpm exec bun`, because pnpm exec turns a killed task into a plain exit 1.
+through a script runner, which turns a killed task into a plain exit 1.
 A log with no such line was cut off from outside (the runner itself died, or
 the terminal that owned its output went away).
 
 ## File databases (`dwg-reindex`)
 
-`pnpm maintain dwg-reindex` builds the read-only database of a table-type file
+`bun run maintain dwg-reindex` builds the read-only database of a table-type file
 (`server/web/lib/maintenance/dwg-reindex.ts`), with no model and no Table. It is a
 dry run until `--apply`: the whole box, or `--file=<id>[,<id>]` or `--folder=<id>`.
 It reads at most `--limit` files a run (100 by default, 1000 at most), one at a
@@ -184,7 +184,7 @@ Output is ids, counts and fixed words: never a title, a tab's name or a cell.
 
 ## Read again by a newer pipeline (`pipeline-reread`)
 
-`pnpm maintain pipeline-reread --pipeline=<id>` reads again the files a
+`bun run maintain pipeline-reread --pipeline=<id>` reads again the files a
 built-in pipeline read at an older version, or before stamps
 (`server/web/lib/maintenance/pipeline-reread.ts`; the pipelines and the stamp
 are in `docs/pipelines.md`). It takes a file of that pipeline's extensions
@@ -230,7 +230,7 @@ and fixed words.
 
 ## Compare a pipeline with the databases it wrote (`pipeline-compare`)
 
-`pnpm maintain pipeline-compare --pipeline=<id>` runs a built-in pipeline
+`bun run maintain pipeline-compare --pipeline=<id>` runs a built-in pipeline
 now, with no write, on each file that has a database of it, and compares
 the result with the stored database: the tab names, the columns of each
 tab, the row count of each tab, and one hash of each tab's rows
@@ -285,7 +285,7 @@ last id to go on from.
 
 ## Version marks guessed from names (`name-versions-clear`)
 
-`pnpm maintain name-versions-clear` clears the marks the removed name-based
+`bun run maintain name-versions-clear` clears the marks the removed name-based
 version pass left on files (docs/files.md, "File history"): every file node
 with `superseded_reason` 'version' whose `superseded_by` is a file in the
 same folder (the shape that pass wrote), or no node any more (it has no
@@ -301,7 +301,7 @@ UPDATE and prints how many. Free, short, manual only; on a box
 
 ## Scanned drawings read in part (`scan-pages-stamp`)
 
-`pnpm maintain scan-pages-stamp` marks the PDF files whose sketch read left
+`bun run maintain scan-pages-stamp` marks the PDF files whose sketch read left
 scan pages not read (docs/file-ingestion.md, 3b). Until 2026-11-24 that read
 took at most 10 pages of a file and said no cut, so such a file counts as
 read in full in `files:coverage` though its database states the pages past
@@ -318,16 +318,16 @@ counts only; on a box `docker exec mantle_web pnpm maintain scan-pages-stamp
 
 ## Old steps recorded at $0 (`spend-backfill`)
 
-`pnpm maintain spend-backfill` prices the model-call steps stored at a cost
+`bun run maintain spend-backfill` prices the model-call steps stored at a cost
 of 0 before the cost fix of 2026-11-26 (`docs/spend-recording.md`, "Backfill
 of old $0 steps", has the rules and the table of every stored cost). Run it
 after the box has the release with the fix.
 
 ```sh
-pnpm maintain spend-backfill                     # DRY RUN: numbers only
-pnpm maintain spend-backfill --apply             # write the list prices
-pnpm maintain spend-backfill --undo              # DRY RUN of the undo
-pnpm maintain spend-backfill --undo --apply      # take them out again
+bun run maintain spend-backfill                     # DRY RUN: numbers only
+bun run maintain spend-backfill --apply             # write the list prices
+bun run maintain spend-backfill --undo              # DRY RUN of the undo
+bun run maintain spend-backfill --undo --apply      # take them out again
 ```
 
 - **A dry run is the default** and changes nothing. It prints, per provider
@@ -382,7 +382,7 @@ scripts/box-maintain.sh <box> --status                              # memory, la
 `--ssh <alias>`, or `--here` when you are on the box. Options go before the
 task (`--memory=3g`, `--heap=<MB>`, `--owner=<uuid>`, `--files-writable`,
 `--force`);
-everything after the task goes to `pnpm maintain` unchanged, spend brake
+everything after the task goes to `bun run maintain` unchanged, spend brake
 included. `--files-writable` mounts the files folder writable and leaves every
 other volume read-only: `dwg-reindex --apply`, `dwg-reindex --orphans --apply`
 and `pipeline-reread --apply` need it, as a file's database sits beside its bytes. `dwg-reindex --count` reads
@@ -447,7 +447,7 @@ took four tries):
 - `server/web/workers/maintenance.ts`, the worker idiom exactly (a Bun
   entrypoint + `waitForOwner` + pg-boss): queue `mantle.maintenance.sweep`,
   `boss.schedule('30 3 * * *', …, { tz: 'UTC' })` (nightly, off-peak). Wired into
-  root `pnpm dev` (`maint`) and as `worker_maintenance` in
+  root `bun run dev` (`maint`) and as `worker_maintenance` in
   `docker-compose.yml` (autoheal + worker healthcheck, depends on `migrate`).
   A dedicated worker was chosen over piggybacking the events worker's tick
   (the backups pattern) for consistency with the other cron workers and
@@ -492,36 +492,36 @@ took four tries):
   the lock.
 - The schedule contains twelve tasks: `entities-dedupe` (auto tier),
   `traces-reap` and `turns-reap` (all owners), `device-tokens-reap` (device
-  token rows 30 days after they were revoked or expired; plain SQL; by hand `pnpm -C server/web device-tokens:reap`, dry
+  token rows 30 days after they were revoked or expired; plain SQL; by hand `bun run --cwd server/web device-tokens:reap`, dry
   run unless `--apply`),
   `app-access-log-reap` (app access log rows older than 90 days; the
   contact share trail `share_access_log` it also reaped was dropped in
   migration 0378, [sharing.md](./sharing.md) section 4b; plain SQL
   in batches, see [mcp-as-a-login.md](./mcp-as-a-login.md), "App data"; by hand
-  `pnpm -C server/web app-access-log:reap`, dry run unless `--apply`),
+  `bun run --cwd server/web app-access-log:reap`, dry run unless `--apply`),
   `app-trash-purge` (deleted apps past their 30 days in Recently deleted:
   their history rows and snapshot files; by hand
-  `pnpm -C server/web app-trash:purge`, dry run unless `--apply`),
+  `bun run --cwd server/web app-trash:purge`, dry run unless `--apply`),
   `files-staged-reap` (the staging files a crash left beside a file create:
   only a dot-prefixed `.<uuid>.staged.tmp` an hour old or more under the
   files root, never a symlink, a dot folder, or the app, table, spaces or
   sandbox stores; the worker mounts /data/files for it; by hand
-  `pnpm -C server/web files-staged:reap`, dry run unless `--apply`),
+  `bun run --cwd server/web files-staged:reap`, dry run unless `--apply`),
   `actor-misses-reap` (actor check miss rows in `actor_check_misses` older
   than 14 days, see [actors.md](./actors.md); plain SQL in batches; by hand
-  `pnpm -C server/web actor-misses:reap`, dry run unless `--apply`),
+  `bun run --cwd server/web actor-misses:reap`, dry run unless `--apply`),
   `ui-calls-reap` (agent UI call rows in `ui_calls` older than 24 hours,
   see [agent-ui.md](./agent-ui.md); plain SQL in batches; by hand
-  `pnpm -C server/web ui-calls:reap`, dry run unless `--apply`),
+  `bun run --cwd server/web ui-calls:reap`, dry run unless `--apply`),
   `app-export-catch-up` (app table exports still dirty 20 minutes after a
   write, a sync a restart lost; by hand only, as a changed table is
-  re-indexed: `pnpm -C server/web app-export:catch-up`, dry run unless
+  re-indexed: `bun run --cwd server/web app-export:catch-up`, dry run unless
   `--apply`; the web process already resumes them at boot), and
   the four read-only reports `deps-drift`, `models-drift`, `pinned-model-drift`
   and `pool-fit`. Backups stay on the
   `db-dump.sh` path; they are already scheduled there.
 
-  Not on the schedule: `workspaces-check` (`pnpm -C server/web workspaces:check`,
+  Not on the schedule: `workspaces-check` (`bun run --cwd server/web workspaces:check`,
   or the Maintenance tab), a read-only report run by hand. Since migration
   0261 (workspaces W5b2) the workspace grants are the only truth of who reads
   an item and the tier levels are frozen, so the level bridge's drift row and
@@ -587,7 +587,7 @@ without a terminal:
   the CLI (single-flight, line-buffered output capped at 2000 lines, 30-min
   kill timer, cancel via SIGTERM) and `lib/maintenance/run-args.ts`, a pure
   `planRun()` shared with the routes, enforces the SAME rails as
-  `pnpm maintain` server-side, so the UI cannot bypass them (spend/retired
+  `bun run maintain` server-side, so the UI cannot bypass them (spend/retired
   confirms, env checks, positional-arg tasks like the backups stay CLI-only).
 - **Agent and page tasks** (`persona-notes-to-journal`,
   `journal-rules-reconcile`) run from the tab too: their `uiArgs` make the
@@ -622,4 +622,4 @@ Retired backfills: `relations-backfill` (LLM, expensive), `regenerate-digests`
 `merge-part-tables`, `retire-table-blobs`, `backfill-rfc-msg-id`.
 
 Full per-script detail (flags, idempotency, weight) lives in the registry
-itself, `pnpm maintain info <slug>`.
+itself, `bun run maintain info <slug>`.

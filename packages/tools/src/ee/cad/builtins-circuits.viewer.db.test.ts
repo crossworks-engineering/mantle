@@ -3,7 +3,7 @@
  * the drawing files it reads (row level security on nodes), the brain's own work
  * reads both, each from its old Table. Two made-up sheets of one made-up
  * circuit; one file is granted to the test's workspace, one is not.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/ee/cad/builtins-circuits.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/ee/cad/builtins-circuits.viewer.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';

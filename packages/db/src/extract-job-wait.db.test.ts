@@ -8,7 +8,7 @@
  *    no held job;
  *  - fileJobsFor says `dead` for a file whose read lies in the dead letters
  *    with no job left in a lane, and never for a dead run on demand.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/extract-job-wait.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/extract-job-wait.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

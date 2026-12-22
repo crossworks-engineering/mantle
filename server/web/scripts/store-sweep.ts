@@ -9,12 +9,12 @@
  * extraction.
  *
  * Usage:
- *   pnpm store:sweep                        # DRY RUN: counts only, removes nothing
- *   pnpm store:sweep --apply                # remove them
- *   pnpm store:sweep --allow-many           # DRY RUN past a restore's hold
+ *   bun run store:sweep                        # DRY RUN: counts only, removes nothing
+ *   bun run store:sweep --apply                # remove them
+ *   bun run store:sweep --allow-many           # DRY RUN past a restore's hold
  *                                           # (.store-sweep-hold) or a row back on
  *                                           # an older revision: read this first
- *   pnpm store:sweep --apply --allow-many   # then remove them
+ *   bun run store:sweep --apply --allow-many   # then remove them
  *
  * Each run removes at most the larger of 500 files and half a store, the
  * oldest marked first; the rest wait for the next run ("deferred"). The dry
@@ -25,9 +25,9 @@
  * Leftovers: what a run only reports (an item's file with no row and no
  * tombstone; an old-form table draft) is
  * never removed by the sweep. After reviewing it, an operator removes it:
- *   pnpm store:sweep --report-orphans [list-file]   # write the list (stdout without a file)
- *   pnpm store:sweep --remove-orphans list-file     # DRY RUN of that list
- *   pnpm store:sweep --remove-orphans list-file --apply
+ *   bun run store:sweep --report-orphans [list-file]   # write the list (stdout without a file)
+ *   bun run store:sweep --remove-orphans list-file     # DRY RUN of that list
+ *   bun run store:sweep --remove-orphans list-file --apply
  * Edit the list down to what may go first. Each listed file goes only while
  * the stores still report it as a leftover and once it is an hour old;
  * never while a restore's hold is on any store (exit 2), and never a file

@@ -7,15 +7,15 @@
  * extractor's `maybeExtractEmbeddedImages` pass does the rest.
  *
  * Usage:
- *   pnpm -C server/web extract:images-backfill                # DRY RUN — counts only
- *   pnpm -C server/web extract:images-backfill --go           # actually fire
- *   pnpm -C server/web extract:images-backfill --go --limit=50
- *   pnpm -C server/web extract:images-backfill --go --rate=2  # seconds between notifies
- *   pnpm -C server/web extract:images-backfill --types=pdf,docx
- *   pnpm -C server/web extract:images-backfill --upgrade-dwf        # DRY RUN
- *   pnpm -C server/web extract:images-backfill --upgrade-dwf --go
- *   pnpm -C server/web extract:images-backfill --upgrade-dwg        # DRY RUN
- *   pnpm -C server/web extract:images-backfill --upgrade-dwg --go
+ *   bun run --cwd server/web extract:images-backfill                # DRY RUN — counts only
+ *   bun run --cwd server/web extract:images-backfill --go           # actually fire
+ *   bun run --cwd server/web extract:images-backfill --go --limit=50
+ *   bun run --cwd server/web extract:images-backfill --go --rate=2  # seconds between notifies
+ *   bun run --cwd server/web extract:images-backfill --types=pdf,docx
+ *   bun run --cwd server/web extract:images-backfill --upgrade-dwf        # DRY RUN
+ *   bun run --cwd server/web extract:images-backfill --upgrade-dwf --go
+ *   bun run --cwd server/web extract:images-backfill --upgrade-dwg        # DRY RUN
+ *   bun run --cwd server/web extract:images-backfill --upgrade-dwg --go
  *
  * `--upgrade-dwf` / `--upgrade-dwg` target the OPPOSITE cohort of the normal
  * mode: CAD files that already produced images, but on the wrong tier (no

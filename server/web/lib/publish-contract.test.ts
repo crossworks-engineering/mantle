@@ -144,7 +144,7 @@ describe('the real contract manifests', () => {
 });
 
 /**
- * The post-publish registry check. "✅ Published" from pnpm only means npm
+ * The post-publish registry check. A publish that succeeds only means npm
  * accepted the upload; the v0.232.354 uploads took about 27 minutes to reach
  * the packument, and the run was green the whole time. A fake clock and a
  * scripted registry pin the three outcomes: live at once, live after a lag,

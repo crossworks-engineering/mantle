@@ -4,7 +4,7 @@
  * moment lost its whole setup, on Node and on Bun alike. Gated on a throwaway
  * database:
  *   MANTLE_TEST_DATABASE_URL=postgres://postgres:…@host:port/db \
- *     pnpm test packages/db/src/test-reader-race.serial.db.test.ts
+ *     bun run test packages/db/src/test-reader-race.serial.db.test.ts
  */
 import postgres from 'postgres';
 import { describe, expect, it } from 'vitest';

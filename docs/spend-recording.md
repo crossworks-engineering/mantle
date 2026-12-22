@@ -277,7 +277,7 @@ tool opens nothing, so an app that polls writes no rows.
 ## Pins
 
 `eslint-rules/spend-recording.mjs` counts two patterns, each 0 outside its
-named list (the scoreboard, `pnpm arch:check`, pins the numbers; the lint
+named list (the scoreboard, `bun run arch:check`, pins the numbers; the lint
 flags a file outside the list):
 
 - `spend_handSpend`: a call of `recordUsage`, `captureLlmUsage` or

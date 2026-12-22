@@ -7,7 +7,7 @@
  * stops the app's SQL while the file is swapped; a deleted app waits in the
  * trash for 30 days and comes back with its id (Phase 3). Seeds its own owner and
  * apps on random ids; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/app-snapshots.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/app-snapshots.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';

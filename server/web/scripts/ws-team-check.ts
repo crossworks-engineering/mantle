@@ -4,8 +4,8 @@
  * no emails, no titles, no ids (client boxes print numbers only).
  *
  * Usage:
- *   pnpm -C server/web ws:team-check          # the counts
- *   pnpm -C server/web ws:team-check --json   # the same, machine-readable
+ *   bun run --cwd server/web ws:team-check          # the counts
+ *   bun run --cwd server/web ws:team-check --json   # the same, machine-readable
  *
  * Before the roll the box runs the older image, which has no such command:
  * run the SQL block of docs/update-prod.md ("Team is a normal workspace")
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
   if (c.formerTeamMemberModerators > 0) {
     console.log(
       '[ws-team-check] an Admin user clears them on the workspace screen, or: ' +
-        'pnpm -C server/web ws:clear-member-ticks --workspace former-team',
+        'bun run --cwd server/web ws:clear-member-ticks --workspace former-team',
     );
   }
 }

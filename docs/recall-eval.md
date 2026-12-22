@@ -22,13 +22,13 @@ motivated it. Lives at [`server/web/scripts/eval-recall.ts`](../server/web/scrip
 ## Run it
 
 ```bash
-ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall
-pnpm -C server/web eval:recall --case=<your-case-id>      # one case
-pnpm -C server/web eval:recall --retrievers=fts           # keyword only: no embed call at all
-pnpm -C server/web eval:recall --keys=<nodeId>,<nodeId>   # print the match keys for new cases
-pnpm -C server/web eval:recall --rank-k=30                    # deeper candidate set
-pnpm -C server/web eval:recall --baseline=scripts/eval/last-run.json   # Δ vs a prior run
-pnpm -C server/web eval:recall --json                        # machine-readable
+ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:recall
+bun run --cwd server/web eval:recall --case=<your-case-id>      # one case
+bun run --cwd server/web eval:recall --retrievers=fts           # keyword only: no embed call at all
+bun run --cwd server/web eval:recall --keys=<nodeId>,<nodeId>   # print the match keys for new cases
+bun run --cwd server/web eval:recall --rank-k=30                    # deeper candidate set
+bun run --cwd server/web eval:recall --baseline=scripts/eval/last-run.json   # Δ vs a prior run
+bun run --cwd server/web eval:recall --json                        # machine-readable
 ```
 
 Read-only; it never writes to the memory core, safe against prod. Needs the embedder
@@ -61,7 +61,7 @@ Write the query the way _you'd actually ask it_. Then print the gold item's
 match keys and paste them into the case:
 
 ```bash
-pnpm -C server/web eval:recall --keys=<nodeId>
+bun run --cwd server/web eval:recall --keys=<nodeId>
 # {"id":"…","type":"page","titleKey":"9735a5cb98f39adf","bodyKey":"8bfb25c108684d16"}
 ```
 
@@ -162,7 +162,7 @@ says otherwise, and re-run this eval to confirm.
 
 Three changes to `loadConversationContext` ([conversation.ts](../packages/runtime/src/agent/conversation.ts)), all in the one chokepoint both surfaces share:
 
-1. **Window widened 3 → 5.** A 3-hit window dropped genuinely relevant near-misses below the prompt. The eval's `prod` (what the responder actually sees) went **R@5 92%→100%, MRR 0.88→0.90** (now at the vector ceiling); the gold node reaches the prompt in **12/12** cases (was 11/12). Probed cause: for "when does my licence disc renew", the user's vehicle page ranked #4 (outside the old cap) beside the actual licence PDF (#3) and a related note (#1), all now included. The settings-form default and existing agent rows persisted `3` explicitly, so the code default never reached them; [`server/web/scripts/widen-content-hits.ts`](../server/web/scripts/widen-content-hits.ts) (`pnpm -C server/web widen:content-hits --apply`, dry-run by default) bumps existing rows, **run once per env (dev + prod)**.
+1. **Window widened 3 → 5.** A 3-hit window dropped genuinely relevant near-misses below the prompt. The eval's `prod` (what the responder actually sees) went **R@5 92%→100%, MRR 0.88→0.90** (now at the vector ceiling); the gold node reaches the prompt in **12/12** cases (was 11/12). Probed cause: for "when does my licence disc renew", the user's vehicle page ranked #4 (outside the old cap) beside the actual licence PDF (#3) and a related note (#1), all now included. The settings-form default and existing agent rows persisted `3` explicitly, so the code default never reached them; [`server/web/scripts/widen-content-hits.ts`](../server/web/scripts/widen-content-hits.ts) (`bun run --cwd server/web widen:content-hits --apply`, dry-run by default) bumps existing rows, **run once per env (dev + prod)**.
 
 2. **System-docs hygiene.** Content hits now exclude `origin='system'` nodes (Mantle's own ~57 docs), a reference corpus, not personal memory. Verified: the "memory/brain architecture" query that used to surface memory.md now returns the user's own doc with 0 system-origin leaks. (Doesn't move the node-recall gold set; the gold cases are personal.)
 
@@ -467,7 +467,7 @@ whether quality moved.
 Re-run: build the copy, then
 
 ```bash
-ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall --cases=<gold.json> \
+ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:recall --cases=<gold.json> \
   --retrievers=search,passage,passage-vector,passage-keyword
 ```
 
@@ -743,10 +743,10 @@ Script: [`server/web/scripts/eval-route.ts`](../server/web/scripts/eval-route.ts
 the pure scoring and gate: `server/web/scripts/eval/route-score.ts` (tested).
 
 ```bash
-pnpm -C server/web eval:route --cases=<file> --rulesets=hybrid,vector,scored \
+bun run --cwd server/web eval:route --cases=<file> --rulesets=hybrid,vector,scored \
   --vectors=<cache.json> --pool=50 --out=<run.json>
-pnpm -C server/web eval:route --cases=<file> --rulesets=auto,auto-scored --vectors=<cache.json>
-pnpm -C server/web eval:route --cases=<file> --rulesets=auto --baseline=<run.json> --target=T3
+bun run --cwd server/web eval:route --cases=<file> --rulesets=auto,auto-scored --vectors=<cache.json>
+bun run --cwd server/web eval:route --cases=<file> --rulesets=auto --baseline=<run.json> --target=T3
 ```
 
 **Cases** are typed: `{id, query, type, flags?, profile?, expectChunks? |
@@ -986,7 +986,7 @@ every type.
 - **Passage windows**, optional per memory core, **off by default**
   (`embedding_config.chunk_windows`, migration 0229, table
   `content_chunk_windows`, halfvec, RLS follows the node). Switch and backfill
-  with `pnpm maintain chunk-windows` (dry run prints the count and the cost;
+  with `bun run maintain chunk-windows` (dry run prints the count and the cost;
   `--apply` switches it on and embeds; `--off`; `--clear`). Once on, the
   extractor writes windows with every chunk it rebuilds. Search: the
   `windows` option of `searchChunks`, read from the switch by `search_chunks`
@@ -1131,7 +1131,7 @@ query needs one more embed into the copy's cache, or it reaches the embedder.
 
 ## Automated eval: `recall_eval` + the memory-core-health heartbeat (2026-07-13)
 
-The harness above is manual (`pnpm -C server/web eval:recall`). The automated
+The harness above is manual (`bun run --cwd server/web eval:recall`). The automated
 half runs the same idea inside the memory core, on a schedule:
 
 - **Golden cases live in the memory core**: a note tagged `recall-eval-cases` whose
@@ -1140,7 +1140,7 @@ half runs the same idea inside the memory core, on a schedule:
   `expect` holds the same stable keys as `recall-gold.json` (since 2026-11-19),
   so a case written for the manual harness pastes in unchanged (the field name
   `expectNodeTitleIncludes` is accepted too). Get the keys of an item with
-  `pnpm -C server/web eval:recall --keys=<nodeId>` on the box. Prefer keys: an
+  `bun run --cwd server/web eval:recall --keys=<nodeId>` on the box. Prefer keys: an
   id dies when an item is made again, a key does not. Editable in the UI like
   any note, add a case the moment a recall miss annoys you.
 - **Gold is resolved once per run, by the same code as the harness**

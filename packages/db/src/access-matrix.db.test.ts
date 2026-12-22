@@ -2,7 +2,7 @@
  * The live grants equal the access matrix (member logins Phase 0b). Runs
  * against a MIGRATED database (CI's build-check provisions one; locally point
  * MANTLE_TEST_DATABASE_URL at any database `migrate` just ran on):
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/access-matrix.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/access-matrix.db.test.ts
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import postgres from 'postgres';

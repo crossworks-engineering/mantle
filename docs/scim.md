@@ -59,7 +59,7 @@ own disable, which ends every way in at once.
 1. Make a token, on the box or anywhere with the repo:
 
    ```bash
-   pnpm -C server/web scim-token
+   bun run --cwd server/web scim-token
    ```
 
    It writes a new token (256 random bits) once, to the terminal only, and

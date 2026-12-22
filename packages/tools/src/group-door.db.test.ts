@@ -5,7 +5,7 @@
  * a list holds. On a real, migrated Postgres, through the one gate, with a turn's
  * caller and the agent's context.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/group-door.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/group-door.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -1,9 +1,9 @@
 /**
  * Object-store one-shots, run with plain S3 calls so they work on any backend.
  *
- *   pnpm -C packages/storage objectstore:ensure   create S3_BUCKET if missing
- *   pnpm -C packages/storage objectstore:verify   re-hash every stored object
- *   pnpm -C packages/storage objectstore:copy-from --endpoint=<url> [--apply]
+ *   bun run --cwd packages/storage objectstore:ensure   create S3_BUCKET if missing
+ *   bun run --cwd packages/storage objectstore:verify   re-hash every stored object
+ *   bun run --cwd packages/storage objectstore:copy-from --endpoint=<url> [--apply]
  *       copy objects the store lacks from another S3 store (dry run unless
  *       --apply). Optional --bucket, --access-key, --secret-key, --region
  *       (default: this store's S3_BUCKET / S3_ACCESS_KEY / S3_SECRET_KEY /

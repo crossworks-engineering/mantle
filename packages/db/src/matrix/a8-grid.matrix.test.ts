@@ -18,9 +18,9 @@
  *
  * The workers: the cells split by kind over MANTLE_MATRIX_WORKERS (default
  * 4) workers, each on its own system and write-role connection, over one
- * fixture seeded once. `pnpm test:matrix`; the summary prints the counts.
+ * fixture seeded once. `bun run test:matrix`; the summary prints the counts.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test:matrix
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test:matrix
  */
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

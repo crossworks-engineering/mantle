@@ -18,7 +18,7 @@ import { updateAiWorker, listAiWorkers } from '@/lib/ai-workers';
 import { createAgent, updateAgent } from '@/lib/agents';
 // Workers, the persona's structure, and the specialist stack are all seeded from
 // the declarative manifest — the single source of truth shared with the CLI
-// `pnpm seed:*` scripts, the boot reconcile, and the integrity/config checker.
+// `bun run seed:*` scripts, the boot reconcile, and the integrity/config checker.
 import {
   applyManifest,
   seedToolCapabilities,

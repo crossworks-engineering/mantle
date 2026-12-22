@@ -21,7 +21,7 @@
  * through W (Write on or off), what X's Moderator gets; on one X alone
  * holds, which it does not read, nothing (not found, no manage).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/shared-item-rights.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/shared-item-rights.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

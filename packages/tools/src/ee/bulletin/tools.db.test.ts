@@ -7,7 +7,7 @@
  * member's refusal is the row rule's own; the gate refuses the same caller
  * before it (scope settings).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://... pnpm test packages/tools/src/ee/bulletin/tools.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://... bun run test packages/tools/src/ee/bulletin/tools.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

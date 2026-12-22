@@ -5,7 +5,7 @@
  * of the per-file draft autosave, plus optional tool-allowlist + SQLite schema.
  *
  * Session-authed like the other /api/apps routes (getOwnerOr401). For an
- * unauthenticated/headless push on a single-user box use `pnpm apps:push`, which
+ * unauthenticated/headless push on a single-user box use `bun run apps:push`, which
  * talks to the content layer directly (owner resolved at boot).
  *
  * Everything is checked BEFORE anything is written: the tool slugs, and the

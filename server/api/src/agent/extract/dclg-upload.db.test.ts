@@ -11,7 +11,7 @@
  *    the Reader's text is the file's text, with no furniture; the file's
  *    passages are its pages, one section `Page N` a page.
  *  - The same bytes again: the database stands, no parser job runs.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/dclg-upload.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/dclg-upload.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';

@@ -153,7 +153,7 @@ blind-merges (`packages/content/src/entity-dedup.ts`):
 **Surfaces:**
 - **`/settings/entities`**: the review UI: tiered candidate list, one-click
   **Merge** / **Dismiss** per row. The home for ongoing graph hygiene.
-- **`pnpm -C server/web entities:dedupe`**: the script: dry-run by default;
+- **`bun run --cwd server/web entities:dedupe`**: the script: dry-run by default;
   `--go` applies the auto tier; `--include-review` the rest; `--merge=a,b` one
   pair. Free (no LLM).
 
@@ -292,7 +292,7 @@ not the legal form; it had merged "3D Printing SA" into generic "3D printing").
 ## 7. Backfilling history
 
 Relations were added after most content was ingested, so old nodes have entities
-but no relations. **`pnpm -C server/web relations:backfill`** re-fires
+but no relations. **`bun run --cwd server/web relations:backfill`** re-fires
 `node_ingested` for nodes with mentions but no relations, running them back
 through the (now relations-aware) extractor, the same production path. Dry-run by
 default; `--go` to fire; `--types` / `--limit` / `--rate` to stage and pace.

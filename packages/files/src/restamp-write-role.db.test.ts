@@ -16,7 +16,7 @@
  *    defaults; and through @mantle/db's systemWork, in every check mode
  *    (the actor goes with the statement with the check off too).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/restamp-write-role.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/restamp-write-role.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

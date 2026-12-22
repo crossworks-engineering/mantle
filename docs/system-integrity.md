@@ -76,7 +76,7 @@ the seeder, the checker, onboarding, the `/debug` route, is server-side.
 
 ### a. CI drift-test: `manifest.test.ts`
 
-Pure (no DB). Fails `pnpm test` if anything dangles: a skill/agent referencing an
+Pure (no DB). Fails `bun run test` if anything dangles: a skill/agent referencing an
 unknown tool slug, an agent referencing a non-manifest skill, a delegate target
 that isn't an agent, a duplicate slug, a non-unique assist surface, a dangerous
 tool (`run_terminal`/`page_delete`) leaking into the persona grant, a skill
@@ -106,7 +106,7 @@ the persona is the manifest `assistant` or an operator persona like Saskia).
 
 Consumers:
 - `onboarding-provision.ts` `seedSpecialistStack` → `applyManifest(ownerId)` (gap-fill).
-- The 8 CLI scripts (`pnpm -C server/web seed:{pages,tables,remy,researcher,coder,
+- The 8 CLI scripts (`bun run --cwd server/web seed:{pages,tables,remy,researcher,coder,
   rich-writing,tables-skill,shared-skills}`) are **thin wrappers** →
   `applyManifest(o, { only/onlySkills, mode: 'overwrite' })`. `seed:shared-skills`
   additionally keeps its operator-persona wiring (`telegram-default`/`apostle-paul`
@@ -146,7 +146,7 @@ Surfaced two ways:
 - **New specialist agent:** add one `ManifestAgent` entry (+ its prompt in
   `prompts.ts`). It's automatically seeded by onboarding, wired into delegation,
   checked, and (if `assistSurface` set) bound to an editor panel. Add a thin CLI
-  wrapper script only if you want a `pnpm seed:<x>` entrypoint.
+  wrapper script only if you want a `bun run seed:<x>` entrypoint.
 - **New skill:** add one `ManifestSkill` entry (+ instructions). The drift-test
   validates its tools exist; agents reference it by slug.
 - **New tool:** add it to `@mantle/tools` (`BUILTIN_TOOLS`). The drift-test +

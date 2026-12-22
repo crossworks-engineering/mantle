@@ -17,7 +17,7 @@
  * The lookups run on the admin pool here: the rule is in the query (as the
  * member-apps tests prove theirs; on the admin pool the member's workspace is
  * the Team of the app's owner).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/builtins-app-data.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/builtins-app-data.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

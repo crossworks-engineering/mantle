@@ -5,7 +5,7 @@
  * chain — launch → system-DB journaling → queue dispatch → durable step → run
  * record with timing — without needing the long-lived service running.
  *
- *   pnpm -C server/api smoke
+ *   bun run --cwd server/api smoke
  */
 
 import { DBOS } from '@dbos-inc/dbos-sdk';

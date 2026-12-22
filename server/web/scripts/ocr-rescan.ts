@@ -5,10 +5,10 @@
  * page), then a summary and an embedding. Person-started only.
  *
  * Usage:
- *   pnpm ocr:rescan                      # DRY RUN: counts, pages, workers, est. USD
- *   pnpm ocr:rescan --limit=3            # dry run over the first 3 only
- *   pnpm ocr:rescan --apply --limit=3    # do 3 first, then look at the result
- *   pnpm ocr:rescan --apply              # all of them, in batches
+ *   bun run ocr:rescan                      # DRY RUN: counts, pages, workers, est. USD
+ *   bun run ocr:rescan --limit=3            # dry run over the first 3 only
+ *   bun run ocr:rescan --apply --limit=3    # do 3 first, then look at the result
+ *   bun run ocr:rescan --apply              # all of them, in batches
  *     --batch=<n>          nodes queued per batch (default 5)
  *     --batch-timeout=<m>  minutes to wait for a batch (default 30)
  *

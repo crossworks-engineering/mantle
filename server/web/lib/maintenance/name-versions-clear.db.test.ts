@@ -10,7 +10,7 @@
  * file: a moved stamp would queue a skipped file for a paid read). A second
  * run clears none. A scratch database,
  * dropped after (the clear is box-wide).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/maintenance/name-versions-clear.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/maintenance/name-versions-clear.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

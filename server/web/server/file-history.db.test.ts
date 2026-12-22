@@ -25,7 +25,7 @@
  *    user with Write on refused, a holder's Moderator allowed, a read-only
  *    login refused.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/file-history.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/file-history.db.test.ts
  */
 import { randomUUID, createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';

@@ -37,7 +37,7 @@
  *    row, and its children's, name the anchor.
  *
  * Fixtures are written as the superuser on this file's own client.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/activity-admins.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/activity-admins.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';

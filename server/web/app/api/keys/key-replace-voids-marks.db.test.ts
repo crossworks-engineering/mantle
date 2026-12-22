@@ -7,7 +7,7 @@
  * /api/keys/:id/rotate and a save over the same service and label now void
  * them; a key no connector uses voids nothing. Only the owner check is
  * stubbed.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test key-replace-voids-marks.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test key-replace-voids-marks.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

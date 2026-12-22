@@ -12,7 +12,7 @@
  *    (nodes.login_id, W7d fix round 1, L5), with no notify and updated_at
  *    kept; those of a chat sent back to pending are left with none;
  *  - re-runnable: a second run changes nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/telegram-chat-login-0271.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/telegram-chat-login-0271.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -1,5 +1,5 @@
 // Flat ESLint config for the whole monorepo. Formatting is Prettier's job
-// (see .prettierrc.json / `pnpm format`); ESLint here is purely for *code*
+// (see .prettierrc.json / `bun run format`); ESLint here is purely for *code*
 // correctness — dead code, unsafe patterns, real bugs — never style.
 //
 // Scope is deliberately syntactic (typescript-eslint `recommended`, not the
@@ -74,7 +74,7 @@ export default tseslint.config(
       // gitignored, so `eslint .` would parse its minified app-runtime
       // bundles as source and fail the pre-push gate.
       'apps/**',
-      // The docs site (Astro + Starlight) is its own pnpm workspace with its
+      // The docs site (Astro + Starlight) is its own Bun project with its
       // own toolchain; the root config has no parser setup for it.
       'docs-site/**',
       // Agent-tooling trees (.agents/, .codex/, .github/{agents,hooks,skills})

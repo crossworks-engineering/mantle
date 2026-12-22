@@ -23,10 +23,10 @@
  *  its signed-in login as an owner surface, never a `loginId` the test
  *  passes); a Moderator seat taken away during a turn (L5); a queued call
  *  of a workspace turn approved by someone else, and an elevated one its
- *  asker never approves (plan section 31). `pnpm test:edit-on` runs this
+ *  asker never approves (plan section 31). `bun run test:edit-on` runs this
  *  file with the actor check and the edit check on too.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a8-findings.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/a8-findings.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

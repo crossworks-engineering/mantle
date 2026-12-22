@@ -23,7 +23,7 @@
  *  - the three lanes carry a heartbeat: a job whose process died (active,
  *    its stamp gone stale) is failed and run again, long before its expiry;
  *    a running job is stamped each quarter of the heartbeat.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract-queue.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract-queue.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

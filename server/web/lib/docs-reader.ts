@@ -29,7 +29,7 @@ export function docHiddenNow(relPath: string, syncOn = serviceEnabled('sync')): 
   return !syncOn && SYNC_GUIDE_PAGES.has(relPath);
 }
 
-/** Collections for the disk reader. Detached dev (`pnpm dev:fe`) has no local
+/** Collections for the disk reader. Detached dev (`bun run dev:fe`) has no local
  *  Postgres, so it reads the built-ins straight off disk (the User Guide +
  *  system docs live in the repo) instead of the DB — a direct DB read here 500s
  *  the whole `/docs` route in detached mode (docs/db-less-dev.md). */

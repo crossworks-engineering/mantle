@@ -14,7 +14,7 @@
  *  - the retired client-responder agent is disabled, by slug, and kept
  *    (W8 integration); any other agent is left as it was;
  *  - re-runnable: a second run changes nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/level-roles-off-0273.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/level-roles-off-0273.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

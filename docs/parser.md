@@ -174,7 +174,7 @@ container the same way. The answer itself can no longer wedge it: it is
 streamed with a pipeline that settles when the connection closes, at any
 point.
 
-Outside the container (`pnpm dev`, the tests) only the job root is
+Outside the container (`bun run dev`, the tests) only the job root is
 checked: the host's processes and its `/tmp` are not the parser's.
 
 ## More copies
@@ -1371,7 +1371,7 @@ What does not get the default text:
   types that need an export (`needs_export`).
 
 Files stored before this, with a `no_parser` stamp: nothing happens by
-itself (no model run starts without a person). `pnpm maintain
+itself (no model run starts without a person). `bun run maintain
 extract-backfill --types=file` sends EVERY file that has no summary or no
 embedding to the extractor again, not only these. A file with a `no_parser`
 stamp then gets the default text, at one extract each. A scan or a picture
@@ -1678,10 +1678,10 @@ miss one.
 
 Reading a document again spends model money (a vision call a page, then a
 summary, an embedding and facts), so it needs the owner's word.
-`pnpm maintain ocr-rescan` does not list these documents: its candidates are
+`bun run maintain ocr-rescan` does not list these documents: its candidates are
 another bug's.
 
-`pnpm -C server/web blank:scans` (maintenance task `blank-scans`) does both
+`bun run --cwd server/web blank:scans` (maintenance task `blank-scans`) does both
 steps above and prints counts per codec, pages, the workers and an estimated
 USD, with no model call. `--apply --before=<YYYY-MM-DD>`, the day the box got
 v0.400.56 or later, clears and re-queues the hits read before that day (start
@@ -1695,8 +1695,8 @@ alone.
 
 ## Running it in development
 
-`pnpm dev` starts the parser natively next to everything else, bound to
-127.0.0.1:8095 (`pnpm dev:parser` runs it alone). The memory core finds it at
+`bun run dev` starts the parser natively next to everything else, bound to
+127.0.0.1:8095 (`bun run dev:parser` runs it alone). The memory core finds it at
 `PARSER_URL` (`.env.example`: `http://127.0.0.1:8095`); a token is
 optional. Documents, images and PDFs read with the workspace's packages alone, on Bun. The
 CAD and audio jobs start child programs: python3 with ezdxf, ezdwf, ezdwg, ezdgn

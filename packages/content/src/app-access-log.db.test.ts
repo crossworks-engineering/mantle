@@ -4,7 +4,7 @@
  * batches, whoever wrote them; error rows after 14 days, and past the newest
  * APP_ERROR_LOG_KEEP_PER_APP of an app (apps audit 2026-10-02, item 12);
  * newer rows stay; a dry run counts and deletes nothing. Seeds its own rows on a random owner; removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/app-access-log.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/app-access-log.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

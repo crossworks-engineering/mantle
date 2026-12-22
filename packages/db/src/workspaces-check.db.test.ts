@@ -3,7 +3,7 @@
  * 0; each kind of drift planted is counted, and only that kind. Each plant
  * runs in a transaction that is rolled back, so the plants do not add up.
  * The runner itself reads in a READ ONLY transaction.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-check.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/workspaces-check.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';

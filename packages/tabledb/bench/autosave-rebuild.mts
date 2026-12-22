@@ -8,7 +8,7 @@
  * ceiling, so it bounds the entire P1 universe), with and without the FTS5
  * trigram shadow (P2 adds it; P3 retires the rebuild entirely).
  *
- *   pnpm -C apps/web exec tsx ../../packages/tabledb/bench/autosave-rebuild.mts
+ *   bun run --cwd apps/web tsx ../../packages/tabledb/bench/autosave-rebuild.mts
  *
  * Record results in the Tables v2 plan/commit — the P1 "accept rebuild cost at
  * ≤10k rows" claim rests on these numbers.

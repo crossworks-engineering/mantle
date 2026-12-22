@@ -4,7 +4,7 @@
  * above it, not an arbitrary one. Runs the migration's own last statement,
  * scoped to this test's owner so other rows are never touched. Seeds its own
  * owner and rows and removes them.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/levels-follow-links.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/levels-follow-links.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

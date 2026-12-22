@@ -2,7 +2,7 @@
  * One page of a folder's files: a limit pages, it never
  * cuts. Reading every page gives every file once. Against a real, migrated
  * Postgres:
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/files/src/file-list-page.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/files/src/file-list-page.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

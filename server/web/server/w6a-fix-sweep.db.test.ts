@@ -17,7 +17,7 @@
  *    item (pages, drawings, apps, tables; an Admin user with Read only and
  *    a member).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w6a-fix-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w6a-fix-sweep.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

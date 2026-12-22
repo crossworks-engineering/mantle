@@ -3,7 +3,7 @@
  * build makes from the source today: built in memory the way
  * scripts/build.ts builds them, byte for byte. A failure here means the
  * source changed and the templates were not rebuilt: run
- * `pnpm -C packages/diagram-templates build` and commit them.
+ * `bun run --cwd packages/diagram-templates build` and commit them.
  */
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';

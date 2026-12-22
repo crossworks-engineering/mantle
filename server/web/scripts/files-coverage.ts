@@ -1,5 +1,5 @@
 /**
- * pnpm -C server/web files:coverage [--json]
+ * bun run --cwd server/web files:coverage [--json]
  *
  * How fully each file type is read on this box (the file ingestion
  * program's coverage check, lib/integrity/file-coverage.ts). Read only:

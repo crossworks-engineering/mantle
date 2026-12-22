@@ -20,7 +20,7 @@
  *  - `reply`: a tool that catches and replies errorMessage(err), as the one
  *    masking (watchDatabaseErrors + publicToolError) hands it on.
  *
- *   pnpm test packages/std/src/provider-answers.test.ts
+ *   bun run test packages/std/src/provider-answers.test.ts
  *   PROVIDER_ANSWERS_RECORD=main …   writes provider-answers.main.json (main only)
  *   PROVIDER_ANSWERS_RECORD=now …    writes provider-answers.now.json (to name changes)
  */

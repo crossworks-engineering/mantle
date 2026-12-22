@@ -2,8 +2,8 @@
  * Re-fold and re-chunk the pages, notes and drawings that embed other items
  * (lib/maintenance/refold-embeds.ts has the rule). Hand-run only: never wire it to a cron or a trigger.
  *
- *   pnpm maintain refold-embeds                    dry run: counts only
- *   pnpm maintain refold-embeds --go               rewrite text, chunks, vectors
+ *   bun run maintain refold-embeds                    dry run: counts only
+ *   bun run maintain refold-embeds --go               rewrite text, chunks, vectors
  *   --limit=N                                      the first N candidates
  *   --allow-remote-embedder                        embed on a non-local route
  *

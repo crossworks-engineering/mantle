@@ -52,8 +52,8 @@ without a word, so a clash would ship a migration no box runs. On a refusal
 nothing is merged: renumber in the branch's worktree (file name, journal tag
 and idx, a `when` above main's last), keep the renumber proof test, and re-run.
 
-`pnpm version:bump` is still there for release prep directly on main
-(`pnpm version:bump 0.19.3-alpha` to set an explicit version, tag drops as
+`bun run version:bump` is still there for release prep directly on main
+(`bun run version:bump 0.19.3-alpha` to set an explicit version, tag drops as
 usual), but it now **refuses to run on any other branch**: that's the
 mechanical enforcement of this section, same spirit as the pre-push demo gate.
 `--force` overrides when you genuinely know better.

@@ -17,7 +17,7 @@
  * the three read tools, a team-level tool group and agent of its own, and
  * one team page, one admin page and one admin journal entry with the same
  * fixed embedding (the migration gives the team page to Team).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/runtime/src/assistant/run-team-turn.viewer.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/runtime/src/assistant/run-team-turn.viewer.db.test.ts
  */
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

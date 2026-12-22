@@ -1,7 +1,7 @@
 /**
  * The Admin counts (admin-counts.mjs) and the SQL readings rights-counts.mjs
  * adds for them: each counter on small inputs, and the repo facts the pins
- * rest on. The pins themselves are checked by `pnpm arch:check`.
+ * rest on. The pins themselves are checked by `bun run arch:check`.
  */
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

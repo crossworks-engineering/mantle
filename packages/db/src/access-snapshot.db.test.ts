@@ -25,7 +25,7 @@
  * A change on purpose: run this file with `-u` on a workstation and commit
  * the new snapshot with the change, so the diff shows what moved.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/access-snapshot.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/access-snapshot.db.test.ts
  */
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -23,7 +23,7 @@
  * Any other actor miss is the cell's failure. The route cells have no known
  * failures: each one passes.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test:matrix
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test:matrix
  */
 import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';

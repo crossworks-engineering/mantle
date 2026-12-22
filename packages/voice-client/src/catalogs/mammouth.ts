@@ -22,7 +22,7 @@
  * brain-wide config; see docs/embeddings.md).
  *
  * Maintenance: Mammouth adds models often. Live discovery returns uncatalogued
- * ids too, and `pnpm -C server/web models:drift` reports them; add a row here
+ * ids too, and `bun run --cwd server/web models:drift` reports them; add a row here
  * when one should carry a price and a description.
  */
 

@@ -11,7 +11,7 @@
  *    the file's text (a summary of the tables, then their rows).
  *  - An `.accdb` encrypted with a password: no tab (the word `no-rows`), the
  *    text that says it is locked, and the cut `access_password` noted.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/access-upload.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/access-upload.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';

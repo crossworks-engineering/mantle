@@ -26,7 +26,7 @@
  *    L1, L2, L5: process_extraction, the owner preferences and
  *    unsupersedeNode never reach outside the scope.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7a-admin-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w7a-admin-scope.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

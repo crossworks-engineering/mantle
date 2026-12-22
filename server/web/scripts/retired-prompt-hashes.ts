@@ -15,8 +15,8 @@
  * a box may have booted it). A manifest hash git does not know is listed as
  * UNKNOWN. Needs the full history (not a shallow clone). Read-only.
  *
- *   pnpm -C server/web prompts:retired          # the report
- *   pnpm -C server/web prompts:retired --check  # exit 1 on MISSING / UNKNOWN
+ *   bun run --cwd server/web prompts:retired          # the report
+ *   bun run --cwd server/web prompts:retired --check  # exit 1 on MISSING / UNKNOWN
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

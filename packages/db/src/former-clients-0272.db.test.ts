@@ -20,7 +20,7 @@
  *    closed in W8d; done in the migration since the W8 integration, as a
  *    migrated box never runs the review homes again); a second run changes
  *    nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/former-clients-0272.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/former-clients-0272.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

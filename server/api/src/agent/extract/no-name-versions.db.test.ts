@@ -11,7 +11,7 @@
  * The model is a fake chat adapter, the embedder gives each text its own
  * vector, and no parser is reached (text files). A migrated scratch database,
  * dropped after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/no-name-versions.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/no-name-versions.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';

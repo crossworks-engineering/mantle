@@ -5,7 +5,7 @@
  *   1. Generate a new 32-byte base64 key: `openssl rand -base64 32`.
  *   2. Add it to .env.local as MANTLE_MASTER_KEY_NEXT (keep
  *      MANTLE_MASTER_KEY = the old one).
- *   3. Run: `pnpm -C server/web rotate:master-key`.
+ *   3. Run: `bun run --cwd server/web rotate:master-key`.
  *      - Every sealed column is decrypted with the matching key (via
  *        the version byte) and re-sealed under the new one. Rows
  *        already on v2 are skipped.

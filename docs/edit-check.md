@@ -317,7 +317,7 @@ enterLoginWrite).
 - `packages/db/src/edit-check.db.test.ts`: the switch, `off` / `warn` /
   `on`, the read-only refusal, the heads filter, the keys and columns, the
   app switches, the definers, migrate's sync, coverage.
-- `pnpm test:edit-on`: the write-path cells with both checks on
+- `bun run test:edit-on`: the write-path cells with both checks on
   (`MANTLE_TEST_EDIT_CHECK` switches each scratch database, as an operator
   switches a box).
 

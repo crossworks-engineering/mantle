@@ -39,7 +39,7 @@
  *  9b. by hand (no app), the same new file lands with no confirm and is
  *     read where its folder is read (owner's word, 2026-11-12);
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/team-app-files.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/team-app-files.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

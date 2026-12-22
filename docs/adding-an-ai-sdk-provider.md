@@ -185,7 +185,7 @@ option names are greppable:
 
 ```sh
 grep -oE "^\s+(instructions|messages|maxOutputTokens|providerOptions|toolChoice)\??:" \
-  node_modules/.pnpm/ai@*/node_modules/ai/dist/index.d.ts | sort -u
+  node_modules/.bun/ai@*/node_modules/ai/dist/index.d.ts | sort -u
 ```
 
 ---
@@ -196,7 +196,7 @@ grep -oE "^\s+(instructions|messages|maxOutputTokens|providerOptions|toolChoice)
    static model catalogue in `packages/voice/src/catalogs/`. Unchanged from the
    hand-written route; the SDK does not supply either.
 2. **Install the provider package** into `packages/voice` with a **caret** range
-   (`pnpm add @ai-sdk/<provider>@^x.y.z`). A bare `pnpm add pkg@version` pins
+   (`bun add @ai-sdk/<provider>@^x.y.z`). A bare `bun add pkg@version` pins
    exact, which freezes you out of in-range fixes.
 3. **Write the adapter.** The removed `anthropic-chat-aisdk.ts` is the worked
    example, recover it from git history (see "Current state") and copy from

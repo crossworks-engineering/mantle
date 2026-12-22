@@ -1,5 +1,5 @@
 /**
- * The operator's recovery of the System workspace (pnpm -C server/web
+ * The operator's recovery of the System workspace (bun run --cwd server/web
  * system:add --email <x>). System is a subset of the Admin users: only a
  * System user adds someone there, so a brain whose System users are all
  * gone (left, disabled, deleted with the box's last word) has no way back

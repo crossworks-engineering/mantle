@@ -9,10 +9,10 @@
  * shortlist looks exactly like a considered one, which is why this had to
  * become a thing you can RUN rather than a thing someone remembers to redo.
  *
- *   pnpm -C server/web models:curate            # plan only (the default)
- *   pnpm -C server/web models:curate --apply    # write it into curated_models
- *   pnpm -C server/web models:curate --export packages/client-types/src/model-pools-data.json
- *   pnpm -C server/web models:curate --json     # machine-readable plan
+ *   bun run --cwd server/web models:curate            # plan only (the default)
+ *   bun run --cwd server/web models:curate --apply    # write it into curated_models
+ *   bun run --cwd server/web models:curate --export packages/client-types/src/model-pools-data.json
+ *   bun run --cwd server/web models:curate --json     # machine-readable plan
  *
  * `--export` writes the repo-shipped TEMPLATE, in the same shape the
  * /api/model-pools/export route emits, so a re-curation is a file swap. It

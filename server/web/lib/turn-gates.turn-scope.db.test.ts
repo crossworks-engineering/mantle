@@ -16,7 +16,7 @@
  *    resource, Write and Moderator rules.
  *
  * On a scratch database of its own: the workspaces migration is per brain.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/turn-gates.turn-scope.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/turn-gates.turn-scope.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

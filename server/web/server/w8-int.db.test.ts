@@ -9,7 +9,7 @@
  *    assistants: a responder on no workspace gains nothing, whatever its
  *    frozen level.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w8-int.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w8-int.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';

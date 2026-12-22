@@ -12,7 +12,7 @@
  * until answers are filed, so a sheet skipped on the way (no crop endpoint, a
  * drawing replaced since it was read, the request cap) leaves none. Made-up
  * drawing, no model is reached.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/ee/cad/circuit-trace/checks-store.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/tools/src/ee/cad/circuit-trace/checks-store.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';

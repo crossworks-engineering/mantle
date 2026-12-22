@@ -32,12 +32,12 @@
  *                     when the use is off.
  *
  * Usage:
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall --rank-k=30
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall --case=sermon-potter-clay
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall --baseline=scripts/eval/last-run.json
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall --json    # machine-readable only
- *   ALLOWED_USER_ID=<uuid> pnpm -C server/web eval:recall --retrievers=passage,passage-vector,passage-keyword
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:recall
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:recall --rank-k=30
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:recall --case=sermon-potter-clay
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:recall --baseline=scripts/eval/last-run.json
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:recall --json    # machine-readable only
+ *   ALLOWED_USER_ID=<uuid> bun run --cwd server/web eval:recall --retrievers=passage,passage-vector,passage-keyword
  *
  * `--retrievers=` picks a subset. Without `prod` no responder agent is needed,
  * so the passage retrievers also run against a bare corpus copy (the scale

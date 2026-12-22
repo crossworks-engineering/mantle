@@ -9,7 +9,7 @@
  * its calls, and the embedder gives each text its own vector, so the keyword arm
  * is what finds a value. The bytes, the rows and the chunks are real. A migrated
  * scratch database, dropped after.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/no-table.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/no-table.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';

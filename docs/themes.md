@@ -26,8 +26,8 @@ role is derived. That is the whole design; everything below is mechanism.
 
 ```sh
 # edit packages/share-ui/themes/seeds.mjs, then:
-pnpm themes:build     # regenerates themes.css + the registry
-pnpm test             # contract + drift + generator suites
+bun run themes:build     # regenerates themes.css + the registry
+bun run test             # contract + drift + generator suites
 ```
 
 Adding a **theme** is a seed record (~10 lines, unlisted tokens fall down the

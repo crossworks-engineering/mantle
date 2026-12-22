@@ -6,7 +6,7 @@
  * and the table check agree). Two rows holding the same key value keep their
  * own ids. Placeholder key strings only; nothing calls Anthropic.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test anthropic-workspace.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test anthropic-workspace.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

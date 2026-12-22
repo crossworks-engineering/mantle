@@ -16,7 +16,7 @@
  *  - `skill_get` reads an enabled skill for a member, and refuses a disabled
  *    one with the way to find a slug.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/mcp-chat-record.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/mcp-chat-record.db.test.ts
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

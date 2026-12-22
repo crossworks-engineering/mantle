@@ -34,7 +34,7 @@
  *
  * The cells run with the box modes warn (the full run) and on.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/auth/admin-facts.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/auth/admin-facts.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

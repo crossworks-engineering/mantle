@@ -5,8 +5,8 @@
  * definition. Plain SQL, no model.
  *
  * Usage:
- *   pnpm device-tokens:reap           # DRY RUN: counts only, writes nothing
- *   pnpm device-tokens:reap --apply   # delete them
+ *   bun run device-tokens:reap           # DRY RUN: counts only, writes nothing
+ *   bun run device-tokens:reap --apply   # delete them
  */
 
 import { env } from '@mantle/config';

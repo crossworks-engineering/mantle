@@ -10,7 +10,7 @@
  * one PDF's read failed 303 times in 36 hours): a failure that said itself
  * in an `extractor_run` trace gets no new job by itself; one with no such
  * trace (a busy parser) is sent again.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/runtime-drain.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/runtime-drain.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

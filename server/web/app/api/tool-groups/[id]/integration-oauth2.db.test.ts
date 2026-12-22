@@ -4,7 +4,7 @@
  * the binding is stored whole. On a real, migrated Postgres; only the owner
  * check is stood in. Seeds its own brain and removes it.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test integration-oauth2.db.test
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test integration-oauth2.db.test
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

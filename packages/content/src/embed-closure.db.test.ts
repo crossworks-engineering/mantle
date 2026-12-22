@@ -6,7 +6,7 @@
  * still records the edge (the Grant Access panel and the share pages read
  * it), and nothing of it announces the embed to the extractor. "Grant these
  * too" in the Grant Access panel is the only way an embed gains readers.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/embed-closure.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/embed-closure.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

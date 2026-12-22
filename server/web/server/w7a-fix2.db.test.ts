@@ -19,7 +19,7 @@
  *  Nit: an item id written as a non-canonical uuid is refused.
  *
  * Only the model, its key, the embedder and the decider are faked.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w7a-fix2.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/w7a-fix2.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';

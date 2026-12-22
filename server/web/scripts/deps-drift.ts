@@ -9,9 +9,9 @@
  * Read-only and free: it reads local package.json files and the public npm
  * registry. It never writes, never installs, and never touches the database.
  *
- *   pnpm -C server/web deps:drift            # in-range drift only (the actionable set)
- *   pnpm -C server/web deps:drift --majors   # also list out-of-range majors
- *   pnpm -C server/web deps:drift --json     # machine-readable
+ *   bun run --cwd server/web deps:drift            # in-range drift only (the actionable set)
+ *   bun run --cwd server/web deps:drift --majors   # also list out-of-range majors
+ *   bun run --cwd server/web deps:drift --json     # machine-readable
  *
  * The computation lives in `lib/maintenance/deps-drift.ts` so the nightly cron
  * runs the same definition — the cron dispatches in-process and never spawns
@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   }
 
   console.log(`${checked} distinct packages checked.`);
-  console.log(`\n── In-range drift (a plain \`pnpm update\` would take these) ──`);
+  console.log(`\n── In-range drift (a plain \`bun update\` would take these) ──`);
   if (!inRangeDrift.length)
     console.log('  none — every range is resolved to its newest in-range version');
   for (const d of [...inRangeDrift].sort((a, b) => a.pkg.localeCompare(b.pkg))) {

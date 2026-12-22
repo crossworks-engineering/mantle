@@ -16,8 +16,8 @@
  * created after the fix carry data.content; the clobbered ones don't.
  *
  * Usage:
- *   pnpm -C server/web regenerate:digests            # repair
- *   pnpm -C server/web regenerate:digests --dry-run  # list, don't write
+ *   bun run --cwd server/web regenerate:digests            # repair
+ *   bun run --cwd server/web regenerate:digests --dry-run  # list, don't write
  */
 
 import { and, asc, eq, sql } from 'drizzle-orm';

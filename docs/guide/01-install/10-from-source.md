@@ -13,12 +13,12 @@ This repo is the memory core only: it serves the API on `http://localhost:3000` 
 
 ## Start the memory core
 
-1. Get the code and the pinned pnpm:
+1. Get the code and the pinned Bun:
 
    ```bash
    git clone https://github.com/crossworks-engineering/mantle && cd mantle
-   corepack enable && corepack prepare pnpm@11.28.5 --activate
-   pnpm install
+   curl -fsSL https://bun.sh/install | bash -s "bun-v$(cat .bun-version)"
+   bun install
    ```
 
 2. Create the env file. It goes in `server/web`, not the repo root:
@@ -38,10 +38,10 @@ This repo is the memory core only: it serves the API on `http://localhost:3000` 
 4. Start everything:
 
    ```bash
-   pnpm start
+   bun run start
    ```
 
-   It starts the containers, runs the database migrations, and starts the API, MCP server and workers. Use `pnpm start`, not `pnpm up`: pnpm treats `up` as `update`.
+   It starts the containers, runs the database migrations, and starts the API, MCP server and workers.
 
 ## Start the UI
 
@@ -49,9 +49,9 @@ This repo is the memory core only: it serves the API on `http://localhost:3000` 
 
    ```bash
    git clone https://github.com/crossworks-engineering/mantle-client && cd mantle-client
-   pnpm install
+   bun install
    echo "MANTLE_REMOTE=http://localhost:3000" > client/web/.env.detached.local
-   pnpm dev:fe --port 3001
+   bun run dev:fe --port 3001
    ```
 
 2. Open `http://localhost:3001` and [create your account](../02-first-steps/01-create-account.md). A dev memory core asks for no setup code.
@@ -62,10 +62,10 @@ Run these in the mantle checkout:
 
 | Command      | What it does                                                         |
 | ------------ | -------------------------------------------------------------------- |
-| `pnpm start` | Start from cold: containers, migrations, servers                     |
-| `pnpm dev`   | Servers only, when the containers already run                        |
-| `pnpm stop`  | Stop the containers and keep the data                                |
-| `pnpm reset` | Wipe the dev memory core and rebuild it (asks first, backs up first) |
+| `bun run start` | Start from cold: containers, migrations, servers                     |
+| `bun run dev`   | Servers only, when the containers already run                        |
+| `bun run stop`  | Stop the containers and keep the data                                |
+| `bun run reset` | Wipe the dev memory core and rebuild it (asks first, backs up first) |
 
 ## Next
 

@@ -14,7 +14,7 @@
  * separate process from the web app, so it doesn't share the web's in-process
  * realtime bridge.
  *
- * Runs as `pnpm worker:push:dev` locally and the `worker_push` service in prod.
+ * Runs as `bun run worker:push:dev` locally and the `worker_push` service in prod.
  *
  * The NOTIFY fires twice for a streamed turn: on the 'pending' insert (empty
  * text) and on the finalize update (migration 0156). Only the finished one is

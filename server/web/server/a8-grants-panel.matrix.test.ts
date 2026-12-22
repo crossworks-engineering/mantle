@@ -27,7 +27,7 @@
  *    it is a definer (mantle_ws_admin_id) and the scope reads it.
  * The answers are pinned.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test:matrix
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test:matrix
  */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

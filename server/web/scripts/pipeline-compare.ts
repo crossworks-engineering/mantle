@@ -8,8 +8,8 @@
  * names, the columns, the row count and one hash of the rows of each tab.
  * Needs the parser service.
  *
- *   pnpm pipeline:compare --pipeline=<id>                     # DRY RUN, the count
- *   pnpm pipeline:compare --pipeline=<id> --apply             # compare them
+ *   bun run pipeline:compare --pipeline=<id>                     # DRY RUN, the count
+ *   bun run pipeline:compare --pipeline=<id> --apply             # compare them
  *     --file=<id>[,<id>]  these files only
  *     --folder=<id>       this folder, and below
  *     --limit=<n>         files compared per run (default 100, at most 1000)

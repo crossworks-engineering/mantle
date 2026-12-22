@@ -288,11 +288,11 @@ Skeleton JSON, never raw internals, and is a separate decision.
 
 ```bash
 # stale or unrendered snapshots (dry run first)
-pnpm -C server/web exec bun scripts/draws-re-render.ts --dry-run
-pnpm -C server/web exec bun scripts/draws-re-render.ts            # heal
-pnpm -C server/web exec bun scripts/draws-re-render.ts --all      # force re-render
+bun --cwd=server/web scripts/draws-re-render.ts --dry-run
+bun --cwd=server/web scripts/draws-re-render.ts            # heal
+bun --cwd=server/web scripts/draws-re-render.ts --all      # force re-render
 
-pnpm e2e   # hermetic suite incl. the draw lifecycle; Linux only (needs setsid)
+bun run e2e   # hermetic suite incl. the draw lifecycle; Linux only (needs setsid)
 ```
 
 **Upgrading the pin**: bump `@excalidraw/excalidraw` (exact), load a corpus of

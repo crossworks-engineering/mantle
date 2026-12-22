@@ -7,7 +7,7 @@
  *
  * Needs a Chrome (MANTLE_TEST_CHROME, a usual install path, or puppeteer's
  * cache) and the built canvas and share runtimes (server/web/public/
- * canvas-runtime and share-runtime, made by `pnpm -C server/web build`). Without either it skips,
+ * canvas-runtime and share-runtime, made by `bun run --cwd server/web build`). Without either it skips,
  * and says so loudly, as the A8 matrix does without a database.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ if (!chrome || !runtimeBuilt) {
   console.warn(
     [
       bar,
-      `CANVAS LIBRARY EXAMPLES SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the canvas and share runtimes are not built (pnpm -C server/web build)'}.`,
+      `CANVAS LIBRARY EXAMPLES SKIPPED: ${!chrome ? 'no Chrome found (set MANTLE_TEST_CHROME)' : 'the canvas and share runtimes are not built (bun run --cwd server/web build)'}.`,
       'The canvas_library guides’ examples were not rendered in a browser.',
       bar,
     ].join('\n'),

@@ -7,7 +7,7 @@
  * mention chip always keeps its label: the author's own words). After a grant change
  * `refoldPageTexts` rewrites the text, and nothing else happens: no summary,
  * version or updated_at change, no announcement to the extractor.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/content/src/pages/level-text.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/content/src/pages/level-text.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';

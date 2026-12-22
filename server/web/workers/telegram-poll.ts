@@ -1,5 +1,5 @@
 /**
- * Channel polling worker. Runs as a separate Node process during `pnpm dev`
+ * Channel polling worker. Runs as a separate Node process during `bun run dev`
  * and as the `telegram_poll` service in prod.
  *
  * Generic supervisor over a **channel-poller registry** (docs/comms-channels.md

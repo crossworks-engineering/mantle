@@ -5,10 +5,10 @@
  * every page), then a summary, an embedding and facts.
  *
  * Usage:
- *   pnpm blank:scans                               # DRY RUN: counts, codecs, pages, est. USD
- *   pnpm blank:scans --before=2026-11-03           # dry run, only files read before that day
- *   pnpm blank:scans --apply --before=2026-11-03 --limit=3
- *   pnpm blank:scans --apply --before=2026-11-03   # all of them, in batches
+ *   bun run blank:scans                               # DRY RUN: counts, codecs, pages, est. USD
+ *   bun run blank:scans --before=2026-11-03           # dry run, only files read before that day
+ *   bun run blank:scans --apply --before=2026-11-03 --limit=3
+ *   bun run blank:scans --apply --before=2026-11-03   # all of them, in batches
  *     --before=<YYYY-MM-DD>  the day this box got v0.400.56 or later (required with --apply)
  *     --ocr-max-chars=<n>    an OCR'd file with more text than n a page is left alone (default 200)
  *     --limit=<n>            at most n files

@@ -324,7 +324,7 @@ marker lines), the note about 40 on a system prompt that is cached per
 worker. Extraction, reflection and digest quality could shift a little,
 most likely on the small local models (a model may echo a marker or treat
 the fenced text more cautiously). No paid model eval was run for this
-change; `pnpm -C server/web eval:recall` and `pnpm -C server/api bench:memory` are the checks to run
+change; `bun run --cwd server/web eval:recall` and `bun run --cwd server/api bench:memory` are the checks to run
 on the dev box before rolling it wider.
 
 The chat archive summary (`packages/runtime/src/agent/chat-archive.ts`,

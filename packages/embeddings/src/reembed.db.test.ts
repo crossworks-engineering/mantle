@@ -4,7 +4,7 @@
  * no vector, but never the extract-exempt ones (a Forum archive page, a team
  * request no admin has acted on), which are never indexed (audit F27). A dry
  * run counts the rows it would embed and writes nothing.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/embeddings/src/reembed.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/embeddings/src/reembed.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -64,15 +64,15 @@ The command Claude spawns depends on where your Mantle runs. Three shapes:
 
 ### A. Dev checkout on the same machine
 
-The dev stack (`pnpm start`) already launches the MCP server for Claude
+The dev stack (`bun run start`) already launches the MCP server for Claude
 Code in the repo; for Claude Desktop point it at the same entry:
 
 ```json
 {
   "mcpServers": {
     "mantle": {
-      "command": "pnpm",
-      "args": ["--dir", "/path/to/mantle/server/mcp", "start"]
+      "command": "bun",
+      "args": ["run", "--silent", "--cwd", "/path/to/mantle/server/mcp", "start"]
     }
   }
 }

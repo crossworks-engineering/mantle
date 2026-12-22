@@ -231,7 +231,7 @@ export type DiscoveryResult<T> = {
    * and dropping it. grok-4.5 shipped, our dropdown never mentioned it, and
    * nothing anywhere could have said so.
    *
-   * Consumed by `pnpm -C server/web models:drift`. See {@link catalogDrift}.
+   * Consumed by `bun run --cwd server/web models:drift`. See {@link catalogDrift}.
    */
   liveIds?: string[];
 };

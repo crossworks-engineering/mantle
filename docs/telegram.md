@@ -97,7 +97,7 @@ Corrected registration:
 ```bash
 claude mcp remove mantle -s local
 claude mcp add mantle -s local -- \
-  pnpm -C ~/Projects/mantle/server/mcp start
+  bun run --cwd ~/Projects/mantle/server/mcp start
 ```
 
 The `--` is critical, without it `claude mcp add` swallows the args
@@ -234,7 +234,7 @@ Mirrors `packages/email` conventions.
 - `server/web/package.json`, added `worker:telegram:dev` script + the
   `@mantle/telegram` workspace dep + `seed:telegram` script.
 - `server/mcp/package.json`, added `@mantle/telegram` dep.
-- Root `package.json`, the `pnpm dev` concurrent group now includes
+- Root `package.json`, the `bun run dev` concurrent group now includes
   the telegram worker as `tg` (yellow).
 
 ## MCP tools (Claude-facing API)
@@ -273,13 +273,13 @@ always-on. For now you just call `telegram_pending` manually.
   exits.** Restart it any time with:
   ```bash
   cd ~/Projects/mantle/server/web && \
-    pnpm worker:telegram:dev
+    bun run worker:telegram:dev
   ```
-  Or just `pnpm dev` from the root for the full stack.
+  Or just `bun run dev` from the root for the full stack.
 - **Mantle MCP server**: registered at **local** scope (per-project)
   in `~/.claude.json` under the project entry for
   `~/Projects/mantle`. Command:
-  `pnpm -C ~/Projects/mantle/server/mcp start`.
+  `bun run --cwd ~/Projects/mantle/server/mcp start`.
   Verified `✓ Connected` via `claude mcp get mantle`. **Requires
   Claude Code restart** to be loaded into a session, `/reload-plugins`
   is plugin-only. (Earlier in the day the entry was broken, see the
@@ -323,7 +323,7 @@ telegram_messages   (one unprocessed test)
    ```bash
    cd ~/Projects/mantle
    ./scripts/dev-tunnel.sh --background
-   pnpm -C server/web worker:telegram:dev &
+   bun run --cwd server/web worker:telegram:dev &
    ```
 
 2. **Verify mantle MCP is loaded.** Run `claude mcp list` from a
@@ -355,7 +355,7 @@ In rough priority order:
   `/settings/accounts` shape used for email.
 - **Always-on worker**: currently the worker dies when its parent
   shell exits. Either run under launchd (mirroring the abandoned
-  `telegram-robust` plist) or include it in a `pnpm dev` always-on
+  `telegram-robust` plist) or include it in a `bun run dev` always-on
   setup with `pm2 / launchctl`.
 - **A slash command** like `/tg-tick` (a Claude Code skill) so
   `/loop /tg-tick` reliably drains the inbox without re-explaining the
@@ -423,11 +423,11 @@ server/web/scripts/seed-telegram.ts                      (new)
 server/web/package.json                                  (added scripts + dep)
 server/mcp/src/server.ts                                 (added 7 tools)
 server/mcp/package.json                                  (added dep)
-package.json                                           (added tg to pnpm dev)
+package.json                                           (added tg to bun run dev)
 docs/telegram.md                                       (this file)
 ```
 
-`pnpm typecheck` is green across the workspace as of writing.
+`bun run typecheck` is green across the workspace as of writing.
 
 ## Things deliberately left alone
 

@@ -18,7 +18,7 @@
  * are made here, after migrate granted on the tables there were).
  * Wired into `scripts/up.sh` (dev) and the production migrate gate.
  *
- * Usage:  pnpm -C server/web pgboss:init   (reads DATABASE_URL from .env.local)
+ * Usage:  bun run --cwd server/web pgboss:init   (reads DATABASE_URL from .env.local)
  */
 
 import { PgBoss } from 'pg-boss';

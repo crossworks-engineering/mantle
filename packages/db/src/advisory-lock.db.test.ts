@@ -5,7 +5,7 @@
  * each other during a roll. And the two exclude each other live: while one
  * transaction holds main's lock, the helper's try fails.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/advisory-lock.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/advisory-lock.db.test.ts
  */
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';

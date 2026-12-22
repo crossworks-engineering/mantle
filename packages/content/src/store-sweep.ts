@@ -12,7 +12,7 @@
  * nothing at all when a hard stop trips (a row outside the root, no row
  * naming any file, a row back on an older revision). Plain files
  * and one read of the rows: no model, no extraction, no notify. Run by the
- * maintenance worker (`store-sweep`) and `pnpm store:sweep`.
+ * maintenance worker (`store-sweep`) and `bun run store:sweep`.
  *
  * Server-only (node:fs).
  */

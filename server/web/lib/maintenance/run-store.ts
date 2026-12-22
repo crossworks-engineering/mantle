@@ -1,6 +1,6 @@
 /**
  * Server-side maintenance run store: spawns a registry task's script as a
- * child process (same invocation as `pnpm maintain`), line-buffers its
+ * child process (same invocation as `bun run maintain`), line-buffers its
  * output, and exposes the current/last run for the polling UI.
  *
  * Single-flight by design — one run at a time, app-wide. This is a

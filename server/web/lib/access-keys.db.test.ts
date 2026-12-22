@@ -25,7 +25,7 @@
  *    prefix from the same address is not locked out;
  *  - key.created, key.revoked and key.refused land in the audit log.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/access-keys.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/access-keys.db.test.ts
  */
 import { createHash, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';

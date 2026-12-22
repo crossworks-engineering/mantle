@@ -8,7 +8,7 @@ import { composeServices, serverImageCmd } from '../scripts/boot-smoke.mjs';
 
 /**
  * scripts/run-service.sh starts web, api and the workers on Bun, which starts
- * the entry by itself in its package (no pnpm or tsx process above it).
+ * the entry by itself in its package (no package-script or tsx process above it).
  */
 const ROOT = join(import.meta.dirname, '..');
 const SCRIPT = join(ROOT, 'scripts/run-service.sh');

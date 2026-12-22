@@ -14,7 +14,7 @@
  *    answered; the answer is handed out once, then gone; a call not sent in
  *    time is answered `expired`; at most 10 wait per box.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/lib/ee/control/tool-channel.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/ee/control/tool-channel.db.test.ts
  */
 import { generateKeyPairSync, createPublicKey, randomUUID, type KeyObject } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';

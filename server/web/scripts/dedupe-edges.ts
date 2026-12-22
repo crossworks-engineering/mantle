@@ -13,9 +13,9 @@
  * periods — so they are NOT touched unless you explicitly pass --relation.
  *
  * Usage:
- *   pnpm dedupe:edges                 # DRY RUN — report only, deletes nothing
- *   pnpm dedupe:edges --apply         # actually delete the duplicates
- *   pnpm dedupe:edges --relation=foo  # a different relation (understand the
+ *   bun run dedupe:edges                 # DRY RUN — report only, deletes nothing
+ *   bun run dedupe:edges --apply         # actually delete the duplicates
+ *   bun run dedupe:edges --relation=foo  # a different relation (understand the
  *                                     # temporal caveat above first)
  *
  * Idempotent: once clean, it's a no-op.

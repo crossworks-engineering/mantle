@@ -8,9 +8,9 @@
  * Four write paths now refuse that (docs/model-pools.md), but a guard only
  * protects the NEXT write — this finds what predates it.
  *
- *   pnpm -C server/web models:pool-fit          # human-readable
- *   pnpm -C server/web models:pool-fit --all    # also list what is fine
- *   pnpm -C server/web models:pool-fit --json   # machine-readable
+ *   bun run --cwd server/web models:pool-fit          # human-readable
+ *   bun run --cwd server/web models:pool-fit --all    # also list what is fine
+ *   bun run --cwd server/web models:pool-fit --json   # machine-readable
  *
  * The computation lives in `lib/maintenance/pool-fit-run.ts` so the nightly
  * cron runs the same definition; this file is its terminal presentation.

@@ -5,8 +5,8 @@
  * Workspaces, in one go. lib/workspace-ticks.ts has the rule.
  *
  * Usage:
- *   pnpm -C server/web ws:clear-member-ticks --workspace <id>            # DRY RUN: counts only
- *   pnpm -C server/web ws:clear-member-ticks --workspace <id> --apply    # clear them
+ *   bun run --cwd server/web ws:clear-member-ticks --workspace <id>            # DRY RUN: counts only
+ *   bun run --cwd server/web ws:clear-member-ticks --workspace <id> --apply    # clear them
  *   --workspace former-team   the workspace 0286 made normal (no id needed)
  *
  * Admin users keep their tick, and the workspace keeps at least one

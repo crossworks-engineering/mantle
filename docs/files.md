@@ -223,7 +223,7 @@ new picture pass, section 10a), and a DWF with thumbnails only.
 
 ## 6. Configuring `MANTLE_FILES_ROOT`
 
-- **Dev default**: `./data/files` (gitignored). `pnpm dev` writes
+- **Dev default**: `./data/files` (gitignored). `bun run dev` writes
   there directly.
 - **Docker compose**: `mantle_files_data` volume mounted to
   `/data/files` in the `web` and `agent` containers, exposed via
@@ -551,7 +551,7 @@ What the memory core did with a file, derived live (nothing new is stored):
   takes too, so an Admin builds those databases with no model. A file not read yet or indexed by name is counted, never "not full".
   Two ways in, one function: the corpus audit's line `file_coverage` (the
   popular types, the five with the most files not full) and
-  `pnpm -C server/web files:coverage [--json]` (every type, with skip
+  `bun run --cwd server/web files:coverage [--json]` (every type, with skip
   reasons and cuts by reason). Read only: one SELECT in a READ ONLY
   transaction, the listing of the database folder, and the one-word first
   line of the `.none` names of its files (a word of `unreadable` is no
@@ -944,7 +944,7 @@ it.
 ## 10. External-edit watcher
 
 A separate worker (`server/web/workers/files-watch.ts`, runs as the
-`files` lane in `pnpm dev`) uses [chokidar](https://github.com/paulmillr/chokidar)
+`files` lane in `bun run dev`) uses [chokidar](https://github.com/paulmillr/chokidar)
 to observe `MANTLE_FILES_ROOT` and reflect off-Mantle disk changes back
 into the DB. So if you `vim` a markdown file on the host, or Syncthing
 drops a new PDF into the folder, the row updates without any UI action.
@@ -1032,7 +1032,7 @@ ssh <box> docker exec mantle_web pnpm maintain name-versions-clear --apply  # cl
 ```
 
 (or `scripts/box-maintain.sh <box> name-versions-clear [--apply]`; one
-maintain run at a time on a box). Locally: `pnpm maintain
+maintain run at a time on a box). Locally: `bun run maintain
 name-versions-clear [--apply]`.
 
 Every path that writes a file by name keeps one node per name and folder

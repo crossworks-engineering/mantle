@@ -15,7 +15,7 @@
  *
  * The runtime module also `console.warn`s any drift it finds at
  * load time (see adapters/index.ts), which surfaces the same issue
- * in `pnpm dev` output. This test is the CI-time gate so a missed
+ * in `bun run dev` output. This test is the CI-time gate so a missed
  * catalog edit can't ship.
  */
 

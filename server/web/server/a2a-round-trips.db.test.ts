@@ -36,7 +36,7 @@
  *    COMMIT, in one send with the statement) are sent the same in every
  *    mode, the actor in its SET too: the path's own, never the actor's.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/a2a-round-trips.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/server/a2a-round-trips.db.test.ts
  * MANTLE_RT_REPORT=1 prints the table. MANTLE_RT_BASELINE=1 also compares
  * off with the counts at fe884e7c2 (OFF_BASELINE): the A2a merge gate only.
  */

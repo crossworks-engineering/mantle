@@ -6,9 +6,9 @@
  * no session/API-key auth is needed — you must already have shell access.
  *
  * Usage:
- *   pnpm -C server/web apps:push <dir> [--name "My App"] [--id <uuid>]
+ *   bun run --cwd server/web apps:push <dir> [--name "My App"] [--id <uuid>]
  *                                    [--entry App.tsx] [--publish] [--no-build]
- *   # or, from the repo root:  pnpm apps:push <dir> [flags]
+ *   # or, from the repo root:  bun run apps:push <dir> [flags]
  *
  * Optional <dir>/mantle-app.json supplies metadata + bindings:
  *   { "name", "entry", "description", "icon", "tags": [],
@@ -60,7 +60,7 @@ for (let i = 0; i < argv.length; i++) {
 }
 const dir = positional[0];
 if (!dir) {
-  die('usage: pnpm apps:push <dir> [--name ..] [--id ..] [--entry ..] [--publish] [--no-build]');
+  die('usage: bun run apps:push <dir> [--name ..] [--id ..] [--entry ..] [--publish] [--no-build]');
 }
 const srcDir: string = dir;
 

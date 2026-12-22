@@ -17,7 +17,7 @@
  *    reads that type. The notify is recorded at `notifyPipelineRun`. The
  *    `.tif` half of the chain (the built-in Reader, then ONE run of the
  *    Agent `iso-title-block`) is in drawing-raster-upload.db.test.ts.
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/api/src/agent/extract/own-pipeline-upload.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/own-pipeline-upload.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';

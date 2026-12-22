@@ -5,7 +5,7 @@
  * manifest: builtin tool rows → skills → specialist agents → delegation wiring
  * → the persona's skill attach. It REPLACES the per-script wiring
  * (seedSpecialistStack + linkAssistantSkills + each seed's grant function), and
- * the CLI `pnpm seed:*` scripts are now thin wrappers over it.
+ * the CLI `bun run seed:*` scripts are now thin wrappers over it.
  *
  * Two modes:
  *   - 'gap-fill' (default, onboarding): create what's absent; for an EXISTING

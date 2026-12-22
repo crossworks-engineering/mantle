@@ -21,8 +21,8 @@
  * Output is numbers only (no address, host or URL).
  *
  * Usage:
- *   pnpm -C server/web sync:copy-accounts           # DRY RUN: counts only
- *   pnpm -C server/web sync:copy-accounts --apply   # copy them
+ *   bun run --cwd server/web sync:copy-accounts           # DRY RUN: counts only
+ *   bun run --cwd server/web sync:copy-accounts --apply   # copy them
  */
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { env } from '@mantle/config';

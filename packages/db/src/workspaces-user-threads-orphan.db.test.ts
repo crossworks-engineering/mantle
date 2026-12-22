@@ -6,7 +6,7 @@
  * 0269, 0270 moves a row an earlier build of 0269 folded with no workspace,
  * its agent gone or still there (W7 integration fix 3, L6; the repair moved
  * from 0269 into 0270 in fix 4, so a database past 0269 still gets it).
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/db/src/workspaces-user-threads-orphan.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test packages/db/src/workspaces-user-threads-orphan.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

@@ -968,7 +968,7 @@ describe('reads that come back short say so', () => {
     expect(r.kind).toBe('sheet');
     if (r.kind !== 'sheet') return;
     expect(r.sheet.limits.join(' ')).toMatch(/no Part column/);
-    expect(r.sheet.limits.join(' ')).toMatch(/pnpm maintain dwg-reindex --file=file-1 --again/);
+    expect(r.sheet.limits.join(' ')).toMatch(/bun run maintain dwg-reindex --file=file-1 --again/);
     const withPart = await readSheet(
       'owner',
       table,

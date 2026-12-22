@@ -94,13 +94,15 @@ async function dryRun(ownerId: string, slug: string) {
     doc: markdownToDoc(
       renderReconcilePlanMarkdown(
         plan,
-        'pnpm maintain journal-rules-reconcile --apply --page=<this page id> --yes',
+        'bun run maintain journal-rules-reconcile --apply --page=<this page id> --yes',
       ),
     ),
     data: { [RECONCILE_PLAN_DATA_KEY]: plan },
   });
   console.log(`${plan.retires.length} rule(s) to retire; review page: ${page.id}`);
-  console.log(`apply with:  pnpm maintain journal-rules-reconcile --apply --page=${page.id} --yes`);
+  console.log(
+    `apply with:  bun run maintain journal-rules-reconcile --apply --page=${page.id} --yes`,
+  );
 }
 
 async function apply(ownerId: string, pageId: string) {

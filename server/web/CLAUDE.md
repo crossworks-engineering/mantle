@@ -26,8 +26,8 @@ What is here:
   judges its token with `resolveActiveShareByToken()` (`docs/actors.md`,
   "HTTP"). Which rows the gate
   answers is read from the route files when the manifest is generated
-  (`pnpm -C server/web route-manifest`; `predev`, `build`, `typecheck` and
-  the tests run it). `pnpm dev` (`bun --watch`) does not: after converting a
+  (`bun run --cwd server/web route-manifest`; `predev`, `build`, `typecheck` and
+  the tests run it). `bun run dev` (`bun --watch`) does not: after converting a
   handler to `ownerCaller()`, or back, regenerate and restart, or its row
   keeps the old answer (a read the gate did not answer throws; a guard on
   a row it answered runs twice). `server/web/server/auth-sweep.test.ts` drives
@@ -70,7 +70,7 @@ What is here:
   under `server/web/server/islands/` and `components/share/` are the only `.tsx` left in
   this tier; they are bundled by `server/web/scripts/build-share-runtime.ts`.
 - **`scripts/`** — operator CLIs (`maintain`, `seed-agent <slug>`, backfills,
-  `eval-recall`). Each is a `pnpm -C server/web <alias>`.
+  `eval-recall`). Each is a `bun run --cwd server/web <alias>`.
 
 Rules that matter here:
 
@@ -81,9 +81,9 @@ Rules that matter here:
   do not re-declare them.
 - **No personal data or hostnames** in code, comments, docs or examples; the
   repo is public. Client detail lives in the dev brain.
-- **Workflow**: `pnpm -C server/web typecheck` before commit; feature work in
+- **Workflow**: `bun run --cwd server/web typecheck` before commit; feature work in
   a worktree; land with `scripts/merge-branch.sh`; no agent co-authorship
-  trailers (root `CLAUDE.md`); push only when asked. `pnpm -C server/web dev`
+  trailers (root `CLAUDE.md`); push only when asked. `bun run --cwd server/web dev`
   runs this tier on Bun; `/s` and `/print` need a running brain with a
   DB. Detached (DB-less) development is a jackdaw concern, see
   `docs/db-less-dev.md`.

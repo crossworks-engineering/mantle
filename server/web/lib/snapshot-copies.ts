@@ -17,7 +17,7 @@
  * accept has no accepted bytes left and gets no copy (counted).
  *
  * Idempotent: a home whose copy exists is skipped. Runs at boot after the
- * workspaces migration and by hand (pnpm maintain snapshot-copies). Never on
+ * workspaces migration and by hand (bun run maintain snapshot-copies). Never on
  * a cron or a trigger.
  *
  * One run at a time: the whole run holds a

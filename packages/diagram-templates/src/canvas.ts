@@ -72,7 +72,7 @@ export function buildCanvas(input: BuildCanvasInput): string {
   if (mode === 'inline') {
     if (!input.runtime)
       throw new Error(
-        'canvas: inline mode needs the built runtime (pnpm -C packages/diagram-templates build)',
+        'canvas: inline mode needs the built runtime (bun run --cwd packages/diagram-templates build)',
       );
     // A classic script: the frame CSP allows inline script, nothing else.
     runtime = `<script>${input.runtime.replace(/<\/script/gi, '<\\/script')}</script>`;
