@@ -2536,6 +2536,53 @@ FAKE_DRAWINGS=3 ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.804.26
 check "drawings: a target that does not register cad is not asked" \
   sh -c "test '$rc' = 0 && ! grep -q 'drawings:' '$RS/out' && test -e '$RS/request.seen'"
 
+# Step 2k: v0.806.0's packages/config/src/edition.ts registers the switch
+# atlas (the Bulletin's, before that `bulletin`); the older tags here do not.
+printf 'export const EDITION_SWITCHES = {\n  atlas: {\n    default: false,\n  },\n};\n' > "$RG/packages/config/src/edition.ts"
+git -C "$RG" add -A
+git -C "$RG" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm i
+git -C "$RG" tag v0.806.0
+check "bulletin: base's edition.ts registers atlas (what step 2k reads)" \
+  sh -c "grep -qE '^[[:space:]]+atlas: \\{' '$ROOT/packages/config/src/edition.ts'"
+
+roll_box atlas-old-env
+printf 'MANTLE_EDITION_FEATURES=cad=on,bulletin=On\n' >> "$RS/stack/.env"
+ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.806.0
+check "bulletin=on in the .env, a target that calls it atlas: refused before anything, the way on named" \
+  sh -c "test '$rc' = 1 && grep -q 'BULLETIN: .*/.env has the switch bulletin on' '$RS/out' && grep -q 'Write atlas=on in MANTLE_EDITION_FEATURES' '$RS/out' && ! grep -q '^db-dump' '$RS/calls' && test ! -e '$RS/request.seen'"
+
+roll_box atlas-new-env
+printf 'MANTLE_EDITION_FEATURES=bulletin=on,atlas=on\n' >> "$RS/stack/.env"
+ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.806.0
+check "bulletin: atlas said in the .env, the roll goes ahead" \
+  sh -c "test '$rc' = 0 && ! grep -q 'BULLETIN:' '$RS/out' && test -e '$RS/request.seen'"
+
+roll_box atlas-older
+printf 'MANTLE_EDITION_FEATURES=bulletin=on\n' >> "$RS/stack/.env"
+ROLL_RELEASE_GIT="$RG" roll_sh --ssh fakebox v0.805.0
+check "bulletin: a target that does not register atlas is not asked" \
+  sh -c "test '$rc' = 0 && ! grep -q 'BULLETIN:' '$RS/out' && test -e '$RS/request.seen'"
+
+mkdir -p "$WORK/packs/mantle-acme"
+git -C "$WORK/packs/mantle-acme" init -q
+for f in bulletin atlas; do
+  printf '{"id":"acme","features":{"%s":true}}\n' "$f" > "$WORK/packs/mantle-acme/pack.json"
+  git -C "$WORK/packs/mantle-acme" add -A
+  git -C "$WORK/packs/mantle-acme" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -qm "$f"
+  git -C "$WORK/packs/mantle-acme" tag "$f"
+done
+roll_box atlas-old-pack
+printf 'MANTLE_EDITION_PACK=acme@bulletin\n' >> "$RS/stack/.env"
+ROLL_PACKS_DIR="$WORK/packs" ROLL_RELEASE_GIT="$RG" roll_sh --dry-run --ssh fakebox v0.806.0
+check "bulletin on in the settings pack, a target that calls it atlas: refused, a dry run too" \
+  sh -c "test '$rc' = 1 && grep -q 'BULLETIN: the settings pack acme@bulletin has the switch bulletin on' '$RS/out' && ! grep -q 'dry run: stopping' '$RS/out'"
+
+roll_box atlas-new-pack
+printf 'MANTLE_EDITION_PACK=acme@atlas\n' >> "$RS/stack/.env"
+ROLL_PACKS_DIR="$WORK/packs" ROLL_RELEASE_GIT="$RG" roll_sh --dry-run --ssh fakebox v0.806.0
+check "bulletin: a settings pack that says atlas passes" \
+  sh -c "test '$rc' = 0 && ! grep -q 'BULLETIN:' '$RS/out' && grep -q 'dry run: stopping' '$RS/out'"
+
 # ═════════════════════════════════════════════════════════════════════════════
 echo "box-maintain.sh: a sibling container, the env through a pipe, one run per box"
 # A docker stub plays the box: `ps` lists $BM/running, `top` prints $BM/top,

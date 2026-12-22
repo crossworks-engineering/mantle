@@ -23,8 +23,9 @@ export const TOOL_LIST_PINS = {
   // Control Center's tools went to an edition, and their two rows with
   // them (person-only-acts.edition.ts, an edition's stub).
   'packages/tools/src/person-only-acts.ts': { lists: 1, entries: 3 },
-  // Shared workspaces (docs/federation.md): the other box's core reads a
-  // receiving box may call (SHARED_READ_TOOLS). A list of another box's
+  // Shared workspaces (docs/federation.md): the other box's reads a
+  // receiving box may call (SHARED_READ_TOOLS): core reads, and an
+  // edition's bulletin_read. A list of another box's
   // tools, so no flag on our own builtins can say it.
   'packages/tools/src/shared-read.ts': { lists: 1, entries: 12 },
 };

@@ -24,6 +24,9 @@ source box gives the board, the receiving box asks for it.
 The switch `bulletin` and its board, which read a feed table of another box
 through a public link, are gone (2026-12-22). A pack or an `.env` that still
 names `bulletin` turns nothing on.
+`scripts/roll.sh` refuses to roll a box that has `bulletin` on, in its `.env`
+or its settings pack, and says no `atlas`, to a release with the new name
+(step 2k).
 
 ## What a board is
 

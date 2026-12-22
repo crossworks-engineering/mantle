@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import { InputError } from '@mantle/std';
+import { CS } from '../../client-sourced-rule';
 import { toolError } from '../../errors';
 import type { BuiltinToolDef, ToolHandlerResult } from '../../types';
 import {
@@ -81,6 +82,7 @@ export const bulletin_set: BuiltinToolDef = {
     peerRisky: true,
     idempotent: true,
     recipe: { step: 'forbidden' },
+    clientSourced: CS.always('it changes the front page every user of a workspace reads'),
   },
   name: "Change a workspace's Bulletin",
   description:

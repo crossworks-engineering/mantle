@@ -31,7 +31,9 @@
 #      MANTLE_IS_CONTROL_CENTER=on, to a release that no longer reads that
 #      key (2i); refuse a roll that would turn the drawing readers off: a
 #      box with drawing files and no cad=on in MANTLE_EDITION_FEATURES, to a
-#      release that registers the switch cad (2j)
+#      release that registers the switch cad (2j); refuse a roll that would
+#      turn the Bulletin off: its switch on by its old name, bulletin, to a
+#      release that calls it atlas (2k)
 #   3. backup: scripts/db-dump.sh on the box, strict, its OWN exit status
 #      (no pipe in front of it). Skipped only when the box's updater takes
 #      its own strict pre-roll backup (see pre_roll_backup in
@@ -893,6 +895,32 @@ SQL
     fi
     echo "drawings: none on this box, so cad may stay off"
   fi
+fi
+
+# ── 2k. the Bulletin's switch, from the release that calls it atlas ────────
+# From the release whose packages/config/src/edition.ts registers `atlas`,
+# the Bulletin's switch `bulletin` has that name (docs/bulletin.md), and the
+# old key does nothing: a box that has it on, in its .env or in its settings
+# pack, would lose the Bulletin with no word. Refused, unless the .env or the
+# pack says atlas. As 2j otherwise.
+ATLAS_REG=$(release_file "$TAG" packages/config/src/edition.ts 2> /dev/null | grep -cE '^[[:space:]]+atlas: \{' || true)
+if [ "${ATLAS_REG:-0}" -gt 0 ]; then
+  ATLAS_FEAT=$(rsh "sed -n 's/^MANTLE_EDITION_FEATURES=//p' '$STACK/.env' | tail -1") \
+    || die "cannot read $STACK/.env on $SSH_ALIAS for MANTLE_EDITION_FEATURES. Nothing was changed."
+  ATLAS_FEAT=,$(printf '%s' "$ATLAS_FEAT" | tr -d '\r"'"'"' ' | tr '[:upper:]' '[:lower:]'),
+  ATLAS_OLD=""
+  # The .env wins over the pack, a switch at a time.
+  case "$ATLAS_FEAT" in
+    *,atlas=*) ;;
+    *,bulletin=1,* | *,bulletin=true,* | *,bulletin=yes,* | *,bulletin=on,*) ATLAS_OLD="$STACK/.env" ;;
+    *,bulletin=*) ;;
+    *)
+      if [ -n "$PACK_SPEC" ] && git -C "$PACK_REPO" show "$PACK_TAG:pack.json" | node -e '
+        const f = JSON.parse(require("fs").readFileSync(0, "utf8")).features ?? {};
+        process.exit(f.bulletin === true && !("atlas" in f) ? 0 : 1);
+      '; then ATLAS_OLD="the settings pack $PACK_SPEC"; fi ;;
+  esac
+  [ -z "$ATLAS_OLD" ] || die "BULLETIN: $ATLAS_OLD has the switch bulletin on, and $TAG calls it atlas: this roll would turn the Bulletin off. Nothing was changed. Write atlas=on in MANTLE_EDITION_FEATURES in $STACK/.env (in place of bulletin=on), or name a pack tag that says atlas, then roll again (docs/bulletin.md)."
 fi
 
 if [ -n "$DRY" ]; then
