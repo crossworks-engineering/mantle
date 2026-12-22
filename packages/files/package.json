@@ -52,7 +52,7 @@
     "./pipelines/test-job": "./src/pipelines/test-job.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@fast-csv/parse": "^5.0.8",
@@ -78,7 +78,6 @@
   },
   "devDependencies": {
     "@types/heic-convert": "^2.1.1",
-    "@types/node": "^26.6.11",
-    "typescript": "^5.9.3"
+    "@types/node": "^26.6.11"
   }
 }

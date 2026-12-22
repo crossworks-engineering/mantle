@@ -305,8 +305,9 @@ function packAll(tmp) {
     const dest = path.join(tmp, 'tarballs', pkg);
     fs.mkdirSync(dest, { recursive: true });
     // The packer reads one folder only: it does not see the root LICENSE.md, and
-    // it does not read the root .gitignore, so tsc's cache would ship.
-    fs.rmSync(path.join(pkgDir(pkg), 'tsconfig.tsbuildinfo'), { force: true });
+    // it does not read the root .gitignore, so a type check's cache would ship.
+    for (const cache of ['tsconfig.bun-check.tsbuildinfo', 'tsconfig.tsbuildinfo'])
+      fs.rmSync(path.join(pkgDir(pkg), cache), { force: true });
     const licence = path.join(pkgDir(pkg), 'LICENSE.md');
     fs.copyFileSync(path.join(ROOT, 'LICENSE.md'), licence);
     try {

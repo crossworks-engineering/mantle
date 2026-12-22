@@ -6,10 +6,9 @@
   "scripts": {
     "dev": "bun --watch --env-file=../web/.env.local src/main.ts",
     "start": "bun --env-file=../web/.env.local src/main.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "typescript": "^5.9.3"
+    "@types/node": "^26.6.11"
   }
 }

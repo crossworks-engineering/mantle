@@ -19,6 +19,8 @@
     "declarationMap": true,
     "sourceMap": true,
     "incremental": true,
+    // TypeScript 7 (and `bun check`) takes no @types package by itself.
+    "types": ["node"],
     // The "vitest" module is Bun's own (`bun test`); its types are in bun-types.
     "paths": { "vitest": ["./types/vitest.d.ts"] }
   },

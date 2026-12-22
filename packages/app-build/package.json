@@ -12,7 +12,7 @@
     "src"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check",
     "build:runtime": "node scripts/build-runtime.ts ../../server/web"
   },
   "dependencies": {
@@ -54,7 +54,6 @@
     "@types/papaparse": "5.5.2",
     "@types/qrcode": "1.5.6",
     "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "typescript": "^5.9.3"
+    "@types/react-dom": "^19.3.0"
   }
 }

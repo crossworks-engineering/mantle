@@ -13,7 +13,7 @@
     "./addresses": "./src/addresses.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@mantle/client-types": "workspace:*",
@@ -30,7 +30,6 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "@types/sanitize-html": "^2.16.2",
-    "typescript": "^5.9.3"
+    "@types/sanitize-html": "^2.16.2"
   }
 }

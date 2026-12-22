@@ -29,7 +29,7 @@
     "./shared-read": "./src/shared-read.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@mantle/api-keys": "workspace:*",
@@ -66,7 +66,6 @@
   "devDependencies": {
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
-    "@types/node": "^26.6.11",
-    "typescript": "^5.9.3"
+    "@types/node": "^26.6.11"
   }
 }

@@ -61,7 +61,7 @@
     "./grants": "./src/grants.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@mantle/client-types": "workspace:*",
@@ -88,7 +88,6 @@
     "wawoff2": "^2.0.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "typescript": "^5.9.3"
+    "@types/node": "^26.6.11"
   }
 }

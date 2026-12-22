@@ -1880,7 +1880,7 @@ Granular escape hatches in `package.json`:
 | `bun run infra:psql` | `docker exec -it mantle_dev_pg psql`                         |
 | `bun run db:migrate` | Drizzle migrate                                              |
 | `bun run db:studio`  | Drizzle Studio (DB browser at localhost:4983)                |
-| `bun run typecheck`  | Recursive tsc across all packages/apps                       |
+| `bun run typecheck`  | `bun check` in every package                                 |
 | `bun run test`       | `bun test` on every package and the server                   |
 
 **Hot reload:** `next dev --turbo` for the web; `bun --watch` for the MCP +

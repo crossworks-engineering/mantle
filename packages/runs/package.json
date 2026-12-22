@@ -9,7 +9,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@mantle/config": "workspace:*",
@@ -20,7 +20,6 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "postgres": "^3.4.9",
-    "typescript": "^5.9.3"
+    "postgres": "^3.4.9"
   }
 }

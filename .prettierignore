@@ -1,4 +1,4 @@
-# Build output & deps (also in .gitignore; listed so `prettier --check` globs skip them)
+# Build output & deps (also in .gitignore; listed so the globs of `bun fmt` skip them)
 **/node_modules
 **/.next
 **/out
@@ -7,7 +7,7 @@
 *.tsbuildinfo
 
 # Local stack runtime data (bind-mounts for the local Docker stack; gitignored,
-# and often root-owned mode 700 — prettier's glob must not try to traverse it)
+# and often root-owned mode 700 — the glob must not try to traverse it)
 data
 **/data
 

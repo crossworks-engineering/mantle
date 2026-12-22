@@ -94,8 +94,9 @@ switch and no Node path for them.
 - Prefer what Bun gives natively where the plan says so (for example
   `Bun.S3Client` in `packages/storage`).
 - Node stays, on purpose, for these only: the tools on a dev host and in CI
-  (tsc, eslint, prettier), the image build, and the contract packages
-  that mantle-client's tools (its build and tests) load on Node. The shipped
+  that are not Bun's own (the repo's `.mjs` scripts), the image build, and the
+  contract packages that mantle-client's tools (its build and tests) load on
+  Node. The shipped
   client has no Node: Bun runs its box host, the rest runs in a browser
   (Jason, 2026-12-14). `bun run test:node` checks that those packages, and
   packages/config, load on Node.
@@ -110,6 +111,11 @@ switch and no Node path for them.
   version is pinned: `docs/dependency-overrides.md`.
 
 You need Bun on your path at the version in `.bun-version`.
+
+The type check, the lint and the format are Bun's too (Jason, 2026-12-22):
+`bun check`, `bun lint` on `eslint.config.mjs` and our own rules in
+`eslint-rules/`, `bun fmt` on `.prettierrc.json`. Start them with
+`bun run typecheck`, `bun run lint` and `bun run format`.
 
 The tests run on `bun test` (Jason, 2026-12-22; vitest is gone). Run one file
 with `bun run test <path>`: a bare `bun test` skips the setup in `scripts/test.ts`.

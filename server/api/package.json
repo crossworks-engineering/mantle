@@ -10,7 +10,7 @@
     "smoke": "bun --env-file=../web/.env.local src/smoke.ts",
     "bench:memory": "bun src/bench/run.ts",
     "bench:history": "bun src/bench/plant/run-history.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check"
   },
   "dependencies": {
     "@dbos-inc/dbos-sdk": "^5.7.0",
@@ -39,7 +39,6 @@
     "postgres": "^3.4.9"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "typescript": "^5.9.3"
+    "@types/node": "^26.6.11"
   }
 }

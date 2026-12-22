@@ -25,7 +25,7 @@
     "./answer-cache": "./src/answer-cache.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check",
     "migrate": "bun --env-file=../../server/web/.env.local src/migrate.ts",
     "studio": "node --env-file-if-exists=../../server/web/.env.local --import tsx node_modules/drizzle-kit/bin.cjs studio",
     "init-scratch": "bun --no-env-file src/init-scratch.ts",

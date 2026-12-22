@@ -1,11 +1,11 @@
 # CI build-check — validate a change BEFORE it can reach a deploy.
 #
-# Runs typecheck + lint (ESLint) + format check (Prettier) + the architecture
+# Runs typecheck + lint + format check (Bun's own tools) + the architecture
 # counts + the parser's CAD tier Python tests + the full test suite (and the
 # write-path cells again with the actor check off, on, and with the edit
 # check on) + the server/web PRODUCTION
 # build (the edge-runtime / webpack gate that
-# tsc + the tests miss — see docs/deploy-preflight). This is the durable
+# the type check + the tests miss — see docs/deploy-preflight). This is the durable
 # replacement for building locally or on a worktree: the build runs OFF your
 # machine, on the right tree, before anything is merged or tagged.
 #
@@ -73,12 +73,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Node stays for tsc, eslint and prettier.
+      # Node stays for the repo scripts (docs:check, arch:check), test:node and the web build.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26 # package.json engines: node >=26
 
-      # Everything else runs on Bun: the install and the tests included.
+      # Everything else runs on Bun: the install, the type check, the lint and the tests.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
@@ -89,7 +89,8 @@ jobs:
       - name: Typecheck
         run: bun run --filter '*' typecheck
 
-      # Lint (ESLint flat config) + formatting (Prettier) — the quality gate.
+      # Lint (`bun lint` on eslint.config.mjs) + formatting (`bun fmt` on
+      # .prettierrc.json): the quality gate.
       # Cheap and fails fast, so a formatting/lint slip is caught before the
       # slower test + build steps run.
       - name: Lint

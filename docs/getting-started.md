@@ -37,7 +37,7 @@ mantle/
 
 ## First-time setup
 
-Prereqs: **Node.js 26+** (tsc, eslint and the web build run on it), **Bun** (the
+Prereqs: **Node.js 26+** (the repo scripts and the web build run on it), **Bun** (the
 version in `.bun-version`; it installs the packages, and the servers, workers
 and tests run on it), and **Docker** (Desktop
 or engine) running; `bun run start` boots Postgres, RustFS (the S3 object store)

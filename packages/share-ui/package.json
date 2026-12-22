@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check",
     "themes:build": "node themes/generate.mjs",
     "themes:check": "node themes/generate.mjs --check",
     "themes:report": "node themes/generate.mjs --report"
