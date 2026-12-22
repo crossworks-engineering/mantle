@@ -511,6 +511,10 @@ async function attempt(
       method: 'POST',
       headers: {
         'content-type': 'application/octet-stream',
+        // A connection per job. On a reused one, a refusal sent right after
+        // the answer before it can reach fetch as a reset, which reads as
+        // `crashed` and counts against the file.
+        connection: 'close',
         [OPTS_LENGTH_HEADER]: String(head.length),
         ...(interactive ? { [PRIORITY_HEADER]: PRIORITY_INTERACTIVE } : {}),
         ...(cfg.token ? { authorization: `Bearer ${cfg.token}` } : {}),

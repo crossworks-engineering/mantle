@@ -68,6 +68,7 @@ const hits: string[] = [];
 /** The options each request carried, as sent. */
 const heads: string[] = [];
 const auths: string[] = [];
+const connections: string[] = [];
 const priorities: string[] = [];
 /** While set, a request to /images is answered only once it resolves. */
 let holdImages: Promise<void> | null = null;
@@ -83,6 +84,7 @@ beforeAll(async () => {
       const optsLength = Number(req.headers['x-parser-opts-length'] ?? 0);
       heads.push(Buffer.concat(body).subarray(0, optsLength).toString('utf8'));
       auths.push(req.headers.authorization ?? '');
+      connections.push(req.headers.connection ?? '');
       priorities.push(String(req.headers['x-parser-priority'] ?? ''));
       if (req.url === '/images' && holdImages) await holdImages;
       if ('raw' in reply) {
@@ -160,6 +162,14 @@ describe('parser client', () => {
     reply = { text: 'hello' };
     expect(await parserText(doc(), 'docx')).toBe('hello');
     expect(hits).toEqual(['/text']);
+  });
+
+  it('sends each job on a connection of its own', async () => {
+    reply = { text: 'hello' };
+    connections.length = 0;
+    await parserText(doc(), 'docx');
+    await parserText(doc(), 'docx');
+    expect(connections).toEqual(['close', 'close']);
   });
 
   it("says the parser's cuts again in the caller's sink, checked first", async () => {
