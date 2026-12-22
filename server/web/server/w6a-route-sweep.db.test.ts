@@ -20,7 +20,7 @@
  *  - drafts: an Admin user reads the draft of an item it may edit; a member
  *    never reads a draft on the owner routes.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run server/web/server/w6a-route-sweep.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test server/web/server/w6a-route-sweep.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -1098,11 +1098,12 @@ describe.skipIf(!URL)('W6a route sweep: scoped reads for every login', () => {
   it('L2: the system-pool writes of request scopes are the pinned list', () => {
     // Runs after the Admin and member sweeps above (same file, in order).
     // Bun's stacks lose frames, so a system transaction can have no file to
-    // name. It must still be one the list pins for that route.
-    const named = (w: string) =>
-      (w.endsWith(' withSystemTx ?') &&
-        [...REQUEST_SCOPE_SYSTEM_WRITES].find((p) => p.startsWith(w.slice(0, -1)))) ||
-      w;
+    // name (`?`, or `native` for Bun's own code). It must still be one the list
+    // pins for that route.
+    const named = (w: string) => {
+      const start = /^(.* withSystemTx )(?:\?|native)$/.exec(w)?.[1];
+      return (start && [...REQUEST_SCOPE_SYSTEM_WRITES].find((p) => p.startsWith(start))) || w;
+    };
     const writes = [...new Set([...scopeWrites].map(named))];
     expect(writes.filter((w) => !REQUEST_SCOPE_SYSTEM_WRITES.has(w)).sort()).toEqual([]);
     expect(writes.filter((w) => w.startsWith('member ')).sort()).toEqual(

@@ -1,0 +1,3 @@
+# `bun test` (scripts/test.ts starts it). The setup runs in every test file.
+[test]
+preload = ["./test-setup.ts"]

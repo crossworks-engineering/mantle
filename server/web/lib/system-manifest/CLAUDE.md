@@ -152,7 +152,7 @@ The boot reconcile runs once per `APP_VERSION` (production, best-effort). It is
 
 ## Always, before you finish
 
-1. `pnpm exec vitest run apps/web/lib/system-manifest/` (from repo root), drift
+1. `pnpm test apps/web/lib/system-manifest/` (from repo root), drift
    guard + pure-logic tests.
 2. `pnpm --filter @mantle/web run typecheck`.
 3. If you added a field other code reads (e.g. a new `ManifestWorker` field),

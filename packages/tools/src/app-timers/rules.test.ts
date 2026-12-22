@@ -197,10 +197,13 @@ describe('the arguments', () => {
       ok: true,
       args: { expression: '1 + 1' },
     });
-    expect(timerArgsChecked(tool, {})).toMatchObject({ ok: false, error: /expression/ });
+    expect(timerArgsChecked(tool, {})).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/expression/),
+    });
     expect(timerArgsChecked(tool, { expression: '1', bogus: 1 })).toMatchObject({
       ok: false,
-      error: /bogus/,
+      error: expect.stringMatching(/bogus/),
     });
   });
 
@@ -218,7 +221,10 @@ describe('the arguments', () => {
     } as unknown as Tool;
     expect(timerArgsChecked(builtin, { id: 'p1' })).toEqual({ ok: true, args: { page_id: 'p1' } });
     const http = { ...builtin, slug: 'api_x', handler: { kind: 'http' } } as unknown as Tool;
-    expect(timerArgsChecked(http, { id: 'p1' })).toMatchObject({ ok: false, error: /'id'/ });
+    expect(timerArgsChecked(http, { id: 'p1' })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/'id'/),
+    });
   });
 });
 

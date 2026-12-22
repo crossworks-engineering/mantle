@@ -7,7 +7,7 @@ Drizzle schema, hand-written SQL migrations, and the singleton DB client.
 ```bash
 pnpm db:migrate     # apply migrations to $DATABASE_URL (idempotent)
 pnpm db:studio      # drizzle-kit table browser
-pnpm test           # run the cross-package vitest suite from the repo root
+pnpm test           # run the cross-package test suite from the repo root
 ```
 
 ## Why migrations are hand-written

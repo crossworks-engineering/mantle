@@ -5,7 +5,7 @@
  * a list holds. On a real, migrated Postgres, through the one gate, with a turn's
  * caller and the agent's context.
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm vitest run packages/tools/src/group-door.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://… pnpm test packages/tools/src/group-door.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -208,11 +208,14 @@ describe.skipIf(!URL)('a group takes only what an agent may grant', () => {
       await su!<{ id: string }[]>`select id::text from pending_tool_calls
         where owner_id = ${anchor} and tool_slug = ${tool} and args->>'slug' = ${argSlug}`
     ).length;
-  const requireApproval = (on: boolean) =>
-    su!`insert into profiles (user_id, preferences)
+  // Async: a query runs when it is awaited, and a hook that returns one does
+  // not await it on `bun test`.
+  const requireApproval = async (on: boolean) => {
+    await su!`insert into profiles (user_id, preferences)
         values (${anchor}, ${su!.json({ toolsmithRequireApproval: on })})
         on conflict (user_id) do update
           set preferences = profiles.preferences || excluded.preferences`;
+  };
   const NEW_HTTP = {
     name: 'New',
     description: 'A new tool',

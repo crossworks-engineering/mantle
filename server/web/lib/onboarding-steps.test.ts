@@ -169,7 +169,7 @@ describe('saveModels', () => {
   it('Azure: refuses models that are not Azure-capable, and a non-https endpoint', async () => {
     expect(
       await saveModels(U, { assistantModel: nonAzure, workerModel: azureW, route: 'azure' }),
-    ).toMatchObject({ ok: false, message: /Azure-capable/ });
+    ).toMatchObject({ ok: false, message: expect.stringMatching(/Azure-capable/) });
     expect(
       await saveModels(U, {
         assistantModel: azureA,
@@ -177,7 +177,7 @@ describe('saveModels', () => {
         route: 'azure',
         azureBaseUrl: 'http://plain.example.invalid',
       }),
-    ).toMatchObject({ ok: false, message: /https:\/\/ URL/ });
+    ).toMatchObject({ ok: false, message: expect.stringMatching(/https:\/\/ URL/) });
     expect(
       await saveModels(U, {
         assistantModel: azureA,
@@ -185,7 +185,10 @@ describe('saveModels', () => {
         route: 'azure',
         azureBaseUrl: 'https://x.example.invalid/openai/v1',
       }),
-    ).toMatchObject({ ok: false, message: /Paste your Azure OpenAI API key/ });
+    ).toMatchObject({
+      ok: false,
+      message: expect.stringMatching(/Paste your Azure OpenAI API key/),
+    });
   });
   it('OpenRouter: stores the picks', async () => {
     expect(await saveModels(U, { assistantModel: a, workerModel: w })).toMatchObject({
@@ -251,7 +254,10 @@ describe('savePersona', () => {
   });
   it('no assistant to update: says to add a key first', async () => {
     h.personaApplied = false;
-    expect(await savePersona(U, valid)).toMatchObject({ ok: false, error: /OpenRouter key first/ });
+    expect(await savePersona(U, valid)).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/OpenRouter key first/),
+    });
   });
   it('saves and moves on to Telegram', async () => {
     expect(await savePersona(U, valid)).toEqual({ ok: true });

@@ -111,6 +111,15 @@ vi.mock('@mantle/content', async (importOriginal) => ({
   isRetiredClientLinkToken: async () => false,
 }));
 
+// The disk figures ask `df` in a callback, where a refusal has no caller to
+// catch it. With no list, the route reads the disk itself.
+vi.mock('systeminformation', async (importOriginal) => ({
+  default: {
+    ...(await importOriginal<typeof import('systeminformation')>()),
+    fsSize: async () => [],
+  },
+}));
+
 // No child process is started from a sweep.
 vi.mock('node:child_process', async (importOriginal) => {
   const real = await importOriginal<Record<string, unknown>>();

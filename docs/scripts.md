@@ -676,7 +676,7 @@ because they're wired into `predev` / `prebuild` / `pretypecheck`.
 
 | Script                                        | Emits                                                                                                                                                                       | Wired into                                                                                            |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `server/web/scripts/gen-route-manifest.ts`    | `server/web/server/route-manifest.gen.ts` from the `app/**/route.ts` tree, the bridge from Next's file-per-route convention to Hono                                         | `predev`, `build`, `pretypecheck`, vitest `globalSetup` (`vitest.global-setup.ts`)                    |
+| `server/web/scripts/gen-route-manifest.ts`    | `server/web/server/route-manifest.gen.ts` from the `app/**/route.ts` tree, the bridge from Next's file-per-route convention to Hono                                         | `predev`, `build`, `pretypecheck`, the tests' setup (`scripts/test-global-setup.ts`)                    |
 | `server/web/scripts/build-share-runtime.ts`   | `public/share-runtime/`, CSS + JS for the server-rendered `/s` share pages and `/print`                                                                                     | `predev`, `build`                                                                                     |
 | `packages/app-build/scripts/build-runtime.ts` | the shared mini-app runtime into each app's `public/app-runtime/`                                                                                                           | `predev`/`prebuild` in both `server/web` and `jackdaw`                                                |
 | `packages/share-ui/themes/generate.mjs`       | `styles/themes.css` + the picker registry from `seeds.mjs`                                                                                                                  | `pnpm themes:build`; `--check` fails on drift (CI), `--report` prints per-token ΔE against a baseline |
@@ -755,7 +755,9 @@ same script and harness; change both together. Tests:
 
 ### `pnpm verify` and the git hooks
 
-`pnpm verify` = `typecheck` (all packages) + `lint` + `format:check` + `docs:check` + `vitest run`.
+`pnpm verify` = `typecheck` (all packages) + `lint` + `format:check` + `docs:check` + `arch:check` +
+`boot:smoke` + the test lanes (`scripts/test.ts`, on `bun test`; the lanes are in
+`scripts/test-lanes.ts`).
 It's what CI runs and what the pre-push hook runs.
 
 ```bash
@@ -779,7 +781,7 @@ survive fresh worktrees.
 
 | Workflow                            | Trigger                                    | What                                                                                                                                                                                                                                                 |
 | ----------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/build-check.yml` | push to `feat/**` or `main`, PRs to `main` | typecheck + lint + format + vitest + the **production build** (the webpack/edge-runtime gate `tsc` and vitest miss). No object store; a throwaway Postgres for the database tests only. Does not build images.                                       |
+| `.github/workflows/build-check.yml` | push to `feat/**` or `main`, PRs to `main` | typecheck + lint + format + tests + the **production build** (the webpack/edge-runtime gate `tsc` and the tests miss). No object store; a throwaway Postgres for the database tests only. Does not build images.                                       |
 | `.github/workflows/release.yml`     | push of a `v*` tag                         | builds `mantle-server` + `mantle-client` for amd64 and arm64 on native runners in parallel, merges digests into multi-arch manifests on Docker Hub, and cuts a GitHub Release carrying the deploy bundle so compose and image are versioned together |
 
 Release needs the `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` repo secrets.
@@ -801,7 +803,7 @@ runs.
 
 **Database tests on CI.** Every `*.db.test.ts` skips without its database
 URL (`MANTLE_TEST_DATABASE_URL`, `RUNS_TEST_DATABASE_URL`). On CI (`CI`
-set) the vitest global setup (`vitest.global-setup.ts`, via
+set) the tests' global setup (`scripts/test-global-setup.ts`, via
 `packages/db/src/test-env-guard.ts`) fails the whole run when one is
 missing, so a job cannot report green with them skipped. A local run
 without them still skips them.

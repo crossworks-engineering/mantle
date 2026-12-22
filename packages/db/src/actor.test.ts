@@ -59,7 +59,7 @@ describe('the actor kinds (plan 4.1, 20.3 item 15)', () => {
 });
 
 describe('binding the actor', () => {
-  it('a test runs as system(test), its own process entry (vitest.setup.ts)', () => {
+  it('a test runs as system(test), its own process entry (test-setup.ts)', () => {
     expect(currentActor()).toEqual(TEST_ACTOR);
   });
 

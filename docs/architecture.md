@@ -1885,7 +1885,7 @@ Granular escape hatches in `package.json`:
 | `pnpm db:migrate` | Drizzle migrate                                              |
 | `pnpm db:studio`  | Drizzle Studio (DB browser at localhost:4983)                |
 | `pnpm typecheck`  | Recursive tsc across all packages/apps                       |
-| `pnpm test`       | Vitest (currently only `packages/email`)                     |
+| `pnpm test`       | `bun test` on every package and the server                    |
 
 **Hot reload:** `next dev --turbo` for the web; `bun --watch` for the MCP +
 workers. Edit a source file, the relevant process respawns. `.env.local`

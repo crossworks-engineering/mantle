@@ -415,7 +415,7 @@ export function getViewerDb(level: PoolRole): PostgresJsDatabase<typeof schema> 
  * process of a box; connection-ceiling.test.ts counts the pool for each
  * process that calls this, at the size it asks for, and fails on any other
  * caller. `max` is read when the pool opens (the first write on the role):
- * call this at the process's start. Tests open it in vitest.setup.ts.
+ * call this at the process's start. Tests open it in test-setup.ts.
  */
 export function openLoginWritePool(opts: { max?: number } = {}): void {
   const max = opts.max ?? VIEWER_POOL_MAX;

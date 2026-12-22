@@ -1,21 +1,22 @@
 /**
- * Runs in every test file (vitest.config.ts setupFiles).
+ * Runs in every test file (bunfig.toml, preload).
  *
  * The actor check: the suite runs in warn
- * (MANTLE_ACTOR_CHECK, vitest.config.ts: the TypeScript check, and the SQL
+ * (MANTLE_ACTOR_CHECK, scripts/test.ts: the TypeScript check, and the SQL
  * check raised on every statement the app's pool sends), and a test fails
  * when any statement it caused ran with no actor bound: a process entry that forgot
  * its actor, or work that does not descend from any entry. A test is the
- * process entry of what it runs, as system(test) (enterTestActor): what it
+ * process entry of what it runs, as system(test) (runAsTestActor): what it
  * awaits, its timers and its detached promises carry that, as an entry's
  * do in production. A test of an entry runs it in runWithoutActor, so the
  * entry must bind its own. A test that expects a miss takes it with
  * takeActorMisses() before it ends.
  */
 import { appendFileSync } from 'node:fs';
-import { afterEach, beforeAll, beforeEach, expect } from 'vitest';
+import { RuleTester } from 'eslint';
+import { afterAll, afterEach, aroundAll, aroundEach, expect, vi } from 'vitest';
 import {
-  enterTestActor,
+  runAsTestActor,
   takeActorMisses,
   takeNarrowDenials,
   takeNarrowUses,
@@ -27,8 +28,27 @@ import {
 // every scoped login write in a test goes to the write role (in warn).
 (globalThis as { __mantleLoginWritePool?: boolean }).__mantleLoginWritePool = true;
 
-beforeAll(() => enterTestActor());
-beforeEach(() => enterTestActor());
+// Work a file's last test left running may still throw: wait a moment, or
+// `bun test` ends the file and the error is lost. The timer is taken here, before
+// a test can fake it.
+const realSetTimeout = setTimeout;
+afterAll(() => new Promise<void>((resolve) => realSetTimeout(resolve, 20)));
+
+aroundAll((run) => runAsTestActor(run));
+aroundEach((run) => runAsTestActor(run));
+
+// A DB suite's afterAll ends its pools and drops its scratch database, which
+// can pass a test's 15 s (scripts/test.ts) on a busy machine.
+vi.setConfig({ hookTimeout: 60_000 });
+
+// ESLint's RuleTester makes a describe and an it of its own per case. Our rule
+// tests call it inside an it, where `bun test` lets no describe start: run the
+// case there and then.
+Object.assign(RuleTester, {
+  describe: (_: string, run: () => void) => run(),
+  it: (_: string, run: () => void) => run(),
+  itOnly: (_: string, run: () => void) => run(),
+});
 
 // MANTLE_NARROW_DUMP=<file> lists the narrow route's uses
 // by actor (one JSON line per test file and actor, with the count) and its

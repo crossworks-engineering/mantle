@@ -592,7 +592,7 @@ content-writing definer (`NARROW_SYSTEM_FUNCTIONS` is its whole list).
 
 A right the narrow role does not hold, met on the route, is noted every
 time, a caught one too: a miss row (check `narrow-denied`) on a box, and in
-tests a failure (`vitest.setup.ts`). So is a statement the text check
+tests a failure (`test-setup.ts`). So is a statement the text check
 refused before it was sent (detail `text:<what>`, e.g. `text:a-do-block`):
 one helper (`checkSendable`, gateway/narrow-denial.ts) runs the text check
 and notes its refusal. `MANTLE_NARROW_DUMP=<file>` lists the
@@ -880,7 +880,7 @@ privilege gap, and a refusal a row rule, a guard or a definer raises with
 that code; and every text check refusal, as `text:<what>` (it carries no
 SQLSTATE: nothing was sent) (`noteNarrowDenial`,
 `packages/db/src/gateway/narrow-denial.ts`). Tests fail on one
-(vitest.setup.ts); a box writes a miss row, as the actor check's misses
+(test-setup.ts); a box writes a miss row, as the actor check's misses
 (at most one per check, actor and detail an hour). Such an error is marked
 where it is met, so a caller that skips a write a read-only database
 refuses (`isWriteRefused`, `bestEffortWrite`) never skips the narrow role's
@@ -931,7 +931,7 @@ To go back to the release's epoch, delete the hand row
 and source = 'operator'`).
 
 What the count cannot see before a box meets it, the suites measure (the
-DB vitest shards, actor-off, actor-on, edit-on, runtime-role and the
+DB test shards, actor-off, actor-on, edit-on, runtime-role and the
 area-route sweep, every one on the narrow route; a refusal there fails the
 run; the sweep sends every writing area row, every writing `self` row and
 every GET of an area or `self` row, from the route table, so a read on an
@@ -1220,4 +1220,4 @@ ROLE mantle_system`), the workspaces switch denied, the allowlist pinned
   old owner still read past the row rules as `mantle_owner`. The narrow
   system role's attributes, membership and grants (above).
 - `pnpm test:runtime-role`: the database suites with the app's pools on the
-  runtime role (`vitest.runtime-role.config.ts`).
+  runtime role (`scripts/test-lanes.ts`).

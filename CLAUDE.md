@@ -97,14 +97,16 @@ switch and no Node path for them.
   (pnpm, tsc, eslint, prettier), the image build, and the contract packages
   that mantle-client's tools (its build and tests) load on Node. The shipped
   client has no Node: Bun runs its box host, the rest runs in a browser
-  (Jason, 2026-12-14). `pnpm test:node` tests those packages on Node, with
-  packages/config.
+  (Jason, 2026-12-14). `pnpm test:node` checks that those packages, and
+  packages/config, load on Node.
 - Neither run image has Node (`scripts/drop-node.sh`). In the image, `pnpm`
   runs on Bun, so `docker exec ... pnpm -C ...` still works.
 
 You need Bun on your path at the version in `.bun-version`.
 
-Run one test file with `pnpm test <path>`, not `pnpm vitest`: that one runs on Node.
+The tests run on `bun test` (Jason, 2026-12-22; vitest is gone). Run one file
+with `pnpm test <path>`: a bare `bun test` skips the setup in `scripts/test.ts`.
+Test files still import from `'vitest'`: that name is a module inside Bun.
 
 ## KISS: a complex solution is not a good solution
 

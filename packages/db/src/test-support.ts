@@ -747,7 +747,7 @@ export async function createMigratedScratchDatabase(
  * off: the database stays off, as every box starts.
  */
 async function applyTestEditCheck(sql: ReturnType<typeof postgres>): Promise<void> {
-  // A test config's own dial (vitest.edit-on.config.ts), never a box's.
+  // A test config's own dial (scripts/test-lanes.ts), never a box's.
   const mode = (envDynamic('MANTLE_TEST_EDIT_CHECK') ?? '').trim().toLowerCase();
   if (mode !== 'warn' && mode !== 'on') return;
   await sql`select mantle_set_edit_check(${mode})`;
@@ -862,7 +862,7 @@ async function applyMigrations(
 
 /**
  * Bring the viewer roles to their wanted state once, before any test file
- * runs (vitest.global-setup.ts). The roles are cluster-wide rows: dozens of
+ * runs (scripts/test-global-setup.ts). The roles are cluster-wide rows: dozens of
  * parallel files each creating or altering them raced ("tuple concurrently
  * updated", folder audit T2). With them in place first, no CREATE races and
  * the ALTERs each file still runs retry with jitter.
@@ -994,5 +994,5 @@ export function findPgTools(url: string, containerName?: string): PgTools | null
 }
 
 /** The narrow denials a cell caused on purpose, drained so the run's check
- *  (vitest.setup.ts) does not count them. */
+ *  (test-setup.ts) does not count them. */
 export { takeNarrowDenials, takeNarrowUses, takeSpotUses } from './actor';

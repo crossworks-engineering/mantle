@@ -10,7 +10,7 @@
 # corrected in place. Two gates stand in front of the publish and either one
 # failing blocks it:
 #   1. `verify`: the same hermetic gate release.yml's guard runs (typecheck,
-#      lint, format, docs paths, the full vitest suite against a migrated
+#      lint, format, docs paths, the full test suite against a migrated
 #      Postgres). Before v0.232.160 this workflow ran NO gate at all.
 #   2. The smoke step in `publish`: `publish-contract.mjs --check` packs every
 #      staged package and installs each tarball into a fresh project against

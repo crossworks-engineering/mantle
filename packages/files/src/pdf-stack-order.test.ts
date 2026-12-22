@@ -11,12 +11,12 @@ import { describe, expect, it } from 'vitest';
 import { claimPdfStackProcess, helveticaPdf, pdfStackSteps } from './pdf-fixtures.test-helper';
 
 describe('pdf stack: one process, parse first', () => {
-  it('has a module registry to itself (vitest isolation is ON)', () => {
+  it('has a module registry to itself (test file isolation is ON)', () => {
     // If this fails, `isolate: false` is in play and the sibling order file is
     // no longer an independent second start — see `claimPdfStackProcess`.
     expect(
       claimPdfStackProcess(),
-      'another pdf-stack test file already ran in this module registry — vitest isolation is off, so the two order files no longer test two orders',
+      'another pdf-stack test file already ran in this module registry — test file isolation is off, so the two order files no longer test two orders',
     ).toBe(true);
   });
 

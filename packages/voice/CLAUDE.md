@@ -30,7 +30,7 @@ Non-negotiables when touching this directory:
   [`tool-translation.test.ts`](src/adapters/tool-translation.test.ts) /
   [`openrouter-chat.test.ts`](src/adapters/openrouter-chat.test.ts) respectively.
 - **Workflow**: `pnpm --filter @mantle/voice exec tsc --noEmit` before commit; run
-  `pnpm exec vitest run packages/voice` from repo root.
+  `pnpm test packages/voice` from repo root.
 
 The two silent-drop bug classes you must avoid (caught in the Phase 3 audit):
 

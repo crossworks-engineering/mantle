@@ -1,11 +1,11 @@
 # CI build-check — validate a change BEFORE it can reach a deploy.
 #
 # Runs typecheck + lint (ESLint) + format check (Prettier) + the architecture
-# counts + the parser's CAD tier Python tests + the full vitest suite (and the
+# counts + the parser's CAD tier Python tests + the full test suite (and the
 # write-path cells again with the actor check off, on, and with the edit
 # check on) + the server/web PRODUCTION
 # build (the edge-runtime / webpack gate that
-# tsc + vitest miss — see docs/deploy-preflight). This is the durable
+# tsc + the tests miss — see docs/deploy-preflight). This is the durable
 # replacement for building locally or on a worktree: the build runs OFF your
 # machine, on the right tree, before anything is merged or tagged.
 #
@@ -16,7 +16,7 @@
 #     build" safety net; deploy is still a separate manual tag)
 #
 # Mostly hermetic: `next build` runs DB-less (same as the Dockerfile image
-# build), and the vitest suite passes without infra (e.g. resolver.test.ts
+# build), and the test suite passes without infra (e.g. resolver.test.ts
 # deletes DATABASE_URL on purpose). Since 2026-09-02 the job ALSO brings up a
 # throwaway Postgres (pgvector/pg18, same image family as compose), replays
 # every migration 0000→latest into it, and runs the DB-gated suites against
@@ -179,7 +179,7 @@ jobs:
       # qpdf (infra/ci-runner/Dockerfile); an image built before that has
       # none: the step says so and the file skips. About 40 seconds.
       # After the migrate step, with the two database URLs: the test setup
-      # (vitest.global-setup.ts) stops a CI run that has none.
+      # (scripts/test-global-setup.ts) stops a CI run that has none.
       - name: Parser page cap test (qpdf, pdfium, pdfjs)
         env:
           PARSER_PYTHON: /tmp/cad-venv/bin/python
@@ -210,8 +210,8 @@ jobs:
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
         run: pnpm test
 
-      # What still runs on Node, on Node (vitest.node.config.ts): the contract
-      # packages.
+      # What still runs on Node, on Node (scripts/node-load.mjs): each module
+      # of the contract packages loads.
       - name: Test (on Node)
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}

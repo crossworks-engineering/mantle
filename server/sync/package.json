@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "bun --watch --env-file=../web/.env.local src/main.ts",
     "start": "bun --env-file=../web/.env.local src/main.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@mantle/config": "workspace:*",

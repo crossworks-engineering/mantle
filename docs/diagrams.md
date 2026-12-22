@@ -185,7 +185,7 @@ Then:
    cut lists (`SHARED_PARTS`).
 3. Record the new version and commit here and in
    `docs/diagram-guides/README.md`.
-4. Run `pnpm exec vitest run packages/tools/src/builtins-diagrams.test.ts`.
+4. Run `pnpm test packages/tools/src/builtins-diagrams.test.ts`.
 
 Never copy into `docs/diagram-guides/mantle/`; that folder is Mantle's own.
 

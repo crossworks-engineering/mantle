@@ -12,7 +12,7 @@
  * "SyntaxError: The requested module '@mantle/voice-client' does not provide
  * an export named 'normalizeAnthropicWorkspaceId'". The package had no
  * "type": "module", so tsx loaded its barrel as CommonJS and the names it
- * re-exported with `export *` vanished. Typecheck, vitest and the asset build
+ * re-exported with `export *` vanished. Typecheck, the tests and the asset build
  * all passed, because none of them runs an entry the way the image does.
  *
  * What it runs: every service in docker-compose.yml on the mantle-server

@@ -18,7 +18,9 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "incremental": true
+    "incremental": true,
+    // The "vitest" module is Bun's own (`bun test`); its types are in bun-types.
+    "paths": { "vitest": ["./types/vitest.d.ts"] }
   },
   "exclude": ["node_modules", "dist", ".next"]
 }

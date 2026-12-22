@@ -137,7 +137,11 @@ export function fetchThrough(
   init: RequestInit,
   platformFetch: typeof fetch,
 ): Promise<Response> {
-  const native = Function.prototype.toString.call(platformFetch).includes('[native code]');
+  // A mock function prints as native code too: in a test run, and only there,
+  // one is known by its `mock`.
+  const native =
+    Function.prototype.toString.call(platformFetch).includes('[native code]') &&
+    !(fetchStubsApply() && 'mock' in platformFetch);
   if (!native && !fetchStubsApply()) {
     throw new Error('fetch is wrapped: a wrapper would drop the dispatcher');
   }

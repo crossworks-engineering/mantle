@@ -12,7 +12,8 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "vitest": ["../../types/vitest.d.ts"]
     },
     "types": ["node", "react", "react-dom"]
   },

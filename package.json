@@ -32,15 +32,14 @@
     "format": "prettier --write \"{server,packages,scripts}/**/*.{ts,tsx,mjs,cjs}\" \"*.{ts,tsx,mjs,cjs}\"",
     "format:check": "prettier --check \"{server,packages,scripts}/**/*.{ts,tsx,mjs,cjs}\" \"*.{ts,tsx,mjs,cjs}\"",
     "typecheck": "pnpm -r typecheck",
-    "test": "bun --bun --no-env-file node_modules/vitest/vitest.mjs run",
-    "test:watch": "bun --bun --no-env-file node_modules/vitest/vitest.mjs",
-    "test:actor-off": "bun --bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.actor-off.config.ts",
-    "test:actor-on": "bun --bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.actor-on.config.ts",
-    "test:edit-on": "bun --bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.edit-on.config.ts",
-    "test:runtime-role": "bun --bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.runtime-role.config.ts",
-    "test:matrix": "bun --bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.matrix.config.ts",
-    "test:node": "vitest run --config vitest.node.config.ts",
-    "test:serial": "bun --bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.serial.config.ts",
+    "test": "bun --no-env-file scripts/test.ts",
+    "test:actor-off": "bun --no-env-file scripts/test.ts --lane=actor-off",
+    "test:actor-on": "bun --no-env-file scripts/test.ts --lane=actor-on",
+    "test:edit-on": "bun --no-env-file scripts/test.ts --lane=edit-on",
+    "test:runtime-role": "bun --no-env-file scripts/test.ts --lane=runtime-role",
+    "test:matrix": "bun --no-env-file scripts/test.ts --lane=matrix",
+    "test:node": "node scripts/node-load.mjs",
+    "test:serial": "bun --no-env-file scripts/test.ts --lane=serial",
     "verify": "pnpm -r typecheck && pnpm lint && pnpm format:check && pnpm docs:check && pnpm arch:check && pnpm boot:smoke && pnpm test && pnpm test:node && pnpm test:actor-off && pnpm test:actor-on && pnpm test:edit-on && pnpm test:matrix && pnpm test:serial",
     "boot:smoke": "node scripts/boot-smoke.mjs",
     "arch:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/arch-scoreboard.ts --check",
@@ -75,6 +74,7 @@
     "docs:check": "node scripts/docs-check.mjs"
   },
   "devDependencies": {
+    "bun-types": "1.5.0",
     "@eslint/js": "^10.0.1",
     "@next/eslint-plugin-next": "^16.5.0",
     "concurrently": "^10.1.0",
@@ -84,8 +84,6 @@
     "prettier": "^3.10.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.4.1",
-    "vitest": "^5.0.5",
     "wawoff2": "^2.0.1"
   }
 }

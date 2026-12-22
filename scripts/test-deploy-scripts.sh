@@ -8,9 +8,9 @@
 #   bash scripts/test-deploy-scripts.sh
 #   TEST_SH=dash bash scripts/test-deploy-scripts.sh   # closer to busybox ash
 #
-# Not wired into `pnpm verify`: the vitest suite (server/web/lib/*.test.ts)
+# Not wired into `pnpm verify`: the test suite (server/web/lib/*.test.ts)
 # lifts single functions out of updater.sh and pins its literals; this
-# exercises whole flows and needs a shell, not node. A one-file vitest wrapper
+# exercises whole flows and needs a shell, not node. A one-file test
 # that execFileSyncs this script would wire it in.
 #
 # What is covered, and the finding behind each:

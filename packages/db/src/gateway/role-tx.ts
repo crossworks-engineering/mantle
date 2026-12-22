@@ -46,7 +46,7 @@ export { lazyQuery, sendIn, type QueryMode } from './actor-sql';
 
 /**
  * A right the write role does not hold, met by a login write: noted every
- * time (a caught one too). Tests record it (vitest.setup.ts fails on every
+ * time (a caught one too). Tests record it (test-setup.ts fails on every
  * one); elsewhere it is a miss row
  * (check 'write-role-gap') with what was denied and the caller. Never for a
  * refusal the database decided (a write check, a row rule).

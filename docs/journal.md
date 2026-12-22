@@ -418,7 +418,7 @@ agent-lane for the agent's own lessons/expectations/gaps; never world-facts
 
 ## 9. Tests
 
-Pure-logic unit tests beside the source (`pnpm vitest run packages/content
+Pure-logic unit tests beside the source (`pnpm test packages/content
 packages/content-core`):
 
 - `journal-options.test.ts` — `normalizeEntryDate` (unchanged guards), the

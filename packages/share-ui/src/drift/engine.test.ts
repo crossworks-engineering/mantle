@@ -76,6 +76,8 @@ beforeEach(() => {
     frames.set(id, fn);
     return id;
   });
+  // The engine's own clock is the test's, not the time since this process began.
+  vi.stubGlobal('performance', { now: () => now });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
   vi.stubGlobal('window', {
     devicePixelRatio: 1,

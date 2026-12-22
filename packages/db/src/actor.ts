@@ -173,7 +173,7 @@ function startedInside<T>(value: T): Bound<T> {
 /**
  * Run `fn` with no actor, as a process entry starts. Two callers: tests of
  * an entry (the entry must bind its own; a test otherwise runs as
- * system(test), see enterTestActor), and the box mode timer
+ * system(test), see runAsTestActor), and the box mode timer
  * (gateway/check-mode.ts, started by gateway/pools.ts), which must not keep
  * the actor of the statement that opened the pool. Pinned by
  * eslint-rules/actor-binders.mjs.
@@ -265,19 +265,19 @@ export function actorCheckMode(): ActorCheckMode {
 /** A statement that found no actor. */
 export type ActorMiss = { source: 'ts' | 'sql'; check: string; actor: string; detail: string };
 
-/** The actor of a test's own work (see enterTestActor). */
+/** The actor of a test's own work (see runAsTestActor). */
 export const TEST_ACTOR: Actor = Object.freeze({ kind: 'system', reason: 'test' });
 
 /**
- * Tests only (vitest.setup.ts, in its beforeAll and beforeEach): a test is
- * the process entry of what it runs, as system(test). The binding reaches
- * what the test starts as an entry's does (what it awaits, its timers, its
- * detached promises); work that does not descend from the test (a pooled
- * socket's events, a module's own timer) has none, as in production. No-op
+ * Tests only (test-setup.ts, around each file and each test): a test is the
+ * process entry of what it runs, as system(test). The binding reaches what the
+ * test starts as an entry's does (what it awaits, its timers, its detached
+ * promises); work that does not descend from the test (a pooled socket's
+ * events, a module's own timer) has none, as in production. It only runs `fn`
  * outside NODE_ENV=test.
  */
-export function enterTestActor(): void {
-  if (env('NODE_ENV') === 'test') actorStore.enterWith(TEST_ACTOR);
+export function runAsTestActor<T>(fn: () => T): T {
+  return env('NODE_ENV') === 'test' ? actorStore.run(TEST_ACTOR, fn) : fn();
 }
 
 /** A longer stack than the default ten frames, to find the caller. */
@@ -303,7 +303,7 @@ export function setActorMissLogger(fn: (m: ActorMiss) => void): void {
 }
 
 /**
- * Note a miss. Tests keep every one (takeActorMisses; vitest.setup.ts fails
+ * Note a miss. Tests keep every one (takeActorMisses; test-setup.ts fails
  * the test). Elsewhere: one console line and one row per check and caller
  * an hour, the row written later on another connection (never in the
  * transaction that missed: 20.3 item 7).
@@ -367,7 +367,7 @@ function withoutOwnFrames(stack: string): string {
 }
 
 /** Write-role gaps seen in tests (gateway/role-tx.ts noteWriteRoleDenial): a
- *  right the write role does not hold, what was denied. vitest.setup.ts
+ *  right the write role does not hold, what was denied. test-setup.ts
  *  fails a test on any. */
 const writeRoleGaps: string[] = [];
 

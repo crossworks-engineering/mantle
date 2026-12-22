@@ -127,7 +127,7 @@ describe('the kit', () => {
     ok(`import { FILE_TABS_WRITE } from '../../contract';`);
     ok(`import { x } from '../../../sheet-to-grid';`);
     ok(`import fs from 'node:fs'; import os from 'os';`);
-    ok(`import { describe } from 'vitest';`);
+    ok(`import { SaxesParser } from 'saxes';`);
     ok(`const m = await import('./mspdi');`);
     // A data file is not code; a test is never loaded by a step.
     ok(`import { x } from '../../../dwg';`, path.join(PKG, 'plan-mspdi', 'fixtures', 'a.xml'));

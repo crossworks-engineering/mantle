@@ -23,7 +23,7 @@ In order. Skipping or reordering causes silent runtime mismatches.
 4. **Register the adapter** in [`packages/voice/src/adapters/index.ts`](../packages/voice/src/adapters/index.ts), one line.
 5. **Add wire-shape tests** in `packages/voice/src/adapters/<provider>-<capability>.test.ts`, lock down what the adapter actually sends.
 
-After all five, run `pnpm --filter @mantle/voice exec tsc --noEmit` + `pnpm exec vitest run packages/voice` from the repo root. Both must pass cleanly before commit.
+After all five, run `pnpm --filter @mantle/voice exec tsc --noEmit` + `pnpm test packages/voice` from the repo root. Both must pass cleanly before commit.
 
 ---
 
@@ -282,8 +282,8 @@ If your TTS model honours inline tags (`[laughs]`, `[whispers]`, `<whisper>...</
 After all the above, before commit:
 
 - [ ] `pnpm --filter @mantle/voice exec tsc --noEmit`, clean
-- [ ] `pnpm exec vitest run packages/voice`, all green
-- [ ] `pnpm exec vitest run` from repo root, full monorepo, no regressions
+- [ ] `pnpm test packages/voice`, all green
+- [ ] `pnpm test` from repo root, full monorepo, no regressions
 - [ ] [`catalog-consistency.test.ts`](../packages/voice/src/adapters/catalog-consistency.test.ts) passes, your provider's capabilities array matches what adapters you registered
 - [ ] The provider appears in `/settings/ai-workers` (or `/settings/agents`) dropdown after a dev-server restart
 - [ ] The Test affordance ([chat-test-button.tsx](<../jackdaw/app/(app)/settings/ai-workers/chat-test-button.tsx>), or the equivalent for TTS / vision / etc.) returns a reply when clicked with a real key for your provider

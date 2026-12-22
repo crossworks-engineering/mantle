@@ -15,11 +15,6 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
-    ignore:
-      # Held at 5.0.5 for the Bun lane: see the `vitest` override in
-      # pnpm-workspace.yaml for why and when to lift it.
-      - dependency-name: vitest
-      - dependency-name: '@vitest/*'
   # The workflows pin each action by commit hash with its tag in a comment
   # (`uses: owner/repo@<sha> # vX.Y.Z`); Dependabot moves both together.
   - package-ecosystem: github-actions

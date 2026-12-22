@@ -22,7 +22,7 @@ function whoNow(): string {
  * statement the text check refused there (`text:<what>`, never sent): noted
  * every time, a caught one too (the measurement: route the reason full with
  * its why, or grant narrowly; a text refusal is a bug of the statement).
- * Tests record it (vitest.setup.ts fails the test, as on a write-role gap);
+ * Tests record it (test-setup.ts fails the test, as on a write-role gap);
  * elsewhere it is a miss row (check 'narrow-denied'). The caller's error
  * stays its error.
  */
