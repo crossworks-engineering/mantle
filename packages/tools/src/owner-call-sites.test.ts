@@ -142,6 +142,12 @@ const SITES: Record<string, Site> = {
     scope: 'call',
     why: "the Control Center's signed tool call (docs/control-center.md, the admin channel): the route checked the CC's signature and the box's own scope line first, as a /api/v1 route runs a builtin",
   },
+  'server/web/app/api/apps/[id]/cover/route.ts': {
+    calls: 1,
+    surface: /surface: \{ kind: 'web', loginId: user\.actor\.id \}/,
+    scope: 'call',
+    why: "an Admin's Generate header click, naming its signed-in login; the edit right on the app is asked first",
+  },
   'server/web/app/api/dev-tools/execute-tool/route.ts': {
     calls: 1,
     surface: /surface: \{ kind: 'web', loginId: user\.actor\.id \}/,

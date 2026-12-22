@@ -568,6 +568,21 @@ export const A8_ROUTE_SPECS: Readonly<Record<string, A8RouteSpec>> = {
     },
   },
   'POST /api/apps/:id/opened': { kind: 'app', action: 'read' },
+  // The header picture: the rights come first, then the fixture box, which
+  // has no image worker.
+  'POST /api/apps/:id/cover': {
+    kind: 'app',
+    action: 'edit',
+    allowedStatus: {
+      status: 409,
+      why: 'the fixture box draws no pictures: the 409 comes after the edit check',
+    },
+  },
+  'DELETE /api/apps/:id/cover': {
+    kind: 'app',
+    action: 'edit',
+    blind: 'the header picture is not in the probe, and the fixture app has none',
+  },
   'POST /api/apps/:id/duplicate': {
     kind: 'app',
     action: 'read',
