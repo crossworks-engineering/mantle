@@ -22,6 +22,14 @@ describe('htmlPage — share reader chrome', () => {
     expect(html).not.toContain('data-neat-spec');
   });
 
+  it("wears the settings pack's icon in the tab when given one, else MantleOS's", () => {
+    expect(htmlPage({ title: 'T' }, '')).toContain('href="/icon.svg"');
+    const html = htmlPage({ title: 'T', icon: '/api/appearance/logo?variant=a&v=b' }, '');
+    expect(html).toContain('<link rel="icon" href="/api/appearance/logo?variant=a&amp;v=b"/>');
+    expect(html).not.toContain('/icon.svg');
+    expect(html).not.toContain('/apple-icon.png');
+  });
+
   it('stamps the owner dark default server-side and carries it as an attribute', () => {
     const html = htmlPage(
       { title: 'T', share: { defaultMode: 'dark', readerChrome: true } },

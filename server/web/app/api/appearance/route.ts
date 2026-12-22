@@ -6,7 +6,7 @@ import { feature } from '@mantle/config';
 import { CACHE_CONTROL } from '@/lib/cache-control';
 import { routePolicy } from '@/lib/auth/route-declaration';
 import { EDITION_PACK } from '@/lib/system-manifest/manifest';
-import { packBrand } from '@/lib/system-manifest/pack';
+import { packBrand, packMarkVersions } from '@/lib/system-manifest/pack';
 
 export const policy = routePolicy({
   GET: { class: 'area', area: 'users', public: true },
@@ -40,7 +40,9 @@ export const policy = routePolicy({
  *
  * The settings pack (docs/editions.md) adds `productName`, the client's name
  * where the box has no site name, and fills the logo versions when the box
- * has no logo upload of its own (the bytes: /api/appearance/logo).
+ * has no logo upload of its own (the bytes: /api/appearance/logo). It also
+ * adds `productMarks`, the versions of the pack's product marks, which the
+ * client shows in place of the MantleOS marks; null with none.
  *
  * Cached briefly — this is on the critical path of every full page load, and
  * branding changes seldom. An admin's change shows up within the window.
@@ -56,6 +58,7 @@ export async function GET() {
     siteName: null,
     peerName: null,
     productName: fresh.productName,
+    productMarks: packMarkVersions(EDITION_PACK),
     logoVersion: fresh.logo?.version ?? null,
     logoDarkVersion: fresh.logoDark?.version ?? null,
     colorTheme: FRESH_APPEARANCE.colorTheme,
@@ -93,6 +96,7 @@ export async function GET() {
         siteName: prefs.siteName ?? null,
         peerName: prefs.peerName ?? null,
         productName: pack.productName,
+        productMarks: packMarkVersions(EDITION_PACK),
         // Presence + cache-busting version only; the bytes are already public.
         // No upload: the settings pack's logos, when it has them.
         logoVersion: logoVersion(prefs.logoKey) ?? pack.logo?.version ?? null,

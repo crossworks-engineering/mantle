@@ -102,6 +102,11 @@ export type BrainAppearance = {
   peerName?: string | null;
   logoVersion?: string | null;
   logoDarkVersion?: string | null;
+  /** The settings pack's product marks (docs/editions.md), by mark (`light`,
+   *  `dark`, `square`, `square-dark`, `icon`) with their cache-busting
+   *  versions: shown in place of the MantleOS marks. The bytes:
+   *  `GET /api/appearance/logo?variant=product-<mark>`. */
+  productMarks?: Record<string, string> | null;
 };
 
 export type AppearanceAttrs = {

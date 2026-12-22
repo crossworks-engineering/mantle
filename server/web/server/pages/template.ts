@@ -61,6 +61,9 @@ export type PageMeta = {
   noindex?: boolean;
   /** Extra raw HTML appended to <head> (surface-specific inline styles). */
   extraHead?: string;
+  /** The settings pack's product icon, as a URL: the tab icon in place of
+   *  MantleOS's. Absent: MantleOS's. */
+  icon?: string | null;
   /** Load /share-runtime/islands.js at the end of <body>. */
   islands?: boolean;
   /**
@@ -154,9 +157,13 @@ export function htmlPage(meta: PageMeta, bodyHtml: string): string {
           `<meta name="twitter:description" content="${escapeHtml(meta.og.description)}"/>`,
         ].join('')
       : '',
-    `<link rel="icon" href="/favicon.ico" sizes="48x48"/>`,
-    `<link rel="icon" href="/icon.svg" type="image/svg+xml"/>`,
-    `<link rel="apple-touch-icon" href="/apple-icon.png"/>`,
+    ...(meta.icon
+      ? [`<link rel="icon" href="${escapeHtml(meta.icon)}"/>`]
+      : [
+          `<link rel="icon" href="/favicon.ico" sizes="48x48"/>`,
+          `<link rel="icon" href="/icon.svg" type="image/svg+xml"/>`,
+          `<link rel="apple-touch-icon" href="/apple-icon.png"/>`,
+        ]),
     `<link rel="stylesheet" href="/share-runtime/styles.css"/>`,
     `<link rel="stylesheet" href="/share-runtime/katex/katex.min.css"/>`,
     // AFTER the compiled stylesheet: themes.css declares a fallback

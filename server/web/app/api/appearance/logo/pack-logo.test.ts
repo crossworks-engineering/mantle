@@ -64,12 +64,11 @@ const appearance = async () => {
   const { GET } = await import('../route');
   return (await (await GET()).json()) as Record<string, unknown>;
 };
-const logo = async (dark = false) => {
+const variantOf = async (variant: string) => {
   const { GET } = await import('./route');
-  return GET(
-    new Request(`http://brain.example.invalid/api/appearance/logo${dark ? '?variant=dark' : ''}`),
-  );
+  return GET(new Request(`http://brain.example.invalid/api/appearance/logo${variant}`));
 };
+const logo = (dark = false) => variantOf(dark ? '?variant=dark' : '');
 
 beforeEach(() => {
   h.prefs = {};
@@ -98,7 +97,7 @@ describe("the settings pack's logo", () => {
   });
 
   it('serves a WebP pack logo as image/webp, and a missing dark variant as 404', async () => {
-    h.pack = loaded({ logo: WEBP, logoDark: null });
+    h.pack = loaded({ logo: WEBP, logoDark: null, marks: {} });
     expect((await appearance()).logoVersion).toBe('p0badc0de');
     const light = await logo();
     expect(light.headers.get('content-type')).toBe('image/webp');
@@ -117,9 +116,28 @@ describe("the settings pack's logo", () => {
     expect((await logo(true)).status).toBe(404);
   });
 
+  it('serves the product marks, whatever logo the box uploaded', async () => {
+    h.prefs = { logoKey: 'logos/abc', logoType: 'image/svg+xml' };
+    const { marks } = sampleBrand();
+    expect((await appearance()).productMarks).toEqual({
+      light: marks.light!.version,
+      dark: marks.dark!.version,
+      square: marks.square!.version,
+      icon: marks.icon!.version,
+    });
+    const square = await variantOf('?variant=product-square');
+    expect(square.headers.get('content-type')).toBe('image/svg+xml');
+    expect(square.headers.get('content-security-policy')).toContain("default-src 'none'");
+    expect(Buffer.from(await square.arrayBuffer())).toEqual(marks.square!.bytes);
+    // Not in the pack: never another picture in its place.
+    expect((await variantOf('?variant=product-square-dark')).status).toBe(404);
+  });
+
   it('is base with no pack', async () => {
     h.pack = NO_PACK;
     const a = await appearance();
+    expect(a.productMarks).toBeNull();
+    expect((await variantOf('?variant=product-icon')).status).toBe(404);
     expect(a.productName).toBeNull();
     expect(a.logoVersion).toBeNull();
     expect((await logo()).status).toBe(404);

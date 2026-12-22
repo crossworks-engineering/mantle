@@ -7,7 +7,7 @@ import { getContent } from '@mantle/storage';
 import { CACHE_CONTROL } from '@/lib/cache-control';
 import { routePolicy } from '@/lib/auth/route-declaration';
 import { EDITION_PACK } from '@/lib/system-manifest/manifest';
-import { packBrand, type PackLogo } from '@/lib/system-manifest/pack';
+import { PACK_MARKS, packBrand, packMarks, type PackLogo } from '@/lib/system-manifest/pack';
 
 export const policy = routePolicy({
   GET: { class: 'area', area: 'users', public: true },
@@ -35,6 +35,10 @@ export const policy = routePolicy({
  * A box with no logo upload of its own (neither variant) serves the settings
  * pack's logo of that variant, when it has one (docs/editions.md); the pack
  * checked the bytes as an upload is checked, at boot.
+ *
+ * `?variant=product-<mark>` serves one of the pack's product marks
+ * (PACK_MARKS), whatever the box uploaded: they name the product, not the
+ * box. 404 when the pack has none.
  */
 function packLogo(logo: PackLogo): Response {
   return new Response(new Uint8Array(logo.bytes), {
@@ -52,7 +56,13 @@ function packLogo(logo: PackLogo): Response {
 export async function GET(req: Request) {
   const notFound = new Headers();
   try {
-    const dark = new URL(req.url).searchParams.get('variant') === 'dark';
+    const variant = new URL(req.url).searchParams.get('variant');
+    const mark = PACK_MARKS.find((k) => variant === `product-${k}`);
+    if (mark) {
+      const art = packMarks(EDITION_PACK)[mark];
+      return art ? packLogo(art) : new NextResponse('Not found', { status: 404 });
+    }
+    const dark = variant === 'dark';
     const ownerId = await resolveSingleOwnerId();
     const prefs = ownerId ? await loadProfilePreferences(ownerId) : null;
     const key = dark ? prefs?.logoDarkKey : prefs?.logoKey;

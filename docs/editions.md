@@ -192,6 +192,8 @@ edition-pack/
                         workers, httpTools, recallMaps, pipelines
   prompts/<name>.md     the texts the entries name
   brand/logo-light.*    brand/logo-dark.*   (svg, png, jpg or webp)
+  brand/product-light.* product-dark.* product-square.* product-square-dark.*
+  brand/icon.*          the product's own marks
 ```
 
 - **The lists** have the shapes of `EDITION_MANIFEST`'s (above), checked
@@ -238,6 +240,20 @@ edition-pack/
   upload replaces it, and Remove is not offered. The order: the box's
   upload, then the pack, then the edition, then base. An upload and a
   pack logo are never mixed.
+- **Product marks.** The logos above are the box owner's. The product marks
+  name the product, and stand where the MantleOS marks show, whatever logo
+  the box has: `brand/product-light.<ext>` and `brand/product-dark.<ext>`
+  (the wordmark: sign-in, the rail, the mobile bar),
+  `brand/product-square.<ext>` and, when it needs one,
+  `brand/product-square-dark.<ext>` (the update notice, about 144 px high),
+  and `brand/icon.<ext>` (16 to 32 px: the folded rail, the version line, the
+  tab icon, a share page's too). Each is optional, with the same checks as a
+  logo. One of a light and dark pair alone shows in both modes, and with no
+  icon the square one stands in. `/api/appearance` carries their versions as
+  `productMarks` (null with none), and `/api/appearance/logo` serves the
+  bytes at `?variant=product-<mark>` (`light`, `dark`, `square`,
+  `square-dark`, `icon`). The desktop app's own window icon stays MantleOS:
+  one app serves every box.
 - **No secrets, no tables.** A key stays in `.env` or the vault: an HTTP
   tool names it as a vault ref (`{{secret:service/label}}`).
 - **A change** reaches the brain by a restart: the boot reconcile runs once
@@ -265,10 +281,8 @@ ship a pack change alone. With no `MANTLE_EDITION_PACK` line the folder is
 left as it is.
 
 `features` sets the edition switches (above). Not applied yet:
-`defaultTheme` and `shortName` are read and checked, and nothing uses them. `brand/icon.*` and `brand/favicon.*` are
-allowed in a pack and not read: the rail's square mark and the browser tab
-icon stay the edition's until a later step (a box has no upload of these
-either). Any other file in `brand/` is not read.
+`defaultTheme` and `shortName` are read and checked, and nothing uses them.
+Any other file in `brand/` (`favicon.*` too) is allowed and not read.
 
 The format is the schema in `pack.ts` (`PackJson` and the list schemas,
 strict) and this section; the sample pack below holds every part. A pack

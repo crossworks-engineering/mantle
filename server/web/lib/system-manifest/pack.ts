@@ -11,6 +11,7 @@
  *     prompts/<name>.md    the texts an entry names (`instructionsFile`,
  *                          `systemPromptFile`, `prompt.bodyFile`)
  *     brand/logo-light.*   brand/logo-dark.*  (svg, png, jpg or webp)
+ *     brand/product-<mark>.*  brand/icon.*   the product's own marks (PACK_MARKS)
  *
  * manifest.ts appends the lists after the base and edition entries, so the
  * seed, the boot reconcile, the config checker and the integrity check treat
@@ -200,6 +201,16 @@ const LIST_SHAPES: Record<PackListName, z.ZodType> = {
 
 export type PackLogo = { type: string; bytes: Buffer; version: string };
 
+/**
+ * The product's own marks a pack may bring: `brand/product-<mark>.<ext>`, the
+ * wordmark for light and for dark mode and the square one of the update
+ * notice (and its dark variant), and `brand/icon.<ext>`, the small icon. They stand where the
+ * MantleOS marks show. The box's own logo is another thing (`logo-*`).
+ */
+export const PACK_MARKS = ['light', 'dark', 'square', 'square-dark', 'icon'] as const;
+export type PackMark = (typeof PACK_MARKS)[number];
+export type PackMarks = Partial<Record<PackMark, PackLogo>>;
+
 export type EditionPackState = {
   /** `none`: no pack.json. `loaded`: in use. `refused`: a fault, not in use. */
   state: 'none' | 'loaded' | 'refused';
@@ -214,7 +225,7 @@ export type EditionPackState = {
   /** The lists in use (empty unless loaded). */
   lists: PackLists;
   /** The logos in use (null unless loaded and given). */
-  brand: { logo: PackLogo | null; logoDark: PackLogo | null };
+  brand: { logo: PackLogo | null; logoDark: PackLogo | null; marks: PackMarks };
   /** sha256 (hex) of every file the box reads from the pack, by path:
    *  pack.json, manifest/, prompts/, brand/. Null when there is no pack.
    *  The boot reconcile keys on it (reconcileKey), so a changed pack is
@@ -243,7 +254,7 @@ export const NO_PACK: EditionPackState = {
   messages: [],
   hash: null,
   lists: emptyLists(),
-  brand: { logo: null, logoDark: null },
+  brand: { logo: null, logoDark: null, marks: {} },
 };
 
 export class Faults {
@@ -283,6 +294,19 @@ function readText(file: string, max: number, code: PackErrorCode, f: Faults): st
 function listDir(dir: string): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((n) => !n.startsWith('.'));
+}
+
+/** What a file in brand/ is, by its name: a box logo, a product mark, or
+ *  null (not read). */
+function brandSlot(
+  name: string,
+): { kind: 'logo'; variant: 'light' | 'dark' } | { kind: 'mark'; mark: PackMark } | null {
+  const stem = name.match(/^([a-z-]+)\.(?:svg|png|jpe?g|webp)$/)?.[1];
+  if (stem === 'logo-light' || stem === 'logo-dark') {
+    return { kind: 'logo', variant: stem === 'logo-light' ? 'light' : 'dark' };
+  }
+  const mark = PACK_MARKS.find((k) => stem === (k === 'icon' ? 'icon' : `product-${k}`));
+  return mark ? { kind: 'mark', mark } : null;
 }
 
 /** The folders of a pack the box reads (README and the rest are not). */
@@ -357,7 +381,7 @@ export function readEditionPack(dir: string | undefined, imageVersion: string): 
   }
   const f = new Faults();
   const lists = emptyLists();
-  const brand: EditionPackState['brand'] = { logo: null, logoDark: null };
+  const brand: EditionPackState['brand'] = { logo: null, logoDark: null, marks: {} };
   const json = readPackJson(dir, imageVersion);
   const info: PackInfo | null = json.state === 'read' ? json.info : null;
   if (json.state === 'read' && json.fault) f.add(json.fault, json.detail ?? json.fault);
@@ -416,13 +440,21 @@ export function readEditionPack(dir: string | undefined, imageVersion: string): 
         : { ...m, prompt: p };
     });
 
-    // The logos: the upload's own checks (logo-validation.ts).
+    // The logos and the product marks: the upload's own checks
+    // (logo-validation.ts).
     const brandDir = path.join(dir, 'brand');
     for (const name of listDir(brandDir)) {
-      const variant = name.match(/^logo-(light|dark)\.(svg|png|jpe?g|webp)$/)?.[1];
-      if (!variant) continue; // icon, favicon: read by a later client step
-      if ((variant === 'light' ? brand.logo : brand.logoDark) !== null) {
-        f.add('brand', `brand/ holds two ${variant} logos`);
+      const slot = brandSlot(name);
+      if (!slot) continue; // any other file is not read
+      const taken =
+        slot.kind === 'mark'
+          ? brand.marks[slot.mark]
+          : slot.variant === 'light'
+            ? brand.logo
+            : brand.logoDark;
+      if (taken) {
+        const what = slot.kind === 'mark' ? `${slot.mark} product marks` : `${slot.variant} logos`;
+        f.add('brand', `brand/ holds two ${what}`);
         continue;
       }
       const file = path.join(brandDir, name);
@@ -445,7 +477,8 @@ export function readEditionPack(dir: string | undefined, imageVersion: string): 
         bytes,
         version: `p${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}`,
       };
-      if (variant === 'light') brand.logo = logo;
+      if (slot.kind === 'mark') brand.marks[slot.mark] = logo;
+      else if (slot.variant === 'light') brand.logo = logo;
       else brand.logoDark = logo;
     }
   } catch (err) {
@@ -607,4 +640,19 @@ export function packBrand(
     logo: boxHasLogo ? null : p.brand.logo,
     logoDark: boxHasLogo ? null : p.brand.logoDark,
   };
+}
+
+/** The pack's product marks in use: none unless the pack loaded. The box's
+ *  own logo does not change them: they name the product, not the box. */
+export function packMarks(p: EditionPackState): PackMarks {
+  return p.state === 'loaded' ? p.brand.marks : {};
+}
+
+/** Their cache-busting versions by mark, for /api/appearance (public, read
+ *  before sign-in), or null when there are none. The bytes:
+ *  /api/appearance/logo?variant=product-<mark>. */
+export function packMarkVersions(p: EditionPackState): Partial<Record<PackMark, string>> | null {
+  const marks = packMarks(p);
+  const have = PACK_MARKS.filter((k) => marks[k]);
+  return have.length ? Object.fromEntries(have.map((k) => [k, marks[k]!.version])) : null;
 }

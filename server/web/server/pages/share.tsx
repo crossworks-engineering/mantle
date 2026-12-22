@@ -2,6 +2,8 @@ import type { Context } from 'hono';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { isRetiredClientLinkToken, isRetiredTeamLinkToken } from '@mantle/content';
 import { loadShareAppearance } from './appearance';
+import { EDITION_PACK } from '@/lib/system-manifest/manifest';
+import { packMarkVersions } from '@/lib/system-manifest/pack';
 import { recordShareView, loadShareView, sharePresentsShown } from '@/lib/shares';
 import { referencedPresentIds } from '@mantle/content';
 import { markdownToDoc } from '@mantle/content-core/markdown';
@@ -118,7 +120,9 @@ async function renderShare(c: Context): Promise<Response> {
     defaultMode,
     neatBackground,
   } = await loadShareAppearance(share.ownerId);
+  const icon = packMarkVersions(EDITION_PACK)?.icon;
   const meta = {
+    icon: icon ? `/api/appearance/logo?variant=product-icon&v=${icon}` : null,
     title: `${heading} · Shared`,
     noindex: true,
     og: { title: heading, description: 'Shared via Mantle' },

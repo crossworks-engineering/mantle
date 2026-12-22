@@ -20,6 +20,8 @@ import {
   NO_PACK,
   packBrand,
   packHash,
+  packMarkVersions,
+  packMarks,
   readEditionPack,
   reconcileKey,
   settleEditionPack,
@@ -109,7 +111,7 @@ describe('the sample pack', () => {
         rmSync(path.join(dir, 'brand', 'logo-dark.svg'));
         writeFileSync(path.join(dir, 'brand', 'logo-light.webp'), WEBP_BYTES);
         writeFileSync(path.join(dir, 'brand', 'logo-dark.png'), PNG_BYTES);
-        w('brand/icon.png', 'an icon: not read in this version');
+        w('brand/favicon.png', 'a favicon: not read');
       }),
     );
     expect(p.state).toBe('loaded');
@@ -185,7 +187,7 @@ describe('a bad pack is refused whole', () => {
     // Nothing of it is used.
     expect(p.lists).toEqual(NO_PACK.lists);
     expect(p.counts).toEqual(NO_PACK.counts);
-    expect(p.brand).toEqual({ logo: null, logoDark: null });
+    expect(p.brand).toEqual({ logo: null, logoDark: null, marks: {} });
     expect(p.messages.length).toBeGreaterThan(0);
     return p;
   };
@@ -400,6 +402,39 @@ describe('the box status and the brand', () => {
       logo: null,
       logoDark: null,
     });
+  });
+});
+
+describe('the product marks', () => {
+  it('reads each mark of the sample pack, apart from its logos', () => {
+    const p = load(SAMPLE);
+    expect(Object.keys(packMarks(p)).sort()).toEqual(['dark', 'icon', 'light', 'square']);
+    const versions = packMarkVersions(p)!;
+    for (const v of Object.values(versions)) expect(v).toMatch(/^p[0-9a-f]{8}$/);
+    expect(versions.light).not.toBe(p.brand.logo!.version);
+  });
+
+  it('gives none with no pack, a refused pack, or a pack with no marks', () => {
+    expect(packMarkVersions(NO_PACK)).toBeNull();
+    const old = variant((w) => w('pack.json', { ...packJson(), minVersion: '9.0.0' }));
+    expect(packMarkVersions(load(old))).toBeNull();
+    const bare = variant((_w, dir) => {
+      for (const n of ['product-light', 'product-dark', 'product-square', 'icon'])
+        rmSync(path.join(dir, 'brand', `${n}.svg`));
+    });
+    expect(load(bare).state).toBe('loaded');
+    expect(packMarkVersions(load(bare))).toBeNull();
+  });
+
+  it('checks a mark as it checks a logo, and leaves other names unread', () => {
+    const active = variant((w) =>
+      w('brand/product-square.svg', '<svg><script>alert(1)</script></svg>'),
+    );
+    expect(load(active)).toMatchObject({ state: 'refused', errors: ['brand'] });
+    const two = variant((w) => w('brand/icon.png', PNG_BYTES));
+    expect(load(two)).toMatchObject({ state: 'refused', errors: ['brand'] });
+    const other = variant((w) => w('brand/product-banner.svg', 'not an image'));
+    expect(load(other).state).toBe('loaded');
   });
 });
 
