@@ -40,7 +40,7 @@ const WORKSPACE = {
 } as const;
 
 /** The boxes the caller reads, the one `ref` names, or why there is none. */
-async function boxesFor(
+export async function boxesFor(
   ctx: ToolHandlerContext,
   ref?: string,
 ): Promise<{ boxes: SharedBox[] } | { error: string }> {

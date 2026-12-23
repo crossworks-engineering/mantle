@@ -465,6 +465,15 @@ const SWEEP_CELLS: readonly SweepCell[] = [
     cred: 'owner',
     limits: [login('app-cover-make', 20, HOUR)],
   },
+  ...getHead('/api/apps/:id/preview', {
+    cred: 'member',
+    limits: [login('app-cover', 1200)],
+  }),
+  {
+    row: 'POST /api/apps/:id/preview',
+    cred: 'member',
+    limits: [login('app-cover-make', 20, HOUR)],
+  },
   ...getHead('/api/presents/:id/poster', {
     cred: 'member',
     limits: [login('present-poster', 600)],

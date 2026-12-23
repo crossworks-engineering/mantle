@@ -10,6 +10,7 @@
     "DELETE /api/apps/:id": "app_delete",
     "DELETE /api/apps/:id/cover": "app_update",
     "DELETE /api/apps/:id/draft": { "planned": "app_discard_draft" },
+    "DELETE /api/apps/:id/preview": "app_update",
     "DELETE /api/apps/:id/snapshots/:sid": "app_snapshot_delete",
     "DELETE /api/apps/deleted/:id": {
       "people": "code and data go for good; app_delete uses the trash, and the box purges it later"
@@ -132,6 +133,7 @@
     "GET /api/apps/:id/diff": "code_diff",
     "GET /api/apps/:id/export": "app_export",
     "GET /api/apps/:id/frame": { "none": "machinery: an app or a canvas running in a window" },
+    "GET /api/apps/:id/preview": { "none": "a picture for the preview of a shared app: app_update says whether one is set, app_render draws the app" },
     "GET /api/apps/:id/snapshots": "app_snapshot_list",
     "GET /api/apps/:id/snapshots/:sid": {
       "planned": "app_snapshot_get",
@@ -416,6 +418,7 @@
     "GET /api/settings/worker-groups": "worker_group_list",
     "GET /api/shared": "shared_list",
     "GET /api/shared/:peer/:tool": "shared_read",
+    "GET /api/shared/:peer/apps/:id": "shared_read",
     "GET /api/shared/:peer/files/:id": {
       "none": "bytes: the picture or download of a shared file; shared_read gives its text"
     },
@@ -658,9 +661,11 @@
       "none": "machinery: an app or a canvas running in a window"
     },
     "POST /api/apps/:id/opened": { "none": "machinery: the window marks an item opened" },
+    "POST /api/apps/:id/preview": "app_update",
     "POST /api/apps/:id/publish": "app_publish",
     "POST /api/apps/:id/snapshots": "app_snapshot_create",
     "POST /api/apps/:id/snapshots/:sid/restore": "app_snapshot_restore",
+    "POST /api/apps/:id/source-update": "app_adopt_update",
     "POST /api/apps/:id/tool-broker": {
       "none": "machinery: an app or a canvas running in a window"
     },
@@ -950,6 +955,7 @@
       "none": "a person's screen in a frame; its actions are the sync_* tools (sync_status, sync_mailbox_set, sync_feed_set, sync_microsoft_app_set, sync_microsoft_set, sync_drive_browse, sync_drive_set, sync_remove, sync_run)"
     },
     "POST /api/settings/worker-groups": "worker_group_ensure",
+    "POST /api/shared/:peer/apps/:id": "app_adopt",
     "POST /api/shares": "node_share",
     "POST /api/sidecar/contacts": { "none": "outside: the Sync sidecar calls this" },
     "POST /api/sidecar/contacts/unknown": { "none": "outside: the Sync sidecar calls this" },

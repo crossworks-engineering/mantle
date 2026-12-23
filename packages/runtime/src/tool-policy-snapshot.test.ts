@@ -146,6 +146,8 @@ const LISTS: Record<string, readonly string[]> = {
     'set_timezone',
   ],
   OWNER_ONLY_IN_SCOPE: [
+    'app_adopt',
+    'app_adopt_update',
     'app_build',
     'app_create',
     'app_db_schema_set',
@@ -265,6 +267,7 @@ const LISTS: Record<string, readonly string[]> = {
     'worker_group_list',
   ],
   CREATE_TOOL_SLUGS: [
+    'app_adopt',
     'app_create',
     'app_duplicate',
     'app_import',
@@ -405,6 +408,7 @@ const LISTS: Record<string, readonly string[]> = {
   // mock cannot drift from the snapshot.
   UNTRUSTED_CONTENT_TOOL_SLUGS: UNTRUSTED_SNAPSHOT,
   CODE_TOOLS: [
+    'app_adopt_update',
     'app_file_delete',
     'app_file_write',
     'app_publish',

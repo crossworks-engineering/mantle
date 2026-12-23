@@ -51,6 +51,8 @@ type Surface = ToolHandlerContext['surface'];
  *  here; dropping one fails the first test. */
 const EXPECTED_OWNER_ONLY = [
   // The app write tools (client tier audit I8).
+  'app_adopt',
+  'app_adopt_update',
   'app_build',
   'app_create',
   'app_db_schema_set',

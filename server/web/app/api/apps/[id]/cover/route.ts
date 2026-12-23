@@ -2,9 +2,8 @@
  * /api/apps/[id]/cover: the header picture of the app's Gallery card.
  *
  *   GET     the WebP, for an <img>: a client on another origin loads it with
- *           the short-lived `?at=` asset token, as a canvas's poster. Read in
- *           the caller's scope: an app it does not read, or one with no
- *           picture, is the one 404.
+ *           the short-lived `?at=` asset token, as a canvas's poster
+ *           (lib/app-picture.ts).
  *   POST    Generate header: the box's image worker draws one from the app's
  *           name and description (generate_image through the one dispatcher,
  *           so its spend is recorded and the full picture is kept in Files),
@@ -16,7 +15,7 @@
  */
 import { NextResponse } from '@/server/http-compat';
 import { ownerCaller, readerAssetCaller } from '@/lib/auth';
-import { getApp, getAppCover, setAppCover } from '@mantle/content';
+import { getApp, setAppPicture } from '@mantle/content';
 import {
   APP_COVER_UNREADABLE,
   appCoverPrompt,
@@ -26,7 +25,7 @@ import {
   setAppCoverFromImage,
 } from '@mantle/tools';
 import { assertItemRight } from '@mantle/db';
-import { CACHE_CONTROL } from '@/lib/cache-control';
+import { appPictureAnswer } from '@/lib/app-picture';
 import type { RouteParams } from '@/lib/route-params';
 import { routePolicy } from '@/lib/auth/route-declaration';
 
@@ -48,18 +47,7 @@ const gone = () => NextResponse.json({ error: 'app not found' }, { status: 404 }
 export async function GET(req: Request, ctx: Ctx) {
   const reader = readerAssetCaller();
   const { id } = await ctx.params;
-  const cover = await getAppCover(reader.user.id, id);
-  if (!cover) return new NextResponse('Not found', { status: 404 });
-  const etag = `"${id}.${cover.at}"`;
-  const headers = {
-    'content-type': 'image/webp',
-    'x-content-type-options': 'nosniff',
-    etag,
-    'Cache-Control': CACHE_CONTROL.privateRevalidate,
-  };
-  if (req.headers.get('if-none-match') === etag)
-    return new Response(null, { status: 304, headers });
-  return new Response(new Uint8Array(cover.webp), { status: 200, headers });
+  return appPictureAnswer(req, reader.user.id, id, 'cover');
 }
 
 export async function POST(_req: Request, ctx: Ctx) {
@@ -100,6 +88,6 @@ export async function POST(_req: Request, ctx: Ctx) {
 export async function DELETE(_req: Request, ctx: Ctx) {
   const user = ownerCaller();
   const { id } = await ctx.params;
-  if (!(await setAppCover(user.id, id, null))) return gone();
+  if (!(await setAppPicture(user.id, id, 'cover', null))) return gone();
   return NextResponse.json({ app: await getApp(user.id, id) });
 }

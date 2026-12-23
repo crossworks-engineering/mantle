@@ -734,6 +734,19 @@ export const A8_TOOL_CONTENT: Readonly<
       return { file_id: await seedBundle(s) };
     },
   },
+  // A copy of an app on a linked box, which the test stands in for (its
+  // shared-read mock): the box has version 2 of it.
+  app_adopt_update: {
+    needs: 'an app adopted from a linked box',
+    seed: async (s) => {
+      await seedApp(s);
+      const from = { peerId: s.fx.owner, box: 'A8', appId: s.item.id, version: 1, at: '' };
+      await asFixture(s.sql, s.item.id, async (tx) => {
+        await tx`update apps set adopted_from = ${tx.json(from)} where node_id = ${s.item.id}`;
+      });
+      return { discard_draft: true };
+    },
+  },
   // A staged draft and its green build to publish (with neither, a publish
   // returns early and changes nothing).
   app_publish: {

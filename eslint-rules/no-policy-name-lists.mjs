@@ -27,7 +27,7 @@ export const TOOL_LIST_PINS = {
   // receiving box may call (SHARED_READ_TOOLS): core reads, and an
   // edition's bulletin_read. A list of another box's
   // tools, so no flag on our own builtins can say it.
-  'packages/tools/src/shared-read.ts': { lists: 1, entries: 12 },
+  'packages/tools/src/shared-read.ts': { lists: 1, entries: 14 },
 };
 
 /** @type {Record<string, number>} route lists per file. Each route file's

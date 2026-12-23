@@ -636,6 +636,76 @@
   }
  },
  {
+  "name": "app_adopt",
+  "description": "Copy an app that another linked box shares with the user into this memory core, as a NEW app: the published code, name and look. Its data stays there, and the copy starts empty, with no tools: requested_tool_slugs are the ones it asks for (grant them with `app_tools_set` after reading the code), dropped_tool_slugs the ones this memory core lacks. Find the app with `shared_list`, then `shared_read` tool 'app_list'. The copy is the user's own to change; `app_adopt_update` brings a later version.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "box": {
+     "type": "string",
+     "description": "The box's id or name, from `shared_list`."
+    },
+    "app": {
+     "type": "string",
+     "description": "The app's id on that box."
+    },
+    "shared_workspace": {
+     "type": "string",
+     "description": "The shared workspace's id, from `shared_list`: read the app from that one."
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 200,
+     "description": "The copy's name, if not the app's."
+    },
+    "workspace": {
+     "type": "string",
+     "description": "Optional: the id or name of a workspace you moderate to put the new item in (see workspaces_list). Without it the item lands in the folder’s workspace, else in your own private one; the reply says where."
+    }
+   },
+   "required": [
+    "box",
+    "app"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "app_adopt",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "app_adopt_update",
+  "description": "Bring the newest published code of the app that this one was adopted from (`app_get` adoptedFrom) into its DRAFT, and build it. A backup is kept on the app's history first. The live app keeps its code until `app_publish`; a changed database schema applies at once, over the data here. The app's tools run at team rules again until an Admin user trusts them. Changes made to the copy here are replaced in the draft: compare with `code_diff` before you publish.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "description": "The app's id (UUID) — from `app_list`."
+    },
+    "discard_draft": {
+     "type": "boolean",
+     "description": "True: replace the unpublished draft it has, when the user says so."
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "app_adopt_update",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
   "name": "app_build",
   "description": "Compile the app's DRAFT source with esbuild and stage the bundle for preview. A failed compile fails the CALL — the error lists each problem with its file/line/column; fix the offending file and build again. A failed build does NOT replace the last good preview. This is your compile/feedback loop; iterate until it succeeds, then tell the user to review at /apps/<id> and app_publish when they approve. Note a green build only proves the code compiles — verify behaviour/logic yourself before calling it done.",
   "inputSchema": {
@@ -1383,6 +1453,14 @@
     "cover_image_id": {
      "type": "string",
      "description": "An image file's id: a small copy becomes the header picture of the app's card. Make one with `generate_image` (wide, calm, no text). '' clears it: the card shows the icon."
+    },
+    "preview_picture": {
+     "type": "string",
+     "enum": [
+      "take",
+      "clear"
+     ],
+     "description": "'take': draw the published app now, as you see it, and keep the picture as its preview, which everyone who reads the app sees, linked boxes too. It shows the app's data: tell the user, and take it only when they say so. 'clear' removes it."
     }
    },
    "required": [
@@ -11244,6 +11322,10 @@
     "include_source": {
      "type": "boolean",
      "description": "include each file's full text"
+    },
+    "live": {
+     "type": "boolean",
+     "description": "True: the published source, also when there is a draft."
     }
    },
    "required": [
@@ -11363,6 +11445,10 @@
      "minimum": 0,
      "maximum": 10,
      "description": "Seconds to wait after the app is ready, e.g. 3 for a chart that eases in."
+    },
+    "live": {
+     "type": "boolean",
+     "description": "True: draw the published build, also when there is a draft."
     }
    },
    "required": [
@@ -14647,7 +14733,7 @@
  },
  {
   "name": "shared_read",
-  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, node_read, read_section, search; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. Ids are that box's own, from `shared_search` or a list. Read only.",
+  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, app_list, app_get, node_read, read_section, search; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. Ids are that box's own, from `shared_search` or a list. Read only.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -14671,6 +14757,8 @@
       "page_get",
       "note_list",
       "note_get",
+      "app_list",
+      "app_get",
       "node_read",
       "read_section",
       "search"

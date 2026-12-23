@@ -40,6 +40,7 @@ import {
   type AppSource,
   type AppManifest,
   type AppAuthorLevel,
+  type AppOrigin,
   type BuildRef,
   withDeadlockRetry,
   withNodeDeleteHeads,
@@ -155,6 +156,11 @@ type SidecarCols = {
    *  (the editor's publish confirm). */
   draftUpdatedBy?: string | null;
   draftUpdatedByName?: string | null;
+  /** apps.version, preview_at, adopted_*: detail only. */
+  version?: number;
+  previewAt?: Date | null;
+  adoptedFrom?: AppOrigin | null;
+  adoptedNextVersion?: number | null;
 };
 
 /** The home apps of the brain's live workspaces (workspaces.landing_app_id):
@@ -215,6 +221,10 @@ function detailOf(n: Node, s: SidecarCols): AppDetail {
     draftUpdatedAt: s.draftUpdatedAt?.toISOString() ?? null,
     draftUpdatedBy: s.draftUpdatedBy ?? null,
     draftUpdatedByName: s.draftUpdatedByName ?? null,
+    version: s.version ?? 1,
+    previewAt: s.previewAt?.toISOString() ?? null,
+    adoptedFrom: s.adoptedFrom ?? null,
+    adoptedNextVersion: s.adoptedNextVersion ?? null,
   };
 }
 
@@ -425,6 +435,10 @@ async function loadDetail(ownerId: string, id: string): Promise<AppDetail | null
         coverAt: apps.coverAt,
         draftUpdatedAt: draftColumn<Date>(apps.draftUpdatedAt),
         draftUpdatedBy: draftColumn<string>(apps.draftUpdatedBy),
+        version: apps.version,
+        previewAt: apps.previewAt,
+        adoptedFrom: apps.adoptedFrom,
+        adoptedNextVersion: draftColumn<number>(apps.adoptedNextVersion),
         shareSettings: shares.settings,
         shareExpiresAt: shares.expiresAt,
       })
@@ -453,6 +467,10 @@ async function loadDetail(ownerId: string, id: string): Promise<AppDetail | null
     draftUpdatedAt: row.draftUpdatedAt ?? null,
     draftUpdatedBy: row.draftUpdatedBy ?? null,
     draftUpdatedByName: await draftWriterName(ownerId, row.draftUpdatedBy ?? null),
+    version: row.version ?? 1,
+    previewAt: row.previewAt ?? null,
+    adoptedFrom: row.adoptedFrom ?? null,
+    adoptedNextVersion: row.adoptedNextVersion ?? null,
   });
 }
 
@@ -544,6 +562,8 @@ export type CreateAppInput = {
   /** The member or client login that made it (apps.author_login_id): a
    *  non-Admin login's create. */
   authorLoginId?: string;
+  /** The app on a linked box it is a copy of (app_adopt). */
+  adoptedFrom?: AppOrigin;
   /** To bring a deleted app back (app-trash.ts): the MCP access switch it had,
    *  on from its first row. */
   switches?: { mcpAccess?: boolean };
@@ -607,6 +627,7 @@ export async function createApp(
         manifest,
         ...(input.authorLevel ? { authorLevel: input.authorLevel } : {}),
         ...(input.authorLoginId ? { authorLoginId: input.authorLoginId } : {}),
+        ...(input.adoptedFrom ? { adoptedFrom: input.adoptedFrom } : {}),
         mcpAccess,
       });
       if (opts.inTx) await opts.inTx(tx);
@@ -684,20 +705,29 @@ export type UpdateAppInput = Partial<{
   mcpAccess: boolean;
 }>;
 
-/** The most a stored header picture weighs (it is a 960 px WebP). */
-export const APP_COVER_MAX_BYTES = 200_000;
+/** The two pictures an app keeps beside its code: the header of its card
+ *  (0418) and a picture of the app itself (0421). */
+export type AppPicture = 'cover' | 'preview';
+const PICTURE_COLUMNS = {
+  cover: { webp: apps.cover, at: apps.coverAt },
+  preview: { webp: apps.preview, at: apps.previewAt },
+} as const;
+
+/** The most a stored picture weighs (a WebP of at most 1280 px). */
+export const APP_PICTURE_MAX_BYTES = 200_000;
 
 /**
- * Set an app's header picture (a small WebP), or clear it with null. An edit
+ * Set one of an app's pictures (a small WebP), or clear it with null. An edit
  * of the app, as its icon is; not a code change, so no draft, version or
  * index work. False: no such app.
  */
-export async function setAppCover(
+export async function setAppPicture(
   ownerId: string,
   id: string,
+  which: AppPicture,
   webp: Buffer | null,
 ): Promise<boolean> {
-  if (webp && webp.length > APP_COVER_MAX_BYTES) throw new Error('the header picture is too large');
+  if (webp && webp.length > APP_PICTURE_MAX_BYTES) throw new Error('the picture is too large');
   await assertItemRight(id, 'edit', { changes: true });
   const [node] = await db
     .select({ id: nodes.id })
@@ -705,21 +735,23 @@ export async function setAppCover(
     .where(and(eq(nodes.id, id), eq(nodes.ownerId, ownerId), eq(nodes.type, 'app')))
     .limit(1);
   if (!node) return false;
+  const at = webp ? new Date() : null;
   const written = await db
     .update(apps)
-    .set({ cover: webp, coverAt: webp ? new Date() : null })
+    .set(which === 'cover' ? { cover: webp, coverAt: at } : { preview: webp, previewAt: at })
     .where(eq(apps.nodeId, id))
     .returning({ id: apps.nodeId });
   return written.length > 0;
 }
 
-/** An app's header picture as the reader's scope reads the app, or null. */
-export async function getAppCover(
+/** One of an app's pictures as the reader's scope reads the app, or null. */
+export async function getAppPicture(
   ownerId: string,
   id: string,
+  which: AppPicture,
 ): Promise<{ webp: Buffer; at: string } | null> {
   const [row] = await db
-    .select({ webp: apps.cover, at: apps.coverAt })
+    .select(PICTURE_COLUMNS[which])
     .from(apps)
     .innerJoin(nodes, eq(nodes.id, apps.nodeId))
     .where(and(eq(apps.nodeId, id), eq(nodes.ownerId, ownerId), eq(nodes.type, 'app')))
@@ -1483,6 +1515,7 @@ export async function discardDraft(ownerId: string, id: string): Promise<boolean
         draftUpdatedBy: null,
         draftBuild: null,
         restoredFromSeq: null,
+        adoptedNextVersion: null,
       })
       .where(eq(apps.nodeId, id));
     return true;
@@ -1744,6 +1777,10 @@ async function promote(
       draftUpdatedBy: null,
       draftBuild: null,
       restoredFromSeq: null,
+      // The draft was an update from the app's source box: live now.
+      adoptedFrom: sql`case when ${apps.adoptedNextVersion} is null then ${apps.adoptedFrom}
+        else ${apps.adoptedFrom} || jsonb_build_object('version', ${apps.adoptedNextVersion}, 'at', ${new Date().toISOString()}::text) end`,
+      adoptedNextVersion: null,
       version: sql`${apps.version} + 1`,
       updatedAt: new Date(),
     })
@@ -1759,7 +1796,7 @@ async function promote(
 export class AppRestoreDraftError extends Error {
   constructor() {
     super(
-      'the app has an unpublished draft, and restoring code replaces it: pass discard_draft (or confirm in the editor) to drop the draft, or commit it first',
+      'the app has an unpublished draft, and this would replace it: pass discard_draft (or confirm in the editor) to drop the draft, or commit it first',
     );
     this.name = 'AppRestoreDraftError';
   }
@@ -1778,6 +1815,44 @@ type RestorableCode = {
   manifest: AppManifest;
   publishedBuild: BuildRef | null;
 };
+
+/**
+ * The source box's newer code into an adopted app's DRAFT (app_adopt with
+ * `update_app_id`): seen and published by a person as any draft is. Its code
+ * was not written here, so the app's tools run at team rules again until an
+ * Admin user trusts them, as an import's do; the allowlist does not change.
+ * Refuses a draft already there unless `discardDraft`. The caller takes the
+ * backup first. False: no such app, or one that was not adopted.
+ */
+export async function stageAdoptedUpdate(
+  ownerId: string,
+  id: string,
+  source: AppSource,
+  version: number,
+  opts: { discardDraft?: boolean } = {},
+): Promise<boolean> {
+  assertSourceWithinLimits(source);
+  return db.transaction(async (tx) => {
+    const app = await lockAppRow(tx, ownerId, id);
+    if (!app) return false;
+    if (app.draft && !opts.discardDraft) throw new AppRestoreDraftError();
+    const written = await tx
+      .update(apps)
+      .set({
+        ...(app.authorLevel === 'team' ? {} : { authorLevel: 'team' as const }),
+        draftSource: source,
+        draftUpdatedAt: new Date(),
+        draftUpdatedBy: appLoginNow(),
+        draftBuild: null,
+        restoredFromSeq: null,
+        adoptedNextVersion: version,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(apps.nodeId, id), isNotNull(apps.adoptedFrom)))
+      .returning({ id: apps.nodeId });
+    return written.length > 0;
+  });
+}
 
 /**
  * Code-only restore: the snapshot's code goes into
@@ -1808,6 +1883,7 @@ export async function restoreAppDraft(
         draftUpdatedBy: appLoginNow(),
         draftBuild: null,
         restoredFromSeq: seq,
+        adoptedNextVersion: null,
         updatedAt: new Date(),
       })
       .where(eq(apps.nodeId, id));
@@ -1846,6 +1922,7 @@ export async function restoreAppLive(
         draftUpdatedBy: code.draft ? appLoginNow() : null,
         draftBuild: null,
         restoredFromSeq: null,
+        adoptedNextVersion: null,
         version: sql`${apps.version} + 1`,
         updatedAt: new Date(),
       })

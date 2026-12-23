@@ -1,5 +1,5 @@
 import { safeDownloadHeaders } from '@mantle/client-types/lib/safe-download';
-import { sharedFile, type SharedFilePart } from '@mantle/tools/shared-read';
+import { SHARED_FILE_PARTS, sharedFile } from '@mantle/tools/shared-read';
 import { readerAssetCaller } from '@/lib/auth';
 import { apiError } from '@/lib/api-error';
 import { routePolicy } from '@/lib/auth/route-declaration';
@@ -9,7 +9,8 @@ export const routeParams = { peer: 'uuid', id: 'uuid' } as const satisfies Route
 
 /**
  * GET /api/shared/:peer/files/:id?raw=1|thumb=1|view=1&ws=<id>&name=<name>:
- * a shared file's bytes, streamed from the linked box and never kept here
+ * a shared file's bytes, streamed from the linked box and never kept here; with
+ * `cover=1` or `preview=1` the id is a shared app's, and its picture comes
  * (docs/federation.md, "Shared workspaces"). The asset reader, as the Files
  * bytes route: an <img> or a download link carries `?at=`. The check is the
  * reader's (the scope holds the box); the box itself decides the file. The
@@ -20,8 +21,6 @@ export const policy = routePolicy({
   GET: { class: 'content', open: 'owner', limits: { rateLimit: ['memberBytes', 'memberThumbs'] } },
 });
 
-const PARTS: readonly SharedFilePart[] = ['raw', 'thumb', 'view'];
-
 export async function GET(
   req: Request,
   ctx: { params: Promise<{ peer: string; id: string }> },
@@ -29,8 +28,12 @@ export async function GET(
   const { user } = readerAssetCaller();
   const { peer, id } = await ctx.params;
   const q = new URL(req.url).searchParams;
-  const part = PARTS.find((p) => q.get(p) === '1');
-  if (!part) return apiError('bad_input', 'Ask for raw=1, thumb=1 or view=1.');
+  const part = SHARED_FILE_PARTS.find((p) => q.get(p) === '1');
+  if (!part)
+    return apiError(
+      'bad_input',
+      `Ask for one of ${SHARED_FILE_PARTS.map((p) => `${p}=1`).join(', ')}.`,
+    );
   const res = await sharedFile(user.id, peer, id, part, {
     ws: q.get('ws') ?? undefined,
     signal: req.signal,

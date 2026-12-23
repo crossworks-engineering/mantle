@@ -22,6 +22,8 @@
   "api_tool_list": "read",
   "api_tool_test": "send",
   "api_tool_update": "write",
+  "app_adopt": "write",
+  "app_adopt_update": "write",
   "app_authoring_guide": "read",
   "app_build": "write",
   "app_create": "write",

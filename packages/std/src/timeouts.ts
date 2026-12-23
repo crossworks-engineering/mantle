@@ -77,6 +77,8 @@ export const NET_TIMEOUTS = {
   sanityCheck: 3_000,
   /** The remote MCP endpoint's own initialize, from the status route. */
   mcpStatus: 5_000,
+  /** The header picture of an app adopted from a linked box. */
+  adoptCover: 15_000,
   /** One image fetch while a drawing renders. */
   drawFile: 5_000,
   /** The onboarding wizard's reachability probe. */

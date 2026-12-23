@@ -608,7 +608,11 @@ describe('the architecture ratchets (pinned counts)', () => {
     // /api/apps/:id/cover (owner; GET with an asset token too).
     // Two versions of an app compared (+2 with a caller): GET (+HEAD)
     // /api/apps/:id/diff (owner).
-    expect(base.filter((r) => r.caller).length).toBe(913);
+    // An app of a shared workspace (+3 with a caller): GET (+HEAD) and POST
+    // /api/shared/:peer/apps/:id; its preview picture (+4): GET (+HEAD), POST
+    // and DELETE /api/apps/:id/preview; its update (+1): POST
+    // /api/apps/:id/source-update.
+    expect(base.filter((r) => r.caller).length).toBe(921);
     // 894 + the 13 call rows above + the public webhook + the 8 documents
     // rows + the 2 call log rows + the description row + the 3 sounds rows
     // + the keys import row + the 2 policy rows + the 15 company sign-in rows
@@ -691,7 +695,8 @@ describe('the architecture ratchets (pinned counts)', () => {
     // + the 4 app header picture rows (GET, HEAD, POST and DELETE
     // /api/apps/:id/cover).
     // + the 2 app compare rows (GET and HEAD /api/apps/:id/diff).
-    expect(base.length).toBe(1036);
+    // + the 8 rows of adopting an app of a shared workspace (above).
+    expect(base.length).toBe(1044);
   });
 
   it("buildRouteRow's stand-in escape is named only where it is defined; tests pass it (fix round 1 M1)", () => {

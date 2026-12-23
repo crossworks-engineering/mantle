@@ -1,4 +1,6 @@
 [
+  "app_adopt",
+  "app_adopt_update",
   "app_data_query",
   "app_errors",
   "app_render",

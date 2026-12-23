@@ -66,9 +66,16 @@ export {
 
 export { notFound, sanitizeToolError, type NotFoundResult } from './errors';
 export { buildAndStageApp, type AppBuildOutcome } from './app-build-stage';
-export { APP_COVER_UNREADABLE, appCoverPrompt, setAppCoverFromImage } from './app-cover';
+export {
+  APP_COVER_UNREADABLE,
+  appCoverPrompt,
+  appCoverWebp,
+  setAppCoverFromImage,
+} from './app-cover';
 export { appAuthorSummary } from './publish-summary';
 export { latestCanvasPicture } from './builtins-presents';
+export { adoptSharedApp, previewSharedApp, updateAdoptedApp } from './app-adopt';
+export { takeAppPreview } from './app-preview-picture';
 export { importAppPackage, type AppPackageImportResult } from './app-package-import';
 export { PRIVATE_OUTPUT_TOOL_SLUGS } from './private-output';
 export {

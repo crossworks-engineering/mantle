@@ -23,7 +23,8 @@ import {
   declareAppSchema,
   publishApp,
   updateAppMeta,
-  setAppCover,
+  setAppPicture,
+  appFolderNames,
   deleteApp,
   notifyAppNavChanged,
   workingSource,
@@ -32,7 +33,6 @@ import {
   AppSourceLimitError,
   NoGreenBuildError,
   AppRestoreDraftError,
-  type AppDetail,
   listTeamLevelAppIds,
   listAppAccess,
 } from '@mantle/content';
@@ -89,16 +89,26 @@ import { BUNDLE_READ_LIMITS, BundleReadError, readBundleTree } from './code/git-
 import { recordIngest } from '@mantle/tracing';
 import { buildAndStageApp } from './app-build-stage';
 import { APP_COVER_SOURCE_MAX_BYTES, APP_COVER_UNREADABLE, appCoverWebp } from './app-cover';
+import type { AdoptAppResponse } from '@mantle/client-types';
 import { APP_ICON_MAX, APP_TINTS, type AppTint } from '@mantle/client-types/app-nav';
 import { resolveTool } from './resolve';
 import { appToolWarnings, toolReachesTables } from './app-tool-level';
 import { APP_TIMER_TOOLS } from './builtins-app-timers';
 import { app_render } from './app-render/tool';
+import { adoptSharedApp, updateAdoptedApp } from './app-adopt';
+import { takeAppPreview } from './app-preview-picture';
+import { boxesFor } from './builtins-shared';
 import type { BuiltinToolDef, ToolHandlerResult, ToolPrecondition } from './types';
 import { str, strArr } from './coerce';
 import { notFound, toolError } from './errors';
 import { publicErrorText, UUID_RE } from '@mantle/std';
-import { actingLoginId, isOwnerSurface, loginTurnSurfaceId, OWNER_ONLY_ERROR } from './surface';
+import {
+  actingLoginId,
+  isOwnerSurface,
+  keyOrPeerVia,
+  loginTurnSurfaceId,
+  OWNER_ONLY_ERROR,
+} from './surface';
 import { currentWorkspaceScope, currentScope } from '@mantle/db/viewer';
 import { and as andWhere, eq as eqWhere, sql as sqlTag } from 'drizzle-orm';
 import {
@@ -177,8 +187,7 @@ const RUNTIME_HINT =
 export const WHO_HINT =
   'Who runs it: `host.me()`; to record who, write `:host_me_id` / `:host_me_name` in the host.db SQL (server-filled). More: app_create, app_authoring_guide. ';
 
-function fileList(app: AppDetail) {
-  const src = workingSource(app);
+function fileList(src: AppSource) {
   return {
     entry: src.entry,
     files: Object.entries(src.files).map(([path, content]) => ({
@@ -321,6 +330,12 @@ const app_update: BuiltinToolDef = {
         description:
           "An image file's id: a small copy becomes the header picture of the app's card. Make one with `generate_image` (wide, calm, no text). '' clears it: the card shows the icon.",
       },
+      preview_picture: {
+        type: 'string',
+        enum: ['take', 'clear'],
+        description:
+          "'take': draw the published app now, as you see it, and keep the picture as its preview, which everyone who reads the app sees, linked boxes too. It shows the app's data: tell the user, and take it only when they say so. 'clear' removes it.",
+      },
     },
     required: ['id'],
   },
@@ -337,10 +352,12 @@ const app_update: BuiltinToolDef = {
       ...(Array.isArray(input.tags) ? { tags: strArr(input.tags) } : {}),
     };
     const coverId = typeof input.cover_image_id === 'string' ? input.cover_image_id.trim() : null;
-    if (!Object.keys(patch).length && coverId === null) {
+    const preview = str(input.preview_picture);
+    if (!Object.keys(patch).length && coverId === null && !preview) {
       return {
         ok: false,
-        error: 'nothing to change: pass name, description, icon, color, tags or cover_image_id',
+        error:
+          'nothing to change: pass name, description, icon, color, tags, cover_image_id or preview_picture',
       };
     }
     try {
@@ -360,13 +377,22 @@ const app_update: BuiltinToolDef = {
       }
       const app = await updateAppMeta(ctx.ownerId, id, patch);
       if (!app) return notFound('app', id, 'app_list');
-      if (coverId !== null && !(await setAppCover(ctx.ownerId, id, cover))) {
+      if (coverId !== null && !(await setAppPicture(ctx.ownerId, id, 'cover', cover))) {
         return notFound('app', id, 'app_list');
+      }
+      if (preview === 'clear') await setAppPicture(ctx.ownerId, id, 'preview', null);
+      if (preview === 'take') {
+        const taken = await takeAppPreview(ctx, id);
+        if (!taken.ok) return taken;
       }
       void notifyAppNavChanged(ctx.ownerId);
       ctx.step?.setOutput({
         id,
-        changed: [...Object.keys(patch), ...(coverId === null ? [] : ['cover'])],
+        changed: [
+          ...Object.keys(patch),
+          ...(coverId === null ? [] : ['cover']),
+          ...(preview ? ['preview'] : []),
+        ],
       });
       return {
         ok: true,
@@ -378,6 +404,7 @@ const app_update: BuiltinToolDef = {
           color: app.color,
           tags: app.tags,
           has_cover: coverId === null ? !!app.coverAt : cover !== null,
+          has_preview: preview ? preview === 'take' : !!app.previewAt,
         },
       };
     } catch (err) {
@@ -405,6 +432,10 @@ const app_get: BuiltinToolDef = {
     properties: {
       id: { type: 'string', description: "The app's id (UUID) — from `app_list`." },
       include_source: { type: 'boolean', description: "include each file's full text" },
+      live: {
+        type: 'boolean',
+        description: 'True: the published source, also when there is a draft.',
+      },
     },
     required: ['id'],
   },
@@ -413,7 +444,7 @@ const app_get: BuiltinToolDef = {
     if (!id) return { ok: false, error: 'id is required' };
     const app = await getApp(ctx.ownerId, id);
     if (!app) return notFound('app', id, 'app_list');
-    const src = workingSource(app);
+    const src = input.live === true ? app.source : workingSource(app);
     return {
       ok: true,
       output: {
@@ -421,12 +452,22 @@ const app_get: BuiltinToolDef = {
         url: nodeUrl(app.id),
         name: app.title,
         description: app.description,
+        icon: app.icon,
+        color: app.color,
+        tags: app.tags,
+        version: app.version,
+        coverAt: app.coverAt,
+        previewAt: app.previewAt,
+        // Another box is not told where this one took an app from.
+        ...(app.adoptedFrom && keyOrPeerVia(ctx) !== 'federation'
+          ? { adoptedFrom: app.adoptedFrom }
+          : {}),
         manifest: app.manifest,
         hasDraft: app.hasDraft,
         rev: sourceRev(src),
         draftBuild: app.draftBuild ? { ok: app.draftBuild.ok, bytes: app.draftBuild.bytes } : null,
         publishedBuild: app.publishedBuild ? { ok: app.publishedBuild.ok } : null,
-        ...fileList(app),
+        ...fileList(src),
         ...(input.include_source === true ? { source: src } : {}),
       },
     };
@@ -1047,7 +1088,10 @@ const app_list: BuiltinToolDef = {
     const query = str(input.query).trim() || undefined;
     const tag = str(input.tag).trim() || undefined;
     const limit = typeof input.limit === 'number' ? Math.max(1, Math.min(200, input.limit)) : 50;
-    const rows = await listApps(ctx.ownerId, { query, tag, limit });
+    const [rows, folders] = await Promise.all([
+      listApps(ctx.ownerId, { query, tag, limit }),
+      appFolderNames(ctx.ownerId),
+    ]);
     ctx.step?.setOutput({ count: rows.length });
     return {
       ok: true,
@@ -1056,6 +1100,11 @@ const app_list: BuiltinToolDef = {
         url: nodeUrl(r.id),
         name: r.title,
         description: r.description,
+        icon: r.icon,
+        color: r.color,
+        tags: r.tags,
+        folder: folders.get(r.id) ?? null,
+        coverAt: r.coverAt,
         toolCount: r.toolCount,
         hasBuild: r.hasBuild,
         hasDraft: r.hasDraft,
@@ -2334,6 +2383,140 @@ const app_import: BuiltinToolDef = {
   },
 };
 
+/** What an adopt or an update answers a model. */
+function adoptOutput(app: AdoptAppResponse) {
+  return {
+    id: app.id,
+    name: app.title,
+    published: app.published,
+    build_ok: app.buildOk,
+    requested_tool_slugs: app.requestedToolSlugs,
+    dropped_tool_slugs: app.droppedToolSlugs,
+    url: nodeUrl(app.id),
+  };
+}
+
+const app_adopt: BuiltinToolDef = {
+  slug: 'app_adopt',
+  policy: {
+    matrix: { none: 'the app it copies is on a linked box: no item of this brain' },
+    effect: 'write',
+    spends: 'none',
+    scope: 'any',
+    outside: { via: 'peer', untrusted: true },
+    riskClass: 'write',
+    creates: 'app',
+    peerRisky: true,
+    keyArea: 'apps',
+    clientSourced: CS.always(CS.UNSEEN),
+  },
+  ownerOnly: true,
+  loginTurns: true,
+  name: 'Adopt an app from a linked box',
+  description:
+    "Copy an app that another linked box shares with the user into this memory core, as a NEW app: the published code, name and look. Its data stays there, and the copy starts empty, with no tools: requested_tool_slugs are the ones it asks for (grant them with `app_tools_set` after reading the code), dropped_tool_slugs the ones this memory core lacks. Find the app with `shared_list`, then `shared_read` tool 'app_list'. The copy is the user's own to change; `app_adopt_update` brings a later version.",
+  inputSchema: {
+    type: 'object',
+    properties: {
+      box: { type: 'string', description: "The box's id or name, from `shared_list`." },
+      app: { type: 'string', format: 'uuid', description: "The app's id on that box." },
+      shared_workspace: {
+        type: 'string',
+        format: 'uuid',
+        description: "The shared workspace's id, from `shared_list`: read the app from that one.",
+      },
+      name: { type: 'string', maxLength: 200, description: "The copy's name, if not the app's." },
+    },
+    required: ['box', 'app'],
+  },
+  handler: async (input, ctx) => {
+    const refused = ownerOnlyRefusal(ctx);
+    if (refused) return refused;
+    const ref = str(input.box).trim();
+    const appId = str(input.app).trim();
+    if (!ref || !UUID_RE.test(appId)) {
+      return { ok: false, error: "box and app are required: the box, and the app's id there." };
+    }
+    try {
+      const found = await boxesFor(ctx, ref);
+      if ('error' in found) return { ok: false, error: found.error };
+      const author = actingLoginId(ctx.surface);
+      const res = await adoptSharedApp(
+        ctx.ownerId,
+        {
+          peerId: found.boxes[0]!.id,
+          appId,
+          ...(str(input.shared_workspace) ? { ws: str(input.shared_workspace) } : {}),
+        },
+        {
+          ...(str(input.name).trim() ? { title: str(input.name).trim() } : {}),
+          ...(author && (await scopeOutsideAdmin()) ? { authorLoginId: author } : {}),
+          actor: historyActor(ctx),
+        },
+      );
+      if (!res.ok) return { ok: false, error: res.error };
+      ctx.step?.setOutput({ id: res.app.id, published: res.app.published });
+      return { ok: true, output: adoptOutput(res.app) };
+    } catch (err) {
+      return toolError(err, 'app_adopt');
+    }
+  },
+};
+
+const app_adopt_update: BuiltinToolDef = {
+  slug: 'app_adopt_update',
+  policy: {
+    matrix: { action: 'editDraft', param: 'id', kinds: ['app'] },
+    effect: 'write',
+    spends: 'none',
+    scope: 'any',
+    outside: { via: 'peer', untrusted: true, appCode: true },
+    riskClass: 'write',
+    itemArgs: [{ param: 'id' }],
+    peerRisky: true,
+    keyArea: 'apps',
+    clientSourced: CS.onApp,
+  },
+  ownerOnly: true,
+  loginTurns: true,
+  preconditions: APP_ID_PRE,
+  name: 'Update an adopted app from its box',
+  description:
+    "Bring the newest published code of the app that this one was adopted from (`app_get` adoptedFrom) into its DRAFT, and build it. A backup is kept on the app's history first. The live app keeps its code until `app_publish`; a changed database schema applies at once, over the data here. The app's tools run at team rules again until an Admin user trusts them. Changes made to the copy here are replaced in the draft: compare with `code_diff` before you publish.",
+  inputSchema: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', description: "The app's id (UUID) — from `app_list`." },
+      discard_draft: {
+        type: 'boolean',
+        description: 'True: replace the unpublished draft it has, when the user says so.',
+      },
+    },
+    required: ['id'],
+  },
+  handler: async (input, ctx) => {
+    const refused = ownerOnlyRefusal(ctx);
+    if (refused) return refused;
+    const id = str(input.id).trim();
+    if (!id) return { ok: false, error: 'id is required' };
+    try {
+      const res = await updateAdoptedApp(ctx.ownerId, id, {
+        discardDraft: input.discard_draft === true,
+        actor: historyActor(ctx),
+        actorLoginId: actingLoginId(ctx.surface),
+      });
+      if (!res.ok) {
+        const hint = res.reason === 'draft' ? ' Pass discard_draft when the user says so.' : '';
+        return { ok: false, error: `${res.error}${hint}` };
+      }
+      ctx.step?.setOutput({ id });
+      return { ok: true, output: adoptOutput(res.app) };
+    } catch (err) {
+      return toolError(err, 'app_adopt_update');
+    }
+  },
+};
+
 /**
  * The commit id of the app's live version, as a git export writes it (the
  * versions up to the newest, ids only), and the live tree's rev; null with
@@ -2751,6 +2934,8 @@ export const APP_TOOLS: BuiltinToolDef[] = [
   app_duplicate,
   app_export,
   app_import,
+  app_adopt,
+  app_adopt_update,
   app_source_from_bundle,
   app_errors,
   // Look at an app as a picture (app-render/tool.ts).

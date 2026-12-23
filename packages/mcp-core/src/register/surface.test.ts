@@ -44,6 +44,8 @@ const HTTP_SURFACE = [
   'api_skill_set',
   'api_tool_create',
   'api_tool_update',
+  'app_adopt',
+  'app_adopt_update',
   'app_build',
   'app_create',
   'app_data_write',

@@ -8,7 +8,7 @@
  *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/shared-source.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { type Server, createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -20,6 +20,9 @@ import { boxLoginEmail } from '@mantle/client-types/box-login';
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
 type Handler = (args: Record<string, unknown>, extra: unknown) => Promise<unknown>;
+const APP_V1 = 'export default function App() { return <div>One</div>; }';
+const APP_V2 = 'export default function App() { return <div>Two</div>; }';
+
 type Reply = { isError?: boolean; content?: { text?: string }[] };
 
 describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => {
@@ -47,6 +50,10 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
   const wsLocal = randomUUID();
   const files = mkdtempSync(path.join(tmpdir(), 'shared-source-'));
   let web: Server;
+  /** The object store of the app builds, in memory. */
+  let store: Server;
+  let appA = '';
+  let appDraftOnly = '';
   /** The linked box answers every call with a redirect to itself. */
   let redirect = false;
 
@@ -77,6 +84,13 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     return { isError: r.isError ?? false, text, json: r.isError ? null : JSON.parse(text) };
   };
 
+  /** Build and publish an app's draft, as its author does. */
+  const publishNew = async (id: string) => {
+    const [apps, tools] = await Promise.all([import('@mantle/content'), import('@mantle/tools')]);
+    expect((await tools.buildAndStageApp(anchor, id))?.buildOk).toBe(true);
+    await apps.publishApp(anchor, id);
+  };
+
   beforeAll(async () => {
     scratch = await createMigratedScratchDatabase(URL!);
     process.env.DATABASE_URL = scratch.url;
@@ -85,6 +99,37 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key';
     process.env.MANTLE_MASTER_KEY_NEXT = Buffer.alloc(32, 7).toString('base64');
     process.env.MANTLE_FILES_ROOT = path.join(files, 'files');
+    process.env.APP_DB_DIR = path.join(files, 'app-dbs');
+    process.env.MANTLE_APP_RUNTIME_MANIFEST = path.join(files, 'app-runtime.json');
+    writeFileSync(
+      process.env.MANTLE_APP_RUNTIME_MANIFEST,
+      JSON.stringify({
+        exports: { react: ['createElement', 'default'], 'react/jsx-runtime': ['jsx', 'jsxs'] },
+      }),
+    );
+    const objects = new Map<string, Buffer>();
+    store = createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on('data', (c: Buffer) => chunks.push(c));
+      req.on('end', () => {
+        const key = (req.url ?? '').split('?')[0]!;
+        if (req.method === 'PUT') {
+          objects.set(key, Buffer.concat(chunks));
+          return void res.writeHead(200, { etag: '"x"' }).end();
+        }
+        const found = objects.get(key);
+        res.writeHead(found ? 200 : 404, { etag: '"x"', 'content-length': found?.length ?? 0 });
+        res.end(req.method === 'GET' ? found : undefined);
+      });
+    });
+    await new Promise<void>((done) => store.listen(0, '127.0.0.1', done));
+    Object.assign(process.env, {
+      S3_ENDPOINT: `http://127.0.0.1:${(store.address() as AddressInfo).port}`,
+      S3_ACCESS_KEY: 'test',
+      S3_SECRET_KEY: 'test-secret',
+      S3_BUCKET: 'test',
+      S3_FORCE_PATH_STYLE: 'true',
+    });
     m = await import('@mantle/db');
     sql = (m.systemDb as unknown as { $client: typeof sql }).$client;
     ls = await import('@mantle/mcp-core');
@@ -145,6 +190,26 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     };
     fileA = await file('pump.txt', wsA);
     fileOther = await file('plan.txt', wsOther);
+    // An app that asks for tools and keeps data, live in Engineering, and one
+    // that was never published.
+    const apps = await import('@mantle/content');
+    const made = await apps.createApp(anchor, {
+      title: 'Pump log',
+      description: 'Log the pump readings.',
+      icon: 'lucide:gauge',
+      color: 'blue',
+      tags: ['pumps'],
+      source: { entry: 'App.tsx', files: { 'App.tsx': APP_V1 } },
+    });
+    appA = made.id;
+    await apps.setManifest(anchor, appA, {
+      toolSlugs: ['note_list', 'no_such_tool'],
+      sqlite: { schemaSql: 'CREATE TABLE IF NOT EXISTS readings (v REAL);', schemaVersion: 1 },
+    });
+    await publishNew(appA);
+    await grant(appA, wsA);
+    appDraftOnly = (await apps.createApp(anchor, { title: 'Not live yet', tags: [] })).id;
+    await grant(appDraftOnly, wsA);
     await sql`insert into nodes (id, owner_id, type, title, path)
       values (${peerNode}, ${anchor}, 'mantle_peer', 'Site', 'peers')`;
     // The two routes a linked box calls, served for real.
@@ -190,6 +255,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
 
   afterAll(async () => {
     web?.close();
+    store?.close();
     rmSync(files, { recursive: true, force: true });
     if (m) await m.closeDb();
     await scratch?.drop();
@@ -307,7 +373,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
 
   /** Run as a user of this brain, in their scope. */
   const as = async <T>(login: string, fn: () => Promise<T>): Promise<T> =>
-    m.withTurnScope(await ls.mcpLoginScope(login), fn);
+    m.withTurnScope(await ls.mcpLoginScope(login), fn, { writes: true });
 
   it('the other side: a user of a workspace that holds the box reads it, live', async () => {
     const shared = await import('@mantle/tools/shared-read');
@@ -359,6 +425,224 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     expect(page).toMatchObject({ ok: true, untrusted: true, output: { title: 'Pump page' } });
     expect((await run('shared_read', { box: 'site', tool: 'page_create' })).ok).toBe(false);
     expect((await run('shared_read', { box: 'other', tool: 'page_list' })).ok).toBe(false);
+  });
+
+  describe('an app of a shared workspace', () => {
+    const moderates = (yes: boolean) =>
+      superuserExec(
+        scratch!.url,
+        m.sql`update workspace_users set moderator = ${yes} where login_id = ${reader}`,
+      );
+    beforeAll(async () => {
+      await (await import('@mantle/tools')).seedBuiltinTools(anchor);
+      await moderates(true);
+      // As a box runs: the database itself refuses what a rule forbids.
+      await superuserExec(
+        scratch!.url,
+        m.sql`select mantle_set_actor_check('on'), mantle_set_edit_check('on')`,
+      );
+    }, 60_000);
+
+    const adopt = async (login: string, title?: string) => {
+      const { adoptSharedApp } = await import('@mantle/tools');
+      return as(login, () =>
+        m.withCreateHome({ createWs: wsLocal, privateWs: null }, () =>
+          adoptSharedApp(
+            anchor,
+            { peerId, appId: appA, ws: wsA },
+            { ...(title ? { title } : {}), authorLoginId: login },
+          ),
+        ),
+      );
+    };
+    const local = async (id: string) => {
+      const { getApp } = await import('@mantle/content');
+      const app = await as(reader, () => getApp(anchor, id));
+      if (!app) throw new Error('the reader does not read the copy');
+      return app;
+    };
+    let copy = '';
+
+    it('is listed and shown with what it needs here, never its draft', async () => {
+      const { previewSharedApp } = await import('@mantle/tools');
+      const shared = await import('@mantle/tools/shared-read');
+      await as(reader, async () => {
+        const list = await shared.sharedRead(anchor, peerId, 'app_list', {}, { ws: wsA });
+        const rows = (list as { output: Record<string, unknown>[] }).output;
+        expect(rows.find((a) => a.id === appA)).toMatchObject({
+          name: 'Pump log',
+          icon: 'lucide:gauge',
+          color: 'blue',
+          folder: null,
+          coverAt: null,
+        });
+        const seen = await previewSharedApp(anchor, peerId, appA, wsA);
+        expect(seen).toMatchObject({
+          ok: true,
+          preview: {
+            title: 'Pump log',
+            published: true,
+            hasData: true,
+            tools: { here: ['note_list'], missing: ['no_such_tool'] },
+          },
+        });
+        expect((await previewSharedApp(anchor, peerId, appA, wsB)).ok).toBe(false);
+      });
+      await as(outsider, async () => {
+        expect((await previewSharedApp(anchor, peerId, appA, wsA)).ok).toBe(false);
+      });
+    });
+
+    it('its pictures come by the bytes route, in the shared workspace only', async () => {
+      const { setAppPicture } = await import('@mantle/content');
+      const { appCoverWebp } = await import('@mantle/tools');
+      const png = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        'base64',
+      );
+      const webp = (await appCoverWebp(png))!;
+      await setAppPicture(anchor, appA, 'cover', webp);
+      const shared = await import('@mantle/tools/shared-read');
+      await as(reader, async () => {
+        const get = (part: 'cover' | 'preview', ws: string) =>
+          shared.sharedFile(anchor, peerId, appA, part, { ws });
+        const cover = await get('cover', wsA);
+        expect(cover!.headers.get('content-type')).toBe('image/webp');
+        expect(Buffer.from(await cover!.arrayBuffer()).equals(webp)).toBe(true);
+        expect((await get('preview', wsA))!.status).toBe(404);
+        expect((await get('cover', wsB))!.status).toBe(404);
+      });
+      // The author takes the preview picture: the published build, drawn as them.
+      const { registerAppRenderer, takeAppPreview } = await import('@mantle/tools');
+      const drawn: unknown[] = [];
+      registerAppRenderer(async (o) => {
+        drawn.push(o.build.storageKey);
+        return {
+          ok: true,
+          png,
+          mime: 'image/png',
+          width: 1,
+          height: 1,
+          ready: true,
+          consoleErrors: [],
+          blocked: [],
+          refused: [],
+          hostCalls: 0,
+        };
+      });
+      const ctx = { ownerId: anchor, surface: { kind: 'web', loginId: anchor } } as never;
+      expect(await takeAppPreview(ctx, appA)).toEqual({ ok: true });
+      expect(drawn).toHaveLength(1);
+      expect((await takeAppPreview(ctx, appDraftOnly)).ok).toBe(false);
+      await as(reader, async () => {
+        const seen = await shared.sharedFile(anchor, peerId, appA, 'preview', { ws: wsA });
+        expect(seen!.status).toBe(200);
+        await seen!.body?.cancel();
+      });
+    });
+
+    it('is adopted: the code, the look and where it came from; no tools, no data', async () => {
+      const res = await adopt(reader, 'Our pump log');
+      expect(res).toMatchObject({
+        ok: true,
+        app: {
+          title: 'Our pump log',
+          published: true,
+          requestedToolSlugs: ['note_list'],
+          droppedToolSlugs: ['no_such_tool'],
+        },
+      });
+      copy = (res as { app: { id: string } }).app.id;
+      const app = await local(copy);
+      expect(app).toMatchObject({
+        authorLevel: 'team',
+        hasDraft: false,
+        description: 'Log the pump readings.',
+        color: 'blue',
+        source: { files: { 'App.tsx': APP_V1 } },
+        adoptedFrom: { peerId, box: 'Site', appId: appA, ws: wsA },
+      });
+      expect(app.manifest.toolSlugs).toEqual([]);
+      expect(app.manifest.sqlite?.schemaSql).toContain('readings');
+      expect(app.coverAt).not.toBeNull();
+    });
+
+    it('is refused for a user who does not hold the box, and before it is published', async () => {
+      const { adoptSharedApp } = await import('@mantle/tools');
+      const count = async () =>
+        (await sql`select count(*)::int as n from nodes where type = 'app'`)[0]!.n;
+      const before = await count();
+      expect((await adopt(outsider)).ok).toBe(false);
+      const none = await as(reader, () =>
+        adoptSharedApp(anchor, { peerId, appId: appDraftOnly, ws: wsA }),
+      );
+      expect(none).toMatchObject({ ok: false, error: expect.stringContaining('not published') });
+      expect(await count()).toBe(before);
+    });
+
+    it('takes a newer version into its draft, with a backup, and keeps the live code', async () => {
+      const apps = await import('@mantle/content');
+      const { updateAdoptedApp } = await import('@mantle/tools');
+      const update = (discardDraft?: boolean) =>
+        as(reader, () => updateAdoptedApp(anchor, copy, { discardDraft, actorLoginId: reader }));
+      expect(await update()).toMatchObject({
+        ok: false,
+        error: expect.stringContaining('newest version'),
+      });
+
+      await apps.saveDraftSource(anchor, appA, { entry: 'App.tsx', files: { 'App.tsx': APP_V2 } });
+      await apps.setManifest(anchor, appA, {
+        sqlite: {
+          schemaSql:
+            'CREATE TABLE IF NOT EXISTS readings (v REAL); CREATE TABLE IF NOT EXISTS pumps (n TEXT);',
+          schemaVersion: 2,
+        },
+      });
+      await publishNew(appA);
+      // An Admin user trusted the copy's tools: new code from the box is not
+      // that code, so it is at team rules again.
+      await apps.setAppAuthorLevel(anchor, copy, 'admin');
+      const was = (await local(copy)).adoptedFrom!.version;
+      // Only who may change its code.
+      await moderates(false);
+      await expect(update()).rejects.toThrow(/not allowed/);
+      await moderates(true);
+      expect(await update()).toMatchObject({ ok: true, app: { published: false, buildOk: true } });
+      const staged = await local(copy);
+      expect(staged).toMatchObject({
+        authorLevel: 'team',
+        hasDraft: true,
+        source: { files: { 'App.tsx': APP_V1 } },
+        draft: { files: { 'App.tsx': APP_V2 } },
+        adoptedFrom: { version: was },
+      });
+      expect(staged.adoptedNextVersion).toBeGreaterThan(was);
+      expect(staged.manifest.sqlite).toMatchObject({
+        schemaVersion: 2,
+        schemaSql: expect.stringContaining('pumps'),
+      });
+      const [kept] =
+        await sql`select note from node_snapshots where node_id = ${copy} and trigger = 'pre_import'`;
+      expect(kept!.note).toBe('before an update from Site');
+
+      // The draft is unpublished work now: only a yes replaces it.
+      expect(await update()).toMatchObject({ ok: false, reason: 'draft' });
+      expect(await update(true)).toMatchObject({ ok: true });
+
+      await as(reader, () => apps.publishApp(anchor, copy, { confirmOtherAuthor: true }));
+      const live = await local(copy);
+      expect(live).toMatchObject({
+        hasDraft: false,
+        source: { files: { 'App.tsx': APP_V2 } },
+        adoptedNextVersion: null,
+        adoptedFrom: { version: staged.adoptedNextVersion, box: 'Site' },
+      });
+    });
+
+    it('an app that was made here has nothing to update from', async () => {
+      const { updateAdoptedApp } = await import('@mantle/tools');
+      expect((await updateAdoptedApp(anchor, appA)).ok).toBe(false);
+    });
   });
 
   // Last: it spends the whole budget.

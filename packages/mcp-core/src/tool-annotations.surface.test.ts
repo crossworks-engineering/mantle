@@ -98,6 +98,8 @@ describe('MCP tool hints on the surface', () => {
     expect(names((r) => r.hints?.openWorldHint)).toEqual([
       'api_key_test',
       'api_tool_test',
+      'app_adopt',
+      'app_adopt_update',
       'email_page',
       'email_send',
       'model_catalog',

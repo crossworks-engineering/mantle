@@ -583,6 +583,29 @@ export const A8_ROUTE_SPECS: Readonly<Record<string, A8RouteSpec>> = {
     action: 'edit',
     blind: 'the header picture is not in the probe, and the fixture app has none',
   },
+  // The preview picture: the fixture box has no browser to draw in.
+  'POST /api/apps/:id/preview': {
+    kind: 'app',
+    action: 'edit',
+    allowedStatus: {
+      status: 409,
+      why: 'the fixture box draws no pictures: the 409 comes after the edit check',
+    },
+  },
+  'DELETE /api/apps/:id/preview': {
+    kind: 'app',
+    action: 'edit',
+    blind: 'the preview picture is not in the probe, and the fixture app has none',
+  },
+  'POST /api/apps/:id/source-update': {
+    kind: 'app',
+    action: 'editDraft',
+    body: () => ({}),
+    allowedStatus: {
+      status: 409,
+      why: 'the fixture app was made here, not adopted: the 409 comes after the manage check',
+    },
+  },
   'POST /api/apps/:id/duplicate': {
     kind: 'app',
     action: 'read',

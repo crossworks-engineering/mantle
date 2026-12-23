@@ -1,10 +1,11 @@
 /**
- * An app's header picture (the Gallery card, brain task f06dfc45): any image
- * in, the small WebP the app keeps out. Bun's own image codec does it
+ * An app's two pictures (brain task f06dfc45), the header of its Gallery card
+ * and a picture of the app itself: any image in, the small WebP the app keeps
+ * out. Bun's own image codec does it
  * (Bun.Image), so a generated picture of a few MB never reaches a card. The
  * shape is left as it is: the card crops it.
  */
-import { APP_COVER_MAX_BYTES, setAppCover } from '@mantle/content';
+import { APP_PICTURE_MAX_BYTES, setAppPicture } from '@mantle/content';
 
 /** The width a card needs at twice the pixels, then smaller tries for a
  *  picture so busy that its WebP passes what an app may keep. */
@@ -31,17 +32,21 @@ type BunImage = {
 type BunImageClass = new (bytes: Uint8Array) => BunImage;
 
 /** The WebP of `bytes`, or null when it is no picture this box reads. */
-export async function appCoverWebp(bytes: Uint8Array): Promise<Buffer | null> {
+export async function appCoverWebp(
+  bytes: Uint8Array,
+  /** A picture of an app keeps its text readable: one wider try first. */
+  first: readonly { width: number; quality: number }[] = [],
+): Promise<Buffer | null> {
   const { Image } = (globalThis as unknown as { Bun: { Image: BunImageClass } }).Bun;
   try {
     const { width, height } = await new Image(bytes).metadata();
     if (width * height > COVER_MAX_PIXELS) return null;
-    for (const { width: side, quality } of COVER_TRIES) {
+    for (const { width: side, quality } of [...first, ...COVER_TRIES]) {
       const out = await new Image(bytes)
         .resize(side, side, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality })
         .bytes();
-      if (out.length <= APP_COVER_MAX_BYTES) return Buffer.from(out);
+      if (out.length <= APP_PICTURE_MAX_BYTES) return Buffer.from(out);
     }
     return null;
   } catch {
@@ -57,7 +62,7 @@ export async function setAppCoverFromImage(
 ): Promise<'set' | 'unreadable' | 'no-app'> {
   const webp = await appCoverWebp(bytes);
   if (!webp) return 'unreadable';
-  return (await setAppCover(ownerId, appId, webp)) ? 'set' : 'no-app';
+  return (await setAppPicture(ownerId, appId, 'cover', webp)) ? 'set' : 'no-app';
 }
 
 /** What Generate header asks for: the app's own words, in one calm style, so

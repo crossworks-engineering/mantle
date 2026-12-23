@@ -453,6 +453,42 @@
    "peerRisky": true
   }
  },
+ "app_adopt": {
+  "readOnly": false,
+  "peerRisky": true,
+  "spendsOwnerKeys": false,
+  "keyArea": "apps",
+  "keySharedContent": false,
+  "keyEmailList": false,
+  "adminKindCreate": false,
+  "adminOnly": false,
+  "gate": {
+   "effect": "write",
+   "scope": "any",
+   "spends": "none",
+   "creates": true,
+   "keyArea": "apps",
+   "peerRisky": true
+  }
+ },
+ "app_adopt_update": {
+  "readOnly": false,
+  "peerRisky": true,
+  "spendsOwnerKeys": false,
+  "keyArea": "apps",
+  "keySharedContent": false,
+  "keyEmailList": false,
+  "adminKindCreate": false,
+  "adminOnly": false,
+  "gate": {
+   "effect": "write",
+   "scope": "any",
+   "spends": "none",
+   "creates": false,
+   "keyArea": "apps",
+   "peerRisky": true
+  }
+ },
  "app_authoring_guide": {
   "readOnly": true,
   "peerRisky": false,

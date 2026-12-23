@@ -118,10 +118,10 @@ describe.skipIf(!URL)('app history on Postgres', () => {
     const id = await publishedApp('cover');
     const webp = Buffer.from('RIFF-a-small-webp');
     expect((await apps.getApp(owner, id))?.coverAt ?? null).toBeNull();
-    expect(await apps.getAppCover(owner, id)).toBeNull();
+    expect(await apps.getAppPicture(owner, id, 'cover')).toBeNull();
 
-    expect(await apps.setAppCover(owner, id, webp)).toBe(true);
-    const kept = await apps.getAppCover(owner, id);
+    expect(await apps.setAppPicture(owner, id, 'cover', webp)).toBe(true);
+    const kept = await apps.getAppPicture(owner, id, 'cover');
     expect(kept?.webp.equals(webp)).toBe(true);
     // The row names the picture by its time, never its bytes.
     const listed = (await apps.listApps(owner)).find((a) => a.id === id)!;
@@ -130,15 +130,15 @@ describe.skipIf(!URL)('app history on Postgres', () => {
     expect(await apps.getApp(owner, id)).not.toHaveProperty('cover');
 
     // Another brain's id reads and writes nothing.
-    expect(await apps.getAppCover(budgetOwner, id)).toBeNull();
-    expect(await apps.setAppCover(budgetOwner, id, null)).toBe(false);
+    expect(await apps.getAppPicture(budgetOwner, id, 'cover')).toBeNull();
+    expect(await apps.setAppPicture(budgetOwner, id, 'cover', null)).toBe(false);
     await expect(
-      apps.setAppCover(owner, id, Buffer.alloc(apps.APP_COVER_MAX_BYTES + 1)),
+      apps.setAppPicture(owner, id, 'cover', Buffer.alloc(apps.APP_PICTURE_MAX_BYTES + 1)),
     ).rejects.toThrow(/too large/);
-    expect((await apps.getAppCover(owner, id))?.webp.equals(webp)).toBe(true);
+    expect((await apps.getAppPicture(owner, id, 'cover'))?.webp.equals(webp)).toBe(true);
 
-    expect(await apps.setAppCover(owner, id, null)).toBe(true);
-    expect(await apps.getAppCover(owner, id)).toBeNull();
+    expect(await apps.setAppPicture(owner, id, 'cover', null)).toBe(true);
+    expect(await apps.getAppPicture(owner, id, 'cover')).toBeNull();
   });
 
   it('publish appends a version; a snapshot keeps the code and the data', async () => {

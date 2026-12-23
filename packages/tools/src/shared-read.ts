@@ -56,6 +56,8 @@ export const SHARED_READ_TOOLS: readonly string[] = [
   'page_get',
   'note_list',
   'note_get',
+  'app_list',
+  'app_get',
   'node_read',
   'read_section',
   'search',
@@ -169,8 +171,10 @@ export async function sharedRead(
   }
 }
 
-/** What of a shared file is asked: the file, its thumbnail or its view copy. */
-export type SharedFilePart = 'raw' | 'thumb' | 'view';
+/** What of a shared file is asked: the file, its thumbnail or its view copy;
+ *  or, of a shared app, its header picture or the picture of the app. */
+export const SHARED_FILE_PARTS = ['raw', 'thumb', 'view', 'cover', 'preview'] as const;
+export type SharedFilePart = (typeof SHARED_FILE_PARTS)[number];
 
 /**
  * A shared file's bytes, streamed from the linked box `peerId` (its GET

@@ -29,6 +29,7 @@ import JSZip from 'jszip';
 import { eq } from 'drizzle-orm';
 import {
   type AppManifest,
+  type AppOrigin,
   apps,
   type AppSource,
   assertItemRight,
@@ -361,7 +362,9 @@ function readSource(v: unknown, what: string): AppSource {
   return source;
 }
 
-function readPackageJson(v: unknown): AppPackage {
+/** An app package from its JSON: every part checked, whoever wrote it (a
+ *  file from anywhere, or an app read from a linked box). */
+export function readPackageJson(v: unknown): AppPackage {
   if (!isObj(v) || v.format !== APP_PACKAGE_FORMAT) {
     throw new AppPackageError(`${MANIFEST_ENTRY} is not a Mantle app package`);
   }
@@ -533,6 +536,8 @@ export async function installAppPackage(
     /** The login that imports it, when it is not an Admin user: named its
      *  author. */
     authorLoginId?: string;
+    /** The app on a linked box it is a copy of. */
+    adoptedFrom?: AppOrigin;
   },
 ): Promise<AppDetail> {
   const app = await createApp(ownerId, {
@@ -546,6 +551,7 @@ export async function installAppPackage(
     // rules until an admin trusts them.
     authorLevel: 'team',
     ...(opts.authorLoginId ? { authorLoginId: opts.authorLoginId } : {}),
+    ...(opts.adoptedFrom ? { adoptedFrom: opts.adoptedFrom } : {}),
   });
   try {
     await setManifest(ownerId, app.id, {

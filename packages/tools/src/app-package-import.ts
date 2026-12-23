@@ -26,11 +26,13 @@ import {
   type AppHistoryActor,
 } from '@mantle/content';
 import { checkAppSchemaScript, checkAppSchemaScriptOnFile } from '@mantle/content/app-broker';
+import type { AppOrigin } from '@mantle/db';
 import {
   AppPackageError,
   dropUnfinishedApp,
   installAppPackage,
   openAppPackage,
+  type OpenedAppPackage,
 } from '@mantle/content/app-package';
 import { errorMessage } from '@mantle/std';
 import { recordIngest } from '@mantle/tracing';
@@ -54,27 +56,51 @@ export type AppPackageImportResult = {
   hasDraft: boolean;
 };
 
-export async function importAppPackage(
-  ownerId: string,
-  bytes: Buffer | Uint8Array,
-  opts: {
-    title?: string;
-    withData?: boolean;
-    actor?: AppHistoryActor;
-    /** The importing login when it is not an Admin user. */
-    authorLoginId?: string;
-  } = {},
-): Promise<AppPackageImportResult> {
-  const opened = await openAppPackage(bytes);
-  const { pkg } = opened;
+type ImportOpts = {
+  title?: string;
+  withData?: boolean;
+  actor?: AppHistoryActor;
+  /** The importing login when it is not an Admin user. */
+  authorLoginId?: string;
+  /** The app on a linked box this one is a copy of (app-adopt.ts). */
+  adoptedFrom?: AppOrigin;
+};
 
-  // ── check everything before anything is written ──
+/** The tools a package declares: those this brain has, and those it lacks. */
+export async function sortDeclaredTools(
+  ownerId: string,
+  slugs: readonly string[] | undefined,
+): Promise<{ requestedToolSlugs: string[]; droppedToolSlugs: string[] }> {
   const requestedToolSlugs: string[] = [];
   const droppedToolSlugs: string[] = [];
-  for (const slug of new Set(pkg.manifest.toolSlugs ?? [])) {
+  for (const slug of new Set(slugs ?? [])) {
     if (await resolveTool(ownerId, slug)) requestedToolSlugs.push(slug);
     else droppedToolSlugs.push(slug);
   }
+  return { requestedToolSlugs, droppedToolSlugs };
+}
+
+export async function importAppPackage(
+  ownerId: string,
+  bytes: Buffer | Uint8Array,
+  opts: ImportOpts = {},
+): Promise<AppPackageImportResult> {
+  return importOpenedPackage(ownerId, await openAppPackage(bytes), opts);
+}
+
+/** The import of a package that is read and checked already. */
+export async function importOpenedPackage(
+  ownerId: string,
+  opened: OpenedAppPackage,
+  opts: ImportOpts = {},
+): Promise<AppPackageImportResult> {
+  const { pkg } = opened;
+
+  // ── check everything before anything is written ──
+  const { requestedToolSlugs, droppedToolSlugs } = await sortDeclaredTools(
+    ownerId,
+    pkg.manifest.toolSlugs,
+  );
   const withData = opts.withData !== false && pkg.data !== null;
   const schemaSql = pkg.manifest.sqlite?.schemaSql.trim() ? pkg.manifest.sqlite.schemaSql : null;
   if (schemaSql && !withData) {
@@ -110,6 +136,7 @@ export async function importAppPackage(
       toolSlugs: [],
       data,
       ...(opts.authorLoginId ? { authorLoginId: opts.authorLoginId } : {}),
+      ...(opts.adoptedFrom ? { adoptedFrom: opts.adoptedFrom } : {}),
     });
     try {
       return await finishImport(ownerId, app, pkg, opts, data, {
@@ -131,7 +158,7 @@ async function finishImport(
   ownerId: string,
   app: { id: string; title: string },
   pkg: Awaited<ReturnType<typeof openAppPackage>>['pkg'],
-  opts: { actor?: AppHistoryActor },
+  opts: Pick<ImportOpts, 'actor' | 'adoptedFrom'>,
   data: { path: string } | null,
   tools: { requestedToolSlugs: string[]; droppedToolSlugs: string[] },
 ): Promise<AppPackageImportResult> {
@@ -142,7 +169,10 @@ async function finishImport(
     build = await buildAndStageApp(ownerId, app.id);
     if (build?.buildOk) {
       try {
-        await publishApp(ownerId, app.id, { note: 'imported', actor: opts.actor ?? 'owner' });
+        await publishApp(ownerId, app.id, {
+          note: opts.adoptedFrom ? `adopted from ${opts.adoptedFrom.box}` : 'imported',
+          actor: opts.actor ?? 'owner',
+        });
         published = true;
       } catch (err) {
         if (!(err instanceof NoGreenBuildError)) throw err;
@@ -161,7 +191,7 @@ async function finishImport(
     ownerId,
     nodeId: app.id,
     summary: `App imported: ${app.title.slice(0, 80)}`,
-    payload: { title: app.title, via: 'package', kind: 'app' },
+    payload: { title: app.title, via: opts.adoptedFrom ? 'adopt' : 'package', kind: 'app' },
     snippet: app.title,
   });
   void notifyAppNavChanged(ownerId);

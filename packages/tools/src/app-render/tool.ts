@@ -24,7 +24,7 @@ import { scopeOutsideAdmin } from '../outside-admin';
 import { actingLoginId, isOwnerSurface, OWNER_ONLY_ERROR, loginTurnSurfaceId } from '../surface';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
 import { str } from '../coerce';
-import type { BuiltinToolDef, ToolHandlerContext } from '../types';
+import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from '../types';
 import { answerRenderHostCall, renderReadSystem } from './host-calls';
 
 /** A picture the model can be shown (the present_render cap). */
@@ -124,107 +124,118 @@ export const app_render: BuiltinToolDef = {
         default: 1,
         description: 'Seconds to wait after the app is ready, e.g. 3 for a chart that eases in.',
       },
+      live: {
+        type: 'boolean',
+        description: 'True: draw the published build, also when there is a draft.',
+      },
     },
     required: ['id'],
   },
-  handler: async (input, ctx) => {
-    const refused = refusal(ctx);
-    if (refused) return refused;
-    const loginId = actingLoginId(ctx.surface);
-    if (!loginId) {
-      return {
-        ok: false,
-        error:
-          'app_render draws an app as the person who asks, and this call names no one (a run or a heartbeat). Ask from your own chat or MCP connection.',
-      };
-    }
-    const id = str(input.id).trim().toLowerCase();
-    if (!UUID_RE.test(id)) return notFound('app', id, 'app_list');
-    const app = await getAppRuntime(ctx.ownerId, id);
-    if (!app) return notFound('app', id, 'app_list');
+  handler: (input, ctx) => drawApp(input, ctx),
+};
 
-    const admin = isOwnerSurface(ctx.surface) && !(await scopeOutsideAdmin());
-    const draft = admin && app.draftBuild?.ok ? app.draftBuild : null;
-    const published = app.publishedBuild?.ok ? app.publishedBuild : null;
-    const build = draft ?? published;
-    if (!build) {
-      // Not a refusal: the caller may look, there is nothing to draw yet.
-      return {
-        ok: true,
-        output: {
-          id: app.id,
-          name: app.title,
-          render: {
-            rendered: false,
-            note: admin
-              ? 'This app has no green build to draw. Run app_build, fix what it reports, then app_render again.'
-              : 'This app has no published build to draw. Its author publishes it with app_publish.',
-          },
-        },
-      };
-    }
-    const base = { id: app.id, name: app.title, build: draft ? 'draft' : 'published' };
+/** The draw itself: app_render's, and the preview picture's
+ *  (app-preview-picture.ts), whose caller holds more than a read. */
+export async function drawApp(
+  input: Record<string, unknown>,
+  ctx: ToolHandlerContext,
+): Promise<ToolHandlerResult> {
+  const refused = refusal(ctx);
+  if (refused) return refused;
+  const loginId = actingLoginId(ctx.surface);
+  if (!loginId) {
+    return {
+      ok: false,
+      error:
+        'app_render draws an app as the person who asks, and this call names no one (a run or a heartbeat). Ask from your own chat or MCP connection.',
+    };
+  }
+  const id = str(input.id).trim().toLowerCase();
+  if (!UUID_RE.test(id)) return notFound('app', id, 'app_list');
+  const app = await getAppRuntime(ctx.ownerId, id);
+  if (!app) return notFound('app', id, 'app_list');
 
-    const renderer = getAppRenderer();
-    if (!renderer) {
-      return {
-        ok: true,
-        output: { ...base, render: { rendered: false, note: APP_RENDER_UNAVAILABLE } },
-      };
-    }
-    const turn = takeRenderTurn(renderCallerKey(ctx));
-    if (!turn.ok)
-      return { ok: true, output: { ...base, render: { rendered: false, note: turn.why } } };
-
-    const subject: AppViewerSubject = { kind: admin ? 'admin' : 'member', loginId };
-    let result: AppRenderResult;
-    try {
-      // host.me(): read, never made (appViewerPeek), after the app was
-      // found in the caller's scope; the 'app-data' door, as host-calls.ts.
-      const viewer: AppViewer | null = await renderReadSystem(() =>
-        appViewerPeek(ctx.ownerId, app.id, subject),
-      ).catch(() => null);
-      // The render answers the app's bridge calls from the browser's
-      // events: bound here, so each runs in this call's own scope.
-      const hostCall = AsyncResource.bind((message: Record<string, unknown>) =>
-        answerRenderHostCall(
-          {
-            ownerId: ctx.ownerId,
-            appId: app.id,
-            viewer: subject,
-            callerKey: `render:${loginId}`,
-          },
-          message,
-        ),
-      );
-      result = await renderer({
-        ownerId: ctx.ownerId,
-        build,
-        viewer,
-        width: sized(input.width, 320, 1280),
-        height: sized(input.height, 240, 800),
-        theme: input.theme === 'dark' ? 'dark' : 'light',
-        atSeconds:
-          typeof input.at_seconds === 'number' && Number.isFinite(input.at_seconds)
-            ? Math.min(10, Math.max(0, input.at_seconds))
-            : 1,
-        hostCall,
-      });
-    } catch {
-      // The renderer logs its own detail; the model gets a fixed sentence.
-      result = { ok: false, error: 'The app could not be drawn (the renderer failed).' };
-    } finally {
-      turn.done();
-    }
-    if (!result.ok) {
-      return { ok: true, output: { ...base, render: { rendered: false, note: result.error } } };
-    }
+  const admin = isOwnerSurface(ctx.surface) && !(await scopeOutsideAdmin());
+  const draft = admin && input.live !== true && app.draftBuild?.ok ? app.draftBuild : null;
+  const published = app.publishedBuild?.ok ? app.publishedBuild : null;
+  const build = draft ?? published;
+  if (!build) {
+    // Not a refusal: the caller may look, there is nothing to draw yet.
     return {
       ok: true,
-      output: { ...base, render: report(result) },
-      ...(result.png.length <= MAX_MODEL_IMAGE_BYTES
-        ? { modelImages: [{ mimeType: result.mime, base64: result.png.toString('base64') }] }
-        : {}),
+      output: {
+        id: app.id,
+        name: app.title,
+        render: {
+          rendered: false,
+          note: admin
+            ? 'This app has no green build to draw. Run app_build, fix what it reports, then app_render again.'
+            : 'This app has no published build to draw. Its author publishes it with app_publish.',
+        },
+      },
     };
-  },
-};
+  }
+  const base = { id: app.id, name: app.title, build: draft ? 'draft' : 'published' };
+
+  const renderer = getAppRenderer();
+  if (!renderer) {
+    return {
+      ok: true,
+      output: { ...base, render: { rendered: false, note: APP_RENDER_UNAVAILABLE } },
+    };
+  }
+  const turn = takeRenderTurn(renderCallerKey(ctx));
+  if (!turn.ok)
+    return { ok: true, output: { ...base, render: { rendered: false, note: turn.why } } };
+
+  const subject: AppViewerSubject = { kind: admin ? 'admin' : 'member', loginId };
+  let result: AppRenderResult;
+  try {
+    // host.me(): read, never made (appViewerPeek), after the app was
+    // found in the caller's scope; the 'app-data' door, as host-calls.ts.
+    const viewer: AppViewer | null = await renderReadSystem(() =>
+      appViewerPeek(ctx.ownerId, app.id, subject),
+    ).catch(() => null);
+    // The render answers the app's bridge calls from the browser's
+    // events: bound here, so each runs in this call's own scope.
+    const hostCall = AsyncResource.bind((message: Record<string, unknown>) =>
+      answerRenderHostCall(
+        {
+          ownerId: ctx.ownerId,
+          appId: app.id,
+          viewer: subject,
+          callerKey: `render:${loginId}`,
+        },
+        message,
+      ),
+    );
+    result = await renderer({
+      ownerId: ctx.ownerId,
+      build,
+      viewer,
+      width: sized(input.width, 320, 1280),
+      height: sized(input.height, 240, 800),
+      theme: input.theme === 'dark' ? 'dark' : 'light',
+      atSeconds:
+        typeof input.at_seconds === 'number' && Number.isFinite(input.at_seconds)
+          ? Math.min(10, Math.max(0, input.at_seconds))
+          : 1,
+      hostCall,
+    });
+  } catch {
+    // The renderer logs its own detail; the model gets a fixed sentence.
+    result = { ok: false, error: 'The app could not be drawn (the renderer failed).' };
+  } finally {
+    turn.done();
+  }
+  if (!result.ok) {
+    return { ok: true, output: { ...base, render: { rendered: false, note: result.error } } };
+  }
+  return {
+    ok: true,
+    output: { ...base, render: report(result) },
+    ...(result.png.length <= MAX_MODEL_IMAGE_BYTES
+      ? { modelImages: [{ mimeType: result.mime, base64: result.png.toString('base64') }] }
+      : {}),
+  };
+}

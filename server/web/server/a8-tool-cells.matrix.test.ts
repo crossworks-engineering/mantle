@@ -68,6 +68,21 @@ vi.mock('@mantle/storage/write', async (importOriginal) => ({
   },
 }));
 
+// The linked box an adopted app comes from (app_adopt_update).
+vi.mock('@mantle/tools/shared-read', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  sharedRead: async () => ({
+    ok: true,
+    output: {
+      name: 'A8',
+      version: 2,
+      publishedBuild: { ok: true },
+      manifest: {},
+      source: { entry: 'App.tsx', files: { 'App.tsx': 'export default () => null; // a8 v2' } },
+    },
+  }),
+}));
+
 /** The time the tool cells may take, both modes (the budget cell). Was
  *  210 s, about three times the 70 s they took on the workstation alone;
  *  a loaded box's run used about 199 s of it (2026-10-24), so it is 360 s

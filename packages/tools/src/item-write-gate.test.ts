@@ -342,6 +342,7 @@ const DATABASE_CHECKED: ReadonlyMap<string, DatabaseChecked> = new Map([
       'app_file_delete',
       'app_source_set',
       'app_source_from_bundle',
+      'app_adopt_update',
       'app_tools_set',
     ] as const
   ).map((slug) => [slug, entry('id', 'manage', APP_CODE)] as const),
@@ -414,13 +415,13 @@ describe('the writes the database checks (the pre-check removal)', () => {
   it('each is a builtin that declares no items now, its item argument one of its own', () => {
     // 72 entries went in Part 1 (69 builtins), the last 29 in Part 3; the
     // tree's custom order added tree_item_place; the code tools four;
-    // app_source_from_bundle; the three app timer writes; less the three Recall
+    // app_source_from_bundle; app_adopt_update; the three app timer writes; less the three Recall
     // acts that are a person's (person-only-acts.ts); the two task file writes;
     // the two submission acts; drawing_redraw; pipeline_run; the two file
     // history acts (restore, delete a version); file_reindex;
     // file_extract_archive; the two grant tools; less access_set, gone;
     // pipeline_answer; page_history_restore.
-    expect(DATABASE_CHECKED.size).toBe(120);
+    expect(DATABASE_CHECKED.size).toBe(121);
     for (const slug of DATABASE_CHECKED.keys()) {
       const def = getBuiltin(slug);
       expect(def, `${slug} is no builtin now: drop it`).not.toBeNull();

@@ -1,0 +1,305 @@
+/**
+ * Adopt an app of a shared workspace (docs/federation.md, "Adopt an app";
+ * brain task f06dfc45, phase 3): a copy of its PUBLISHED code becomes an app
+ * of this brain. Code only: no data, no draft and no tools come with it. It
+ * is read over the link as any shared read is (shared-read.ts: the caller's
+ * scope holds the box, and the box decides what it shows), checked as a
+ * package file from anywhere is, and made by the one import
+ * (app-package-import.ts), so it starts at team rules with no tools.
+ *
+ * An update is the source's newer code in the copy's DRAFT: a backup first,
+ * then a person compares and publishes. Nothing is ever taken on its own.
+ */
+import {
+  declareAppSchema,
+  getApp,
+  notifyAppNavChanged,
+  setAppPicture,
+  stageAdoptedUpdate,
+  type AppHistoryActor,
+} from '@mantle/content';
+import { checkAppSchemaScript } from '@mantle/content/app-broker';
+import {
+  APP_PACKAGE_FORMAT,
+  APP_PACKAGE_VERSION,
+  AppPackageError,
+  readPackageJson,
+  takeAppImportSlot,
+  type AppPackage,
+} from '@mantle/content/app-package';
+import { snapshotBeforeCodeChange } from '@mantle/content/app-snapshots';
+import type { AdoptAppResponse, SharedAppPreview } from '@mantle/client-types';
+import { projectAppIcon, projectAppTint } from '@mantle/content-core/app-nav';
+import { assertItemRight } from '@mantle/db';
+import { errorMessage, NET_TIMEOUTS, timeoutSignal } from '@mantle/std';
+import { log } from '@mantle/tracing';
+import { buildAndStageApp } from './app-build-stage';
+import { appCoverWebp } from './app-cover';
+import { importOpenedPackage, sortDeclaredTools } from './app-package-import';
+import { SHARED_SCREEN_CAP, sharedBoxes, sharedFile, sharedRead } from './shared-read';
+
+const logger = log('app-adopt');
+
+/** Why nothing was adopted. `draft`: the app has unpublished work, which the
+ *  caller may say to replace. */
+export type AdoptRefusal = { ok: false; error: string; reason?: 'draft' };
+type Adopted = { ok: true; app: AdoptAppResponse };
+
+/** One app of a linked box, as its app_get answers it. */
+type SourceApp = Record<string, unknown> & { version: number };
+
+/** The most of a header picture read from the box (it keeps 200 KB). */
+const COVER_READ_MAX = 1024 * 1024;
+
+async function readSourceApp(
+  ownerId: string,
+  peerId: string,
+  appId: string,
+  opts: { ws?: string; source?: boolean },
+): Promise<{ ok: true; app: SourceApp } | AdoptRefusal> {
+  const res = await sharedRead(
+    ownerId,
+    peerId,
+    'app_get',
+    { id: appId, ...(opts.source ? { include_source: true, live: true } : {}) },
+    { ws: opts.ws, cap: SHARED_SCREEN_CAP },
+  );
+  if (!res.ok) return { ok: false, error: res.error };
+  const app = res.output as SourceApp | null;
+  if (!app || typeof app !== 'object') {
+    return { ok: false, error: 'The linked box sent something that is not an app.' };
+  }
+  if (!Number.isInteger(app.version)) {
+    return { ok: false, error: 'The linked box runs an older version. Update that box first.' };
+  }
+  return { ok: true, app };
+}
+
+const isPublished = (app: SourceApp) =>
+  (app.publishedBuild as { ok?: unknown } | null | undefined)?.ok === true;
+
+/** The app as a package: the one check of an app that was not made here. */
+function packageOf(app: SourceApp): AppPackage {
+  return readPackageJson({
+    format: APP_PACKAGE_FORMAT,
+    version: APP_PACKAGE_VERSION,
+    app: {
+      title: app.name,
+      description: app.description,
+      icon: projectAppIcon(app.icon),
+      color: projectAppTint(app.color),
+      tags: app.tags,
+    },
+    code: { source: app.source, draft: null, published: true },
+    manifest: app.manifest,
+    data: null,
+  });
+}
+
+/** What the app is and what it needs here. Writes nothing. */
+export async function previewSharedApp(
+  ownerId: string,
+  peerId: string,
+  appId: string,
+  ws?: string,
+): Promise<{ ok: true; preview: SharedAppPreview } | AdoptRefusal> {
+  const read = await readSourceApp(ownerId, peerId, appId, { ws });
+  if (!read.ok) return read;
+  const { app } = read;
+  const manifest = (app.manifest ?? {}) as Record<string, unknown>;
+  const declared = Array.isArray(manifest.toolSlugs) ? manifest.toolSlugs : [];
+  const tools = await sortDeclaredTools(
+    ownerId,
+    declared.filter((s) => typeof s === 'string').slice(0, 100),
+  );
+  const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
+  return {
+    ok: true,
+    preview: {
+      id: appId,
+      title: text(app.name) ?? 'App',
+      description: text(app.description),
+      icon: projectAppIcon(app.icon) ?? null,
+      color: projectAppTint(app.color) ?? null,
+      tags: Array.isArray(app.tags) ? app.tags.filter((t) => typeof t === 'string') : [],
+      coverAt: text(app.coverAt),
+      previewAt: text(app.previewAt),
+      published: isPublished(app),
+      version: app.version,
+      hasData: !!text((manifest.sqlite as { schemaSql?: unknown } | undefined)?.schemaSql),
+      tools: { here: tools.requestedToolSlugs, missing: tools.droppedToolSlugs },
+    },
+  };
+}
+
+/** One adopt or update at a time takes a turn of the import limit: each
+ *  holds a whole source tree. A bad app is a refusal, not a fault. */
+async function inTurn(run: () => Promise<Adopted | AdoptRefusal>): Promise<Adopted | AdoptRefusal> {
+  const release = takeAppImportSlot();
+  if (!release) {
+    return { ok: false, error: 'Another import is running. Try again when it is done.' };
+  }
+  try {
+    return await run();
+  } catch (err) {
+    if (err instanceof AppPackageError) return { ok: false, error: err.message };
+    throw err;
+  } finally {
+    release();
+  }
+}
+
+/** Read the published app with its code, checked. */
+async function readForCopy(
+  ownerId: string,
+  peerId: string,
+  appId: string,
+  ws?: string,
+): Promise<{ ok: true; pkg: AppPackage; version: number } | AdoptRefusal> {
+  const read = await readSourceApp(ownerId, peerId, appId, { ws, source: true });
+  if (!read.ok) return read;
+  if (!isPublished(read.app)) {
+    return { ok: false, error: 'This app is not published there, so there is nothing to adopt.' };
+  }
+  return { ok: true, pkg: packageOf(read.app), version: read.app.version };
+}
+
+/** Make a copy of a shared app here. The caller names where it lands, as
+ *  every create does. */
+export function adoptSharedApp(
+  ownerId: string,
+  from: { peerId: string; appId: string; ws?: string },
+  opts: { title?: string; actor?: AppHistoryActor; authorLoginId?: string } = {},
+): Promise<Adopted | AdoptRefusal> {
+  return inTurn(async () => {
+    const read = await readForCopy(ownerId, from.peerId, from.appId, from.ws);
+    if (!read.ok) return read;
+    const peerId = from.peerId.toLowerCase();
+    const box = (await sharedBoxes(ownerId)).find((b) => b.id === peerId)?.name ?? 'a linked box';
+    const made = await importOpenedPackage(
+      ownerId,
+      { pkg: read.pkg, extractData: async () => null },
+      {
+        ...opts,
+        withData: false,
+        adoptedFrom: {
+          peerId,
+          box,
+          appId: from.appId.toLowerCase(),
+          ...(from.ws ? { ws: from.ws } : {}),
+          version: read.version,
+          at: new Date().toISOString(),
+        },
+      },
+    );
+    await copyCover(ownerId, { ...from, peerId }, made.appId);
+    return {
+      ok: true,
+      app: {
+        id: made.appId,
+        title: made.title,
+        published: made.published,
+        buildOk: made.build?.buildOk ?? null,
+        requestedToolSlugs: made.requestedToolSlugs,
+        droppedToolSlugs: made.droppedToolSlugs,
+      },
+    };
+  });
+}
+
+/** The header picture comes along, made again here. An app without one, or
+ *  a picture this box cannot read, shows its icon. */
+async function copyCover(
+  ownerId: string,
+  from: { peerId: string; appId: string; ws?: string },
+  localId: string,
+): Promise<void> {
+  try {
+    const res = await sharedFile(ownerId, from.peerId, from.appId, 'cover', {
+      ws: from.ws,
+      signal: timeoutSignal(NET_TIMEOUTS.adoptCover),
+    });
+    if (!res?.ok || !res.body) {
+      await res?.body?.cancel();
+      return;
+    }
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of res.body) {
+      size += chunk.length;
+      if (size > COVER_READ_MAX) return;
+      chunks.push(chunk);
+    }
+    const webp = await appCoverWebp(Buffer.concat(chunks));
+    if (webp) await setAppPicture(ownerId, localId, 'cover', webp);
+  } catch (err) {
+    logger.warn('adopt: the header picture did not come along', err);
+  }
+}
+
+/**
+ * The source's newer code into the draft of an app that was adopted. The
+ * backup holds the data too when the new version brings another schema, which
+ * applies when the app next opens, as a schema set by hand does.
+ */
+export function updateAdoptedApp(
+  ownerId: string,
+  id: string,
+  opts: { discardDraft?: boolean; actor?: AppHistoryActor; actorLoginId?: string | null } = {},
+): Promise<Adopted | AdoptRefusal> {
+  return inTurn(async () => {
+    await assertItemRight(id, 'manage');
+    const app = await getApp(ownerId, id);
+    const from = app?.adoptedFrom;
+    if (!app || !from) return { ok: false, error: 'This app is not a copy from a linked box.' };
+    if (app.hasDraft && !opts.discardDraft) {
+      return {
+        ok: false,
+        reason: 'draft',
+        error: 'This app has an unpublished draft, and the update would replace it.',
+      };
+    }
+    const read = await readForCopy(ownerId, from.peerId, from.appId, from.ws);
+    if (!read.ok) return read;
+    const { pkg, version } = read;
+    if (version === from.version) {
+      return { ok: false, error: `This app already has the newest version from ${from.box}.` };
+    }
+    const schema = pkg.manifest.sqlite?.schemaSql.trim() ?? '';
+    const newSchema = schema !== '' && schema !== app.manifest.sqlite?.schemaSql.trim();
+    if (newSchema) {
+      try {
+        await checkAppSchemaScript(ownerId, id, schema);
+      } catch (err) {
+        return {
+          ok: false,
+          error: `The new version's database does not fit the data here, so nothing changed: ${errorMessage(err)}`,
+        };
+      }
+    }
+    await snapshotBeforeCodeChange(ownerId, id, {
+      trigger: 'pre_import',
+      actor: opts.actor ?? 'owner',
+      ...(opts.actorLoginId ? { actorLoginId: opts.actorLoginId } : {}),
+      note: `before an update from ${from.box}`.slice(0, 500),
+      withData: newSchema,
+      codeOnlyWhenLost: true,
+    });
+    const staged = await stageAdoptedUpdate(ownerId, id, pkg.code.source, version, {
+      discardDraft: opts.discardDraft,
+    });
+    if (!staged) return { ok: false, error: 'This app is not a copy from a linked box.' };
+    if (newSchema) await declareAppSchema(ownerId, id, schema);
+    const build = await buildAndStageApp(ownerId, id);
+    void notifyAppNavChanged(ownerId);
+    const granted = new Set(app.manifest.toolSlugs ?? []);
+    const tools = await sortDeclaredTools(
+      ownerId,
+      (pkg.manifest.toolSlugs ?? []).filter((s) => !granted.has(s)),
+    );
+    return {
+      ok: true,
+      app: { id, title: app.title, published: false, buildOk: build?.buildOk ?? null, ...tools },
+    };
+  });
+}

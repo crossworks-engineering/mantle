@@ -84,9 +84,31 @@ export const apps = pgTable('apps', {
   // it. Null: the card shows the app's icon on its tint.
   cover: bytea('cover'),
   coverAt: timestamp('cover_at', { withTimezone: true }),
+  // One picture of the app itself (0421), made on its author's click: what
+  // the preview of a shared app shows. Kept and read as the cover is.
+  preview: bytea('preview'),
+  previewAt: timestamp('preview_at', { withTimezone: true }),
+  // Where an adopted app came from (0421), and the source's version whose
+  // code the draft holds: the publish that makes it live writes it into
+  // adopted_from and clears it, as restored_from_seq.
+  adoptedFrom: jsonb('adopted_from').$type<AppOrigin>(),
+  adoptedNextVersion: integer('adopted_next_version'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+/** The app on another box an adopted app is a copy of. */
+export type AppOrigin = {
+  /** The linked box here (mantle_peers.id), and its name when adopted. */
+  peerId: string;
+  box: string;
+  /** The app's id on that box, and the shared workspace it was read from. */
+  appId: string;
+  ws?: string;
+  /** The source's `version` this copy's code is, and when it was taken. */
+  version: number;
+  at: string;
+};
 
 /** The author ceiling of an app (0235): 'team' for a member's app, until an
  *  admin accepts it with its tools trusted. */

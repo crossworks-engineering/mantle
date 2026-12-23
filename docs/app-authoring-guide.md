@@ -1416,6 +1416,9 @@ hand.
 `POST /api/apps/import` (JSON source tree, create or update) stays for
 authoring tools such as `apps:push`.
 
+An app of a workspace that another box shares is copied with `app_adopt`:
+[federation.md](./federation.md), "Adopt an app".
+
 ## Exporting app data to a Table (the app as master)
 
 When a team manages data **inside** an app (Tier 3 SQLite with member writes),

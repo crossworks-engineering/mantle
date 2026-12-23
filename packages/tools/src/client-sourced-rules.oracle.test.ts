@@ -273,6 +273,7 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   app_publish: onApp,
   app_source_set: onApp,
   app_source_from_bundle: onApp,
+  app_adopt_update: onApp,
   app_tools_set: onApp,
   app_table_export_set: { ...onApp, creates: true },
   app_table_export_remove: onApp,
@@ -295,6 +296,8 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   // granted no tools (app-package-import.ts), but what the code does is
   // still not in the input, so a client-sourced import always waits.
   app_import: always(UNSEEN),
+  // The app comes from a linked box: the same.
+  app_adopt: always(UNSEEN),
 
   // ── Records (tasks, events, contacts, journal, formulas, secrets) ────────
   task_create: creates(),

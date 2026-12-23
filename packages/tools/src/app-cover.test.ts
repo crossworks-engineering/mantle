@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APP_COVER_MAX_BYTES } from '@mantle/content';
+import { APP_PICTURE_MAX_BYTES } from '@mantle/content';
 import { appCoverPrompt, appCoverWebp } from './app-cover';
 
 type Img = new (b: Uint8Array) => {
@@ -59,7 +59,7 @@ function noiseBmp(side: number): Buffer {
 describe('a busy picture', () => {
   it('is made smaller until an app may keep it', async () => {
     const out = (await appCoverWebp(noiseBmp(1024)))!;
-    expect(out.length).toBeLessThanOrEqual(APP_COVER_MAX_BYTES);
+    expect(out.length).toBeLessThanOrEqual(APP_PICTURE_MAX_BYTES);
     expect((await new Image(out).metadata()).width).toBeLessThan(960);
   });
 });

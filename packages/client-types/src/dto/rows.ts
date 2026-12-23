@@ -288,6 +288,72 @@ export type AppDetail = AppRow & {
   /** That login's shown name (display name, else the mailbox part), when
    *  the reader may see that person; null otherwise. */
   draftUpdatedByName?: string | null;
+  /** Counts up with each publish. Absent from an older brain. */
+  version?: number;
+  /** When the preview picture was taken (GET /api/apps/:id/preview);
+   *  null = none. Absent from an older brain. */
+  previewAt?: string | null;
+  /** The app on a linked box this one is a copy of; null = made here.
+   *  Absent from an older brain. */
+  adoptedFrom?: AppAdoptedFrom | null;
+  /** The source's version the draft holds: an update waits for a publish. */
+  adoptedNextVersion?: number | null;
+};
+
+/** Where an adopted app came from (docs/federation.md, "Adopt an app"). */
+export type AppAdoptedFrom = {
+  /** The linked box here, and its name when the app was adopted. */
+  peerId: string;
+  box: string;
+  /** The app's id on that box, and the shared workspace it was read from. */
+  appId: string;
+  ws?: string;
+  /** The source's version this app's published code is, and when it came. */
+  version: number;
+  at: string;
+};
+
+/**
+ * GET /api/shared/:peer/apps/:id?ws=: an app of a shared workspace before it
+ * is adopted: what it is and what it needs here. Read live; never its code.
+ */
+export type SharedAppPreview = {
+  id: string;
+  title: string;
+  description: string | null;
+  icon: string | null;
+  color: AppTint | null;
+  tags: string[];
+  coverAt: string | null;
+  previewAt: string | null;
+  /** False: not published there, so there is nothing to adopt. */
+  published: boolean;
+  version: number;
+  /** It keeps data of its own. A copy starts empty. */
+  hasData: boolean;
+  /** The tools it asks for that this brain has, and those it has not. A
+   *  copy starts with none: an Admin user grants them. */
+  tools: { here: string[]; missing: string[] };
+};
+
+/** POST /api/shared/:peer/apps/:id: adopt it. `?ws=` names where it lands. */
+export type AdoptAppBody = {
+  /** The shared workspace it is read from. */
+  from?: string;
+  /** The new app's name, if not the source's. */
+  title?: string;
+};
+/** Also the answer of POST /api/apps/:id/source-update ({ discardDraft? }):
+ *  the source's newer code in an adopted app's draft. */
+export type AdoptAppResponse = {
+  id: string;
+  title: string;
+  /** Live now; an update never is: it waits in the draft for a publish. */
+  published: boolean;
+  /** The build's outcome; null when nothing was built. */
+  buildOk: boolean | null;
+  requestedToolSlugs: string[];
+  droppedToolSlugs: string[];
 };
 
 /** POST /api/apps/:id/publish. */

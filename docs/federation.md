@@ -105,13 +105,13 @@ Her Mantle (asking)                         Your Mantle (answering)
   query→revoke→delete path verified live against the dev DB.
 - **Phase 3, HTTP federation API (DONE, 2026-05-29).** `POST
 /api/federation/query` + `GET /api/federation/node/[id]`, bearer-verified via
-  `authenticatePeer` (the `/api/federation` prefix is a PUBLIC_PATH; it gates
+  `authenticatePeer` (the `/api/federation` prefix is a PUBLIC*PATH; it gates
   on the peer token, not the owner cookie). New `federation_request` trace kind
   (migration 0053), every cross-Mantle read opens one under the answering
   owner, visible on `/traces`. Ungranted node → 404 (indistinguishable from
   not-found, so a peer can't probe). Verified live over loopback: auth (401 on
   no/wrong token), scope (type filter), node fetch, 404, and traces all
-  correct. _Known refinement:_ a `page`'s body lives in the `pages` sidecar, so
+  correct. \_Known refinement:* a `page`'s body lives in the `pages` sidecar, so
   `getNodeForPeer` currently returns the node's `data` (summary/tags) without
   the rich page body, fine for files/notes; page-body federation is a later
   pass.
@@ -232,6 +232,9 @@ Three routes read it, for a user whose workspaces hold the box
 | `GET /api/shared/<peer>/<tool>?args=<json>` | one read of the box; the tool is one of `SHARED_READ_TOOLS`        |
 | `GET /api/shared/<peer>/files/<id>?raw=1`   | a file's bytes (`raw`, `thumb` or `view`), streamed as they arrive |
 
+With `cover=1` or `preview=1` the byte route takes an app's id, and gives the
+header picture of its card or the picture of the app itself.
+
 Each takes `ws=<id>`, one of the box's workspaces. The box then answers from
 that workspace alone, by its own database rules: `?ws=` on its `/api/mcp`
 and on its byte route narrows the box login's scope, and never widens it. A
@@ -262,7 +265,54 @@ content, so it is marked as outside content (untrusted). A linked box cannot
 use them to read a third box: they refuse a call that came over a link.
 
 In the client a shared workspace is a menu item under the header **Shared**.
-Its Files, Pages and Notes open read only. Writing comes in release 2.
+Its Files, Pages, Notes and Apps open read only. Writing comes in release 2.
+
+### Adopt an app
+
+A shared workspace shows its apps too. A user of the receiving box can look
+at one and adopt it: a copy of its published code becomes an app of their own
+box, which they may change.
+
+| Route                               | What it does                                                                |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| `GET /api/shared/<peer>/apps/<id>`  | the app, its pictures, whether it keeps data, and the tools it asks for     |
+| `POST /api/shared/<peer>/apps/<id>` | adopts it: `from` is the shared workspace, `?ws=` the workspace it lands in |
+| `POST /api/apps/<id>/source-update` | the newest version of an adopted app's source, into its draft               |
+
+An agent does the same with `shared_read` (`app_list`, `app_get`),
+`app_adopt` and `app_adopt_update`.
+
+**What comes along.** The published code, the name, the look, the header
+picture and the declared database schema. The data, the draft, the history,
+the sharing and the preview picture stay on the source box. The copy starts
+with an empty database.
+
+**The code is outside code.** It is checked as a `.mantleapp` file is, and it
+is made by the same import (`packages/tools/src/app-adopt.ts`). So the copy
+has no tools, and it runs at team rules. The answer names the tools it asks
+for: an Admin user or the app's Moderator grants them after a look at the
+code.
+
+**Where it came from.** `apps.adopted_from` (migration 0421) holds the box,
+the app there, and the version of the code. The client reads the source live
+to say that a newer version exists. Nothing is asked in the background, and
+nothing is taken without a click.
+
+**An update** needs the right to change the app's code. A backup goes on the
+app's history first. The newer code goes into the draft, and a person
+compares it and publishes. When the new version has another database schema,
+the backup holds the data too, the schema is tried on a copy, and then it
+applies at once, as a schema set by hand does. The app goes back to team
+rules, because the new code is not the code an Admin user trusted. A draft
+with unpublished work is replaced only when the person says so.
+
+**The preview picture** (`apps.preview`) is one picture of the published app.
+A user who may edit the app takes it by hand. It shows the app with its data
+as that user sees it, so the screen says that first. Everyone who reads the
+app sees it, a linked box too.
+
+A user cannot yet use an app on the other box. That comes with writing in
+release 2.
 
 ## Status links
 

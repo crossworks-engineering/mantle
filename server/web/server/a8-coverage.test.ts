@@ -51,8 +51,10 @@ const A8_TOOL_RUN_CEILING = 9000;
  *  hidden one two). 3000 to 3500 for the plain user of R (readUser, 0383
  *  fix round 1): 3328 runs, a reader that may not edit on every route.
  *  3500 to 3600 for the secrets routes (0400, a workspace kind): 3530 runs.
- *  3600 to 3700 for the app header picture (0418, two routes): 3646 runs. */
-const A8_ROUTE_RUN_CEILING = 3700;
+ *  3600 to 3700 for the app header picture (0418, two routes): 3646 runs.
+ *  3700 to 3800 for the preview picture and the update of an adopted app
+ *  (0421, three routes): 3748 runs. */
+const A8_ROUTE_RUN_CEILING = 3800;
 
 /** The A8 counts (a8Uncovered, a8Exempt), and what makes them. */
 function a8Counts() {
@@ -235,6 +237,7 @@ const A8_EXEMPT_TOOLS: readonly string[] = [
   'api_tool_delete',
   'api_tool_test',
   'api_tool_update',
+  'app_adopt',
   'app_create',
   'app_undelete',
   'ask_as_responder',

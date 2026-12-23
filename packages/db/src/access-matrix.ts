@@ -1208,6 +1208,8 @@ export const APP_CODE_COLUMNS: readonly string[] = [
   'published_build',
   'version',
   'restored_from_seq',
+  'adopted_from',
+  'adopted_next_version',
 ];
 
 /** An app's switches and author (Admin users only):

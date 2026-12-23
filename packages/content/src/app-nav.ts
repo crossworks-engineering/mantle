@@ -153,6 +153,25 @@ export async function loadAppNavView(ownerId: string, actorId: string): Promise<
   };
 }
 
+/** The folder of each app, by name from the top ('Work / Reports'), as the
+ *  caller reads them: an app at the top level, or in a folder the caller
+ *  does not read, has none. */
+export async function appFolderNames(ownerId: string): Promise<Map<string, string>> {
+  const [folders, places] = await Promise.all([
+    listTreeFolders(ownerId, 'apps'),
+    appPlaces(ownerId),
+  ]);
+  const names = new Map<string, string>();
+  const byPath = new Map<string, string>();
+  for (const f of folders) {
+    const parent = f.parentId ? names.get(f.parentId) : undefined;
+    const name = parent ? `${parent} / ${f.name}` : f.name;
+    names.set(f.id, name);
+    byPath.set(f.path, name);
+  }
+  return new Map(places.flatMap((p) => (byPath.has(p.path) ? [[p.id, byPath.get(p.path)!]] : [])));
+}
+
 /** Where every app sits, in a stable order (for the digest). */
 async function appPlaces(ownerId: string): Promise<Array<{ id: string; path: string }>> {
   return (await db.execute(sql`
