@@ -29,7 +29,7 @@
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { withPdf } from '../../../../pdf-open';
+import { PDF_WINDOW_MAX_IMAGE_PIXELS, withPdf } from '../../../../pdf-open';
 import { titleBlockOf } from '../../../../pdf-rows';
 import type { RenderFn } from '../../../../pdf-drawing';
 import {
@@ -177,6 +177,8 @@ export const step: PipelineStep = async (req, job) => {
   const named = drawingPagesOf(req.state);
   if (req.kind === 'book' && !named?.length) return { status: 'not_mine' };
   const fields = fieldsOf(req.options);
+  // A sheet scanned as one picture past the cap of the draw is drawn too.
+  await job.pdfShrinkImages(PDF_WINDOW_MAX_IMAGE_PIXELS);
   // The pages there are, up to the cap, and the shape of each on paper
   // (page 1's size places the corner; each page's halves follow its shape):
   // a page that is there and gives no picture is told apart from one past

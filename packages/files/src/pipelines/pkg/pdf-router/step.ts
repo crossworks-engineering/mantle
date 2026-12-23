@@ -108,6 +108,8 @@ export type WindowPage = [page: number, kind: string, noAsk: PageNoAsk | null];
 async function pageAsks(req: PipelineStepRequest, job: StepJob): Promise<PipelineStepResult> {
   if (req.asks !== true) return { status: 'ok', calls: [], state: { pages: [] } };
   const from = req.pageFrom ?? 1;
+  // A sheet scanned as one very large picture is a scan, not a blank page.
+  await job.pdfShrinkImages();
   const drawing = await readPdfDrawingInJob(
     await job.bytes(),
     job,
@@ -198,6 +200,8 @@ export const step: PipelineStep = async (req, job) => {
     // can (qpdf cuts it in windows).
     if ((req.file?.size ?? 0) > PDF_MAX_BYTES) return { status: 'ok', kind: 'book' };
     const box = titleBlockOf(req.options);
+    // A sheet scanned as one very large picture is a scan, not a blank page.
+    await job.pdfShrinkImages();
     const pages = await job.pdfPageCount();
     if (pages !== null && pages > BOOK_MIN_PAGES) {
       const sample = await readPdfDrawingInJob(await job.bytes(), job, box, BOOK_SAMPLE_PAGES);

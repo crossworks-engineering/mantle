@@ -24,6 +24,7 @@ import { MPP_EXTS } from '@mantle/files/slug';
 import { dwfRenderer, dwgCrop, extractAudio, pdfEye, pdfPagePieces } from './cad';
 import { errorMessage } from '@mantle/std';
 import { JobFailure } from './job-failure';
+import { shrinkLargeImages } from './pdf-shrink';
 import { PICTURES_RESERVE_MS, jobEndOf, pdfPictures } from './pictures';
 
 export type JobPaths = {
@@ -199,6 +200,7 @@ export async function runJob(
       const jobEnd = jobEndOf(timeoutMs);
       const { readPdfDrawing, DRAWING_BUDGETS, titleBlockOf } =
         await import('@mantle/files/readers/pdf-drawing');
+      await shrinkLargeImages(p.input, p.dir, jobEnd - PICTURES_RESERVE_MS);
       // The pages get the reader's own budget, and never more than the job
       // has left before its reserve and one page's overrun.
       const left = jobEnd - PICTURES_RESERVE_MS - DRAWING_BUDGETS.maxMs - Date.now();
@@ -221,6 +223,7 @@ export async function runJob(
       // page says so.
       const jobEnd = jobEndOf(timeoutMs);
       const end = jobEnd - PICTURES_RESERVE_MS;
+      await shrinkLargeImages(p.input, p.dir, end);
       const asked = Array.isArray(opts.pages) ? opts.pages : [];
       const pages = [
         ...new Set(asked.filter((n): n is number => Number.isInteger(n) && n >= 1)),

@@ -24,7 +24,7 @@
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { withPdf } from '../../../pdf-open';
+import { PDF_WINDOW_MAX_IMAGE_PIXELS, withPdf } from '../../../pdf-open';
 import {
   PAGE_ASK_KEY_PREFIX,
   PIPELINE_FORM_PAGES_MAX,
@@ -100,6 +100,8 @@ export const step: PipelineStep = async (req, job) => {
   }
   const named = formPagesOf(req.state);
   if (named.length === 0) return { status: 'not_mine' };
+  // A form scanned as one picture past the cap of the draw is drawn too.
+  await job.pdfShrinkImages(PDF_WINDOW_MAX_IMAGE_PIXELS);
   // The named pages that are there, up to the cap. No page is drawn here.
   const pages = await withPdf(await job.bytes(), {}, async ({ doc }) =>
     named.filter((n) => n <= doc.numPages).slice(0, pagesOf(req.options)),

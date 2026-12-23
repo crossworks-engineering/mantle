@@ -35,7 +35,9 @@ export const step: PipelineStep = async (req, job) => {
     nodeVision?: unknown;
   };
   // The router's page facts, when the core sent them as the body: the
-  // file is not read again. Else the body is the file.
+  // file is not read again. Else the body is the file, read as the router
+  // reads it: a very large picture is made smaller first.
+  if (state.facts !== true) await job.pdfShrinkImages();
   const body = await job.bytes();
   const drawing =
     state.facts === true

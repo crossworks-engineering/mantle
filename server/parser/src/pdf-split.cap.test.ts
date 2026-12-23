@@ -18,6 +18,11 @@
  * handle (qpdf's cut, the fit, the pictures child), and a sheet of 90 M
  * pixels, under that cap, whose picture must stay the body's (audit 4, R1).
  *
+ * A drawing (not a book) takes the other way: its steps ask the job to make
+ * such an image smaller in the body itself (`pdfShrinkImages`,
+ * ./pdf-shrink.ts), so the router names it a scan, not a blank page, and
+ * the sheet read draws it. The same pages through those real steps.
+ *
  * Needs the parser image's tools (qpdf, and the CAD tier's venv with
  * pypdfium2, Pillow and numpy): run where PARSER_PYTHON is set (the image,
  * or a bench), skipped elsewhere, as ./pipeline-job-own.test.ts does. The
@@ -40,6 +45,7 @@ import { jobPaths } from './jobs';
 import { runPdfSplitJob } from './pdf-split';
 import { pdfPictures } from './pictures';
 import { jobHandle } from './pipeline-job';
+import type { PdfDrawing } from '@mantle/files/readers/pdf-drawing';
 
 /** A0 at 300 dpi, and the same sheet in points. */
 const A0 = [9933, 14043] as const;
@@ -256,6 +262,71 @@ describe.skipIf(!python || !haveQpdf)(
       const picture = readFileSync(path.join(p.dir, input.picture));
       expect(before && picture.equals(before.png)).toBe(true);
       expect(darkShare(path.join(p.dir, input.picture))).toBeGreaterThan(0.02);
+    }, 240_000);
+  },
+);
+
+describe.skipIf(!python || !haveQpdf)(
+  'a drawing scanned as one picture past the pixel cap: named a scan, and read with its scan',
+  () => {
+    let root: string;
+    beforeAll(() => {
+      root = mkdtempSync(path.join(os.tmpdir(), 'pdf-cap-drawing-'));
+    });
+    afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+    /** One step of a built-in on a one-page body, with the real handle. */
+    async function run(id: string, body: Buffer, kind?: string) {
+      const p = jobPaths(mkdtempSync(path.join(root, `${id}-`)));
+      writeFileSync(p.input, body);
+      const { step } = await stepLoaderOf(PIPELINE_PACKAGES, id)!();
+      const r = await step(
+        {
+          api: PIPELINE_API,
+          step: 1,
+          file: { name: 'sheet.pdf', ext: 'pdf', size: body.length, sha256: '0'.repeat(64) },
+          options: {},
+          asks: true,
+          ...(kind ? { kind } : {}),
+        },
+        jobHandle(p, Date.now() + 240_000),
+      );
+      return { r, p };
+    }
+
+    it.each(PAGES)(
+      '%s',
+      async (_name, more) => {
+        const body = sheetPdf(sheetBits(), more);
+        expect(declaresOversizeImage(body, PDF_WINDOW_MAX_IMAGE_PIXELS)).toBe(true);
+
+        // The router: the page is covered by its picture, and nothing was
+        // left out (before: class `blank`, or `text` with a stamp).
+        const routed = await run('pdf-router', body);
+        expect(routed.r).toMatchObject({ status: 'ok', kind: 'scan' });
+        const facts = routed.r.facts as unknown as PdfDrawing;
+        expect(facts.largeImageNotRead).toBe(false);
+        expect(facts.pages[0]!.imageCover).toBeGreaterThan(0.9);
+        expect(facts.pages[0]!.class).not.toBe('blank');
+
+        // The sheet read: the whole page and its halves, none blank.
+        const read = await run('pdf-sheet-read', body, 'scan');
+        expect(read.r).toMatchObject({ status: 'ok' });
+        const asks = (read.r.calls ?? []) as readonly { key: string; input: PictureAskInput }[];
+        expect(asks.map((c) => c.key)).toEqual(
+          expect.arrayContaining(['page-1', 'page-1-half-1', 'page-1-half-2']),
+        );
+        const page = asks.find((c) => c.key === 'page-1')!;
+        expect(darkShare(path.join(read.p.dir, page.input.picture))).toBeGreaterThan(0.02);
+      },
+      240_000,
+    );
+
+    it('a body with no such picture is the same file after, byte for byte', async () => {
+      const size = [3000, 4000] as const;
+      const body = sheetPdf(sheetBits(size), '', size);
+      const { p } = await run('pdf-router', body);
+      expect(readFileSync(p.input).equals(body)).toBe(true);
     }, 240_000);
   },
 );

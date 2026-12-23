@@ -444,6 +444,13 @@ export type StepJob = {
     widthMm: number,
     name: string,
   ): Promise<{ dpi: number; pieces: unknown[]; notSent: unknown[]; pictures: Buffer[] } | null>;
+  /** Make each picture of the PDF body that declares more pixels than
+   *  `maxPixels` (left out: PDF_MAX_IMAGE_PIXELS) smaller, in the body
+   *  itself: pdfjs leaves such a picture out, and its page reads as blank.
+   *  Call it before `bytes()` and `pdfPictures`, with the cap those opens
+   *  have (PDF_WINDOW_MAX_IMAGE_PIXELS for `largeImages`). A body with no
+   *  such picture, or one that cannot be changed, stays as it is. */
+  pdfShrinkImages(maxPixels?: number): Promise<void>;
   /** The page count of the body when it is a PDF, read by qpdf with no
    *  page decode (any size the parser takes), or null when qpdf cannot
    *  read it. For a router that must name a file past the size pdfjs opens. */

@@ -42,6 +42,7 @@ export type StepHelpers = Partial<
     | 'pdfEye'
     | 'pdfPictures'
     | 'sheetPictures'
+    | 'pdfShrinkImages'
     | 'pdfPageCount'
     | 'pdfPage'
     | 'pdfPageCut'
@@ -61,6 +62,8 @@ export function inProcessStepJob(body: Buffer, dir: string, helpers: StepHelpers
     pdfEye: async () => null,
     pdfPictures: async (windows) => windows.map(() => null),
     pdfPagePieces: none('pdfPagePieces'),
+    // No qpdf in a test: the body stays as it is.
+    pdfShrinkImages: async () => {},
     // No qpdf in a test: the page objects of the body, counted. Good for
     // the plain PDFs a test makes; a test may give its own.
     pdfPageCount: async () => {

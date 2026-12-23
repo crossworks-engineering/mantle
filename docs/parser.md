@@ -1431,6 +1431,32 @@ before, each such page was `too_large` and a file of them was skipped as
 `pdf-pages` already does for its marks: the parser's memory limit stands
 behind it.
 
+**A picture past the pixel cap.** pdfjs leaves an image that declares more
+than `PDF_MAX_IMAGE_PIXELS` (75 M) out, with no error. A drawing scanned as
+one such image (A0 at 300 dpi: 139 M) then had a page with nothing on it: the
+router's rules named it `blank`, or `text` when a stamp or an OCR layer was
+there, and no Agent read it. So the readers of a drawing first make such an
+image smaller in the job's body itself (`shrinkLargeImages`,
+`server/parser/src/pdf-shrink.ts`; the script is
+`server/parser/cad/pdf_shrink.py`): qpdf lists the images, pypdfium2 draws
+each one past the cap to 97 percent of it, and qpdf puts it back in the same
+object. The page, its text layer, its lines and the place of the image stay
+as they are. A stencil (1 bit) stays one, a soft mask is kept; the others are
+a grey or colour JPEG. The router, `drawing-pdf` and the jobs `pdfDrawing`
+and `pdfPieces` do it at 75 M; the sheet read and the form read, whose draw
+takes 100 M, at that cap, so a picture they drew before does not change and
+its stored row still answers. The page read of a book has its own way
+(`pdfPageCut`, above).
+
+Only a file that declares such an image pays: 1 to 2 seconds and up to about
+600 MB for a sheet, in a child process, for at most 60 seconds a job. An
+image not done in that time, a JPEG 2000 that could take more than 1.5 GB to
+decode, or a file qpdf cannot rewrite stays as it is, and the File tab says
+`Large image not read`, as before. The versions of the pipelines did not
+move: a new version makes every PDF database older. A file read before is
+found by that column (`SELECT "Large image not read" FROM "File"`) and is
+right after a read again.
+
 A step's job handle has `pdfPageCount()`: qpdf's `--show-npages` on the body,
 for a router that must name a file past the size pdfjs opens.
 

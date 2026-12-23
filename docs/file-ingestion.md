@@ -406,7 +406,9 @@ and its `Kind from` is `other_pages`. The read keeps a row for the first 5,000
 pages; the `File` tab counts the pages past that as not read. A file with a
 page that was not read (over time, failed, or past that cap), or with an
 image too large to read (its page then counts as blank; found from the size
-written in the image's dictionary), is never a `document`: what was not read may be the drawing, so the file is `unsure`
+written in the image's dictionary; the parser makes such an image smaller
+first, so this is only one it could not change: docs/parser.md, "A picture
+past the pixel cap"), is never a `document`: what was not read may be the drawing, so the file is `unsure`
 and its database states it (`Pages not read whole` and `Large image not read`
 in the `File` tab). A page's `Notes` says what its counts leave out; a page
 that reads as empty while it draws with a pattern, a shading or a Type3 font

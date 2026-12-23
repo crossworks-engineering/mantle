@@ -66,6 +66,7 @@ import {
 import { JobFailure } from './job-failure';
 import { mppToMspdi } from './mpp';
 import type { JobPaths } from './jobs';
+import { shrinkLargeImages } from './pdf-shrink';
 import { qpdfPage, qpdfPageCount, qpdfThere } from './pdf-split';
 import { PICTURES_RESERVE_MS, jobEndOf, pdfPictures } from './pictures';
 import { ownPipelineOf, pipelineIndex } from './pipeline-index';
@@ -87,6 +88,7 @@ export function jobHandle(p: JobPaths, jobEnd: number): StepJob {
     pdfEye: pdfEye(p.dir, end),
     pdfPictures: pdfPictures(p.input, p.dir, jobEnd),
     pdfPagePieces: (png, widthMm, name) => pdfPagePieces(png, widthMm, p.dir, name, end),
+    pdfShrinkImages: (maxPixels) => shrinkLargeImages(p.input, p.dir, end, maxPixels),
     pdfPageCount: () => qpdfPageCount(p.input, p.dir, end - Date.now()),
     pdfPage: async (page, file) => (await pageCut(page, file))?.bytes ?? null,
     pdfPageCut: async (page, file, window) => {

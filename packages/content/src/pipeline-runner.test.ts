@@ -113,6 +113,10 @@ function freePort(): Promise<number> {
 beforeAll(async () => {
   workdir = mkdtempSync(path.join(os.tmpdir(), 'pipeline-runner-test-'));
   const port = await freePort();
+  // Python with its standard library alone (`-S`), on every host: the golden
+  // files are those of a parser with no OpenCV and no pypdfium2.
+  const python = path.join(workdir, 'python');
+  writeFileSync(python, '#!/bin/sh\nexec python3 -S "$@"\n', { mode: 0o755 });
   child = spawn(process.execPath, ['--no-env-file', MAIN], {
     cwd: path.dirname(path.dirname(MAIN)),
     env: {
@@ -122,6 +126,7 @@ beforeAll(async () => {
       PARSER_TOKEN: TOKEN,
       PARSER_WORKDIR: path.join(workdir, 'jobs'),
       PARSER_TEST_PIPELINES: '1',
+      PARSER_PYTHON: python,
       // The read-only mount of own pipelines (docs/pipelines.md, "Own
       // pipelines"): a folder of this test.
       MANTLE_PIPELINES_DIR: path.join(workdir, 'pipelines'),

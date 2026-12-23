@@ -93,6 +93,7 @@ const { step } = await import('./step');
 
 const job = {
   bytes: async () => Buffer.from('%PDF-1.7 made up'),
+  pdfShrinkImages: async () => {},
   pdfPageCount: async () => PAGES,
 } as unknown as StepJob;
 

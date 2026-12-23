@@ -1630,6 +1630,9 @@ pages of this Agent decode an image up to `PDF_WINDOW_MAX_IMAGE_PIXELS` (100
 M, `packages/files/src/pdf-open.ts`; each of its windows says
 `largeImages`): they are drawn in the parser's pictures child, a process the
 job can kill. The Reader's eye and pieces, and every other open, keep 75 M.
+A larger image (an A0 sheet scanned at 300 dpi is 139 M) is made smaller in
+the job's body before the draw (docs/parser.md, "A picture past the pixel
+cap").
 `renderPdfWindows` keeps a page for the windows of it one after the other,
 so the image is decoded one time for the page, not for each half. Bench
 (2026-11-17, the parser image of this build under a 2 GB limit, the whole
@@ -2185,6 +2188,8 @@ checks its result, and writes `{ ok: true, result, pictures }`. The code is
 **The job handle.** `bytes()`, `dir` (the job's folder, the only place a
 step may write), `deadline`, `tabRows(tab)` for a Transformer, and the
 native helpers of the parser: `pdfEye`, `pdfPictures`, `pdfPagePieces`,
+`pdfShrinkImages` (called before `bytes()`: docs/parser.md, "A picture past
+the pixel cap"),
 `pdfPage` (and `pdfPageCut`, the book's), `cadRender`, `dwfRender`. A step that does not need a helper does not touch
 it. A picture a write call names is a file in `dir`; the job sends its bytes,
 under the picture budget.
@@ -3663,9 +3668,10 @@ pages (Why `scan`), the only ones cut; a page with a text layer that goes to
 vision for a figure is drawn from the body as before. A scanned page that
 drew white before, or with a stamp alone, has a new picture: its next run
 pays for one read of it. No run starts for it by itself. The version of
-`pdf-page-read` did not move for this (1.3.0). The sheet read
-(`pdf-sheet-read`), the form read and the router draw with the same child
-and do not have this rule: there, an image past the cap still draws white.
+`pdf-page-read` did not move for this (1.3.0). The router, the drawing
+Reader, the sheet read and the form read have their own way for such an
+image, before the draw: `job.pdfShrinkImages` (docs/parser.md, "A picture
+past the pixel cap").
 
 How each page of a book was read is counted live from its database
 (`bookPageMethodsOf`, packages/content/src/book-pages.ts): `text`, `ocr`,
