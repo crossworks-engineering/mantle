@@ -63,6 +63,7 @@ import {
   writeRetrievalChunks,
 } from './extract/index-writes';
 import { processRelations, reconcileEntities } from './extract/entities';
+import { dropFileBytes } from './extract/file-bytes';
 import { processFacts, retireUnassertedFacts } from './extract/facts';
 import { retiresOnNoFacts } from './extract/rules';
 import { nodeParserFailures } from './extract/parser-failures';
@@ -78,11 +79,15 @@ export async function extractNode(nodeId: string, ownerId: string): Promise<void
   const startedAt = Date.now();
   // One sink for the cuts the readers say during this read (docs/files.md,
   // "Read in part"): the stamp at the end writes them on the node.
-  await withReadCutSink(() =>
-    withParserScope({ failures: nodeParserFailures(nodeId, ownerId) }, () =>
-      extractNodeInScope(nodeId, ownerId, startedAt),
-    ),
-  );
+  try {
+    await withReadCutSink(() =>
+      withParserScope({ failures: nodeParserFailures(nodeId, ownerId) }, () =>
+        extractNodeInScope(nodeId, ownerId, startedAt),
+      ),
+    );
+  } finally {
+    dropFileBytes(nodeId);
+  }
 }
 
 async function extractNodeInScope(

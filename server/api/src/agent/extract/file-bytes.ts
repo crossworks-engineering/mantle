@@ -19,7 +19,9 @@ import { cleanText } from './text';
  *  read AND hands every pass the SAME Buffer, which is what lets dwf.ts's
  *  per-Buffer parse memo fire across passes. Four entries bounds it to the
  *  extract concurrency with headroom; a re-upload changes the sha and
- *  naturally misses. */
+ *  naturally misses. The bytes leave with the extract ({@link dropFileBytes}):
+ *  kept until four newer files came, they held up to 2 GB in an idle process
+ *  (four files at the 512 MB upload cap; a dev box kept 500 MB, 2026-12-23). */
 const fileBytesCache = new Map<string, Promise<LoadedFileBytes | null>>();
 
 const FILE_BYTES_CACHE_MAX = 4;
@@ -42,6 +44,14 @@ export function loadFileBytes(node: typeof nodes.$inferSelect): Promise<LoadedFi
     if (oldest !== undefined) fileBytesCache.delete(oldest);
   }
   return load;
+}
+
+/** Forget a node's bytes. extractNode calls it when its passes end, also on a
+ *  failure: a try again reads the file once more. */
+export function dropFileBytes(nodeId: string): void {
+  for (const key of fileBytesCache.keys()) {
+    if (key.startsWith(`${nodeId}:`)) fileBytesCache.delete(key);
+  }
 }
 
 /** The head reader, for the passes that take their reads from here. */
