@@ -36,9 +36,9 @@ import {
   type FileRow,
 } from '@mantle/files';
 import { and, eq, sql } from 'drizzle-orm';
-import { pdfGroupsAt } from './book-pages';
+import { pdfGroupsAt, type PdfGroups } from './book-pages';
 import { doclangOwnPagesOf } from './doclang-own';
-import { textTabAt } from './file-database';
+import { textTabsAt } from './file-database';
 import { storedPdfOf } from './pdf-read';
 
 /** What the writer did. */
@@ -47,6 +47,13 @@ export type DoclangFileWrite = {
   /** False: the same bytes were there (no new version). */
   written: boolean;
 };
+
+/** The `.dclg` of the file database at `sqlite`, as text. Its tabs are read
+ *  through one description of the workbook (textTabsAt): a book has one tab
+ *  a table, and a description a tab stalls the event loop for minutes. */
+export function doclangXmlAt(sqlite: string, groups: PdfGroups): string {
+  return doclangOwnPagesOf(textTabsAt(sqlite), groups).xml;
+}
 
 /**
  * Write the `.dclg` of the PDF `pdfId` at the bytes `sha256` (see the
@@ -66,7 +73,7 @@ export async function writeDoclangOfPdf(args: {
   if (!groups.mixed) return null;
   const pdf = await fileById({ ownerId, fileId: pdfId });
   if (!pdf || pdf.sha256 !== sha256) return null;
-  const { xml } = doclangOwnPagesOf((name) => textTabAt(sqlite, name), groups);
+  const xml = doclangXmlAt(sqlite, groups);
   const old = await doclangFileOf(ownerId, pdfId, sha256);
   const common = {
     ownerId,

@@ -944,8 +944,29 @@ const AGENT_ROWS_MAX = 64 * 400;
  *  a whole page, and a run again or a re-read must not cut it). Null: no
  *  database, no such tab, or it cannot be read. */
 export function textTabAt(abs: string, name: string): ParsedSheet | null {
+  return textTabsAt(abs)(name);
+}
+
+/**
+ * {@link textTabAt} for a caller that reads many tabs of one database (the
+ * DocLang writer: one tab a table of a book): the workbook is described
+ * once, at the first read, not once a tab. describeWorkbook reads every tab
+ * of the file, so a read of each of N tabs through textTabAt is N times N:
+ * a book of 472 tables held the api runner's event loop for 108 s
+ * (2026-12-23), and the autoheal sidecar restarted the runner in a loop.
+ */
+export function textTabsAt(abs: string): (name: string) => ParsedSheet | null {
+  let tabs: ReturnType<typeof describeWorkbook> | null = null;
+  return (name) => readTextTab(abs, name, () => (tabs ??= describeWorkbook(abs)));
+}
+
+function readTextTab(
+  abs: string,
+  name: string,
+  tabsOf: () => ReturnType<typeof describeWorkbook>,
+): ParsedSheet | null {
   try {
-    const tab = describeWorkbook(abs).find((t) => t.name === name);
+    const tab = tabsOf().find((t) => t.name === name);
     if (!tab) return null;
     const columns = tab.columns.map((c) => c.name);
     const numbers = new Set(tab.columns.filter((c) => c.type === 'number').map((c) => c.name));
