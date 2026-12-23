@@ -1,7 +1,8 @@
 /**
  * Adopt an app of a shared workspace (docs/federation.md, "Adopt an app";
  * brain task f06dfc45, phase 3): a copy of its PUBLISHED code becomes an app
- * of this brain. Code only: no data, no draft and no tools come with it. It
+ * of this brain. Code only: no data and no tools come with it. It lands as a
+ * DRAFT: code from another box runs for no one until a person publishes it. It
  * is read over the link as any shared read is (shared-read.ts: the caller's
  * scope holds the box, and the box decides what it shows), checked as a
  * package file from anywhere is, and made by the one import
@@ -24,6 +25,7 @@ import {
   APP_PACKAGE_FORMAT,
   APP_PACKAGE_VERSION,
   AppPackageError,
+  isInt4,
   readPackageJson,
   takeAppImportSlot,
   type AppPackage,
@@ -76,7 +78,8 @@ async function readSourceApp(
   if (!app || typeof app !== 'object') {
     return { ok: false, error: 'The linked box sent something that is not an app.' };
   }
-  if (!Number.isInteger(app.version)) {
+  // Kept in an int4 column when an update is staged.
+  if (!isInt4(app.version)) {
     return { ok: false, error: 'The linked box runs an older version. Update that box first.' };
   }
   return { ok: true, app };
@@ -97,7 +100,7 @@ function packageOf(app: SourceApp): AppPackage {
       color: projectAppTint(app.color),
       tags: app.tags,
     },
-    code: { source: app.source, draft: null, published: true },
+    code: { source: app.source, draft: app.source, published: false },
     manifest: app.manifest,
     data: null,
   });
@@ -139,20 +142,29 @@ export async function previewSharedApp(
   };
 }
 
-/** One adopt or update at a time takes a turn of the import limit: each
- *  holds a whole source tree. A bad app is a refusal, not a fault. */
-async function inTurn(run: () => Promise<Adopted | AdoptRefusal>): Promise<Adopted | AdoptRefusal> {
+/** The writing part takes a turn of the import limit. Never held while the
+ *  other box answers: a slow box would block every import here. */
+async function inTurn<T>(run: () => Promise<T>): Promise<T | AdoptRefusal> {
   const release = takeAppImportSlot();
   if (!release) {
     return { ok: false, error: 'Another import is running. Try again when it is done.' };
   }
   try {
     return await run();
+  } finally {
+    release();
+  }
+}
+
+/** A bad app is a refusal, not a fault. */
+async function refusingBadApps(
+  run: () => Promise<Adopted | AdoptRefusal>,
+): Promise<Adopted | AdoptRefusal> {
+  try {
+    return await run();
   } catch (err) {
     if (err instanceof AppPackageError) return { ok: false, error: err.message };
     throw err;
-  } finally {
-    release();
   }
 }
 
@@ -178,35 +190,40 @@ export function adoptSharedApp(
   from: { peerId: string; appId: string; ws?: string },
   opts: { title?: string; actor?: AppHistoryActor; authorLoginId?: string } = {},
 ): Promise<Adopted | AdoptRefusal> {
-  return inTurn(async () => {
+  return refusingBadApps(async () => {
     const read = await readForCopy(ownerId, from.peerId, from.appId, from.ws);
     if (!read.ok) return read;
     const peerId = from.peerId.toLowerCase();
     const box = (await sharedBoxes(ownerId)).find((b) => b.id === peerId)?.name ?? 'a linked box';
-    const made = await importOpenedPackage(
-      ownerId,
-      { pkg: read.pkg, extractData: async () => null },
-      {
-        ...opts,
-        withData: false,
-        adoptedFrom: {
-          peerId,
-          box,
-          appId: from.appId.toLowerCase(),
-          ...(from.ws ? { ws: from.ws } : {}),
-          version: read.version,
-          at: new Date().toISOString(),
+    const res = await inTurn(async () => ({
+      ok: true as const,
+      made: await importOpenedPackage(
+        ownerId,
+        { pkg: read.pkg, extractData: async () => null },
+        {
+          ...opts,
+          withData: false,
+          adoptedFrom: {
+            peerId,
+            box,
+            appId: from.appId.toLowerCase(),
+            ...(from.ws ? { ws: from.ws } : {}),
+            version: read.version,
+            at: new Date().toISOString(),
+          },
         },
-      },
-    );
+      ),
+    }));
+    if (!res.ok) return res;
+    const { made } = res;
     await copyCover(ownerId, { ...from, peerId }, made.appId);
     return {
       ok: true,
       app: {
         id: made.appId,
         title: made.title,
-        published: made.published,
         buildOk: made.build?.buildOk ?? null,
+        heldToolSlugs: [],
         requestedToolSlugs: made.requestedToolSlugs,
         droppedToolSlugs: made.droppedToolSlugs,
       },
@@ -260,7 +277,7 @@ export function updateAdoptedApp(
     actorLoginId?: string | null;
   } = {},
 ): Promise<Adopted | AdoptRefusal> {
-  return inTurn(async () => {
+  return refusingBadApps(async () => {
     await assertItemRight(id, 'manage');
     const app = await getApp(ownerId, id);
     const from = app?.adoptedFrom;
@@ -278,50 +295,58 @@ export function updateAdoptedApp(
     if (version === from.version) {
       return { ok: false, error: `This app already has the newest version from ${from.box}.` };
     }
-    const schema = pkg.manifest.sqlite?.schemaSql.trim() ?? '';
-    const newSchema = schema !== '' && schema !== app.manifest.sqlite?.schemaSql.trim();
-    if (newSchema) {
-      try {
-        await checkAppSchemaScript(ownerId, id, schema);
-      } catch (err) {
-        return {
-          ok: false,
-          error: `The new version's database does not fit the data here, so nothing changed: ${errorMessage(err)}`,
-        };
+    return inTurn(async (): Promise<Adopted | AdoptRefusal> => {
+      const schema = pkg.manifest.sqlite?.schemaSql.trim() ?? '';
+      const newSchema = schema !== '' && schema !== app.manifest.sqlite?.schemaSql.trim();
+      if (newSchema) {
+        try {
+          await checkAppSchemaScript(ownerId, id, schema);
+        } catch (err) {
+          return {
+            ok: false,
+            error: `The new version's database does not fit the data here, so nothing changed: ${errorMessage(err)}`,
+          };
+        }
+        const hash = createHash('sha256').update(schema).digest('hex');
+        if (opts.schemaHash !== hash) {
+          return {
+            ok: false,
+            reason: 'schema',
+            error: "The new version changes the app's database. Its script runs on the data here.",
+            schema: { sql: schema, hash },
+          };
+        }
       }
-      const hash = createHash('sha256').update(schema).digest('hex');
-      if (opts.schemaHash !== hash) {
-        return {
-          ok: false,
-          reason: 'schema',
-          error: "The new version changes the app's database. Its script runs on the data here.",
-          schema: { sql: schema, hash },
-        };
-      }
-    }
-    await snapshotBeforeCodeChange(ownerId, id, {
-      trigger: 'pre_import',
-      actor: opts.actor ?? 'owner',
-      ...(opts.actorLoginId ? { actorLoginId: opts.actorLoginId } : {}),
-      note: `before an update from ${from.box}`.slice(0, 500),
-      withData: newSchema,
-      codeOnlyWhenLost: true,
+      await snapshotBeforeCodeChange(ownerId, id, {
+        trigger: 'pre_import',
+        actor: opts.actor ?? 'owner',
+        ...(opts.actorLoginId ? { actorLoginId: opts.actorLoginId } : {}),
+        note: `before an update from ${from.box}`.slice(0, 500),
+        withData: newSchema,
+        codeOnlyWhenLost: true,
+      });
+      const staged = await stageAdoptedUpdate(ownerId, id, pkg.code.source, version, {
+        discardDraft: opts.discardDraft,
+      });
+      if (!staged) return { ok: false, error: 'This app is not a copy from a linked box.' };
+      if (newSchema) await declareAppSchema(ownerId, id, schema);
+      const build = await buildAndStageApp(ownerId, id);
+      void notifyAppNavChanged(ownerId);
+      const granted = new Set(app.manifest.toolSlugs ?? []);
+      const tools = await sortDeclaredTools(
+        ownerId,
+        (pkg.manifest.toolSlugs ?? []).filter((s) => !granted.has(s)),
+      );
+      return {
+        ok: true,
+        app: {
+          id,
+          title: app.title,
+          buildOk: build?.buildOk ?? null,
+          heldToolSlugs: [...granted],
+          ...tools,
+        },
+      };
     });
-    const staged = await stageAdoptedUpdate(ownerId, id, pkg.code.source, version, {
-      discardDraft: opts.discardDraft,
-    });
-    if (!staged) return { ok: false, error: 'This app is not a copy from a linked box.' };
-    if (newSchema) await declareAppSchema(ownerId, id, schema);
-    const build = await buildAndStageApp(ownerId, id);
-    void notifyAppNavChanged(ownerId);
-    const granted = new Set(app.manifest.toolSlugs ?? []);
-    const tools = await sortDeclaredTools(
-      ownerId,
-      (pkg.manifest.toolSlugs ?? []).filter((s) => !granted.has(s)),
-    );
-    return {
-      ok: true,
-      app: { id, title: app.title, published: false, buildOk: build?.buildOk ?? null, ...tools },
-    };
   });
 }

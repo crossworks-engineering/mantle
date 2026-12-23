@@ -13,7 +13,7 @@
  *
  * Each row is one act. A row with no `param` is a whole tool that is on no agent
  * surface: no such builtin exists, and no authored tool may take its name. A
- * row with a `param` names the one value an agent may send: personOnlyRefusal,
+ * row with a `param` names the one value an agent may send, if any: personOnlyRefusal,
  * the one check, which dispatchTool asks on every call of a builtin, refuses any
  * other value.
  *
@@ -27,7 +27,10 @@
  * Not gates, by the owner's word: app_publish, page_commit, table_commit and
  * recall_map_delete's confirm follow the member's rights. app_publish's
  * confirm_other_author (owner, 2026-11-30) is no gate either: it says whose
- * draft goes live, and a person may publish another's draft by hand. A NEW item (made,
+ * draft goes live, and a person may publish another's draft by hand. One draft
+ * app_publish leaves to a person: code adopted from another box (owner,
+ * 2026-12-23; holdsAdoptedCode in builtins-apps.ts, a state of the app and not a
+ * param, so no row here). A NEW item (made,
  * uploaded, copied or exported into a folder) asks no visibility confirm: it
  * takes its folder's sharing, for every caller (owner's word, 2026-11-12);
  * its tools keep the `confirm` param, ignored, for older callers. A move of
@@ -51,7 +54,7 @@ export type PersonOnlyAct = Readonly<{
   /** The param that makes it a person's act. None: the whole tool. */
   param?: string;
   /** The one value of `param` an agent may send: the one that tightens. Any
-   *  other value is a person's. */
+   *  other value is a person's. None: an agent never sends the param. */
   agentValue?: boolean;
   /** Why it is a person's. */
   why: string;
@@ -97,6 +100,14 @@ export const BASE_PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
     agentValue: false,
     why: 'it opens the tool to shared apps on a read-only attest',
     where: SETTINGS_TOOLS,
+  },
+  {
+    // Owner, 2026-12-23. No agent value: an agent leaves it out, and shows
+    // the script the first answer holds.
+    tool: 'app_adopt_update',
+    param: 'schema_hash',
+    why: "it runs another box's database script on the app's live data",
+    where: "in the app's Info panel, with Get the new version",
   },
   {
     tool: 'recall_prompt_confirm',
@@ -153,5 +164,9 @@ export function personOnlyRefusal(
       input[a.param] !== a.agentValue,
   );
   if (!act || isPersonCall(ctx)) return null;
-  return `On ${slug} an agent may send ${act.param} only as ${String(act.agentValue)}. Any other value is a person's act, not an agent's: ${act.why}. An agent may tighten a gate, never loosen one. Leave ${act.param} out of this call and ask the user to do it ${act.where}.`;
+  const rule =
+    act.agentValue === undefined
+      ? `never sends ${act.param}: it is`
+      : `may send ${act.param} only as ${String(act.agentValue)}. Any other value is`;
+  return `On ${slug} an agent ${rule} a person's act, not an agent's: ${act.why}. An agent may tighten a gate, never loosen one. Leave ${act.param} out of this call and ask the user to do it ${act.where}.`;
 }

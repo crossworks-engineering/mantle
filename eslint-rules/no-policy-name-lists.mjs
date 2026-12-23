@@ -22,7 +22,7 @@ export const TOOL_LIST_PINS = {
   // person in the fleet (the CC broadcast). 5 to 3 (2026-12-16): the
   // Control Center's tools went to an edition, and their two rows with
   // them (person-only-acts.edition.ts, an edition's stub).
-  'packages/tools/src/person-only-acts.ts': { lists: 1, entries: 3 },
+  'packages/tools/src/person-only-acts.ts': { lists: 1, entries: 4 },
   // Shared workspaces (docs/federation.md): the other box's reads a
   // receiving box may call (SHARED_READ_TOOLS): core reads, and an
   // edition's bulletin_read. A list of another box's

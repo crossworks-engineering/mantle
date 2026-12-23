@@ -387,6 +387,10 @@ these apart, and they are accepted as they are:
 - **Entity links built from per-login rows.** The entity graph may link
   facts taken from one login's own items, and those links are read as any
   entity's.
+- **An app adopted from a linked box runs as whoever opens it** (Jason,
+  2026-12-23), as any app does, though its author is on another box. It
+  starts with no tools, a person publishes it, and only a person says yes to
+  its database script ([federation.md](./federation.md), "Adopt an app").
 - **What a read shows a workspace turn** ("Consent", above).
 - **What an app copies into its database** (owner decision 2026-11-09:
   apps follow the Pages rights model). An app reads with the rights of the

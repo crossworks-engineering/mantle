@@ -462,6 +462,18 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       return app;
     };
     let copy = '';
+    /** app_publish as the reader's agent. */
+    const agentPublish = async () => {
+      const { BUILTIN_TOOLS, turnCaller } = await import('@mantle/tools');
+      const tool = BUILTIN_TOOLS.find((t) => t.slug === 'app_publish')!;
+      return as(reader, () =>
+        tool.handler({ id: copy }, {
+          ownerId: anchor,
+          surface: { kind: 'web', loginId: reader },
+          caller: turnCaller(),
+        } as never),
+      );
+    };
 
     it('is listed and shown with what it needs here, never its draft', async () => {
       const { previewSharedApp } = await import('@mantle/tools');
@@ -547,7 +559,8 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
         ok: true,
         app: {
           title: 'Our pump log',
-          published: true,
+          buildOk: true,
+          heldToolSlugs: [],
           requestedToolSlugs: ['note_list'],
           droppedToolSlugs: ['no_such_tool'],
         },
@@ -556,7 +569,10 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       const app = await local(copy);
       expect(app).toMatchObject({
         authorLevel: 'team',
-        hasDraft: false,
+        // A draft: it runs for no one until a person publishes it.
+        hasDraft: true,
+        publishedBuild: null,
+        draft: { files: { 'App.tsx': APP_V1 } },
         description: 'Log the pump readings.',
         color: 'blue',
         source: { files: { 'App.tsx': APP_V1 } },
@@ -565,6 +581,13 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       expect(app.manifest.toolSlugs).toEqual([]);
       expect(app.manifest.sqlite?.schemaSql).toContain('readings');
       expect(app.coverAt).not.toBeNull();
+      expect(await agentPublish()).toMatchObject({
+        ok: false,
+        error: expect.stringContaining('a person publishes that by hand'),
+      });
+      const { publishApp } = await import('@mantle/content');
+      await as(reader, () => publishApp(anchor, copy, {}));
+      expect(await local(copy)).toMatchObject({ hasDraft: false, publishedBuild: { ok: true } });
     });
 
     it('is refused for a user who does not hold the box, and before it is published', async () => {
@@ -623,7 +646,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       const { hash } = (asked as { schema: { hash: string } }).schema;
       expect(await update(false, hash)).toMatchObject({
         ok: true,
-        app: { published: false, buildOk: true },
+        app: { buildOk: true },
       });
       const staged = await local(copy);
       expect(staged).toMatchObject({
@@ -646,7 +669,8 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       expect(await update()).toMatchObject({ ok: false, reason: 'draft' });
       expect(await update(true)).toMatchObject({ ok: true });
 
-      await as(reader, () => apps.publishApp(anchor, copy, { confirmOtherAuthor: true }));
+      expect((await agentPublish()).ok).toBe(false);
+      await as(reader, () => apps.publishApp(anchor, copy, {}));
       const live = await local(copy);
       expect(live).toMatchObject({
         hasDraft: false,

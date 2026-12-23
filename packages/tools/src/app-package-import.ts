@@ -170,7 +170,7 @@ async function finishImport(
     if (build?.buildOk) {
       try {
         await publishApp(ownerId, app.id, {
-          note: opts.adoptedFrom ? `adopted from ${opts.adoptedFrom.box}` : 'imported',
+          note: 'imported',
           actor: opts.actor ?? 'owner',
         });
         published = true;

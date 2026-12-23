@@ -358,14 +358,17 @@ export type AdoptUpdateRefusal = {
   /** With `schema`: the script, which runs on the app's data here. */
   schema?: { sql: string; hash: string };
 };
-/** The new copy; also the answer of source-update. */
+/** The new copy; also the answer of source-update. Never live: the code
+ *  waits in the draft until a person publishes it. */
 export type AdoptAppResponse = {
   id: string;
   title: string;
-  /** Live now; an update never is: it waits in the draft for a publish. */
-  published: boolean;
   /** The build's outcome; null when nothing was built. */
   buildOk: boolean | null;
+  /** The tools the app has already: the new code runs with them once it is
+   *  published. None on a new copy. */
+  heldToolSlugs: string[];
+  /** The other tools it asks for: those this brain has, and those it has not. */
   requestedToolSlugs: string[];
   droppedToolSlugs: string[];
 };

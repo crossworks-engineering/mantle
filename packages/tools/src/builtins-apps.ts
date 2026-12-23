@@ -35,6 +35,7 @@ import {
   AppRestoreDraftError,
   listTeamLevelAppIds,
   listAppAccess,
+  type AppDetail,
 } from '@mantle/content';
 import {
   assertSafeScript,
@@ -65,6 +66,7 @@ import { createReadStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { fileById, openFileById, readFileById, saveExport, spoolUpload } from '@mantle/files';
 import { importAppPackage } from './app-package-import';
+import { isPersonCall } from './person-only-acts';
 import { FILE_ID_PRE } from './tables/common';
 import {
   AppSnapshotBudgetError,
@@ -1163,6 +1165,9 @@ const app_publish: BuiltinToolDef = {
     const id = str(input.id).trim();
     if (!id) return { ok: false, error: 'id is required' };
     try {
+      const adopted = isPersonCall(ctx) ? null : await getApp(ctx.ownerId, id);
+      if (adopted && holdsAdoptedCode(adopted))
+        return { ok: false, error: ADOPTED_PUBLISH_REFUSED };
       const app = await publishApp(ctx.ownerId, id, {
         note: str(input.note) || null,
         confirmOtherAuthor: input.confirm_other_author === true,
@@ -2388,8 +2393,9 @@ function adoptOutput(app: AdoptAppResponse) {
   return {
     id: app.id,
     name: app.title,
-    published: app.published,
+    published: false,
     build_ok: app.buildOk,
+    held_tool_slugs: app.heldToolSlugs,
     requested_tool_slugs: app.requestedToolSlugs,
     dropped_tool_slugs: app.droppedToolSlugs,
     url: nodeUrl(app.id),
@@ -2414,7 +2420,7 @@ const app_adopt: BuiltinToolDef = {
   loginTurns: true,
   name: 'Adopt an app from a linked box',
   description:
-    "Copy an app that another linked box shares with the user into this memory core, as a NEW app: the published code, name and look. Its data stays there, and the copy starts empty, with no tools: requested_tool_slugs are the ones it asks for (grant them with `app_tools_set` after reading the code), dropped_tool_slugs the ones this memory core lacks. Find the app with `shared_list`, then `shared_read` tool 'app_list'. The copy is the user's own to change; `app_adopt_update` brings a later version.",
+    "Copy an app that a linked box shares with the user into this memory core, as a NEW app: the published code, name and look. It lands as a DRAFT: it runs for no one until the user publishes it by hand in Apps (`app_publish` refuses). It starts with no data and no tools: requested_tool_slugs are the ones it asks for (grant them with `app_tools_set` after reading the code), dropped_tool_slugs the ones this memory core lacks. Find the app with `shared_list`, then `shared_read` tool 'app_list'. `app_adopt_update` brings a later version.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -2455,13 +2461,21 @@ const app_adopt: BuiltinToolDef = {
         },
       );
       if (!res.ok) return { ok: false, error: res.error };
-      ctx.step?.setOutput({ id: res.app.id, published: res.app.published });
+      ctx.step?.setOutput({ id: res.app.id });
       return { ok: true, output: adoptOutput(res.app) };
     } catch (err) {
       return toolError(err, 'app_adopt');
     }
   },
 };
+
+/** Whether the draft brings another box's code that is not live here yet: a
+ *  copy never published, or a newer version taken from its source. */
+const holdsAdoptedCode = (app: AppDetail): boolean =>
+  !!app.adoptedFrom && (!app.publishedBuild || app.adoptedNextVersion != null);
+
+const ADOPTED_PUBLISH_REFUSED =
+  'This draft is code from another memory core, and a person publishes that by hand. Ask the user to look at the app in Apps and press Publish.';
 
 const app_adopt_update: BuiltinToolDef = {
   slug: 'app_adopt_update',
@@ -2483,18 +2497,18 @@ const app_adopt_update: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: 'Update an adopted app from its box',
   description:
-    "Bring the newest published code of the app that this one was adopted from (`app_get` adoptedFrom) into its DRAFT, and build it. A backup is kept on the app's history first. The live app keeps its code until `app_publish`; when the new version changes the database, nothing happens at first and the answer is its script (schema_sql): show the user what it does to the data here, then call again with its schema_hash, and it applies at once. The app's tools run at team rules again until an Admin user trusts them. Changes made to the copy here are replaced in the draft: compare with `code_diff` before you publish.",
+    "Bring the newest published code of an adopted app's source (`app_get` adoptedFrom) into its DRAFT, and build it, after a backup on its history. The live app keeps its code until the user publishes by hand in Apps. If the new version changes the database, nothing happens and the answer is the script (schema_sql): tell the user what it does to the data here; only a person says yes to it, in the app's Info panel. Tools run at team rules again; held_tool_slugs stay granted to the new code. Changes made to the copy here are not in the draft: compare with `code_diff` first.",
   inputSchema: {
     type: 'object',
     properties: {
-      id: { type: 'string', description: "The app's id (UUID) — from `app_list`." },
+      id: { type: 'string', description: "The app's id (UUID), from `app_list`." },
       discard_draft: {
         type: 'boolean',
         description: 'True: replace the unpublished draft it has, when the user says so.',
       },
       schema_hash: {
         type: 'string',
-        description: 'The hash that came with the script, when the user agrees to run it.',
+        description: 'The hash of the script. A person sends it, not an agent.',
       },
     },
     required: ['id'],

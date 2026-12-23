@@ -105,13 +105,13 @@ Her Mantle (asking)                         Your Mantle (answering)
   query→revoke→delete path verified live against the dev DB.
 - **Phase 3, HTTP federation API (DONE, 2026-05-29).** `POST
 /api/federation/query` + `GET /api/federation/node/[id]`, bearer-verified via
-  `authenticatePeer` (the `/api/federation` prefix is a PUBLIC*PATH; it gates
+  `authenticatePeer` (the `/api/federation` prefix is a PUBLIC_PATH; it gates
   on the peer token, not the owner cookie). New `federation_request` trace kind
   (migration 0053), every cross-Mantle read opens one under the answering
   owner, visible on `/traces`. Ungranted node → 404 (indistinguishable from
   not-found, so a peer can't probe). Verified live over loopback: auth (401 on
   no/wrong token), scope (type filter), node fetch, 404, and traces all
-  correct. \_Known refinement:* a `page`'s body lives in the `pages` sidecar, so
+  correct. _Known refinement:_ a `page`'s body lives in the `pages` sidecar, so
   `getNodeForPeer` currently returns the node's `data` (summary/tags) without
   the rich page body, fine for files/notes; page-body federation is a later
   pass.
@@ -289,7 +289,9 @@ with an empty database.
 
 **The code is outside code.** It is checked as a `.mantleapp` file is, and it
 is made by the same import (`packages/tools/src/app-adopt.ts`). So the copy
-has no tools, and it runs at team rules. The answer names the tools it asks
+has no tools, and it runs at team rules. It lands as a draft: it runs for no
+one until a person publishes it by hand: `app_publish` refuses an agent while
+the draft holds code from the other box. The answer names the tools it asks
 for: an Admin user or the app's Moderator grants them after a look at the
 code.
 
@@ -303,8 +305,10 @@ app's history first. The newer code goes into the draft, and a person
 compares it and publishes. When the new version has another database schema,
 that is the other box's SQL on the data here. So the schema is tried on a
 copy, and the first answer is the script (`reason: 'schema'`), with nothing
-changed. The person reads it and says yes, the call carries the hash of that
-script, and then it applies at once, after a backup that holds the data too. The app goes back to team
+changed. Only a person says yes to it, in the app's Info panel: the
+call carries the hash of that script, and an agent that sends one is refused
+(`packages/tools/src/person-only-acts.ts`). Then it applies at once, after a
+backup that holds the data too. The app goes back to team
 rules, because the new code is not the code an Admin user trusted. A draft
 with unpublished work is replaced only when the person says so.
 

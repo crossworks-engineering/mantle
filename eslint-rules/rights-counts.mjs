@@ -224,6 +224,8 @@ export const ADMIN_PAST_GATE_SITES = Object.freeze({
     callers: {
       scopeOutsideAdmin: {
         'packages/tools/src/app-render/tool.ts': 1,
+        // 4 to 5 for app_adopt: a copy made outside Admin names its maker as
+        // its author, as app_import does.
         'packages/tools/src/builtins-apps.ts': 5,
         // A read decision: whether a file's entity mentions are counted
         // (entity edges are read in an Admin scope only, 0265).

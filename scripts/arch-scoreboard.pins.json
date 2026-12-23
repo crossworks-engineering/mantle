@@ -11,7 +11,7 @@
   "rawAclLines": 0,
   "toolPolicyLists": 3,
   "toolPolicyListFiles": 3,
-  "toolPolicyEntries": 21,
+  "toolPolicyEntries": 22,
   "routePolicyLists": 1,
   "routeFiles": 461,
   "apiRouteFiles": 443,
@@ -219,7 +219,7 @@
     "routeBodyReadAllowed": "Raised 10 to 11 in Sync plan M3: POST /api/sidecar/files streams a drive file to disk (spoolUpload), as apps/import-package does (BODY_READ_ALLOW).",
     "std_ttlAgeCheck_allowed": "Raised 9 to 10 in Sync plan M3: server/sync/src/microsoft.ts, a Microsoft access token's end and a sign-in's ten minutes, kept in the brain's state (TTL_AGE_CHECK_ALLOWED). Raised 10 to 11 in Sync M3 audit round 1: a new sign-in drops the abandoned ones past their ten minutes (server/sync/src/microsoft.ts, already named).",
     "asSystemFull_brain-bookkeeping": "Raised 14 to 15 for file history (Files program P3): the system step 'file-history', brain-bookkeeping as table-history. Raised 15 to 17 for the IT desks (fleet chat M3, docs/messenger.md \"IT desks\"): packages/content/src/messenger-desks.ts, 2 uses of the system step 'submissions' (brain-bookkeeping): the files and the Send to IT of the task a desk line just made in the caller's own scope (the request scope is read before that create, so a member's first private workspace is not in it and the edit check would refuse the new task), and the take-off of that task when the line fails. Raised 17 to 18 for a file's preview: one use of the system step 'file-preview' (need 'read'), on the owner's word of 2026-12-02 (\"A sounds good\"; see asSystemExits).",
-    "toolPolicyEntries": "Raised 19 to 21 for the apps of a shared workspace: app_list and app_get on SHARED_READ_TOOLS, two core reads (docs/federation.md, Adopt an app). Before: Raised 18 to 19 for Atlas: bulletin_read on SHARED_READ_TOOLS, a shared workspace's Bulletin, only with the atlas switch on. Before: Raised 8 to 9 for the CC broadcast (owner, 2026-11-21): control_broadcast's row on PERSON_ONLY_ACTS (packages/tools/src/person-only-acts.ts), the one list of person-only acts (send: true is a person's act). Raised to 18 with SHARED_READ_TOOLS (12 core reads, see toolPolicyLists). note_list came for the Notes tab of a shared workspace and search_chunks left (a box login never has it): 18.",
+    "toolPolicyEntries": "Raised 21 to 22: app_adopt_update.schema_hash on PERSON_ONLY_ACTS (owner, 2026-12-23): only a person lets another box's database script run. Before: Raised 19 to 21 for the apps of a shared workspace: app_list and app_get on SHARED_READ_TOOLS, two core reads (docs/federation.md, Adopt an app). Before: Raised 18 to 19 for Atlas: bulletin_read on SHARED_READ_TOOLS, a shared workspace's Bulletin, only with the atlas switch on. Before: Raised 8 to 9 for the CC broadcast (owner, 2026-11-21): control_broadcast's row on PERSON_ONLY_ACTS (packages/tools/src/person-only-acts.ts), the one list of person-only acts (send: true is a person's act). Raised to 18 with SHARED_READ_TOOLS (12 core reads, see toolPolicyLists). note_list came for the Notes tab of a shared workspace and search_chunks left (a box login never has it): 18.",
     "toolPolicyListFiles": "Raised 2 to 3: packages/tools/src/shared-read.ts (see toolPolicyLists)."
   }
 }

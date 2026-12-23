@@ -121,6 +121,8 @@ describe('the list', () => {
       'api_tool_update.enabled=false',
       'api_tool_update.external_access=false',
       'api_tool_update.requires_confirm=true',
+      // An agent never sends it.
+      'app_adopt_update.schema_hash=undefined',
     ]);
     // The edition's rows come after base's, and take none away.
     expect(PERSON_ONLY_ACTS.slice(0, BASE_PERSON_ONLY_ACTS.length)).toEqual([
@@ -195,6 +197,19 @@ describe('over MCP, a param row: HTTP, an Admin login on OAuth', () => {
       const answer = await answerTo(client, 'api_tool_update', { slug: 'some_tool', ...args });
       expect(answer).toMatch(/a person's act, not an agent's/);
       expect(answer).toMatch(/Settings > Tools/);
+    } finally {
+      await client.close();
+    }
+  });
+});
+
+describe('over MCP, the script of an adopted app: HTTP, an Admin login on OAuth', () => {
+  it('refuses the yes of an agent, and names the screen', async () => {
+    const client = await clientOf(adminOn({ via: 'oauth' }));
+    try {
+      const answer = await answerTo(client, 'app_adopt_update', { id: ROW, schema_hash: 'a' });
+      expect(answer).toMatch(/an agent never sends schema_hash: it is a person's act/);
+      expect(answer).toMatch(/Info panel/);
     } finally {
       await client.close();
     }

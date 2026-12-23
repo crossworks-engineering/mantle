@@ -362,6 +362,10 @@ function readSource(v: unknown, what: string): AppSource {
   return source;
 }
 
+/** A version number the database can keep (int4), from a file or a linked box. */
+export const isInt4 = (v: unknown): v is number =>
+  Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 2_147_483_647;
+
 /** The most tools an app may declare (POST /api/apps/import has the same). */
 const MAX_TOOL_SLUGS = 100;
 
@@ -394,18 +398,15 @@ export function readPackageJson(v: unknown): AppPackage {
   const sqlite = manifest.sqlite;
   if (
     sqlite !== undefined &&
-    (!isObj(sqlite) ||
-      typeof sqlite.schemaSql !== 'string' ||
-      !Number.isInteger(sqlite.schemaVersion) ||
-      (sqlite.schemaVersion as number) < 0)
+    (!isObj(sqlite) || typeof sqlite.schemaSql !== 'string' || !isInt4(sqlite.schemaVersion))
   ) {
     throw new AppPackageError('manifest.sqlite is not { schemaSql, schemaVersion }');
   }
   let data: AppPackage['data'] = null;
   if (v.data !== null && v.data !== undefined) {
     const d = isObj(v.data) ? v.data : {};
-    if (!Number.isInteger(d.schemaVersion) || (d.schemaVersion as number) < 0) {
-      throw new AppPackageError('data.schemaVersion is not a whole number');
+    if (!(d.schemaVersion === 0 || isInt4(d.schemaVersion))) {
+      throw new AppPackageError('data.schemaVersion is not a version number');
     }
     data = {
       file: DATA_ENTRY,
