@@ -24,6 +24,10 @@ const DECIDED: Readonly<Record<string, string>> = {
   'public.app_access_log.detail': 'insert only: an access log line, read by no model',
   'public.messenger_conversations.last_preview':
     "insert and update: a chat's last line (author name, 140 characters), shown to its participants, read by no model in V1",
+  'public.messenger_conversations.remote':
+    "insert only (0422): the person on another box the chat is with (two ids and two names from the hub's people list), no prompt and no limit key; a rename is the connector's (system work)",
+  'public.switchboard_outbox.payload':
+    "insert only (0422): the caller's own line, edit or delete on its way to another box, written with the message; read by the connector, by no model, and the hub sets the sender's name",
   'public.messenger_messages.attachments':
     'insert and update: attachment ids of a message (Phase 4), no prompt and no limit key',
   'public.messenger_messages.mentions':

@@ -32,6 +32,18 @@
       "planned": "control_fleet_matrix",
       "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
     },
+    "GET /api/fleet/switchboard": {
+      "planned": "control_switchboard",
+      "note": "built: on a Control Center with the switchboard switch only, so the test MCP list does not hold it"
+    },
+    "GET /api/switchboard": {
+      "planned": "switchboard",
+      "note": "built: on a box with the switchboard switch only, so the test MCP list does not hold it"
+    },
+    "PATCH /api/switchboard": {
+      "planned": "switchboard",
+      "note": "built: on a box with the switchboard switch only, so the test MCP list does not hold it; putting the box back is a person's act (closed: false, packages/tools person-only-acts.edition.ts)"
+    },
     "POST /api/fleet/bans": {
       "planned": "control_ban",
       "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it; an archive is a person's act (archive: true, packages/tools person-only-acts.edition.ts)"
@@ -80,6 +92,10 @@
     "PUT /api/fleet/default-model": {
       "planned": "control_default_model_set",
       "note": "built: on a Control Center only (the control-center switch), so the test MCP list does not hold it"
+    },
+    "PUT /api/fleet/switchboard": {
+      "planned": "control_switchboard",
+      "note": "built: on a Control Center with the switchboard switch only, so the test MCP list does not hold it; turning it on is a person's act (on: true, packages/tools person-only-acts.edition.ts)"
     }
   },
   "rightsDiffer": {}

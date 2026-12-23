@@ -12,6 +12,7 @@ import { pgErrorCode } from '@mantle/db';
 import { errorMessage } from '@mantle/std';
 import type { PushResult } from './notify';
 import { pushChatReply, pushReviewResult } from './login-notify';
+import { pushMessage } from './message-push';
 
 type ReviewNotice = Extract<LoginNotice, { kind: 'review' }>;
 
@@ -19,6 +20,10 @@ type ReviewNotice = Extract<LoginNotice, { kind: 'review' }>;
  *  their events arrive together at commit: they are gathered for a moment
  *  and sent as one push per author and result. */
 export const REVIEW_GATHER_MS = 750;
+
+/** A chat's lines are gathered this long, so a person who writes three lines
+ *  rings a phone once, and one who reads along is not rung at all. */
+export const MESSAGE_GATHER_MS = 8000;
 
 /** undefined_column, undefined_table: the code is ahead of the schema (a
  *  migration this release needs was not applied). */
@@ -73,19 +78,23 @@ export type LoginNoticeHandler = {
 export function createLoginNoticeHandler(
   opts: {
     gatherMs?: number;
+    messageGatherMs?: number;
     log?: (line: string) => void;
     /** The sends: stood in by tests. */
     send?: {
       chat: typeof pushChatReply;
       review: typeof pushReviewResult;
+      message: typeof pushMessage;
     };
   } = {},
 ): LoginNoticeHandler {
   const gatherMs = opts.gatherMs ?? REVIEW_GATHER_MS;
+  const messageGatherMs = opts.messageGatherMs ?? MESSAGE_GATHER_MS;
   const log = opts.log ?? ((line: string) => console.log(line));
   const send = opts.send ?? {
     chat: pushChatReply,
     review: pushReviewResult,
+    message: pushMessage,
   };
   let chain: Promise<void> = Promise.resolve();
   const timers = new Set<Promise<void>>();
@@ -93,6 +102,20 @@ export function createLoginNoticeHandler(
     string,
     { loginId: string; state: ReviewNotice['state']; ids: Set<string> }
   >();
+
+  const messages = new Set<string>();
+
+  /** Run `fn` after `ms`; idle() waits for it. */
+  const later = (ms: number, fn: () => void) => {
+    const timer = new Promise<void>((resolve) => {
+      setTimeout(() => {
+        fn();
+        resolve();
+      }, ms);
+    });
+    timers.add(timer);
+    void timer.then(() => timers.delete(timer));
+  };
 
   const queue = (what: string, run: () => Promise<PushResult>) => {
     chain = chain.then(async () => {
@@ -112,6 +135,15 @@ export function createLoginNoticeHandler(
       const n = parseLoginNotice(payload);
       if (!n) return; // malformed: drop rather than crash the listener
       if (n.kind === 'chat') return queue('chat reply', () => send.chat(n));
+      if (n.kind === 'message') {
+        const key = `${n.loginId}:${n.conversationId}`;
+        if (messages.has(key)) return;
+        messages.add(key);
+        return later(messageGatherMs, () => {
+          messages.delete(key);
+          queue('message', () => send.message(n));
+        });
+      }
       const key = `${n.loginId}:${n.state}`;
       const waiting = pending.get(key);
       if (waiting) {
@@ -119,20 +151,15 @@ export function createLoginNoticeHandler(
         return;
       }
       pending.set(key, { loginId: n.loginId, state: n.state, ids: new Set([n.id]) });
-      const timer = new Promise<void>((resolve) => {
-        setTimeout(() => {
-          const batch = pending.get(key);
-          pending.delete(key);
-          if (batch) {
-            queue(`review ${batch.state}`, () =>
-              send.review(batch.loginId, batch.state, [...batch.ids]),
-            );
-          }
-          resolve();
-        }, gatherMs);
+      later(gatherMs, () => {
+        const batch = pending.get(key);
+        pending.delete(key);
+        if (batch) {
+          queue(`review ${batch.state}`, () =>
+            send.review(batch.loginId, batch.state, [...batch.ids]),
+          );
+        }
       });
-      timers.add(timer);
-      void timer.then(() => timers.delete(timer));
     },
     async idle() {
       while (timers.size) await Promise.all([...timers]);

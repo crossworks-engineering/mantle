@@ -15,11 +15,12 @@ const LEDGER = (
 ).routes;
 
 describe("the Enterprise Edition's route ledger", () => {
-  it('holds every Fleet route and every Bulletin route', () => {
+  it('holds every Fleet, Bulletin and Switchboard route', () => {
     const keys = Object.keys(LEDGER);
-    expect(keys.filter((k) => k.includes(' /api/fleet')).length).toBe(19);
+    expect(keys.filter((k) => k.includes(' /api/fleet')).length).toBe(21);
     expect(keys.filter((k) => k.includes(' /api/bulletin')).length).toBe(2);
-    expect(keys.length).toBe(21);
+    expect(keys.filter((k) => k.includes(' /api/switchboard')).length).toBe(2);
+    expect(keys.length).toBe(25);
   });
 
   it('keeps its person-only lines', () => {

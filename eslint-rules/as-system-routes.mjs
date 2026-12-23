@@ -163,6 +163,9 @@ export const FULL_ROUTE_SPOT_FILES = Object.freeze({
   'server/web/lib/control/box.ts': ['login-credential'],
   // The Control Center's own rows (controlWrite, 0364).
   'packages/db/src/control-bans.ts': ['control-center'],
+  // The box's link to the Switchboard (0422): the hub its chat lines go to.
+  'packages/content/src/ee/switchboard.ts': ['control-center'],
+  'packages/db/src/ee/switchboard.ts': ['control-center'],
   'packages/tools/src/pending.ts': ['pending-call', 'run-control'],
   'server/web/app/api/dev-tools/execute-tool/route.ts': ['console-tool'],
   'server/web/lib/integrity/landed.ts': ['integrity-delete'],
@@ -281,7 +284,13 @@ export const FULL_ROUTE_SPOT_WRAPPERS = Object.freeze({
     // The second caller is the edition's store of the Control Center
     // (docs/editions.md): the one edition file that may write these tables.
     // Base has no such file.
-    callers: ['packages/db/src/control-bans.ts', 'packages/db/src/ee/control-center.ts'],
+    // The Switchboard's store (0422) writes the company switch and the
+    // place of each box.
+    callers: [
+      'packages/db/src/control-bans.ts',
+      'packages/db/src/ee/control-center.ts',
+      'packages/db/src/ee/switchboard.ts',
+    ],
   },
 });
 

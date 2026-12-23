@@ -14,6 +14,11 @@
  * separate process from the web app, so it doesn't share the web's in-process
  * realtime bridge.
  *
+ * It also holds the box's one connection to the Switchboard hub
+ * (docs/switchboard.md), on a box with the edition switch `switchboard`: the
+ * connection must live in one process, and a line from another box must
+ * reach the phone.
+ *
  * Runs as `bun run worker:push:dev` locally and the `worker_push` service in prod.
  *
  * The NOTIFY fires twice for a streamed turn: on the 'pending' insert (empty
@@ -39,7 +44,7 @@ import {
 } from '../lib/push/notify';
 import { createLoginNoticeHandler, warnIfSchemaBehind } from '../lib/push/login-notice-handler';
 import { runWorker } from './_runner';
-import { env } from '@mantle/config';
+import { SWITCHBOARD_SWITCH, editionFeature, env } from '@mantle/config';
 import { FILE_READ_FAILED_CHANNEL, FILE_READ_PARTIAL_CHANNEL, systemDatabaseUrl } from '@mantle/db';
 import { log } from '@mantle/tracing';
 import { errorMessage } from '@mantle/std';
@@ -198,8 +203,14 @@ runWorker('push-notify', async () => {
     loginNotices.handle(payload),
   );
 
+  // Enterprise Edition code: off, none of it is loaded.
+  const leaveSwitchboard = editionFeature(SWITCHBOARD_SWITCH)
+    ? await (await import('../lib/ee/switchboard/connector')).startConnector()
+    : null;
+
   return async () => {
     try {
+      await leaveSwitchboard?.();
       await subConversation.unlisten();
       await subPending.unlisten();
       await subNeedsYou.unlisten();

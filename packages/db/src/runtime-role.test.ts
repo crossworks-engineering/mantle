@@ -651,7 +651,11 @@ describe("the narrow pool's startup parameters (pools.ts narrowStartup)", () => 
 // embedding_cache; no narrow write is granted).
 // secrets none (0401: a sealed value goes through its two definers in a
 // login's scope, 0400; the keys area's narrow write of the table is gone).
-const NARROW_COUNTS = { all: 109, read: 52, none: 12 };
+// The Switchboard (0422): switchboard_outbox all (a line's own insert is the
+// NARROW_WRITES line); switchboard_link, switchboard_people and
+// switchboard_boxes read (written at the spot control-center, by the
+// connector or by the hub); switchboard_queue none (the hub's alone).
+const NARROW_COUNTS = { all: 110, read: 55, none: 13 };
 
 describe('the narrow write allowlist (plan v3.2 S7b part b2 round 8: the class fix)', () => {
   const byName = new Map(ACCESS_MATRIX.map((t) => [t.table, t]));

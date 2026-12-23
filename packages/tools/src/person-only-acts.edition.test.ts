@@ -9,12 +9,18 @@ import { BASE_PERSON_ONLY_ACTS, PERSON_ONLY_ACTS } from './person-only-acts';
 import { EDITION_PERSON_ONLY_ACTS } from './person-only-acts.edition';
 
 describe("the Enterprise Edition's person-only acts", () => {
-  it('holds the Control Center rows the owner named', () => {
+  it("holds the Control Center rows the owner named, and the Switchboard's", () => {
     expect(
       EDITION_PERSON_ONLY_ACTS.map((a) =>
         a.param === undefined ? a.tool : `${a.tool}.${a.param}=${String(a.agentValue)}`,
       ).sort(),
-    ).toEqual(['control_ban.archive=false', 'control_broadcast.send=false', 'control_user_invite']);
+    ).toEqual([
+      'control_ban.archive=false',
+      'control_broadcast.send=false',
+      'control_switchboard.on=false',
+      'control_user_invite',
+      'switchboard.closed=true',
+    ]);
     for (const a of EDITION_PERSON_ONLY_ACTS) {
       expect(a.why.length, a.tool).toBeGreaterThan(20);
       expect(a.where.length, a.tool).toBeGreaterThan(5);

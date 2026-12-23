@@ -1751,6 +1751,39 @@ services:
       # brain's own files store, as web writes it).
       - ${MANTLE_DATA_DIR:-./data}/files:/data/files
 
+  # The Switchboard hub (docs/switchboard.md): direct chats between people on
+  # two boxes of one company. On the Control Center's box only: add
+  # `switchboard` to COMPOSE_PROFILES there and set the edition switches
+  # control-center and switchboard on (off, it idles). The other boxes reach
+  # it through the front door, at /switchboard; it publishes no port. It
+  # holds no key of the Control Center.
+  switchboard:
+    image: ${MANTLE_IMAGE_NAMESPACE:-titanwest}/mantle-server:${MANTLE_IMAGE_TAG:-latest}
+    command: ['scripts/run-service.sh', 'server/web', 'workers/switchboard.ts']
+    container_name: mantle_switchboard
+    profiles: ['switchboard']
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    logging: *default-logging
+    networks: *app-networks
+    mem_limit: 512m
+    healthcheck: *worker-healthcheck
+    labels:
+      - autoheal=true
+    depends_on:
+      postgres: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    environment:
+      <<: *app-env
+    volumes:
+      # The settings pack (docs/editions.md), read-only; an empty folder is no pack.
+      - ${MANTLE_DATA_DIR:-./data}/edition-pack:/edition-pack:ro
+      # Live optional-service state, read-only (see api).
+      - ${MANTLE_DATA_DIR:-./data}/update-signal:/signal:ro
+      # The files of lines that wait for their box; empty when nothing waits.
+      - ${MANTLE_DATA_DIR:-./data}/switchboard:/switchboard-files
+
   # Maintenance worker — nightly pg-boss cron ('30 3 * * *') running the
   # schedulable registry sweeps (docs/maintenance-runner.md; today just
   # entities-dedupe auto tier, pure SQL). Records into maintenance_runs, the

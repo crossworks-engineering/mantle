@@ -224,6 +224,20 @@ const SITES: Site[] = [
     why: 'the push worker entry',
   },
   {
+    file: 'server/web/lib/ee/switchboard/connector.ts',
+    kind: 'postgres',
+    processes: ['worker_push'],
+    listen: true,
+    why: 'the Switchboard connector, run by the push worker',
+  },
+  {
+    file: 'server/web/lib/ee/switchboard/hub.ts',
+    kind: 'postgres',
+    processes: ['switchboard'],
+    listen: true,
+    why: 'the Switchboard hub, its own service on the box with the Control Center',
+  },
+  {
     file: RUNNER_TS,
     kind: 'pgboss',
     processes: [], // read from the worker entries: queueWorkers() below
@@ -586,13 +600,14 @@ describe('Postgres connection ceiling', () => {
     const headroom = per * (STDIO_MCP_PROCESSES + NARROW_OPERATOR_PROCESSES);
     // The sum runtime-role.ts writes beside NARROW_CONNECTION_LIMIT. 13
     // processes to 10: worker_email, worker_microsoft and worker_calendar
-    // left with the old sync (Sync M4); the limit keeps its 38.
+    // left with the old sync (Sync M4); the limit keeps its 38. 10 to 11:
+    // the Switchboard hub.
     expect({ per, processes: DB_PROCESSES.length, box, headroom, sum: box + headroom }).toEqual({
       per: 2,
-      processes: 10,
-      box: 20,
+      processes: 11,
+      box: 22,
       headroom: 12,
-      sum: 32,
+      sum: 34,
     });
     expect(box + headroom).toBeLessThanOrEqual(NARROW_LIMIT);
     const stdioWrite = writePoolSizeOf('server/mcp/src/server.ts') * STDIO_MCP_PROCESSES;
@@ -610,13 +625,13 @@ describe('Postgres connection ceiling', () => {
     const headroom = per * (STDIO_MCP_PROCESSES + NARROW_OPERATOR_PROCESSES);
     // The sum viewer-roles.ts writes beside ROLE_CONNECTION_LIMIT. 13
     // processes to 10 with the old sync's three workers gone (Sync M4); the
-    // limit keeps its 57.
+    // limit keeps its 57. 10 to 11: the Switchboard hub.
     expect({ per, processes: DB_PROCESSES.length, box, headroom, sum: box + headroom }).toEqual({
       per: 3,
-      processes: 10,
-      box: 30,
+      processes: 11,
+      box: 33,
       headroom: 18,
-      sum: 48,
+      sum: 51,
     });
     const user = ROLE_LIMITS.find((r) => r.role === 'user');
     expect(user?.limit).toBe(57);

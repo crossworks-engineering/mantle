@@ -99,7 +99,7 @@ export async function uploadMessengerAttachment(
  *  files store's broker (docs/store-brokers.md): the key is the content
  *  address, so its last part is the sha256. The one staging step of an
  *  upload and of a report's copy line. */
-async function stageChatFile(file: {
+export async function stageChatFile(file: {
   filename: string;
   bytes?: Buffer;
   spooled?: SpooledUpload;

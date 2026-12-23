@@ -602,6 +602,7 @@ export {
 export * from './boot-smoke';
 export {
   CONTROL_CENTER_SWITCH,
+  SWITCHBOARD_SWITCH,
   controlCenterLabel,
   controlSubjectLines,
   type ControlLines,

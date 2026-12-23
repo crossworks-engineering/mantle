@@ -771,8 +771,8 @@ grant public.messenger_conversations mantle_owner DELETE,INSERT,MAINTAIN,REFEREN
 grant public.messenger_conversations mantle_runtime DELETE,INSERT,SELECT,UPDATE
 grant public.messenger_conversations mantle_system_narrow INSERT,SELECT
 column public.messenger_conversations mantle_system_narrow UPDATE archived_at,color,handle,icon,info,intake,last_message_at,last_preview,last_seq,title,voice_replies
-column public.messenger_conversations mantle_view_user SELECT agent_id,announcements,archived_at,color,created_at,created_by,direct_key,handle,icon,id,info,intake,kind,owner_id,picture_attachment_id,title,workspace_id
-column public.messenger_conversations mantle_write_user SELECT agent_id,announcements,archived_at,color,created_at,created_by,direct_key,handle,icon,id,info,intake,kind,owner_id,picture_attachment_id,title,workspace_id
+column public.messenger_conversations mantle_view_user SELECT agent_id,announcements,archived_at,color,created_at,created_by,direct_key,handle,icon,id,info,intake,kind,owner_id,picture_attachment_id,remote,title,workspace_id
+column public.messenger_conversations mantle_write_user SELECT agent_id,announcements,archived_at,color,created_at,created_by,direct_key,handle,icon,id,info,intake,kind,owner_id,picture_attachment_id,remote,title,workspace_id
 policy public.messenger_conversations messenger_conversations_user_read permissive SELECT to mantle_view_user,mantle_write_user
   using (mantle_messenger_seq_cap(id) IS NOT NULL)
 rls public.messenger_favourites
@@ -1391,6 +1391,20 @@ rls public.store_tombstones
 grant public.store_tombstones mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant public.store_tombstones mantle_runtime DELETE,INSERT,SELECT,UPDATE
 grant public.store_tombstones mantle_system_narrow SELECT
+grant public.switchboard_boxes mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.switchboard_boxes mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.switchboard_boxes mantle_system_narrow SELECT
+grant public.switchboard_link mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.switchboard_link mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.switchboard_link mantle_system_narrow SELECT
+grant public.switchboard_outbox mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.switchboard_outbox mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.switchboard_outbox mantle_system_narrow INSERT,SELECT
+grant public.switchboard_people mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.switchboard_people mantle_runtime DELETE,INSERT,SELECT,UPDATE
+grant public.switchboard_people mantle_system_narrow SELECT
+grant public.switchboard_queue mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant public.switchboard_queue mantle_runtime DELETE,INSERT,SELECT,UPDATE
 grant public.sync_items mantle_owner DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant public.sync_items mantle_runtime DELETE,INSERT,SELECT,UPDATE
 grant public.sync_items mantle_system_narrow SELECT

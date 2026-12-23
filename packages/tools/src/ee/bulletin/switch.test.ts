@@ -30,6 +30,7 @@ describe('the atlas switch', () => {
       atlas: false,
       cad: false,
       'control-center': false,
+      switchboard: false,
     });
   });
 

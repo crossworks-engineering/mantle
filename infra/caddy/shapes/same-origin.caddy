@@ -24,6 +24,14 @@
 handle_path /livekit/* {
 	reverse_proxy livekit:7880
 }
+# The Switchboard hub (docs/switchboard.md): the other boxes of the company
+# connect here, over a WebSocket and plain HTTP for files. Only the Control
+# Center's box runs it (compose profile `switchboard`); on any other box the
+# upstream does not resolve and the path answers 502. The hub checks each
+# box's token itself.
+handle_path /switchboard/* {
+	reverse_proxy switchboard:3900
+}
 @server path /api /api/* /scim /scim/* /s /s/* /print /print/* /share-runtime/* /app-runtime/* /canvas-runtime/* /fonts/* /Inter/* /.well-known/oauth-authorization-server /.well-known/oauth-protected-resource
 handle @server {
 	reverse_proxy web:3000

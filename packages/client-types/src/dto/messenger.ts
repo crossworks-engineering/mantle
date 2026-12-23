@@ -14,9 +14,15 @@ export type MessengerConversationKind = 'direct' | 'group';
 /** A row of the one list: a people chat, a group, or an agent thread. */
 export type MessengerRowKind = MessengerConversationKind | 'agent';
 
-export type MessengerAuthorKind = 'login' | 'agent' | 'system';
+/** `remote`: a person on another box of the company, over the Switchboard
+ *  (docs/switchboard.md). */
+export type MessengerAuthorKind = 'login' | 'agent' | 'system' | 'remote';
 
-export type MessengerParticipantKind = 'login' | 'agent';
+export type MessengerParticipantKind = 'login' | 'agent' | 'remote';
+
+/** How far my line to another box got: `sending` waits on this box, `sent`
+ *  waits at the hub, `delivered` is on the other box. */
+export type MessengerDelivery = 'sending' | 'sent' | 'delivered' | 'failed';
 
 /** An agent reply's state; a person's message is always 'complete'. */
 export type MessengerMessageStatus = 'complete' | 'pending' | 'failed';
@@ -36,9 +42,12 @@ export type MessengerAvatar = { style: string; seed: string; parts: unknown };
 
 export type MessengerParticipant = {
   kind: MessengerParticipantKind;
-  /** The login id or the agent id. */
+  /** The login id or the agent id; `<box>/<login>` for a person on another
+   *  box. */
   id: string;
   name: string;
+  /** A person on another box only: that box's name. */
+  site?: string;
   /** A group admin. */
   admin: boolean;
   /** ISO, or null while the participant is in the chat. */
@@ -140,7 +149,7 @@ export type MessengerConversation = {
  *  group on this box, `id` its conversation id. The send fills `handle`
  *  and `seq` (the copy line in that group); a client sends `id` only. */
 export type MessengerMention =
-  | { kind: MessengerParticipantKind; id: string }
+  | { kind: 'login' | 'agent'; id: string }
   | { kind: 'handle'; id: string; handle?: string; seq?: number }
   /** An IT desk (fleet chat M3), on a box linked to a Control Center:
    *  `id` the desk's kind (bug, feature, request). The send makes a Send
@@ -238,6 +247,11 @@ export type MessengerMessage = {
   /** What a system line marks (a call started, ended or cut at the cap;
    *  dto/calls.ts); null on every other row. */
   event: MessengerEvent | null;
+  /** My line in a chat with another box: how far it got; `failed` comes with
+   *  why (`deliveryError`). null on every other row; absent from an older
+   *  brain. */
+  delivery?: MessengerDelivery | null;
+  deliveryError?: string | null;
   editedAt: string | null;
   deletedAt: string | null;
   createdAt: string;
@@ -260,7 +274,8 @@ export type MessengerMessagesResponse = {
 export type MessengerCreateRequest = {
   kind: MessengerConversationKind;
   /** Login ids besides me. A direct chat names exactly one; a group may
-   *  name none (a group of one, "message yourself"). */
+   *  name none (a group of one, "message yourself"). A direct chat may name
+   *  a person on another box: the directory's `<box>/<login>`. */
   participants: string[];
   title?: string;
   /** A group's icon (one emoji, at most 16 characters) and colour (an app
@@ -356,8 +371,9 @@ export type MessengerDirectoryEntry = {
   handle?: string;
   intake?: 'bug' | 'feature' | 'request' | null;
   member?: boolean;
-  /** Desks only: the Control Center's name (shown as `@bugs (IT)`). A desk's
-   *  `id` is its kind, its `intake` the same kind. */
+  /** A person on another box: that box's name. A desk: the Control
+   *  Center's name (shown as `@bugs (IT)`); its `id` is its kind, its
+   *  `intake` the same kind. */
   site?: string;
 };
 

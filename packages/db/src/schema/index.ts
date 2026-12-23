@@ -33,6 +33,7 @@ export * from './mcp-calls';
 export * from './oidc-signin';
 export * from './scim';
 export * from './control';
+export * from './switchboard';
 export * from './apps';
 export * from './app-databases';
 export * from './app-table-exports';

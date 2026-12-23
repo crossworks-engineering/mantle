@@ -13,6 +13,10 @@ import { editionFeature } from './edition-switches';
  *  on. */
 export const CONTROL_CENTER_SWITCH = 'control-center';
 
+/** The edition switch of the Switchboard (docs/switchboard.md): direct
+ *  chats between people on two boxes of one company. Off by default. */
+export const SWITCHBOARD_SWITCH = 'switchboard';
+
 export type ControlLines =
   | { on: true; centerUrl: string; keyLine: string; origin: string }
   | { on: false; reason: string | null };

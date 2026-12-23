@@ -37,7 +37,10 @@ export async function GET(req: Request) {
 
 const CreateBody = z.object({
   kind: z.enum(['direct', 'group']),
-  participants: z.array(z.string().uuid()).max(200),
+  // A login id, or `<box>/<login>`: a person on another box (0422).
+  participants: z
+    .array(z.union([z.string().uuid(), z.string().regex(/^[0-9a-f-]{36}\/[0-9a-f-]{36}$/i)]))
+    .max(200),
   title: z.string().max(200).optional(),
   // A group's look; the store checks each (one emoji, an app tint key).
   icon: z.string().max(64).nullable().optional(),

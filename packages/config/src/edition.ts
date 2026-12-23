@@ -34,4 +34,8 @@ export const EDITION_SWITCHES: Readonly<Record<string, EditionSwitch>> = {
     default: false,
     doc: 'this box is a Control Center: the Fleet routes, the control_* tools, the control service and SCIM (docs/control-center-ee.md)',
   },
+  switchboard: {
+    default: false,
+    doc: "the Switchboard: direct chats between people on two boxes of one company (docs/switchboard.md). On every box of the network; the hub runs on the Control Center's box",
+  },
 };

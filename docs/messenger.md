@@ -17,7 +17,7 @@ its unread count, so one list holds everything.
 
 | Table                     | What it holds                                                                                                                                                                                                                                                                                                               |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `messenger_conversations` | A direct chat or a group. `last_seq`, `last_message_at` and `last_preview` (the tail) are written by the send that changes them. A direct chat has a `direct_key` (the two login ids, sorted and joined; unique), so a pair has one chat. A group may have an `icon` and a `color` (0341) and an `info` text (0343), below. |
+| `messenger_conversations` | A direct chat or a group. `remote` (0422) names the other person of a chat with another box ("Chats with other boxes", below). `last_seq`, `last_message_at` and `last_preview` (the tail) are written by the send that changes them. A direct chat has a `direct_key` (the two login ids, sorted and joined; unique), so a pair has one chat. A group may have an `icon` and a `color` (0341) and an `info` text (0343), below. |
 | `messenger_participants`  | One row per login (or, from Phase 3, the group's one agent). `admin` marks a group admin (the creator first). `last_read_seq`, `mention_seq`, `cleared_before_seq`, `muted`; `from_seq`, the floor of what the login reads; `left_at` and `left_seq` once the login left.                                                   |
 | `messenger_messages`      | One row per message, `(conversation_id, seq)` unique. `author_kind` is login, agent or system. `author_name` is a snapshot. `via` is the credential label shown, `via_ref` the credential itself. `client_msg_id` makes a send idempotent.                                                                                  |
 | `messenger_attachments`   | The attachment rows of Phase 4 (no bytes yet).                                                                                                                                                                                                                                                                              |
@@ -723,9 +723,38 @@ unique index; a group only, no handle, no intake form).
   messenger push (`push_login_prefs.messages`) is not off, gets one push on
   their own devices (`server/web/lib/push/announcement-push.ts`): the title
   and the start of the text (the title only when `message_preview` is off),
-  a link to the chat. The messenger's own push
-  (`login_notice` kind `message`) is still not sent.
+  a link to the chat.
 - **Cost.** The line is a system line: it starts no agent turn.
+
+## The push of a line
+
+A line of a person rings the phone of each other live member of the chat
+(`login_notice` kind `message`; `server/web/lib/push/message-push.ts`, since
+migration 0422):
+
+- **Not** for its author, for a chat the member muted, or when
+  `push_login_prefs.messages` is `off`. With `mentions`, a group line rings
+  only for a mention of the member; a direct line always rings.
+- The lines of one chat are gathered for a moment first, and a chat that was
+  read by then rings nothing. So an open chat is quiet, and many lines are
+  one push.
+- The text is the start of the line, or only "New message" when
+  `message_preview` is off. The link opens the chat.
+
+## Chats with other boxes
+
+On a box of a company's network, a direct chat may have a person on another
+box ([switchboard.md](switchboard.md), Enterprise Edition, off by default).
+Here it is a direct chat like any other, with these differences:
+
+- the conversation's `remote` names the other person (`{site, login, name,
+  siteName}`), and the chat holds one participant row: the person here. A
+  view shows the other as a participant of kind `remote`;
+- a line from there has `author_kind = 'remote'` and `remote_id`, its id on
+  its own box; it starts no agent turn;
+- my line has `delivery`: `sending`, `sent`, `delivered` or `failed` (with
+  the reason in `error`);
+- reactions, mentions, handles, typing and calls are refused or do nothing.
 
 ## Cost safety
 

@@ -382,6 +382,8 @@ export const controlService = pgTable('control_service', {
    *  as MANTLE_CONTROL_CENTER_KEY. */
   publicKey: text('public_key').notNull(),
   lastTickAt: timestamp('last_tick_at', { withTimezone: true }),
+  /** The company switch of the Switchboard (0422, docs/switchboard.md). */
+  switchboard: boolean('switchboard').default(false).notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 

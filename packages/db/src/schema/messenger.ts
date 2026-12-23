@@ -24,8 +24,24 @@ import { workspaces } from './workspaces';
 export type MessengerPreviewJson = {
   authorName: string | null;
   text: string;
-  authorKind: 'login' | 'agent' | 'system';
+  authorKind: MessengerAuthorKind;
 };
+
+/** Who wrote a line; `remote`: a person on another box of the company, over
+ *  the Switchboard (0422). */
+export type MessengerAuthorKind = 'login' | 'agent' | 'system' | 'remote';
+
+/** The other person of a direct chat that crosses boxes (0422): the box's
+ *  id at the hub, the login there, and both names as last heard. */
+export type MessengerRemoteJson = {
+  site: string;
+  login: string;
+  name: string;
+  siteName: string;
+};
+
+/** How far my line to another box got (0422). */
+export type MessengerDelivery = 'sending' | 'sent' | 'delivered' | 'failed';
 
 /** A mention in a message: a login or an agent; or a handle (0394): a
  *  group on this box named by its handle, `seq` the copy line the send
@@ -103,6 +119,9 @@ export const messengerConversations = pgTable('messenger_conversations', {
   agentId: uuid('agent_id').references(() => agents.id, { onDelete: 'set null' }),
   /** A direct chat's two login ids, sorted and joined; null for a group. */
   directKey: text('direct_key'),
+  /** The other person, when they are on another box (0422): the chat then
+   *  holds one participant row, mine. Null for every other chat. */
+  remote: jsonb('remote').$type<MessengerRemoteJson>(),
   createdBy: uuid('created_by'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -143,7 +162,7 @@ export const messengerMessages = pgTable('messenger_messages', {
     .notNull()
     .references(() => messengerConversations.id, { onDelete: 'cascade' }),
   seq: bigint('seq', { mode: 'number' }).notNull(),
-  authorKind: text('author_kind').$type<'login' | 'agent' | 'system'>().notNull(),
+  authorKind: text('author_kind').$type<MessengerAuthorKind>().notNull(),
   authorLoginId: uuid('author_login_id'),
   authorAgentId: uuid('author_agent_id').references(() => agents.id, { onDelete: 'set null' }),
   authorName: text('author_name'),
@@ -162,6 +181,11 @@ export const messengerMessages = pgTable('messenger_messages', {
   /** A system line that marks a call (0342): {type, callId, ...}; null on
    *  an ordinary row. */
   event: jsonb('event').$type<MessengerEventJson>(),
+  /** A remote line's id on its own box (0422): stored once, found by an edit. */
+  remoteId: uuid('remote_id'),
+  /** My line in a chat with another box: how far it got; `error` says why it
+   *  failed. Null on every other row. */
+  delivery: text('delivery').$type<MessengerDelivery>(),
   editedAt: timestamp('edited_at', { withTimezone: true }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

@@ -32,6 +32,9 @@ vi.mock('@/lib/ee/control/key', () => h.flag('control/key')());
 vi.mock('@/lib/ee/control/service', () => h.flag('control/service')());
 vi.mock('@/lib/ee/control/invite-keys', () => h.flag('control/invite-keys')());
 vi.mock('@mantle/db/ee/control-center', () => h.flag('db/control-center')());
+vi.mock('@mantle/db/ee/switchboard', () => h.flag('db/switchboard')());
+vi.mock('@mantle/db/ee/switchboard-hub', () => h.flag('db/switchboard-hub')());
+vi.mock('@/lib/ee/switchboard/hub', () => h.flag('switchboard/hub')());
 vi.mock('@/lib/auth', async (orig) => ({
   ...(await orig<typeof import('@/lib/auth')>()),
   ownerCaller: () => ({ id: 'x', email: 'x', actor: { id: 'x', email: 'x' } }),
@@ -69,8 +72,11 @@ describe('off a Control Center', () => {
     const tool = await import('../../../app/api/(ee)/fleet/tool/route');
     const invite = await import('../../../app/api/(ee)/fleet/invite/route');
     const defaultModel = await import('../../../app/api/(ee)/fleet/default-model/route');
+    const switchboard = await import('../../../app/api/(ee)/fleet/switchboard/route');
     for (const r of [
       await fleet.GET(),
+      await switchboard.GET(),
+      await switchboard.PUT(req('/api/fleet/switchboard', 'PUT')),
       await keys.POST(req('/api/fleet/keys', 'POST')),
       await keys.GET(),
       await keyTest.POST(req('/api/fleet/keys/test', 'POST')),
@@ -97,6 +103,13 @@ describe('off a Control Center', () => {
     expect(await h.worker!()).toBeUndefined();
   });
 
+  it('the Switchboard hub idles, its own switch on or not', async () => {
+    vi.stubEnv('MANTLE_EDITION_FEATURES', 'control-center=off,switchboard=on');
+    await import('../../../workers/switchboard');
+    expect(await h.worker!()).toBeUndefined();
+    vi.stubEnv('MANTLE_EDITION_FEATURES', 'control-center=off');
+  });
+
   it('none of it loaded any CC code', () => {
     expect(h.loaded).toEqual([]);
   });
@@ -110,14 +123,18 @@ const REPO = join(WEB, '../..');
 /** The CC-only modules, by their path in the repo (no extension). */
 const CC_ONLY = [
   /^server\/web\/lib\/ee\/control\/(fleet|run|key|key-lines|collect|tool-calls|invite-keys|service)$/,
-  /^packages\/db\/src\/ee\/control-center$/,
-  /^packages\/tools\/src\/ee\/builtins-control(-tools)?$/,
+  // The Switchboard's hub half (docs/switchboard.md); its box half loads on
+  // every box with that switch.
+  /^server\/web\/lib\/ee\/switchboard\/hub$/,
+  /^packages\/db\/src\/ee\/(control-center|switchboard(-hub)?)$/,
+  /^packages\/tools\/src\/ee\/(builtins-control(-tools)?|switchboard-control)$/,
 ];
 
 /** Where an import in `file` points, as a repo path, or null for a
  *  package this scan does not follow. */
 function target(file: string, spec: string): string | null {
-  if (spec === '@mantle/db/ee/control-center') return 'packages/db/src/ee/control-center';
+  const store = /^@mantle\/db\/(ee\/(?:control-center|switchboard(?:-hub)?))$/.exec(spec);
+  if (store) return `packages/db/src/${store[1]}`;
   if (spec.startsWith('@/')) return `server/web/${spec.slice(2)}`;
   if (spec.startsWith('.')) return relative(REPO, resolve(dirname(file), spec));
   return null;
@@ -127,7 +144,9 @@ function target(file: string, spec: string): string | null {
  *  hand: they may import it at top level. */
 const CC_FILES = [
   /^server\/web\/lib\/ee\/control\/(fleet|run|key|key-lines|collect|tool-calls|invite-keys|service)\.ts$/,
-  /^packages\/tools\/src\/ee\/builtins-control(-tools)?\.ts$/,
+  /^server\/web\/lib\/ee\/switchboard\/hub\.ts$/,
+  /^packages\/db\/src\/ee\/switchboard-hub\.ts$/,
+  /^packages\/tools\/src\/ee\/(builtins-control(-tools)?|switchboard-control)\.ts$/,
 ];
 
 function files(dir: string): string[] {

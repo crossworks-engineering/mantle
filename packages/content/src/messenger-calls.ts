@@ -462,7 +462,8 @@ export async function startOrJoinCall(
   // The participant rule first, in a transaction of its own: no room is
   // made for a login that is not in the chat.
   await systemDb.transaction(async (tx) => {
-    await lockForActor(tx, actor, conversationId);
+    const { conv } = await lockForActor(tx, actor, conversationId);
+    if (conv.remote) throw new MessengerRefusedError('A call does not reach another box.');
   });
   // The room, before the row: a LiveKit that does not answer refuses the
   // tap with nothing written (the network call never holds the lock).

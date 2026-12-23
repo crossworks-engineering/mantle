@@ -71,6 +71,16 @@
       "kind": "area"
     }
   },
+  "GET /api/fleet/switchboard": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
   "HEAD /api/fleet": {
     "area": "settings",
     "caller": "owner",
@@ -112,6 +122,16 @@
     }
   },
   "HEAD /api/fleet/matrix": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "HEAD /api/fleet/switchboard": {
     "area": "settings",
     "caller": "owner",
     "class": "area",
@@ -167,7 +187,9 @@
     "caller": "owner",
     "class": "area",
     "effect": "write",
-    "rateLimit": ["fleetInvite"],
+    "rateLimit": [
+      "fleetInvite"
+    ],
     "scope": {
       "area": "settings",
       "kind": "area"
@@ -188,7 +210,9 @@
     "caller": "owner",
     "class": "area",
     "effect": "write",
-    "rateLimit": ["fleetKeyTest"],
+    "rateLimit": [
+      "fleetKeyTest"
+    ],
     "scope": {
       "area": "settings",
       "kind": "area"
@@ -220,7 +244,9 @@
     "caller": "owner",
     "class": "area",
     "effect": "write",
-    "rateLimit": ["fleetSso"],
+    "rateLimit": [
+      "fleetSso"
+    ],
     "scope": {
       "area": "settings",
       "kind": "area"
@@ -237,6 +263,16 @@
     }
   },
   "PUT /api/fleet/default-model": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "write",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "PUT /api/fleet/switchboard": {
     "area": "settings",
     "caller": "owner",
     "class": "area",

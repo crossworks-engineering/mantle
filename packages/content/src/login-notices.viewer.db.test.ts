@@ -261,7 +261,7 @@ describe.skipIf(!URL)('login notices: the event, who is told, the unread count',
     // A member's reply still tells the member.
     const mine = await sent(() => reply(member, 'member reply'));
     const forMember = mine.find((n) => n.kind === 'chat' && n.loginId === member);
-    expect(forMember && (await ln.chatReplyNotice(forMember))).not.toBeNull();
+    expect(forMember?.kind === 'chat' && (await ln.chatReplyNotice(forMember))).toBeTruthy();
   });
 
   // ── Cost safety ─────────────────────────────────────────────────────────

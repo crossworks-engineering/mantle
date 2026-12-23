@@ -93,6 +93,7 @@ The EE registers these, each off by default:
 | `atlas`          | each workspace's Bulletin ([bulletin.md](bulletin.md))                       |
 | `cad`            | the drawing readers and drawing tools ("The drawing readers", below)         |
 | `control-center` | the Control Center's own half ([control-center-ee.md](control-center-ee.md)) |
+| `switchboard`    | chats between the boxes of one company ([switchboard.md](switchboard.md))    |
 
 One switch closes the feature everywhere:
 

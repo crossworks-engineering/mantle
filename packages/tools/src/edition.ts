@@ -38,4 +38,20 @@ const CAD: readonly BuiltinToolDef[] = editionFeature('cad')
     ]
   : [];
 
-export const EDITION_TOOLS: readonly BuiltinToolDef[] = [...BULLETIN, ...CONTROL, ...CAD];
+// The Switchboard's settings (docs/switchboard.md): this box's place, and on
+// a Control Center the company switch.
+const SWITCHBOARD: readonly BuiltinToolDef[] = editionFeature('switchboard')
+  ? [
+      (await import('./ee/switchboard')).switchboard,
+      ...(editionFeature('control-center')
+        ? [(await import('./ee/switchboard-control')).control_switchboard]
+        : []),
+    ]
+  : [];
+
+export const EDITION_TOOLS: readonly BuiltinToolDef[] = [
+  ...BULLETIN,
+  ...CONTROL,
+  ...CAD,
+  ...SWITCHBOARD,
+];

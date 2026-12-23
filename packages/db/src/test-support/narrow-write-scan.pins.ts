@@ -17,6 +17,10 @@ export const NARROW_SCAN_SYSTEM_FILES: Readonly<Record<string, string>> = Object
     "the service gateway's call log: written and reaped by the gateway process (server/gateway), outside every scope",
   'packages/db/src/service-state.ts':
     "an optional service's state (0380): read and written by the Sync sidecar's routes (/api/sidecar/state, its token), outside every scope",
+  'packages/content/src/ee/switchboard-connector.ts':
+    "the Switchboard connector's half (0422): the push worker (system work); a login's own request uses ee/switchboard.ts",
+  'packages/db/src/ee/switchboard-hub.ts':
+    "the Switchboard hub's rows (0422): its own service (server/web workers/switchboard.ts), outside every scope",
   'packages/db/src/answer-cache.ts':
     "the answer cache (0392): kept and taken in the extract queue's jobs, outside every scope (system pool)",
   'packages/db/src/sync-items.ts':

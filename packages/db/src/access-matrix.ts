@@ -364,6 +364,22 @@ export const NARROW_CREDENTIAL_TABLES: Readonly<
     narrow: 'read',
     why: "the Control Center's broadcasts and one mark per box (0395): written only at the full-route spot control-center (packages/db control-center.ts), read by its Fleet screen",
   },
+  'public.switchboard_link': {
+    narrow: 'read',
+    why: 'the Switchboard hub this box was told to join and its own opt-out (0422): written only at the full-route spot control-center (packages/content ee/switchboard.ts) and by the connector',
+  },
+  'public.switchboard_people': {
+    narrow: 'read',
+    why: 'the people of the other boxes (0422): written only by the Switchboard connector, read by the messenger directory',
+  },
+  'public.switchboard_boxes': {
+    narrow: 'read',
+    why: "the Switchboard's boxes with the hash of each one's token (0422): written only at the full-route spot control-center (packages/db ee/switchboard.ts) and by the hub, read by the Fleet screen",
+  },
+  'public.switchboard_queue': {
+    narrow: 'none',
+    why: 'the lines that wait for a box (0422): read and written only by the hub service on the system pool, outside every scope',
+  },
   'public.control_disables': {
     narrow: 'read',
     why: 'the logins the Control Center disabled and the disabled_at it set (0364): written only by the signed control route at the full-route spot login-credential (server/web lib/control/box.ts), read by its enable check',
@@ -467,6 +483,12 @@ export const NARROW_WRITES: Readonly<Record<string, NarrowWrite>> = Object.freez
     update: ['last_active_at'],
     delete: false,
     why: "the messenger stream's heartbeat marks its own login online",
+  },
+  'public.switchboard_outbox': {
+    insert: true,
+    update: [],
+    delete: false,
+    why: 'a line, an edit or a delete of my own message in a chat with another box, written with the message (0422); the connector takes it off',
   },
   // Calls (0342): @mantle/content/messenger-calls writes a call's row in
   // the tapping login's request (the participant rule checked in the same
@@ -1499,6 +1521,7 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
       'workspace_id',
       'agent_id',
       'direct_key',
+      'remote',
       'created_by',
       'created_at',
       'archived_at',
@@ -1605,6 +1628,15 @@ export const ACCESS_MATRIX: readonly TableAccess[] = [
   { ...none('public.control_results'), narrow: 'read' },
   { ...none('public.control_service'), narrow: 'read' },
   { ...none('public.control_broadcasts'), narrow: 'read' },
+  // The Switchboard (0422, docs/switchboard.md): the box's link, the people
+  // of the other boxes and what waits to go out; on the hub's box its boxes
+  // and their queue. Read through the messenger and the Fleet screen on the
+  // system pool, never by the role.
+  { ...none('public.switchboard_link'), narrow: 'read' },
+  { ...none('public.switchboard_people'), narrow: 'read' },
+  none('public.switchboard_outbox', 'system'),
+  { ...none('public.switchboard_boxes'), narrow: 'read' },
+  { ...none('public.switchboard_queue'), narrow: 'none' },
   // The lowering guard's marks and the client request ledger (0197): the
   // tool loop and client_request_create write them as the system.
   none('public.client_sourced_nodes', 'system'),
@@ -1821,7 +1853,14 @@ export type ColumnExists = (table: string, column: string) => boolean;
  */
 export const COLUMNS_ADDED_LATE: Readonly<Record<string, readonly string[]>> = {
   'public.tables': ['draft_path'], // 0283
-  'public.messenger_conversations': ['voice_replies', 'info', 'handle', 'intake', 'announcements'], // 0342, 0343, 0394, 0395
+  'public.messenger_conversations': [
+    'voice_replies', // 0342
+    'info', // 0343
+    'handle', // 0394
+    'intake', // 0394
+    'announcements', // 0395
+    'remote', // 0422
+  ],
   'public.messenger_messages': ['event'], // 0342
   'public.apps': ['draft_updated_by', 'adopted_from', 'adopted_next_version'], // 0406, 0421
 };
@@ -1860,6 +1899,11 @@ export const TABLES_ADDED_LATE: ReadonlySet<string> = new Set([
   'public.control_results', // 0364
   'public.control_service', // 0364
   'public.control_broadcasts', // 0395
+  'public.switchboard_link', // 0422
+  'public.switchboard_people', // 0422
+  'public.switchboard_outbox', // 0422
+  'public.switchboard_boxes', // 0422
+  'public.switchboard_queue', // 0422
   'public.service_state', // 0380
   'public.sync_items', // 0382
   'public.ai_answer_cache', // 0392

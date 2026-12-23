@@ -2948,6 +2948,13 @@
       "when": 1793404800000,
       "tag": "0421_app_adopt",
       "breakpoints": true
+    },
+    {
+      "idx": 422,
+      "version": "7",
+      "when": 1793404860000,
+      "tag": "0422_switchboard",
+      "breakpoints": true
     }
   ]
 }

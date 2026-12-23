@@ -6,10 +6,10 @@
  *  1. The signature (handleControlCall): the box is a subject, the body is
  *     at most 64 KB, the time is within 60 seconds, and the CC's key signed
  *     this box's own origin over the raw bytes. Only then is the JSON read.
- *  2. A fixed switch of twenty-two cases: hello, logins, facts, disable,
+ *  2. A fixed switch of twenty-three cases: hello, logins, facts, disable,
  *     enable, archive, key, agentModel, poolEntry, updateNotice,
- *     workerGroup, workerModel, submissions, broadcast, the admin channel's tool
- *     and tools (tool-channel.ts), its company sign-in cases sso_status,
+ *     workerGroup, workerModel, submissions, broadcast, switchboard, the admin
+ *     channel's tool and tools (tool-channel.ts), its company sign-in cases sso_status,
  *     sso_set, sso_test and sso_mode (sso-channel.ts), invite (a member
  *     invite, invite-channel.ts) and keyTest (key status, @mantle/api-keys),
  *     these eight held by the box's own scope line (and the key lines of
@@ -33,6 +33,9 @@
  *
  * broadcast (broadcast-box.ts) puts a CC Admin's message in the box's
  * Announcements group, once per broadcast id, and pushes it to its members.
+ *
+ * switchboard (switchboard-box.ts) tells the box the company switch of the
+ * Switchboard, and its place in that network.
  *
  * agentModel (phase 4, agent-model.ts) sets the model of one agent the
  * system ships, the model field only, as the Agents screen does.
@@ -96,6 +99,7 @@ import { INVITE_CALLS, inviteAuditDetail, runInviteCall } from './invite-channel
 import { collectFacts } from './facts';
 import { controlScopeLine } from './env';
 import { BROADCAST_CALL, receiveBroadcast } from './broadcast-box';
+import { SWITCHBOARD_CALL, joinCase, type SwitchboardAnswer } from './switchboard-box';
 import {
   SUBMISSIONS_PER_LIST,
   fileForCenter,
@@ -178,6 +182,7 @@ const Call = z.discriminatedUnion('op', [
     .strict(),
   ...WRITE_CALLS,
   BROADCAST_CALL,
+  SWITCHBOARD_CALL,
   ...TOOL_CALLS,
   ...SSO_CALLS,
   ...INVITE_CALLS,
@@ -217,7 +222,7 @@ export async function handleControlCall(req: Request): Promise<Response> {
   }
   const actor = await controlCaller();
   if (!actor) return refuse('not-set-up', 503);
-  const answer = await runOp(actor, parsed);
+  const answer = await runOp(actor, parsed, cfg.centerUrl);
   // submissions writes its own record: the task's block (collectedAt, reply).
   // A tool call's row names the tool and a hash of its args (tool-channel.ts).
   if (parsed.op === 'tool') audit(req, 'tool', null, toolAuditDetail(parsed, answer as never));
@@ -229,6 +234,11 @@ export async function handleControlCall(req: Request): Promise<Response> {
   else if (parsed.op === 'invite') {
     const { result, ...more } = inviteAuditDetail(parsed, answer as never);
     audit(req, 'invite', result, more);
+  }
+  // The Control Center says the switch on each run: a row for a change only.
+  else if (parsed.op === 'switchboard') {
+    const { state, changed } = answer as SwitchboardAnswer;
+    if (changed) audit(req, 'switchboard', { state });
   } else if (
     !['hello', 'logins', 'facts', 'submissions', 'tools', 'sso_status'].includes(parsed.op)
   )
@@ -236,7 +246,7 @@ export async function handleControlCall(req: Request): Promise<Response> {
   return NextResponse.json(answer);
 }
 
-async function runOp(actor: SessionUser, call: z.infer<typeof Call>) {
+async function runOp(actor: SessionUser, call: z.infer<typeof Call>, centerUrl: string) {
   switch (call.op) {
     case 'hello':
       return { ok: true, path: CONTROL_PATH };
@@ -272,6 +282,8 @@ async function runOp(actor: SessionUser, call: z.infer<typeof Call>) {
       return submissionsCase(actor.id, call.args);
     case 'broadcast':
       return receiveBroadcast(actor.id, call.args);
+    case 'switchboard':
+      return joinCase(centerUrl, call.args);
     case 'tool':
       return runToolCall(actor.id, call);
     case 'tools':

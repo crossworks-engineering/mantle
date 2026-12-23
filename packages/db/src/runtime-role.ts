@@ -520,8 +520,8 @@ export function narrowDatabaseUrl(): string | null {
  *  on a Control Center only), up to 4 stdio MCP servers (8, the count the
  *  write role's limit leaves room for) and 2 operator runs (a maintain run
  *  and one more CLI, 4). 26 + 8 + 4 = 38. Since the old sync's three
- *  workers left (Sync M4) the processes are 10 (20 + 8 + 4 = 32); the
- *  limit stays 38.
+ *  workers left (Sync M4) and the Switchboard hub came, the processes are
+ *  11 (22 + 8 + 4 = 34); the limit stays 38.
  *  connection-ceiling.test.ts reads the compose file and fails when that
  *  sum outgrows this limit, or the box's pools outgrow 90% of
  *  max_connections. */

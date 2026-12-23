@@ -9,6 +9,7 @@ vi.mock('./login-notify', () => ({
   pushComment: vi.fn(),
   pushReviewResult: vi.fn(),
 }));
+vi.mock('./message-push', () => ({ pushMessage: vi.fn() }));
 
 import {
   SCHEMA_REMINDER_MS,
@@ -33,9 +34,18 @@ function harness(gatherMs = 20) {
       calls.push(`review ${loginId} ${state} ${[...ids].sort().join(',')}`);
       return OK;
     }),
+    message: vi.fn(async (n: { loginId: string; conversationId: string }) => {
+      calls.push(`message ${n.loginId} ${n.conversationId}`);
+      return OK;
+    }),
   };
   const lines: string[] = [];
-  const handler = createLoginNoticeHandler({ gatherMs, send, log: (l) => lines.push(l) });
+  const handler = createLoginNoticeHandler({
+    gatherMs,
+    messageGatherMs: gatherMs,
+    send,
+    log: (l) => lines.push(l),
+  });
   return { handler, send, calls, lines };
 }
 const chat = (n: number) => JSON.stringify({ kind: 'chat', loginId: LOGIN, id: id(n) });
@@ -72,6 +82,27 @@ describe('the login_notice handler', () => {
     handler.handle(chat(1));
     await handler.idle();
     expect(calls).toEqual([`chat ${id(1)}`]);
+  });
+
+  it('gathers the lines of one chat into one push for each login', async () => {
+    const { handler, calls } = harness();
+    const message = (c: number, seq: number, loginId = LOGIN) =>
+      JSON.stringify({ kind: 'message', loginId, c: id(c), seq });
+    handler.handle(message(1, 1));
+    handler.handle(message(1, 2));
+    handler.handle(message(2, 7));
+    handler.handle(message(1, 2, OTHER));
+    handler.handle(JSON.stringify({ kind: 'message', loginId: LOGIN, c: 'x' }));
+    await handler.idle();
+    expect(calls).toEqual([
+      `message ${LOGIN} ${id(1)}`,
+      `message ${LOGIN} ${id(2)}`,
+      `message ${OTHER} ${id(1)}`,
+    ]);
+    // The next line after the push rings again.
+    handler.handle(message(1, 3));
+    await handler.idle();
+    expect(calls).toHaveLength(4);
   });
 
   it('gathers a bundle into one review push per author and result', async () => {

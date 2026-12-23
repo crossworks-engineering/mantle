@@ -127,7 +127,7 @@ const CC_FILES = [
   /^server\/web\/scripts\/scim-token\.ts$/,
   // The Control Center's EE modules (LICENSE-EE.md): CC code themselves.
   // Their own scan is server/web/lib/ee/control/cc-only-fleet.test.ts.
-  /^packages\/db\/src\/ee\/control-center\.ts$/,
+  /^packages\/db\/src\/ee\/(control-center|switchboard(-hub)?)\.ts$/,
 ];
 
 function files(dir: string): string[] {

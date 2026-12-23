@@ -96,6 +96,8 @@ export const NET_TIMEOUTS = {
   /** The Control Center's key call: the box sets the key, tests it with the
    *  provider (up to 25 s) and may put the old one back. */
   controlKeyCall: 45_000,
+  /** One file of a chat line between a box and the Switchboard hub. */
+  switchboardFile: 60_000,
   /** The OpenRouter model catalogue for context windows (tracing). */
   modelCatalog: 8_000,
   /** The provider model catalogues of the model explorer. */

@@ -683,11 +683,12 @@ and nothing else.
 
 The `message` kind (the messenger, migration 0335) is raised by the
 database for every live login of a chat that is not the author and not
-muted (`login_notice` `{kind: 'message', loginId, c, seq}`), and the push
-handler skips it until Messenger Phase 5 sends it: an older app could not
-open it. `push_login_prefs` already holds its two preferences, `messages`
+muted (`login_notice` `{kind: 'message', loginId, c, seq}`). Since migration
+0422 it is sent: `t` is the chat (the person, or the group), `b` the start of
+the line, `deepLink` `/chats/<id>`, the link a broadcast's push carries too,
+and no `kind`. `push_login_prefs` holds its two preferences, `messages`
 (`all`, `mentions`, `off`) and `message_preview`. See
-[messenger.md](messenger.md).
+[messenger.md](messenger.md), "The push of a line".
 
 The `comment` kind is no longer sent (the memory core has no comments since
 2026-10-09), and no `review` push is sent now either: review went in

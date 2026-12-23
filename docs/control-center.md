@@ -135,7 +135,9 @@ The box makes two checks, and no third:
 2. **The fixed switch.** Thirteen cases: `hello`, `logins`, `facts`,
    `disable`, `enable`, `archive`, `key`, `keyTest`, `agentModel`,
    `poolEntry`, `updateNotice`, `workerGroup`, `workerModel` (and
-   `submissions` and `broadcast`, below).
+   `submissions` and `broadcast`, below, and `switchboard`, which tells the
+   box the company switch of the chats between boxes,
+   [switchboard.md](switchboard.md)).
    They are not tools. No agent, MCP client or API key on the box reaches them. Two more
    cases, `tool` and `tools`, are the admin channel (below), four
    more, `sso_status`, `sso_set`, `sso_test` and `sso_mode`, are its company sign-in

@@ -70,5 +70,9 @@ What holds the pins that left base with the code:
 - the Fleet routes' policy rows, their limits among them:
   `route-policy.edition.test.ts`.
 
+The Switchboard ([switchboard.md](switchboard.md)) is a second EE feature on the
+same box, with its own switch and its own service. The control service only
+tells each box its company switch.
+
 Accepted: the control service's timer and the store's wait loop are no
 longer in base's process inventory, and no list here holds them.

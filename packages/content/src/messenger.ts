@@ -26,7 +26,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { and, eq, inArray, isNull, lt, lte, sql, type SQL } from 'drizzle-orm';
-import { envNum } from '@mantle/config';
+import { SWITCHBOARD_SWITCH, editionFeature, envNum } from '@mantle/config';
 import {
   advisoryXactLock,
   conflictOnUnique,
@@ -41,7 +41,10 @@ import {
   messengerParticipants,
   messengerReactions,
   systemDb,
+  type MessengerAuthorKind,
+  type MessengerDelivery,
   type MessengerEventJson,
+  type MessengerRemoteJson,
 } from '@mantle/db';
 import { ConflictError, InputError, defineDomainError, errorMessage, isUuid } from '@mantle/std';
 import { log } from '@mantle/tracing';
@@ -226,9 +229,12 @@ export type MessengerMention =
 export type MessengerAvatarView = PersonAvatarView;
 
 export type MessengerParticipantView = {
-  kind: 'login' | 'agent';
+  /** `remote`: a person on another box of the company (the Switchboard,
+   *  docs/switchboard.md); `id` is `<box>/<login>`, `site` the box's name. */
+  kind: 'login' | 'agent' | 'remote';
   id: string;
   name: string;
+  site?: string;
   admin: boolean;
   leftAt: string | null;
   /** null: the client draws initials. */
@@ -245,7 +251,7 @@ export type MessengerParticipantView = {
 export type MessengerPreviewView = {
   authorName: string | null;
   text: string;
-  authorKind: 'login' | 'agent' | 'system';
+  authorKind: MessengerAuthorKind;
 };
 
 export type MessengerConversationView = {
@@ -287,7 +293,7 @@ export type MessengerMessageView = {
   id: string;
   conversationId: string;
   seq: number;
-  authorKind: 'login' | 'agent' | 'system';
+  authorKind: MessengerAuthorKind;
   authorId: string | null;
   authorName: string | null;
   via: string | null;
@@ -302,6 +308,10 @@ export type MessengerMessageView = {
   status: 'complete' | 'pending' | 'failed';
   /** What a system line marks (a call, 0342); null on every other row. */
   event: MessengerEventJson | null;
+  /** My line in a chat with another box: how far it got, and why it failed.
+   *  Null on every other row. */
+  delivery: MessengerDelivery | null;
+  deliveryError: string | null;
   editedAt: string | null;
   deletedAt: string | null;
   createdAt: string;
@@ -350,8 +360,9 @@ export type MessengerListRowView = {
 export type MessengerDirectoryEntryView = {
   /** A login, an agent, a handle (0394): a group on this box with a
    *  handle, which every login may post to; or an IT desk (fleet chat M3,
-   *  a linked box only): `id` its kind. */
-  kind: 'login' | 'agent' | 'handle' | 'desk';
+   *  a linked box only): `id` its kind; or a person on another box of the
+   *  company (`remote`, the Switchboard): `id` is `<box>/<login>`. */
+  kind: 'login' | 'agent' | 'handle' | 'desk' | 'remote';
   id: string;
   name: string;
   online: boolean;
@@ -366,7 +377,8 @@ export type MessengerDirectoryEntryView = {
   handle?: string;
   intake?: MessengerIntakeKind | null;
   member?: boolean;
-  /** Desks only: the Control Center's name, shown as `@bugs (IT)`. */
+  /** Desks: the Control Center's name, shown as `@bugs (IT)`. A remote
+   *  person: the name of their box. */
   site?: string;
 };
 
@@ -544,19 +556,32 @@ async function handleEntries(
   }));
 }
 
+/**
+ * The Switchboard's side of the messenger (docs/switchboard.md): Enterprise
+ * Edition code, loaded only while its switch is on. Null: off, and a chat
+ * with another box then only reads.
+ */
+async function switchboard(): Promise<typeof import('./ee/switchboard') | null> {
+  return editionFeature(SWITCHBOARD_SWITCH) ? import('./ee/switchboard') : null;
+}
+
+const SWITCHBOARD_OFF = 'The Switchboard is off on this box, so nothing goes to another box.';
+
 /** GET /api/messenger/directory: people sharing a workspace with me (Admin
  *  users: everyone), then the agents I may chat with, with "online", then
- *  the handles of the box (handleEntries). */
+ *  the handles of the box (handleEntries), the IT desks, and the people of
+ *  the other boxes (the Switchboard). */
 export async function messengerDirectory(
   actor: MessengerActor,
   query = '',
 ): Promise<MessengerDirectoryEntryView[]> {
   const term = query.trim().slice(0, 100);
   const now = Date.now();
-  const [people, chatAgents, handles] = await Promise.all([
+  const [people, chatAgents, handles, remote] = await Promise.all([
     peopleVisibleTo(actor, { q: term || undefined }),
     messengerChatAgents(actor.ownerId, actor.loginId),
     handleEntries(actor, term),
+    switchboard().then((sb) => sb?.remotePeople(term) ?? []),
   ]);
   const t = term.toLowerCase();
   const agents = chatAgents.filter(
@@ -586,6 +611,7 @@ export async function messengerDirectory(
     })),
     ...handles,
     ...deskEntries(term),
+    ...remote,
   ];
 }
 
@@ -620,6 +646,8 @@ export type ConversationRow = {
   last_seq: string | number;
   workspace_id: string | null;
   agent_id: string | null;
+  /** The other person of a direct chat, when they are on another box. */
+  remote: MessengerRemoteJson | null;
 };
 
 /** Lock the conversation and read the actor's participant row; "not found"
@@ -634,7 +662,7 @@ export async function lockForActor(
   const [conv] = await q<ConversationRow>(
     tx,
     sql`select id::text as id, kind, title, info, handle, intake, announcements, archived_at, last_seq,
-               workspace_id::text as workspace_id, agent_id::text as agent_id
+               workspace_id::text as workspace_id, agent_id::text as agent_id, remote
           from messenger_conversations
          where id = ${c}::uuid and owner_id = ${actor.ownerId}::uuid
          for update`,
@@ -661,7 +689,7 @@ export async function lockConversation(
   const [conv] = await q<ConversationRow>(
     tx,
     sql`select id::text as id, kind, title, info, handle, intake, announcements, archived_at, last_seq,
-               workspace_id::text as workspace_id, agent_id::text as agent_id
+               workspace_id::text as workspace_id, agent_id::text as agent_id, remote
           from messenger_conversations
          where id = ${conversationId}::uuid
          for update`,
@@ -724,8 +752,8 @@ export async function appendMessage(
   return (await appendMessageRow(tx, conv, m)).seq;
 }
 
-type AppendInput = {
-  authorKind: 'login' | 'agent' | 'system';
+export type AppendInput = {
+  authorKind: MessengerAuthorKind;
   authorLoginId: string | null;
   authorName: string | null;
   via: MessengerVia | null;
@@ -739,10 +767,14 @@ type AppendInput = {
   /** The attachment ids of the line (fleet chat); their rows point at
    *  the line once the caller ties them (tieAttachments). */
   attachments?: string[];
+  /** A line from another box: its id there. */
+  remoteId?: string;
+  /** A line to another box: how far it got. */
+  delivery?: MessengerDelivery;
 };
 
 /** appendMessage, answering the row's id too (a line with files). */
-async function appendMessageRow(
+export async function appendMessageRow(
   tx: Tx,
   conv: ConversationRow,
   m: AppendInput,
@@ -769,6 +801,8 @@ async function appendMessageRow(
       clientMsgId: m.clientMsgId,
       event: m.event ?? null,
       attachments: m.attachments ?? [],
+      remoteId: m.remoteId ?? null,
+      delivery: m.delivery ?? null,
     })
     .returning({ id: messengerMessages.id });
   await tx
@@ -939,7 +973,8 @@ async function handleFree(
  * names exactly one other login; the pair has one chat, so a second create
  * answers the existing one (`created: false`). A group names any number of
  * others up to the cap, none included (a group of one: "message yourself",
- * decision 19.3 B). Everyone named must be in the actor's directory.
+ * decision 19.3 B). Everyone named must be in the actor's directory. A
+ * direct chat may name one person on another box, as `<box>/<login>`.
  */
 export async function createMessengerConversation(
   actor: MessengerActor,
@@ -950,6 +985,16 @@ export async function createMessengerConversation(
     throw new InputError('kind must be "direct" or "group".');
   }
   const self = actor.loginId.toLowerCase();
+  // `<box>/<login>`: a person on another box (the Switchboard).
+  const far = input.participants.filter((p) => p.includes('/'));
+  if (far.length > 0) {
+    if (input.kind !== 'direct' || input.participants.length !== 1) {
+      throw new InputError('Only a direct chat reaches another box, with one person there.');
+    }
+    const sb = await switchboard();
+    if (!sb) throw new MessengerRefusedError(SWITCHBOARD_OFF);
+    return sb.openRemoteChat(actor, far[0]!);
+  }
   const others = [...new Set(input.participants.map((p) => uuidOr(p, 'A participant')))].filter(
     (p) => p !== self,
   );
@@ -1079,6 +1124,9 @@ export type MessengerSendInput = {
    *  one by name and size, so both sides see what was left out. */
   leftOut?: readonly MessengerLeftOut[] | null;
 };
+
+const REMOTE_PLAIN =
+  'A chat with another box takes no handle and no IT desk: post to those in a chat of this box.';
 
 /** The most left-out files one line names. */
 const LEFT_OUT_MAX = 20;
@@ -1392,7 +1440,9 @@ export async function sendMessengerMessage(
     const chat = await getMessengerConversation(actor, here);
     if (chat.archivedAt) throw new MessengerRefusedError('This chat is archived.');
     if (chat.me.leftSeq !== null) throw new MessengerRefusedError('You left this chat.');
+    if (chat.participants.some((p) => p.kind === 'remote')) throw new InputError(REMOTE_PLAIN);
   }
+  const sb = await switchboard();
   let deskTaskId: string | null = null;
   if (desk) {
     try {
@@ -1427,6 +1477,7 @@ export async function sendMessengerMessage(
       ]);
       const { conv, me } = await lockForActor(tx, actor, here);
       if (conv.archived_at) throw new MessengerRefusedError('This chat is archived.');
+      if (conv.remote && handleIds.length > 0) throw new InputError(REMOTE_PLAIN);
       if (clientMsgId) {
         const prior = await priorLine(tx, conv.id, self, clientMsgId);
         if (prior !== null) return { seq: prior, created: false, deskCopy: null, body };
@@ -1492,8 +1543,13 @@ export async function sendMessengerMessage(
         replyToSeq: replyTo,
         clientMsgId,
         attachments: fileIds,
+        ...(conv.remote ? { delivery: 'sending' as const } : {}),
       });
       const seq = line.seq;
+      if (conv.remote) {
+        if (!sb) throw new MessengerRefusedError(SWITCHBOARD_OFF);
+        await sb.queueLine(tx, conv, self, { id: line.id, body, replyTo, files });
+      }
       if (fileIds.length > 0) {
         await tx
           .update(messengerAttachments)
@@ -2121,12 +2177,16 @@ async function lockMessage(tx: Tx, conversationId: string, seq: number): Promise
 }
 
 /** Keep the conversation's preview right when its last message changes. */
-async function refreshPreviewIfLast(tx: Tx, conv: ConversationRow, seq: number): Promise<void> {
+export async function refreshPreviewIfLast(
+  tx: Tx,
+  conv: ConversationRow,
+  seq: number,
+): Promise<void> {
   if (seq !== num(conv.last_seq)) return;
   const [m] = await q<{
     author_name: string | null;
     body: string;
-    author_kind: 'login' | 'agent' | 'system';
+    author_kind: MessengerAuthorKind;
     deleted_at: Date | null;
   }>(
     tx,
@@ -2162,6 +2222,7 @@ export async function editMessengerMessage(
   if (body.length > MESSENGER_BODY_MAX) {
     throw new InputError(`A message is at most ${MESSENGER_BODY_MAX} characters.`);
   }
+  const sb = await switchboard();
   await systemDb.transaction(async (tx) => {
     const { conv, me } = await lockForActor(tx, actor, conversationId);
     if (s <= Math.max(num(me.cleared_before_seq), num(me.from_seq)))
@@ -2175,6 +2236,10 @@ export async function editMessengerMessage(
       .update(messengerMessages)
       .set({ body, editedAt: sql`now()` })
       .where(eq(messengerMessages.id, m.id));
+    if (conv.remote) {
+      if (!sb) throw new MessengerRefusedError(SWITCHBOARD_OFF);
+      await sb.queueChange(tx, conv, actor.loginId, { id: m.id, kind: 'edit', body });
+    }
     await refreshPreviewIfLast(tx, conv, s);
   });
   const [message] = await readMessagesBySeq(actor, conversationId, [s]);
@@ -2191,6 +2256,7 @@ export async function deleteMessengerMessage(
 ): Promise<void> {
   takeBudget(actor, 'write');
   const s = seqOr(seq, 'seq');
+  const sb = await switchboard();
   await systemDb.transaction(async (tx) => {
     const { conv, me } = await lockForActor(tx, actor, conversationId);
     if (s <= Math.max(num(me.cleared_before_seq), num(me.from_seq)))
@@ -2207,6 +2273,10 @@ export async function deleteMessengerMessage(
       .set({ body: '', mentions: [], attachments: [], deletedAt: sql`now()` })
       .where(eq(messengerMessages.id, m.id));
     await tx.delete(messengerReactions).where(eq(messengerReactions.messageId, m.id));
+    if (conv.remote) {
+      if (!sb) throw new MessengerRefusedError(SWITCHBOARD_OFF);
+      await sb.queueChange(tx, conv, actor.loginId, { id: m.id, kind: 'delete' });
+    }
     await refreshPreviewIfLast(tx, conv, s);
   });
 }
@@ -2232,6 +2302,7 @@ export async function toggleMessengerReaction(
       throw new MessengerNotFoundError('Message not found in this chat.');
     const m = await lockMessage(tx, conv.id, s);
     if (m.deleted_at) throw new MessengerRefusedError('A deleted message takes no reaction.');
+    if (conv.remote) throw new MessengerRefusedError('A reaction does not reach another box.');
     const gone = await tx
       .delete(messengerReactions)
       .where(
@@ -2717,7 +2788,7 @@ type MessageRow = {
   id: string;
   conversation_id: string;
   seq: string | number;
-  author_kind: 'login' | 'agent' | 'system';
+  author_kind: MessengerAuthorKind;
   author_login_id: string | null;
   author_agent_id: string | null;
   author_name: string | null;
@@ -2729,6 +2800,8 @@ type MessageRow = {
   client_msg_id: string | null;
   status: 'complete' | 'pending' | 'failed';
   event: MessengerEventJson | null;
+  delivery: MessengerDelivery | null;
+  error: string | null;
   edited_at: Date | null;
   deleted_at: Date | null;
   created_at: Date;
@@ -2841,6 +2914,8 @@ async function decorate(
     clientMsgId: r.client_msg_id,
     status: r.status,
     event: r.event ?? null,
+    delivery: r.delivery ?? null,
+    deliveryError: r.delivery === 'failed' ? r.error : null,
     editedAt: isoOrNull(r.edited_at),
     deletedAt: isoOrNull(r.deleted_at),
     createdAt: iso(r.created_at),
@@ -2876,7 +2951,7 @@ async function deskStatuses(
 const MESSAGE_COLUMNS = sql`m.id::text as id, m.conversation_id::text as conversation_id, m.seq,
   m.author_kind, m.author_login_id::text as author_login_id, m.author_agent_id::text as author_agent_id,
   m.author_name, m.via, m.body, m.attachments, m.mentions, m.reply_to_seq, m.client_msg_id, m.status,
-  m.event, m.edited_at, m.deleted_at, m.created_at`;
+  m.event, m.delivery, m.error, m.edited_at, m.deleted_at, m.created_at`;
 
 async function readMessagesBySeq(
   actor: MessengerActor,
@@ -3039,6 +3114,24 @@ async function participantsOf(
   return out;
 }
 
+/** The other person of a chat with another box, as a participant: they hold
+ *  no row here. */
+function remoteParticipant(remote: MessengerRemoteJson | null): MessengerParticipantView[] {
+  if (!remote) return [];
+  return [
+    {
+      kind: 'remote',
+      id: `${remote.site}/${remote.login}`,
+      name: remote.name,
+      site: remote.siteName,
+      admin: false,
+      leftAt: null,
+      avatar: null,
+      photoVersion: null,
+    },
+  ];
+}
+
 /** GET /api/messenger/c/:id: one conversation, its participants and my row. */
 export async function getMessengerConversation(
   actor: MessengerActor,
@@ -3067,6 +3160,7 @@ export async function getMessengerConversation(
     cleared_before_seq: string | number;
     muted: boolean;
     left_seq: string | number | null;
+    remote: MessengerRemoteJson | null;
   }>(
     db,
     sql`select c.id::text as id, c.kind, c.title, c.icon, c.color, c.info, c.handle, c.intake,
@@ -3074,7 +3168,7 @@ export async function getMessengerConversation(
                c.archived_at, me.last_seq, me.last_message_at,
                c.workspace_id::text as workspace_id,
                c.agent_id::text as agent_id, me.admin, me.last_read_seq, me.cleared_before_seq, me.muted,
-               me.left_seq
+               me.left_seq, c.remote
           from messenger_conversations c
           join ${MINE(actor, c)} me on me.conversation_id = c.id
          where c.id = ${c}::uuid and c.owner_id = ${actor.ownerId}::uuid`,
@@ -3098,7 +3192,7 @@ export async function getMessengerConversation(
     lastMessageAt: isoOrNull(row.last_message_at),
     workspaceId: row.workspace_id,
     agentId: row.agent_id,
-    participants: parts,
+    participants: [...parts, ...remoteParticipant(row.remote)],
     me: {
       admin: row.admin,
       lastReadSeq: num(row.last_read_seq),
@@ -3138,6 +3232,7 @@ type ListRow = {
   mention: boolean;
   favourite: boolean;
   fav_rank: number | null;
+  remote: MessengerRemoteJson | null;
 };
 
 /** My people chats and groups with their unread arithmetic: last seq I may read minus the greater of my read cursor and my clear,
@@ -3146,7 +3241,7 @@ async function myConversationRows(actor: MessengerActor, unreadOnly = false): Pr
   return q<ListRow>(
     db,
     sql`select c.id::text as id, c.kind, c.title, c.icon, c.color, c.handle, c.announcements,
-               me.last_seq, me.last_message_at,
+               c.remote, me.last_seq, me.last_message_at,
                me.last_preview, me.muted,
                greatest(0, me.last_seq - greatest(me.last_read_seq, me.cleared_before_seq)) as unread,
                me.mention_seq > greatest(me.last_read_seq, me.cleared_before_seq) as mention,
@@ -3242,7 +3337,7 @@ export async function listMessengerConversations(
   );
   const rows: (MessengerListRowView & { rank: number | null })[] = [
     ...convs.map((c) => {
-      const ps = parts.get(c.id) ?? [];
+      const ps = [...(parts.get(c.id) ?? []), ...remoteParticipant(c.remote)];
       return {
         kind: c.kind,
         id: c.id,
@@ -3343,6 +3438,54 @@ export async function messengerParticipantLogins(
     fromSeq: num(r.from_seq),
     muted: r.muted === true,
   }));
+}
+
+/** What a phone says about a chat with lines this login has not read: the
+ *  newest one, and whether one of them is for this login alone (a direct
+ *  chat, or a mention). Null when there is none, the chat is muted, or the
+ *  line is old. On the system pool: the push worker has no viewer. */
+export async function messengerPushText(
+  loginId: string,
+  conversationId: string,
+): Promise<{ ownerId: string; seq: number; title: string; body: string; forMe: boolean } | null> {
+  const [m] = await q<{
+    owner_id: string;
+    group_title: string | null;
+    author: string;
+    body: string;
+    files: number;
+    seq: string | number;
+    for_me: boolean;
+  }>(
+    systemDb,
+    sql`select c.owner_id::text as owner_id, m.seq, m.body,
+               case when c.kind = 'group' then coalesce(c.title, 'Group') end as group_title,
+               coalesce(m.author_name || coalesce(' (' || (c.remote->>'siteName') || ')', ''),
+                        'New message') as author,
+               jsonb_array_length(m.attachments) as files,
+               (c.kind = 'direct' or p.mention_seq > p.last_read_seq) as for_me
+          from messenger_participants p
+          join messenger_conversations c on c.id = p.conversation_id
+          join messenger_messages m on m.conversation_id = c.id
+         where p.conversation_id = ${conversationId}::uuid
+           and p.login_id = ${loginId}::uuid
+           and p.left_at is null and not p.muted
+           and m.seq > greatest(p.last_read_seq, p.cleared_before_seq, p.from_seq)
+           and m.author_kind in ('login', 'remote')
+           and m.author_login_id is distinct from p.login_id
+           and m.deleted_at is null
+           and m.created_at > now() - interval '30 minutes'
+         order by m.seq desc limit 1`,
+  );
+  if (!m) return null;
+  const text = m.body.trim() || (Number(m.files) === 1 ? 'Sent a file' : 'Sent files');
+  return {
+    ownerId: m.owner_id,
+    seq: num(m.seq),
+    title: m.group_title ?? m.author,
+    body: m.group_title ? `${m.author}: ${text}` : text,
+    forMe: m.for_me === true,
+  };
 }
 
 /** Whether a login may still use the messenger: it exists, has a mailbox

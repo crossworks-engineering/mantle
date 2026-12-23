@@ -36,6 +36,8 @@ interval server/sandboxd/src/main.ts none: the sandbox daemon has no brain datab
 interval server/web/app/api/assistant/stream/route.ts the request's actor (a keepalive, no database)
 interval server/web/app/api/assistant/turn/[turnId]/stream/route.ts the request's actor (a keepalive, no database)
 interval server/web/lib/ee/control/service.ts system(worker:control): the box runs and the submissions sweep
+interval server/web/lib/ee/switchboard/connector.ts system(worker:push-notify): the look at the link and the people list, and the ping (docs/switchboard.md)
+interval server/web/lib/ee/switchboard/hub.ts system(worker:switchboard): the network read again, and the sweep of old lines and files
 interval server/web/lib/sse.ts the request's actor (a login check on ping)
 interval server/web/workers/_runner.ts none: keeps the process open
 interval server/sync/src/scheduler.ts none: the Sync sidecar's one lane (mail every 5 minutes, feeds every 30), no database: the brain's sidecar routes run its writes as system(worker:sync)
@@ -50,6 +52,8 @@ listen server/sync/src/main.ts none: the Sync sidecar has no database (its state
 listen server/parser/src/main.ts none: the parser service has no brain database
 listen server/sandboxd/src/egress.ts none: a network listener, no brain database
 listen server/sandboxd/src/main.ts none: a network listener, no brain database
+listen server/web/lib/ee/switchboard/connector.ts system(worker:push-notify), carried by an async snapshot into each callback
+listen server/web/lib/ee/switchboard/hub.ts system(worker:switchboard), carried by an async snapshot into each callback; its server knows a box by its token, never a login
 listen server/web/lib/realtime.ts system(listen:realtime)
 listen server/web/workers/push-notify.ts system(worker:push-notify)
 process-on packages/content/src/app-sql-runner.ts none: the SQLite child's message handler, no brain database
@@ -76,6 +80,7 @@ timeout-loop packages/db/src/test-support.ts none: test helpers' poll and retry 
 timeout-loop packages/db/src/viewer-roles.ts the caller's actor: a retry sleep
 timeout-loop server/api/src/agent/runtime.ts system(timer:summarize) for the summarize debounce
 timeout-loop server/web/lib/control/worker-model.ts the caller's actor (the control-center actor of the signed call): a deadline on the catalog check, no work of its own
+timeout-loop server/web/lib/ee/switchboard/connector.ts system(worker:push-notify): the wait before it connects again
 timeout-loop server/web/lib/push/login-notice-handler.ts system(worker:push-notify), carried by the batching timer
 timeout-loop server/web/workers/telegram-poll.ts system(worker:channel-poll): a settle sleep at shutdown
 worker-shell server/web/workers/_runner.ts system(worker:<name>) around each worker's setup (startWorkerAs)
@@ -86,6 +91,7 @@ worker-shell server/web/workers/files-watch.ts system(worker:files-watch)
 worker-shell server/web/workers/maintenance.ts system(worker:maintenance)
 worker-shell server/web/workers/push-notify.ts system(worker:push-notify)
 worker-shell server/web/workers/runs.ts system(worker:runs); each item as its run's login
+worker-shell server/web/workers/switchboard.ts system(worker:switchboard); idles unless the control-center and switchboard switches are on
 worker-shell server/web/workers/telegram-poll.ts system(worker:channel-poll)
 ```
 

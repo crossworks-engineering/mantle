@@ -28,6 +28,10 @@ export const SYSTEM_DB_ALLOWLIST = [
   // statement; and the names, workspaces and agents it reads for ids a
   // scoped read returned. Never nodes or any content table.
   'packages/content/src/messenger.ts',
+  // The Switchboard on a box (0422, docs/switchboard.md): the messenger's
+  // tables for a chat with a person on another box, written as messenger.ts
+  // writes them, and its own link, people and outbox (writer system).
+  'packages/content/src/ee/switchboard.ts',
   // People (docs/messenger.md, "People"): the one gate of person-to-person
   // reads. Names, faces, presence and the room rule, read by the caller's
   // own login id in every WHERE (the workspace role reads only its own
@@ -101,6 +105,9 @@ export const SYSTEM_DB_ROUTE = Object.freeze({
   'packages/content/src/member-turn-ledger.ts': 'narrow',
   // The messenger's writes and lookups, in the login's request or MCP call.
   'packages/content/src/messenger.ts': 'narrow',
+  // A chat with a person on another box, in the login's request or MCP call;
+  // the connector's calls run in the push worker, outside every scope.
+  'packages/content/src/ee/switchboard.ts': 'narrow',
   // The people gate's reads, in the login's request or MCP call.
   'packages/content/src/people.ts': 'narrow',
   'packages/content/src/messenger-calls.ts': 'narrow',

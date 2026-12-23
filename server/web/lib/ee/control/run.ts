@@ -15,10 +15,12 @@
  *   6. a broadcast the box has not taken (sendBroadcasts), each one call,
  *      marked on the CC once the box takes it; a failure keeps it for the
  *      next run, with its code shown;
- *   7. facts (phase 3, the fleet matrix): numbers, settings and model ids,
+ *   7. the Switchboard's company switch (sendSwitchboard, docs/switchboard.md),
+ *      on each run while it is on, and once more to turn it off;
+ *   8. facts (phase 3, the fleet matrix): numbers, settings and model ids,
  *      and the box's key lines (key status: a print of each key, never a
  *      key).
- * 5 to 7 come after the ban part, and only to a box that answered it.
+ * 5 to 8 come after the ban part, and only to a box that answered it.
  * Submissions sent to IT have their own sweep and timer (collect.ts), so
  * they never hold back a run.
  *
@@ -62,6 +64,8 @@ import {
   type ControlLogin,
   type ControlWriteAnswer,
 } from '@mantle/db';
+import { saveSwitchboardBox, switchboardOn, switchboardStateOf } from '@mantle/db/ee/switchboard';
+import { SWITCHBOARD_SWITCH, editionFeature } from '@mantle/config';
 import { shapeBoxStatus } from '@mantle/tools/box-status';
 import { keyPart } from './key-lines';
 import { log } from '@mantle/tracing';
@@ -453,6 +457,48 @@ export async function sendBroadcasts(
     log('control').info(`box ${box.id}: ${list.length} broadcasts sent`);
 }
 
+const SwitchboardReply = z
+  .object({
+    kind: z.literal('switchboard'),
+    state: z.enum(['in', 'out', 'off']),
+    tokenHash: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .nullable(),
+    changed: z.boolean(),
+  })
+  .strict()
+  .refine((a) => (a.state === 'in') === (a.tokenHash !== null));
+
+/** Tell the box the company switch, and keep its answer: its place in the
+ *  network, and the hash of the token it shows the hub. A box that does not
+ *  answer keeps its place; one a release behind has none. Never throws. */
+export async function sendSwitchboard(key: KeyObject, box: ControlBoxRow): Promise<void> {
+  if (!editionFeature(SWITCHBOARD_SWITCH)) return;
+  try {
+    const on = await switchboardOn();
+    if (!on && (await switchboardStateOf(box.id)) === 'off') return;
+    const name = box.label || new URL(box.url).hostname;
+    const save = (state: 'in' | 'out' | 'off', tokenHash: string | null, reason: string | null) =>
+      saveSwitchboardBox({ boxId: box.id, name, state, tokenHash, reason });
+    try {
+      const r = SwitchboardReply.safeParse(
+        await callBox(key, box.url, 'switchboard', on ? { on, boxId: box.id, name } : { on }),
+      );
+      if (!r.success) throw new CallFailed('bad-reply');
+      const { state, tokenHash } = r.data;
+      // On here and off there: the box has no edition switch.
+      await save(state, tokenHash, on && state === 'off' ? 'switch-off' : null);
+    } catch (err) {
+      if (!(err instanceof CallFailed)) throw err;
+      if (err.code === 'bad-call') await save('off', null, 'bad-call');
+      else log('control').warn(`box ${box.id} switchboard: ${err.code}`);
+    }
+  } catch (err) {
+    log('control').error(`box ${box.id} switchboard:`, err);
+  }
+}
+
 /** One box's run. Never throws: a failure is the box's reason code. */
 export async function runBox(
   key: KeyObject,
@@ -479,6 +525,7 @@ export async function runBox(
     // models), both after the ban part, which they never hold back.
     await sendWriteJob(key, box);
     await sendBroadcasts(key, box);
+    await sendSwitchboard(key, box);
     await readFacts(key, box);
     if (plan.archive.length || plan.disable.length || plan.enable.length || plan.owners.length) {
       log('control').info(

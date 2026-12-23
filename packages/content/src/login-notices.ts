@@ -13,6 +13,8 @@
  *    items the reader may not read are already out, chat-images.ts). A
  *    member's only (there is no client chat). The reply is a row of the
  *    member's own thread in assistant_messages (0269), with the assistant's name as the title.
+ *  - message: a person's line in a messenger chat. Its words are read by
+ *    the push itself (server/web/lib/push/message-push.ts), an Admin's too.
  *  - review: the author's own item. Its title while an admin holds it is
  *    the title it had when it was taken, never the admin's working title.
  *  - comment: no longer raised to anyone (a 'comment' payload parses to
@@ -67,7 +69,9 @@ type ReviewNoticeState = 'accepted' | 'returned' | 'taken';
 
 export type LoginNotice =
   | { kind: 'chat'; loginId: string; id: string }
-  | { kind: 'review'; loginId: string; id: string; state: ReviewNoticeState };
+  | { kind: 'review'; loginId: string; id: string; state: ReviewNoticeState }
+  /** A person's line in a messenger chat this login is in (0335, 0422). */
+  | { kind: 'message'; loginId: string; conversationId: string };
 
 const isId = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v);
 
@@ -79,7 +83,13 @@ export function parseLoginNotice(payload: string): LoginNotice | null {
   } catch {
     return null;
   }
-  if (!p || typeof p !== 'object' || !isId(p.id)) return null;
+  if (!p || typeof p !== 'object') return null;
+  if (p.kind === 'message') {
+    return isId(p.loginId) && isId(p.c)
+      ? { kind: 'message', loginId: p.loginId, conversationId: p.c }
+      : null;
+  }
+  if (!isId(p.id)) return null;
   // A 'comment' payload (the node_comments trigger) is not ours: the brain
   // has no comments, so it parses to nothing.
   if (!isId(p.loginId)) return null;

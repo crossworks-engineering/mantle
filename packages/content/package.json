@@ -58,7 +58,8 @@
     "./canvas-data": "./src/canvas-data.ts",
     "./calculate": "./src/calculate.ts",
     "./tree": "./src/tree/index.ts",
-    "./grants": "./src/grants.ts"
+    "./grants": "./src/grants.ts",
+    "./ee/*": "./src/ee/*.ts"
   },
   "scripts": {
     "typecheck": "bun check --no-script"

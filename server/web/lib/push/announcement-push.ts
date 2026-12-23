@@ -6,8 +6,7 @@
 // like every push. The text is the line itself, which every member may
 // open; with message_preview off, the title only. No LLM work.
 //
-// The messenger's own push (login_notice kind 'message') is not sent yet
-// (docs/messenger.md "Live delivery"); this is the broadcast's alone.
+// The messenger's own push is message-push.ts; this is the broadcast's alone.
 
 import { messengerParticipantLogins } from '@mantle/content/messenger';
 import { markdownPreview } from '@mantle/content-core/markdown-to-text';
@@ -20,7 +19,7 @@ import {
   type DeviceRow,
 } from './store';
 
-const clip = (s: string, max: number) => {
+export const clip = (s: string, max: number) => {
   const one = s.replace(/\s+/g, ' ').trim();
   return one.length <= max ? one : `${one.slice(0, max - 1)}…`;
 };
