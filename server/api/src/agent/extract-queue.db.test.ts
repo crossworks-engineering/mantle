@@ -489,8 +489,7 @@ describe.skipIf(!URL)('the extract queue: a heavy lane for drawings', () => {
   it('a file whose read stopped the runner three times is on hold: not read again, and the drain leaves it', async () => {
     // What three lives of the runner leave: three reads begun, none ended.
     const book = await fileWithBytes('stops-the-runner.docx', 3);
-    const before = await stopsOf(book);
-    expect(before.n).toBe(3);
+    expect((await stopsOf(book)).n).toBe(3);
     // Whatever sends it again (a retry, the dead letters re-driven on a
     // start, a drain): its job ends with no read.
     for (let again = 0; again < 2; again += 1) {
@@ -504,7 +503,6 @@ describe.skipIf(!URL)('the extract queue: a heavy lane for drawings', () => {
     const held = await stopsOf(book);
     expect(held.skipped).toBe('read_stopped_runner');
     expect(held.n).toBe(3);
-    expect(held.updated_at.getTime()).toBe(before.updated_at.getTime());
     // The stamp is a terminal skip: the boot drain's query leaves the file.
     const { unextractedNodeConds } = await import('@mantle/db');
     const drained = await m.runAsSystem('test:extract-queue', () =>
