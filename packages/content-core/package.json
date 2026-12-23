@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "@mantle/client-types": "workspace:*",
-    "marked": "^18.4.0",
+    "marked": "^18.4.2",
     "mathjs": "15.3.0"
   }
 }
