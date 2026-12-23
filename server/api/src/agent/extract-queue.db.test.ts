@@ -305,9 +305,13 @@ describe.skipIf(!URL)('the extract queue: a heavy lane for drawings', () => {
     runs.release.get(book2)!();
     runs.release.delete(book2);
     await until('the second book ends', () => runs.ended.includes(book2));
-    // The hop of a book is not a finished extraction.
-    const counts = await m.extractionQueueCounts();
-    expect(counts.running + counts.waiting).toBe(0);
+    // The hop of a book is not a finished extraction. pg-boss marks the
+    // last job done a moment after its read ends: the counts are read then
+    // (read at once, a busy database gave 1 running).
+    await until('no job runs or waits', async () => {
+      const counts = await m.extractionQueueCounts();
+      return counts.running + counts.waiting === 0;
+    });
   }, 120_000);
   it('a wait never dead-letters: eight waits in turn are each sent again as a wait, and the read ends', async () => {
     const pdf = await file('scan-held-long.pdf');
