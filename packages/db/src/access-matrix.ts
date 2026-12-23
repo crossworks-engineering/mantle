@@ -1823,7 +1823,7 @@ export const COLUMNS_ADDED_LATE: Readonly<Record<string, readonly string[]>> = {
   'public.tables': ['draft_path'], // 0283
   'public.messenger_conversations': ['voice_replies', 'info', 'handle', 'intake', 'announcements'], // 0342, 0343, 0394, 0395
   'public.messenger_messages': ['event'], // 0342
-  'public.apps': ['draft_updated_by'], // 0406
+  'public.apps': ['draft_updated_by', 'adopted_from', 'adopted_next_version'], // 0406, 0421
 };
 
 /** The matrix tables a database may still lack while it migrates, as

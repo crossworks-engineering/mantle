@@ -708,10 +708,6 @@ export type UpdateAppInput = Partial<{
 /** The two pictures an app keeps beside its code: the header of its card
  *  (0418) and a picture of the app itself (0421). */
 export type AppPicture = 'cover' | 'preview';
-const PICTURE_COLUMNS = {
-  cover: { webp: apps.cover, at: apps.coverAt },
-  preview: { webp: apps.preview, at: apps.previewAt },
-} as const;
 
 /** The most a stored picture weighs (a WebP of at most 1280 px). */
 export const APP_PICTURE_MAX_BYTES = 200_000;
@@ -751,7 +747,11 @@ export async function getAppPicture(
   which: AppPicture,
 ): Promise<{ webp: Buffer; at: string } | null> {
   const [row] = await db
-    .select(PICTURE_COLUMNS[which])
+    .select(
+      which === 'cover'
+        ? { webp: apps.cover, at: apps.coverAt }
+        : { webp: apps.preview, at: apps.previewAt },
+    )
     .from(apps)
     .innerJoin(nodes, eq(nodes.id, apps.nodeId))
     .where(and(eq(apps.nodeId, id), eq(nodes.ownerId, ownerId), eq(nodes.type, 'app')))

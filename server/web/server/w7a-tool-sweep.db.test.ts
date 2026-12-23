@@ -123,6 +123,8 @@ const EXPECTED: ReadonlyArray<readonly [string, RegExp]> = [
     'not found',
     /\bnot found\b|^(Error: )?No (Recall map|revision|peers are configured|linked memory cores yet|diagram type '|canvas library ')|no such message|no entry|not found or already decided|no indexed passages|No such app on your MCP connection|There is no pipeline "|There is no own pipeline "/i,
   ],
+  // app_adopt_update on an app the sweep made here.
+  ['not adopted', /This app is not a copy from a linked box/],
   ['wrong type', /is an? \w+, not an? \w+ . pass/],
   // app_publish after an app_build that is offline here: no green build
   // (A2b2b: on the write role the turn's scope is set, so the draft the
