@@ -4,11 +4,12 @@
  * the tab Pages, the tab Tables and one tab a table.
  *
  * The fault this pins (2026-12-23): the writer read each table's tab through
- * textTabAt, which described the whole workbook for each read. A description
- * reads every tab, so a book of N tables cost N times N. A real book of 472
- * tables held the api runner's event loop for 108 s in one piece, its
- * heartbeat went stale and the autoheal sidecar restarted the runner in a
- * loop. The writer now describes the workbook once.
+ * textTabAt, which opened the file and described the whole workbook for each
+ * read. An open reads the whole schema and a description reads every tab, so
+ * a book of N tables cost N times N. A real book of 472 tables held the api
+ * runner's event loop for 108 s in one piece, its heartbeat went stale and
+ * the autoheal sidecar restarted the runner in a loop. The writer now opens
+ * the file once and describes its tabs once (withTextTabs).
  */
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -22,13 +23,33 @@ import { doclangXmlAt } from './doclang-file';
 import { tabsOfSheets, textTabAt } from './file-database';
 import { writeFileDatabaseDoc } from './table-broker';
 
-const described = vi.hoisted(() => ({ n: 0 }));
+/** The opens of a database the content package asks for, and the whole
+ *  descriptions of its tabs. */
+const seen = vi.hoisted(() => ({ opens: 0, described: 0 }));
 vi.mock('@mantle/tabledb', async (orig) => {
   const real = await orig<typeof import('@mantle/tabledb')>();
+  const withTabScanner: typeof real.withTabScanner = (abs, fn) => {
+    seen.opens += 1;
+    return real.withTabScanner(abs, (scan) =>
+      fn({
+        ...scan,
+        describe: (names) => {
+          seen.described += 1;
+          return scan.describe(names);
+        },
+      }),
+    );
+  };
   return {
     ...real,
+    withTabScanner,
+    scanTabColumns: ((abs, tab, columns, opts, onRow) =>
+      withTabScanner(abs, (scan) =>
+        scan.rows(tab, columns, opts, onRow),
+      )) as typeof real.scanTabColumns,
     describeWorkbook: (abs: string) => {
-      described.n += 1;
+      seen.opens += 1;
+      seen.described += 1;
       return real.describeWorkbook(abs);
     },
   };
@@ -84,18 +105,20 @@ function book(tables: number): string {
 }
 
 describe('the DocLang writer on a book of many tables', () => {
-  it('describes the workbook once, however many tables the book has', () => {
+  it('opens the database once and describes it once, however many tables the book has', () => {
     const TABLES = 60;
     const sqlite = book(TABLES);
     const groups = pdfGroupsAt(sqlite, 'book');
     expect(groups.mixed).toBe(true);
-    described.n = 0;
+    seen.opens = 0;
+    seen.described = 0;
     const xml = doclangXmlAt(sqlite, groups);
     // Every table is in the file, read from its own tab.
     expect(xml.match(/<table>/g)).toHaveLength(TABLES);
     expect(xml).toContain('XV-60');
-    // One description of the workbook, not one for each tab read.
-    expect(described.n).toBe(1);
+    // One open and one description for the whole book, not one of each for
+    // each tab read (that was 2 opens and 1 description a tab: 132 and 66).
+    expect(seen).toEqual({ opens: 1, described: 1 });
   });
 
   it('a single tab read still gives the tab, and null for a tab that is not there', () => {

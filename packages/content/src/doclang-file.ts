@@ -38,7 +38,7 @@ import {
 import { and, eq, sql } from 'drizzle-orm';
 import { pdfGroupsAt, type PdfGroups } from './book-pages';
 import { doclangOwnPagesOf } from './doclang-own';
-import { textTabsAt } from './file-database';
+import { withTextTabs } from './file-database';
 import { storedPdfOf } from './pdf-read';
 
 /** What the writer did. */
@@ -49,10 +49,10 @@ export type DoclangFileWrite = {
 };
 
 /** The `.dclg` of the file database at `sqlite`, as text. Its tabs are read
- *  through one description of the workbook (textTabsAt): a book has one tab
- *  a table, and a description a tab stalls the event loop for minutes. */
+ *  in one open of the file (withTextTabs): a book has one tab a table, and
+ *  an open a tab stalls the event loop for minutes. */
 export function doclangXmlAt(sqlite: string, groups: PdfGroups): string {
-  return doclangOwnPagesOf(textTabsAt(sqlite), groups).xml;
+  return withTextTabs(sqlite, (tabOf) => doclangOwnPagesOf(tabOf, groups).xml);
 }
 
 /**

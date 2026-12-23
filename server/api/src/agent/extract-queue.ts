@@ -181,7 +181,7 @@ import {
 import { runArchiveExtract } from '@mantle/files/archive-extract';
 import { ProviderCircuit } from './provider-circuit.js';
 import { envNum } from '@mantle/config';
-import { recordSkippedTrace, startTrace } from '@mantle/tracing';
+import { log, recordSkippedTrace, startTrace } from '@mantle/tracing';
 import { assertNoViewer } from '@mantle/db/viewer';
 import { answerCacheNow, answerKeepFailed, withAnswerCache } from '@mantle/db/answer-cache';
 import {
@@ -870,7 +870,7 @@ function readStopDeps(ownerId: string, pipelineId: string | undefined): ReadStop
         .limit(1);
       await recordTerminalSkip(skip, node ?? { data: null });
     },
-    log: (msg) => console.error(`[extract-queue] ${msg}`),
+    log: (msg) => log('extract-queue').error(msg),
   };
 }
 

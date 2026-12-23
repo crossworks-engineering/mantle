@@ -78,7 +78,15 @@ import { sniffCad } from '@mantle/files/cad-sniff';
 import { isCadExt } from '@mantle/files/slug';
 import { ConflictError, errorMessage } from '@mantle/std';
 import { log } from '@mantle/tracing';
-import { describeWorkbook, importMaxRows, readDocMeta, scanTabColumns } from '@mantle/tabledb';
+import {
+  describeWorkbook,
+  importMaxRows,
+  readDocMeta,
+  scanTabColumns,
+  withTabScanner,
+  type TabScanner,
+  type WorkbookTabRef,
+} from '@mantle/tabledb';
 import {
   countPipelineRun,
   pipelineOffHere,
@@ -944,57 +952,66 @@ const AGENT_ROWS_MAX = 64 * 400;
  *  a whole page, and a run again or a re-read must not cut it). Null: no
  *  database, no such tab, or it cannot be read. */
 export function textTabAt(abs: string, name: string): ParsedSheet | null {
-  return textTabsAt(abs)(name);
+  return withTextTabs(abs, (tabOf) => tabOf(name));
 }
 
 /**
  * {@link textTabAt} for a caller that reads many tabs of one database (the
- * DocLang writer: one tab a table of a book): the workbook is described
- * once, at the first read, not once a tab. describeWorkbook reads every tab
- * of the file, so a read of each of N tabs through textTabAt is N times N:
- * a book of 472 tables held the api runner's event loop for 108 s
- * (2026-12-23), and the autoheal sidecar restarted the runner in a loop.
+ * DocLang writer: one tab a table of a book): one open of the file and one
+ * description of its tabs for every read, not one of each a tab. An open
+ * reads the file's whole schema and a description reads every tab, so a
+ * read of each of N tabs through textTabAt is N times N: a book of 472
+ * tables held the api runner's event loop for 108 s (2026-12-23), and the
+ * autoheal sidecar restarted the runner in a loop. `fn` gets the reader and
+ * must be done with it when it returns. With no database, or one that cannot
+ * be opened, every tab reads as null.
  */
-export function textTabsAt(abs: string): (name: string) => ParsedSheet | null {
-  let tabs: ReturnType<typeof describeWorkbook> | null = null;
-  return (name) => readTextTab(abs, name, () => (tabs ??= describeWorkbook(abs)));
+export function withTextTabs<T>(
+  abs: string,
+  fn: (tabOf: (name: string) => ParsedSheet | null) => T,
+): T {
+  let opened = false;
+  try {
+    return withTabScanner(abs, (scan) => {
+      opened = true;
+      let tabs: Map<string, WorkbookTabRef> | null = null;
+      return fn((name) => {
+        try {
+          tabs ??= new Map(scan.describe(new Set(scan.names())).map((t) => [t.name, t]));
+          return textTabOf(scan, tabs.get(name));
+        } catch {
+          return null;
+        }
+      });
+    });
+  } catch (err) {
+    if (opened) throw err;
+    return fn(() => null);
+  }
 }
 
-function readTextTab(
-  abs: string,
-  name: string,
-  tabsOf: () => ReturnType<typeof describeWorkbook>,
-): ParsedSheet | null {
-  try {
-    const tab = tabsOf().find((t) => t.name === name);
-    if (!tab) return null;
-    const columns = tab.columns.map((c) => c.name);
-    const numbers = new Set(tab.columns.filter((c) => c.type === 'number').map((c) => c.name));
-    const cell = (c: string, v: unknown) =>
-      v === null || v === undefined
-        ? null
-        : numbers.has(c) && typeof v === 'number'
-          ? v
-          : String(v);
-    const rows: (string | number | null)[][] = [];
-    scanTabColumns(
-      abs,
-      name,
-      columns,
-      { maxRows: AGENT_ROWS_MAX, cellMaxChars: PAGE_TEXT_ANSWER_MAX_CHARS },
-      (row) => {
-        rows.push(columns.map((c) => cell(c, row[c])));
-        return true;
-      },
-    );
-    return {
-      name,
-      columns: columns.map((c) => ({ name: c, type: numbers.has(c) ? 'number' : 'text' })),
-      rows,
-    };
-  } catch {
-    return null;
-  }
+/** One described tab, whole, through an open scanner (see textTabAt). */
+function textTabOf(scan: TabScanner, tab: WorkbookTabRef | undefined): ParsedSheet | null {
+  if (!tab) return null;
+  const columns = tab.columns.map((c) => c.name);
+  const numbers = new Set(tab.columns.filter((c) => c.type === 'number').map((c) => c.name));
+  const cell = (c: string, v: unknown) =>
+    v === null || v === undefined ? null : numbers.has(c) && typeof v === 'number' ? v : String(v);
+  const rows: (string | number | null)[][] = [];
+  scan.rows(
+    tab.name,
+    columns,
+    { maxRows: AGENT_ROWS_MAX, cellMaxChars: PAGE_TEXT_ANSWER_MAX_CHARS },
+    (row) => {
+      rows.push(columns.map((c) => cell(c, row[c])));
+      return true;
+    },
+  );
+  return {
+    name: tab.name,
+    columns: columns.map((c) => ({ name: c, type: numbers.has(c) ? 'number' : 'text' })),
+    rows,
+  };
 }
 
 /**
