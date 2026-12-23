@@ -28,6 +28,8 @@ export type SwitchboardPayload = {
   /** The id of the line it answers, on the box that wrote that line. */
   replyTo?: string | null;
   files?: SwitchboardFile[];
+  /** The agent or key that wrote the line on the person's account. */
+  via?: string | null;
   /** On a `status`: how the line `message_id` ended, and why it failed. */
   status?: 'delivered' | 'failed';
   reason?: string;

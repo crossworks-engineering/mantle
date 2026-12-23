@@ -78,6 +78,7 @@ const Payload = z.object({
     )
     .max(MESSENGER_ATTACHMENTS_MAX)
     .optional(),
+  via: Name.nullable().optional(),
   status: z.enum(['delivered', 'failed']).optional(),
   reason: z.string().max(300).optional(),
 });

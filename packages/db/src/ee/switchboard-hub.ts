@@ -75,6 +75,27 @@ export async function queueSwitchboardItem(i: {
   return true;
 }
 
+/** Whether this line waits for its box already. */
+export async function lineWaits(
+  toBox: string,
+  fromBox: string,
+  messageId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: switchboardQueue.id })
+    .from(switchboardQueue)
+    .where(
+      and(
+        eq(switchboardQueue.toBox, toBox),
+        eq(switchboardQueue.fromBox, fromBox),
+        eq(switchboardQueue.kind, 'line'),
+        eq(switchboardQueue.messageId, messageId),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 /** What waits for a box, oldest first, less what it was given already
  *  (`open`). Never "after the last one": two boxes can write at the same
  *  moment, and a lower id can show up later. */
@@ -128,8 +149,7 @@ export async function settleSwitchboardItem(
   return taken ?? null;
 }
 
-/** The lines nobody will take: older than the hold, or for a box that is
- *  not in the network any more. Their senders hear so. */
+/** The lines older than the hold. Their senders hear so. */
 export async function expireSwitchboardItems(): Promise<number> {
   const late = await settle(
     lt(switchboardQueue.createdAt, sql`now() - make_interval(days => ${SWITCHBOARD_HOLD_DAYS})`),
@@ -138,6 +158,12 @@ export async function expireSwitchboardItems(): Promise<number> {
       reason: `The other box was not reachable for ${SWITCHBOARD_HOLD_DAYS} days.`,
     },
   );
+  return late.length;
+}
+
+/** The lines for a box that is not in the network any more. Their senders
+ *  hear so. */
+export async function failGoneSwitchboardItems(): Promise<number> {
   // A status waits for a box that is only away for a while; a line does not.
   const gone = await settle(
     and(
@@ -152,7 +178,7 @@ export async function expireSwitchboardItems(): Promise<number> {
     ),
     { status: 'failed', reason: 'The other box left the Switchboard.' },
   );
-  return late.length + gone.length;
+  return gone.length;
 }
 
 /** The files that still wait: `<to>/<from>/<message>`, one per queued line. */

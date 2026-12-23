@@ -1548,7 +1548,8 @@ export async function sendMessengerMessage(
       const seq = line.seq;
       if (conv.remote) {
         if (!sb) throw new MessengerRefusedError(SWITCHBOARD_OFF);
-        await sb.queueLine(tx, conv, self, { id: line.id, body, replyTo, files });
+        const via = actor.via ?? null;
+        await sb.queueLine(tx, conv, self, { id: line.id, body, replyTo, files, via });
       }
       if (fileIds.length > 0) {
         await tx

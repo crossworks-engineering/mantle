@@ -5,7 +5,9 @@
 //
 // One notice at a time, in order: a burst cannot open many relay connections
 // at once. Each send is bounded (ten devices a login, a capped fan-out, a
-// relay timeout), so one event cannot hold the chain for long.
+// relay timeout), so one event cannot hold the chain for long. The lines of
+// the messenger have a chain of their own: one line in a large group is many
+// sends, and an assistant's reply does not wait behind them.
 
 import { parseLoginNotice, type LoginNotice } from '@mantle/content';
 import { pgErrorCode } from '@mantle/db';
@@ -96,7 +98,7 @@ export function createLoginNoticeHandler(
     review: pushReviewResult,
     message: pushMessage,
   };
-  let chain: Promise<void> = Promise.resolve();
+  const chains = { own: Promise.resolve(), messages: Promise.resolve() };
   const timers = new Set<Promise<void>>();
   const pending = new Map<
     string,
@@ -117,8 +119,8 @@ export function createLoginNoticeHandler(
     void timer.then(() => timers.delete(timer));
   };
 
-  const queue = (what: string, run: () => Promise<PushResult>) => {
-    chain = chain.then(async () => {
+  const queue = (what: string, run: () => Promise<PushResult>, on: keyof typeof chains = 'own') => {
+    chains[on] = chains[on].then(async () => {
       try {
         const r = await run();
         if (!r.skipped) log(`[push-notify] ${what}: delivered ${r.delivered}/${r.attempted}`);
@@ -141,7 +143,7 @@ export function createLoginNoticeHandler(
         messages.add(key);
         return later(messageGatherMs, () => {
           messages.delete(key);
-          queue('message', () => send.message(n));
+          queue('message', () => send.message(n), 'messages');
         });
       }
       const key = `${n.loginId}:${n.state}`;
@@ -163,7 +165,7 @@ export function createLoginNoticeHandler(
     },
     async idle() {
       while (timers.size) await Promise.all([...timers]);
-      await chain;
+      await Promise.all([chains.own, chains.messages]);
     },
   };
 }

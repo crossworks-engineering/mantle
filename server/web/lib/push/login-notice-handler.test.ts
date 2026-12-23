@@ -105,6 +105,20 @@ describe('the login_notice handler', () => {
     expect(calls).toHaveLength(4);
   });
 
+  it('does not hold an assistant reply behind the messenger lines', async () => {
+    const { handler, send, calls } = harness();
+    let done = () => {};
+    send.message.mockImplementationOnce(
+      () => new Promise((r) => (done = () => r({ attempted: 1, delivered: 1, dropped: 0 }))),
+    );
+    handler.handle(JSON.stringify({ kind: 'message', loginId: LOGIN, c: id(1), seq: 1 }));
+    await vi.waitFor(() => expect(send.message).toHaveBeenCalled());
+    handler.handle(chat(2));
+    await vi.waitFor(() => expect(calls).toEqual([`chat ${id(2)}`]));
+    done();
+    await handler.idle();
+  });
+
   it('gathers a bundle into one review push per author and result', async () => {
     const { handler, send, calls } = harness();
     // Accept of a bundle: three items in one transaction, three events.

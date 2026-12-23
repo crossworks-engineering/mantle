@@ -42,6 +42,7 @@ import {
   type ConversationRow,
   type MessengerActor,
   type MessengerDirectoryEntryView,
+  type MessengerVia,
   type Tx,
 } from '../messenger';
 import { escapeLike } from '../people';
@@ -176,7 +177,13 @@ export async function queueLine(
   tx: Tx,
   conv: ConversationRow,
   self: string,
-  m: { id: string; body: string; replyTo: number | null; files: readonly AttachmentRow[] },
+  m: {
+    id: string;
+    body: string;
+    replyTo: number | null;
+    files: readonly AttachmentRow[];
+    via: MessengerVia | null;
+  },
 ): Promise<void> {
   const remote = conv.remote!;
   if (!(await person(remote.site, remote.login, tx))) {
@@ -204,6 +211,7 @@ export async function queueLine(
         bytes: Number(f.bytes),
         sha256: f.sha256,
       })),
+      via: m.via ? (m.via.label ?? 'an agent').slice(0, 200) : null,
     },
   );
 }

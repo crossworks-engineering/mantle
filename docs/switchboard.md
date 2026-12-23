@@ -82,7 +82,8 @@ out at once. Its people leave the other boxes' lists at the same moment, the
 chats stay readable on each box, and no new line goes. A line that still
 waited on the box is marked "Not delivered". A line the hub had already taken
 for a box that left fails within the hour; while the company switch is off it
-waits, and goes when the switch comes on again (at most 30 days).
+waits, and goes when the switch comes on again. After 30 days it fails, also
+while the switch is off.
 
 A box that is unlinked and linked again has a new place: its old chats stay
 readable, and a new message starts a new chat.
@@ -92,6 +93,8 @@ readable, and a new message starts a new chat.
 - **New message** has a section "People on other boxes". It finds a person by
   a part of the name or of the box's name, or by an email typed in full.
 - Such a chat shows the box's name beside the person's name.
+- A line that an agent or a key wrote on a person's account shows "via" and
+  its name on the other box too.
 - My line shows how far it got: sending, sent (the hub has it), delivered (the
   other box stored it), or "Not delivered" and why. Delivered does not mean
   read.
@@ -118,7 +121,13 @@ direct chat does.
   "Not delivered". At most 1,000 lines and 1 GB of files wait from one box for
   another.
 - The files of a waiting line are in the hub's folder
-  (`${MANTLE_DATA_DIR}/switchboard`) and go when the box has them.
+  (`${MANTLE_DATA_DIR}/switchboard/held`) and go when the box has them. An
+  upload lands in `in` beside it. The line takes the files it names from
+  there, and what is left goes with it, or after an hour when no line came.
+- Each box has one budget at the hub, whatever its connection: 3,000 short
+  lines or 180 MB of files at once, then 300 lines or 19 MB a minute
+  (`hub.ts`, `spend`). A box that is over it waits. One that does not wait
+  for its answers, as the connector does, is cut off.
 
 ## Who can do what
 
@@ -147,8 +156,8 @@ example).
 There is no end-to-end encryption: the hub is the company's own IT box.
 
 **Accepted risks.** A box whose server is taken over can write to people of the
-other boxes as any login of its own, with any name on its own list, and as
-often as it likes. The chat and the phone alert always show its box's name.
+other boxes as any login of its own, with any name on its own list, inside its
+budget. The chat and the phone alert always show its box's name.
 Unlink it, or turn the company switch off.
 
 **Person-only acts.** Turning the company switch on, and putting a box back

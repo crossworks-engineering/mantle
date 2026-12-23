@@ -181,7 +181,7 @@ export async function receiveLine(
       authorKind: 'remote',
       authorLoginId: null,
       authorName: remote.name,
-      via: null,
+      via: p.via ? { label: p.via, ref: `box:${i.fromSite}` } : null,
       body,
       mentions: [],
       replyToSeq: answered ? Number(answered.seq) : null,

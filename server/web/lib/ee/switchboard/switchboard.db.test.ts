@@ -16,7 +16,7 @@
  *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/ee/switchboard
  */
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -72,6 +72,8 @@ describe.skipIf(!URL_)('the Switchboard', () => {
   const FAR = randomUUID();
   const eve = randomUUID(); // a person on the far box
   const TOKEN = 'the-far-box-token';
+  // Room for the largest files this test sends, with none of it spent.
+  const BURST = 8000;
   const actor = (loginId: string) => ({ ownerId: owner, loginId, via: null });
   const as = <T>(loginId: string, fn: () => Promise<T>) => m.withViewer({ login: loginId }, fn);
   const PNG = Buffer.from('89504e470d0a1a0a0000', 'hex');
@@ -101,6 +103,7 @@ describe.skipIf(!URL_)('the Switchboard', () => {
           to: string;
           files: { name: string; mime: string; bytes: number; sha256: string }[];
           replyTo: string;
+          via: string;
         }>,
       ) {
         this.say({
@@ -115,6 +118,7 @@ describe.skipIf(!URL_)('the Switchboard', () => {
             body: x.body,
             files: x.files,
             replyTo: x.replyTo,
+            via: x.via,
           },
         });
         return until(`took ${n}`, async () => heard.find((h) => h.t === 'took' && h.n === n));
@@ -179,7 +183,9 @@ describe.skipIf(!URL_)('the Switchboard', () => {
     // Each part as its own worker, as in the containers.
     const { startHub } = await import('./hub');
     const { startConnector } = await import('./connector');
-    hub = await m.runAsSystem('worker:switchboard', () => startHub({ port, dir, selfUrl: base }));
+    hub = await m.runAsSystem('worker:switchboard', () =>
+      startHub({ port, dir, selfUrl: base, burst: BURST }),
+    );
     stopConnector = await m.runAsSystem('worker:push-notify', () => startConnector());
   });
 
@@ -273,9 +279,9 @@ describe.skipIf(!URL_)('the Switchboard', () => {
     expect(await f.send({ id, files })).toMatchObject({ refused: expect.stringMatching(/file/) });
     await file(`${hubStore.SWITCHBOARD_SELF}/${id}/0`, { method: 'PUT', body: PNG });
     for (let twice = 0; twice < 2; twice++) {
-      expect(await f.send({ id, body: 'It is.', files, replyTo: mine!.id })).not.toHaveProperty(
-        'refused',
-      );
+      expect(
+        await f.send({ id, body: 'It is.', files, replyTo: mine!.id, via: 'Claude Code' }),
+      ).not.toHaveProperty('refused');
       expect((await f.next('item', (i) => i.kind === 'status')).payload.status).toBe('delivered');
       await file(`${hubStore.SWITCHBOARD_SELF}/${id}/0`, { method: 'PUT', body: PNG });
     }
@@ -286,6 +292,8 @@ describe.skipIf(!URL_)('the Switchboard', () => {
       // The hub's own name for them, never the sender's.
       authorName: 'Eve',
       body: 'It is.',
+      // An agent wrote it on Eve's account: it does not read as Eve's own.
+      via: 'Claude Code',
       replyToSeq: 1,
       delivery: null,
     });
@@ -430,15 +438,53 @@ describe.skipIf(!URL_)('the Switchboard', () => {
     await placeFar('out');
     await until('hung up', async () => f.closed() === 4001);
     await until('nobody is listed', async () => (await people()).length === 0);
-    await cc(() => hubQueue.expireSwitchboardItems());
+    expect(await cc(() => hubQueue.expireSwitchboardItems())).toBe(0);
+    expect(await cc(() => hubQueue.failGoneSwitchboardItems())).toBe(1);
     expect(
       await sql`select payload->>'status' as s from switchboard_queue where message_id = ${line.id}`,
     ).toEqual([{ s: 'failed' }]);
   });
 
-  it('takes no more files than it can hold for lines that never come', async () => {
+  it('keeps with a line the files it names, and nothing else', async () => {
     await placeFar('in');
     await hub.refresh();
+    const f = await far();
+    const to = hubStore.SWITCHBOARD_SELF;
+    const id = randomUUID();
+    // The reader's box is away, so the line waits.
+    await stopConnector!();
+    const put = (n: number, body: Buffer) =>
+      file(`${to}/${id}/${n}`, { method: 'PUT', body: new Uint8Array(body) });
+    const files = [{ name: 'plan.png', mime: 'image/png', bytes: PNG.length, sha256: sha(PNG) }];
+    const at = join(dir, 'held', to, FAR, id);
+    await put(0, PNG);
+    await put(1, PNG);
+    expect(await f.send({ id, files })).not.toHaveProperty('refused');
+    expect(await readdir(at)).toEqual(['0']);
+    // A later upload changes nothing of it, and saying the line again drops it.
+    const big = Buffer.alloc(1000, 1);
+    for (const n of [0, 1, 4]) expect((await put(n, big)).status).toBe(204);
+    expect(await f.send({ id, files })).not.toHaveProperty('refused');
+    expect(await readdir(at)).toEqual(['0']);
+    expect((await stat(join(at, '0'))).size).toBe(PNG.length);
+    expect(await readdir(join(dir, 'in', to, FAR))).not.toContain(id);
+    expect(await sql`select 1 from switchboard_queue where message_id = ${id}`).toHaveLength(1);
+    // A file of another size than the line says goes, and the line with it.
+    const bad = randomUUID();
+    await file(`${to}/${bad}/0`, { method: 'PUT', body: new Uint8Array(big) });
+    expect(await f.send({ id: bad, files })).toMatchObject({
+      refused: expect.stringMatching(/file/),
+    });
+    expect(await readdir(join(dir, 'held', to, FAR))).toEqual([id]);
+    const { startConnector } = await import('./connector');
+    stopConnector = await m.runAsSystem('worker:push-notify', () => startConnector());
+    await until('delivered', async () =>
+      f.heard.some((h) => h.t === 'item' && h.kind === 'status' && h.id === id),
+    );
+    f.close();
+  });
+
+  it('takes no more files than it can hold for lines that never come', async () => {
     const body = Buffer.alloc(ms.MESSENGER_ATTACHMENT_MAX_BYTES, 1);
     const put = async () =>
       (await file(`${hubStore.SWITCHBOARD_SELF}/${randomUUID()}/0`, { method: 'PUT', body }))
@@ -449,8 +495,55 @@ describe.skipIf(!URL_)('the Switchboard', () => {
     expect(await put()).toBe(429);
   });
 
+  it('slows down a box that asks too much, and cuts off one that floods', async () => {
+    // A box that has spent nothing yet.
+    const id = randomUUID();
+    await sql`insert into control_boxes (id, url, label) values (${id}, 'https://loud.example', 'Loud')`;
+    await cc(() =>
+      hubStore.saveSwitchboardBox({
+        boxId: id,
+        name: 'Loud',
+        state: 'in',
+        tokenHash: sha(Buffer.from('loud')),
+        reason: null,
+      }),
+    );
+    await hub.refresh();
+    const f = await far('loud');
+    const pings = (n: number) => {
+      for (let i = 0; i < n; i++) f.say({ t: 'ping' });
+    };
+    // Three seconds over its budget: the line waits, and the hub still answers.
+    pings(BURST + 14);
+    const at = Date.now();
+    const took = f.send({ id: randomUUID(), body: 'x', from: eve });
+    await until('every pong', async () => f.heard.filter((h) => h.t === 'pong').length > BURST);
+    expect(f.heard.some((h) => h.t === 'took')).toBe(false);
+    expect(await took).toHaveProperty('refused');
+    expect(Date.now() - at).toBeGreaterThan(1500);
+    pings(300);
+    await until('cut off', async () => f.closed() === 1013);
+    // The next connection does not start with a new budget.
+    const g = await far('loud');
+    for (let i = 0; i < 300; i++) g.say({ t: 'ping' });
+    await until('cut off again', async () => g.closed() === 1013);
+    expect((await box.switchboardStatus()).connectedAt).not.toBeNull();
+  });
+
+  it('ends an old line while the company switch is off', async () => {
+    await cc(() => hubStore.setSwitchboardOn(false));
+    const id = randomUUID();
+    await sql`insert into switchboard_queue (to_box, from_box, kind, message_id, payload, created_at)
+      values (${FAR}, ${hubStore.SWITCHBOARD_SELF}, 'line', ${id},
+              ${sql.json({ to: eve, from: { login: ann } })}, now() - interval '31 days')`;
+    expect(await cc(() => hubQueue.expireSwitchboardItems())).toBe(1);
+    expect(
+      await sql`select payload->>'status' as s from switchboard_queue where message_id = ${id}`,
+    ).toEqual([{ s: 'failed' }]);
+    await cc(() => hubStore.setSwitchboardOn(true));
+  });
+
   it('closes everything with the company switch', async () => {
-    await placeFar('in');
     await hub.refresh();
     const f = await far();
     expect(f.open()).toBe(true);
