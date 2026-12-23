@@ -92,6 +92,7 @@ import { pdfPageDeciderOf, pdfPageLiveOf } from './pdf-kind.js';
 import {
   DAY_CAP_STOP,
   DESKTOP_WAIT_STOP,
+  correctedHashesOf,
   desktopGivenFrom,
   providerWaitOfStop,
 } from '@mantle/content/pipeline-agent';
@@ -245,7 +246,8 @@ async function runOnce(
     // docs/pipelines.md, "A desktop agent answers the asks"): taken with no
     // call. They cost the box nothing, so no guard of a paid call is read
     // for them; the off list was checked when the run was queued.
-    const given = desktopGivenFrom(await desktopAnswersOf(nodeId), pipeline);
+    const kept = await desktopAnswersOf(nodeId);
+    const given = desktopGivenFrom(kept, pipeline);
     const out = await runAgentOnFile({
       fileId: nodeId,
       ownerId,
@@ -255,7 +257,7 @@ async function runOnce(
       pipeline,
       pipelines,
       ask,
-      ...(given ? { given } : {}),
+      ...(given ? { given, corrected: correctedHashesOf(kept) } : {}),
       // G1: an Agent of page text (pdf-page-read) saves the picture of each
       // book page it read, with that text, in this run.
       ...(pipeline.produces.pages === true && typeof sha256 === 'string'

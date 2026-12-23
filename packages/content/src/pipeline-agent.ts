@@ -205,6 +205,14 @@ export function desktopGivenFrom(
   };
 }
 
+/** The hashes of the asks a desktop agent sent a correction for
+ *  (pipeline_answer with `correct`). */
+export function correctedHashesOf(
+  kept: ReadonlyMap<string, { correct?: true }>,
+): ReadonlySet<string> {
+  return new Set([...kept].filter(([, a]) => a.correct === true).map(([hash]) => hash));
+}
+
 /** The asks of a step that broke a rule: nothing is asked, nothing written. */
 export class AgentAskError extends Error {
   override readonly name = 'AgentAskError';

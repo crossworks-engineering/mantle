@@ -15,6 +15,9 @@
  *    text of its row, taken by hash: no second paid call;
  *  - a page whose read failed is not saved (no empty picture), and the
  *    count is asked at the end of every run;
+ *  - a page done already is read again when a correction names its row: the
+ *    corrected text takes the place of the row and of the picture's text,
+ *    with no paid call, and the other pages stay as they are;
  *  - an answer that keeps an older row after a stop saves no picture;
  *  - M4: in a book the Agent's page text goes to the passages by page (no
  *    text of its own); in a PDF drawing (its office pages, by lane) it goes
@@ -121,6 +124,7 @@ const files = await import('@mantle/files');
 const { pipelineStampOf } = files;
 const fd = await import('./file-database');
 const { writeFileDatabaseDoc } = await import('./table-broker');
+const { correctedHashesOf, desktopGivenFrom } = await import('./pipeline-agent');
 const { pagesToRead, windowPagePictures } = await import('./book-page-pictures');
 
 const builtin = (id: string) => ({
@@ -198,7 +202,11 @@ const paid = async (a: AgentAsk): Promise<PipelineCallAnswer> => {
   return { ok: true, output: { values: { Text: `the text of ${a.key}` }, model: 'made-up' } };
 };
 
-const run = (b: ReturnType<typeof book>, pagePictures: BookPagePictures) =>
+const run = (
+  b: ReturnType<typeof book>,
+  pagePictures: BookPagePictures,
+  kept: ReadonlyMap<string, { text: string; model: string; correct?: true }> = new Map(),
+) =>
   fd.runAgentOnFile({
     fileId: b.fileId,
     ownerId: randomUUID(),
@@ -208,6 +216,8 @@ const run = (b: ReturnType<typeof book>, pagePictures: BookPagePictures) =>
     pipeline: AGENT,
     pipelines,
     ask: paid,
+    given: desktopGivenFrom(kept, AGENT),
+    corrected: correctedHashesOf(kept),
     pagePictures,
   });
 
@@ -322,6 +332,53 @@ describe("a book's page pictures: render, read and save in the Agent's run", () 
     expect(s.saved.map((p) => [p.page, p.text])).toEqual([[2, 'the text of page-2']]);
   });
 
+  it('a corrected answer replaces the text of a page that is done, with no paid call; the other pages stay', async () => {
+    const b = book([2, 30]);
+    h.row = { sha256: b.sha256 };
+    const hashes = new Map<string, string>();
+    const s = sink();
+    await run(b, s.pictures);
+    await fd.runAgentOnFile({
+      fileId: b.fileId,
+      ownerId: randomUUID(),
+      sha256: b.sha256,
+      bytes: b.bytes,
+      filename: 'book.pdf',
+      pipeline: AGENT,
+      pipelines,
+      ask: paid,
+      look: (asks) => {
+        for (const a of asks) hashes.set(a.key, a.hash);
+        return undefined as never;
+      },
+    });
+    const answer = (text: string, correct?: true) =>
+      new Map([
+        [
+          hashes.get('page-30')!,
+          { text: JSON.stringify({ Text: text }), model: 'desk', ...(correct ? { correct } : {}) },
+        ],
+      ]);
+    const textNow = async () => {
+      const { filePagesOf } = await import('./page-passages');
+      const got = await filePagesOf({ id: b.fileId, ownerId: 'o', sha256: b.sha256 }, pipelines);
+      const text = new Map(got!.pages.map((p) => [p.page, p.text]));
+      return [text.get(2), text.get(30)];
+    };
+    h.events.length = 0;
+    // An answer that is no correction does not touch a page that is done.
+    await run(b, sink(s.done).pictures, answer('not a correction'));
+    expect(h.events).toEqual([]);
+    expect(await textNow()).toEqual(['the text of page-2', 'the text of page-30']);
+    const s2 = sink(s.done);
+    const out = await run(b, s2.pictures, answer('the right text', true));
+    expect(out).toMatchObject({ status: 'asked', given: 1, pictures: 1 });
+    expect(of('cut:')).toEqual(['cut:30']);
+    expect(of('ask:')).toEqual([]);
+    expect(await textNow()).toEqual(['the text of page-2', 'the right text']);
+    expect(s2.saved.map((p) => [p.page, p.text])).toEqual([[30, 'the right text']]);
+  });
+
   it('a page whose read failed is not saved, and the count is asked all the same', async () => {
     const b = book([2, 5]);
     h.row = { sha256: b.sha256 };
@@ -368,6 +425,11 @@ describe('the pure rules', () => {
       { Key: 'page-3', Text: '' },
     ];
     expect(pagesToRead([1, 2, 3, 4], new Set([2, 3, 4]), stored)).toEqual([1, 3, 4]);
+    const hashed = [
+      { Key: 'page-1', Text: 'one', 'Input hash': 'h1' },
+      { Key: 'page-2', Text: 'two', 'Input hash': 'h2' },
+    ];
+    expect(pagesToRead([1, 2], new Set([1, 2]), hashed, new Set(['h2']))).toEqual([2]);
   });
 
   it('a row that answers an older picture (kept by its key after a stop), or has no text, saves no picture', () => {

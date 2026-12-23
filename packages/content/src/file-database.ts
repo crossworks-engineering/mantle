@@ -1601,6 +1601,9 @@ export async function runAgentOnFile(args: {
   /** The answers a desktop agent gave, by ask ("A desktop agent answers
    *  the asks"): taken with no call, before `ask`. */
   given?: AgentGivenFn;
+  /** The ask hashes with a correction in `given` (correctedHashesOf): a page
+   *  done already is read again when its row answers one of them. */
+  corrected?: ReadonlySet<string>;
   /** A look: the asks go to this function, as a real run would make them,
    *  and the run ends there. Nothing is asked and nothing is written. */
   look?: AgentLookFn;
@@ -1810,6 +1813,7 @@ async function runAgentWindowed(args: {
   state: PipelineState;
   ask: AgentAskFn;
   given?: AgentGivenFn;
+  corrected?: ReadonlySet<string>;
   look?: AgentLookFn;
   pagePictures?: BookPagePictures;
   pageLive?: boolean;
@@ -1844,7 +1848,9 @@ async function runAgentWindowed(args: {
   const marked = input.state.visionPages;
   const pagePictures = marked ? args.pagePictures : undefined;
   const toRead =
-    marked && pagePictures ? pagesToRead(marked, await pagePictures.done(), stored) : marked;
+    marked && pagePictures
+      ? pagesToRead(marked, await pagePictures.done(), stored, args.corrected)
+      : marked;
   const reading = new Set(toRead ?? []);
   const donePages = marked ? marked.filter((n) => !reading.has(n)) : [];
   const stepInput =

@@ -51,20 +51,23 @@ function textOf(row: Readonly<Record<string, unknown>> | undefined): string {
  * The marked pages this run reads: all of them, but a page done already (a
  * saved picture of these bytes with its text) whose text row is in the tab
  * (`stored`). A page with a picture and no row is read again (its ask is
- * answered from the tab by hash when it can be, so most often free).
+ * answered from the tab by hash when it can be, so most often free). So is a
+ * page whose row a person's or a desktop agent's correction names
+ * (`corrected`, by the row's ask hash): the correction is taken with no call.
  */
 export function pagesToRead(
   marked: readonly number[],
   done: ReadonlySet<number>,
   stored: readonly Readonly<Record<string, unknown>>[],
+  corrected: ReadonlySet<string> = new Set(),
 ): number[] {
-  const withText = new Set(
+  const standing = new Set(
     stored
-      .filter((r) => textOf(r) !== '')
+      .filter((r) => textOf(r) !== '' && !corrected.has(String(r[AGENT_HASH_COLUMN] ?? '')))
       .map((r) => String(r[AGENT_KEY_COLUMN] ?? ''))
       .filter((k) => k.startsWith(PAGE_ASK_KEY_PREFIX)),
   );
-  return marked.filter((n) => !(done.has(n) && withText.has(`${PAGE_ASK_KEY_PREFIX}${n}`)));
+  return marked.filter((n) => !(done.has(n) && standing.has(`${PAGE_ASK_KEY_PREFIX}${n}`)));
 }
 
 /**

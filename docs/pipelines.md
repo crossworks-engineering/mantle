@@ -1461,7 +1461,9 @@ again is no new answer, and the run writes nothing for it. A correction is
 of one ask by its hash: when the picture or the pipeline's version
 changes, the ask is a new one and the correction no longer applies. Only an
 Agent's rows take a correction. The rows a Reader made from the file's own
-content have none: a new read builds them again.
+content have none: a new read builds them again. A book page that is done (its
+picture saved, its text row in the tab) is left out of a run, but not when a
+correction names its row: `pagesToRead` puts that page back in the run.
 
 **An Agent that waits for a desktop agent.** An Admin with the settings
 area sets the switch of one Agent: `pipeline_set` with
