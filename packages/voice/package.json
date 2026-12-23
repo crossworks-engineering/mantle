@@ -18,7 +18,7 @@
     "@mantle/std": "workspace:*",
     "@mantle/tracing": "workspace:*",
     "@mantle/voice-client": "workspace:*",
-    "@openrouter/sdk": "^1.5.180",
+    "@openrouter/sdk": "^1.5.265",
     "undici": "^8.14.1"
   },
   "devDependencies": {
