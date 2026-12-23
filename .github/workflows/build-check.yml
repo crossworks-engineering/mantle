@@ -110,6 +110,23 @@ jobs:
       - name: Architecture counts
         run: bun run arch:check
 
+      # qpdf, for the tests of the PDF tools (the CAD tier's test_pdf_shrink.py
+      # and the page cap test below). GitHub's runner installs it here, and a
+      # failed install fails the step: a green run there ran them. The
+      # workstation runner has no sudo, so its image holds qpdf
+      # (infra/ci-runner/Dockerfile); an image built before that has none:
+      # the step says so and those tests skip.
+      - name: qpdf for the parser's PDF tests
+        run: |
+          if ! command -v qpdf >/dev/null; then
+            if [ "${RUNNER_ENVIRONMENT:-}" = self-hosted ]; then
+              echo "::warning::qpdf is not here (rebuild the runner image, infra/ci-runner): the PDF shrink and page cap tests skip"
+            else
+              sudo -n apt-get update -qq
+              sudo -n apt-get install -y -qq --no-install-recommends qpdf
+            fi
+          fi
+
       # The parser's CAD tier (server/parser/cad): the DWG bones'
       # network and circuit rules, and the registry on synthetic DXF files
       # the test writes itself; and the image check's crops (dwg_crop.py),
@@ -167,11 +184,9 @@ jobs:
       # A scanned page whose picture is past the pixel cap, through the real
       # tools: qpdf's cut, the fit (pdfium, in the venv above), then pdfjs,
       # for the chat read and for the book's step. The full test run below
-      # skips this file (it has no PARSER_PYTHON). GitHub's runner installs
-      # qpdf here, and a failed install fails the step: a green run there
-      # ran the test. The workstation runner has no sudo, so its image holds
-      # qpdf (infra/ci-runner/Dockerfile); an image built before that has
-      # none: the step says so and the file skips. About 40 seconds.
+      # skips this file (it has no PARSER_PYTHON). Where there is no
+      # qpdf (the step before the CAD tier tests says so), it skips. About
+      # 100 seconds.
       # After the migrate step, with the two database URLs: the test setup
       # (scripts/test-global-setup.ts) stops a CI run that has none.
       - name: Parser page cap test (qpdf, pdfium, pdfjs)
@@ -180,14 +195,6 @@ jobs:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
         run: |
-          if ! command -v qpdf >/dev/null; then
-            if [ "${RUNNER_ENVIRONMENT:-}" = self-hosted ]; then
-              echo "::warning::qpdf is not here (rebuild the runner image, infra/ci-runner): the page cap test skips"
-            else
-              sudo -n apt-get update -qq
-              sudo -n apt-get install -y -qq --no-install-recommends qpdf
-            fi
-          fi
           bun run test server/parser/src/pdf-split.cap.test.ts
 
       # The tests hold real time limits (an app SQL statement stops at 5 s),
