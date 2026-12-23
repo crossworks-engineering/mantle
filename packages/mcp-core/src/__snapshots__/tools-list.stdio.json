@@ -679,7 +679,7 @@
  },
  {
   "name": "app_adopt_update",
-  "description": "Bring the newest published code of the app that this one was adopted from (`app_get` adoptedFrom) into its DRAFT, and build it. A backup is kept on the app's history first. The live app keeps its code until `app_publish`; a changed database schema applies at once, over the data here. The app's tools run at team rules again until an Admin user trusts them. Changes made to the copy here are replaced in the draft: compare with `code_diff` before you publish.",
+  "description": "Bring the newest published code of the app that this one was adopted from (`app_get` adoptedFrom) into its DRAFT, and build it. A backup is kept on the app's history first. The live app keeps its code until `app_publish`; when the new version changes the database, nothing happens at first and the answer is its script (schema_sql): show the user what it does to the data here, then call again with its schema_hash, and it applies at once. The app's tools run at team rules again until an Admin user trusts them. Changes made to the copy here are replaced in the draft: compare with `code_diff` before you publish.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -690,6 +690,10 @@
     "discard_draft": {
      "type": "boolean",
      "description": "True: replace the unpublished draft it has, when the user says so."
+    },
+    "schema_hash": {
+     "type": "string",
+     "description": "The hash that came with the script, when the user agrees to run it."
     }
    },
    "required": [
@@ -700,7 +704,7 @@
   "annotations": {
    "title": "app_adopt_update",
    "readOnlyHint": false,
-   "destructiveHint": false,
+   "destructiveHint": true,
    "idempotentHint": false,
    "openWorldHint": true
   }

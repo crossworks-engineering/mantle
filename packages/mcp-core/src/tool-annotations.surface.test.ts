@@ -139,6 +139,7 @@ describe('MCP tool hints on the surface', () => {
       'api_skill_set',
       'api_tool_delete',
       'api_tool_update',
+      'app_adopt_update',
       'app_data_write',
       'app_db_schema_set',
       'app_db_seed',

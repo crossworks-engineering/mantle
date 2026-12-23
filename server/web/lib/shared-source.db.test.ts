@@ -583,8 +583,10 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     it('takes a newer version into its draft, with a backup, and keeps the live code', async () => {
       const apps = await import('@mantle/content');
       const { updateAdoptedApp } = await import('@mantle/tools');
-      const update = (discardDraft?: boolean) =>
-        as(reader, () => updateAdoptedApp(anchor, copy, { discardDraft, actorLoginId: reader }));
+      const update = (discardDraft?: boolean, schemaHash?: string) =>
+        as(reader, () =>
+          updateAdoptedApp(anchor, copy, { discardDraft, schemaHash, actorLoginId: reader }),
+        );
       expect(await update()).toMatchObject({
         ok: false,
         error: expect.stringContaining('newest version'),
@@ -607,7 +609,22 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       await moderates(false);
       await expect(update()).rejects.toThrow(/not allowed/);
       await moderates(true);
-      expect(await update()).toMatchObject({ ok: true, app: { published: false, buildOk: true } });
+      // The other box's SQL runs on the data here only for who saw it.
+      const asked = await update();
+      expect(asked).toMatchObject({
+        ok: false,
+        reason: 'schema',
+        schema: { sql: expect.stringContaining('pumps') },
+      });
+      expect(await update(false, 'f'.repeat(64))).toMatchObject({ ok: false, reason: 'schema' });
+      const same = await local(copy);
+      expect(same).toMatchObject({ hasDraft: false, authorLevel: 'admin' });
+      expect(same.manifest.sqlite?.schemaSql).not.toContain('pumps');
+      const { hash } = (asked as { schema: { hash: string } }).schema;
+      expect(await update(false, hash)).toMatchObject({
+        ok: true,
+        app: { published: false, buildOk: true },
+      });
       const staged = await local(copy);
       expect(staged).toMatchObject({
         authorLevel: 'team',

@@ -343,8 +343,22 @@ export type AdoptAppBody = {
   /** The new app's name, if not the source's. */
   title?: string;
 };
-/** Also the answer of POST /api/apps/:id/source-update ({ discardDraft? }):
- *  the source's newer code in an adopted app's draft. */
+/** POST /api/apps/:id/source-update: the source's newer code into an adopted
+ *  app's draft. */
+export type AdoptUpdateBody = {
+  /** Replace the unpublished draft it has. */
+  discardDraft?: boolean;
+  /** The hash of the database script the person saw. */
+  schemaHash?: string;
+};
+/** Its 409: what the person must say yes to first. */
+export type AdoptUpdateRefusal = {
+  error: string;
+  reason?: 'draft' | 'schema';
+  /** With `schema`: the script, which runs on the app's data here. */
+  schema?: { sql: string; hash: string };
+};
+/** The new copy; also the answer of source-update. */
 export type AdoptAppResponse = {
   id: string;
   title: string;

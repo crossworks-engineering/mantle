@@ -97,7 +97,7 @@ import { APP_TIMER_TOOLS } from './builtins-app-timers';
 import { app_render } from './app-render/tool';
 import { adoptSharedApp, updateAdoptedApp } from './app-adopt';
 import { takeAppPreview } from './app-preview-picture';
-import { boxesFor } from './builtins-shared';
+import { boxesFor, PEER_REFUSED } from './builtins-shared';
 import type { BuiltinToolDef, ToolHandlerResult, ToolPrecondition } from './types';
 import { str, strArr } from './coerce';
 import { notFound, toolError } from './errors';
@@ -2466,6 +2466,7 @@ const app_adopt: BuiltinToolDef = {
 const app_adopt_update: BuiltinToolDef = {
   slug: 'app_adopt_update',
   policy: {
+    destructive: true, // the new version's schema script, on the app's live database
     matrix: { action: 'editDraft', param: 'id', kinds: ['app'] },
     effect: 'write',
     spends: 'none',
@@ -2482,7 +2483,7 @@ const app_adopt_update: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: 'Update an adopted app from its box',
   description:
-    "Bring the newest published code of the app that this one was adopted from (`app_get` adoptedFrom) into its DRAFT, and build it. A backup is kept on the app's history first. The live app keeps its code until `app_publish`; a changed database schema applies at once, over the data here. The app's tools run at team rules again until an Admin user trusts them. Changes made to the copy here are replaced in the draft: compare with `code_diff` before you publish.",
+    "Bring the newest published code of the app that this one was adopted from (`app_get` adoptedFrom) into its DRAFT, and build it. A backup is kept on the app's history first. The live app keeps its code until `app_publish`; when the new version changes the database, nothing happens at first and the answer is its script (schema_sql): show the user what it does to the data here, then call again with its schema_hash, and it applies at once. The app's tools run at team rules again until an Admin user trusts them. Changes made to the copy here are replaced in the draft: compare with `code_diff` before you publish.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -2490,6 +2491,10 @@ const app_adopt_update: BuiltinToolDef = {
       discard_draft: {
         type: 'boolean',
         description: 'True: replace the unpublished draft it has, when the user says so.',
+      },
+      schema_hash: {
+        type: 'string',
+        description: 'The hash that came with the script, when the user agrees to run it.',
       },
     },
     required: ['id'],
@@ -2499,12 +2504,25 @@ const app_adopt_update: BuiltinToolDef = {
     if (refused) return refused;
     const id = str(input.id).trim();
     if (!id) return { ok: false, error: 'id is required' };
+    if (keyOrPeerVia(ctx) === 'federation') return { ok: false, error: PEER_REFUSED };
     try {
       const res = await updateAdoptedApp(ctx.ownerId, id, {
         discardDraft: input.discard_draft === true,
+        ...(str(input.schema_hash) ? { schemaHash: str(input.schema_hash) } : {}),
         actor: historyActor(ctx),
         actorLoginId: actingLoginId(ctx.surface),
       });
+      if (!res.ok && res.schema) {
+        return {
+          ok: true,
+          output: {
+            updated: false,
+            why: res.error,
+            schema_sql: res.schema.sql,
+            schema_hash: res.schema.hash,
+          },
+        };
+      }
       if (!res.ok) {
         const hint = res.reason === 'draft' ? ' Pass discard_draft when the user says so.' : '';
         return { ok: false, error: `${res.error}${hint}` };

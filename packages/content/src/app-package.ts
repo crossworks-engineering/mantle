@@ -362,6 +362,9 @@ function readSource(v: unknown, what: string): AppSource {
   return source;
 }
 
+/** The most tools an app may declare (POST /api/apps/import has the same). */
+const MAX_TOOL_SLUGS = 100;
+
 /** An app package from its JSON: every part checked, whoever wrote it (a
  *  file from anywhere, or an app read from a linked box). */
 export function readPackageJson(v: unknown): AppPackage {
@@ -382,9 +385,11 @@ export function readPackageJson(v: unknown): AppPackage {
   const toolSlugs = manifest.toolSlugs;
   if (
     toolSlugs !== undefined &&
-    (!Array.isArray(toolSlugs) || toolSlugs.some((s) => typeof s !== 'string'))
+    (!Array.isArray(toolSlugs) ||
+      toolSlugs.length > MAX_TOOL_SLUGS ||
+      toolSlugs.some((s) => typeof s !== 'string'))
   ) {
-    throw new AppPackageError('manifest.toolSlugs is not a list of tool slugs');
+    throw new AppPackageError(`manifest.toolSlugs is not a list of up to ${MAX_TOOL_SLUGS} tools`);
   }
   const sqlite = manifest.sqlite;
   if (

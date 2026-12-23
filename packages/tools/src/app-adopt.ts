@@ -10,6 +10,7 @@
  * An update is the source's newer code in the copy's DRAFT: a backup first,
  * then a person compares and publishes. Nothing is ever taken on its own.
  */
+import { createHash } from 'node:crypto';
 import {
   declareAppSchema,
   getApp,
@@ -41,8 +42,14 @@ import { SHARED_SCREEN_CAP, sharedBoxes, sharedFile, sharedRead } from './shared
 const logger = log('app-adopt');
 
 /** Why nothing was adopted. `draft`: the app has unpublished work, which the
- *  caller may say to replace. */
-export type AdoptRefusal = { ok: false; error: string; reason?: 'draft' };
+ *  caller may say to replace. `schema`: the new version brings a script for
+ *  the database, which the caller reads and answers with its hash. */
+export type AdoptRefusal = {
+  ok: false;
+  error: string;
+  reason?: 'draft' | 'schema';
+  schema?: { sql: string; hash: string };
+};
 type Adopted = { ok: true; app: AdoptAppResponse };
 
 /** One app of a linked box, as its app_get answers it. */
@@ -238,14 +245,20 @@ async function copyCover(
 }
 
 /**
- * The source's newer code into the draft of an app that was adopted. The
- * backup holds the data too when the new version brings another schema, which
- * applies when the app next opens, as a schema set by hand does.
+ * The source's newer code into the draft of an app that was adopted. When the
+ * new version brings another schema, that is the other box's SQL on the live
+ * data here: it runs only for a caller who saw this exact script
+ * (`schemaHash`), after a backup that holds the data too.
  */
 export function updateAdoptedApp(
   ownerId: string,
   id: string,
-  opts: { discardDraft?: boolean; actor?: AppHistoryActor; actorLoginId?: string | null } = {},
+  opts: {
+    discardDraft?: boolean;
+    schemaHash?: string;
+    actor?: AppHistoryActor;
+    actorLoginId?: string | null;
+  } = {},
 ): Promise<Adopted | AdoptRefusal> {
   return inTurn(async () => {
     await assertItemRight(id, 'manage');
@@ -274,6 +287,15 @@ export function updateAdoptedApp(
         return {
           ok: false,
           error: `The new version's database does not fit the data here, so nothing changed: ${errorMessage(err)}`,
+        };
+      }
+      const hash = createHash('sha256').update(schema).digest('hex');
+      if (opts.schemaHash !== hash) {
+        return {
+          ok: false,
+          reason: 'schema',
+          error: "The new version changes the app's database. Its script runs on the data here.",
+          schema: { sql: schema, hash },
         };
       }
     }

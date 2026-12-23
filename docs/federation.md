@@ -301,8 +301,10 @@ nothing is taken without a click.
 **An update** needs the right to change the app's code. A backup goes on the
 app's history first. The newer code goes into the draft, and a person
 compares it and publishes. When the new version has another database schema,
-the backup holds the data too, the schema is tried on a copy, and then it
-applies at once, as a schema set by hand does. The app goes back to team
+that is the other box's SQL on the data here. So the schema is tried on a
+copy, and the first answer is the script (`reason: 'schema'`), with nothing
+changed. The person reads it and says yes, the call carries the hash of that
+script, and then it applies at once, after a backup that holds the data too. The app goes back to team
 rules, because the new code is not the code an Admin user trusted. A draft
 with unpublished work is replaced only when the person says so.
 

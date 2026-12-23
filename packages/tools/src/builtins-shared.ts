@@ -28,7 +28,8 @@ const POLICY = {
   peerRisky: true,
 } as const;
 
-const PEER_REFUSED = 'shared workspaces are read by the users of this memory core, not by a box.';
+export const PEER_REFUSED =
+  'shared workspaces are read by the users of this memory core, not by a box.';
 
 const BOX = {
   type: 'string',
