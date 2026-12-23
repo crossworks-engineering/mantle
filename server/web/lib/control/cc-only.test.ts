@@ -147,7 +147,7 @@ describe('the scan', () => {
       'server/web/server',
       'server/web/workers',
       'server/api/src',
-      'server/mcp',
+      'server/mcp/src',
       'packages/tools/src',
       'packages/mcp-core/src',
       'packages/runtime/src',
