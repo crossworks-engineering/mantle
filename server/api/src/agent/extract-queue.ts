@@ -105,6 +105,11 @@
  *                          takes the heavy lane (heavyLaneWorkers), is tried
  *                          once and is never re-driven: nothing extracts an
  *                          archive by itself.
+ *   9. No read loops    : a file whose read stops the runner (a stalled
+ *      the runner          event loop, a kill) is put on hold after
+ *                          READ_STOPS_MAX stops, whatever re-queues it: the
+ *                          retries, the dead letters re-driven on each start,
+ *                          the drains (extract-read-stops.ts).
  *
  * Same-node concurrency is excluded by two layers:
  *
@@ -163,6 +168,9 @@ import {
   heavyLaneWorkers,
 } from './extract-lanes.js';
 import { probeExtractionModel } from './extract/model.js';
+import { guardRead, READ_STOPPED_RUNNER, type ReadStopDeps } from './extract-read-stops.js';
+import { readBegins, readEnds, readStopsOf } from './extract/parser-failures.js';
+import { recordTerminalSkip } from './extract/terminal.js';
 import { isAfterRun, runAsksNoModel, runPipelineJob } from './extract/pipeline-run.js';
 import {
   FACTS_PACE_MS,
@@ -173,7 +181,7 @@ import {
 import { runArchiveExtract } from '@mantle/files/archive-extract';
 import { ProviderCircuit } from './provider-circuit.js';
 import { envNum } from '@mantle/config';
-import { startTrace } from '@mantle/tracing';
+import { recordSkippedTrace, startTrace } from '@mantle/tracing';
 import { assertNoViewer } from '@mantle/db/viewer';
 import { answerCacheNow, answerKeepFailed, withAnswerCache } from '@mantle/db/answer-cache';
 import {
@@ -391,6 +399,8 @@ const ceiling = new ExtractCeiling(envNum('EXTRACT_CONCURRENCY'));
 /** Books never pass the book lane's count, and take no place of the one
  *  above (extract-lanes.ts, rule 3). */
 const bookCeiling = new ExtractCeiling(bookLimit);
+/** The reads cut off before, one at a time (point 9, extract-read-stops.ts). */
+const cutOffLine = new ExtractCeiling(1);
 let activeOwnerId: string | null = null;
 let activeExpireMin = EXTRACT_EXPIRE_MIN;
 let reconcileTimer: ReturnType<typeof setInterval> | null = null;
@@ -714,12 +724,16 @@ async function handleExtractJob(
           () => extractNode(nodeId, ownerId),
         )
       : extractNode(nodeId, ownerId);
-  const extract = () =>
-    under.run(() =>
-      archive
-        ? runArchiveExtract(ownerId, nodeId).then(() => {})
-        : pipelineId
-          ? runPipelineJob(
+  // A read of the file's bytes (an extract, a run) is counted, and a file
+  // whose read stops the runner is put on hold (point 9).
+  const read = (work: () => Promise<unknown>) =>
+    guardRead(nodeId, { under, line: cutOffLine }, readStopDeps(ownerId, pipelineId), work);
+  const extract = (): Promise<unknown> =>
+    archive
+      ? under.run(() => runArchiveExtract(ownerId, nodeId))
+      : pipelineId
+        ? read(() =>
+            runPipelineJob(
               ownerId,
               nodeId,
               pipelineId,
@@ -743,9 +757,11 @@ async function handleExtractJob(
                   { progressed: out.status === 'asked' && out.made > 0, from },
                 );
               }
-            })
-          : data.facts
-            ? processDeferredFacts(nodeId, ownerId, data.facts).then(async (out) => {
+            }),
+          )
+        : data.facts
+          ? under.run(() =>
+              processDeferredFacts(nodeId, ownerId, data.facts!).then(async (out) => {
                 // Facts left for later (the cost cap again, or the provider's
                 // "not now"): the rest in a job of their own.
                 if (out.deferred) {
@@ -754,9 +770,9 @@ async function handleExtractJob(
                     from,
                   });
                 }
-              })
-            : readNode(),
-    );
+              }),
+            )
+          : read(readNode);
   // Every paid AI answer of the job is kept as it comes, for its node
   // (@mantle/db answer-cache.ts): a try again after a wait pays for none of
   // them twice. A wait's try again takes an answer its chain's tries could
@@ -820,6 +836,42 @@ async function handleExtractJob(
     nodeId,
     { from: data.wait?.from ? new Date(data.wait.from) : null },
   );
+}
+
+/** The hold of a file whose read stopped the runner (point 9): an extract's
+ *  is a terminal skip (its trace, the node's stamp the drains skip, the
+ *  admins' notice); a run's is its trace alone, as a run says its own end. */
+function readStopDeps(ownerId: string, pipelineId: string | undefined): ReadStopDeps {
+  return {
+    stopsOf: (id) => readStopsOf(id, ownerId),
+    begins: (id) => readBegins(id, ownerId),
+    ends: (id) => readEnds(id, ownerId),
+    hold: async (id, stops) => {
+      const skip = {
+        kind: pipelineId ? ('pipeline_run' as const) : ('extractor_run' as const),
+        ownerId,
+        subjectId: id,
+        subjectKind: 'node',
+        disposition: READ_STOPPED_RUNNER,
+        details: {
+          stops,
+          ...(pipelineId ? { pipeline_id: pipelineId } : {}),
+          hint: 'The read of this file stopped the runner each time it began, so it is on hold. New bytes or a reindex give it a new try.',
+        },
+      };
+      if (pipelineId) {
+        await recordSkippedTrace(skip);
+        return;
+      }
+      const [node] = await db
+        .select({ data: nodes.data })
+        .from(nodes)
+        .where(eq(nodes.id, id))
+        .limit(1);
+      await recordTerminalSkip(skip, node ?? { data: null });
+    },
+    log: (msg) => console.error(`[extract-queue] ${msg}`),
+  };
 }
 
 /** Send a waiting job again (waitAgain) on the main queue, which takes it

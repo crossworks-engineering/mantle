@@ -104,6 +104,10 @@ export const TERMINAL_EXTRACT_SKIPS: readonly string[] = [
   // Past the box's read cap (MANTLE_MAX_UPLOAD_MB): stored as a node, never
   // loaded whole (file-read.ts fileTooLargeToRead).
   'file_too_large',
+  // The read of the file's bytes stopped the runner READ_STOPS_MAX times
+  // (a stalled event loop, a kill): on hold until its bytes change or a
+  // person reads it again (server/api/src/agent/extract-read-stops.ts).
+  'read_stopped_runner',
   'type_not_in_allowlist',
   'conversation_digest',
   'chat_archive',
@@ -121,6 +125,7 @@ export const READ_FAILURE_SKIPS: readonly string[] = [
   'encrypted_pdf',
   'bytes_unavailable',
   'file_too_large',
+  'read_stopped_runner',
 ];
 
 /** The verdict of a file indexed with no model (no assistant reads its

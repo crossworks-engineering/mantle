@@ -23,6 +23,12 @@
  *  - the three lanes carry a heartbeat: a job whose process died (active,
  *    its stamp gone stale) is failed and run again, long before its expiry;
  *    a running job is stamped each quarter of the heartbeat.
+ *  - no read loops the runner (extract-read-stops.ts): a read of a file's
+ *    bytes is counted on the node while it runs and taken out when it ends,
+ *    with `updated_at` kept; a file whose read the process died in three
+ *    times is not read again: its job ends, the node says
+ *    `read_stopped_runner` and the boot drain leaves it; two reads cut off
+ *    before run one after the other.
  *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract-queue.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
@@ -131,6 +137,27 @@ describe.skipIf(!URL)('the extract queue: a heavy lane for drawings', () => {
               jsonb_build_object('filename', ${name}::text, 'size_bytes', ${sizeBytes}::bigint))`;
     return id;
   };
+  /** A file with bytes (a sha256): its reads are counted. `stops`: the
+   *  reads of these bytes the process died in before. */
+  const fileWithBytes = async (name: string, stops = 0): Promise<string> => {
+    const id = randomUUID();
+    const sha = id.replace(/-/g, '').padEnd(64, '0');
+    await su`insert into nodes (id, owner_id, type, title, path, data)
+      values (${id}, ${owner}, 'file', ${name}, 'files',
+              jsonb_build_object('filename', ${name}::text, 'sha256', ${sha}::text))`;
+    const { readBegins } = await import('./extract/parser-failures');
+    for (let i = 0; i < stops; i += 1) {
+      await m.runAsSystem('queue:extract', () => readBegins(id, owner));
+    }
+    return id;
+  };
+  const stopsOf = async (nodeId: string) =>
+    (
+      await su<{ n: number | null; updated_at: Date; skipped: string | null }[]>`
+        select (data->'parser_failures'->('runner:' || (data->>'sha256'))->>'n')::int as n,
+               updated_at, data->'extract_skipped'->>'reason' as skipped
+        from nodes where id = ${nodeId}`
+    )[0]!;
   const jobs = (nodeId: string) =>
     su<{ name: string; state: string; lane: string | null }[]>`
       select name, state, output->>'lane' as lane from pgboss.job
@@ -441,6 +468,83 @@ describe.skipIf(!URL)('the extract queue: a heavy lane for drawings', () => {
       where data->>'nodeId' = ${doc} and name = 'mantle.extract.dead'`;
     expect(dead[0]!.n).toBe(0);
   }, 300_000);
+
+  it('a read is counted while it runs and taken out when it ends, with updated_at kept', async () => {
+    const doc = await fileWithBytes('counted.docx');
+    const before = await stopsOf(doc);
+    expect(before.n).toBeNull();
+    runs.held.add(doc);
+    await q.enqueueExtract(doc);
+    await until('the read began', () => runs.started.includes(doc));
+    expect((await stopsOf(doc)).n).toBe(1);
+    runs.release.get(doc)!();
+    await until('its job is done', async () =>
+      (await jobs(doc)).some((j) => j.name === 'mantle.extract' && j.state === 'completed'),
+    );
+    const after = await stopsOf(doc);
+    expect(after.n).toBeNull();
+    expect(after.updated_at.getTime()).toBe(before.updated_at.getTime());
+  }, 60_000);
+
+  it('a file whose read stopped the runner three times is on hold: not read again, and the drain leaves it', async () => {
+    // What three lives of the runner leave: three reads begun, none ended.
+    const book = await fileWithBytes('stops-the-runner.docx', 3);
+    const before = await stopsOf(book);
+    expect(before.n).toBe(3);
+    // Whatever sends it again (a retry, the dead letters re-driven on a
+    // start, a drain): its job ends with no read.
+    for (let again = 0; again < 2; again += 1) {
+      await q.enqueueExtract(book);
+      await until('its job is done', async () => {
+        const all = await jobs(book);
+        return all.length === again + 1 && all.every((j) => j.state === 'completed');
+      });
+    }
+    expect(runs.started).not.toContain(book);
+    const held = await stopsOf(book);
+    expect(held.skipped).toBe('read_stopped_runner');
+    expect(held.n).toBe(3);
+    expect(held.updated_at.getTime()).toBe(before.updated_at.getTime());
+    // The stamp is a terminal skip: the boot drain's query leaves the file.
+    const { unextractedNodeConds } = await import('@mantle/db');
+    const drained = await m.runAsSystem('test:extract-queue', () =>
+      m.db
+        .select({ id: m.nodes.id })
+        .from(m.nodes)
+        .where(unextractedNodeConds(owner, new Date(Date.now() - 3_600_000))),
+    );
+    expect(drained.map((r) => r.id)).not.toContain(book);
+    const traces = await su<{ n: number }[]>`select count(*)::int as n from traces
+      where subject_id = ${book} and status = 'skipped'
+        and data->>'disposition' = 'read_stopped_runner'`;
+    expect(traces[0]!.n).toBe(2);
+  }, 90_000);
+
+  it('two reads cut off before run one after the other, so only the one that runs is counted', async () => {
+    const [a, b] = [
+      await fileWithBytes('cut-off-a.docx', 1),
+      await fileWithBytes('cut-off-b.docx', 1),
+    ];
+    runs.held.add(a);
+    runs.held.add(b);
+    await q.enqueueExtract(a);
+    await q.enqueueExtract(b);
+    const startedOf = () => [a, b].filter((id) => runs.started.includes(id));
+    await until('one of them began', () => startedOf().length === 1);
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    const [first] = startedOf();
+    expect(startedOf()).toHaveLength(1);
+    const second = first === a ? b : a;
+    expect((await stopsOf(first!)).n).toBe(2);
+    expect((await stopsOf(second)).n).toBe(1);
+    runs.release.get(first!)!();
+    await until('the other began', () => runs.started.includes(second));
+    runs.release.get(second)!();
+    await until('both ended', () => [a, b].every((id) => runs.ended.includes(id)));
+    await until('both counts are out', async () =>
+      (await Promise.all([a, b].map(stopsOf))).every((r) => r.n === null),
+    );
+  }, 90_000);
 
   it('books at once is a saved setting, read live: two books run together once it is 2', async () => {
     // The env value is unset (1 at a time); the saved setting wins (0393).
