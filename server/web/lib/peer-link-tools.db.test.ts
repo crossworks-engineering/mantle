@@ -8,7 +8,7 @@
  *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/peer-link-tools.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Tool } from '@mantle/db';
 import { isBoxLogin } from '@mantle/client-types/box-login';
 
@@ -23,6 +23,21 @@ type Link = {
   actsAs: string | null;
   write: boolean;
 };
+
+// The suites' one master key (the login roles' passwords, cluster-wide) is no
+// sealing key, so a token is sealed by a stand-in that keeps its row's name.
+vi.mock('@mantle/crypto', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  seal: (plain: string, aad: string) => ({
+    ciphertext: Buffer.from(JSON.stringify({ aad, plain })),
+    keyVersion: 1,
+  }),
+  open: (ciphertext: Buffer, aad: string) => {
+    const box = JSON.parse(ciphertext.toString()) as { aad: string; plain: string };
+    if (box.aad !== aad) throw new Error('sealed for another row');
+    return box.plain;
+  },
+}));
 
 describe.skipIf(!URL)('the link tools', () => {
   type Ts = typeof import('@mantle/db/test-support');
@@ -41,7 +56,7 @@ describe.skipIf(!URL)('the link tools', () => {
     const ts = await import('@mantle/db/test-support');
     scratch = await ts.createMigratedScratchDatabase(URL!);
     process.env.DATABASE_URL = scratch.url;
-    process.env.MANTLE_MASTER_KEY = Buffer.alloc(32, 9).toString('base64');
+    process.env.MANTLE_MASTER_KEY ??= 'mantle-viewer-test-key'; // shared: roles are cluster-wide
     process.env.SESSION_SECRET ??= 'peer-link-tools-db-test-secret-32-chars!';
     su = ts.superuserClient(scratch.url);
     await su`insert into auth.users (id, email, password_hash, role, display_name)
