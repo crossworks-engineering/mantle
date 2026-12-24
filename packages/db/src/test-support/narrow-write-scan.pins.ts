@@ -770,6 +770,8 @@ export const NARROW_SCAN_FN_OPEN: Readonly<Record<string, number>> = Object.free
   'packages/runtime/src/heartbeats/tick.ts mantle_turn_heartbeats': 1,
   'packages/search/src/keyword-query.ts mantle_lexeme_df': 1,
   'packages/telegram/src/chat-login.ts mantle_tg_login_moderates': 1,
+  'packages/tools/src/builtins-peer-link.ts mantle_ws_resource_add': 1,
+  'packages/tools/src/builtins-peer-link.ts mantle_ws_resource_remove': 1,
   'packages/tools/src/builtins-replay.ts mantle_tg_replay': 1,
   'packages/tools/src/builtins-secrets.ts mantle_secret_put': 1,
   'packages/tools/src/client-sourced.ts mantle_client_sourced_among': 1,
