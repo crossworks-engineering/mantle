@@ -7,8 +7,7 @@
  * No token passes through the agent. The box that reads makes its own
  * token, keeps it sealed, and answers its link code: the token's SHA-256.
  * The box that shares takes the code and stores the hash, which is all it
- * ever keeps of a token. So nothing here answers or takes a secret, and
- * nothing in a chat or a call log opens a box.
+ * ever keeps of a token. So nothing here answers or takes a secret.
  *
  * `mcpOnly`: a System user's own client; no in-brain agent is granted them.
  * A link that acts as the owner, and the risky tools of one, stay a
@@ -121,6 +120,8 @@ const LINK_POLICY = {
   recipe: { step: 'forbidden' },
   clientSourced: CS.always('changes which other boxes reach this memory core'),
 } as const;
+/** The class of a call that gives an outside box standing access here. */
+const OPENS = { riskClass: 'send' } as const;
 
 const PEER = { type: 'string', description: "The link's name or id, from `peer_list`." } as const;
 const CODE = {
@@ -138,7 +139,7 @@ const ACTS_AS = {
 const peer_link: BuiltinToolDef = {
   slug: 'peer_link',
   mcpOnly: true,
-  policy: { ...LINK_POLICY, scope: { area: 'connectors', systemWhole: true } },
+  policy: { ...LINK_POLICY, scope: { area: 'connectors', systemWhole: true }, ...OPENS },
   name: 'Link another box',
   description:
     "Link this memory core to another box. So that box B reads a workspace of box A: (1) on B `peer_link` A: it answers a `code`; (2) on A `peer_link` B with that `code`: B gets its own login on A (`actsAs`); (3) on A `workspace_user_set` puts that login in the workspace, role `user`; (4) on B `workspace_resource_set` puts A on the workspace whose people may read it. A needs remote MCP on (Settings > MCP). Check on B with `peer_tools`. For the other direction: `peer_rotate` on A, `peer_update` with its code on B. No token is shown: a code is a token's hash. To change a link use `peer_update`.",
@@ -205,10 +206,10 @@ const peer_link: BuiltinToolDef = {
 const peer_update: BuiltinToolDef = {
   slug: 'peer_update',
   mcpOnly: true,
-  policy: { ...LINK_POLICY, scope: { area: 'connectors', systemWhole: true } },
+  policy: { ...LINK_POLICY, scope: { area: 'connectors', systemWhole: true }, ...OPENS },
   name: 'Change a linked box',
   description:
-    "Change what a linked box may do here (Settings > Linked memory cores). Only the fields you send change. `acts_as` binds it to a login ('new-box' makes a new one each time); a new binding starts with Write off. `write` lets it change what that login may change. `enabled: false` stops both directions; only a person turns a link on again. `code` takes the other box's new token by its link code, and its old token stops at once. A link that acts as the owner, and risky tools, are changed by the owner on that screen. See the link with `peer_list`.",
+    "Change what a linked box may do here (Settings > Linked memory cores). Only the fields you send change. `acts_as` binds it to a login ('new-box' makes a new one each time); a new binding starts with Write off. `write` lets it change what that login may change. `enabled: false` stops both directions; only a person turns a link on again. `code` takes the other box's new token by its link code, and its old token stops at once. A link that acts as the owner can only be stopped here (off, or 'nobody'); it and risky tools are set by the owner on that screen. See the link with `peer_list`.",
   inputSchema: {
     type: 'object',
     properties: {

@@ -334,7 +334,7 @@ export function maskKeyLiterals(text: string, mark = '[masked]'): string {
 /** Where a literal may start: after no letter or digit, or after a `%XX`. */
 const START = String.raw`(?:(?<![A-Za-z0-9])|(?<=%[0-9A-Fa-f]{2}))`;
 const KEY_PREFIX_RE = new RegExp(
-  String.raw`${START}(sk-|sk_|rk_|AIza|hf_|gsk_|xai-|pplx-|r8_|gh[pousr]_|github_pat_|glpat-|xox[abprs]-|mtlk_)[A-Za-z0-9_*.-]{6,}`,
+  String.raw`${START}(sk-|sk_|rk_|AIza|hf_|gsk_|xai-|pplx-|r8_|gh[pousr]_|github_pat_|glpat-|xox[abprs]-|mtlk_|mtlpeer_)[A-Za-z0-9_*.-]{6,}`,
   'g',
 );
 const BEARER_RE = new RegExp(String.raw`${START}(Bearer)(\s+|%20)[A-Za-z0-9._~+/*-]{8,}=*`, 'gi');

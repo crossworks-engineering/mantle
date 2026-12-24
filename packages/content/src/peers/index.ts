@@ -42,7 +42,6 @@ export {
   getOutboundToken,
   makeOutboundToken,
   rotateInboundToken,
-  setInboundTokenHash,
   setOutboundToken,
   setPeerEnabled,
   setPeerAccess,

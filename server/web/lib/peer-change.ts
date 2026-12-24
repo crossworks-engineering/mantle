@@ -3,12 +3,7 @@
  * the one function behind PATCH /api/peers/:id and the tools `peer_link`
  * and `peer_update` (lib/peer-admin.ts).
  */
-import {
-  setInboundTokenHash,
-  setOutboundToken,
-  setPeerAccess,
-  setPeerEnabled,
-} from '@mantle/content';
+import { setOutboundToken, setPeerAccess, setPeerEnabled } from '@mantle/content';
 import {
   ACTS_AS_NEW_BOX,
   PEER_OWNER_ONLY,
@@ -78,7 +73,14 @@ export async function changePeer(
   let inboundToken: string | null = null;
   // The guarded write goes first: a refusal, or a bad
   // login to bind, then answers before anything else in the body is written.
-  if (actsAs !== undefined || writeEnabled !== undefined || allowedRiskyTools !== undefined) {
+  // A link code goes in the same write: one another peer holds is refused,
+  // and must not leave the old token with new rights.
+  if (
+    actsAs !== undefined ||
+    writeEnabled !== undefined ||
+    allowedRiskyTools !== undefined ||
+    inboundTokenHash !== undefined
+  ) {
     let bound: Awaited<ReturnType<typeof resolvePeerActsAs>> | undefined;
     if (actsAs === ACTS_AS_NEW_BOX) {
       // A box login of its own (lib/peer-box-login.ts), named after the peer.
@@ -93,6 +95,7 @@ export async function changePeer(
       ...(bound !== undefined ? { actsAs: bound } : {}),
       ...(writeEnabled !== undefined ? { writeEnabled } : {}),
       ...(allowedRiskyTools !== undefined ? { allowedRiskyTools } : {}),
+      ...(inboundTokenHash !== undefined ? { inboundTokenHash } : {}),
       // The owner binding a peer to itself becomes its maker; one moving
       // into that binding, or one someone else made, is re-keyed in the same
       // write.
@@ -101,10 +104,6 @@ export async function changePeer(
     });
     if (!res) return missed();
     inboundToken = res.inboundToken;
-    touched = true;
-  }
-  if (inboundTokenHash !== undefined) {
-    if (!(await setInboundTokenHash(user.id, id, inboundTokenHash, guard))) return missed();
     touched = true;
   }
   if (input.enabled !== undefined) {

@@ -444,6 +444,9 @@ describe('the catch helpers: publicErrorText and errorDetail (A10 lows item 4)',
       expect(detail).not.toContain(leak);
     }
     expect(detail).toContain('openai chat 400');
+    expect(maskKeyLiterals('a box token mtlpeer_abcdefgh-ijklmnop_qrstuv here')).toBe(
+      'a box token mtlpeer_[masked] here',
+    );
     expect(maskKeyLiterals('task-1234567 disk-usage risk-free')).toBe(
       'task-1234567 disk-usage risk-free',
     );

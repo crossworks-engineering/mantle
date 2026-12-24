@@ -47,7 +47,6 @@ const PUBLIC_VALUE_EXPORTS = [
   'revokePeerTypeShare',
   'rotateInboundToken',
   'searchChunksForPeer',
-  'setInboundTokenHash',
   'setOutboundToken',
   'setPeerAccess',
   'setPeerEnabled',

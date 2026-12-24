@@ -255,23 +255,10 @@ export async function rotateInboundToken(
   opts: { unlessBoundTo?: string } = {},
 ): Promise<string | null> {
   const token = mintInboundToken();
-  return (await setInboundTokenHash(ownerId, id, hashToken(token), opts)) ? token : null;
-}
-
-/** Take a token by its hash alone (a link code, peers-crypto.ts): the other
- *  box made it and keeps it. The old token stops at once. `unlessBoundTo` as
- *  rotateInboundToken; false and nothing written when it holds, or when the
- *  peer is gone. A hash another peer holds is a unique violation. */
-export async function setInboundTokenHash(
-  ownerId: string,
-  id: string,
-  hash: string,
-  opts: { unlessBoundTo?: string } = {},
-): Promise<boolean> {
   const [row] = await onFullSystemRoute('peer-access', () =>
     db
       .update(mantlePeers)
-      .set({ inboundTokenHash: hash, updatedAt: new Date() })
+      .set({ inboundTokenHash: hashToken(token), updatedAt: new Date() })
       .where(
         and(
           eq(mantlePeers.id, id),
@@ -281,7 +268,7 @@ export async function setInboundTokenHash(
       )
       .returning({ id: mantlePeers.id }),
   );
-  return !!row;
+  return row ? token : null;
 }
 
 /** Make this box's own token for calling the peer, seal it, and return its
@@ -382,6 +369,11 @@ export async function setPeerAccess(
     actsAs?: { loginId: string } | null;
     writeEnabled?: boolean;
     allowedRiskyTools?: string[];
+    /** Their new token by its hash alone (a link code, peers-crypto.ts): the
+     *  other box made it and keeps it. The old token stops at once. A hash
+     *  another peer holds is a unique violation, and then nothing in this
+     *  change is written. */
+    inboundTokenHash?: string;
     /** The owner binding the peer to itself: recorded as its maker. The
      *  peer gets a new inbound token in the same
      *  statement, returned once, whenever it moves into the owner's binding
@@ -428,6 +420,7 @@ export async function setPeerAccess(
     }
     if (risky !== undefined) set.allowedRiskyTools = risky;
   }
+  if (access.inboundTokenHash !== undefined) set.inboundTokenHash = access.inboundTokenHash;
   let minted: { token: string; hash: string } | null = null;
   if (access.adoptBy) {
     const token = mintInboundToken();

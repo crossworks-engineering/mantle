@@ -336,8 +336,9 @@ that another box calls it with, so that hash is all it needs to be given:
   inbound token.
 
 The code is not a secret. Nobody gets the token (32 random bytes) back from
-it, and a box that is shown the code as a bearer refuses it. So nothing in a
-chat, or in the call log (`mcp_calls`), opens a box.
+it, and a box that is shown the code as a bearer refuses it. The box that
+reads sends its token to the address in the link, at its first call: check the
+address before the other box takes the code.
 
 To let box B read a workspace of box A:
 
@@ -351,17 +352,19 @@ To let box B read a workspace of box A:
 Check it on B with `peer_tools` or `shared_list`. The other tools:
 
 - `peer_update` changes who the link acts as (`new-box`, `nobody`, a member
-  login), its Write switch and its token (by a code), and turns it off.
+  login; Write starts off), its Write switch and its token (by a code), and turns it off.
 - `peer_rotate` makes a new token for calling the other box, and answers its
   code. The other box takes it with `peer_update`. It also opens the second
   direction of a link.
 - `peer_unlink` removes the link. The box login stays, as on the screen.
 
-**What stays with a person, on the screen:** a link that acts as the owner
-(making one, or changing one), risky tools by name, and turning a link on
-again after somebody turned it off (`person-only-acts.ts`). The tools act as
-an Admin user who is not the owner, whoever calls. The address must be
-https. A linked box reaches these tools only when the owner names them on a
+**What stays with a person, on the screen:** making a link act as the owner,
+giving such a link rights or a token, risky tools by name, and turning a link
+on again (`person-only-acts.ts`). `peer_link` and `peer_update` act as an
+Admin user who is not the owner, whoever calls. The tools can stop a link
+that acts as the owner (off, `nobody`, or unlink). An agent that may make
+links can also unlink one that is off and link it again: to keep a box out,
+take its login out of its workspaces too. The address must be https. A linked box reaches these tools only when the owner names them on a
 link that acts as the owner.
 
 The routes and the tools change a peer by one function

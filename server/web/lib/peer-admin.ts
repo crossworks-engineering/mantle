@@ -5,13 +5,7 @@
  * boot (server/main.ts).
  */
 import { authUsers, db, eq, isUniqueViolation } from '@mantle/db';
-import {
-  createPeer,
-  deletePeer,
-  getPeer,
-  makeOutboundToken,
-  setInboundTokenHash,
-} from '@mantle/content';
+import { createPeer, deletePeer, getPeer, makeOutboundToken, setPeerAccess } from '@mantle/content';
 import { registerPeerAdminProvider, type PeerAdminProvider } from '@mantle/tools';
 import { changePeer, type PeerChanger } from '@/lib/peer-change';
 
@@ -46,8 +40,8 @@ export const peerAdminProvider: PeerAdminProvider = {
       } else {
         // The code first: a code in use stops here, before a box login is
         // made. Bound to nobody, the peer still reads nothing.
-        await setInboundTokenHash(ownerId, peer.id, change.inboundTokenHash);
-        const { inboundTokenHash: _taken, ...rest } = change;
+        const { inboundTokenHash, ...rest } = change;
+        await setPeerAccess(ownerId, peer.id, { inboundTokenHash });
         const res = await changePeer(by, peer.id, rest, null);
         if (!res.ok) {
           await undo();
@@ -64,8 +58,11 @@ export const peerAdminProvider: PeerAdminProvider = {
   async update(ownerId, peerId, change, actingLoginId) {
     const by = await changer(ownerId, actingLoginId);
     if (!by) return NO_ACTOR;
+    // Bound to a login over MCP, a link starts closed, also where the screen
+    // gives back what it held before that login ended (setPeerAccess).
+    const closed = change.actsAs ? { writeEnabled: false, allowedRiskyTools: [] } : {};
     try {
-      const res = await changePeer(by, peerId, change, null);
+      const res = await changePeer(by, peerId, { ...closed, ...change }, null);
       if (!res.ok) return { ok: false, error: res.error ?? GONE };
     } catch (err) {
       if (isUniqueViolation(err)) return { ok: false, error: CODE_TAKEN };

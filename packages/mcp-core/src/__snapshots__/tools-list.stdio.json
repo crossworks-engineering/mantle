@@ -4958,47 +4958,6 @@
   }
  },
  {
-  "name": "peer_link",
-  "description": "Link this memory core to another box. So that box B reads a workspace of box A: (1) on B `peer_link` A: it answers a `code`; (2) on A `peer_link` B with that `code`: B gets its own login on A (`actsAs`); (3) on A `workspace_user_set` puts that login in the workspace, role `user`; (4) on B `workspace_resource_set` puts A on the workspace whose people may read it. A needs remote MCP on (Settings > MCP). Check on B with `peer_tools`. For the other direction: `peer_rotate` on A, `peer_update` with its code on B. No token is shown: a code is a token's hash. To change a link use `peer_update`.",
-  "inputSchema": {
-   "type": "object",
-   "properties": {
-    "name": {
-     "type": "string",
-     "maxLength": 200,
-     "description": "The other box's name, e.g. 'Wiki'."
-    },
-    "url": {
-     "type": "string",
-     "maxLength": 500,
-     "description": "Its final https address, e.g. 'https://wiki.example.com'."
-    },
-    "code": {
-     "type": "string",
-     "maxLength": 100,
-     "description": "The other box's link code (`mtllink_...`): lets that box call this one."
-    },
-    "acts_as": {
-     "type": "string",
-     "maxLength": 64,
-     "description": "Who the other box acts as here: 'new-box' (a login of its own, in no workspace yet), 'nobody', or a member login's id. Only with `code`; default 'new-box'."
-    }
-   },
-   "required": [
-    "name",
-    "url"
-   ],
-   "$schema": "http://json-schema.org/draft-07/schema#"
-  },
-  "annotations": {
-   "title": "peer_link",
-   "readOnlyHint": false,
-   "destructiveHint": false,
-   "idempotentHint": false,
-   "openWorldHint": false
-  }
- },
- {
   "name": "peer_rotate",
   "description": "Make a new token for this box to call a linked box with, and answer its link `code`. The token stays here, sealed. Calls to that box are refused until it takes the code with `peer_update`. Use it to open the second direction of a link, or when a token may have leaked. To replace the token THEY call this box with, run `peer_rotate` on their box and `peer_update` here.",
   "inputSchema": {
@@ -5016,48 +4975,6 @@
   },
   "annotations": {
    "title": "peer_rotate",
-   "readOnlyHint": false,
-   "destructiveHint": false,
-   "idempotentHint": false,
-   "openWorldHint": false
-  }
- },
- {
-  "name": "peer_update",
-  "description": "Change what a linked box may do here (Settings > Linked memory cores). Only the fields you send change. `acts_as` binds it to a login ('new-box' makes a new one each time); a new binding starts with Write off. `write` lets it change what that login may change. `enabled: false` stops both directions; only a person turns a link on again. `code` takes the other box's new token by its link code, and its old token stops at once. A link that acts as the owner, and risky tools, are changed by the owner on that screen. See the link with `peer_list`.",
-  "inputSchema": {
-   "type": "object",
-   "properties": {
-    "peer": {
-     "type": "string",
-     "description": "The link's name or id, from `peer_list`."
-    },
-    "acts_as": {
-     "type": "string",
-     "maxLength": 64,
-     "description": "Who the other box acts as here: 'new-box' (a login of its own, in no workspace yet), 'nobody', or a member login's id."
-    },
-    "write": {
-     "type": "boolean",
-     "description": "May call write tools as its login."
-    },
-    "enabled": {
-     "type": "boolean",
-     "description": "Only false: the link is off, both ways."
-    },
-    "code": {
-     "type": "string",
-     "maxLength": 100,
-     "description": "The other box's link code (`mtllink_...`): lets that box call this one."
-    }
-   },
-   "required": [
-    "peer"
-   ],
-   "$schema": "http://json-schema.org/draft-07/schema#"
-  },
-  "annotations": {
-   "title": "peer_update",
    "readOnlyHint": false,
    "destructiveHint": false,
    "idempotentHint": false,
@@ -10477,6 +10394,89 @@
    "destructiveHint": false,
    "idempotentHint": false,
    "openWorldHint": true
+  }
+ },
+ {
+  "name": "peer_link",
+  "description": "Link this memory core to another box. So that box B reads a workspace of box A: (1) on B `peer_link` A: it answers a `code`; (2) on A `peer_link` B with that `code`: B gets its own login on A (`actsAs`); (3) on A `workspace_user_set` puts that login in the workspace, role `user`; (4) on B `workspace_resource_set` puts A on the workspace whose people may read it. A needs remote MCP on (Settings > MCP). Check on B with `peer_tools`. For the other direction: `peer_rotate` on A, `peer_update` with its code on B. No token is shown: a code is a token's hash. To change a link use `peer_update`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "maxLength": 200,
+     "description": "The other box's name, e.g. 'Wiki'."
+    },
+    "url": {
+     "type": "string",
+     "maxLength": 500,
+     "description": "Its final https address, e.g. 'https://wiki.example.com'."
+    },
+    "code": {
+     "type": "string",
+     "maxLength": 100,
+     "description": "The other box's link code (`mtllink_...`): lets that box call this one."
+    },
+    "acts_as": {
+     "type": "string",
+     "maxLength": 64,
+     "description": "Who the other box acts as here: 'new-box' (a login of its own, in no workspace yet), 'nobody', or a member login's id. Only with `code`; default 'new-box'."
+    }
+   },
+   "required": [
+    "name",
+    "url"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "peer_link",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "peer_update",
+  "description": "Change what a linked box may do here (Settings > Linked memory cores). Only the fields you send change. `acts_as` binds it to a login ('new-box' makes a new one each time); a new binding starts with Write off. `write` lets it change what that login may change. `enabled: false` stops both directions; only a person turns a link on again. `code` takes the other box's new token by its link code, and its old token stops at once. A link that acts as the owner can only be stopped here (off, or 'nobody'); it and risky tools are set by the owner on that screen. See the link with `peer_list`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "peer": {
+     "type": "string",
+     "description": "The link's name or id, from `peer_list`."
+    },
+    "acts_as": {
+     "type": "string",
+     "maxLength": 64,
+     "description": "Who the other box acts as here: 'new-box' (a login of its own, in no workspace yet), 'nobody', or a member login's id."
+    },
+    "write": {
+     "type": "boolean",
+     "description": "May call write tools as its login."
+    },
+    "enabled": {
+     "type": "boolean",
+     "description": "Only false: the link is off, both ways."
+    },
+    "code": {
+     "type": "string",
+     "maxLength": 100,
+     "description": "The other box's link code (`mtllink_...`): lets that box call this one."
+    }
+   },
+   "required": [
+    "peer"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "peer_update",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
   }
  },
  {

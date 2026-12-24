@@ -214,7 +214,12 @@ describe.skipIf(!URL)('the link tools', () => {
     await su!`update mantle_peers set acts_as_login_id = ${anchor} where id = ${reader.id}`;
     const token = (await tokenOf(source.id))!;
     const other = content.linkCodeOf('mtlpeer_other');
-    for (const change of [{ code: other }, { write: true }, { enabled: true }]) {
+    for (const change of [
+      { code: other },
+      { write: true },
+      { enabled: true },
+      { acts_as: member },
+    ]) {
       expect(await refused('peer_update', { peer: reader.id, ...change })).toMatch(/owner/);
     }
     expect(await opens(token)).toMatchObject({ id: reader.id });
@@ -222,6 +227,26 @@ describe.skipIf(!URL)('the link tools', () => {
       expect(await refused('peer_update', { peer: source.id, acts_as })).toMatch(/owner/);
     }
     await su!`update mantle_peers set acts_as_login_id = null where id = ${reader.id}`;
+  });
+
+  it('a code in use refuses the whole change: no new rights for the old token', async () => {
+    const used = content.linkCodeOf((await tokenOf(source.id))!);
+    const change = { acts_as: member, write: true, code: used };
+    expect(await refused('peer_update', { peer: source.id, ...change })).toMatch(/already uses/);
+    const [row] = await su!`select acts_as_login_id as login, write_enabled as write
+                            from mantle_peers where id = ${source.id}`;
+    expect(row).toEqual({ login: null, write: false });
+  });
+
+  it('bound again to a login that ended, a link does not get back what it held', async () => {
+    await su!`update mantle_peers set ended_acts_as_login_id = ${member}, write_enabled = true,
+              allowed_risky_tools = '{note_delete}' where id = ${source.id}`;
+    const { link } = await linkOut('peer_update', { peer: source.id, acts_as: member });
+    expect(link).toMatchObject({ actsAs: member, write: false });
+    const [row] = await su!`select allowed_risky_tools as risky from mantle_peers
+                            where id = ${source.id}`;
+    expect(row!.risky).toEqual([]);
+    await linkOut('peer_update', { peer: source.id, acts_as: 'nobody' });
   });
 
   it('a refused link leaves no peer and no login behind', async () => {
