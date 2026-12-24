@@ -76,9 +76,9 @@ describe('checkScanRead', () => {
   });
 
   it('live, the read passes at the threshold (the use may set its own)', async () => {
-    h.outcome = outcome('live', 0.5);
+    h.outcome = outcome('live', 0.1);
     expect(await checkScanRead('o1', page)).toMatchObject({ used: true, passes: true });
-    h.outcome = outcome('live', 0.49);
+    h.outcome = outcome('live', 0.09);
     expect(await checkScanRead('o1', page)).toMatchObject({ used: true, passes: false });
     h.outcome = outcome('live', 0.6, 0.7);
     expect(await checkScanRead('o1', page)).toMatchObject({ passes: false, threshold: 0.7 });

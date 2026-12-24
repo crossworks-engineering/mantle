@@ -69,7 +69,10 @@ export const SCAN_READ_ANCHOR_MIN_LEN = 3;
 export const SCAN_READ_ANCHORS_MIN = 30;
 export const SCAN_READ_AGREE_MIN = 0.8;
 export const SCAN_READ_LINES_MIN_EXPECTED = 10;
-export const SCAN_READ_LINES_MIN_SHARE = 0.8;
+/** Half, not more: the ink bands count ruled lines and box borders as text
+ *  lines too, so a true read of a boxed page reaches 0.5 to 0.8 of them
+ *  (2026-12-24, 43 real pages dropped at 0.8: 40 were true reads). */
+export const SCAN_READ_LINES_MIN_SHARE = 0.5;
 export const SCAN_READ_LINES_MAX_SHARE = 1.5;
 /** Characters (not spaces) a printed line holds at least, for the answer's
  *  line count by its length: lower than a line of prose (about 65) or of a

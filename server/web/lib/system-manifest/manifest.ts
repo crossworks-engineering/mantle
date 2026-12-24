@@ -2507,10 +2507,10 @@ const SHIPPED_WORKERS: readonly ManifestWorker[] = [
         // (its route above, zdr): the owner's word for every box.
         pdf_kind: { enabled: true, mode: 'live', pages: true },
         // New (2026-11-19): is the Scan reader's text of a scanned book page
-        // faithful to the page picture? LIVE at 0.5 (owner decision
-        // 2026-11-19): a read it rejects is stored as unread, never as
+        // faithful to the page picture? LIVE (owner decision 2026-11-19), at
+        // 0.1 since 2026-12-24 (0.5 dropped true reads): a read it rejects is stored as unread, never as
         // text; with no answer the free checks decide (docs/decisions.md).
-        scan_read_check: { enabled: true, mode: 'live', threshold: 0.5 },
+        scan_read_check: { enabled: true, mode: 'live', threshold: 0.1 },
         model_routing: { enabled: false, mode: 'shadow' },
       },
     },

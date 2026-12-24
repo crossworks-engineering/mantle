@@ -116,8 +116,10 @@ describe('scanReadQualityOf', () => {
   it('a read with far fewer lines than the free reads found left rows out', () => {
     const half = ROWS.slice(0, 20).join('\n');
     expect(scanReadQualityOf(half, { expectedLines: 41 }).reasons).toEqual(['too_few_lines']);
-    // 80% of the lines stand: a head line or two read as one is no drop.
+    // 80% of the lines are enough: a head line or two read as one is no drop.
     expect(scanReadQualityOf(ROWS.slice(0, 33).join('\n'), { expectedLines: 41 }).ok).toBe(true);
+    // A boxed page: its borders count as lines, so a true read reaches half.
+    expect(scanReadQualityOf(ROWS.slice(0, 21).join('\n'), { expectedLines: 41 }).ok).toBe(true);
   });
 
   it('with under 10 lines found, or none, the line check is not made', () => {
@@ -146,15 +148,15 @@ describe('scanReadQualityOf', () => {
     expect(scanReadQualityOf(ROWS.slice(0, 10).join('\n'), { expectedLines: 0 }).ok).toBe(true);
   });
 
-  it('a prose page an OCR engine writes as one paragraph is not short; half of it is', () => {
+  it('a prose page an OCR engine writes as one paragraph is not short; a quarter of it is', () => {
     // 30 printed lines of about 65 characters, read whole into one line.
     const prose = Array.from(
       { length: 30 },
       (_, i) => `the inspector shall check line ${i} of the specification before`,
     ).join(' ');
     expect(scanReadQualityOf(prose, { expectedLines: 30 }).ok).toBe(true);
-    const half = prose.slice(0, Math.floor(prose.length / 2.2));
-    expect(scanReadQualityOf(half, { expectedLines: 30 }).reasons).toEqual(['too_few_lines']);
+    const quarter = prose.slice(0, Math.floor(prose.length / 4));
+    expect(scanReadQualityOf(quarter, { expectedLines: 30 }).reasons).toEqual(['too_few_lines']);
     // Its few lines never make it `unverified` either.
     expect(scanReadQualityOf(prose, { ocrWords: [], expectedLines: 30 }).ok).toBe(true);
   });

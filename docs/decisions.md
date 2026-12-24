@@ -753,7 +753,8 @@ its shape (line count, loops).
   pages; about 1.2 s. With no local OCR it is asked on nearly every scanned
   page.
 - **Live on fresh memory cores** (the manifest: `enabled: true, mode: 'live',
-threshold: 0.5`; owner decision 2026-11-19, on the bench numbers above,
+threshold: 0.1`, 0.5 until 2026-12-24: docs/ai-workers.md, "The measure of
+2026-12-24"; owner decision 2026-11-19, on the bench numbers above,
   an exception to "a new use ships in shadow": with no local OCR it is the
   one check of a page's content). In shadow (an operator's choice) the
   answer is only logged. **Existing memory cores without the decider worker get

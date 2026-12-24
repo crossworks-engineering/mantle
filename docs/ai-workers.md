@@ -815,7 +815,7 @@ its picture (no local OCR, so no word of Tesseract to compare). The rules
 and their numbers did not change with the picture read. A bad read
 is any of: no text; `cut` (the answer ended at its token cap, so the end of
 the page is missing); `loop` (one line of 8 characters or more over 4 times
-in a row); `too_few_lines` (fewer lines than 80% of the 10 or more the
+in a row); `too_few_lines` (fewer lines than 50% of the 10 or more the
 picture shows; an answer's lines are the more of its own lines and its
 characters over 45, as a reader may write a prose paragraph as one line; not
 made on a drawing sheet, a page whose longer side is past A3, 420 mm, by the
@@ -830,12 +830,24 @@ the picture shows, and over 10, counting a paragraph by its characters over
 line count: a scanned divider of a few words is read whole. The decider's
 `scan_read_check` (docs/decisions.md) asks Jev whether the read is faithful
 to the page picture where its answer can matter (no other bad reason): LIVE
-at 0.5 on fresh memory cores (owner decision 2026-11-19), so a read it rejects is
+on fresh memory cores (owner decision 2026-11-19), at 0.1, so a read it rejects is
 stored as unread, never as text, and an `unverified` read it calls faithful
 stands. With no answer (Jev failed, the use off) the free checks decide.
 **Existing memory cores without the decider worker get only the free checks**:
 the decider is optional, an upgrade never adds it, and an operator adds it
 (with `scan_read_check` live) to have Jev check their scanned pages.
+
+**The measure of 2026-12-24.** Until then the line rule stood at 80% and the
+decider at 0.5. On a memory core with 1,561 paid reads of real scans, 29%
+were dropped. 193 of those pages were read with Tesseract too, with no model
+call, and 138 had 30 or more of its confident words. The share of those words
+found in the kept read (median): 0.93 for reads the decider dropped, 0.92 for
+the line rule, 0.95 for reads that were kept; none was under 0.5. So the two
+limits went to 0.1 and 50%. Not measured: the faint pages with under 30
+confident words, about a quarter of the sample. On those the bench of
+2026-11-19 saw made-up reads score 0.11 to 0.62, which 0.1 lets pass. A
+memory core that has the decider keeps the threshold in its worker's settings:
+an upgrade does not change it, an Admin does.
 
 **A known limit: very small text on a very large sheet.** The decider gets
 the page picture at 1568 px on its long side at most

@@ -10,7 +10,8 @@
  * from true reads at 0.5 on 59 of 60 cases, and a read of ANOTHER page with
  * the right line count at 0.02 to 0.13, for about $0.00027 a page.
  *
- * Ships LIVE on fresh brains at 0.5 (owner decision 2026-11-19): at or over
+ * Ships LIVE on fresh brains (owner decision 2026-11-19), at 0.1 since
+ * 2026-12-24 (SCAN_READ_CHECK_THRESHOLD says why): at or over
  * the use's threshold the read is judged faithful, under it not, and a read
  * it rejects is stored as unread, never as text. In shadow (an owner's
  * choice) the answer lands in the trace with `used: false` and the caller's
@@ -29,8 +30,11 @@ import { decide } from './decide';
 import { decisionPictureOf, type ShrinkFn } from './picture';
 
 /** The default threshold of a live answer: the probability of "faithful"
- *  at or over which the read is taken. */
-export const SCAN_READ_CHECK_THRESHOLD = 0.5;
+ *  at or over which the read is taken. 0.1 keeps the guard against a read of
+ *  another page (0.02 to 0.13 on the bench). At 0.5 it dropped true reads:
+ *  38 of 40 dropped real pages were true (2026-12-24, jev-1.16; the score
+ *  barely follows how true a read is there). */
+export const SCAN_READ_CHECK_THRESHOLD = 0.1;
 
 /** The longest text the check judges. A page's text is a few thousand
  *  characters; past this the check is not asked (the text is never cut: a
