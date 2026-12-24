@@ -2,8 +2,8 @@
  "stdio owner": {
   "instructions": "At the start of each conversation, call brain_brief with one line on what the person asked. When you answer a real question or find a fact worth keeping, save it with chat_record: the question, a short answer and the facts. This memory core keeps the questions, answers and facts you save; your Admin can see who saved what. This memory core carries Recall: the owner's memory maps and prompts for agents. Before another distinct task, call recall_match with one line on it and apply a strong match. In a domain the owner has mapped, recall_index lists the maps: recall_open one and follow its options instead of searching blind. Pass intent= (one line on why you came) on recall_go and the other recall calls, for the owner's recall log. Before building a mini app with the app_* tools, read app_authoring_guide: host.me() (who runs the app), host.db, host.tools.call, the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists those with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call.",
   "tools": {
-   "count": 396,
-   "sha256": "65120d70f3f823529357b6b53febe410e5772197133e07e8bcbd2d10e1030468"
+   "count": 401,
+   "sha256": "b273c37117aa15a901aaf8c4e943a8884bed4eabe39bf2286f2377292793ebf9"
   },
   "calls": [
    {
@@ -689,8 +689,8 @@
  "admin oauth rw": {
   "instructions": "At the start of each conversation, call brain_brief with one line on what the person asked. When you answer a real question or find a fact worth keeping, save it with chat_record: the question, a short answer and the facts. This memory core keeps the questions, answers and facts you save; your Admin can see who saved what. This memory core carries Recall: the owner's memory maps and prompts for agents. Before another distinct task, call recall_match with one line on it and apply a strong match. In a domain the owner has mapped, recall_index lists the maps: recall_open one and follow its options instead of searching blind. Pass intent= (one line on why you came) on recall_go and the other recall calls, for the owner's recall log. Before building a mini app with the app_* tools, read app_authoring_guide: host.me() (who runs the app), host.db, host.tools.call, the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists those with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for an Admin workspace user). Every create reply names where it landed (landedIn).",
   "tools": {
-   "count": 397,
-   "sha256": "06b4c5b552b494025a89c576503ab18ecc9684b029ba3eee5ee81fd94f3db96f"
+   "count": 402,
+   "sha256": "d21f32a0107bba9427e32a2642356078894912218b255cf0a5860be337b23fad"
   },
   "calls": [
    {

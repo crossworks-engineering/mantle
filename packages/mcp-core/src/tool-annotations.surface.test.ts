@@ -225,6 +225,7 @@ describe('MCP tool hints on the surface', () => {
       'update_notice_off',
       'update_notice_on',
       'worker_group_ensure',
+      'workspace_resource_set',
     ]);
   });
 });

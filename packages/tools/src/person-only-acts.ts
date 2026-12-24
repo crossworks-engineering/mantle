@@ -102,6 +102,14 @@ export const BASE_PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
     where: SETTINGS_TOOLS,
   },
   {
+    // As api_tool_update's `enabled`: an agent turns a link off, never on.
+    tool: 'peer_update',
+    param: 'enabled',
+    agentValue: false,
+    why: 'it turns back on a linked memory core someone turned off',
+    where: 'in Settings > Linked memory cores, on the link',
+  },
+  {
     // Owner, 2026-12-23. No agent value: an agent leaves it out, and shows
     // the script the first answer holds.
     tool: 'app_adopt_update',

@@ -114,6 +114,7 @@ const READS = 'reads only';
 const OUTWARD = 'sends outside the memory core (confirm-gated as well)';
 const WEB = 'reads the web';
 const UNSEEN = 'it runs code or actions whose target its input does not name';
+const LINKS = 'changes which other boxes reach this memory core';
 const LATER = "a run's workers act later, outside this turn";
 const RECALL_GUIDANCE =
   "Recall is the owner's guidance to every agent; a card keeps no client mark";
@@ -383,6 +384,13 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   // only; a client-sourced call always waits for the owner.
   user_email_set: always("changes a login's sign-in email"),
   user_sso_set: always("removes a login's company sign-in link or sets its outside mark"),
+  // Linking boxes (Settings > Linked memory cores): new since main's table,
+  // MCP only; a client-sourced call always waits for the owner.
+  peer_link: always(LINKS),
+  peer_update: always(LINKS),
+  peer_rotate: always(LINKS),
+  peer_unlink: always(LINKS),
+  workspace_resource_set: always('changes what the people of a workspace read'),
 
   // ── Runs, sandboxes, the terminal: targets the input does not name ────────
   run_plan: always(LATER),

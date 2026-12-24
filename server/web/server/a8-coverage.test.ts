@@ -288,6 +288,10 @@ const A8_EXEMPT_TOOLS: readonly string[] = [
   'pdf_render',
   'pdf_tools',
   'peer_call',
+  'peer_link',
+  'peer_rotate',
+  'peer_unlink',
+  'peer_update',
   'pending_get',
   'pending_reject',
   'pipeline_get',
@@ -353,6 +357,7 @@ const A8_EXEMPT_TOOLS: readonly string[] = [
   'web_search',
   'web_search_pro',
   'worker_group_ensure',
+  'workspace_resource_set',
   'workspace_user_set',
 ];
 

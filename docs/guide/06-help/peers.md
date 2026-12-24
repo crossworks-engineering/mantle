@@ -37,6 +37,11 @@ link. Change those in the app. **Risky tools allowed**
 is only for a linked memory core that acts as the owner, at most 64 tools, and most links
 need none.
 
+You can also ask Claude, connected to both memory cores over MCP, to link them
+and share a workspace. It needs a System user on each. No token is shown: the
+two memory cores swap a link code (`mtllink_...`), which opens nothing by
+itself. A link that acts as the owner is still made on this screen.
+
 ## Assistant
 
 - "Does her memory core have the insurance renewal date?"

@@ -4958,6 +4958,113 @@
   }
  },
  {
+  "name": "peer_link",
+  "description": "Link this memory core to another box. So that box B reads a workspace of box A: (1) on B `peer_link` A: it answers a `code`; (2) on A `peer_link` B with that `code`: B gets its own login on A (`actsAs`); (3) on A `workspace_user_set` puts that login in the workspace, role `user`; (4) on B `workspace_resource_set` puts A on the workspace whose people may read it. A needs remote MCP on (Settings > MCP). Check on B with `peer_tools`. For the other direction: `peer_rotate` on A, `peer_update` with its code on B. No token is shown: a code is a token's hash. To change a link use `peer_update`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "maxLength": 200,
+     "description": "The other box's name, e.g. 'Wiki'."
+    },
+    "url": {
+     "type": "string",
+     "maxLength": 500,
+     "description": "Its final https address, e.g. 'https://wiki.example.com'."
+    },
+    "code": {
+     "type": "string",
+     "maxLength": 100,
+     "description": "The other box's link code (`mtllink_...`): lets that box call this one."
+    },
+    "acts_as": {
+     "type": "string",
+     "maxLength": 64,
+     "description": "Who the other box acts as here: 'new-box' (a login of its own, in no workspace yet), 'nobody', or a member login's id. Only with `code`; default 'new-box'."
+    }
+   },
+   "required": [
+    "name",
+    "url"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "peer_link",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "peer_rotate",
+  "description": "Make a new token for this box to call a linked box with, and answer its link `code`. The token stays here, sealed. Calls to that box are refused until it takes the code with `peer_update`. Use it to open the second direction of a link, or when a token may have leaked. To replace the token THEY call this box with, run `peer_rotate` on their box and `peer_update` here.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "peer": {
+     "type": "string",
+     "description": "The link's name or id, from `peer_list`."
+    }
+   },
+   "required": [
+    "peer"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "peer_rotate",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "peer_update",
+  "description": "Change what a linked box may do here (Settings > Linked memory cores). Only the fields you send change. `acts_as` binds it to a login ('new-box' makes a new one each time); a new binding starts with Write off. `write` lets it change what that login may change. `enabled: false` stops both directions; only a person turns a link on again. `code` takes the other box's new token by its link code, and its old token stops at once. A link that acts as the owner, and risky tools, are changed by the owner on that screen. See the link with `peer_list`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "peer": {
+     "type": "string",
+     "description": "The link's name or id, from `peer_list`."
+    },
+    "acts_as": {
+     "type": "string",
+     "maxLength": 64,
+     "description": "Who the other box acts as here: 'new-box' (a login of its own, in no workspace yet), 'nobody', or a member login's id."
+    },
+    "write": {
+     "type": "boolean",
+     "description": "May call write tools as its login."
+    },
+    "enabled": {
+     "type": "boolean",
+     "description": "Only false: the link is off, both ways."
+    },
+    "code": {
+     "type": "string",
+     "maxLength": 100,
+     "description": "The other box's link code (`mtllink_...`): lets that box call this one."
+    }
+   },
+   "required": [
+    "peer"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "peer_update",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "pending_reject",
   "description": "Reject a queued tool call by id and return its row: nothing runs, its status flips to 'rejected', and this cannot be undone. A runner `ask_human` question completes its run step failed(rejected) so the run advances instead of waiting forever. There is no approving over MCP: a person approves in the app (the Pending screen) or on a Telegram card.",
   "inputSchema": {
@@ -8908,6 +9015,48 @@
   }
  },
  {
+  "name": "workspace_resource_set",
+  "description": "Put a linked box on a workspace, or take it off (Settings > Workspaces, Reads from boxes). The people of that workspace then read what the other box shares with this one, live and read only, under Shared. `on: true` adds, `on: false` removes; the same place already is ok (`changed: false`). Everyone in the workspace gets it, so pick one whose people may all read it. Workspace ids are in `workspaces_list`, links in `peer_list`. To put a login in a workspace use `workspace_user_set`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "workspace": {
+     "type": "string",
+     "description": "The workspace's id, from `workspaces_list`."
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "peer"
+     ],
+     "description": "peer: a linked box."
+    },
+    "ref": {
+     "type": "string",
+     "description": "The link's name or id, from `peer_list`."
+    },
+    "on": {
+     "type": "boolean",
+     "description": "true: the workspace reads it. false: it stops."
+    }
+   },
+   "required": [
+    "workspace",
+    "kind",
+    "ref",
+    "on"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "workspace_resource_set",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "workspace_user_set",
   "description": "Set where logins sit: 1 to 20 changes, each `{ loginId, workspaceId, role }` with role `user`, `moderator` or `none` (out). Ids from `users_list`. Never the box owner, never the Admin workspace (who is an Admin is set on the Users screen), never the System workspace (a System user sets it on its screen), never a private workspace; a disabled login is only taken out. Each change answers ok with the place it had (`was`: none, user, moderator) or a reason (`login`, `owner`, `disabled`, `workspace`, `admin`, `system`, `last-moderator`, `refused`); one refused leaves the others.",
   "inputSchema": {
@@ -9490,6 +9639,30 @@
    "title": "page_delete",
    "readOnlyHint": false,
    "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "peer_unlink",
+  "description": "Remove a link: both directions stop, its shares go, and every workspace here that reads from it stops reading. It cannot be undone; link again with `peer_link`. The login it acted as stays (`actsAs` in the answer): take a box login out of its workspaces with `workspace_user_set`. The other box keeps its half until it runs `peer_unlink` too. To stop a link for now use `peer_update` with `enabled: false`.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "peer": {
+     "type": "string",
+     "description": "The link's name or id, from `peer_list`."
+    }
+   },
+   "required": [
+    "peer"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "peer_unlink",
+   "readOnlyHint": false,
+   "destructiveHint": false,
    "idempotentHint": false,
    "openWorldHint": false
   }
@@ -13706,7 +13879,7 @@
  },
  {
   "name": "peer_list",
-  "description": "List the federated Mantle peers configured for this account — other people's Mantle systems you can query for data they've shared with you. Returns each peer's id, name, base URL, and status. Use before peer_query if you're unsure of the exact peer name.",
+  "description": "List the federated Mantle peers configured for this account — other people's Mantle systems you can query for data they've shared with you. Returns each peer's id, name, base URL and status, whether this memory core can call it (`canCall`), the login it acts as here (`actsAs`, null: nobody) and its Write switch (`write`). Use before peer_query if you're unsure of the exact peer name.",
   "inputSchema": {
    "type": "object",
    "properties": {},

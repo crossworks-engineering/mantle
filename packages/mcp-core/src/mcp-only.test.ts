@@ -111,6 +111,13 @@ describe('mcpOnly builtins', () => {
         'recall_map_set_slug',
         'recall_pending',
         'recall_revisions',
+        // Linking boxes (Settings > Linked memory cores), and the boxes a
+        // workspace reads: a System user's client, never an in-brain agent.
+        'peer_link',
+        'peer_rotate',
+        'peer_unlink',
+        'peer_update',
+        'workspace_resource_set',
         // The brain's search languages (Settings): an Admin user's client
         // reads and sets them as the settings screen does.
         'search_languages',

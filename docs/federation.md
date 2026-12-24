@@ -320,6 +320,53 @@ app sees it, a linked box too.
 A user cannot yet use an app on the other box. That comes with writing in
 release 2.
 
+## Linking over MCP
+
+An agent of a System user can make and change a link, so a whole workspace
+share needs no screen (owner, 2026-12-24). The tools are in
+`packages/tools/src/builtins-peer-link.ts`, on MCP only: no in-brain agent
+is granted them.
+
+No token passes through the agent. A box keeps only the SHA-256 of a token
+that another box calls it with, so that hash is all it needs to be given:
+
+- the box that **reads** makes its own token, seals it, and answers a **link
+  code**: `mtllink_` and the token's SHA-256;
+- the box that **shares** takes the code and stores the hash as the peer's
+  inbound token.
+
+The code is not a secret. Nobody gets the token (32 random bytes) back from
+it, and a box that is shown the code as a bearer refuses it. So nothing in a
+chat, or in the call log (`mcp_calls`), opens a box.
+
+To let box B read a workspace of box A:
+
+| Step | On  | Call                                                             | What it does                                                |
+| ---- | --- | ---------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1    | B   | `peer_link` with A's name and address                            | makes the link, answers the `code`                          |
+| 2    | A   | `peer_link` with B's name and address, and the `code`            | makes the link and B's box login (`actsAs`), Write off      |
+| 3    | A   | `workspace_user_set`: that login, the workspace, role `user`     | shares the workspace                                        |
+| 4    | B   | `workspace_resource_set`: the workspace here, the link to A, `on` | its people read what A shares, under Shared                 |
+
+Check it on B with `peer_tools` or `shared_list`. The other tools:
+
+- `peer_update` changes who the link acts as (`new-box`, `nobody`, a member
+  login), its Write switch and its token (by a code), and turns it off.
+- `peer_rotate` makes a new token for calling the other box, and answers its
+  code. The other box takes it with `peer_update`. It also opens the second
+  direction of a link.
+- `peer_unlink` removes the link. The box login stays, as on the screen.
+
+**What stays with a person, on the screen:** a link that acts as the owner
+(making one, or changing one), risky tools by name, and turning a link on
+again after somebody turned it off (`person-only-acts.ts`). The tools act as
+an Admin user who is not the owner, whoever calls. The address must be
+https. A linked box reaches these tools only when the owner names them on a
+link that acts as the owner.
+
+The routes and the tools change a peer by one function
+(`server/web/lib/peer-change.ts`).
+
 ## Status links
 
 A status link lets one box (the admin box) watch others: every few minutes

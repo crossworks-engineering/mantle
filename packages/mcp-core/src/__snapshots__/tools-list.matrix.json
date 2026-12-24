@@ -261,7 +261,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "06b4c5b552b494025a89c576503ab18ecc9684b029ba3eee5ee81fd94f3db96f",
+  "sha256": "d21f32a0107bba9427e32a2642356078894912218b255cf0a5860be337b23fad",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -369,6 +369,9 @@
    "page_update_draft",
    "pdf_render",
    "pdf_tools",
+   "peer_link",
+   "peer_rotate",
+   "peer_update",
    "pending_reject",
    "pipeline_answer",
    "pipeline_install",
@@ -449,6 +452,7 @@
    "user_sso_set",
    "video_ingest",
    "worker_group_ensure",
+   "workspace_resource_set",
    "workspace_user_set",
    "access_grant_remove",
    "ai_worker_delete",
@@ -470,6 +474,7 @@
    "note_delete",
    "page_block_delete",
    "page_delete",
+   "peer_unlink",
    "pipeline_remove",
    "present_delete",
    "recall_card_delete",
@@ -4304,7 +4309,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "e73438de3123364104f0f4d68e9e85789b2f727fdde7d79615eaf6aa13ef0a54",
+  "sha256": "74a1bf3e1694fc9e2b25d83530e766119cf1284964df8344451eb8e288c3e402",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -6398,7 +6403,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "06b4c5b552b494025a89c576503ab18ecc9684b029ba3eee5ee81fd94f3db96f",
+  "sha256": "d21f32a0107bba9427e32a2642356078894912218b255cf0a5860be337b23fad",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6506,6 +6511,9 @@
    "page_update_draft",
    "pdf_render",
    "pdf_tools",
+   "peer_link",
+   "peer_rotate",
+   "peer_update",
    "pending_reject",
    "pipeline_answer",
    "pipeline_install",
@@ -6586,6 +6594,7 @@
    "user_sso_set",
    "video_ingest",
    "worker_group_ensure",
+   "workspace_resource_set",
    "workspace_user_set",
    "access_grant_remove",
    "ai_worker_delete",
@@ -6607,6 +6616,7 @@
    "note_delete",
    "page_block_delete",
    "page_delete",
+   "peer_unlink",
    "pipeline_remove",
    "present_delete",
    "recall_card_delete",
@@ -10441,7 +10451,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "e73438de3123364104f0f4d68e9e85789b2f727fdde7d79615eaf6aa13ef0a54",
+  "sha256": "74a1bf3e1694fc9e2b25d83530e766119cf1284964df8344451eb8e288c3e402",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",

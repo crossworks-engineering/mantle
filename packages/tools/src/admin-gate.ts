@@ -123,6 +123,8 @@ export function isAdminGateRefusal(text: string): boolean {
  *  - peer_list, peer_tools, peer_call, peer_query, peer_node_get,
  *    peer_search_chunks: peer rows and the linked brain over its link (the
  *    ids they take name the PEER's items, never this brain's).
+ *  - peer_link, peer_update, peer_rotate, peer_unlink: peer rows, a peer's
+ *    structure item and a new box login (peer-admin-bridge.ts).
  *  - telegram_send, telegram_edit, telegram_react, telegram_pending,
  *    telegram_mark_processed: Telegram accounts, chats and messages, and
  *    the Bot API (text only), each on the caller's own paired chats only.

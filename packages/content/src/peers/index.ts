@@ -22,7 +22,15 @@
  * exports; neither is API. `peers-exports.test.ts` pins the list below.
  */
 
-export { hashToken, mintInboundToken, tokenMatchesHash, PEER_TOKEN_PREFIX } from '../peers-crypto';
+export {
+  hashOfLinkCode,
+  hashToken,
+  linkCodeOf,
+  mintInboundToken,
+  tokenMatchesHash,
+  PEER_LINK_CODE_PREFIX,
+  PEER_TOKEN_PREFIX,
+} from '../peers-crypto';
 
 export {
   PEERS_ROOT_LABEL,
@@ -32,7 +40,9 @@ export {
   listPeers,
   getPeer,
   getOutboundToken,
+  makeOutboundToken,
   rotateInboundToken,
+  setInboundTokenHash,
   setOutboundToken,
   setPeerEnabled,
   setPeerAccess,

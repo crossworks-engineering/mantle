@@ -243,8 +243,8 @@ async function placeOf(loginId: string, workspaceId: string): Promise<Role> {
   return row.moderator ? 'moderator' : 'user';
 }
 
-/** The membership definer's refusal code (the word after `mantle_ws:`). */
-function definerCode(err: unknown): string | null {
+/** A workspace definer's refusal code (the word after `mantle_ws:`). */
+export function definerCode(err: unknown): string | null {
   for (let e: unknown = err, d = 0; e && d < 4; d++) {
     const m = (e as { message?: unknown }).message;
     const hit = typeof m === 'string' ? /mantle_ws:([a-z_]+)\b/.exec(m) : null;
@@ -305,7 +305,8 @@ async function planChange(
 }
 
 /**
- * Runs a planned definer call, in the acting login's own seats:
+ * Runs a workspace definer call (a user change here, a linked box in
+ * builtins-peer-link.ts), in the acting login's own seats:
  *  - a login's own call (its request or turn scope): in that scope, as the
  *    Team screen's addUser does; the definer acts for the scope's login;
  *  - with no scope (the Control Center's admin channel): the owner's scope
@@ -313,7 +314,7 @@ async function planChange(
  *    as the first owner's assistant attach (server/web workspaces-migrate.ts).
  * The definer checks the seats again under the workspace's lock.
  */
-async function runPlanned(acting: string, call: SQL): Promise<void> {
+export async function runWorkspaceDefiner(acting: string, call: SQL): Promise<void> {
   if (currentWorkspaceScope()) {
     await db.transaction((tx) => tx.execute(call));
     return;
@@ -332,7 +333,7 @@ export async function setWorkspaceUser(
   if ('done' in plan) return plan.done;
   const { base, was } = plan;
   try {
-    await runPlanned(acting, plan.call);
+    await runWorkspaceDefiner(acting, plan.call);
   } catch (err) {
     const code = definerCode(err);
     if (code === 'last_moderator') return { ...base, ok: false, was, reason: 'last-moderator' };

@@ -13,6 +13,7 @@
 
 export {
   PEERS_ROOT_LABEL,
+  PEER_LINK_CODE_PREFIX,
   PEER_TOKEN_PREFIX,
   PEER_ACCESS_SCOPES,
   peerAccessScopeOf,
@@ -20,7 +21,9 @@ export {
   listPeers,
   getPeer,
   getOutboundToken,
+  makeOutboundToken,
   rotateInboundToken,
+  setInboundTokenHash,
   setOutboundToken,
   setPeerEnabled,
   setPeerAccess,
@@ -40,7 +43,9 @@ export {
   activePeerGrantNodeIds,
   getNodeForPeer,
   markPeerContacted,
+  hashOfLinkCode,
   hashToken,
+  linkCodeOf,
   mintInboundToken,
   tokenMatchesHash,
   type PeerAccessResult,

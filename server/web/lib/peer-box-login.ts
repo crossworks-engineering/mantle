@@ -18,11 +18,12 @@ import { hashLoginPassword } from '@/lib/auth';
 import { insertLoginWithWorkspaces } from '@/lib/login-create';
 import { auditFireAndForget, requestMetaFrom } from '@/lib/audit';
 
-/** Make the box login of a peer named `peerName`; its id. */
+/** Make the box login of a peer named `peerName`; its id. `req` is the
+ *  peers route's; null over MCP (peer_link, peer_update). */
 export async function makeBoxLogin(
   peerName: string,
   by: { id: string; email: string },
-  req: Request,
+  req: Request | null,
 ): Promise<{ loginId: string }> {
   const id = randomUUID();
   const email = boxLoginEmail(id);
@@ -41,10 +42,16 @@ export async function makeBoxLogin(
     actorId: by.id,
     actorEmail: by.email,
     action: 'user.create',
-    method: req.method,
-    path: new URL(req.url).pathname,
-    detail: { targetId: id, targetEmail: email, role: 'member', box: true },
-    ...requestMetaFrom(req),
+    method: req?.method ?? 'POST',
+    path: req ? new URL(req.url).pathname : '/api/peers',
+    detail: {
+      targetId: id,
+      targetEmail: email,
+      role: 'member',
+      box: true,
+      ...(req ? {} : { via: 'mcp' }),
+    },
+    ...(req ? requestMetaFrom(req) : {}),
   });
   return { loginId: id };
 }

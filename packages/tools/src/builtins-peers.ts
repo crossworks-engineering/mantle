@@ -10,6 +10,7 @@ import { getPeerNode, listPeers, queryPeer, searchPeerChunks } from '@mantle/con
 import type { BuiltinToolDef, ToolHandlerResult } from './types';
 import { str, strArrOpt, strOpt, numOpt } from './coerce';
 
+import { linkView, PEER_LINK_TOOLS } from './builtins-peer-link';
 import { PEER_MCP_TOOLS } from './builtins-peer-mcp';
 import { toolError } from './errors';
 
@@ -25,18 +26,12 @@ const peer_list: BuiltinToolDef = {
   },
   name: 'List federated peers',
   description:
-    "List the federated Mantle peers configured for this account — other people's Mantle systems you can query for data they've shared with you. Returns each peer's id, name, base URL, and status. Use before peer_query if you're unsure of the exact peer name.",
+    "List the federated Mantle peers configured for this account — other people's Mantle systems you can query for data they've shared with you. Returns each peer's id, name, base URL and status, whether this memory core can call it (`canCall`), the login it acts as here (`actsAs`, null: nobody) and its Write switch (`write`). Use before peer_query if you're unsure of the exact peer name.",
   inputSchema: { type: 'object', properties: {} },
   handler: async (_input, ctx): Promise<ToolHandlerResult> => {
     try {
       const peers = await listPeers(ctx.ownerId);
-      const rows = peers.map((p) => ({
-        id: p.id,
-        name: p.displayName,
-        baseUrl: p.baseUrl,
-        status: p.status,
-        enabled: p.enabled,
-      }));
+      const rows = peers.map(linkView);
       ctx.step?.setMeta({ count: rows.length });
       return { ok: true, output: { peers: rows, count: rows.length } };
     } catch (err) {
@@ -179,4 +174,6 @@ export const PEER_TOOLS: readonly BuiltinToolDef[] = [
   peer_node_get,
   // Over the peer's MCP endpoint, as the login the peer binds us to.
   ...PEER_MCP_TOOLS,
+  // The link itself, and the workspaces that read from it.
+  ...PEER_LINK_TOOLS,
 ];

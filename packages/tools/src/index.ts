@@ -558,6 +558,15 @@ export {
   type SsoAction,
 } from './login-admin-bridge';
 export {
+  registerPeerAdminProvider,
+  getPeerAdminProvider,
+  PEER_ADMIN_UNAVAILABLE,
+  type PeerActsAs,
+  type PeerAdminAnswer,
+  type PeerAdminChange,
+  type PeerAdminProvider,
+} from './peer-admin-bridge';
+export {
   registerBoxStatusProvider,
   getBoxStatusProvider,
   shapeBoxStatus,

@@ -5,7 +5,14 @@
  * mismatches and malformed stored hashes.
  */
 import { describe, expect, it } from 'vitest';
-import { PEER_TOKEN_PREFIX, hashToken, mintInboundToken, tokenMatchesHash } from './peers-crypto';
+import {
+  PEER_TOKEN_PREFIX,
+  hashOfLinkCode,
+  hashToken,
+  linkCodeOf,
+  mintInboundToken,
+  tokenMatchesHash,
+} from './peers-crypto';
 
 describe('mintInboundToken', () => {
   it('carries the recognisable prefix', () => {
@@ -53,5 +60,31 @@ describe('tokenMatchesHash', () => {
     const t = mintInboundToken();
     expect(tokenMatchesHash(t, 'not-a-hash')).toBe(false);
     expect(tokenMatchesHash(t, '')).toBe(false);
+  });
+});
+
+describe('link codes', () => {
+  it("carries the token's hash and never the token", () => {
+    const t = mintInboundToken();
+    const code = linkCodeOf(t);
+    expect(code).toMatch(/^mtllink_[0-9a-f]{64}$/);
+    expect(code).not.toContain(t.slice(PEER_TOKEN_PREFIX.length));
+    expect(tokenMatchesHash(t, hashOfLinkCode(code)!)).toBe(true);
+  });
+
+  it('reads a code with space around it, and nothing else', () => {
+    const code = linkCodeOf('mtlpeer_x');
+    expect(hashOfLinkCode(` ${code}\n`)).toBe(hashToken('mtlpeer_x'));
+    for (const bad of [
+      '',
+      mintInboundToken(),
+      hashToken('x'),
+      code.toUpperCase(),
+      code.slice(0, -1),
+      `${code}0`,
+      `x ${code}`,
+    ]) {
+      expect(hashOfLinkCode(bad), bad).toBeNull();
+    }
   });
 });

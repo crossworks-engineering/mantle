@@ -121,7 +121,7 @@ const EXPECTED: ReadonlyArray<readonly [string, RegExp]> = [
   // canvas library the sweep made up, are refused by name.
   [
     'not found',
-    /\bnot found\b|^(Error: )?No (Recall map|revision|peers are configured|linked memory cores yet|diagram type '|canvas library ')|no such message|no entry|not found or already decided|no indexed passages|No such app on your MCP connection|There is no pipeline "|There is no own pipeline "/i,
+    /\bnot found\b|^(Error: )?No (Recall map|revision|link '|peers are configured|linked memory cores yet|diagram type '|canvas library ')|no such message|no entry|not found or already decided|no indexed passages|No such app on your MCP connection|There is no pipeline "|There is no own pipeline "/i,
   ],
   // app_adopt_update on an app the sweep made here.
   ['not adopted', /This app is not a copy from a linked box/],
@@ -318,6 +318,9 @@ describe.skipIf(!URL)('W7a: the Admin assistant and the Admin MCP run in a scope
     // user_sso_list, user_sso_set), as the web process installs it at boot.
     const { installLoginAdminProvider } = await import('../lib/login-admin');
     installLoginAdminProvider();
+    // The links of other boxes (peer_link, peer_update), the same way.
+    const { installPeerAdminProvider } = await import('../lib/peer-admin');
+    installPeerAdminProvider();
     const { installModelCheckProvider } = await import('../lib/system-manifest/model-check-db');
     installModelCheckProvider();
     await asSuperuser()(sql`insert into auth.users (id, email, password_hash, is_owner, role, display_name) values

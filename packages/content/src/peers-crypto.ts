@@ -28,6 +28,27 @@ export function hashToken(token: string): string {
   return createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
+/** What a link code starts with, so nobody takes one for a token. */
+export const PEER_LINK_CODE_PREFIX = 'mtllink_';
+
+/**
+ * A link code: what links two boxes without a token passing through a person
+ * or an agent (docs/federation.md, "Linking over MCP"). The box that calls
+ * makes its own token, keeps it sealed, and gives out this: the token's
+ * SHA-256. The box that answers stores that hash, all it ever keeps of an
+ * inbound token. The code is no secret: nobody gets the token (32 random
+ * bytes) back from it, and no box takes the code for one.
+ */
+export function linkCodeOf(token: string): string {
+  return PEER_LINK_CODE_PREFIX + hashToken(token);
+}
+
+/** The token hash a link code carries, or null when it is not one. */
+export function hashOfLinkCode(code: string): string | null {
+  const hash = /^mtllink_([0-9a-f]{64})$/.exec(code.trim())?.[1];
+  return hash ?? null;
+}
+
 /**
  * Constant-time compare of a presented token against a stored hash. Equivalent
  * to `hashToken(presented) === stored`, but the timingSafeEqual guards against

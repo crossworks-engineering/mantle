@@ -47,7 +47,7 @@ export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   openrouter: 'model market data: rankings, benchmarks, task share',
   page: 'rich documents: drafts, blocks, commit, share',
   pdf: 'print to PDF, work on PDF files',
-  peer: 'other memory cores linked to this one: ask them, search them, their tools',
+  peer: 'other memory cores linked to this one: link, ask, search, call their tools',
   shared: 'workspaces another box shares with the user: list, search and read them',
   pending: 'tool calls waiting for approval: list, read, reject',
   pipeline: 'the pipelines that read files into their databases: list, set, test, re-read',
@@ -65,5 +65,6 @@ export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   update: 'the box-wide update notice, and how the assistant behaves with the user',
   user: "a login's sign-in email and its company sign-in link",
   web: 'web search, page fetch, crawl or map a site',
+  workspace: 'who sits in a workspace, and the linked boxes it reads',
   worker: 'worker groups, or panels, for background runs',
 };

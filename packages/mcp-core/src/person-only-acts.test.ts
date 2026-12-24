@@ -123,6 +123,7 @@ describe('the list', () => {
       'api_tool_update.requires_confirm=true',
       // An agent never sends it.
       'app_adopt_update.schema_hash=undefined',
+      'peer_update.enabled=false',
     ]);
     // The edition's rows come after base's, and take none away.
     expect(PERSON_ONLY_ACTS.slice(0, BASE_PERSON_ONLY_ACTS.length)).toEqual([

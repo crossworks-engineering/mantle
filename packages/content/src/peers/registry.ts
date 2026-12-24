@@ -24,7 +24,7 @@ import {
   withNodeInsertHeads,
 } from '@mantle/db';
 import { open, seal } from '@mantle/crypto';
-import { hashToken, mintInboundToken, tokenMatchesHash } from '../peers-crypto';
+import { hashToken, linkCodeOf, mintInboundToken, tokenMatchesHash } from '../peers-crypto';
 import { asKindRootRepair } from '../kind-root';
 
 export const PEERS_ROOT_LABEL = 'peers';
@@ -255,10 +255,23 @@ export async function rotateInboundToken(
   opts: { unlessBoundTo?: string } = {},
 ): Promise<string | null> {
   const token = mintInboundToken();
+  return (await setInboundTokenHash(ownerId, id, hashToken(token), opts)) ? token : null;
+}
+
+/** Take a token by its hash alone (a link code, peers-crypto.ts): the other
+ *  box made it and keeps it. The old token stops at once. `unlessBoundTo` as
+ *  rotateInboundToken; false and nothing written when it holds, or when the
+ *  peer is gone. A hash another peer holds is a unique violation. */
+export async function setInboundTokenHash(
+  ownerId: string,
+  id: string,
+  hash: string,
+  opts: { unlessBoundTo?: string } = {},
+): Promise<boolean> {
   const [row] = await onFullSystemRoute('peer-access', () =>
     db
       .update(mantlePeers)
-      .set({ inboundTokenHash: hashToken(token), updatedAt: new Date() })
+      .set({ inboundTokenHash: hash, updatedAt: new Date() })
       .where(
         and(
           eq(mantlePeers.id, id),
@@ -268,7 +281,15 @@ export async function rotateInboundToken(
       )
       .returning({ id: mantlePeers.id }),
   );
-  return row ? token : null;
+  return !!row;
+}
+
+/** Make this box's own token for calling the peer, seal it, and return its
+ *  link code: the peer takes the code and the token itself is never shown.
+ *  Null when the peer is gone. */
+export async function makeOutboundToken(ownerId: string, id: string): Promise<string | null> {
+  const token = mintInboundToken();
+  return (await setOutboundToken(ownerId, id, token)) ? linkCodeOf(token) : null;
 }
 
 /**

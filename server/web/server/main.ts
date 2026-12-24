@@ -84,6 +84,11 @@ installServicesProvider();
 const { installLoginAdminProvider } = await import('../lib/login-admin');
 installLoginAdminProvider();
 
+// Linking boxes over MCP (peer_link, peer_update): the box login and the
+// owner rule live in server/web (packages/tools peer-admin-bridge.ts).
+const { installPeerAdminProvider } = await import('../lib/peer-admin');
+installPeerAdminProvider();
+
 // The model check over MCP (config_models_check): it reads the system
 // manifest, which lives in server/web (packages/tools model-check-bridge.ts).
 const { installModelCheckProvider } = await import('../lib/system-manifest/model-check-db');

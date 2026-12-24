@@ -54,7 +54,7 @@
     "DELETE /api/pdf-passwords/:id": {
       "none": "low use: only a person with a locked PDF needs this list"
     },
-    "DELETE /api/peers/:id": { "planned": "peer_unlink" },
+    "DELETE /api/peers/:id": "peer_unlink",
     "DELETE /api/peers/:id/shares": { "planned": "peer_share_remove" },
     "DELETE /api/pipelines/:id": "pipeline_remove",
     "DELETE /api/presents/:id": "present_delete",
@@ -88,7 +88,10 @@
     "DELETE /api/users/:id/agent": { "planned": "user_agent_set" },
     "DELETE /api/users/:id/devices/:jti": { "planned": "user_device_end" },
     "DELETE /api/users/:id/oidc": "user_sso_set",
-    "DELETE /api/workspaces/:id/resources/:kind/:refId": { "planned": "workspace_resource_remove" },
+    "DELETE /api/workspaces/:id/resources/:kind/:refId": {
+      "tool": "workspace_resource_set",
+      "gap": "a linked box only: a connector or an assistant is still taken off on the screen"
+    },
     "DELETE /api/workspaces/:id/users/:loginId": { "planned": "workspace_user_remove" },
     "DELETE /scim/v2/Users/:id": { "none": "outside: the identity provider calls this" },
     "GET /.well-known/oauth-authorization-server": {
@@ -346,7 +349,7 @@
     },
     "GET /api/peers": {
       "tool": "peer_list",
-      "gap": "leaves out actsAs, writeEnabled, allowedRiskyTools, description"
+      "gap": "leaves out allowedRiskyTools, description and the last contact"
     },
     "GET /api/peers/:id/shares": { "planned": "peer_share_list" },
     "GET /api/peers/nodes": "search",
@@ -570,7 +573,10 @@
     "PATCH /api/notes/:id": "note_update",
     "PATCH /api/openapi-connectors/:slug": { "planned": "connector_update" },
     "PATCH /api/pages/:id": { "tool": "page_update", "gap": "no width" },
-    "PATCH /api/peers/:id": { "planned": "peer_update" },
+    "PATCH /api/peers/:id": {
+      "tool": ["peer_update", "peer_rotate"],
+      "gap": "never a link that acts as the owner, nor risky tools: the owner does that on the screen; takes no token, only a link code"
+    },
     "PATCH /api/pending/:id": {
       "tool": "pending_reject",
       "gap": "approving stays with a person, in the app or on a Telegram card"
@@ -618,7 +624,9 @@
     },
     "PATCH /api/v1/tasks/:id": { "none": "outside: the API key surface, a door beside MCP" },
     "PATCH /api/workspaces/:id": { "planned": "workspace_update" },
-    "PATCH /api/workspaces/:id/resources/:kind/:refId": { "planned": "workspace_resource_set" },
+    "PATCH /api/workspaces/:id/resources/:kind/:refId": {
+      "none": "a connector's Write tick, on the screen; a linked box is read only and has none"
+    },
     "PATCH /api/workspaces/:id/users/:loginId": {
       "tool": "workspace_user_set",
       "gap": "never the Admin or System workspace (a role, and a person's act); never a private workspace"
@@ -906,8 +914,14 @@
     "POST /api/pdf-passwords": {
       "none": "low use: only a person with a locked PDF knows the value"
     },
-    "POST /api/peers": { "planned": "peer_link" },
-    "POST /api/peers/:id/rotate": { "planned": "peer_rotate" },
+    "POST /api/peers": {
+      "tool": "peer_link",
+      "gap": "https only; never acts as the owner; no token in or out, a link code instead"
+    },
+    "POST /api/peers/:id/rotate": {
+      "tool": "peer_update",
+      "gap": "the other box makes the new token (peer_rotate there) and this one takes its link code, so no token is shown"
+    },
     "POST /api/peers/:id/shares": { "planned": "peer_share_set" },
     "POST /api/pipelines": "pipeline_install",
     "POST /api/pipelines/:id/reread": "pipeline_reread",
@@ -1069,7 +1083,10 @@
     "POST /api/v1/tasks": { "none": "outside: the API key surface, a door beside MCP" },
     "POST /api/workspaces": { "planned": "workspace_create" },
     "POST /api/workspaces/:id/archive": { "planned": "workspace_archive" },
-    "POST /api/workspaces/:id/resources": { "planned": "workspace_resource_set" },
+    "POST /api/workspaces/:id/resources": {
+      "tool": "workspace_resource_set",
+      "gap": "a linked box only: a connector or an assistant is still put on by the screen"
+    },
     "POST /api/workspaces/:id/users": {
       "tool": "workspace_user_set",
       "gap": "never the Admin or System workspace (a role, and a person's act); never a private workspace; no new place for a disabled login"
@@ -1174,6 +1191,8 @@
     "PUT /scim/v2/Users/:id": { "none": "outside: the identity provider calls this" }
   },
   "rightsDiffer": {
+    "DELETE /api/workspaces/:id/resources/:kind/:refId|workspace_resource_set|narrower": "no real difference: the route is open to a login, and the definer behind both asks the connectors area for this kind",
+    "POST /api/workspaces/:id/resources|workspace_resource_set|narrower": "no real difference: the route is open to a login, and the definer behind both asks the connectors area for this kind",
     "PATCH /api/workspaces/:id/users/:loginId|workspace_user_set|narrower": "on purpose: the tool is the users area only (a box Admin, or the Control Center); a Moderator manages its own workspace on the Team screen, not through an agent",
     "POST /api/workspaces/:id/users|workspace_user_set|narrower": "on purpose: the tool is the users area only (a box Admin, or the Control Center); a Moderator adds people on the Team screen, not through an agent",
     "DELETE /api/contacts/:id|contact_delete|wider": "no real difference: the kind is Admin only, so a member gets nothing",
