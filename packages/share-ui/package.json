@@ -48,7 +48,7 @@
   },
   "dependencies": {
     "@dicebear/core": "^10.7.0",
-    "@dicebear/styles": "^10.6.0",
+    "@dicebear/styles": "^11.2.0",
     "@mantle/client-types": "workspace:*",
     "@mantle/content-core": "workspace:*",
     "@radix-ui/react-label": "^2.1.18",
