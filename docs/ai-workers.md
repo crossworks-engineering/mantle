@@ -708,7 +708,9 @@ longer sent). The core's paid ask (`pipelineAskOf`,
 server/api/src/agent/extract/pipeline-ask.ts) reads the ask's picture with
 `runScanReader`: a good read is the page's text (the row's Model
 `scan_reader:picture`, `SCAN_READER_LABEL`); a bad read is a row with no
-text (unread; a run again takes the row by hash and pays nothing); a figure
+text and the Model `scan_reader:bad_read` (unread; a run again takes the row
+by hash and pays nothing). An empty row of before 2026-12-24 says
+`scan_reader:picture`: a run judges its kept answer again, with no paid read; a figure
 goes on to vision; with no Scan reader the page is skipped with no stop
 (`ASK_SKIPPED_NO_SCAN_READER`): the run's other pages go on, and the run is
 not marked done, so the next run reads it. Readers of the Model match the

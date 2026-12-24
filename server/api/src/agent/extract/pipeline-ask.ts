@@ -103,6 +103,7 @@ import {
   runVisionWorker,
   scanPictureFit,
   scanVerdictOf,
+  SCAN_PAGE_BAD_READ_LABEL,
   SCAN_PAGE_TOO_LARGE_LABEL,
   SCAN_READ_KIND,
   SCAN_READER_LABEL,
@@ -337,13 +338,20 @@ export function pipelineAskOf(
         const good = v.verdict === 'good';
         h.setMeta({ judged: good ? 'good' : 'bad' });
         const name = ask.fields[0]!.name;
-        const model = SCAN_READER_LABEL;
         // Judged bad: the page stays unread (no text), recorded so a run
         // again pays nothing for it.
-        if (!good) return { ok: true, output: { values: { [name]: null }, model } };
+        if (!good) {
+          return {
+            ok: true,
+            output: { values: { [name]: null }, model: SCAN_PAGE_BAD_READ_LABEL },
+          };
+        }
         return {
           ok: true,
-          output: { values: { [name]: out.text.slice(0, PAGE_TEXT_ANSWER_MAX_CHARS) }, model },
+          output: {
+            values: { [name]: out.text.slice(0, PAGE_TEXT_ANSWER_MAX_CHARS) },
+            model: SCAN_READER_LABEL,
+          },
         };
       },
     );

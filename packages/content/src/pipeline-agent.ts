@@ -107,6 +107,13 @@ const FIXED_COLUMNS: ReadonlySet<string> = new Set(
   [AGENT_KEY_COLUMN, AGENT_MODEL_COLUMN, AGENT_HASH_COLUMN].map((c) => c.toLowerCase()),
 );
 
+/** The Model of a scanned page's read. A row with this Model and no text was
+ *  judged bad by the rules of before 2026-12-24, which dropped true reads:
+ *  it is no answer, so a run asks again and the read is judged again (from
+ *  the kept answer, with no paid read). A read judged bad since then says
+ *  `scan_reader:bad_read`, which stands. */
+const SCAN_READ_MODEL = 'scan_reader:picture';
+
 /** One checked ask: what the core sends, and the hash of it. */
 export type AgentAsk = {
   key: string;
@@ -638,7 +645,11 @@ export async function agentRows(
     text(r[AGENT_MODEL_COLUMN]),
     text(r[AGENT_HASH_COLUMN]),
   ];
-  const byHash = new Map(stored.map((r) => [text(r[AGENT_HASH_COLUMN]), r]));
+  const judgeAgain = (r: Readonly<Record<string, unknown>>) =>
+    r[AGENT_MODEL_COLUMN] === SCAN_READ_MODEL && fields.every((f) => !text(r[f]));
+  const byHash = new Map(
+    stored.filter((r) => !judgeAgain(r)).map((r) => [text(r[AGENT_HASH_COLUMN]), r]),
+  );
   const byKey = new Map(stored.map((r) => [text(r[AGENT_KEY_COLUMN]), r]));
   // The stored list rows, by the hash of their ask.
   // The rows of ONE key a hash: two asks with the same picture (two equal

@@ -3531,8 +3531,8 @@ Agent's run does three things in one job, with no hand-over to another:
   reader alone, whose model reads the page's picture (the cut marks the ask
   as a scanned page; it is not sent), with its `Lines` from the tab `Pages`
   (server/api/src/agent/extract/pipeline-ask.ts): a read the check judges
-  good is the page's text; a read judged bad is a row with no text (the page
-  stays unread, and a run again pays nothing for it); a picture past 7 MB is
+  good is the page's text; a read judged bad is a row with no text and the
+  Model `scan_reader:bad_read` (the page stays unread, and a run again pays nothing for it); a picture past 7 MB is
   first made a JPEG (`scanPictureFit`), and one still past it is a row with
   no text and the Model `scan_reader:too_large`, with no call and no step of
   the day count, so the run goes on; a page the reader

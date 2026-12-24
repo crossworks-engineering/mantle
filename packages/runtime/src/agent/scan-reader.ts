@@ -65,6 +65,11 @@ export const SCAN_READER_LABEL = `scan_reader:${SCAN_READ_KIND}`;
  *  good (server/api pipeline-ask.ts). The prefix is the Scan reader's. */
 export const SCAN_PAGE_TOO_LARGE_LABEL = 'scan_reader:too_large';
 
+/** The Model of a book's page row whose read was judged bad: no text. A row
+ *  of before 2026-12-24 says SCAN_READER_LABEL instead, and a run judges it
+ *  again, from the kept answer (@mantle/content pipeline-agent.ts). */
+export const SCAN_PAGE_BAD_READ_LABEL = 'scan_reader:bad_read';
+
 /**
  * The system text of the read, as benched on 2026-12-12 (docs/ai-workers.md,
  * "The Scan reader"). The same text is in scripts/scan-reader/harness.py

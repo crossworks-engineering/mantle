@@ -510,7 +510,7 @@ describe('the Scan reader of a scanned page', () => {
     scanOut = { ...scanOut, quality: quality(false, ['loop']) };
     expect(await run()).toEqual({
       ok: true,
-      output: { values: { Text: null }, model: 'scan_reader:picture' },
+      output: { values: { Text: null }, model: 'scan_reader:bad_read' },
     });
     expect(visionCalls).toBe(0);
     expect(paid()).toHaveLength(1);

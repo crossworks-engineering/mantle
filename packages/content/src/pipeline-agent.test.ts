@@ -238,6 +238,23 @@ describe('agentRows: the tab is the store of paid answers', () => {
     expect(second.sheet).toEqual(first.sheet);
   });
 
+  it('an old empty scan read is asked again; a page judged bad since then is not', async () => {
+    const first = await agentRows('Title block', asks(), [], paid().fn);
+    const empty = (Model: string) =>
+      storedOf(first.sheet!).map((r) => ({ ...r, 'Line number': null, Revision: null, Model }));
+    const p = paid();
+    const out = await agentRows('Title block', asks(), empty('scan_reader:picture'), p.fn);
+    expect(p.seen).toEqual(['sheet', 'side']);
+    expect(out.sheet!.rows[0]!.slice(0, 2)).toEqual(['sheet', 'L-sheet']);
+    const q = paid();
+    const bad = await agentRows('Title block', asks(), empty('scan_reader:bad_read'), q.fn);
+    expect(q.seen).toEqual([]);
+    expect(bad).toMatchObject({ made: 0, reused: 2 });
+    // No call can be made now: the empty row stays, nothing is lost.
+    const kept = await agentRows('Title block', asks(), empty('scan_reader:picture'));
+    expect(kept.sheet!.rows).toHaveLength(2);
+  });
+
   it('one changed picture makes one call and replaces that row only', async () => {
     const first = await agentRows('Title block', asks(), [], paid().fn);
     const changed = checkAsks(
