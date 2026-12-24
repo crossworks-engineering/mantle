@@ -121,7 +121,7 @@ const EXPECTED: ReadonlyArray<readonly [string, RegExp]> = [
   // canvas library the sweep made up, are refused by name.
   [
     'not found',
-    /\bnot found\b|^(Error: )?No (Recall map|revision|link '|peers are configured|linked memory cores yet|diagram type '|canvas library ')|no such message|no entry|not found or already decided|no indexed passages|No such app on your MCP connection|There is no pipeline "|There is no own pipeline "/i,
+    /\bnot found\b|^(Error: )?No (Recall map|revision|link '|peer matches "|peers are configured|linked memory cores yet|diagram type '|canvas library ')|no such message|no entry|not found or already decided|no indexed passages|No such app on your MCP connection|There is no pipeline "|There is no own pipeline "/i,
   ],
   // app_adopt_update on an app the sweep made here.
   ['not adopted', /This app is not a copy from a linked box/],
