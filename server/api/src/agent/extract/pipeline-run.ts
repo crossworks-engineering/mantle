@@ -160,9 +160,12 @@ export async function runWaitOf(
   // file as one that waits (pipeline_waiting), and a switch an Admin set
   // off or to hours since then takes over within the day.
   if (out.stopped === DESKTOP_WAIT_STOP && run.pipelineId) {
-    const hours = (await d.desktopHours(run.pipelineId)) ?? DESKTOP_ONLY_RECHECK_HOURS;
+    const quiet = await d.desktopHours(run.pipelineId);
+    const hours = quiet ?? DESKTOP_ONLY_RECHECK_HOURS;
     const now = d.now();
-    const last = run.desktopDue ? await d.lastDesktopAnswer() : null;
+    // "Desktop only" counts its day from now: from a last answer older than
+    // a day, every run would come back at the shortest gap, without end.
+    const last = quiet !== null && run.desktopDue ? await d.lastDesktopAnswer() : null;
     const from = last instanceof Date ? last.getTime() : now.getTime();
     return {
       for: 'desktop',

@@ -1498,7 +1498,7 @@ ways, by the column `desktop_wait_hours` (`0414_pipeline_desktop_wait_hours`;
   that answer. Only the queue's try after a wait pays: a run a person or a
   desktop agent queues never pays for an ask that waits.
 - **Desktop only**, null. The box never pays. The run looks again once a
-  day (`DESKTOP_ONLY_RECHECK_HOURS`), so the queue still names the file and
+  day, counted from now (`DESKTOP_ONLY_RECHECK_HOURS`), so the queue still names the file and
   a switch an Admin changed since takes over within the day.
   A row of `wait_for_desktop` from before 0414 has no hours: desktop only.
 

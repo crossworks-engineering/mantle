@@ -112,6 +112,14 @@ describe('runWaitOf: a desktop wait', () => {
     });
   });
 
+  it('"desktop only" waits its day from now, also when the last desktop answer is old', async () => {
+    const last = new Date(NOW.getTime() - 30 * HOUR);
+    expect(await runWaitOf('o', asked('desktop'), deps(null, last), run(true))).toEqual({
+      for: 'desktop',
+      until: new Date(NOW.getTime() + 24 * HOUR),
+    });
+  });
+
   it('with no pipeline named, a desktop stop is no wait', async () => {
     expect(await runWaitOf('o', asked('desktop'), deps(3))).toBeNull();
   });
