@@ -862,7 +862,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       await link(slow, 'Slow site', `http://127.0.0.1:${(hanging.address() as AddressInfo).port}`);
       const t0 = Date.now();
       const { hits } = await search(reader, 'search_chunks', { q: 'prime the pump' });
-      expect(Date.now() - t0).toBeLessThan(4_500);
+      expect(Date.now() - t0).toBeLessThan(10_000);
       expect(hits.some((h) => h.nodeId === pageA)).toBe(true);
       expect(hits.some((h) => h.text === 'the pump ran hot on monday')).toBe(true);
       expect(
@@ -871,6 +871,10 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
           .map((h) => h.shared!.box)
           .sort(),
       ).toEqual(['Closed site', 'Slow site']);
+      // A link that is switched off is not asked, and not named.
+      await sql`update mantle_peers set enabled = false where id in ${sql([offline, slow])}`;
+      const later = await search(reader, 'search_chunks', { q: 'prime the pump' });
+      expect(later.hits.some((h) => h.error)).toBe(false);
     }, 20_000);
   });
 

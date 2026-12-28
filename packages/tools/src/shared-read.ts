@@ -100,9 +100,12 @@ export type SharedBox = {
   workspaces: { id: string; name: string }[];
 };
 
-/** The linked boxes the caller's scope holds, by name. Nothing is asked of
- *  a box here. */
-export async function sharedBoxes(ownerId: string): Promise<SharedBox[]> {
+/** The linked boxes the caller's scope holds, by name. `on`: only those whose
+ *  link is on. Nothing is asked of a box here. */
+export async function sharedBoxes(
+  ownerId: string,
+  opts: { on?: boolean } = {},
+): Promise<SharedBox[]> {
   if (!currentWorkspaceScope()) return [];
   const held = await db
     .select({ peer: workspaceResources.refId, id: workspaces.id, name: workspaces.name })
@@ -119,6 +122,7 @@ export async function sharedBoxes(ownerId: string): Promise<SharedBox[]> {
         and(
           eq(mantlePeers.ownerId, ownerId),
           inArray(mantlePeers.id, [...new Set(held.map((h) => h.peer))]),
+          ...(opts.on ? [eq(mantlePeers.enabled, true), eq(mantlePeers.status, 'active')] : []),
         ),
       ),
   );
@@ -146,26 +150,24 @@ export async function sharedRead(
   opts: { ws?: string; cap?: number; waitMs?: number } = {},
 ): Promise<ToolHandlerResult> {
   if (opts.waitMs !== undefined) {
-    const { waitMs, ...rest } = opts;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<ToolHandlerResult>((done) => {
-      timer = setTimeout(() => done({ ok: false, error: SHARED_UNREACHABLE }), waitMs);
+      timer = setTimeout(() => done({ ok: false, error: SHARED_UNREACHABLE }), opts.waitMs);
     });
-    return Promise.race([
-      readNow(ownerId, peerId, tool, args, { ...rest, timeout: waitMs }),
-      late,
-    ]).finally(() => clearTimeout(timer));
+    return Promise.race([readNow(ownerId, peerId, tool, args, opts), late]).finally(() =>
+      clearTimeout(timer),
+    );
   }
-  return readNow(ownerId, peerId, tool, args, { ...opts, timeout: CALL_TIMEOUT_MS });
+  return readNow(ownerId, peerId, tool, args, opts);
 }
 
-/** The read itself, under one timeout for the connect and for the call. */
+/** The read itself. */
 async function readNow(
   ownerId: string,
   peerId: string,
   tool: string,
   args: Record<string, unknown>,
-  opts: { ws?: string; cap?: number; timeout: number },
+  opts: { ws?: string; cap?: number; waitMs?: number },
 ): Promise<ToolHandlerResult> {
   const id = peerId.toLowerCase();
   if (!isSharedReadTool(tool)) {
@@ -176,7 +178,7 @@ async function readNow(
   }
   const s = await openPeerTarget(ownerId, await targetOf(ownerId, id), {
     ws: opts.ws,
-    timeout: opts.timeout,
+    waitMs: opts.waitMs,
   });
   if ('error' in s) {
     // The transport's own words may carry the box's reply: logged, not shown.
@@ -184,7 +186,10 @@ async function readNow(
     return { ok: false, error: SHARED_UNREACHABLE };
   }
   try {
-    const res = await s.client.callTool({ name: tool, arguments: args }, { timeout: opts.timeout });
+    const res = await s.client.callTool(
+      { name: tool, arguments: args },
+      { timeout: opts.waitMs ?? CALL_TIMEOUT_MS },
+    );
     return resultOutput(res, opts.cap);
   } catch (err) {
     // A failed reply carries the box's own words: cut, as resultOutput does.

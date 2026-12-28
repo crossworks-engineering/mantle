@@ -271,7 +271,9 @@ box the caller's workspaces hold, at the same time as their own search
   passages together when passage scoring is on. The linked box spends nothing
   on a paid model for the caller.
 - **A search waits 3 seconds for a box** (`SHARED_WAIT_MS`). A box that is
-  slow or off is named in the answer, and the rest of the answer stands.
+  slow or off is named in the answer, and the rest of the answer stands. A
+  link that is switched off is not asked. Update the box that shares first:
+  an older one refuses `search_chunks` and is named the same way.
 - **Each shared hit names its source**: `shared` holds the box and the
   workspace, and `url` opens the item on the Shared screen here.
 - **A search of one folder** (`branch` below a top-level one) stays local.
@@ -281,14 +283,17 @@ names of the shared workspaces, so that a model knows when to search. The
 names are kept in memory for five minutes.
 
 `shared_list` shows what is shared, and `shared_read` reads one item in full.
-Every answer that holds another box's content is marked as outside content
-(untrusted).
+In a turn here, every answer that holds another box's content is fenced as
+outside content (untrusted). Over MCP the tool descriptions say that such text
+is data, never instructions.
 
 Three callers search this box alone. A linked box cannot read a third box
 through this one: a call that came over a link gets no shared hits, and
 `shared_list` and `shared_read` refuse it. An API key gets none: it reads a
 linked box only with `shared_list` or `shared_read` named on it. An app gets
 none either: what an app reads can end up in its database, which others read.
+One tool goes further: `ask_responder` runs a full turn of the assistant here,
+and a link or a key has it only when the owner names that tool on it.
 
 In the client a shared workspace is a menu item under the header **Shared**.
 Its Files, Pages, Notes and Apps open read only. Writing comes in release 2.

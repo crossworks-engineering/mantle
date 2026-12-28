@@ -158,6 +158,13 @@ describe('what a linked box answers', () => {
     expect(untrusted).toBeUndefined();
   });
 
+  it('is cut to the hits asked for, so a judge is never paid for more', async () => {
+    const many = Array.from({ length: 1000 }, (_, i) => row(i + 1, 't'));
+    vi.mocked(sharedRead).mockResolvedValue({ ok: true, output: many });
+    const { hits } = await searchShared(CTX, 'search_chunks', { q: 'x', limit: 50 });
+    expect(hits).toHaveLength(10);
+  });
+
   it('an error on the way never fails the search', async () => {
     vi.mocked(sharedBoxes).mockRejectedValue(new Error('db'));
     expect((await chunks(4)).out).toHaveLength(4);

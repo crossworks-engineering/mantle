@@ -593,6 +593,8 @@ export const RETIRED_TOOL_GROUP_SLUGS: readonly string[] = [
   'my-apps-mcp',
 ];
 export const RETIRED_BUILTIN_TOOL_SLUGS: readonly string[] = [
+  // The normal search covers the shared workspaces (2026-12-28).
+  'shared_search',
   'team_member_list',
   'team_notify',
   'task_comments_list',

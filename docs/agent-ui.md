@@ -391,6 +391,10 @@ these apart, and they are accepted as they are:
   2026-12-23), as any app does, though its author is on another box. It
   starts with no tools, a person publishes it, and only a person says yes to
   its database script ([federation.md](./federation.md), "Adopt an app").
+- **A judge reads a linked box's passages beside ours** (2026-12-28). With
+  passage scoring on, one judge scores both, so text written on a linked box
+  may try to talk it into low scores for our passages. The owner chose the
+  box, and nothing but the order and the choice of passages can change.
 - **What a read shows a workspace turn** ("Consent", above).
 - **What an app copies into its database** (owner decision 2026-11-09:
   apps follow the Pages rights model). An app reads with the rights of the

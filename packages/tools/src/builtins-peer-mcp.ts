@@ -36,9 +36,10 @@ const COPY_MAX_BYTES = 48 * 1024 * 1024;
  *  `allowLan`, because the owner may link a brain on a private
  *  or tailnet address. A redirect is refused: a linked brain answers
  *  itself, and must not send this one to an address of its choosing. A
- *  reply is read up to `maxBytes`. Exported for the egress proof
- *  table (egress-proof.test.ts) and peer_status (a far lower cap). */
-export function peerMcpFetchCapped(maxBytes: number): typeof fetch {
+ *  reply is read up to `maxBytes`; past `timeoutMs` every request is dropped.
+ *  Exported for the egress proof table (egress-proof.test.ts) and peer_status
+ *  (a far lower cap). */
+export function peerMcpFetchCapped(maxBytes: number, timeoutMs?: number): typeof fetch {
   return async (input, init) => {
     const method = (
       init?.method ?? (input instanceof Request ? input.method : 'GET')
@@ -51,7 +52,7 @@ export function peerMcpFetchCapped(maxBytes: number): typeof fetch {
     // the standing GET event stream is long-lived, so each event on it is
     // capped instead (one endless line would grow the parser's memory).
     const isSseGet = method === 'GET' && accept.includes('text/event-stream');
-    const egress = { allowLan: true, redirect: 'error' } as const;
+    const egress = { allowLan: true, redirect: 'error', timeoutMs } as const;
     if (isSseGet) return capEventStream(await egressFetch(input, init, egress));
     return egressFetch(input, init, { ...egress, maxBytes });
   };
@@ -59,6 +60,9 @@ export function peerMcpFetchCapped(maxBytes: number): typeof fetch {
 
 /** The most one peer MCP reply may carry, as the federation client's cap. */
 const PEER_MCP_REPLY_MAX_BYTES = 32 * 1024 * 1024;
+
+/** The most one reply may carry for a caller that waits a short time. */
+const PEER_MCP_SHORT_REPLY_MAX_BYTES = 1024 * 1024;
 
 /** The peer tools' fetch: peerMcpFetchCapped at the federation client's cap. */
 export const peerMcpFetch: typeof fetch = peerMcpFetchCapped(PEER_MCP_REPLY_MAX_BYTES);
@@ -79,25 +83,26 @@ async function openPeer(ownerId: string, ref: string): Promise<PeerSession | { e
 /** Open an MCP session to a peer whose row and token the caller already
  *  read (openPeer: the connectors area; shared-read.ts: a user of a
  *  workspace that holds the peer). `ws`: read that one workspace of the
- *  login the peer binds us to, and no other. `timeout`: the caller's own, when
- *  it is shorter than the connect one. */
+ *  login the peer binds us to, and no other. `waitMs`: the caller waits a
+ *  short time, so no request outlives it and a reply is small. */
 export async function openPeerTarget(
   ownerId: string,
   target: PeerTarget,
-  opts: { ws?: string; timeout?: number } = {},
+  opts: { ws?: string; waitMs?: number } = {},
 ): Promise<PeerSession | { error: string }> {
   if ('error' in target) return target;
   const url = new URL(`${target.peer.baseUrl}/api/mcp`);
   if (opts.ws) url.searchParams.set('ws', opts.ws);
   const transport = new StreamableHTTPClientTransport(url, {
     requestInit: { headers: { Authorization: `Bearer ${target.token}` } },
-    fetch: peerMcpFetch,
+    fetch:
+      opts.waitMs === undefined
+        ? peerMcpFetch
+        : peerMcpFetchCapped(PEER_MCP_SHORT_REPLY_MAX_BYTES, opts.waitMs),
   });
   const client = new Client({ name: 'mantle-peer', version: '1.0.0' });
   try {
-    await client.connect(transport, {
-      timeout: Math.min(opts.timeout ?? CONNECT_TIMEOUT_MS, CONNECT_TIMEOUT_MS),
-    });
+    await client.connect(transport, { timeout: opts.waitMs ?? CONNECT_TIMEOUT_MS });
   } catch (err) {
     await transport.close().catch(() => {});
     const msg = errorMessage(err);

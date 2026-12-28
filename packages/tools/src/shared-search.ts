@@ -20,9 +20,12 @@ import { currentWorkspaceScope } from '@mantle/db/viewer';
 import { appUrl } from '@mantle/content';
 import { kindSpecOf } from '@mantle/client-types/kinds';
 import { TtlCache, UUID_RE, fenceRetrieved } from '@mantle/std';
+import { log } from '@mantle/tracing';
 import type { ToolHandlerContext } from './types';
 import { type SharedBox, isSharedReadTool, sharedBoxes, sharedRead } from './shared-read';
 import { keyOrPeerVia } from './surface';
+
+const logger = log('shared-search');
 
 /** How long a search waits for a linked box. */
 export const SHARED_WAIT_MS = 3_000;
@@ -94,7 +97,7 @@ function hitOf(box: SharedBox, raw: unknown): SharedHit | null {
  *  an API key, and none for an app. */
 async function boxesOf(ctx: ToolHandlerContext): Promise<SharedBox[]> {
   if (keyOrPeerVia(ctx) !== null || ctx.caller?.entry === 'app') return [];
-  return sharedBoxes(ctx.ownerId);
+  return sharedBoxes(ctx.ownerId, { on: true });
 }
 
 /**
@@ -110,7 +113,7 @@ export async function searchShared(
 ): Promise<SharedAnswer> {
   if (!args.q?.trim() || args.branch?.includes('.')) return { hits: [], silent: [] };
   const boxes = await boxesOf(ctx).catch((err: unknown) => {
-    console.error('[shared-search] could not read the linked boxes:', err);
+    logger.error('could not read the linked boxes', err);
     return [];
   });
   const asked = Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined));
@@ -123,7 +126,8 @@ export async function searchShared(
         { ...asked, limit: Math.min(args.limit, HITS_PER_BOX) },
         { waitMs: SHARED_WAIT_MS },
       ).catch(() => null);
-      const rows = res?.ok && Array.isArray(res.output) ? res.output : null;
+      // Asked for few, and never more taken: a judge is paid for each.
+      const rows = res?.ok && Array.isArray(res.output) ? res.output.slice(0, HITS_PER_BOX) : null;
       return { box, hits: rows && rows.flatMap((r) => hitOf(box, r) ?? []) };
     }),
   );
@@ -134,7 +138,7 @@ export async function searchShared(
       .map(({ box }) => ({
         shared: { box: box.name, box_id: box.id },
         error:
-          'This linked box did not answer, so its shared workspaces were not searched. Say so when they may hold the answer.',
+          'This linked box could not be searched, so its shared workspaces are missing here. Say so when they may hold the answer.',
       })),
   };
 }
@@ -220,7 +224,7 @@ export async function sharedWorkspacesBlock(
       fenceRetrieved(nameLines(shared))
     );
   } catch (err) {
-    console.error('[shared-search] could not name the shared workspaces:', err);
+    logger.error('could not name the shared workspaces', err);
     return '';
   }
 }
