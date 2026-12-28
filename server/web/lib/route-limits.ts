@@ -148,6 +148,8 @@ export const RATE_LIMITS = {
   /** A linked box's reads of shared files, one bucket for all its users: a
    *  gallery asks for a thumbnail a file, and a first one is rendered. */
   federationFiles: perIp('federation-files', 600),
+  /** A linked box's reveals of shared secrets: people press Reveal. */
+  federationSecrets: { ...perIp('federation-secrets', 60), machine: true },
   oauthRegister: { ...perIp('oauth:register', 10), machine: true },
   oauthToken: { ...perIp('oauth:token', 30), machine: true },
   // Per login, once the caller is answered.

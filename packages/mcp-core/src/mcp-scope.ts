@@ -41,15 +41,24 @@ import { scopeAdminView } from '@mantle/tools';
 export const NO_WORKSPACE_ERROR = NO_SCOPE_ERROR;
 
 /**
- * The scope of `loginId`'s MCP calls: the login's own, or with `ws` (a
- * linked box's connection to one shared workspace, McpCaller.ws) that one
- * workspace of it. It only narrows: a workspace the login is not in leaves
- * no workspace.
+ * Whose scope a call reads in: the fields of the caller (login-surface.ts
+ * McpCaller) that decide it.
  */
-export async function mcpLoginScope(loginId: string, ws?: string): Promise<WorkspaceScope> {
-  const scope = await loginScopeFor(loginId);
-  if (ws === undefined) return scope;
-  const only = ws.toLowerCase();
+type ScopeCaller = { loginId: string; via: string; ws?: string; secrets?: true };
+
+/**
+ * The scope of a login's MCP calls: the login's own, or with `ws` (a linked
+ * box's connection to one shared workspace, McpCaller.ws) that one workspace
+ * of it. It only narrows: a workspace the login is not in leaves no
+ * workspace, and a linked box that may not reveal secrets reads nothing under
+ * Secrets, by any tool (docs/federation.md, "Secrets of a shared workspace").
+ */
+export async function mcpLoginScope(caller: ScopeCaller): Promise<WorkspaceScope> {
+  const own = await loginScopeFor(caller.loginId);
+  const scope: WorkspaceScope =
+    caller.via === 'peer' && !caller.secrets ? { ...own, noSecrets: true } : own;
+  if (caller.ws === undefined) return scope;
+  const only = caller.ws.toLowerCase();
   return {
     ...scope,
     ws: scope.ws.filter((id) => id === only),
@@ -58,15 +67,14 @@ export async function mcpLoginScope(loginId: string, ws?: string): Promise<Works
 }
 
 /**
- * The scope entry of `loginId`'s MCP calls (see the module comment), as a
- * gate caller's `enterScope`; `ws` as mcpLoginScope takes it.
+ * The scope entry of a caller's MCP calls (see the module comment), as a gate
+ * caller's `enterScope`.
  */
 export function mcpScopeEntry(
-  loginId: string,
-  ws?: string,
+  caller: ScopeCaller,
 ): <T>(writes: boolean, fn: () => Promise<T>) => Promise<T> {
   return async <T>(_writes: boolean, fn: () => Promise<T>): Promise<T> => {
-    const scope = await mcpLoginScope(loginId, ws);
+    const scope = await mcpLoginScope(caller);
     if (scope.ws.length === 0) throw new AccessError('no-scope');
     return withTurnScope(scope, fn, { writes: true });
   };

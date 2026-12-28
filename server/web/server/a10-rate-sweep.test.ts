@@ -563,6 +563,12 @@ const SWEEP_CELLS: readonly SweepCell[] = [
     query: '?raw=1',
     limits: [ip('federation-files', 600)],
   }),
+  {
+    row: 'POST /api/federation/secrets/:id/reveal',
+    cred: 'none',
+    body: JSON_BODY,
+    limits: [ip('federation-secrets', 60)],
+  },
   ...getHead('/api/v1/files/:id/download', {
     cred: 'member',
     limits: [members('member-bytes', 240)],

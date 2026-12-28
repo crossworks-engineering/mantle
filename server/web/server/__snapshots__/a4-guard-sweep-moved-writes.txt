@@ -1111,7 +1111,7 @@ w1109 audits=["api.write DELETE /api/workspaces/11111111-1111-4111-8111-11111111
 w1110 audits=["api.write DELETE /api/workspaces/11111111-1111-4111-8111-111111111111/users/11111111-1111-4111-8111-111111111111 55555555-5555-4555-8555-555555555555"] home=-
 w1111 audits=["api.write DELETE /api/workspaces/11111111-1111-4111-8111-111111111111/users/11111111-1111-4111-8111-111111111111 44444444-4444-4444-8444-444444444444"] home=-
 
-# moved cells of a write: 4796
+# moved cells of a write: 4808
 first POST /api/access-keys owner-cookie=w1
 first POST /api/access-keys admin-cookie=w1
 first POST /api/access-keys limited-cookie=w1
@@ -3222,6 +3222,13 @@ first POST /api/shared/:peer/presents/:id/frame-ticket member-cookie=w1
 first POST /api/shared/:peer/presents/:id/frame-ticket admin-bearer=w814
 first POST /api/shared/:peer/presents/:id/frame-ticket member-bearer=w1
 first POST /api/shared/:peer/presents/:id/frame-ticket revoked-bearer=w1
+first POST /api/shared/:peer/secrets/:id/reveal owner-cookie=w798
+first POST /api/shared/:peer/secrets/:id/reveal admin-cookie=w798
+first POST /api/shared/:peer/secrets/:id/reveal limited-cookie=w798
+first POST /api/shared/:peer/secrets/:id/reveal member-cookie=w798
+first POST /api/shared/:peer/secrets/:id/reveal admin-bearer=w798
+first POST /api/shared/:peer/secrets/:id/reveal member-bearer=w798
+first POST /api/shared/:peer/secrets/:id/reveal revoked-bearer=w1
 first POST /api/shares owner-cookie=w816
 first POST /api/shares admin-cookie=w817
 first POST /api/shares limited-cookie=w818
@@ -5433,6 +5440,11 @@ more POST /api/shared/:peer/presents/:id/frame-ticket bumped-cookie=w1
 more POST /api/shared/:peer/presents/:id/frame-ticket gone-cookie=w1
 more POST /api/shared/:peer/presents/:id/frame-ticket rotated-bearer=w1
 more POST /api/shared/:peer/presents/:id/frame-ticket expired-bearer=w1
+more POST /api/shared/:peer/secrets/:id/reveal disabled-cookie=w1
+more POST /api/shared/:peer/secrets/:id/reveal bumped-cookie=w1
+more POST /api/shared/:peer/secrets/:id/reveal gone-cookie=w1
+more POST /api/shared/:peer/secrets/:id/reveal rotated-bearer=w1
+more POST /api/shared/:peer/secrets/:id/reveal expired-bearer=w1
 more POST /api/shares disabled-cookie=w1
 more POST /api/shares bumped-cookie=w1
 more POST /api/shares gone-cookie=w1

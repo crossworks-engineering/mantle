@@ -255,12 +255,17 @@ describe.skipIf(!URL)('the link tools', () => {
 
   it('bound again to a login that ended, a link does not get back what it held', async () => {
     await su!`update mantle_peers set ended_acts_as_login_id = ${member}, write_enabled = true,
-              allowed_risky_tools = '{note_delete}' where id = ${source.id}`;
+              allowed_risky_tools = '{note_delete}', reveal_secrets = true where id = ${source.id}`;
     const { link } = await linkOut('peer_update', { peer: source.id, acts_as: member });
     expect(link).toMatchObject({ actsAs: member, write: false });
-    const [row] = await su!`select allowed_risky_tools as risky from mantle_peers
-                            where id = ${source.id}`;
-    expect(row!.risky).toEqual([]);
+    const held = () =>
+      su!`select allowed_risky_tools as risky, reveal_secrets as reveal from mantle_peers
+          where id = ${source.id}`;
+    expect((await held())[0]).toEqual({ risky: [], reveal: false });
+    // Nor does a token the agent names get the reveal a person gave the old one.
+    await su!`update mantle_peers set reveal_secrets = true where id = ${source.id}`;
+    await linkOut('peer_update', { peer: source.id, code: content.linkCodeOf('mtlpeer_new') });
+    expect((await held())[0]).toMatchObject({ reveal: false });
     await linkOut('peer_update', { peer: source.id, acts_as: 'nobody' });
   });
 

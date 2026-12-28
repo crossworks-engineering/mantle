@@ -16056,6 +16056,7 @@
       "tasks",
       "events",
       "contacts",
+      "secrets",
       "apps",
       "recall",
       "present"

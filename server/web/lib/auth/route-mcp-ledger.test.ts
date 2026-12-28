@@ -44,8 +44,10 @@ type Ledger = { routes: Record<string, Line>; rightsDiffer: Record<string, strin
  *  24 since the Control Center's routes went to an edition (owner's word
  *  2026-12-16, docs/editions.md): its three person-only lines (POST
  *  /api/fleet/sso, /api/fleet/invite and /api/fleet/broadcasts) went with
- *  them, to the edition's ledger, person-only as before. */
-const PEOPLE_ONLY_ROWS = 24;
+ *  them, to the edition's ledger, person-only as before. 25: a person
+ *  reveals a secret another box shares (owner's word, 2026-12-28), for the
+ *  harm of this box's own reveal. */
+const PEOPLE_ONLY_ROWS = 25;
 
 const readJson = <T>(path: string): T =>
   JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;

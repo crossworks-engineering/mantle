@@ -22,8 +22,9 @@ To share a secret with your team, open it and use **Access**, as for a note.
 Each user of a workspace it is shared with can reveal it. With **Writable** on,
 they can also change it. Paste a whole `.env` file into the note, kind **env**.
 Every reveal is logged with who and when, so you know what to change when
-someone leaves. A secret never gets a public link and never goes to a linked
-memory core.
+someone leaves. A secret never gets a public link. The people of a linked memory
+core can reveal it only after an Admin user turned on **Reveal secrets** for that
+core in **Settings > Peers**.
 
 ## Assistant
 

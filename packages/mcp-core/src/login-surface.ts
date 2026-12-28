@@ -90,6 +90,9 @@ export type McpCaller = {
    *  docs/federation.md "Shared workspaces"): its calls read that workspace
    *  of its login and no other. Only a peer sets it. */
   ws?: string;
+  /** A peer that may list and reveal the secrets of a workspace shared with
+   *  it (docs/federation.md, "Secrets of a shared workspace"). */
+  secrets?: true;
   /** A peer bound to the owner that the owner registered itself: only
    *  then is its app_delete the owner's (purged after
    *  30 days). Any other peer's waits in the trash for the owner. */
@@ -156,6 +159,7 @@ function mcpChannel(caller: McpCaller, keysOff: boolean): LoginMcpChannel {
     ...(keysOff ? { ownerKeysOff: true } : {}),
     ...(caller.keyId ? { keyId: caller.keyId } : {}),
     ...(caller.peerId ? { peerId: caller.peerId } : {}),
+    ...(caller.secrets ? { secrets: true as const } : {}),
     ...(caller.oauthClientId ? { oauthClientId: caller.oauthClientId } : {}),
   };
 }
@@ -189,7 +193,7 @@ async function gateViewFor(scope: WorkspaceScope): Promise<AdminGateView> {
 }
 
 export async function prepareCallerTools(caller: McpCaller): Promise<PreparedCallerTools> {
-  const scope = await mcpLoginScope(caller.loginId, caller.ws);
+  const scope = await mcpLoginScope(caller);
   const view = await gateViewFor(scope);
   // A status-only peer: its owner's scope, no create home and no
   // connector tools (it registers the status tools only).

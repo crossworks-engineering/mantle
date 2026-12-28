@@ -1,6 +1,6 @@
 import { NextResponse } from '@/server/http-compat';
 import { z } from 'zod';
-import { ownerCaller, ownerLoginCaller } from '@/lib/auth';
+import { ownerCaller } from '@/lib/auth';
 import { deletePeer } from '@mantle/content';
 import { acceptSharedMap } from '@mantle/tools/shared-recall';
 import { PeerAccessBody } from '@/lib/peer-access';
@@ -34,6 +34,9 @@ const PatchBody = z
     recallMap: z
       .object({ id: z.string().uuid(), ws: z.string().uuid(), accept: z.boolean() })
       .optional(),
+    // Let this box reveal the secrets of a workspace shared with it
+    // (docs/federation.md). A person's act too (`peer_reveal_secrets`).
+    revealSecrets: z.boolean().optional(),
   })
   .extend(PeerAccessBody.shape);
 
@@ -42,7 +45,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const { id } = await ctx.params;
   const { recallMap, ...input } = await readBody(req, PatchBody);
   if (recallMap) {
-    const res = await acceptSharedMap(user.id, id, recallMap, ownerLoginCaller().loginId);
+    const res = await acceptSharedMap(user.id, id, recallMap, user.actor.id);
     if (!res.ok) return apiError('bad_input', res.error);
     if (Object.keys(input).length === 0) return NextResponse.json({ ok: true });
   }

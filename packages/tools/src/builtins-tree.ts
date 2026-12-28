@@ -47,7 +47,7 @@ import { projectAppIcon } from '@mantle/content-core/app-nav';
 import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from './types';
 import { str, strArr } from './coerce';
 
-import { isOwnerSurface, OWNER_ONLY_ERROR } from './surface';
+import { isOwnerSurface, listsSecrets, OWNER_ONLY_ERROR } from './surface';
 import { CONFIRM_INPUT, visibilityRefusal } from './visibility-refusal';
 import { movedAppToolWarnings } from './app-tool-level';
 import { CS } from './client-sourced-rule';
@@ -111,6 +111,8 @@ function lookOf(
   return out;
 }
 
+const NO_SECRETS_ERROR = 'No tool lists secrets. A person sees them on the Secrets screen.';
+
 /** The checks every call shares, then the work. */
 async function run(
   input: Record<string, unknown>,
@@ -163,9 +165,9 @@ export const tree_folders: BuiltinToolDef = {
     }),
 };
 
-/** The kinds `tree_folder_items` lists, Files too. Not secrets, which no tool
- *  lists. */
-const TREE_ITEM_KINDS = treeKindsBy('liveOrder').filter((k) => k !== 'secrets') as TreeKind[];
+/** The kinds `tree_folder_items` lists, Files too. Secrets are listed for a
+ *  linked box that may reveal them (`listsSecrets`) and no other caller. */
+const TREE_ITEM_KINDS = treeKindsBy('liveOrder') as TreeKind[];
 
 /**
  * The item tree as the screens read it (GET /api/tree/:kind, /search and
@@ -223,6 +225,9 @@ export const tree_folder_items: BuiltinToolDef = {
     if (!isOwnerSurface(ctx.surface)) return { ok: false, error: OWNER_ONLY_ERROR };
     const kind = TREE_ITEM_KINDS.find((k) => k === input.kind);
     if (!kind) return { ok: false, error: `kind must be one of ${TREE_ITEM_KINDS.join(', ')}` };
+    if (kind === 'secrets' && !listsSecrets(ctx.surface)) {
+      return { ok: false, error: NO_SECRETS_ERROR };
+    }
     const page = {
       cursor: str(input.cursor) || null,
       limit: typeof input.limit === 'number' ? input.limit : undefined,

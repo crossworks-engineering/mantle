@@ -308,6 +308,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     // The two routes a linked box calls, served for real.
     const mcp = await import('@/app/api/mcp/route');
     const bytes = await import('@/app/api/federation/files/[id]/route');
+    const secrets = await import('@/app/api/federation/secrets/[id]/reveal/route');
     web = createServer((req, res) => {
       const chunks: Buffer[] = [];
       req.on('data', (c: Buffer) => chunks.push(c));
@@ -326,7 +327,11 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
         const id = url.pathname.split('/').pop() ?? '';
         const out = url.pathname.startsWith('/api/federation/files/')
           ? await bytes.GET(request, { params: Promise.resolve({ id }) })
-          : await mcp.POST(request);
+          : url.pathname.startsWith('/api/federation/secrets/')
+            ? await secrets.POST(request, {
+                params: Promise.resolve({ id: url.pathname.split('/').at(-2) ?? '' }),
+              })
+            : await mcp.POST(request);
         res.writeHead(out.status, Object.fromEntries(out.headers));
         res.end(Buffer.from(await out.arrayBuffer()));
       });
@@ -773,7 +778,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
 
   /** Run as a user of this brain, in their scope. */
   const as = async <T>(login: string, fn: () => Promise<T>): Promise<T> =>
-    m.withTurnScope(await ls.mcpLoginScope(login), fn, { writes: true });
+    m.withTurnScope(await ls.mcpLoginScope({ loginId: login, via: 'oauth' }), fn, { writes: true });
 
   it('the other side: a user of a workspace that holds the box reads it, live', async () => {
     const shared = await import('@mantle/tools/shared-read');
@@ -1027,6 +1032,219 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       expect(await accept(reader, mapA, false)).toEqual({ ok: true });
       expect(await sharedMaps(reader)).toEqual([]);
       expect((await agent(reader, 'recall_open', { map: `shared:${mapA}` })).ok).toBe(false);
+    });
+  });
+
+  describe('secrets: a person reveals one by hand, once an Admin user lets their box', () => {
+    let secret = '';
+    let other = '';
+    type Out = { ok: boolean; output?: unknown; error?: string };
+    /** What Rita's screen asks for over the link. */
+    const shared = async (tool: string, args: Record<string, unknown>, ws = wsA) => {
+      const { sharedRead } = await import('@mantle/tools/shared-read');
+      return withRita(() => sharedRead(anchor, peerId, tool, args, { ws })) as Promise<Out>;
+    };
+    const withRita = <T>(fn: () => Promise<T>) => m.withViewer({ login: reader }, fn);
+    const reveal = async (id: string, opts: { login?: string; ws?: string } = {}) => {
+      const { sharedSecretReveal } = await import('@mantle/tools/shared-read');
+      const res = await m.withViewer({ login: opts.login ?? reader }, () =>
+        sharedSecretReveal(anchor, peerId, id, { ws: opts.ws ?? wsA, by: 'Rita Reader' }),
+      );
+      return res && { status: res.status, body: await res.json() };
+    };
+    const allow = async (on: boolean) => {
+      const { setPeerAccess } = await import('@mantle/content');
+      await setPeerAccess(anchor, peerId, { revealSecrets: on });
+    };
+    const logged = () =>
+      sql<{ actor_id: string; detail: Record<string, string> }[]>`
+        select actor_id, detail from audit_log where action = 'secret.reveal' order by created_at`;
+
+    beforeAll(async () => {
+      const { createSecret } = await import('@mantle/content/secrets');
+      const make = async (title: string, ws: string) => {
+        const { id } = await createSecret(anchor, {
+          title,
+          description: 'For the pump panel.',
+          kind: 'password',
+          tags: ['panel'],
+          note: 'Ask Ada first.',
+          fields: [{ label: 'PIN', value: 'k7-hush-42' }],
+        });
+        await m.withSubtreeHeads(id, [], (tx) =>
+          tx.execute(m.sql`insert into item_grants (node_id, workspace_id) values (${id}, ${ws})`),
+        );
+        return id;
+      };
+      secret = await make('Panel PIN', wsA);
+      other = await make('Private PIN', wsOther);
+      // What the extractor may keep of a secret's words, and a folder of them.
+      const vec = `[${vectorOf('panel PIN pump').join(',')}]`;
+      await sql`update nodes set embedding = ${vec}::vector where id = ${secret}`;
+      await sql`insert into content_chunks (owner_id, node_id, ordinal, text, embedding)
+        values (${anchor}, ${secret}, 0, 'Panel PIN passage', ${vec}::vector)`;
+      const thing = randomUUID();
+      await sql`insert into entities (id, owner_id, kind, name) values
+        (${thing}, ${anchor}, 'org', 'Pump maker')`;
+      await sql`insert into facts (owner_id, content, kind, entity_id, source_node_id)
+        values (${anchor}, 'a4-panel-fact', 'factual', ${thing}, ${secret})`;
+      const { createTreeFolder } = await import('@mantle/content/tree');
+      const vault = await createTreeFolder(anchor, 'secrets', {
+        name: 'Panel vault',
+        parentId: null,
+      });
+      await m.withSubtreeHeads(vault.id, [], (tx) =>
+        tx.execute(
+          m.sql`insert into item_grants (node_id, workspace_id) values (${vault.id}, ${wsA})`,
+        ),
+      );
+    }, 60_000);
+
+    /** A tool's arguments, guessed from its schema to name `id` and the
+     *  Secrets tree: the needed ones, all, and each other one alone. */
+    const guesses = (schema: unknown, id: string): Record<string, unknown>[] => {
+      type Prop = { type?: string; format?: string; enum?: unknown[]; items?: Prop };
+      const { properties = {}, required = [] } = (schema ?? {}) as {
+        properties?: Record<string, Prop>;
+        required?: string[];
+      };
+      const value = (name: string, p: Prop): unknown => {
+        if (p.enum) return p.enum.find((v) => v === 'secrets' || v === 'secret') ?? p.enum[0];
+        if (p.type === 'array') return [value(name.replace(/s$/, ''), p.items ?? {})];
+        if (p.type === 'boolean') return true;
+        if (p.type === 'integer' || p.type === 'number') return 20;
+        if (p.type === 'object') return {};
+        if (p.format === 'uuid' || /(^|_)(id|node|item|folder|parent)$/.test(name)) return id;
+        return /path|branch/.test(name) ? 'secrets' : 'panel';
+      };
+      const all = Object.fromEntries(Object.entries(properties).map(([k, p]) => [k, value(k, p)]));
+      const need = Object.fromEntries(Object.entries(all).filter(([k]) => required.includes(k)));
+      return [need, all, ...Object.entries(all).map(([k, v]) => ({ ...need, [k]: v }))];
+    };
+    /** What every tool the box may call says of `id`, over its real MCP
+     *  surface. Not those that draw a picture or wait for a message. */
+    const everyTool = async (id: string) => {
+      const { getBuiltin } = await import('@mantle/tools');
+      const out = new Map<string, string>();
+      for (const [name, call] of await surface(`?ws=${wsA}`)) {
+        if (/render|screenshot|image|pdf|_wait$/.test(name)) continue;
+        for (const [n, args] of guesses(getBuiltin(name)?.inputSchema, id).entries()) {
+          const r = (await call(args, {})) as Reply;
+          out.set(`${name} ${n}`, (r.content ?? []).map((p) => p.text ?? '').join('\n'));
+        }
+      }
+      return out;
+    };
+
+    it('off, as every link is: no tool says anything of a secret', async () => {
+      const says = await everyTool(secret);
+      expect(says.size).toBeGreaterThan(300);
+      const about = /Panel PIN|pump panel|Panel vault|a4-panel-fact/;
+      expect([...says].filter(([, text]) => about.test(text))).toEqual([]);
+      // Nor that there is one: the answer is the one an unknown id has.
+      const none = randomUUID();
+      const unknown = await everyTool(none);
+      const plain = (text = '') => text.replaceAll(secret, 'ID').replaceAll(none, 'ID');
+      expect([...says].filter(([k, text]) => plain(text) !== plain(unknown.get(k)))).toEqual([]);
+      expect(await reveal(secret)).toMatchObject({ status: 403 });
+      expect(await logged()).toEqual([]);
+    }, 300_000);
+
+    it('off, an assistant that a call starts reads none either', async () => {
+      const titles = async () =>
+        await m.db.execute(m.sql`select title from nodes where id = ${secret}`);
+      const turn = { kind: 'assistant' as const, loginId: box, ws: [wsA], modWs: [] };
+      const started = () => m.withTurnScope(turn, titles);
+      const { mcpLoginScope } = ls;
+      const from = async (secrets: boolean) => {
+        const scope = await mcpLoginScope({
+          loginId: box,
+          via: 'peer',
+          ...(secrets ? { secrets: true as const } : {}),
+        });
+        const run = <T>(fn: () => Promise<T>) => m.withTurnScope(scope, fn, { writes: true });
+        return [
+          (await run(started)).length,
+          (await run(() => m.asSystem(started, 'app-data'))).length,
+        ];
+      };
+      expect(await from(false)).toEqual([0, 0]);
+      expect(await from(true)).toEqual([1, 1]);
+    });
+
+    it('on: the list, and the value with a row that says who asked', async () => {
+      await allow(true);
+      const says = [...(await everyTool(secret)).values()];
+      expect(says.filter((text) => text.includes('Panel PIN')).length).toBeGreaterThan(3);
+      expect(says.filter((text) => text.includes('hush'))).toEqual([]);
+      const list = await shared('tree_folder_items', { kind: 'secrets', view: 'names' });
+      expect(JSON.stringify(list.output)).toContain('Panel PIN');
+      expect(JSON.stringify(list.output)).not.toContain('Private PIN');
+      const counts = await shared('workspaces_list', { contents: true });
+      expect(counts.output).toMatchObject({
+        workspaces: [{ id: wsA, items: { secrets: 1 } }],
+      });
+      const shown = await reveal(secret);
+      expect(shown).toMatchObject({
+        status: 200,
+        body: { payload: { note: 'Ask Ada first.', fields: [{ value: 'k7-hush-42' }] } },
+      });
+      const rows = await logged();
+      expect(rows).toMatchObject([
+        { actor_id: box, detail: { secretId: secret, peerId, box: 'Site', by: 'Rita Reader' } },
+      ]);
+      expect(JSON.stringify(rows)).not.toContain('hush');
+    });
+
+    it('no other secret, workspace or user', async () => {
+      expect(await reveal(other)).toMatchObject({ status: 404 });
+      expect(await reveal(other, { ws: wsOther })).toMatchObject({ status: 404 });
+      expect(await reveal(secret, { ws: wsB })).toMatchObject({ status: 404 });
+      expect(await reveal(secret, { login: outsider })).toBeNull();
+      expect(await logged()).toHaveLength(1);
+    });
+
+    it('no row, no value', async () => {
+      const audit = await import('./audit');
+      const spy = vi.spyOn(audit, 'logAudit').mockRejectedValue(new Error('the log is full'));
+      const route = await import('@/app/api/federation/secrets/[id]/reveal/route');
+      const asked = route.POST(
+        new Request(`http://x/api/federation/secrets/${secret}/reveal?ws=${wsA}`, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+          body: '{"by":"Rita"}',
+        }),
+        { params: Promise.resolve({ id: secret }) },
+      );
+      await expect(asked).rejects.toThrow('the log is full');
+      spy.mockRestore();
+    });
+
+    it('no tool reads the value', async () => {
+      const node = await shared('node_read', { node_id: secret });
+      expect(JSON.stringify(node.output)).toContain('For the pump panel.');
+      expect(JSON.stringify(node.output)).not.toContain('hush');
+    });
+
+    it('turned off again, it stops at once', async () => {
+      await allow(false);
+      expect(await reveal(secret)).toMatchObject({ status: 403 });
+      expect((await shared('tree_folder_items', { kind: 'secrets' })).ok).toBe(false);
+    });
+
+    it('goes off when the box acts as another login', async () => {
+      const { setPeerAccess } = await import('@mantle/content');
+      await allow(true);
+      const moved = await setPeerAccess(anchor, peerId, { actsAs: { loginId: reader } });
+      expect(moved?.peer.revealSecrets).toBe(false);
+      const back = await setPeerAccess(anchor, peerId, { actsAs: { loginId: box } });
+      expect(back?.peer.revealSecrets).toBe(false);
+      // Its login's sessions end (lib/peer-unbind.ts): set again, it is off.
+      await allow(true);
+      await sql`update mantle_peers
+        set acts_as_login_id = null, ended_acts_as_login_id = ${box} where id = ${peerId}`;
+      const again = await setPeerAccess(anchor, peerId, { actsAs: { loginId: box } });
+      expect(again?.peer.revealSecrets).toBe(false);
     });
   });
 

@@ -16,8 +16,8 @@
  *
  * `ws` names one workspace of the source box: the box answers from that one
  * alone (its MCP's `?ws=`), so two shared workspaces never mix. A file's
- * bytes, which no MCP read carries, come by the box's own route
- * (sharedFile), under the same first check.
+ * bytes and a secret's value, which no MCP read carries, come by the box's
+ * own routes (sharedFile, sharedSecretReveal), under the same first check.
  */
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import {
@@ -248,28 +248,79 @@ export async function sharedFile(
   part: SharedFilePart,
   opts: { ws?: string; task?: string; signal?: AbortSignal; method?: 'GET' | 'HEAD' } = {},
 ): Promise<Response | null> {
+  const query = { [part]: '1', ws: opts.ws, task: opts.task };
+  return askBox(ownerId, peerId, `files/${encodeURIComponent(fileId)}`, query, {
+    method: opts.method ?? 'GET',
+    signal: opts.signal,
+  });
+}
+
+/** What a box may answer to a reveal: a .env file fits many times over. */
+const SECRET_ANSWER_MAX_BYTES = 1024 * 1024;
+
+/**
+ * Ask the linked box `peerId` to reveal one of its secrets to a person here
+ * (its POST /api/federation/secrets/:id/reveal; docs/federation.md, "Secrets
+ * of a shared workspace"): the box's own answer, or null as in sharedFile. It
+ * logs who asked (`by`) before it answers. Only the reveal route calls this:
+ * no tool does, and the value is passed on, never kept.
+ */
+export async function sharedSecretReveal(
+  ownerId: string,
+  peerId: string,
+  secretId: string,
+  opts: { ws?: string; by: string },
+): Promise<Response | null> {
+  const path = `secrets/${encodeURIComponent(secretId)}/reveal`;
+  return askBox(
+    ownerId,
+    peerId,
+    path,
+    { ws: opts.ws },
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ by: opts.by }),
+      timeoutMs: CALL_TIMEOUT_MS,
+      maxBytes: SECRET_ANSWER_MAX_BYTES,
+    },
+  );
+}
+
+/** One call of the linked box's /api/federation/`path`, with this box's token
+ *  for it. Null when no workspace of the caller holds the box, or it did not
+ *  answer. */
+async function askBox(
+  ownerId: string,
+  peerId: string,
+  path: string,
+  query: Record<string, string | undefined>,
+  {
+    timeoutMs,
+    maxBytes,
+    ...init
+  }: Omit<RequestInit, 'headers'> & {
+    headers?: Record<string, string>;
+    timeoutMs?: number;
+    maxBytes?: number;
+  },
+): Promise<Response | null> {
   const id = peerId.toLowerCase();
   if (!(await scopeHoldsPeer(id))) return null;
   const target = await targetOf(ownerId, id);
   if ('error' in target) return null;
-  const url = new URL(`${target.peer.baseUrl}/api/federation/files/${encodeURIComponent(fileId)}`);
-  url.searchParams.set(part, '1');
-  if (opts.ws) url.searchParams.set('ws', opts.ws);
-  if (opts.task) url.searchParams.set('task', opts.task);
+  const url = new URL(`${target.peer.baseUrl}/api/federation/${path}`);
+  for (const [key, value] of Object.entries(query)) if (value) url.searchParams.set(key, value);
   try {
     return await egressFetch(
       url,
-      {
-        method: opts.method ?? 'GET',
-        headers: { Authorization: `Bearer ${target.token}` },
-        signal: opts.signal,
-      },
+      { ...init, headers: { ...init.headers, Authorization: `Bearer ${target.token}` } },
       // The box itself answers: a redirect could send this box to an address
       // of the other side's choosing.
-      { allowLan: true, redirect: 'error' },
+      { allowLan: true, redirect: 'error', timeoutMs, maxBytes },
     );
   } catch (err) {
-    logger.warn('shared file: the linked box did not answer', err);
+    logger.warn('shared workspace: the linked box did not answer', err);
     return null;
   }
 }

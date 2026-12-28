@@ -811,6 +811,9 @@
     "POST /api/federation/query": {
       "none": "outside: a linked brain calls this with its peer token"
     },
+    "POST /api/federation/secrets/:id/reveal": {
+      "none": "outside: a linked brain calls this with its peer token"
+    },
     "POST /api/files/files": "file_upload",
     "POST /api/files/files/:id": "file_copy",
     "POST /api/files/files/:id/database": "file_sql",
@@ -978,6 +981,9 @@
     "POST /api/shared/:peer/apps/:id": "app_adopt",
     "POST /api/shared/:peer/presents/:id/frame-ticket": {
       "none": "machinery: an app or a canvas running in a window"
+    },
+    "POST /api/shared/:peer/secrets/:id/reveal": {
+      "people": "the secret value would enter the model"
     },
     "POST /api/shares": "node_share",
     "POST /api/sidecar/contacts": { "none": "outside: the Sync sidecar calls this" },

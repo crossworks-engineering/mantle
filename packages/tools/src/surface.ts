@@ -88,6 +88,13 @@ export function keyOrPeerVia(
   return s?.kind === 'owner' && (s.via === 'api' || s.via === 'federation') ? s.via : null;
 }
 
+/** Whether this call may list secrets: a linked box's, when an Admin user lets
+ *  that box reveal them (docs/federation.md, "Secrets of a shared
+ *  workspace"). No other tool call lists them, and none reads a value. */
+export function listsSecrets(surface: ToolHandlerContext['surface']): boolean {
+  return surface?.kind === 'owner' && surface.mcp?.via === 'peer' && surface.mcp.secrets === true;
+}
+
 /** Whether this call is a direct MCP, key or peer call of a login outside
  *  an Admin scope, or an approved call asked on one (the approval's surface
  *  keeps it): it spends nothing

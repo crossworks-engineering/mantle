@@ -31,7 +31,9 @@ The sealed part is never sent to a model and never indexed. So the assistant can
 2. Click **Add workspace** and pick the workspace.
 3. Leave **Writable** off to let its users reveal the secret only. Turn it on to let them change it too.
 
-Every reveal is logged with who and when. When someone leaves, an admin reads the audit log to see which secrets they revealed, and changes those passwords. A secret never gets a public link, and no app or linked memory core reads it.
+Every reveal is logged with who and when. When someone leaves, an admin reads the audit log to see which secrets they revealed, and changes those passwords. A secret never gets a public link, and no app reads it.
+
+A linked box reveals nothing until an Admin user turns on **Reveal secrets** for it in **Settings > Peers**. Then the people of that box can reveal the secrets of a workspace you share with it. The audit log names the box and the person.
 
 ## Ask the assistant
 

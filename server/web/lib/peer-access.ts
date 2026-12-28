@@ -37,7 +37,7 @@ export const PEER_OWNER_ONLY =
  * Whether this change to a peer needs the brain owner (the anchor login,
  * `actor.isOwner`): binding it to the owner, naming risky owner tools on it,
  * or, on a peer bound to the owner now (`boundToOwner`), its Write switch,
- * its risky tools, a new token and turning it back on (`enable`). Each of
+ * its risky tools, whether it may reveal secrets, a new token and turning it back on (`enable`). Each of
  * these hands its holder the owner's tools; any other Admin user gets 403.
  */
 export function peerChangeNeedsOwner(
@@ -45,6 +45,7 @@ export function peerChangeNeedsOwner(
     actsAs?: 'owner' | string | null;
     writeEnabled?: boolean;
     allowedRiskyTools?: readonly string[];
+    revealSecrets?: boolean;
     rotate?: boolean;
     enable?: boolean;
   },
@@ -56,6 +57,7 @@ export function peerChangeNeedsOwner(
   return (
     change.writeEnabled !== undefined ||
     change.allowedRiskyTools !== undefined ||
+    change.revealSecrets !== undefined ||
     !!change.rotate ||
     !!change.enable
   );

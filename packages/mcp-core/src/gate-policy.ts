@@ -94,7 +94,7 @@ export function mcpGateCaller(prepared: PreparedCallerTools): GateCaller {
     admin: view,
     // The scope the listing read (none: nothing listed).
     ...(prepared.scope ? { scope: prepared.scope } : {}),
-    enterScope: mcpScopeEntry(caller.loginId, caller.ws),
+    enterScope: mcpScopeEntry(caller),
     createFallback: { privateWs: prepared.privateWs },
     createHome: mcpCreateHomeRule(prepared.privateWs, noHome),
     facts: Object.freeze({
@@ -133,7 +133,7 @@ export function defaultMcpGate(
     via,
     loginId,
     write: true,
-    enterScope: mcpScopeEntry(loginId),
+    enterScope: mcpScopeEntry({ loginId, via }),
     createFallback: { privateWs: null },
     createHome: mcpCreateHomeRule(null, false),
     facts: Object.freeze({ keyAreas: null, riskyAllowed: [] }),
@@ -167,7 +167,7 @@ export async function runMcpCall<T>(
     loginId,
     write: true,
     admin: await mcpAdminView(loginId, policy.scope),
-    enterScope: mcpScopeEntry(loginId),
+    enterScope: mcpScopeEntry({ loginId, via: 'oauth' }),
     // The body names its own create home, as the tests' do.
     createHome: null,
     facts: Object.freeze({ keyAreas: null, riskyAllowed: [] }),

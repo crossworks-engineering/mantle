@@ -206,6 +206,8 @@ export type LoginMcpChannel = {
    *  audit trail names it. */
   keyId?: string;
   peerId?: string;
+  /** A peer an Admin user lets list and reveal shared secrets. */
+  secrets?: true;
   oauthClientId?: string;
   /** The connection's login is outside an Admin scope: nothing on it
    *  spends on the brain owner's provider keys, so a listed tool with a paid

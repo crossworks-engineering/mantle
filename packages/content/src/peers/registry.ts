@@ -66,6 +66,8 @@ export type PeerRow = {
   writeEnabled: boolean;
   /** Risky owner tools allowed for this peer by name. */
   allowedRiskyTools: string[];
+  /** Whether it may reveal the secrets of a workspace shared with it (0425). */
+  revealSecrets: boolean;
   /** What its inbound token may do here (0354); null: a value this code
    *  does not know, which grants nothing. */
   accessScope: PeerAccessScope | null;
@@ -90,6 +92,7 @@ function rowOf(p: MantlePeer): PeerRow {
     // An unbound peer writes nothing, whatever it kept for a rebind (0238).
     writeEnabled: p.actsAsLoginId ? p.writeEnabled : false,
     allowedRiskyTools: p.allowedRiskyTools ?? [],
+    revealSecrets: p.actsAsLoginId ? p.revealSecrets : false,
     accessScope: peerAccessScopeOf(p.accessScope),
     watchStatus: p.watchStatus,
     createdAt: p.createdAt.toISOString(),
@@ -357,7 +360,8 @@ export type PeerAccessResult = { peer: PeerRow; inboundToken: string | null };
  * one login (the caller checked it exists and passes its current role), or
  * nobody (`null`: a share-only peer); the write switch; the risky owner tools
  * allowed by name. Only the fields given change, with one rule: binding or
- * rebinding the login starts CLOSED (write off, no risky tools) unless the
+ * rebinding the login starts CLOSED (write off, no risky tools, no reveal of
+ * secrets) unless the
  * same call sets them, so a member peer with write on that is switched to
  * the owner does not get owner write by accident. An unbound peer keeps
  * write off whatever is sent. The one exception: binding a peer again to
@@ -396,6 +400,8 @@ export async function setPeerAccess(
      *  here (docs/recall.md, "Maps another box shares"), or took back
      *  (`row` null). */
     recallMap?: { id: string; row: PeerAcceptedMap | null };
+    /** Whether it may reveal secrets (docs/federation.md). */
+    revealSecrets?: boolean;
   },
 ): Promise<PeerAccessResult | null> {
   const set: Partial<typeof mantlePeers.$inferInsert> = { updatedAt: new Date() };
@@ -416,6 +422,8 @@ export async function setPeerAccess(
       ? []
       : (risky ??
         (sql`(case when ${same} then ${mantlePeers.allowedRiskyTools} else '{}'::text[] end)` as unknown as string[]));
+    // Not restored: an Admin user turns the reveal of secrets on again.
+    set.revealSecrets = access.actsAs ? (access.revealSecrets ?? false) : false;
     set.endedActsAsLoginId = null;
   } else {
     if (access.writeEnabled !== undefined) {
@@ -424,6 +432,10 @@ export async function setPeerAccess(
         sql`(${access.writeEnabled} and ${mantlePeers.actsAsLoginId} is not null)` as unknown as boolean;
     }
     if (risky !== undefined) set.allowedRiskyTools = risky;
+    if (access.revealSecrets !== undefined) {
+      set.revealSecrets =
+        sql`(${access.revealSecrets} and ${mantlePeers.actsAsLoginId} is not null)` as unknown as boolean;
+    }
   }
   if (access.inboundTokenHash !== undefined) set.inboundTokenHash = access.inboundTokenHash;
   if (access.recallMap) {

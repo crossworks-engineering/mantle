@@ -19,12 +19,13 @@ import {
   runInTurnScope,
   runInWorkspaceTx,
   runTxHooks,
+  scopeLeftForSystem,
   type WorkspaceScope,
 } from '../viewer';
 import { withLease } from '../reserved';
 import { workResult } from './actor-sql';
 import { getAdminDb, getViewerDb, turnScopedDbOnce } from './pools';
-import { uuidArrayLiteral } from './write-route';
+import { noSecretsSetting, uuidArrayLiteral } from './write-route';
 
 /**
  * A turn's scope was looked for at query time and is gone:
@@ -41,17 +42,18 @@ export class ScopeLostError extends RuntimeFaultError {
 
 const SCOPE_SETTINGS_SQL =
   "select set_config('mantle.ws', $1, true), set_config('mantle.mod_ws', $2, true), " +
-  "set_config('mantle.login_id', $3, true)";
+  "set_config('mantle.login_id', $3, true), set_config('mantle.no_secrets', $4, true)";
 
 /** The settings of the turn scope running NOW: read when a query runs, not
  *  when it was built. */
-function turnScopeParams(): [string, string, string] {
+function turnScopeParams(): [string, string, string, string] {
   const scope = currentWorkspaceScope();
   if (!scope || !inTurnScope()) throw new ScopeLostError();
   return [
     uuidArrayLiteral(scope.ws, 'turn scope ws'),
     uuidArrayLiteral(scope.modWs, 'turn scope modWs'),
     scope.loginId ?? '',
+    noSecretsSetting(scope),
   ];
 }
 
@@ -108,7 +110,7 @@ export function turnScopedClient(base: PgSql): PgSql {
       };
     },
     begin(fn: (t: PgSql) => unknown) {
-      let settings: [string, string, string];
+      let settings: [string, string, string, string];
       try {
         settings = turnScopeParams();
       } catch (err) {
@@ -162,6 +164,7 @@ export async function withScope<T>(scope: WorkspaceScope, fn: () => Promise<T>):
     loginId: scope.loginId,
     ws: Object.freeze([...new Set(scope.ws)].sort()),
     modWs: Object.freeze([...new Set(scope.modWs)].sort()),
+    ...(scope.noSecrets ? { noSecrets: true } : {}),
   };
   const hooks = newTxHooks();
   let result: T;
@@ -170,7 +173,8 @@ export async function withScope<T>(scope: WorkspaceScope, fn: () => Promise<T>):
       await tx.execute(
         sqlTag`select set_config('mantle.ws', ${ws}, true),
                       set_config('mantle.mod_ws', ${mod}, true),
-                      set_config('mantle.login_id', ${scope.loginId ?? ''}, true)`,
+                      set_config('mantle.login_id', ${scope.loginId ?? ''}, true),
+                      set_config('mantle.no_secrets', ${noSecretsSetting(scope)}, true)`,
       );
       return runInWorkspaceTx({ ws: frozen, tx, hooks }, fn);
     });
@@ -192,7 +196,8 @@ export async function withScope<T>(scope: WorkspaceScope, fn: () => Promise<T>):
  * inside any other scope it is refused. `modWs` must be a subset of `ws`.
  * Without `writes` it only reads (a write meets the workspace role and is
  * refused); with it, a write goes through the login write gateway in this
- * scope (turnScopeWrites decides it for a turn).
+ * scope (turnScopeWrites decides it for a turn). Started from a scope that
+ * reads nothing under Secrets, it reads nothing there either.
  */
 export async function withTurnScope<T>(
   scope: WorkspaceScope,
@@ -201,11 +206,13 @@ export async function withTurnScope<T>(
 ): Promise<T> {
   const problem = turnScopeProblem(scope);
   if (problem) throw new Error(problem);
+  const caller = currentWorkspaceScope() ?? scopeLeftForSystem();
   const frozen: WorkspaceScope = Object.freeze({
     kind: scope.kind,
     loginId: scope.loginId,
     ws: Object.freeze([...new Set(scope.ws)].sort()),
     modWs: Object.freeze([...new Set(scope.modWs)].sort()),
+    ...(scope.noSecrets || caller?.noSecrets ? { noSecrets: true } : {}),
   });
   // An Admin turn (`writes`): the Admin assistant and the Admin MCP
   // surface write as an Admin user's mutating request does, on the system

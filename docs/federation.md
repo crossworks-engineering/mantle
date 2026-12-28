@@ -336,6 +336,35 @@ filter a shared table with `table_query`.
 A person reads a shared map on this box; an agent uses one only after an Admin
 user here accepted it. See [Recall](./recall.md), "Maps another box shares".
 
+### Secrets of a shared workspace
+
+A person of a linked box can reveal a secret of a workspace shared with it, by
+hand (owner's choice, 2026-12-28; migration 0425):
+
+1. An Admin user of the source box turns on **Reveal secrets** for that one box
+   (Settings > Peers; `PATCH /api/peers/:id` `revealSecrets`). It is off for
+   every link. Off, the box reads nothing of a secret: no title, no count, no
+   value. A box that acts as an Admin user never gets it, since that login
+   reads every secret here. One rule in the database holds this for every tool:
+   the box's scope says `mantle.no_secrets`, and the read rule of items shows
+   it nothing under Secrets (`mcpLoginScope`, migration 0425). No tool
+   turns the switch on (`peer_reveal_secrets` in `person-only-acts.ts`). Any
+   change of Acts as turns it off again, the same login set again too, and so
+   does a new link code set by a tool. A new token made on the screen (Rotate)
+   and a pause keep it: it is the same box.
+2. On, the other box lists the secrets of the shared workspace by title, kind,
+   description and tags (`tree_folder_items`, `workspaces_list`).
+3. A person there presses **Reveal**. Their box calls
+   `POST /api/federation/secrets/:id/reveal`. The source box writes a
+   `secret.reveal` row to its audit log first, with the secret, the box and the
+   person's name as that box gives it, then sends the value. No row, no value.
+4. The value goes to that person's screen. The other box logs the reveal too,
+   and does not store or cache the value.
+
+No agent, app, API key or MCP tool reads a value, on either box. The source box
+knows for certain which box asked, not which person. To see what to change when
+someone leaves, read the `secret.reveal` rows.
+
 ### Presents of a shared workspace
 
 A shared present (a canvas) opens on this box as one of its own does: in a

@@ -60,7 +60,12 @@ export const peerAdminProvider: PeerAdminProvider = {
     if (!by) return NO_ACTOR;
     // Bound to a login over MCP, a link starts closed, also where the screen
     // gives back what it held before that login ended (setPeerAccess).
-    const closed = change.actsAs ? { writeEnabled: false, allowedRiskyTools: [] } : {};
+    // A new login or token also loses Reveal secrets: only a person gives
+    // that (person-only-acts.ts `peer_reveal_secrets`).
+    const closed = {
+      ...(change.actsAs ? { writeEnabled: false, allowedRiskyTools: [] } : {}),
+      ...(change.actsAs || change.inboundTokenHash ? { revealSecrets: false } : {}),
+    };
     try {
       const res = await changePeer(by, peerId, { ...closed, ...change }, null);
       if (!res.ok) return { ok: false, error: res.error ?? GONE };

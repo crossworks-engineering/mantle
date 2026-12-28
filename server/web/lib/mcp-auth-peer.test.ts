@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   row: null as Record<string, unknown> | null,
   boundTo: '' as string,
   accessScope: 'full' as string,
+  revealSecrets: false,
 }));
 
 vi.mock('@mantle/content', async (importOriginal) => ({
@@ -31,6 +32,7 @@ vi.mock('@mantle/content', async (importOriginal) => ({
     writeEnabled: true,
     allowedRiskyTools: ['email_send'],
     accessScope: h.accessScope,
+    revealSecrets: h.revealSecrets,
   })),
 }));
 vi.mock('./auth/login-row', async (importOriginal) => ({
@@ -50,6 +52,7 @@ const LOGINS = {
 beforeEach(() => {
   h.row = null;
   h.accessScope = 'full';
+  h.revealSecrets = false;
 });
 
 function loginRow(name: string, id: string, role: string, adminMember: boolean) {
@@ -108,6 +111,20 @@ describe("a peer's Admin facts (callerFromPeerToken)", () => {
       memIn: { role: 'member', peerByOwner: false, risky: ['email_send'] },
       mem: { role: 'member', peerByOwner: false, risky: ['search_chunks'] },
     });
+  });
+});
+
+describe('Reveal secrets of a peer (0425)', () => {
+  it('holds for a login outside Admin only: an Admin login reads every secret', async () => {
+    const may = async (name: string, role: string, admin: boolean) => {
+      h.boundTo = `${name}-login`;
+      h.row = loginRow(name, h.boundTo, role, admin);
+      return (await callerFor())?.secrets;
+    };
+    expect(await may('mem', 'member', false)).toBeUndefined();
+    h.revealSecrets = true;
+    expect(await may('mem', 'member', false)).toBe(true);
+    expect(await may('adm', 'admin', true)).toBeUndefined();
   });
 });
 

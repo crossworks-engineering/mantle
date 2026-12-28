@@ -2969,6 +2969,13 @@
       "when": 1793577600000,
       "tag": "0424_peer_accepted_maps",
       "breakpoints": true
+    },
+    {
+      "idx": 425,
+      "version": "7",
+      "when": 1793664000000,
+      "tag": "0425_peer_reveal_secrets",
+      "breakpoints": true
     }
   ]
 }

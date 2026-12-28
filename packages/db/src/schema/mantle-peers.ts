@@ -101,6 +101,10 @@ export const mantlePeers = pgTable(
       .$type<PeerAcceptedMap[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    /** Whether this peer may list the secrets of a workspace shared with it
+     *  and reveal one by hand (0425, docs/federation.md "Secrets of a shared
+     *  workspace"). */
+    revealSecrets: boolean('reveal_secrets').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },

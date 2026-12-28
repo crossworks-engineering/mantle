@@ -154,6 +154,11 @@ function settingLiteral(v: string): string {
   return `'${v.replace(/'/g, "''")}'`;
 }
 
+/** `mantle.no_secrets`: an id where the scope reads nothing under Secrets
+ *  (WorkspaceScope.noSecrets; the read rule asks whether one is set, 0425). */
+export const noSecretsSetting = (scope: WorkspaceScope): string =>
+  scope.noSecrets ? (scope.loginId ?? '00000000-0000-0000-0000-000000000000') : '';
+
 /**
  * The one statement that sets a write-role transaction's scope, actor and
  * create home, transaction-local (SET LOCAL as set_config(..., true)),
@@ -178,6 +183,7 @@ export function writeRoleSettingsSql(
     set('mantle.ws', uuidArrayLiteral(scope.ws, 'write role ws')),
     set('mantle.mod_ws', uuidArrayLiteral(scope.modWs, 'write role modWs')),
     set('mantle.login_id', scope.loginId?.toLowerCase() ?? ''),
+    ...(scope.noSecrets ? [set('mantle.no_secrets', noSecretsSetting(scope))] : []),
   ];
   if (home) {
     parts.push(

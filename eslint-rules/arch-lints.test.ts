@@ -617,7 +617,9 @@ describe('the architecture ratchets (pinned counts)', () => {
     // and PUT /api/bulletin (docs/bulletin.md).
     // A canvas of a shared workspace (+3): GET (+HEAD)
     // /api/shared/:peer/presents/:id/frame and POST .../frame-ticket.
-    expect(base.filter((r) => r.caller).length).toBe(930);
+    // A secret of a shared workspace (+1): POST
+    // /api/shared/:peer/secrets/:id/reveal.
+    expect(base.filter((r) => r.caller).length).toBe(931);
     // 894 + the 13 call rows above + the public webhook + the 8 documents
     // rows + the 2 call log rows + the description row + the 3 sounds rows
     // + the keys import row + the 2 policy rows + the 15 company sign-in rows
@@ -703,7 +705,8 @@ describe('the architecture ratchets (pinned counts)', () => {
     // + the 8 rows of adopting an app of a shared workspace (above).
     // + the 3 knowledge base rows (GET, HEAD and PUT /api/kb).
     // + the 3 Bulletin rows and the 3 rows of a shared canvas (above).
-    expect(base.length).toBe(1053);
+    // + the 2 reveals of a shared secret: here, and as a linked box asks it.
+    expect(base.length).toBe(1055);
   });
 
   it("buildRouteRow's stand-in escape is named only where it is defined; tests pass it (fix round 1 M1)", () => {

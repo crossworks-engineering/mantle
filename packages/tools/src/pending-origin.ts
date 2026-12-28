@@ -168,6 +168,7 @@ export async function pendingOriginNow(
       loginId: ws.loginId,
       ws: [...ws.ws],
       modWs: [...ws.modWs],
+      ...(ws.noSecrets ? { noSecrets: true as const } : {}),
     },
     enter: 'turn',
     writes: currentRequestMode()?.writes === true,
@@ -306,6 +307,7 @@ export async function originRunFor(
       loginId: stamped.loginId ? stamped.loginId.toLowerCase() : null,
       ws,
       modWs,
+      ...(stamped.noSecrets ? { noSecrets: true as const } : {}),
     }),
     // An older stamp may say `gate` (a scope kind this code no longer
     // makes): it runs in a turn scope of the met scope, as every stamp

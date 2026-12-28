@@ -850,3 +850,7 @@ GET /api/shared/:peer/presents/:id/frame none canvas-frame scope => other addres
 HEAD /api/shared/:peer/presents/:id/frame none canvas-frame count (ip 120/60s) => first 429 at 0; #120 401; over -
 HEAD /api/shared/:peer/presents/:id/frame none canvas-frame window => 59s: 401 application/json retry-after=- cache-control=no-store ; 60s: 401
 HEAD /api/shared/:peer/presents/:id/frame none canvas-frame scope => other address 401
+# 2026-12-28 (secrets of a workspace another box shares, docs/federation.md): the two reveals of a shared secret had no route on main; their cells are the branch's own answers
+POST /api/federation/secrets/:id/reveal none federation-secrets count (ip 60/60s) => first 429 at 61; #60 401; over 429 application/json retry-after=60 cache-control=no-store {"error":"rate_limited","code":"rate_limited","message":"Too many requests. Try again later.","retryAfter":60}
+POST /api/federation/secrets/:id/reveal none federation-secrets window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"rate_limited","code":"rate_limited","message":"Too many requests. Try again later.","retryAfter":1}; 60s: 401
+POST /api/federation/secrets/:id/reveal none federation-secrets scope => other address 401

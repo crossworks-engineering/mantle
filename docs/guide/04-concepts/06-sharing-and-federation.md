@@ -18,7 +18,7 @@ Federation links your memory core with someone else's. Each memory core stays it
 
 - You add the other memory core under **Settings > Peers** and swap tokens.
 - You grant single items, or a whole kind (for example all pages, including pages you make later).
-- Secrets are never shared with a linked memory core. Email and journal can only be granted one item at a time.
+- A linked memory core reads no secret, until an Admin user turns on **Reveal secrets** for it. Then its people can reveal the secrets of a shared workspace, one by one. Email and journal can only be granted one item at a time.
 - Revoking the peer closes both directions at once.
 
 A peer can also connect over MCP as one of your logins ([MCP as a login](../07-api/02-mcp-login.md)).

@@ -903,14 +903,14 @@ grant public.nodes mantle_system_narrow SELECT
 grant public.nodes mantle_view_user SELECT
 grant public.nodes mantle_write_user DELETE,INSERT,SELECT,UPDATE
 policy public.nodes nodes_user_read permissive SELECT to mantle_view_user,mantle_write_user
-  using ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+  using ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))) AND ((( SELECT mantle_setting_uuid('mantle.no_secrets'::text) AS mantle_setting_uuid) IS NULL) OR (NOT ((type = 'secret'::node_type) OR (path <@ 'secrets'::ltree)))))
 policy public.nodes nodes_write_delete permissive DELETE to mantle_write_user
-  using ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+  using ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))) AND ((( SELECT mantle_setting_uuid('mantle.no_secrets'::text) AS mantle_setting_uuid) IS NULL) OR (NOT ((type = 'secret'::node_type) OR (path <@ 'secrets'::ltree)))))
 policy public.nodes nodes_write_insert permissive INSERT to mantle_write_user
-  check ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+  check ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))) AND ((( SELECT mantle_setting_uuid('mantle.no_secrets'::text) AS mantle_setting_uuid) IS NULL) OR (NOT ((type = 'secret'::node_type) OR (path <@ 'secrets'::ltree)))))
 policy public.nodes nodes_write_update permissive UPDATE to mantle_write_user
-  using ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
-  check ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))))
+  using ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))) AND ((( SELECT mantle_setting_uuid('mantle.no_secrets'::text) AS mantle_setting_uuid) IS NULL) OR (NOT ((type = 'secret'::node_type) OR (path <@ 'secrets'::ltree)))))
+  check ((read_ws && ( SELECT mantle_scope_ws() AS mantle_scope_ws)) AND ((login_id IS NULL) OR (login_id = ( SELECT mantle_login_id() AS mantle_login_id))) AND ((( SELECT mantle_setting_uuid('mantle.no_secrets'::text) AS mantle_setting_uuid) IS NULL) OR (NOT ((type = 'secret'::node_type) OR (path <@ 'secrets'::ltree)))))
 trigger public.nodes mantle_actor_check
   BEFORE INSERT OR DELETE OR UPDATE ON public.nodes FOR EACH STATEMENT EXECUTE FUNCTION mantle_actor_check_stmt()
 trigger public.nodes mantle_edit_check_cols_system

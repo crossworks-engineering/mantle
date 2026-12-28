@@ -59,17 +59,21 @@ async function installLoginIsAdmin(q: ReturnType<typeof postgres>): Promise<void
 }
 
 /** The columns of mantle_peers the app code reads that a later migration
- *  added (0354, the access scope and the watch mark): the scratch brain stops
- *  before 0272, and the app runs as it is now. */
+ *  added (0354, the access scope and the watch mark; 0424, the accepted maps;
+ *  0425, Reveal secrets): the scratch brain stops before 0272, and the app
+ *  runs as it is now. */
 async function installPeerScope(q: ReturnType<typeof postgres>): Promise<void> {
-  const file = fileURLToPath(
-    new globalThis.URL(
-      '../../../packages/db/migrations/0354_peer_status_link.sql',
-      import.meta.url,
-    ),
-  );
-  for (const st of readFileSync(file, 'utf8').split('--> statement-breakpoint')) {
-    if (st.trim() && !/^\s*(--[^\n]*\n\s*)*SET LOCAL/.test(st)) await q.unsafe(st);
+  for (const name of [
+    '0354_peer_status_link.sql',
+    '0424_peer_accepted_maps.sql',
+    '0425_peer_reveal_secrets.sql',
+  ]) {
+    const file = fileURLToPath(
+      new globalThis.URL(`../../../packages/db/migrations/${name}`, import.meta.url),
+    );
+    for (const st of readFileSync(file, 'utf8').split('--> statement-breakpoint')) {
+      if (st.trim() && !/^\s*(--[^\n]*\n\s*)*SET LOCAL/.test(st)) await q.unsafe(st);
+    }
   }
 }
 

@@ -54,7 +54,8 @@ export function peerPerLoginRow(): SQL {
 /**
  * The federation grant-union predicate: `(id ∈ ids) OR (node type ∈ types,
  * less what a category never covers)`, and never a per-login row
- * (`peerPerLoginRow`). `idColumn` is the node-id column of
+ * (`peerPerLoginRow`) or a secret (a box reads one only by Reveal secrets,
+ * docs/federation.md). `idColumn` is the node-id column of
  * the queried table (`nodes.id`, or `content_chunks.node_id` when chunks are
  * joined to their node), so every peer read shares one definition of
  * "covered by a grant". Empty arrays contribute nothing; no grants of either
@@ -71,5 +72,5 @@ export function grantUnionFilter(
       sql`(${nodes.type}::text = any(${pgArrayLiteral(grants.types)}::text[]) and not ${peerCategoryExcluded()})`,
     );
   if (arms.length === 0) return sql`false`;
-  return sql`((${sql.join(arms, sql` or `)}) and not ${peerPerLoginRow()})`;
+  return sql`((${sql.join(arms, sql` or `)}) and not ${peerPerLoginRow()} and ${nodes.type}::text <> 'secret')`;
 }

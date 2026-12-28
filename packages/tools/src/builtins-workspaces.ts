@@ -21,7 +21,7 @@ import { TREE_KIND_SPECS, type TreeKind } from '@mantle/client-types/tree';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
 
 import type { BuiltinToolDef } from './types';
-import { ownerSurfaceLoginId } from './surface';
+import { listsSecrets, ownerSurfaceLoginId } from './surface';
 import { toolError } from './errors';
 
 /** One workspace as workspaces_list answers it. */
@@ -41,9 +41,7 @@ export type WorkspaceListRow = {
 
 /** The kinds `contents` counts: those `tree_folder_items` lists. */
 const KIND_OF_TYPE = new Map(
-  Object.values(TREE_KIND_SPECS)
-    .filter((s) => s.kind !== 'secrets')
-    .map((s) => [s.nodeType, s.kind] as const),
+  Object.values(TREE_KIND_SPECS).map((s) => [s.nodeType, s.kind] as const),
 );
 
 /** How many items of each tree kind each of `ids` (workspaces of the caller)
@@ -52,14 +50,16 @@ const KIND_OF_TYPE = new Map(
 async function contentsOf(
   ownerId: string,
   ids: readonly string[],
+  secrets: boolean,
 ): Promise<Map<string, NonNullable<WorkspaceListRow['items']>>> {
   const out = new Map(ids.map((id) => [id, {} as NonNullable<WorkspaceListRow['items']>]));
   if (ids.length === 0) return out;
+  const types = [...KIND_OF_TYPE].flatMap(([t, k]) => (secrets || k !== 'secrets' ? [t] : []));
   const rows = (await db.execute(sql`
     select w.id::text as id, n.type::text as type, count(*)::int as n
       from workspaces w join nodes n on ${nodeAliasReadBy(sql`w.id`, 'n')}
      where w.id = any(${`{${ids.join(',')}}`}::uuid[]) and n.owner_id = ${ownerId}
-       and n.type::text = any(${`{${[...KIND_OF_TYPE.keys()].join(',')}}`}::text[])
+       and n.type::text = any(${`{${types.join(',')}}`}::text[])
        and ${nodeAliasScopeReads('n')}
      group by 1, 2`)) as unknown as { id: string; type: string; n: number }[];
   for (const r of rows) {
@@ -126,6 +126,7 @@ export const workspaces_list: BuiltinToolDef = {
         const items = await contentsOf(
           ctx.ownerId,
           rows.map((w) => w.id),
+          listsSecrets(ctx.surface),
         );
         rows = rows.map((w) => ({ ...w, items: items.get(w.id) ?? {} }));
       }

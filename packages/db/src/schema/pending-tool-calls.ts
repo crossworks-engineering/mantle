@@ -26,6 +26,7 @@ export type PendingOrigin = {
     loginId: string | null;
     ws: string[];
     modWs: string[];
+    noSecrets?: true;
   } | null;
   /** How the turn held it: a turn scope (`turn`). `gate` is a legacy
    *  stamp of a gate scope that no longer exists: its approval runs in a

@@ -3041,3 +3041,16 @@ POST /api/shared/:peer/presents/:id/frame-ticket owner empty => 502 application/
 POST /api/shared/:peer/presents/:id/frame-ticket owner nul => 502 application/json {"error":"The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.","code":"upstream"}
 POST /api/shared/:peer/presents/:id/frame-ticket owner array => 502 application/json {"error":"The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.","code":"upstream"}
 POST /api/shared/:peer/presents/:id/frame-ticket owner chunked => 502 application/json {"error":"The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.","code":"upstream"}
+# 2026-12-28 (secrets of a workspace another box shares, docs/federation.md): the two reveals of a shared secret had no route on main; their cells are the branch's own answers
+POST /api/federation/secrets/:id/reveal none valid => 500 application/json {"error":"internal error"}
+POST /api/federation/secrets/:id/reveal none malformed => 500 application/json {"error":"internal error"}
+POST /api/federation/secrets/:id/reveal none empty => 500 application/json {"error":"internal error"}
+POST /api/federation/secrets/:id/reveal none nul => 500 application/json {"error":"internal error"}
+POST /api/federation/secrets/:id/reveal none array => 500 application/json {"error":"internal error"}
+POST /api/federation/secrets/:id/reveal none chunked => 500 application/json {"error":"internal error"}
+POST /api/shared/:peer/secrets/:id/reveal owner valid => 500 application/json {"error":"internal error"}
+POST /api/shared/:peer/secrets/:id/reveal owner malformed => 500 application/json {"error":"internal error"}
+POST /api/shared/:peer/secrets/:id/reveal owner empty => 500 application/json {"error":"internal error"}
+POST /api/shared/:peer/secrets/:id/reveal owner nul => 500 application/json {"error":"internal error"}
+POST /api/shared/:peer/secrets/:id/reveal owner array => 500 application/json {"error":"internal error"}
+POST /api/shared/:peer/secrets/:id/reveal owner chunked => 500 application/json {"error":"internal error"}

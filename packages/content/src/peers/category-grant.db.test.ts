@@ -166,4 +166,16 @@ describe.skipIf(!URL)('peer category grants on Postgres', () => {
     await g.revokePeerShare(owner, peer, ids.digest);
     expect(await q.getNodeForPeer(peer, ids.digest)).toBeNull();
   });
+
+  it('a per-node grant never reaches a secret', async () => {
+    const [secret] = await m.db
+      .insert(m.nodes)
+      .values({ ownerId: owner, type: 'secret', title: 'Panel PIN', path: 'secrets' })
+      .returning({ id: m.nodes.id });
+    expect(await g.grantPeerShare(owner, peer, secret!.id)).toBeNull();
+    // Nor is one read by a grant made before that.
+    const old = { ownerId: owner, peerId: peer, nodeId: secret!.id };
+    await m.db.insert(m.peerShares).values({ ...old, nodeType: 'secret' });
+    expect(await q.getNodeForPeer(peer, secret!.id)).toBeNull();
+  });
 });

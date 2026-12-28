@@ -71,5 +71,4 @@ workspaces"), as the box's own login: `kb_read` is one of
 `SHARED_READ_TOOLS`. It shows a view that is on, and only what the workspace
 holds. Nothing of it is kept on that box, and it is read only there. Its
 Pages screen for the shared workspace opens on the view, as at home; a page
-or a file in it is read as any other shared item is, and a present opens on
-its own box.
+or a file in it is read, and a present runs, as any other shared item does.

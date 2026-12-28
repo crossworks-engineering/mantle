@@ -47,7 +47,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const perPeer = rateLimit(`federation-files:${caller.peerId}`, PEER_RATE);
   if (!perPeer.ok) return rateLimitedResponse(perPeer.retryAfterSec, 'machine');
   const { id } = await ctx.params;
-  const scope = await mcpLoginScope(caller.loginId, caller.ws);
+  const scope = await mcpLoginScope(caller);
   const query = new URL(req.url).searchParams;
   const part = SHARED_FILE_PARTS.find((p) => query.get(p) === '1');
   const task = query.get('task');

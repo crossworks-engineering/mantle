@@ -24,6 +24,9 @@ export type PeerChange = {
   actsAs?: string | null;
   writeEnabled?: boolean;
   allowedRiskyTools?: string[];
+  /** Whether it may reveal the secrets shared with it. The route's alone: no
+   *  tool sends it (person-only-acts.ts `peer_reveal_secrets`). */
+  revealSecrets?: boolean;
   enabled?: boolean;
   /** Their token, for calling them. */
   outboundToken?: string;
@@ -46,13 +49,14 @@ export async function changePeer(
   input: PeerChange,
   req: Request | null,
 ): Promise<PeerChangeResult> {
-  const { actsAs, writeEnabled, allowedRiskyTools, inboundTokenHash } = input;
+  const { actsAs, writeEnabled, allowedRiskyTools, revealSecrets, inboundTokenHash } = input;
   // Turning a peer back on is in the change, and so is a new token: one that
   // acts as the owner (a status peer too) is the owner's to arm.
   const change = {
     actsAs,
     writeEnabled,
     allowedRiskyTools,
+    revealSecrets,
     enable: input.enabled === true,
     rotate: inboundTokenHash !== undefined,
   };
@@ -79,6 +83,7 @@ export async function changePeer(
     actsAs !== undefined ||
     writeEnabled !== undefined ||
     allowedRiskyTools !== undefined ||
+    revealSecrets !== undefined ||
     inboundTokenHash !== undefined
   ) {
     let bound: Awaited<ReturnType<typeof resolvePeerActsAs>> | undefined;
@@ -95,6 +100,7 @@ export async function changePeer(
       ...(bound !== undefined ? { actsAs: bound } : {}),
       ...(writeEnabled !== undefined ? { writeEnabled } : {}),
       ...(allowedRiskyTools !== undefined ? { allowedRiskyTools } : {}),
+      ...(revealSecrets !== undefined ? { revealSecrets } : {}),
       ...(inboundTokenHash !== undefined ? { inboundTokenHash } : {}),
       // The owner binding a peer to itself becomes its maker; one moving
       // into that binding, or one someone else made, is re-keyed in the same

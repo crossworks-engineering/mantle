@@ -28,7 +28,8 @@ export type PeerShareRow = {
  *  set: a chat, a fact learned from one, a file sent in a chat): it is that
  *  login's alone, and this call does not know which login asks, so no
  *  login may hand one to a peer. The federation reads leave such a row out
- *  by any grant too (peerPerLoginRow). */
+ *  by any grant too (peerPerLoginRow). A secret is refused too: a box reads
+ *  one only by Reveal secrets (docs/federation.md). */
 export async function grantPeerShare(
   ownerId: string,
   peerId: string,
@@ -46,7 +47,7 @@ export async function grantPeerShare(
     .from(nodes)
     .where(and(eq(nodes.id, nodeId), eq(nodes.ownerId, ownerId), isNull(nodes.loginId)))
     .limit(1);
-  if (!node) return null;
+  if (!node || node.type === 'secret') return null;
 
   // A share lets the peer read the item: a right the narrow login may not
   // grant (no INSERT on peer_shares), so on the connectors area's exit it

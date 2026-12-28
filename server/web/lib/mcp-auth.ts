@@ -409,6 +409,9 @@ async function callerFromPeerToken(req: Request, token: string): Promise<McpCall
     // One shared workspace (`?ws=`): the connection reads that one of the
     // login's workspaces, so two of them never mix (docs/federation.md).
     ...(ws !== null ? { ws } : {}),
+    // Only a login that reads what is shared with it: an Admin login reads
+    // every secret of this box.
+    ...(peer.revealSecrets && !adminLogin(row) ? { secrets: true as const } : {}),
     // The owner's own peer: bound to the anchor login and made by it.
     peerByOwner: adminLogin(row) && row.id === peer.ownerId && peer.createdBy === peer.ownerId,
     write: peer.writeEnabled,

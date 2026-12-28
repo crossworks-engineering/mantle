@@ -109,6 +109,8 @@ describe('the list', () => {
     // (docs/editions.md, "Base tests count base").
     const whole = BASE_PERSON_ONLY_ACTS.filter((a) => a.param === undefined).map((a) => a.tool);
     expect(whole.sort()).toEqual([
+      // Off for every link until an Admin user turns it on (2026-12-28).
+      'peer_reveal_secrets',
       'pending_approve',
       'recall_map_publish',
       'recall_prompt_confirm',

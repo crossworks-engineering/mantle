@@ -134,6 +134,12 @@ export const BASE_PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
     where: 'on the shared Recall screen, by an Admin user',
   },
   {
+    // Owner's choice, 2026-12-28. No tool: PATCH /api/peers/:id `revealSecrets`.
+    tool: 'peer_reveal_secrets',
+    why: 'the people of another box can then read the values of shared secrets',
+    where: 'in Settings > Peers, by an Admin user',
+  },
+  {
     tool: 'recall_revision_restore',
     why: 'a person looks at the text a restore puts live, as at a published map or a confirmed prompt',
     where: RECALL_EDITOR,

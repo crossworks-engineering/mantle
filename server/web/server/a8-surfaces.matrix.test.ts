@@ -524,6 +524,15 @@ describe.skipIf(!DB_URL)('A8 surface cells: every way in gives the oracle’s an
           says: HIDDEN_ON_TEAM,
         };
       }
+      // A linked box reads nothing of a secret until an Admin user turns on
+      // Reveal secrets for it (0425; the fixture's peers have it off), and one
+      // that acts as an Admin user never does (docs/federation.md).
+      if (kind === 'secret' && surface === 'peer') {
+        return {
+          why: 'a secret is hidden from a linked box that may not reveal secrets',
+          says: HIDDEN_ON_TEAM,
+        };
+      }
       // "Linked brains": a peer calls a risky tool only when its list
       // allows it; the fixture's peers allow none.
       if (surface === 'peer' && peerRisky.has(tc.slug)) {
@@ -1263,6 +1272,7 @@ describe.skipIf(!DB_URL)('A8 surface cells: every way in gives the oracle’s an
  *  unseen. */
 const NARROWED: Readonly<Record<string, number>> = {
   'peer: a peer may not call app_delete: a risky tool its list does not allow': 6,
+  'peer: a secret is hidden from a linked box that may not reveal secrets': 7,
   // Secrets (0400): hidden from an agent on a team surface; the kind's
   // cells also moved the pairwise pick (run_plan 61 to 65).
   'team-turn: a secret is hidden on a team surface (teamHidden never)': 6,

@@ -336,7 +336,9 @@ every workspace it is granted to, each with a Write switch.
   first (`secret.reveal`, the secret's id, never the value), and the
   value leaves only when the row is written; an Admin user with the users
   area reads the trail, to know what to change when someone leaves. No
-  app, agent, API key or linked memory core reads a value: no tool reveals one,
+  app, agent or API key reads a value: no tool reveals one, a person of a
+  linked memory core reveals one only where an Admin user turned that on for it
+  ([federation](./federation.md), "Secrets of a shared workspace"),
   the secrets routes have no `/api/v1` row, and a secret never takes a
   public link or a peer grant. The write role reaches the sealed value
   through two definers only (`mantle_secret_put`, `mantle_secret_sealed`),
@@ -707,13 +709,13 @@ users area and the keys area are every Admin user's (keys since migration
 workspace's: an Admin user holds them only while they are also a user of
 System (`mantle_area_rule`, the one rule every reader asks).
 
-| Area                 | Held by        | What it opens                                                                                                                                                                                      |
-| -------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Area                 | Held by        | What it opens                                                                                                                                                                                                     |
+| -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Users and workspaces | Admin          | logins and invites, every workspace's users, blocking or unpairing any Telegram chat, who opened an app, branding (Settings > Appearance), pending approvals, the Inbox (reading and sending mail), the audit log |
-| Settings             | Admin + System | memory core settings, models, pools and AI workers, runs and traces, sandboxes, the terminal, MCP settings, the reminder channel                                                                   |
-| Assistants           | Admin + System | assistants, skills, tools, tool groups, Studio, heartbeats, attaching an assistant to a workspace                                                                                                  |
-| Connectors           | Admin + System | MCP and OpenAPI connectors, peers, mail and calendar accounts, Telegram bots, attaching a connector to a workspace                                                                                 |
-| Keys                 | Admin          | vault keys and PDF passwords, pairing a key with a host, keys that never expire, keys with risky tools                                                                                             |
+| Settings             | Admin + System | memory core settings, models, pools and AI workers, runs and traces, sandboxes, the terminal, MCP settings, the reminder channel                                                                                  |
+| Assistants           | Admin + System | assistants, skills, tools, tool groups, Studio, heartbeats, attaching an assistant to a workspace                                                                                                                 |
+| Connectors           | Admin + System | MCP and OpenAPI connectors, peers, mail and calendar accounts, Telegram bots, attaching a connector to a workspace                                                                                                |
+| Keys                 | Admin          | vault keys and PDF passwords, pairing a key with a host, keys that never expire, keys with risky tools                                                                                                            |
 
 - The Admin content screens (journal, contacts, Recall, nodes, tasks,
   events, formulas) are Admin kinds: every Admin user reads them, as before.

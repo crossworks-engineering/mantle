@@ -30,7 +30,7 @@ vi.mock('@mantle/db', async (importOriginal) => ({
 vi.mock('./mcp-scope', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   mcpScopeEntry:
-    (loginId: string) =>
+    ({ loginId }: { loginId: string }) =>
     async <T>(_writes: boolean, fn: () => Promise<T>) => {
       const was = h.inScope;
       h.inScope = loginId;

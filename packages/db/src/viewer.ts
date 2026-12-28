@@ -68,6 +68,9 @@ export type WorkspaceScope = {
   ws: readonly string[];
   /** The workspaces where the login is a Moderator (a subset of `ws`). */
   modWs: readonly string[];
+  /** The scope reads nothing under Secrets: a linked box's, until an Admin
+   *  user lets it reveal them. The database's read rule holds it (0425). */
+  noSecrets?: true;
   /** A link scope only: the node ids the link serves next to
    *  its own item. The scope reads no workspace; code that serves a link
    *  checks this list. */
@@ -779,7 +782,11 @@ export function sameWorkspaceScope(a: WorkspaceScope, b: WorkspaceScope): boolea
   const eqList = (x: readonly string[], y: readonly string[]) =>
     x.length === y.length && [...x].sort().every((v, i) => v === [...y].sort()[i]);
   return (
-    a.kind === b.kind && a.loginId === b.loginId && eqList(a.ws, b.ws) && eqList(a.modWs, b.modWs)
+    a.kind === b.kind &&
+    a.loginId === b.loginId &&
+    a.noSecrets === b.noSecrets &&
+    eqList(a.ws, b.ws) &&
+    eqList(a.modWs, b.modWs)
   );
 }
 
@@ -1159,7 +1166,7 @@ export const FULL_ROUTE_SPOTS = Object.freeze({
   'member-invite':
     'a member invite minted (member_invites INSERT, the users area, member-invites.ts createMemberInvite): its code redeems into a new login; the narrow login may only revoke one (revoked_at, never cleared: 0319)',
   'peer-access':
-    "a peer memory core's way in (mantle_peers: its row, the inbound token's hash, enabled and status, the login it acts as, its Write switch and risky tools, and which of its Recall maps the agents here follow; peers/registry.ts create, rotate, outbound completion, enable, access): the narrow login may write only a peer's contact stamps and the unbind of a session end (0319's rules)",
+    "a peer memory core's way in (mantle_peers: its row, the inbound token's hash, enabled and status, the login it acts as, its Write switch and risky tools, whether it may reveal secrets, and which of its Recall maps the agents here follow; peers/registry.ts create, rotate, outbound completion, enable, access): the narrow login may write only a peer's contact stamps and the unbind of a session end (0319's rules)",
   'peer-share':
     'a share granted to a peer (peer_shares and peer_share_scopes INSERT, peers/grants.ts): the peer may then read the item or type; the narrow login may only revoke one (revoked_at, never cleared: 0319)',
   'telegram-pair':
