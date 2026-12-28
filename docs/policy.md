@@ -318,18 +318,22 @@ code, an invite and the first signup. The answer is `{ error, code:
 company sign-in.
 
 **Put your own country on the list.** A list without it locks you out. The way
-back in is the box `.env`: correct the line and restart.
+back in is the box `.env`: correct the line and restart. A territory has its
+own code: `US` does not hold Puerto Rico (`PR`).
 
 **One check.** The gate asks it on the rows whose route file says
 `limits: { signIn: true }`, after the row's rate limits
 (`server/web/lib/auth/sign-in-country.ts`). A new route that begins a session
 declares it too; `sign-in-country.test.ts` holds the list. A refusal is in the
-audit log as `auth.login_refused`, with the country.
+audit log as `auth.login_refused`, with the country, at most one row a minute
+per address.
 
 **What it does not do.**
 
-- It does not touch a person who is signed in already, a token refresh
-  included. To hold everyone to a new list at once, end the sessions.
+- It does not end a session that is already there, a token refresh included.
+  To hold everyone to a new list at once, end the sessions. A signed-in person
+  is asked only where the company sign-in runs again: to link the account, or
+  to confirm an API key or a connector with it.
 - It does not ask connectors (MCP, OAuth tokens), API keys, linked boxes, the
   Control Center, share links or a certificate renewal. Claude and ChatGPT call
   from data centres in many countries, so a list for people would break them.
@@ -344,11 +348,14 @@ is refused. A private address (the office network, a VPN such as Tailscale) is
 in no country and passes. The data ages with the image; get a new file with
 `bun run --cwd server/web sign-in-country:update` and commit it.
 
-**Behind a gateway.** The check reads the address the rate limits read. With a
-gateway in front of the box, set `MANTLE_TRUSTED_PROXY_CIDRS` and
-`MANTLE_TRUSTED_PROXIES` first ([configuration.md](configuration.md)). Without
-them every person has the gateway's own private address, and the list lets
-everyone in.
+**Behind a gateway.** The check reads the address the rate limits read. If
+something stands in front of Caddy that the box does not know, every person has
+that proxy's private address and **the list lets everyone in**. So it is with a
+cloud gateway until `MANTLE_TRUSTED_PROXY_CIDRS` and `MANTLE_TRUSTED_PROXIES`
+are set ([configuration.md](configuration.md)), with an
+`install.sh --behind-proxy` box and with a tunnel that ends on the host. Before
+you count on the rule, sign in once from outside and look at the address in the
+audit log: it must be your public address, not a private one.
 
 ## The Policy panel
 

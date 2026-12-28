@@ -110,7 +110,7 @@ describe('the routes that ask', () => {
 describe('a box with a country list', () => {
   it.each(SIGN_IN_ROUTES)('%s: refused from another country', async (key) => {
     rule('US,ZA');
-    const res = await call(key, FR);
+    const res = await call(key, `80.10.246.${10 + SIGN_IN_ROUTES.indexOf(key)}`);
     expect(res.status).toBe(403);
     expect(res.headers.get('set-cookie')).toBeNull();
     const text = await res.text();
@@ -124,6 +124,14 @@ describe('a box with a country list', () => {
         detail: { reason: 'country', country: 'FR' },
       }),
     ]);
+  });
+
+  it('one audit row a minute per address, every try refused', async () => {
+    rule('US,ZA');
+    for (let i = 0; i < 5; i++) {
+      expect((await call('GET /api/auth/oidc/start', '80.10.246.100')).status).toBe(403);
+    }
+    expect(refusals()).toHaveLength(1);
   });
 
   it.each([ZA, US, '10.1.2.3'])('sign-in goes on from %s', async (ip) => {
