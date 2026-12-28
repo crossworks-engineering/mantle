@@ -233,7 +233,8 @@ Three routes read it, for a user whose workspaces hold the box
 | `GET /api/shared/<peer>/files/<id>?raw=1`   | a file's bytes (`raw`, `thumb` or `view`), streamed as they arrive |
 
 With `cover=1` or `preview=1` the byte route takes an app's id, and gives the
-header picture of its card or the picture of the app itself.
+header picture of its card or the picture of the app itself. With
+`task=<id>` the file is one on that task: who reads the task opens its files.
 
 Each takes `ws=<id>`, one of the box's workspaces. The box then answers from
 that workspace alone, by its own database rules: `?ws=` on its `/api/mcp`
@@ -300,7 +301,8 @@ and a link or a key has it only when the owner names that tool on it.
 
 In the client each shared workspace is a group of the menu: its name, the
 name of its box in small letters, and a row for each list that holds items
-(Bulletin, Files, Pages, Notes, Presents, Apps). `workspaces_list` with
+(Bulletin, Files, Pages, Notes, Presents, Drawings, Tables, Formulas, Tasks,
+Events, Apps). `workspaces_list` with
 `contents: true` says how many items of each kind a workspace holds, in the
 same read that names it, so the menu asks a box once. Its lists open read
 only, with the view choices of the local screens. Writing comes in release 2.
@@ -311,6 +313,23 @@ the tags in use. A linked box does not read the name of a folder that is not
 shared with it. So a shared item, or a shared folder, whose own folder is not
 shared is listed at the top. Both sides need this version: a box before it has no such
 tool, and the screen says that the box needs an update.
+
+### Tables, drawings, formulas, tasks and events of a shared workspace
+
+Each opens read only on this box, from a plain read of the source box, as the
+box login reads it:
+
+| Kind     | The read                                                                                                  |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| Tables   | `table_get` with `grid: true`: the published grid as stored, one tab, up to 1000 rows a page              |
+| Drawings | `draw_get` with `scene: true`: the committed scene. Its pictures come by the byte route, each by its rule |
+| Formulas | `formula_get`. `formula_evaluate` computes on the source box and keeps nothing                            |
+| Tasks    | `task_get`, and `task_list` for the board                                                                 |
+| Events   | `event_get`                                                                                               |
+
+A draft never comes along. An agent reads the same items with `shared_read`,
+without `grid` and `scene`: then a table and a drawing come as text. It can
+filter a shared table with `table_query`.
 
 ### Presents of a shared workspace
 

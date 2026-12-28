@@ -41,6 +41,8 @@ export { TABLES_ROOT_LABEL, AppBoundTableError } from './shared';
 
 export { listTables, countTables, listTableTags, getTable } from './read';
 
+export { publishedGrid } from './grid';
+
 export {
   createTable,
   updateTable,

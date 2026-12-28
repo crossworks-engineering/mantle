@@ -143,16 +143,11 @@ export async function readableDrawText(
   if (teamReadOnSystemPool(readFor)) return null;
   const visible = await readerVisibleFileIds(ownerId, id, readFor);
   if (visible === null) return getDrawSceneText(ownerId, id);
-  const [row] = await db
-    .select({ scene: draws.scene, fileRefs: draws.fileRefs })
-    .from(draws)
-    .innerJoin(nodes, eq(nodes.id, draws.nodeId))
-    .where(and(eq(draws.nodeId, id), eq(nodes.ownerId, ownerId), eq(nodes.type, 'draw')))
-    .limit(1);
+  const row = await readableDrawScene(ownerId, id, readFor);
   if (!row) return null;
-  const base = sceneToText((row.scene as Record<string, unknown> | null) ?? EMPTY_SCENE);
+  const base = sceneToText(row.scene);
   const nodeIds: string[] = [];
-  for (const [fileId, nodeId] of Object.entries((row.fileRefs ?? {}) as Record<string, unknown>)) {
+  for (const [fileId, nodeId] of Object.entries(row.fileRefs)) {
     if (!visible.has(fileId) || typeof nodeId !== 'string' || !UUID_RE.test(nodeId)) continue;
     if (!nodeIds.includes(nodeId)) nodeIds.push(nodeId);
   }
@@ -172,6 +167,28 @@ export async function readableDrawText(
     }),
   );
   return fold ? `${base}\n\n${fold}` : base;
+}
+
+/** The committed scene itself and the file node behind each image in it, for a
+ *  screen that draws it. An image's file is its own read: a reader who may
+ *  not open the file gets the frame without the picture. */
+export async function readableDrawScene(
+  ownerId: string,
+  id: string,
+  readFor: DrawReadFor = {},
+): Promise<{ scene: Record<string, unknown>; fileRefs: Record<string, unknown> } | null> {
+  if (teamReadOnSystemPool(readFor)) return null;
+  const [row] = await db
+    .select({ scene: draws.scene, fileRefs: draws.fileRefs })
+    .from(draws)
+    .innerJoin(nodes, eq(nodes.id, draws.nodeId))
+    .where(and(eq(draws.nodeId, id), eq(nodes.ownerId, ownerId), eq(nodes.type, 'draw')))
+    .limit(1);
+  if (!row) return null;
+  return {
+    scene: (row.scene as Record<string, unknown> | null) ?? EMPTY_SCENE,
+    fileRefs: (row.fileRefs as Record<string, unknown> | null) ?? {},
+  };
 }
 
 /** The scene file ids of this drawing's images whose file the current scope

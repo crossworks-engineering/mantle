@@ -1,11 +1,13 @@
 import { withTurnScope } from '@mantle/db';
 import { SHARED_FILE_PARTS } from '@mantle/tools/shared-read';
 import { mcpLoginScope } from '@mantle/mcp-core';
+import { UUID_RE } from '@mantle/std';
 import { startTrace } from '@mantle/tracing';
 import { apiError } from '@/lib/api-error';
 import { routePolicy } from '@/lib/auth/route-declaration';
 import { appPictureAnswer } from '@/lib/app-picture';
 import { fileBytesAnswer } from '@/lib/file-bytes';
+import { taskFileAnswer } from '@/lib/task-file-bytes';
 import { resolvePeerCaller } from '@/lib/mcp-auth';
 import { isRemoteMcpEnabled } from '@/lib/mcp-oauth';
 import { rateLimit } from '@/lib/rate-limit';
@@ -34,8 +36,9 @@ const PEER_RATE = { max: 600, windowMs: 60_000 };
  * peer token as its box login, remote MCP on), and the file is read in that
  * login's scope, narrowed to `ws`: a file of no workspace shared with the
  * box is the 404 of none. With `cover=1` or `preview=1` the id is an app's
- * and its picture is the answer, by the same rule. Reads only, each a `federation_request` trace, a
- * refused workspace's too.
+ * and its picture is the answer, by the same rule. With `task=<id>` the file is
+ * on that task, and who reads the task opens it. Reads only, each a
+ * `federation_request` trace, a refused workspace's too.
  */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!(await isRemoteMcpEnabled())) return apiError('not_found');
@@ -47,6 +50,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const scope = await mcpLoginScope(caller.loginId, caller.ws);
   const query = new URL(req.url).searchParams;
   const part = SHARED_FILE_PARTS.find((p) => query.get(p) === '1');
+  const task = query.get('task');
   const answer = await startTrace(
     {
       kind: 'federation_request',
@@ -61,7 +65,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         : withTurnScope(scope, () =>
             part === 'cover' || part === 'preview'
               ? appPictureAnswer(req, caller.anchorId, id, part)
-              : fileBytesAnswer(req, caller.anchorId, id),
+              : task && part && UUID_RE.test(task)
+                ? taskFileAnswer(req, caller.anchorId, task, id)
+                : fileBytesAnswer(req, caller.anchorId, id),
           ),
   );
   return (

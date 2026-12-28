@@ -18,6 +18,7 @@ export {
   countTables,
   listTableTags,
   getTable,
+  publishedGrid,
   createTable,
   updateTable,
   saveTableDraft,

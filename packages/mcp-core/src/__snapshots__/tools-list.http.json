@@ -12521,6 +12521,10 @@
       }
      },
      "description": "Zoom: draw only this part of the scene, as fractions of its width and height from the top-left, e.g. {\"x\":0.5,\"y\":0,\"width\":0.5,\"height\":0.5} for the top-right quarter. Implies `image`."
+    },
+    "scene": {
+     "type": "boolean",
+     "description": "For a screen that draws it: the committed scene as Excalidraw data, in place of `content`. Leave it out to read."
     }
    },
    "required": [
@@ -15182,7 +15186,7 @@
  },
  {
   "name": "shared_read",
-  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, app_list, app_get, present_list, present_get, node_read, read_section, tree_folder_items, search, search_chunks, bulletin_read, kb_read; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. To read on from a search hit with `shared`: its `box_id` as `box`, then 'read_section' with {\"node_id\": \"…\", \"heading\": \"…\"}. Ids are that box's own. Read only.",
+  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, app_list, app_get, present_list, present_get, table_get, table_query, draw_get, formula_get, formula_evaluate, task_list, task_get, event_list, event_get, node_read, read_section, tree_folder_items, search, search_chunks, bulletin_read, kb_read; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. To read on from a search hit with `shared`: its `box_id` as `box`, then 'read_section' with {\"node_id\": \"…\", \"heading\": \"…\"}. Ids are that box's own. Read only.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -15210,6 +15214,15 @@
       "app_get",
       "present_list",
       "present_get",
+      "table_get",
+      "table_query",
+      "draw_get",
+      "formula_get",
+      "formula_evaluate",
+      "task_list",
+      "task_get",
+      "event_list",
+      "event_get",
       "node_read",
       "read_section",
       "tree_folder_items",
@@ -15497,6 +15510,14 @@
     },
     "limit": {
      "type": "number"
+    },
+    "grid": {
+     "description": "For a screen that draws the table: one tab as stored (formats, options, cell values), up to 1000 rows a page. Leave it out to read.",
+     "type": "boolean"
+    },
+    "tab": {
+     "description": "With `grid`: the tab's id. Omit for the first.",
+     "type": "string"
     }
    },
    "required": [

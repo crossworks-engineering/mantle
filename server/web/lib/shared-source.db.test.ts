@@ -16,6 +16,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createMigratedScratchDatabase, superuserExec } from '@mantle/db/test-support';
 import { boxLoginEmail } from '@mantle/client-types/box-login';
+import { mapAccessError } from '@mantle/std';
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
 
@@ -59,6 +60,13 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
   let pageInLibrary = '';
   let canvasA = '';
   let canvasOther = '';
+  /** One of each kind that holds no file of its own, in Engineering, and its
+   *  twin in the workspace that is not shared. */
+  type Plain = { table: string; draw: string; formula: string; task: string; event: string };
+  let plainA: Plain;
+  let plainOther: Plain;
+  let taskFileA = '';
+  let taskFileOther = '';
   const peerNode = randomUUID();
   const peerId = randomUUID();
   const token = `mtlpeer_${randomUUID().replace(/-/g, '')}`;
@@ -249,6 +257,52 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     };
     canvasA = await canvas('Pump tour', wsA);
     canvasOther = await canvas('Private tour', wsOther);
+    const { FORMULA_SEED } = await import('@mantle/content-core/formula-seed');
+    const plain = async (ws: string): Promise<Plain> => {
+      const table = await apps.createTable(anchor, {
+        title: 'Spares',
+        data: {
+          columns: [
+            { id: 'c1', name: 'Part', type: 'text' },
+            {
+              id: 'c2',
+              name: 'Price',
+              type: 'currency',
+              format: { currency: 'EUR', decimals: 2 },
+            },
+          ],
+          rows: [
+            { id: 'r1', cells: { c1: `A seal kit ${'with a long name '.repeat(8)}`, c2: 12.5 } },
+            { id: 'r2', cells: { c1: 'Bearing', c2: 40 } },
+          ],
+          aggregates: { c2: 'sum' },
+        },
+      });
+      const draw = await apps.createDraw(anchor, {
+        title: 'Pump sketch',
+        scene: { elements: [{ id: 'e1', type: 'text', text: 'Pump P-101', x: 0, y: 0 }] },
+      });
+      const formula = await apps.createFormula(anchor, { spec: FORMULA_SEED[0]!.spec });
+      const task = await apps.createTask(anchor, { title: 'Change the seal', body: 'Before May.' });
+      const event = await apps.createEvent(anchor, {
+        title: 'Shutdown',
+        startsAt: '2030-05-01T08:00:00Z',
+      });
+      const ids = { table: table.id, draw: draw.id, formula: formula.id, task: task.id };
+      for (const id of [...Object.values(ids), event.id]) await grant(id, ws);
+      return { ...ids, event: event.id };
+    };
+    plainA = await plain(wsA);
+    plainOther = await plain(wsOther);
+    const onTask = async (taskId: string) =>
+      (await apps.addTaskFile({
+        ownerId: anchor,
+        taskId,
+        filename: 'log.txt',
+        bytes: Buffer.from('the log of the seal'),
+      }))!.id;
+    taskFileA = await onTask(plainA.task);
+    taskFileOther = await onTask(plainOther.task);
     await sql`insert into nodes (id, owner_id, type, title, path)
       values (${peerNode}, ${anchor}, 'mantle_peer', 'Site', 'peers')`;
     // The two routes a linked box calls, served for real.
@@ -336,7 +390,18 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     expect((await rows({})).every((w) => w.items === undefined)).toBe(true);
     const of = Object.fromEntries((await rows({ contents: true })).map((w) => [w.name, w.items]));
     expect(of).toEqual({
-      Engineering: { notes: 1, pages: 3, files: 1, apps: 2, present: 1 },
+      Engineering: {
+        notes: 1,
+        pages: 3,
+        files: 1,
+        apps: 2,
+        present: 1,
+        tables: 1,
+        draw: 1,
+        formulas: 1,
+        tasks: 1,
+        events: 1,
+      },
       Safety: { notes: 1 },
     });
     expect((await rows({ contents: true }, `?ws=${wsB}`)).map((w) => w.items)).toEqual([
@@ -409,6 +474,144 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       expect(titles((res as unknown as { output: { items: Named[] } }).output)).toEqual([
         'Permit guide',
       ]);
+    });
+  });
+
+  describe('tables, drawings, formulas, tasks and events', () => {
+    const one = async (tool: string, args: Record<string, unknown>) =>
+      (await read(tool, args, `?ws=${wsA}`)).json as Record<string, unknown>;
+
+    it('a table comes as text, or as stored for a grid', async () => {
+      const text = (await one('table_get', { id: plainA.table })) as {
+        columns: Record<string, unknown>[];
+        rows: { cells: Record<string, unknown> }[];
+      };
+      expect(text.columns[1]).toEqual({ id: 'c2', name: 'Price', type: 'currency' });
+      expect(typeof text.rows[0]!.cells.c2).toBe('string');
+      const grid = await one('table_get', { id: plainA.table, grid: true, limit: 1 });
+      expect(grid).toMatchObject({
+        columns: [
+          { id: 'c1' },
+          { id: 'c2', type: 'currency', format: { currency: 'EUR', decimals: 2 } },
+        ],
+        rows: [{ id: 'r1', cells: { c2: 12.5 } }],
+        total_rows: 2,
+        aggregates: { c2: 'sum' },
+      });
+      // Whole, where the text has its first 60 characters.
+      const cellsOf = (r: Record<string, unknown>) =>
+        (r.rows as { cells: Record<string, string> }[])[0]!.cells;
+      expect(cellsOf(grid).c1).toBe(`A seal kit ${'with a long name '.repeat(8)}`);
+      const next = await one('table_get', { id: plainA.table, grid: true, offset: 1 });
+      expect(next).toMatchObject({ rows: [{ id: 'r2' }], total_rows: 2 });
+    });
+
+    it('a workbook opens on any of its tabs, past the rows a read holds in memory', async () => {
+      const { createTable } = await import('@mantle/content');
+      const tab = (name: string, n: number) => ({
+        id: randomUUID(),
+        name,
+        columns: [{ id: 'n', name: 'No', type: 'number' as const }],
+        rows: Array.from({ length: n }, (_, i) => ({ id: `${name}-${i}`, cells: { n: i } })),
+      });
+      const tabs = [tab('Few', 2), tab('Many', 10_005)];
+      const { id } = await createTable(anchor, { title: 'Log', tabs });
+      await superuserExec(
+        scratch!.url,
+        m.sql`insert into item_grants (node_id, workspace_id) values (${id}, ${wsB})`,
+      );
+      const page = async (args: Record<string, unknown>) =>
+        (await read('table_get', { id, grid: true, ...args }, `?ws=${wsB}`)).json;
+      const first = (await page({})) as { tabs: { id: string; name: string }[] };
+      expect(first).toMatchObject({ total_rows: 2, tabs: [{ name: 'Few' }, { name: 'Many' }] });
+      const many = first.tabs[1]!.id;
+      expect(await page({ tab: many, offset: 10_004 })).toMatchObject({
+        tab_id: many,
+        total_rows: 10_005,
+        rows: [{ cells: { n: 10_004 } }],
+      });
+      expect(await page({ tab: 'gone' })).toMatchObject({ tab_id: first.tabs[0]!.id });
+      await superuserExec(scratch!.url, m.sql`delete from item_grants where node_id = ${id}`);
+    });
+
+    it('a table shows its published rows, never the draft', async () => {
+      const { saveTableDraft } = await import('@mantle/content');
+      await saveTableDraft(anchor, plainA.table, {
+        columns: [{ id: 'c1', name: 'Part', type: 'text' }],
+        rows: [{ id: 'r9', cells: { c1: 'Not yet' } }],
+      });
+      for (const grid of [true, false]) {
+        const got = await one('table_get', { id: plainA.table, grid });
+        expect(got).toMatchObject({ total_rows: 2 });
+        expect(JSON.stringify(got)).not.toContain('Not yet');
+      }
+    });
+
+    it('a drawing comes as text, or as its scene for a canvas', async () => {
+      expect(await one('draw_get', { id: plainA.draw })).toMatchObject({
+        content: expect.stringContaining('Pump P-101'),
+      });
+      const drawn = await one('draw_get', { id: plainA.draw, scene: true });
+      expect(drawn).toMatchObject({
+        title: 'Pump sketch',
+        scene: { elements: [{ id: 'e1', text: 'Pump P-101' }] },
+        file_refs: {},
+      });
+    });
+
+    it('a formula, a task with its files, and an event', async () => {
+      const formula = await one('formula_get', { id: plainA.formula });
+      expect(formula).toMatchObject({ spec: { id: expect.any(String) }, targets: [{}] });
+      expect(await one('task_get', { id: plainA.task })).toMatchObject({
+        title: 'Change the seal',
+        files: [{ id: taskFileA, filename: 'log.txt' }],
+      });
+      expect(await one('task_list', {})).toMatchObject({ total: 1, tasks: [{ id: plainA.task }] });
+      expect(await one('event_get', { id: plainA.event })).toMatchObject({ title: 'Shutdown' });
+      expect(await one('event_list', { window: 'all' })).toMatchObject({ count: 1 });
+    });
+
+    it('none of another workspace', async () => {
+      for (const [kind, id] of Object.entries(plainOther)) {
+        const extra = { grid: true, scene: true };
+        for (const args of [{ id }, { id, ...(kind === 'table' || kind === 'draw' ? extra : {}) }])
+          expect((await read(`${kind}_get`, args)).isError, kind).toBe(true);
+      }
+      const asked = { id: plainOther.formula, target: 'x', inputs: {} };
+      expect((await read('formula_evaluate', asked)).isError).toBe(true);
+      expect((await read('table_query', { table_id: plainOther.table })).isError).toBe(true);
+    });
+
+    it("a task's file opens with the task, from its own workspace", async () => {
+      const { GET } = await import('@/app/api/federation/files/[id]/route');
+      const get = async (id: string, query: string) => {
+        const res = await GET(
+          new Request(`http://x/api/federation/files/${id}?raw=1${query}`, {
+            headers: { authorization: `Bearer ${token}` },
+          }),
+          { params: Promise.resolve({ id }) },
+        ).catch((err: unknown) => {
+          // The server's own mapper answers a refusal of the item check.
+          const http = mapAccessError(err)?.http;
+          return new Response(null, { status: http?.status ?? 500 });
+        });
+        return res.ok ? res.text() : res.status;
+      };
+      expect(await get(taskFileA, `&task=${plainA.task}`)).toBe('the log of the seal');
+      expect(await get(taskFileA, `&task=${plainA.task}&ws=${wsA}`)).toBe('the log of the seal');
+      expect(await get(taskFileA, `&task=${plainA.task}&ws=${wsB}`)).toBe(404);
+      // Without the task, with another one, a file that is not on it, a task
+      // that is not shared, and no id at all.
+      expect(await get(taskFileA, '')).toBe(404);
+      expect(await get(taskFileOther, `&task=${plainA.task}`)).toBe(404);
+      expect(await get(fileOther, `&task=${plainA.task}`)).toBe(404);
+      expect(await get(taskFileOther, `&task=${plainOther.task}`)).toBe(404);
+      expect(await get(taskFileA, '&task=x')).toBe(404);
+      const shared = await import('@mantle/tools/shared-read');
+      const over = await as(reader, () =>
+        shared.sharedFile(anchor, peerId, taskFileA, 'raw', { ws: wsA, task: plainA.task }),
+      );
+      expect(await over!.text()).toBe('the log of the seal');
     });
   });
 

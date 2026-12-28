@@ -48,6 +48,7 @@ export {
 export { sceneToText } from './scene-to-text';
 export {
   readableDraw,
+  readableDrawScene,
   readableDrawText,
   readableDrawSvg,
   scopedDrawSvg,

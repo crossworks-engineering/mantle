@@ -20,6 +20,7 @@ import {
   listDraws,
   nodeUrl,
   readableDraw,
+  readableDrawScene,
   readableDrawText,
   readableDrawSvg,
   renderDrawSvgPng,
@@ -179,6 +180,11 @@ const draw_get: BuiltinToolDef = {
         },
         additionalProperties: false,
       },
+      scene: {
+        type: 'boolean',
+        description:
+          'For a screen that draws it: the committed scene as Excalidraw data, in place of `content`. Leave it out to read.',
+      },
     },
     required: ['id'],
   },
@@ -202,6 +208,21 @@ const draw_get: BuiltinToolDef = {
       const readFor = { teamSurface: ctx.surface?.kind === 'team' };
       const draw = await readableDraw(ctx.ownerId, id, readFor);
       if (!draw) return notFound('drawing', id, 'draw_list / search_nodes');
+      if (input.scene === true) {
+        const stored = await readableDrawScene(ctx.ownerId, id, readFor);
+        return {
+          ok: true,
+          output: {
+            id: draw.id,
+            title: draw.title,
+            tags: draw.tags,
+            summary: draw.summary,
+            url: nodeUrl(draw.id),
+            scene: stored?.scene ?? null,
+            file_refs: stored?.fileRefs ?? {},
+          },
+        };
+      }
       const content = (await readableDrawText(ctx.ownerId, id, readFor)) ?? '';
       const output: Record<string, unknown> = {
         id: draw.id,

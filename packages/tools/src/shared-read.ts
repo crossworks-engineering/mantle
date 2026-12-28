@@ -60,6 +60,15 @@ export const SHARED_READ_TOOLS: readonly string[] = [
   'app_get',
   'present_list',
   'present_get',
+  'table_get',
+  'table_query',
+  'draw_get',
+  'formula_get',
+  'formula_evaluate',
+  'task_list',
+  'task_get',
+  'event_list',
+  'event_get',
   'node_read',
   'read_section',
   'tree_folder_items',
@@ -210,14 +219,15 @@ export type SharedFilePart = (typeof SHARED_FILE_PARTS)[number];
  * /api/federation/files/:id, as the box login the other side bound us to):
  * the box's own answer, or null when no workspace of the caller holds the
  * box, or it did not answer. The body is the other box's and is passed on,
- * never kept; the caller names the headers it sends with it.
+ * never kept; the caller names the headers it sends with it. `task`: the file
+ * is on that shared task.
  */
 export async function sharedFile(
   ownerId: string,
   peerId: string,
   fileId: string,
   part: SharedFilePart,
-  opts: { ws?: string; signal?: AbortSignal; method?: 'GET' | 'HEAD' } = {},
+  opts: { ws?: string; task?: string; signal?: AbortSignal; method?: 'GET' | 'HEAD' } = {},
 ): Promise<Response | null> {
   const id = peerId.toLowerCase();
   if (!(await scopeHoldsPeer(id))) return null;
@@ -226,6 +236,7 @@ export async function sharedFile(
   const url = new URL(`${target.peer.baseUrl}/api/federation/files/${encodeURIComponent(fileId)}`);
   url.searchParams.set(part, '1');
   if (opts.ws) url.searchParams.set('ws', opts.ws);
+  if (opts.task) url.searchParams.set('task', opts.task);
   try {
     return await egressFetch(
       url,

@@ -43,6 +43,7 @@ import {
   listPages,
   listRows,
   listTables,
+  publishedGrid,
   ensureTableDoc,
 } from '@mantle/content';
 import {
@@ -553,10 +554,27 @@ const TABLE_GET = mcpTool({
   group: 'tables',
   description:
     'Get a single table by id: its columns and a window of rows (formula columns resolved). `offset`/`limit` page large grids.',
-  shape: { id: z.string(), offset: z.number().optional(), limit: z.number().optional() },
+  shape: {
+    id: z.string(),
+    offset: z.number().optional(),
+    limit: z.number().optional(),
+    grid: z
+      .boolean()
+      .optional()
+      .describe(
+        'For a screen that draws the table: one tab as stored (formats, options, cell values), up to 1000 rows a page. Leave it out to read.',
+      ),
+    tab: z.string().optional().describe("With `grid`: the tab's id. Omit for the first."),
+  },
   handler: (ctx) => {
     const { ownerId, jsonReply } = ctx;
-    return async ({ id, offset, limit }) => {
+    return async ({ id, offset, limit, grid, tab }) => {
+      if (grid) {
+        const page = await publishedGrid(ownerId, id, { tab, offset, limit });
+        return page
+          ? jsonReply(page)
+          : { content: [{ type: 'text', text: 'not found' }], isError: true };
+      }
       const row = await getTable(ownerId, id);
       if (!row) return { content: [{ type: 'text', text: 'not found' }], isError: true };
       const doc = ensureTableDoc(row.data);

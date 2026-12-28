@@ -49,6 +49,8 @@ describe('tools/list over the SDK', () => {
         id: { type: 'string' },
         offset: { type: 'number' },
         limit: { type: 'number' },
+        grid: { type: 'boolean', description: expect.any(String) },
+        tab: { type: 'string', description: expect.any(String) },
       },
       required: ['id'],
     });

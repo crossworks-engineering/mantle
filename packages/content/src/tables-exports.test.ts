@@ -29,6 +29,7 @@ const PUBLIC_VALUE_EXPORTS = [
   'getTable',
   'listTableTags',
   'listTables',
+  'publishedGrid',
   'saveTableDraft',
   'tableWriteRefusal',
   'updateTable',

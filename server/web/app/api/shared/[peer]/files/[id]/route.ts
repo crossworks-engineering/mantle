@@ -10,7 +10,8 @@ export const routeParams = { peer: 'uuid', id: 'uuid' } as const satisfies Route
 /**
  * GET /api/shared/:peer/files/:id?raw=1|thumb=1|view=1&ws=<id>&name=<name>:
  * a shared file's bytes, streamed from the linked box and never kept here; with
- * `cover=1` or `preview=1` the id is a shared app's, and its picture comes
+ * `cover=1` or `preview=1` the id is a shared app's, and its picture comes;
+ * with `task=<id>` the file is on that shared task
  * (docs/federation.md, "Shared workspaces"). The asset reader, as the Files
  * bytes route: an <img> or a download link carries `?at=`. The check is the
  * reader's (the scope holds the box); the box itself decides the file. The
@@ -36,6 +37,7 @@ export async function GET(
     );
   const res = await sharedFile(user.id, peer, id, part, {
     ws: q.get('ws') ?? undefined,
+    task: q.get('task') ?? undefined,
     signal: req.signal,
     // A HEAD asks the box for no bytes either.
     method: req.method === 'HEAD' ? 'HEAD' : 'GET',
