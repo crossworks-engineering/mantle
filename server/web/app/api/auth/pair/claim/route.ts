@@ -13,7 +13,7 @@ export const policy = routePolicy({
     class: 'self',
     public: true,
     item: { none: "the login's own things, not an item" },
-    limits: { rateLimit: ['authPairClaim'] },
+    limits: { rateLimit: ['authPairClaim'], signIn: true },
   },
 });
 

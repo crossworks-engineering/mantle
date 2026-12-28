@@ -20,6 +20,7 @@ import {
   modelPolicySet,
   passwordPolicyMin,
   policySet,
+  signInCountries,
   telegramAllowed,
   type ModelPolicyRuleName,
 } from '@mantle/config';
@@ -148,6 +149,8 @@ export type PolicyReport = {
   /** Every enabled route the model block refuses. */
   blocked: BlockedModelRoute[];
   endpointAllow: readonly string[] | null;
+  /** The only countries a person may sign in from (null: any). */
+  signInCountries: readonly string[] | null;
   /** Enabled logins the password rule holds now (password-hold.ts). */
   heldLogins: { change: number; recheck: number };
 };
@@ -190,6 +193,7 @@ export async function policyReport(): Promise<PolicyReport | null> {
     passwords: { set: p.passwordMin !== null, min: rule.min, commonList: rule.commonList },
     blocked: await blockedModelRoutes(),
     endpointAllow: p.endpointAllow,
+    signInCountries: signInCountries(),
     heldLogins: await heldLoginCounts(),
   };
 }
@@ -211,7 +215,8 @@ export async function runPolicyBootCheck(log: {
       `email sending ${p.emailSend === 'off' ? 'off' : 'as configured'}; ` +
       `model deny ${p.modelDeny ? p.modelDeny.join(',') : 'none'}; ` +
       `provider allow ${p.providerAllow ? p.providerAllow.join(',') || '(nothing)' : 'any'}; ` +
-      `password min ${p.passwordMin ?? 'default'}`,
+      `password min ${p.passwordMin ?? 'default'}; ` +
+      `sign-in countries ${p.signInCountries ? p.signInCountries.join(',') || '(none)' : 'any'}`,
   );
   if (p.passwordMin !== null) {
     const held = await heldLoginCounts();

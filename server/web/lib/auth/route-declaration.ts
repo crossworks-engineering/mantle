@@ -119,8 +119,8 @@ export type DeclaredItem =
   | Readonly<{ param: string; need: (typeof ITEM_NEEDS)[number]; none?: never }>
   | Readonly<{ none: string; param?: string; need?: never }>;
 
-/** The keys of `limits` (RouteRow `crossSite` and `rateLimit`). */
-export const LIMIT_KEYS = ['crossSite', 'rateLimit'] as const;
+/** The keys of `limits` (RouteRow `crossSite`, `rateLimit` and `signIn`). */
+export const LIMIT_KEYS = ['crossSite', 'rateLimit', 'signIn'] as const;
 export const CROSS_SITE = ['json', 'origin'] as const;
 
 /** What the gate checks of the request before its handler (route-limits.ts
@@ -128,6 +128,9 @@ export const CROSS_SITE = ['json', 'origin'] as const;
 export type DeclaredLimits = Readonly<{
   crossSite?: (typeof CROSS_SITE)[number];
   rateLimit?: readonly RateLimitName[];
+  /** It begins a session (or the way to one): only from the countries the
+   *  box policy names (sign-in-country.ts). */
+  signIn?: true;
 }>;
 
 /** The caller kinds read only on a row named for each (route-policy.ts
@@ -462,6 +465,7 @@ export function validateMethodPolicy(raw: unknown, pattern: string, method: stri
     if (Object.hasOwn(l, 'crossSite') && !has(CROSS_SITE, l.crossSite)) {
       bad(`the cross-site refusal ${String(l.crossSite)}`);
     }
+    if (Object.hasOwn(l, 'signIn') && l.signIn !== true) bad('signIn: only true');
     if (Object.hasOwn(l, 'rateLimit')) {
       const r = l.rateLimit;
       if (!Array.isArray(r) || !r.every((n) => typeof n === 'string' && n)) {

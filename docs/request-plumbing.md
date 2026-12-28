@@ -494,6 +494,11 @@ remembered one.
   budget. The gate answers it before the limits now, on the six rows that
   named it (sign in, sign up, invite accept, change password, the contact
   code, and sign-out by its origin), and the handlers no longer call it.
+- **The sign-in countries** (`signIn`, `signInCountryRefusal` in
+  `server/web/lib/auth/sign-in-country.ts`): the row begins a session, so the
+  gate refuses it from a country the box policy does not name, after the row's
+  limits ([policy.md](policy.md), "Sign-in countries"). No rule: nothing is
+  read.
 - **One 429** (`rateLimitedResponse`): `{ "error": "Too many requests. Try
 again later.", "code": "rate_limited", "retryAfter": N }`, with
   `Retry-After: N` (at least 1) and `Cache-Control: no-store`. The seconds

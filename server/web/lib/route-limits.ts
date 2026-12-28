@@ -331,6 +331,9 @@ export type RouteGates = Readonly<{
   /** The named limits, taken in this order: every take, then the failure
    *  budgets. */
   rateLimit?: readonly RateLimitName[];
+  /** It begins a session: refused from a country the box policy does not
+   *  name (auth/sign-in-country.ts), after the limits. */
+  signIn?: true;
 }>;
 
 /** The one 429's text: what a person reads, whatever the limit. */

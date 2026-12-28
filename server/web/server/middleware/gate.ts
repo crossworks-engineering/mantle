@@ -50,6 +50,7 @@ import {
 } from '../../lib/auth/session';
 import { ensureGateReady } from '@mantle/tools/gate-narrowers';
 import { passwordHoldAnswer } from '../../lib/auth/password-hold';
+import { signInCountryRefusal } from '../../lib/auth/sign-in-country';
 
 /**
  * The session/CORS gate — a faithful port of the old Next Edge middleware.ts.
@@ -218,7 +219,8 @@ const NO_LOGIN_SCOPES: ReadonlySet<RateLimitScope> = new Set(['ip', 'brain']);
  * its declaration's `limits`), in the gate's request slot, once the caller
  * is answered: the cross-site refusal of a public auth post first (no page on
  * another site spends a visitor's budget), then the row's rate limits, with
- * the one 429. A login's limit counts the login the pipeline answered
+ * the one 429, then, on a row that begins a session, the countries the box
+ * policy names (signInCountryRefusal). A login's limit counts the login the pipeline answered
  * (answeredLimitLogin); on a row answered at the read the read takes it
  * (session.ts publicLoginItself). A byte row's query is the one its handler
  * is handed (assetQueryAsHanded).
@@ -228,15 +230,18 @@ function beforeHandler(row: RouteRow, req: Request): Response | null {
     const refused = refuseCrossSiteAuthPost(req, { json: row.crossSite === 'json' });
     if (refused) return refused;
   }
-  if (!row.rateLimit.length) return null;
-  const handed = assetQueryAsHanded(row);
-  const atRead = row.caller !== null && ANSWERED_AT_READ.has(row.caller);
-  return takeRouteLimits(row.rateLimit, {
-    req,
-    ...(handed !== null ? { query: new URLSearchParams(handed) } : {}),
-    login: atRead ? null : answeredLimitLogin(),
-    scopes: atRead ? NO_LOGIN_SCOPES : ALL_SCOPES,
-  });
+  if (row.rateLimit.length) {
+    const handed = assetQueryAsHanded(row);
+    const atRead = row.caller !== null && ANSWERED_AT_READ.has(row.caller);
+    const limited = takeRouteLimits(row.rateLimit, {
+      req,
+      ...(handed !== null ? { query: new URLSearchParams(handed) } : {}),
+      login: atRead ? null : answeredLimitLogin(),
+      scopes: atRead ? NO_LOGIN_SCOPES : ALL_SCOPES,
+    });
+    if (limited) return limited;
+  }
+  return row.signIn ? signInCountryRefusal(req) : null;
 }
 
 /**

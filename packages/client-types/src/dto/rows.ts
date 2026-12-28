@@ -894,6 +894,9 @@ export type BoxPolicyReport = {
   }[];
   /** MANTLE_POLICY_ENDPOINT_ALLOW hosts (null: none). */
   endpointAllow: string[] | null;
+  /** MANTLE_POLICY_SIGNIN_COUNTRIES: the only countries a person may sign in
+   *  from, as ISO codes (null: any). Absent from a box older than the rule. */
+  signInCountries?: string[] | null;
   /** Logins the password rule holds now: `change` (a weak password, held to
    *  the change step) and `recheck` (not yet signed in under the rule). */
   heldLogins: { change: number; recheck: number };

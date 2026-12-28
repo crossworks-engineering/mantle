@@ -6,7 +6,7 @@ export const policy = routePolicy({
     class: 'self',
     public: true,
     item: { none: "the login's own things, not an item" },
-    limits: { rateLimit: ['authTokenLogin'] },
+    limits: { rateLimit: ['authTokenLogin'], signIn: true },
   },
 });
 

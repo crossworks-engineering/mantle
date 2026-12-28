@@ -2,7 +2,7 @@ import { oidcStartSignIn } from '@/lib/oidc/flow';
 import { routePolicy } from '@/lib/auth/route-declaration';
 
 export const policy = routePolicy({
-  GET: { class: 'self', public: true, limits: { rateLimit: ['oidcStart'] } },
+  GET: { class: 'self', public: true, limits: { rateLimit: ['oidcStart'], signIn: true } },
 });
 
 /**

@@ -59,6 +59,7 @@ const DEFAULTS: Readonly<Record<string, unknown>> = {
   switch: null,
   crossSite: null,
   rateLimit: [],
+  signIn: false,
   startsAs: 'http:no-login',
   actor: null,
 };

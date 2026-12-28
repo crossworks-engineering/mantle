@@ -29,6 +29,7 @@ export async function GET() {
       providerAllow: report.models.providerAllow && [...report.models.providerAllow],
     },
     endpointAllow: report.endpointAllow && [...report.endpointAllow],
+    signInCountries: report.signInCountries && [...report.signInCountries],
   };
   return NextResponse.json(body);
 }

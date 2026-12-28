@@ -12,7 +12,7 @@ export const policy = routePolicy({
     class: 'self',
     public: true,
     item: { none: "the login's own things, not an item" },
-    limits: { crossSite: 'json', rateLimit: ['authLogin'] },
+    limits: { crossSite: 'json', rateLimit: ['authLogin'], signIn: true },
   },
 });
 

@@ -340,6 +340,9 @@ export type RouteRow = Readonly<{
    *  reads it. Answered with the one 429 (rateLimitedResponse). Empty:
    *  none. */
   rateLimit: readonly RateLimitName[];
+  /** It begins a session: the gate refuses it from a country the box
+   *  policy does not name (sign-in-country.ts), after the row's limits. */
+  signIn: boolean;
   /** The system reason a public route that writes runs as (signup, invite
    *  accept, sign in, the token routes, OAuth, the /s brokers), null on
    *  every other row (it runs as its caller): the named actor such a route
@@ -381,7 +384,7 @@ function gatesOf(
   row: Readonly<{ caller: RouteCaller | null; catchAll: boolean; page: boolean }>,
 ) {
   const rateLimit = gates.rateLimit ?? [];
-  if ((rateLimit.length || gates.crossSite) && (row.catchAll || row.page)) {
+  if ((rateLimit.length || gates.crossSite || gates.signIn) && (row.catchAll || row.page)) {
     throw new Error(`ROUTE_POLICY: ${key} is a catch-all or a page: the gate checks nothing first`);
   }
   for (const name of rateLimit) {
@@ -393,7 +396,11 @@ function gatesOf(
       );
     }
   }
-  return { crossSite: gates.crossSite ?? null, rateLimit: Object.freeze([...rateLimit]) };
+  return {
+    crossSite: gates.crossSite ?? null,
+    rateLimit: Object.freeze([...rateLimit]),
+    signIn: gates.signIn === true,
+  };
 }
 
 /** The class of the login's own things (route-scope.ts `self`). */
@@ -874,7 +881,7 @@ export function buildRouteRow(
   // take no limit: none names the login the gate would count.
   const gates =
     opts.standIn === true
-      ? { crossSite: null, rateLimit: Object.freeze([]) }
+      ? { crossSite: null, rateLimit: Object.freeze([]), signIn: false }
       : gatesOf(`${answeredAs} ${pattern}`, facts.gates, {
           caller,
           catchAll: pattern.endsWith('*'),
@@ -911,6 +918,7 @@ export function buildRouteRow(
     switch: routeSwitch,
     crossSite: gates.crossSite,
     rateLimit: gates.rateLimit,
+    signIn: gates.signIn,
     startsAs,
     actor: isPublic && effect === 'write' ? startsAs : null,
   });

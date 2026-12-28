@@ -62,6 +62,7 @@ describe('MANTLE_POLICY_EMAIL_SEND=off', () => {
       passwords: { set: false, min: 8, commonList: true },
       blocked: [],
       endpointAllow: null,
+      signInCountries: null,
       heldLogins: { change: 0, recheck: 0 },
     });
   });

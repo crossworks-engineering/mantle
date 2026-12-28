@@ -1,0 +1,163 @@
+/**
+ * The sign-in countries of the box policy (docs/policy.md): which routes ask,
+ * who is refused, and that a box with no rule is as before. Each route is
+ * driven through the gate with its real row, its handler replaced.
+ */
+import { Hono } from 'hono';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetBoxPolicyForTests } from '@mantle/config';
+import { gate } from '@/server/middleware/gate';
+import { registerRoutes } from '@/server/route-loader';
+import { routeManifest } from '@/server/route-manifest.gen';
+import { buildRoutePolicy } from './route-policy';
+
+const audited = vi.hoisted(() => [] as { action: string; path?: string; detail?: unknown }[]);
+vi.mock('@/lib/audit', async (original) => ({
+  ...(await original<typeof import('@/lib/audit')>()),
+  auditFireAndForget: (e: (typeof audited)[number]) => void audited.push(e),
+}));
+
+import { addressCountry } from './sign-in-country';
+
+/** Every route that begins a session. A new one is a decision: does the
+ *  country rule hold it? (A refresh keeps a session, and is not here.) */
+const SIGN_IN_ROUTES = [
+  'GET /api/auth/oidc/callback',
+  'GET /api/auth/oidc/start',
+  'POST /api/auth/device-login',
+  'POST /api/auth/invite/accept',
+  'POST /api/auth/login',
+  'POST /api/auth/mobile-login',
+  'POST /api/auth/oidc/exchange',
+  'POST /api/auth/pair/claim',
+  'POST /api/auth/signup',
+  'POST /api/auth/token',
+];
+
+const ZA = '196.25.1.1';
+const US = '8.8.8.8';
+const FR = '80.10.246.2';
+const KEY = 'MANTLE_POLICY_SIGNIN_COUNTRIES';
+const saved = process.env[KEY];
+
+function rule(value: string | undefined): void {
+  if (value === undefined) delete process.env[KEY];
+  else process.env[KEY] = value;
+  resetBoxPolicyForTests();
+}
+
+beforeEach(() => {
+  audited.length = 0;
+  rule(undefined);
+});
+afterEach(() => rule(saved));
+
+/** Call a route through the gate from an address: its real row, and a
+ *  handler that only says it ran (200). */
+async function call(key: string, forwardedFor: string): Promise<Response> {
+  const [method, pattern] = key.split(' ') as [string, string];
+  const app = new Hono();
+  app.use('*', gate());
+  registerRoutes(
+    app,
+    routeManifest
+      .filter((e) => e.pattern === pattern)
+      .map((e) => ({ ...e, load: async () => ({ [method]: () => new Response('handler') }) })),
+    undefined,
+    { standInModules: true },
+  );
+  return app.request(`https://brain.example.invalid${pattern}`, {
+    method,
+    headers: { 'x-forwarded-for': forwardedFor, 'content-type': 'application/json' },
+    ...(method === 'POST' ? { body: '{}' } : {}),
+  });
+}
+
+const refusals = () => audited.filter((e) => e.action === 'auth.login_refused');
+
+describe('addressCountry', () => {
+  it.each([
+    [ZA, 'ZA'],
+    [US, 'US'],
+    [FR, 'FR'],
+    [`::ffff:${US}`, 'US'],
+    ['2001:4860:4860::8888', 'US'],
+  ])('%s is %s', (ip, country) => expect(addressCountry(ip)).toBe(country));
+
+  it.each(['10.1.2.3', '172.20.0.1', '192.168.1.9', '100.70.1.1', '127.0.0.1', '::1', 'fd00::1'])(
+    '%s is local',
+    (ip) => expect(addressCountry(ip)).toBe('local'),
+  );
+
+  it('a call that did not come through the proxy is local', () => {
+    expect(addressCountry('unknown')).toBe('local');
+  });
+
+  it.each(['192.0.2.1', '240.0.0.1', 'junk', ''])('%s is not known', (ip) => {
+    expect(addressCountry(ip)).toBeNull();
+  });
+});
+
+describe('the routes that ask', () => {
+  it('are the ones that begin a session, no other', () => {
+    const rows = [...buildRoutePolicy(routeManifest).values()]
+      .filter((r) => r.signIn && r.method !== 'HEAD')
+      .map((r) => r.key);
+    expect(rows.sort()).toEqual(SIGN_IN_ROUTES);
+  });
+});
+
+describe('a box with a country list', () => {
+  it.each(SIGN_IN_ROUTES)('%s: refused from another country', async (key) => {
+    rule('US,ZA');
+    const res = await call(key, FR);
+    expect(res.status).toBe(403);
+    expect(res.headers.get('set-cookie')).toBeNull();
+    const text = await res.text();
+    expect(text).toContain('not allowed from your country');
+    if (key.startsWith('POST')) {
+      expect(JSON.parse(text).code).toBe('policy_signin_country');
+    }
+    expect(refusals()).toEqual([
+      expect.objectContaining({
+        path: key.split(' ')[1],
+        detail: { reason: 'country', country: 'FR' },
+      }),
+    ]);
+  });
+
+  it.each([ZA, US, '10.1.2.3'])('sign-in goes on from %s', async (ip) => {
+    rule('US,ZA');
+    expect((await call('POST /api/auth/login', ip)).status).toBe(200);
+    expect(refusals()).toEqual([]);
+  });
+
+  it('an address the file does not know is refused', async () => {
+    rule('US,ZA');
+    expect((await call('POST /api/auth/login', '192.0.2.1')).status).toBe(403);
+  });
+
+  it('a made-up X-Forwarded-For in front of the real address changes nothing', async () => {
+    rule('US,ZA');
+    expect((await call('POST /api/auth/login', `${US}, ${FR}`)).status).toBe(403);
+  });
+
+  it.each([
+    'POST /api/auth/token/refresh',
+    'POST /api/oauth/token',
+    'POST /api/oauth/register',
+    'GET /api/auth/oidc/config',
+  ])('%s is not asked', async (key) => {
+    rule('US,ZA');
+    expect((await call(key, FR)).status).toBe(200);
+    expect(refusals()).toEqual([]);
+  });
+});
+
+describe('a box with no country list', () => {
+  it('sign-in works from everywhere', async () => {
+    expect((await call('POST /api/auth/login', FR)).status).toBe(200);
+    expect((await call('POST /api/auth/login', '192.0.2.1')).status).toBe(200);
+    expect(refusals()).toEqual([]);
+  });
+});

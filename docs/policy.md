@@ -18,13 +18,15 @@ MANTLE_POLICY_MODEL_DENY=deepseek/*,qwen/*,qwq/*,moonshotai/*,kimi/*,z-ai/*,glm/
 MANTLE_POLICY_PROVIDER_ALLOW=foundry,local
 MANTLE_POLICY_ENDPOINT_ALLOW=llm.example.internal:1234,corp-ai.openai.azure.com
 MANTLE_POLICY_PASSWORD_MIN=12
+MANTLE_POLICY_SIGNIN_COUNTRIES=US,ZA
 ```
 
 A value that is set but cannot be read (a typo such as `of`, a minimum of 6)
 stops the web and API processes at start-up with the name of the setting
 (`assertEnvShape`). A worker that starts anyway reads the strictest meaning
 (Telegram off, email sending off, a deny list that blocks every model, the
-strictest password rule the value allows), never a looser one.
+strictest password rule the value allows, only the countries it could read),
+never a looser one.
 
 The one reader is `packages/config/src/policy.ts`. Each rule then has one
 gate, and every path goes through it.
@@ -304,10 +306,55 @@ and an app frame ticket (minutes) minted before the hold, a public share
 link, and work the login scheduled earlier (heartbeats, runs) or messages
 sent to it (push, reminders).
 
+## Sign-in countries
+
+`MANTLE_POLICY_SIGNIN_COUNTRIES=US,ZA` lets a person sign in only from the
+countries it names (ISO two-letter codes; the United Kingdom is `GB`). From
+anywhere else every way to sign in answers `403` before a password is read or
+the company sign-in begins: the web sign-in, the token sign-ins of the phone
+and desktop apps, company sign-in (start, callback and code exchange), a pair
+code, an invite and the first signup. The answer is `{ error, code:
+'policy_signin_country' }`, or the sentence alone for a browser that opens
+company sign-in.
+
+**Put your own country on the list.** A list without it locks you out. The way
+back in is the box `.env`: correct the line and restart.
+
+**One check.** The gate asks it on the rows whose route file says
+`limits: { signIn: true }`, after the row's rate limits
+(`server/web/lib/auth/sign-in-country.ts`). A new route that begins a session
+declares it too; `sign-in-country.test.ts` holds the list. A refusal is in the
+audit log as `auth.login_refused`, with the country.
+
+**What it does not do.**
+
+- It does not touch a person who is signed in already, a token refresh
+  included. To hold everyone to a new list at once, end the sessions.
+- It does not ask connectors (MCP, OAuth tokens), API keys, linked boxes, the
+  Control Center, share links or a certificate renewal. Claude and ChatGPT call
+  from data centres in many countries, so a list for people would break them.
+- It does not stop someone who uses a VPN in a country on the list. It takes
+  away most of the password guessing from outside. It is not a second factor.
+
+**Which country.** A file in the image answers (`sign-in-country.mmdb`: the
+`user-country` data of
+[sapics/ip-location-db](https://github.com/sapics/ip-location-db), public
+domain, PDDL 1.0). No address leaves the box. An address the file does not know
+is refused. A private address (the office network, a VPN such as Tailscale) is
+in no country and passes. The data ages with the image; get a new file with
+`bun run --cwd server/web sign-in-country:update` and commit it.
+
+**Behind a gateway.** The check reads the address the rate limits read. With a
+gateway in front of the box, set `MANTLE_TRUSTED_PROXY_CIDRS` and
+`MANTLE_TRUSTED_PROXIES` first ([configuration.md](configuration.md)). Without
+them every person has the gateway's own private address, and the list lets
+everyone in.
+
 ## The Policy panel
 
 `GET /api/policy` (Admin users with the settings area) answers the policy in
-force (`telegram.off`, `emailSend.off`, the model rules, the password rule),
+force (`telegram.off`, `emailSend.off`, the model rules, the password rule, the
+sign-in countries),
 every blocked route and how many logins the password rule holds
 (`BoxPolicyReport` in `@mantle/client-types`). With no policy set it answers 404, so the panel
 does not appear. It is read only: nothing in the app changes a rule.

@@ -49,6 +49,7 @@ const BOX_FLAGS = [
   'MANTLE_POLICY_PROVIDER_ALLOW',
   'MANTLE_POLICY_PASSWORD_MIN',
   'MANTLE_POLICY_ENDPOINT_ALLOW',
+  'MANTLE_POLICY_SIGNIN_COUNTRIES',
   // Company sign-in (docs/oidc-sign-in.md): without its lines a mode set in
   // the host .env would never reach the app, and required would apply nothing.
   'MANTLE_OIDC_MODE',

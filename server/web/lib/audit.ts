@@ -38,7 +38,8 @@ export type AuditEntry = {
     | 'auth.password_change'
     // Company sign-in (lib/oidc, docs/oidc-sign-in.md): a password sign-in
     // the required mode refused (detail.reason: sso-required or
-    // link-required), a login that linked or removed its company account,
+    // link-required) or a country the box policy does not name did
+    // (country, with detail.country), a login that linked or removed its company account,
     // or hid the link offer; an admin marked an outside person or removed
     // a login's link.
     | 'auth.login_refused'

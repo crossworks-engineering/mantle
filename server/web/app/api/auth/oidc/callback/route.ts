@@ -18,7 +18,7 @@ export const policy = routePolicy({
         'the company sign-in callback: it signs a linked login in, or links the account to the login that started the link',
     },
     item: { none: "the login's own things, not an item" },
-    limits: { rateLimit: ['oidcCallback'] },
+    limits: { rateLimit: ['oidcCallback'], signIn: true },
   },
 });
 

@@ -9,6 +9,7 @@
  *   MANTLE_POLICY_MODEL_DENY=deepseek/*,qwen/*
  *   MANTLE_POLICY_PROVIDER_ALLOW=foundry,local
  *   MANTLE_POLICY_PASSWORD_MIN=12
+ *   MANTLE_POLICY_SIGNIN_COUNTRIES=US,ZA
  *
  * An empty or missing value is NO rule. A box with every value empty
  * behaves exactly as a box from before this module: no Telegram switch, no
@@ -27,6 +28,8 @@
  *     model-policy.ts, which every model call path goes through).
  *   - Passwords: passwordPolicyMin() (the one password rule,
  *     server/web/lib/auth/password-rule.ts).
+ *   - Sign-in countries: signInCountries() (the gate, on the rows that begin
+ *     a session, server/web/lib/auth/sign-in-country.ts).
  *
  * No dependency beyond this package and no network call: safe on every hot
  * path and in every process.
@@ -55,6 +58,8 @@ export type BoxPolicy = Readonly<{
   /** The hosts a route's own base URL may name while a provider allow-list
    *  is set (lowercase `host`, `host:port` or `*.domain`). */
   endpointAllow: readonly string[] | null;
+  /** The only countries a person may sign in from (ISO codes, `ZA`). */
+  signInCountries: readonly string[] | null;
 }>;
 
 const EMPTY: BoxPolicy = Object.freeze({
@@ -64,6 +69,7 @@ const EMPTY: BoxPolicy = Object.freeze({
   providerAllow: null,
   passwordMin: null,
   endpointAllow: null,
+  signInCountries: null,
 });
 
 /** The raw values, as the box .env gives them. */
@@ -74,6 +80,7 @@ export type PolicyEnv = Readonly<{
   providerAllow?: string;
   passwordMin?: string;
   endpointAllow?: string;
+  signInCountries?: string;
 }>;
 
 function blank(v: string | undefined): boolean {
@@ -97,6 +104,15 @@ const PROVIDER_RE = /^[a-z0-9][a-z0-9_-]*$/;
 /** A host, `host:port` or `*.domain`. */
 const HOST_RE =
   /^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:\d{1,5})?$/;
+
+const REGIONS = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
+
+/** Names people write that are no country's code: they would let no one in. */
+const NO_COUNTRY = ['UK', 'EU', 'EZ', 'UN', 'ZZ'];
+
+function isCountryCode(code: string): boolean {
+  return /^[A-Z]{2}$/.test(code) && !NO_COUNTRY.includes(code) && REGIONS.of(code) !== undefined;
+}
 
 /**
  * Pure: the policy from raw values, and every problem with them. A value
@@ -182,12 +198,27 @@ export function parsePolicy(raw: PolicyEnv): { policy: BoxPolicy; problems: stri
       problems.push('MANTLE_POLICY_ENDPOINT_ALLOW is read only with MANTLE_POLICY_PROVIDER_ALLOW');
     }
   }
+  let signInCountries: string[] | null = null;
+  if (!blank(raw.signInCountries)) {
+    const codes = list(raw.signInCountries!).map((c) => c.toUpperCase());
+    const bad = codes.filter((c) => !isCountryCode(c));
+    if (bad.length) {
+      problems.push(
+        `MANTLE_POLICY_SIGNIN_COUNTRIES has a country code it cannot read: ${bad.join(', ')} (two letters each, such as US,ZA; the United Kingdom is GB)`,
+      );
+    }
+    if (!codes.length) {
+      problems.push('MANTLE_POLICY_SIGNIN_COUNTRIES is set but names no country');
+    }
+    signInCountries = codes.filter(isCountryCode);
+  }
   if (
     telegram === null &&
     emailSend === null &&
     modelDeny === null &&
     providerAllow === null &&
-    passwordMin === null
+    passwordMin === null &&
+    signInCountries === null
   ) {
     return { policy: EMPTY, problems };
   }
@@ -199,6 +230,7 @@ export function parsePolicy(raw: PolicyEnv): { policy: BoxPolicy; problems: stri
       providerAllow: providerAllow ? Object.freeze(providerAllow) : null,
       passwordMin,
       endpointAllow: endpointAllow ? Object.freeze(endpointAllow) : null,
+      signInCountries: signInCountries ? Object.freeze(signInCountries) : null,
     }),
     problems,
   };
@@ -212,6 +244,7 @@ function readEnv(): PolicyEnv {
     providerAllow: env('MANTLE_POLICY_PROVIDER_ALLOW'),
     passwordMin: env('MANTLE_POLICY_PASSWORD_MIN'),
     endpointAllow: env('MANTLE_POLICY_ENDPOINT_ALLOW'),
+    signInCountries: env('MANTLE_POLICY_SIGNIN_COUNTRIES'),
   };
 }
 
@@ -461,6 +494,13 @@ export function modelPolicyRefusal(
     };
   }
   return null;
+}
+
+// ── Sign-in countries ───────────────────────────────────────────────────────
+
+/** The only countries a person may sign in from, or null (any). */
+export function signInCountries(): readonly string[] | null {
+  return boxPolicy().signInCountries;
 }
 
 // ── Passwords ───────────────────────────────────────────────────────────────

@@ -16,6 +16,7 @@ import {
   policyProblems,
   policySet,
   resetBoxPolicyForTests,
+  signInCountries,
   telegramAllowed,
   toolPolicyAllows,
   toolRowPolicyAllows,
@@ -28,6 +29,7 @@ const KEYS = [
   'MANTLE_POLICY_PROVIDER_ALLOW',
   'MANTLE_POLICY_PASSWORD_MIN',
   'MANTLE_POLICY_ENDPOINT_ALLOW',
+  'MANTLE_POLICY_SIGNIN_COUNTRIES',
 ] as const;
 const saved: Record<string, string | undefined> = {};
 
@@ -64,6 +66,7 @@ describe('no policy: every rule off', () => {
       expect(modelPolicySet()).toBe(false);
       expect(telegramAllowed()).toBe(true);
       expect(passwordPolicyMin()).toBeNull();
+      expect(signInCountries()).toBeNull();
       expect(policyProblems()).toEqual([]);
       expect(() => assertEnvShape()).not.toThrow();
       // Every provider and model, auto routers included, stays callable.
@@ -102,6 +105,24 @@ describe('no policy: every rule off', () => {
   });
 });
 
+describe('sign-in countries', () => {
+  it('reads codes in any case, once each', () => {
+    setPolicy({ MANTLE_POLICY_SIGNIN_COUNTRIES: 'us, ZA ,in,US' });
+    expect(signInCountries()).toEqual(['US', 'ZA', 'IN']);
+    expect(policySet()).toBe(true);
+    expect(() => assertEnvShape()).not.toThrow();
+  });
+  it.each(['UK', 'EU', 'USA', 'US;ZA', 'US,South Africa', ','])(
+    'a value it cannot read (%s) stops the box',
+    (value) => {
+      setPolicy({ MANTLE_POLICY_SIGNIN_COUNTRIES: value });
+      expect(() => assertEnvShape()).toThrow(/MANTLE_POLICY_SIGNIN_COUNTRIES/);
+      // A process that starts anyway never lets more in than the list says.
+      expect(signInCountries()).toEqual(value.startsWith('US,') ? ['US'] : []);
+    },
+  );
+});
+
 describe('parsePolicy', () => {
   it('reads each rule', () => {
     const { policy, problems } = parsePolicy({
@@ -119,6 +140,7 @@ describe('parsePolicy', () => {
       providerAllow: ['foundry', 'local'],
       passwordMin: 12,
       endpointAllow: null,
+      signInCountries: null,
     });
   });
 
