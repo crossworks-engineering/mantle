@@ -701,7 +701,7 @@ export const NARROW_SCAN_FN_SYSTEM_FILES: Readonly<Record<string, string>> = Obj
 /** Each file and function call pair found outside a spot, with its count:
  *  exact (a new call, in any file, fails; so does one gone: shrink it). */
 export const NARROW_SCAN_FN_OPEN: Readonly<Record<string, number>> = Object.freeze({
-  'packages/tools/src/ee/bulletin/board.ts mantle_ws_set_bulletin': 1,
+  'packages/tools/src/bulletin/board.ts mantle_ws_set_bulletin': 1,
   'packages/tools/src/kb/kb.ts mantle_ws_set_kb': 1,
   'packages/content/src/admin-acts.ts mantle_app_trash_act': 1,
   'packages/content/src/admin-acts.ts mantle_entity_merge': 1,

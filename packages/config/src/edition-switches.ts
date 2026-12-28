@@ -7,7 +7,7 @@
  * GET /api/shell sends `editionFeatures()` to the client.
  *
  * The order (owner, 2026-12-15), first answer wins:
- *   1. the box's .env: MANTLE_EDITION_FEATURES=atlas=on,other=off
+ *   1. the box's .env: MANTLE_EDITION_FEATURES=cad=on,other=off
  *   2. the settings pack: `features` in pack.json (pack-json.ts)
  *   3. the edition's default (EDITION_SWITCHES)
  * A key the edition does not register is off, whatever 1 and 2 say. The
@@ -62,12 +62,6 @@ function packInfo(): PackInfo | null {
 }
 
 const packSwitches = (): Readonly<Record<string, boolean>> => packInfo()?.features ?? {};
-
-/** What the Shared menu header is called: null is base's own word, Shared.
- *  With the `atlas` switch on, the pack's `sharedName`, else Atlas. */
-export function sharedName(): string | null {
-  return editionFeature('atlas') ? (packInfo()?.sharedName ?? 'Atlas') : null;
-}
 
 /** Whether edition feature `key` is on for this box. */
 export function editionFeature(key: string): boolean {

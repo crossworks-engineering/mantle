@@ -97,6 +97,12 @@ describe('the edition switches', () => {
     warn.mockRestore();
   });
 
+  it('still take a pack that says what the Bulletin was sold as (docs/bulletin.md)', async () => {
+    pack({ atlas: true, board: true }, { sharedName: 'Atlas' });
+    const { editionFeatures } = await load(SAMPLE);
+    expect(editionFeatures()).toEqual({ board: true, center: true });
+  });
+
   it('take nothing from a pack.json that fails its check', async () => {
     pack({ board: true }, { unknownField: 1 });
     const { editionFeature } = await load(SAMPLE);

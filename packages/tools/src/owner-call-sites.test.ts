@@ -169,6 +169,12 @@ const SITES: Record<string, Site> = {
     scope: 'call',
     why: "an app timer's run is the app's tool call as the login that set the timer, as the broker runs it",
   },
+  'server/web/lib/bulletin-route.ts': {
+    calls: 1,
+    surface: /surface: \{ kind: 'web', loginId: user\.actor\.id \}/,
+    scope: 'call',
+    why: 'the Bulletin routes run their two tools for the calling login, on the web surface',
+  },
   'server/web/lib/app-tool-broker.ts': {
     calls: 1,
     // runOf: appToolScope's surface for a login's run (web for the owner's

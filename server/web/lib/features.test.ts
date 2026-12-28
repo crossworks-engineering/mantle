@@ -32,13 +32,11 @@ describe('shell features', () => {
       'treeCustomOrder',
       'sync',
       'edition',
-      'sharedName',
     ]);
   });
 
-  it('sends every edition switch, none on a base box (docs/editions.md, "Edition switches")', () => {
-    // Base registers none; an edition build's tree sends its own.
-    expect(shellFeatures().edition).toEqual(editionFeatures());
+  it('sends every edition switch (docs/editions.md, "Edition switches"), and the Bulletin\'s old one on', () => {
+    expect(shellFeatures().edition).toEqual({ ...editionFeatures(), atlas: true });
   });
 
   it('reports sync from the live service switch, so the client hides Email and Contacts', () => {

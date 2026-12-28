@@ -6,9 +6,6 @@
  * tool's declared scope holds on both. The route's policy has answered the
  * caller first (docs/bulletin.md). It sets no cache header: /api answers
  * no-store by default.
- *
- * The `atlas` switch closes the routes with the tools: off, every route
- * answers 404 (editionOff, lib/edition-off.ts) before it loads this module.
  */
 import { NextResponse } from '@/server/http-compat';
 import { dispatchTool, getBuiltin, ownerWebCaller } from '@mantle/tools';

@@ -69,6 +69,8 @@
   "box_status": "read",
   "brain_brief": "read",
   "brain_capacity": "read",
+  "bulletin_read": "read",
+  "bulletin_set": "write",
   "calculate": "read",
   "canvas_library": "read",
   "chat_record": "write",

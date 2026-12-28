@@ -55,6 +55,7 @@ import {
   DESIGN_GUIDE_TOOLS,
   MESSENGER_TOOLS,
   WORKSPACE_TOOLS,
+  BULLETIN_TOOLS,
   USERS_TOOLS,
   LOGIN_APP_DATA_TOOLS,
   TOOLSMITH_TOOLS,
@@ -433,6 +434,8 @@ export function registerMantleTools(
   registerBuiltinTools(APP_DATA_TOOLS);
   // The caller's workspaces: where a create may land (`workspace`).
   registerBuiltinTools(WORKSPACE_TOOLS);
+  // A workspace's front page (docs/bulletin.md): `mcpOnly`, as the caller.
+  registerBuiltinTools(BULLETIN_TOOLS);
   // The logins and their workspaces (the users area: the dispatch gate
   // refuses a caller without it).
   registerBuiltinTools(USERS_TOOLS);

@@ -1,6 +1,6 @@
 {
  "admin/oauth/rw/null/[]/false:": {
-  "sha256": "a22e4fe55dc2fdbcf50abe6800a1477d3ebaef400567e98a97a9590086429a4f",
+  "sha256": "ea2935918c891e2860607428ddcb277de38f78f1751f06bc22239a4e44e15055",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -25,6 +25,7 @@
    "app_tools_set",
    "app_undelete",
    "app_update",
+   "bulletin_set",
    "chat_record",
    "code_edit",
    "code_insert",
@@ -173,6 +174,7 @@
    "app_snapshot_list",
    "app_timer_list",
    "brain_brief",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -262,7 +264,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "64097e7ccc262abeb5c75707a1ea30084d369f19172b9ac37fccd17bd83b71a5",
+  "sha256": "42224975d852712a4605c749f881165307a2d93138dac655d5ebd9d9563c2402",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -298,6 +300,7 @@
    "app_update",
    "ask_as_responder",
    "ask_responder",
+   "bulletin_set",
    "chat_record",
    "code_edit",
    "code_insert",
@@ -544,6 +547,7 @@
    "box_status",
    "brain_brief",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -670,7 +674,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "77f4b019a6fda38435a0a51ff0747e68cce51fb04ba5288f86fa02de5b1eb661",
+  "sha256": "45104f080a0d8e26a6ed631056ea0956a62b3c0a79d361229ea6f25e4f7d743a",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -698,6 +702,7 @@
    "app_update",
    "ask_as_responder",
    "ask_responder",
+   "bulletin_set",
    "chat_record",
    "code_edit",
    "code_insert",
@@ -900,6 +905,7 @@
    "box_status",
    "brain_brief",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -1010,7 +1016,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:": {
-  "sha256": "f1218ae37102f93b1aafd1ff6b81eba1116fa1e61eec39a1093bd43f011f788b",
+  "sha256": "505ec416b2b524151e29c9e2822665431aee4ed660fec52bbb25480184049d9c",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -1037,6 +1043,7 @@
    "app_update",
    "ask_as_responder",
    "ask_responder",
+   "bulletin_set",
    "chat_record",
    "code_edit",
    "code_insert",
@@ -1212,6 +1219,7 @@
    "app_snapshot_list",
    "app_timer_list",
    "brain_brief",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -1312,7 +1320,7 @@
   ]
  },
  "admin/key/rw/null/[]/false:": {
-  "sha256": "8a48742fe37c0e4749af5c8ffa5c75d7503b8be7f4ff2d770d0109e49b5fb452",
+  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
   "names": [
    "app_data_write",
    "event_create",
@@ -1433,6 +1441,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -1514,7 +1523,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "e651343a0c4a3cfd105dcf03c4510f8ef00775cf0c9515c90fe6739adc280c6a",
+  "sha256": "4202e60ee3936f430e8144ad8abec50153e207cc9265e76c3e97f57ddda6414b",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1660,6 +1669,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -1763,7 +1773,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings": {
-  "sha256": "46307d4586ffdaa9acae39ac6fb797fbd79d5202b793cc27b4e11146066b207c",
+  "sha256": "e0b57fe7dd30f5fc945a20c3cd8b98f9c6243b8edc6fd805865b9cf42b1de360",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1901,6 +1911,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -1996,7 +2007,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:": {
-  "sha256": "e5b88d8027fd1acd86f0acbcaaa61ebce9cd44de9833574e72248d212c0686d2",
+  "sha256": "d096ede574dd2b14d16a145edf4eaa6fb2d71bd157638e1d96385e713c549cd8",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2130,6 +2141,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -2399,7 +2411,7 @@
   "names": []
  },
  "admin/peer/rw/null/[]/false:": {
-  "sha256": "8a48742fe37c0e4749af5c8ffa5c75d7503b8be7f4ff2d770d0109e49b5fb452",
+  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
   "names": [
    "app_data_write",
    "event_create",
@@ -2520,6 +2532,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -2601,7 +2614,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "e651343a0c4a3cfd105dcf03c4510f8ef00775cf0c9515c90fe6739adc280c6a",
+  "sha256": "4202e60ee3936f430e8144ad8abec50153e207cc9265e76c3e97f57ddda6414b",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2747,6 +2760,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -2850,7 +2864,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings": {
-  "sha256": "46307d4586ffdaa9acae39ac6fb797fbd79d5202b793cc27b4e11146066b207c",
+  "sha256": "e0b57fe7dd30f5fc945a20c3cd8b98f9c6243b8edc6fd805865b9cf42b1de360",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2988,6 +3002,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -3083,7 +3098,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:": {
-  "sha256": "e5b88d8027fd1acd86f0acbcaaa61ebce9cd44de9833574e72248d212c0686d2",
+  "sha256": "d096ede574dd2b14d16a145edf4eaa6fb2d71bd157638e1d96385e713c549cd8",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3217,6 +3232,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -3306,7 +3322,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "8a48742fe37c0e4749af5c8ffa5c75d7503b8be7f4ff2d770d0109e49b5fb452",
+  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
   "names": [
    "app_data_write",
    "event_create",
@@ -3427,6 +3443,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -3508,7 +3525,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "9dc5c61a7aea4355354c72f061b02538a6bff1434306170dece51081c32c0ed5",
+  "sha256": "06374e95dffeef83b83531bff940b4d081890e6ecd9d8d59a6ce45d2cc197530",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3657,6 +3674,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -3760,7 +3778,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "7ecdb1c5b4acb72c7194f070a01ce3933a194e9fba1880535b3939e6c009be6a",
+  "sha256": "c4cebc92dbee2a73f3fd612f13dfd6b586c13c9287d3a8a225a9c9a8ae0deb80",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3899,6 +3917,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -3994,7 +4013,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "b21e28a41d3af8063771f965aea6214d3046dc16aa3c4183e46d1f2c2e27de9e",
+  "sha256": "0b193508d446f0a5d0833188aca85130c2d84ee3c87b3b340e978bf1a132a69a",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -4129,6 +4148,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -4218,7 +4238,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/false:": {
-  "sha256": "d98caa94ed99dc76fe163523e3cd89acf7a98d8fa0e55c3645cfb2a5fc4e5899",
+  "sha256": "50d571acec8041bc2204a51fdfd3e6a12e554cc5d9ab8356105858534ce7b39b",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4237,6 +4257,7 @@
    "app_snapshot_list",
    "app_timer_list",
    "brain_brief",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -4326,7 +4347,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "271f4558ad0ab31939bb31d58f713ea9061ef2b984202eeca1b81567645001ee",
+  "sha256": "c27b30f0101b845c26f1a7ac32d5bb457a3a67e8c02dbe3476e75f54356867c0",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4355,6 +4376,7 @@
    "box_status",
    "brain_brief",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -4479,7 +4501,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings": {
-  "sha256": "dc6ab15a9b4fc6165b849570dc4f0c97c27cf5a3f69abd6ed6eda3a24aa1f498",
+  "sha256": "4e5cd1fedcf2bbeb15303ec4373e61c97fff1908a511a396369766d5ad1249d1",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4502,6 +4524,7 @@
    "box_status",
    "brain_brief",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -4610,7 +4633,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:": {
-  "sha256": "cfbf9b5bcfc30f1c71a5d6d345d2146dae40004d88e5e2b7af48f01f5882a12f",
+  "sha256": "e87e788b7cef8ce518abc67cc4024dad13a6fde593f93cd650d26558d77cf66c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4629,6 +4652,7 @@
    "app_snapshot_list",
    "app_timer_list",
    "brain_brief",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -4728,7 +4752,7 @@
   ]
  },
  "admin/key/ro/null/[]/false:": {
-  "sha256": "fa3f7358d85e3491e08bb4505a24944e3df4543181bb8d6a647ab525c0eb4136",
+  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4746,6 +4770,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -4827,7 +4852,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4df7654a5efbcfe0ef7eada87e4fee4153996d971179c5597c78bef08a46d187",
+  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4853,6 +4878,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -4954,7 +4980,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings": {
-  "sha256": "680411b954114c42cf7ca26d8490f8a7d44f751004d77bec3e002971190096e3",
+  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4975,6 +5001,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -5068,7 +5095,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:": {
-  "sha256": "b26000f03c1d5ce5c7ee36708d18cedfdac4778d8f2cd642a85cedc2237abf4e",
+  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5086,6 +5113,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -5282,7 +5310,7 @@
   "names": []
  },
  "admin/peer/ro/null/[]/false:": {
-  "sha256": "fa3f7358d85e3491e08bb4505a24944e3df4543181bb8d6a647ab525c0eb4136",
+  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5300,6 +5328,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -5381,7 +5410,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4df7654a5efbcfe0ef7eada87e4fee4153996d971179c5597c78bef08a46d187",
+  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5407,6 +5436,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -5508,7 +5538,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings": {
-  "sha256": "680411b954114c42cf7ca26d8490f8a7d44f751004d77bec3e002971190096e3",
+  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5529,6 +5559,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -5622,7 +5653,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:": {
-  "sha256": "b26000f03c1d5ce5c7ee36708d18cedfdac4778d8f2cd642a85cedc2237abf4e",
+  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5640,6 +5671,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -5728,7 +5760,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "fa3f7358d85e3491e08bb4505a24944e3df4543181bb8d6a647ab525c0eb4136",
+  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5746,6 +5778,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -5827,7 +5860,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4df7654a5efbcfe0ef7eada87e4fee4153996d971179c5597c78bef08a46d187",
+  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5853,6 +5886,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -5954,7 +5988,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "680411b954114c42cf7ca26d8490f8a7d44f751004d77bec3e002971190096e3",
+  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5975,6 +6009,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -6068,7 +6103,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "b26000f03c1d5ce5c7ee36708d18cedfdac4778d8f2cd642a85cedc2237abf4e",
+  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -6086,6 +6121,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -6174,7 +6210,7 @@
   ]
  },
  "member/oauth/rw/null/[]/false:": {
-  "sha256": "a22e4fe55dc2fdbcf50abe6800a1477d3ebaef400567e98a97a9590086429a4f",
+  "sha256": "ea2935918c891e2860607428ddcb277de38f78f1751f06bc22239a4e44e15055",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -6199,6 +6235,7 @@
    "app_tools_set",
    "app_undelete",
    "app_update",
+   "bulletin_set",
    "chat_record",
    "code_edit",
    "code_insert",
@@ -6347,6 +6384,7 @@
    "app_snapshot_list",
    "app_timer_list",
    "brain_brief",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -6436,7 +6474,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "64097e7ccc262abeb5c75707a1ea30084d369f19172b9ac37fccd17bd83b71a5",
+  "sha256": "42224975d852712a4605c749f881165307a2d93138dac655d5ebd9d9563c2402",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6472,6 +6510,7 @@
    "app_update",
    "ask_as_responder",
    "ask_responder",
+   "bulletin_set",
    "chat_record",
    "code_edit",
    "code_insert",
@@ -6718,6 +6757,7 @@
    "box_status",
    "brain_brief",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -6844,7 +6884,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "77f4b019a6fda38435a0a51ff0747e68cce51fb04ba5288f86fa02de5b1eb661",
+  "sha256": "45104f080a0d8e26a6ed631056ea0956a62b3c0a79d361229ea6f25e4f7d743a",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -6872,6 +6912,7 @@
    "app_update",
    "ask_as_responder",
    "ask_responder",
+   "bulletin_set",
    "chat_record",
    "code_edit",
    "code_insert",
@@ -7074,6 +7115,7 @@
    "box_status",
    "brain_brief",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -7184,7 +7226,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:": {
-  "sha256": "f1218ae37102f93b1aafd1ff6b81eba1116fa1e61eec39a1093bd43f011f788b",
+  "sha256": "505ec416b2b524151e29c9e2822665431aee4ed660fec52bbb25480184049d9c",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -7211,6 +7253,7 @@
    "app_update",
    "ask_as_responder",
    "ask_responder",
+   "bulletin_set",
    "chat_record",
    "code_edit",
    "code_insert",
@@ -7386,6 +7429,7 @@
    "app_snapshot_list",
    "app_timer_list",
    "brain_brief",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -7486,7 +7530,7 @@
   ]
  },
  "member/key/rw/null/[]/false:": {
-  "sha256": "8a48742fe37c0e4749af5c8ffa5c75d7503b8be7f4ff2d770d0109e49b5fb452",
+  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
   "names": [
    "app_data_write",
    "event_create",
@@ -7607,6 +7651,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -7688,7 +7733,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "e651343a0c4a3cfd105dcf03c4510f8ef00775cf0c9515c90fe6739adc280c6a",
+  "sha256": "4202e60ee3936f430e8144ad8abec50153e207cc9265e76c3e97f57ddda6414b",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -7834,6 +7879,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -7937,7 +7983,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings": {
-  "sha256": "46307d4586ffdaa9acae39ac6fb797fbd79d5202b793cc27b4e11146066b207c",
+  "sha256": "e0b57fe7dd30f5fc945a20c3cd8b98f9c6243b8edc6fd805865b9cf42b1de360",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8075,6 +8121,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -8170,7 +8217,7 @@
   ]
  },
  "member/key/rw/null/[]/true:": {
-  "sha256": "e5b88d8027fd1acd86f0acbcaaa61ebce9cd44de9833574e72248d212c0686d2",
+  "sha256": "d096ede574dd2b14d16a145edf4eaa6fb2d71bd157638e1d96385e713c549cd8",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8304,6 +8351,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -8573,7 +8621,7 @@
   "names": []
  },
  "member/peer/rw/null/[]/false:": {
-  "sha256": "8a48742fe37c0e4749af5c8ffa5c75d7503b8be7f4ff2d770d0109e49b5fb452",
+  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
   "names": [
    "app_data_write",
    "event_create",
@@ -8694,6 +8742,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -8775,7 +8824,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "e651343a0c4a3cfd105dcf03c4510f8ef00775cf0c9515c90fe6739adc280c6a",
+  "sha256": "4202e60ee3936f430e8144ad8abec50153e207cc9265e76c3e97f57ddda6414b",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8921,6 +8970,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -9024,7 +9074,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings": {
-  "sha256": "46307d4586ffdaa9acae39ac6fb797fbd79d5202b793cc27b4e11146066b207c",
+  "sha256": "e0b57fe7dd30f5fc945a20c3cd8b98f9c6243b8edc6fd805865b9cf42b1de360",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9162,6 +9212,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -9257,7 +9308,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:": {
-  "sha256": "e5b88d8027fd1acd86f0acbcaaa61ebce9cd44de9833574e72248d212c0686d2",
+  "sha256": "d096ede574dd2b14d16a145edf4eaa6fb2d71bd157638e1d96385e713c549cd8",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9391,6 +9442,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -9480,7 +9532,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "8a48742fe37c0e4749af5c8ffa5c75d7503b8be7f4ff2d770d0109e49b5fb452",
+  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
   "names": [
    "app_data_write",
    "event_create",
@@ -9601,6 +9653,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -9682,7 +9735,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "9dc5c61a7aea4355354c72f061b02538a6bff1434306170dece51081c32c0ed5",
+  "sha256": "06374e95dffeef83b83531bff940b4d081890e6ecd9d8d59a6ce45d2cc197530",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9831,6 +9884,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -9934,7 +9988,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "7ecdb1c5b4acb72c7194f070a01ce3933a194e9fba1880535b3939e6c009be6a",
+  "sha256": "c4cebc92dbee2a73f3fd612f13dfd6b586c13c9287d3a8a225a9c9a8ae0deb80",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10073,6 +10127,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -10168,7 +10223,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "b21e28a41d3af8063771f965aea6214d3046dc16aa3c4183e46d1f2c2e27de9e",
+  "sha256": "0b193508d446f0a5d0833188aca85130c2d84ee3c87b3b340e978bf1a132a69a",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10303,6 +10358,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -10392,7 +10448,7 @@
   ]
  },
  "member/oauth/ro/null/[]/false:": {
-  "sha256": "d98caa94ed99dc76fe163523e3cd89acf7a98d8fa0e55c3645cfb2a5fc4e5899",
+  "sha256": "50d571acec8041bc2204a51fdfd3e6a12e554cc5d9ab8356105858534ce7b39b",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10411,6 +10467,7 @@
    "app_snapshot_list",
    "app_timer_list",
    "brain_brief",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -10500,7 +10557,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "271f4558ad0ab31939bb31d58f713ea9061ef2b984202eeca1b81567645001ee",
+  "sha256": "c27b30f0101b845c26f1a7ac32d5bb457a3a67e8c02dbe3476e75f54356867c0",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10529,6 +10586,7 @@
    "box_status",
    "brain_brief",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -10653,7 +10711,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings": {
-  "sha256": "dc6ab15a9b4fc6165b849570dc4f0c97c27cf5a3f69abd6ed6eda3a24aa1f498",
+  "sha256": "4e5cd1fedcf2bbeb15303ec4373e61c97fff1908a511a396369766d5ad1249d1",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10676,6 +10734,7 @@
    "box_status",
    "brain_brief",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -10784,7 +10843,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:": {
-  "sha256": "cfbf9b5bcfc30f1c71a5d6d345d2146dae40004d88e5e2b7af48f01f5882a12f",
+  "sha256": "e87e788b7cef8ce518abc67cc4024dad13a6fde593f93cd650d26558d77cf66c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10803,6 +10862,7 @@
    "app_snapshot_list",
    "app_timer_list",
    "brain_brief",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -10902,7 +10962,7 @@
   ]
  },
  "member/key/ro/null/[]/false:": {
-  "sha256": "fa3f7358d85e3491e08bb4505a24944e3df4543181bb8d6a647ab525c0eb4136",
+  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10920,6 +10980,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -11001,7 +11062,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4df7654a5efbcfe0ef7eada87e4fee4153996d971179c5597c78bef08a46d187",
+  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11027,6 +11088,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -11128,7 +11190,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings": {
-  "sha256": "680411b954114c42cf7ca26d8490f8a7d44f751004d77bec3e002971190096e3",
+  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11149,6 +11211,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -11242,7 +11305,7 @@
   ]
  },
  "member/key/ro/null/[]/true:": {
-  "sha256": "b26000f03c1d5ce5c7ee36708d18cedfdac4778d8f2cd642a85cedc2237abf4e",
+  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11260,6 +11323,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -11456,7 +11520,7 @@
   "names": []
  },
  "member/peer/ro/null/[]/false:": {
-  "sha256": "fa3f7358d85e3491e08bb4505a24944e3df4543181bb8d6a647ab525c0eb4136",
+  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11474,6 +11538,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -11555,7 +11620,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4df7654a5efbcfe0ef7eada87e4fee4153996d971179c5597c78bef08a46d187",
+  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11581,6 +11646,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -11682,7 +11748,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings": {
-  "sha256": "680411b954114c42cf7ca26d8490f8a7d44f751004d77bec3e002971190096e3",
+  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11703,6 +11769,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -11796,7 +11863,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:": {
-  "sha256": "b26000f03c1d5ce5c7ee36708d18cedfdac4778d8f2cd642a85cedc2237abf4e",
+  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11814,6 +11881,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -11902,7 +11970,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "fa3f7358d85e3491e08bb4505a24944e3df4543181bb8d6a647ab525c0eb4136",
+  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11920,6 +11988,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -12001,7 +12070,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4df7654a5efbcfe0ef7eada87e4fee4153996d971179c5597c78bef08a46d187",
+  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12027,6 +12096,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -12128,7 +12198,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "680411b954114c42cf7ca26d8490f8a7d44f751004d77bec3e002971190096e3",
+  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12149,6 +12219,7 @@
    "app_timer_list",
    "box_status",
    "brain_capacity",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",
@@ -12242,7 +12313,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "b26000f03c1d5ce5c7ee36708d18cedfdac4778d8f2cd642a85cedc2237abf4e",
+  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12260,6 +12331,7 @@
    "app_render",
    "app_snapshot_list",
    "app_timer_list",
+   "bulletin_read",
    "calculate",
    "canvas_library",
    "code_diff",

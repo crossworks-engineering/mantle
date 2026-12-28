@@ -11,7 +11,7 @@
  * all, so `features?.recallV2` is the shape a client should test.
  */
 
-import { editionFeatures, sharedName, serviceEnabled } from '@mantle/config';
+import { editionFeatures, serviceEnabled } from '@mantle/config';
 
 /**
  * Recall v2: the native authoring path: a map is a `recall` node and its
@@ -52,8 +52,6 @@ export type ShellFeatures = {
    *  off, by key: the client shows an edition screen only when its key is
    *  true here. Empty on a base box. */
   edition: Record<string, boolean>;
-  /** What the Shared menu header is called; null: Shared (docs/bulletin.md). */
-  sharedName: string | null;
 };
 
 /** The flags for the owner shell. One object, so adding a flag is one line. */
@@ -62,7 +60,8 @@ export function shellFeatures(): ShellFeatures {
     recallV2: RECALL_V2,
     treeCustomOrder: TREE_CUSTOM_ORDER,
     sync: serviceEnabled('sync'),
-    edition: editionFeatures(),
-    sharedName: sharedName(),
+    // `atlas` was the Bulletin's switch until it came into base: a desktop app
+    // from before that shows the Bulletin by this key.
+    edition: { ...editionFeatures(), atlas: true },
   };
 }

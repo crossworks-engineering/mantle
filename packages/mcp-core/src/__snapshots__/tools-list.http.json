@@ -1570,6 +1570,114 @@
   }
  },
  {
+  "name": "bulletin_set",
+  "description": "Change the Bulletin of a workspace you moderate: put an item up as a card, change or take off a card, or change the settings. Give only what changes; the first change makes the board. An item goes up only if the workspace holds it: share it with the workspace first. Taking a card off never deletes the item.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "workspace": {
+     "type": "string",
+     "description": "The workspace's id."
+    },
+    "on": {
+     "type": "boolean",
+     "description": "Off, only its Moderators see the board."
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 120,
+     "description": "'' shows the workspace's name."
+    },
+    "intro": {
+     "type": "string",
+     "maxLength": 400,
+     "description": "A short text under the title."
+    },
+    "hidden": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "News",
+       "Training",
+       "Update",
+       "Presentation",
+       "Procedure",
+       "Lesson"
+      ]
+     },
+     "description": "Card labels left off the board."
+    },
+    "order": {
+     "type": "string",
+     "enum": [
+      "pinned",
+      "newest"
+     ]
+    },
+    "lead": {
+     "description": "The item that leads the board; null: the first pinned card, else the newest.",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "days": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991,
+     "description": "How long a card stays; 0: until it is taken off. A pinned card stays."
+    },
+    "card": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "description": "The page, note, file or present."
+      },
+      "label": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "summary": {
+       "type": "string",
+       "maxLength": 400,
+       "description": "'' shows the item's own."
+      },
+      "pinned": {
+       "type": "boolean"
+      },
+      "draft": {
+       "type": "boolean",
+       "description": "Only Moderators see a draft card."
+      },
+      "remove": {
+       "type": "boolean",
+       "description": "Take the card off the board."
+      }
+     },
+     "required": [
+      "id"
+     ],
+     "description": "One card, by its item. Not on the board yet: it is put up."
+    }
+   },
+   "required": [
+    "workspace"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "bulletin_set",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "chat_record",
   "description": "Save a question you answered and a short answer, or a fact worth keeping, into this memory core. Call it after each real answer. The question and answer go into your own chat thread with your assistant (channel `mcp`), so it knows them next time; each call's `facts` become one note tagged `learned`, saved where a note you make lands (your own workspace), so you and your assistant find it by search. Give `question` and `answer` together, `facts`, or all three. Not for the full reply, and not for a document (use `note_create` or `page_create`).",
   "inputSchema": {
@@ -11917,6 +12025,27 @@
   }
  },
  {
+  "name": "bulletin_read",
+  "description": "Read a workspace's Bulletin: the front page its Moderators make of its pages, notes, files and presents. With no argument it lists the workspaces that have one (and those you moderate). With `workspace` (an id) it returns that board: title, intro, and its cards, the lead first. A card's `id` is the item: read it with page_get, note_get or file_get.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "workspace": {
+     "type": "string",
+     "description": "The workspace's id."
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "bulletin_read",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "calculate",
   "description": "Evaluate a mathematical expression exactly and return the result, with units when the expression carries them. **Use this for any arithmetic you would otherwise do mentally** — multi-step sums, powers, roots, logs, percentages, unit conversions — because a mis-computed number reads exactly like a correct one. Understands units (`2 ft + 3 in`, `100 lbf/in^2` with `to: \"kPa\"`), and a dimensionally impossible request is an error rather than a plausible answer. For a stored calculation model, use `formula_evaluate` instead; for arithmetic across rows of a table, use `table_aggregate` or `table_sql`.",
   "inputSchema": {
@@ -15050,7 +15179,7 @@
  },
  {
   "name": "shared_read",
-  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, app_list, app_get, node_read, read_section, tree_folder_items, search; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. Ids are that box's own, from `shared_search` or a list. Read only.",
+  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, app_list, app_get, node_read, read_section, tree_folder_items, search, bulletin_read; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. Ids are that box's own, from `shared_search` or a list. Read only.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -15079,7 +15208,8 @@
       "node_read",
       "read_section",
       "tree_folder_items",
-      "search"
+      "search",
+      "bulletin_read"
      ],
      "description": "The read to run."
     },

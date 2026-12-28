@@ -15,10 +15,7 @@ import type { BuiltinToolDef } from './types';
 
 // Off, a feature adds no load: its tools' module is imported only while its
 // switch is on (owner, 2026-12-21), so none of its code is loaded.
-const BULLETIN: readonly BuiltinToolDef[] = editionFeature('atlas')
-  ? (await import('./ee/bulletin/tools')).BULLETIN_TOOLS
-  : [];
-
+//
 // The Control Center's tools (control_*, docs/control-center-ee.md) are CC
 // code (owner decision B, 2026-11-09): their module is imported on a
 // Control Center only, so off a CC no control_* tool exists in any process
@@ -49,9 +46,4 @@ const SWITCHBOARD: readonly BuiltinToolDef[] = editionFeature('switchboard')
     ]
   : [];
 
-export const EDITION_TOOLS: readonly BuiltinToolDef[] = [
-  ...BULLETIN,
-  ...CONTROL,
-  ...CAD,
-  ...SWITCHBOARD,
-];
+export const EDITION_TOOLS: readonly BuiltinToolDef[] = [...CONTROL, ...CAD, ...SWITCHBOARD];

@@ -495,8 +495,8 @@ export const KIND_LIST_ALLOW = Object.freeze({
     'the access matrix oracle reads the guide, never the registry, on purpose: it is what checks the code (its kinds as the guide names them)',
   'packages/db/src/matrix/oracle.ts':
     'the access matrix oracle (actionApplies): which kinds an action changes, written from the guide so the matrix can catch the code',
-  'packages/tools/src/ee/bulletin/board.ts':
-    'the kinds a Bulletin card opens: the ones its screen has a reader for here and on a linked box, an EE choice the base registry does not carry',
+  'packages/tools/src/bulletin/board.ts':
+    'the kinds a Bulletin card opens: the ones its screen has a reader for here and on a linked box, a choice of that screen',
   'packages/tools/src/kb/kb.ts':
     'the kinds a knowledge base section holds: the ones its screen has a reader for, a choice of that view',
   'packages/db/src/matrix/test-support/a8-grid.ts':

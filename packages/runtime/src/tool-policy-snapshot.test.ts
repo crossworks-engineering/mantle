@@ -334,6 +334,7 @@ const LISTS: Record<string, readonly string[]> = {
     'api_tool_list',
     'api_tool_test',
     'api_tool_update',
+    'bulletin_set',
     'config_models_check',
     'extraction_get',
     'extraction_set',

@@ -4,7 +4,7 @@
  * called directly, so a refusal is the database rule's own
  * (mantle_ws_set_bulletin, 0420).
  *
- *   MANTLE_TEST_DATABASE_URL=postgres://... bun run test packages/tools/src/ee/bulletin/tools.db.test.ts
+ *   MANTLE_TEST_DATABASE_URL=postgres://... bun run test packages/tools/src/bulletin/tools.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

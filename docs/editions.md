@@ -49,7 +49,7 @@ The one list is `scripts/edition-stubs.txt`.
 | `packages/tools/src/edition.ts`                     | `EDITION_TOOLS`: builtin tool definitions                                                                                 | the tool registry, and the MCP surface (`editionTools()`)                                           |
 | `packages/config/src/edition.ts`                    | `EDITION_FEATURE_DEFAULTS`: another default for a base environment switch; `EDITION_SWITCHES`: the edition's own switches | `feature()` (`features.ts`), `editionFeature()` (`edition-switches.ts`); the box's `.env` line wins |
 | `server/web/lib/system-manifest/edition.ts`         | `EDITION_MANIFEST`: manifest entries and own pipelines (lists below)                                                      | the system manifest, so the seed and the reconcile                                                  |
-| `packages/share-ui/themes/edition-seeds.mjs`        | `EDITION_THEME_SEEDS`: colour theme seeds                                                                                 | `seeds.mjs`, so `bun run themes:build` and the picker                                                  |
+| `packages/share-ui/themes/edition-seeds.mjs`        | `EDITION_THEME_SEEDS`: colour theme seeds                                                                                 | `seeds.mjs`, so `bun run themes:build` and the picker                                               |
 | `server/web/lib/auth/route-mcp-ledger.edition.json` | the route-to-tool lines of the edition's own routes                                                                       | `route-mcp-ledger.test.ts`                                                                          |
 | `packages/tools/src/owner-call-sites.edition.json`  | a line per call site of the edition's own files that runs a tool                                                          | `owner-call-sites.test.ts`                                                                          |
 | `packages/tools/src/person-only-acts.edition.ts`    | `EDITION_PERSON_ONLY_ACTS`: the person-only rows of the edition's own tools                                               | `person-only-acts.ts`, so the gate                                                                  |
@@ -79,7 +79,7 @@ default, in `EDITION_SWITCHES` (the stub `packages/config/src/edition.ts`).
 `editionFeature(key)` (`@mantle/config`, `edition-switches.ts`) is the one
 reader. The first answer wins:
 
-1. the box's `.env`: `MANTLE_EDITION_FEATURES=atlas=on,other=off`;
+1. the box's `.env`: `MANTLE_EDITION_FEATURES=cad=on,other=off`;
 2. the settings pack: `features` in its `pack.json` (below);
 3. the edition's default in `EDITION_SWITCHES`.
 
@@ -90,7 +90,6 @@ The EE registers these, each off by default:
 
 | Key              | Feature                                                                      |
 | ---------------- | ---------------------------------------------------------------------------- |
-| `atlas`          | each workspace's Bulletin ([bulletin.md](bulletin.md))                       |
 | `cad`            | the drawing readers and drawing tools ("The drawing readers", below)         |
 | `control-center` | the Control Center's own half ([control-center-ee.md](control-center-ee.md)) |
 | `switchboard`    | chats between the boxes of one company ([switchboard.md](switchboard.md))    |
@@ -282,7 +281,8 @@ ship a pack change alone. With no `MANTLE_EDITION_PACK` line the folder is
 left as it is.
 
 `features` sets the edition switches (above). Not applied yet:
-`defaultTheme` and `shortName` are read and checked, and nothing uses them.
+`defaultTheme`, `shortName` and `sharedName` are read and checked, and nothing
+uses them.
 Any other file in `brand/` (`favicon.*` too) is allowed and not read.
 
 The format is the schema in `pack.ts` (`PackJson` and the list schemas,

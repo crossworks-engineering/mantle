@@ -1,17 +1,16 @@
 /**
  * A workspace's Bulletin over MCP (docs/bulletin.md): every user of the
  * workspace reads it (`bulletin_read`), and a Moderator of it changes it
- * (`bulletin_set`), as the screen does. MCP only (build-server.ts lists the
- * edition's tools): no agent is granted them.
+ * (`bulletin_set`), as the screen does. MCP only: no agent is granted them.
  *
  * The route (GET and PUT /api/bulletin) runs these same handlers, and a
  * linked box reads a shared workspace's board with `bulletin_read`.
  */
 import { z } from 'zod';
 import { InputError } from '@mantle/std';
-import { CS } from '../../client-sourced-rule';
-import { toolError } from '../../errors';
-import type { BuiltinToolDef, ToolHandlerResult } from '../../types';
+import { CS } from '../client-sourced-rule';
+import { toolError } from '../errors';
+import type { BuiltinToolDef, ToolHandlerResult } from '../types';
 import {
   BULLETIN_DAYS,
   BULLETIN_LABELS,

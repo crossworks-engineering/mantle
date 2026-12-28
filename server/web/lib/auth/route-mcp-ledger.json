@@ -132,11 +132,15 @@
     },
     "GET /api/apps/:id/bundle": { "none": "machinery: an app or a canvas running in a window" },
     "GET /api/apps/:id/bundle/css": { "none": "machinery: an app or a canvas running in a window" },
-    "GET /api/apps/:id/cover": { "none": "a picture for the app card: app_update says whether one is set" },
+    "GET /api/apps/:id/cover": {
+      "none": "a picture for the app card: app_update says whether one is set"
+    },
     "GET /api/apps/:id/diff": "code_diff",
     "GET /api/apps/:id/export": "app_export",
     "GET /api/apps/:id/frame": { "none": "machinery: an app or a canvas running in a window" },
-    "GET /api/apps/:id/preview": { "none": "a picture for the preview of a shared app: app_update says whether one is set, app_render draws the app" },
+    "GET /api/apps/:id/preview": {
+      "none": "a picture for the preview of a shared app: app_update says whether one is set, app_render draws the app"
+    },
     "GET /api/apps/:id/snapshots": "app_snapshot_list",
     "GET /api/apps/:id/snapshots/:sid": {
       "planned": "app_snapshot_get",
@@ -181,6 +185,7 @@
     "GET /api/auth/whoami": { "planned": "whoami" },
     "GET /api/backups": { "planned": "backup_status" },
     "GET /api/box-status": { "tool": "box_status", "gap": "no containers block" },
+    "GET /api/bulletin": "bulletin_read",
     "GET /api/changelog": { "planned": "help_read" },
     "GET /api/config": { "planned": "config_report" },
     "GET /api/config/models": "config_models_check",
@@ -1101,6 +1106,7 @@
       "none": "Own look: the person picks it, and an agent has no eye for it"
     },
     "PUT /api/apps/:id/draft": "app_source_set",
+    "PUT /api/bulletin": "bulletin_set",
     "PUT /api/draws/:id/draft": { "planned": "draw_update" },
     "PUT /api/kb": "kb_set",
     "PUT /api/member/push/preferences": {

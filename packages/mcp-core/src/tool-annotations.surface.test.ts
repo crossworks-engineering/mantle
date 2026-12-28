@@ -192,6 +192,7 @@ describe('MCP tool hints on the surface', () => {
       'app_timer_delete',
       'app_timer_set',
       'app_tools_set',
+      'bulletin_set',
       'code_write',
       'extraction_set',
       'file_create',

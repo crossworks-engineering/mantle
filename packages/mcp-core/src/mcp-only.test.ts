@@ -151,6 +151,9 @@ describe('mcpOnly builtins', () => {
         'worker_group_ensure',
         'worker_group_list',
         'workspaces_list',
+        // A workspace's front page (docs/bulletin.md), read and set.
+        'bulletin_read',
+        'bulletin_set',
         'users_list',
         'workspace_user_set',
         // The users area's audit trail (Settings > Audit): who did what.

@@ -188,6 +188,7 @@ const NO_WRITE_FOUND: readonly string[] = [
   // lib/box-status.ts): reads only.
   'box_status',
   'brain_capacity',
+  'bulletin_read',
   'calculate',
   'canvas_library',
   'circuit_trace',

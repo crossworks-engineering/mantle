@@ -32,8 +32,8 @@ export const PackJson = z.strictObject({
    *  fallback; /api/appearance `productName`). */
   productName: text(40).optional(),
   shortName: text(20).optional(),
-  /** What the Shared menu header is called while the `atlas` switch is on
-   *  (docs/bulletin.md). Not said: Atlas. */
+  /** No longer used: the menu names each shared workspace itself
+   *  (docs/federation.md). Kept, so a pack that says it still loads. */
   sharedName: text(20).optional(),
   /** Not applied yet (docs/editions.md, "The settings pack"). */
   defaultTheme: z.string().regex(SLUG).optional(),

@@ -308,11 +308,10 @@ The EE Features on the date of this version. Each is off until its switch
 (`MANTLE_EDITION_FEATURES` in the Box's environment, or the settings pack)
 turns it on. [`docs/editions.md`](./docs/editions.md) has the current list.
 
-| Switch key       | Feature                                                                                                                           |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `atlas`          | Atlas: a front page of cards (the Bulletin) for each workspace, read by its users and by the Boxes it is shared with.             |
-| `cad`            | Drawing readers: the readers of engineering drawings (CAD files, drawing plots, PDF drawings and scans) and the drawing tools.     |
-| `control-center` | Control Center: one Box that watches, updates and reports on a fleet of Boxes.                                                    |
+| Switch key       | Feature                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `cad`            | Drawing readers: the readers of engineering drawings (CAD files, drawing plots, PDF drawings and scans) and the drawing tools. |
+| `control-center` | Control Center: one Box that watches, updates and reports on a fleet of Boxes.                                                 |
 
 ---
 

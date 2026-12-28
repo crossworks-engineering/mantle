@@ -1,32 +1,28 @@
-# The Bulletin (Enterprise Edition, Atlas)
+# The Bulletin
 
 Every workspace can have a **Bulletin**: a front page of cards that its
 Moderators make of the pages, notes, files and presents the workspace holds.
 The local team reads it, and a box that the workspace is shared with reads
 the same one, live and read only. So the local view is the preview.
 
-## The switch
+## On and off
 
-The switch key is `atlas` ([editions.md](editions.md), "Edition switches"). EE
-registers it off. A box turns it on in its settings pack
-(`"features": { "atlas": true }` in `pack.json`) or in its `.env`
-(`MANTLE_EDITION_FEATURES=atlas=on`); the `.env` wins. Off, the route answers
-404, the `bulletin_*` tools are in no process and no MCP list, and the client
-hides the screen.
+The Bulletin is part of every box (owner, 2026-12-28), and every workspace
+starts without one. A Moderator turns it on for the workspace, on the
+workspace's own screen (Settings > Workspaces) or with `bulletin_set`
+(`on: true`). The client shows its menu item only to a user who has a board
+that is on. Off again, only the Moderators see the board, and nothing on it
+is lost.
 
-On, the menu header **Shared** ([federation.md](federation.md), "Shared
-workspaces") is called **Atlas**, or what the pack's `sharedName` says
-(`GET /api/shell` `features.sharedName`).
+A board shows on a linked box when it is on and holds a card
+([federation.md](federation.md), "Shared workspaces").
 
-A board shows on a linked box only when both boxes have the switch on: the
-source box gives the board, the receiving box asks for it.
-
-The switch `bulletin` and its board, which read a feed table of another box
-through a public link, are gone (2026-12-22). A pack or an `.env` that still
-names `bulletin` turns nothing on.
-`scripts/roll.sh` refuses to roll a box that has `bulletin` on, in its `.env`
-or its settings pack, and says no `atlas`, to a release with the new name
-(step 2k).
+Before that day it was an Enterprise feature, behind the edition switch
+`atlas` (first `bulletin`). A settings pack or an `.env` that still says one of
+them is fine: it does nothing now. The pack's `sharedName` does nothing
+too, because the menu names each shared workspace itself. `GET /api/shell`
+still says `features.edition.atlas: true`, for a desktop app from before that
+shows its menu item by it.
 
 ## What a board is
 
@@ -59,7 +55,7 @@ draft and no settings.
 | `GET /api/bulletin` | a user of the workspace      | `bulletin_read` |
 | `PUT /api/bulletin` | a Moderator of the workspace | `bulletin_set`  |
 
-The route runs the tools' own handlers (`packages/tools/src/ee/bulletin/`). A
+The route runs the tools' own handlers (`packages/tools/src/bulletin/`). A
 receiving box reads `bulletin_read` as it reads the rest of a shared
 workspace, by `GET /api/shared/:peer/:tool`.
 
