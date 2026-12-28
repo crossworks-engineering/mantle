@@ -314,9 +314,9 @@ anywhere else every way to sign in answers `403` before a password is read or
 the company sign-in begins: the web sign-in, the token sign-ins of the phone
 and desktop apps, company sign-in (start, callback and code exchange), a pair
 code, an invite and the first signup. The answer is `{ error, code:
-'policy_signin_country' }`, and `error` is for the person: "Your IP address is
-in France. Sign-in from this country is blocked." A browser that opens company
-sign-in gets a page with the same words.
+'policy_signin_country' }`, and `error` is for the person: "The country of your
+IP address is France. Sign-in from this country is blocked." A browser that
+opens company sign-in gets a page with the same words.
 
 **Put your own country on the list.** A list without it locks you out. The way
 back in is the box `.env`: correct the line and restart. A territory has its
@@ -350,8 +350,9 @@ in no country and passes.
 
 Ranges move between countries, so each image build gets the newest file and
 checks it (its published checksum, and a few addresses whose country is known).
-If that fails, the build keeps the file in the repo and says so in its log. A
-box gets new ranges when it is updated. By hand:
+If that fails, the build keeps the file in the repo and says so in its log. The
+checksum comes from the same project, so the list trusts that project for the
+ranges. A box gets new ranges when it is updated. By hand:
 `bun run --cwd server/web sign-in-country:update`.
 
 **Behind a gateway.** The check reads the address the rate limits read. If

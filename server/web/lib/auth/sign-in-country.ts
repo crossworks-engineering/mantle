@@ -33,7 +33,7 @@ const COUNTRY_NAMES = new Intl.DisplayNames(['en'], { type: 'region' });
  *  is blocked. */
 function blockedMessage(country: string | null): string {
   const where = country
-    ? `Your IP address is in ${COUNTRY_NAMES.of(country)}. Sign-in from this country is blocked.`
+    ? `The country of your IP address is ${COUNTRY_NAMES.of(country)}. Sign-in from this country is blocked.`
     : 'The country of your IP address is not known, so sign-in from it is blocked.';
   return `${where} If you use a VPN, switch it off and try again, or ask your Admin.`;
 }
@@ -94,7 +94,8 @@ export function addressCountry(address: string): string | null {
   if (!family) return address === 'unknown' ? 'local' : null;
   if (LOCAL.check(ip, family === 4 ? 'ipv4' : 'ipv6')) return 'local';
   reader ??= new Reader<CountryRow>(readFileSync(SIGN_IN_COUNTRY_FILE));
-  return reader.get(ip)?.country_code ?? null;
+  const code = reader.get(ip)?.country_code;
+  return code && /^[A-Z]{2}$/.test(code) ? code : null;
 }
 
 /** At most one audit row a minute per address: anyone can be refused, as

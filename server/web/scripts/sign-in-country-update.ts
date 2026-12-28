@@ -12,7 +12,7 @@
  * keeps the one in the repo.
  */
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Reader, type CountryResponse } from 'mmdb-lib';
 
@@ -45,5 +45,7 @@ for (const [ip, country] of Object.entries(KNOWN)) {
   const read = reader.get(ip)?.country_code;
   if (read !== country) throw new Error(`The country file says ${read} for ${ip}, not ${country}.`);
 }
-writeFileSync(FILE, file);
+// Whole or not at all: a stopped or failed write leaves the old file.
+writeFileSync(`${FILE}.new`, file);
+renameSync(`${FILE}.new`, FILE);
 console.log(`Country file: ${file.length} bytes, sha256 ${sum}.`);

@@ -114,7 +114,9 @@ describe('a box with a country list', () => {
     expect(res.status).toBe(403);
     expect(res.headers.get('set-cookie')).toBeNull();
     const text = await res.text();
-    expect(text).toContain('Your IP address is in France. Sign-in from this country is blocked.');
+    expect(text).toContain(
+      'The country of your IP address is France. Sign-in from this country is blocked.',
+    );
     if (key.startsWith('POST')) {
       expect(JSON.parse(text).code).toBe('policy_signin_country');
     } else {
