@@ -145,6 +145,7 @@ const INPUT: Readonly<Record<string, (c: Ctx) => Record<string, unknown>>> = {
   recall_cards_reorder: (c) => ({ slugs: ['card'], version: c.version }),
   tree_folder_create: (c) => ({ kind: 'notes', name: fresh(c) }),
   tree_folder_update: (c) => ({ kind: 'notes', name: fresh(c) }),
+  tree_folder_items: () => ({ kind: 'notes' }),
   tree_folder_delete: () => ({ kind: 'notes' }),
   page_create: (c) => ({ title: `${c.tag} made` }),
   page_from_notes: (c) => ({ title: `${c.tag} made`, supersede_source: false }),
@@ -797,9 +798,10 @@ describe.skipIf(!DB_URL)(
  *  fleet chat, 2026-11-21: MCP only, its create cells, 12 over both modes;
  *  206 with pipeline_asks and pipeline_answer, a desktop agent's asks,
  *  2026-12-17: MCP only, the read cells of the first and the edit cells of
- *  the second, 28 over both modes). */
+ *  the second, 28 over both modes); 220 with tree_folder_items, a linked
+ *  box's lists, 2026-12-28: MCP only, its read cells, 14 over both modes. */
 const NOT_APPLICABLE: Readonly<Record<string, number>> = {
-  'web-turn: no tool row (MCP only)': 206,
+  'web-turn: no tool row (MCP only)': 220,
 };
 
 /** The narrowed tool cells (a deny the oracle cannot see), by reason.
