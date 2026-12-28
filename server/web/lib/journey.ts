@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   agents,
@@ -97,15 +97,19 @@ function mapActivityRow(r: {
   };
 }
 
-/** Core query shared by the feed + the live snapshot. The outcome counts are
- *  correlated subqueries on the indexed source_node_id / target_id columns. */
-async function queryActivity(
+/** Core query shared by the feed + the live snapshot. The newest traces are
+ *  picked first (`page`, by traces_owner_started_idx, or traces_running_idx
+ *  for the running ones), so the joins and the two counts, correlated
+ *  subqueries on the indexed source_node_id / target_id columns, run for the
+ *  rows shown and not for every trace. The relation counts are not here:
+ *  relationCounts reads them for all rows at once. */
+async function activityRows(
   userId: string,
   reader: TraceReader,
   extraConds: ReturnType<typeof eq>[],
   limit: number,
-): Promise<ActivityItem[]> {
-  const rows = await db
+) {
+  const page = db
     .select({
       id: traces.id,
       kind: traces.kind,
@@ -117,23 +121,41 @@ async function queryActivity(
       subjectKind: traces.subjectKind,
       subjectId: traces.subjectId,
       data: traces.data,
+      agentId: traces.agentId,
+    })
+    .from(traces)
+    .where(and(eq(traces.ownerId, userId), ...extraConds))
+    .orderBy(desc(traces.startedAt))
+    .limit(limit)
+    .as('page');
+  return await db
+    .select({
+      id: page.id,
+      kind: page.kind,
+      status: page.status,
+      startedAt: page.startedAt,
+      durationMs: page.durationMs,
+      costMicroUsd: page.costMicroUsd,
+      stepCount: page.stepCount,
+      subjectKind: page.subjectKind,
+      subjectId: page.subjectId,
+      data: page.data,
       nodeType: nodes.type,
       nodeTitle: nodes.title,
       nodeData: nodes.data,
-      factCount: sql<number>`(select count(*)::int from ${facts} where ${facts.sourceNodeId} = ${traces.subjectId} and ${facts.validTo} is null)`,
-      mentionCount: sql<number>`(select count(*)::int from ${entityEdges} where ${entityEdges.targetId} = ${traces.subjectId} and ${entityEdges.targetKind} = 'node' and ${entityEdges.relation} = 'mentioned_in')`,
-      relationCount: sql<number>`(select count(*)::int from ${entityEdges} where ${entityEdges.data}->>'source_node_id' = ${traces.subjectId}::text)`,
-      agentId: traces.agentId,
+      factCount: sql<number>`(select count(*)::int from ${facts} where ${facts.sourceNodeId} = ${page.subjectId} and ${facts.validTo} is null)`,
+      mentionCount: sql<number>`(select count(*)::int from ${entityEdges} where ${entityEdges.targetId} = ${page.subjectId} and ${entityEdges.targetKind} = 'node' and ${entityEdges.relation} = 'mentioned_in')`,
+      agentId: page.agentId,
       agentName: agents.name,
       agentSlug: agents.slug,
       agentAvatar: agents.avatar,
     })
-    .from(traces)
+    .from(page)
     .leftJoin(
       nodes,
       and(
-        eq(traces.subjectId, nodes.id),
-        eq(traces.subjectKind, sql`'node'`),
+        eq(page.subjectId, nodes.id),
+        eq(page.subjectKind, sql`'node'`),
         eq(nodes.ownerId, userId),
         // Never another login's own node, whatever trace names it.
         nodeOpenTo(nodes.id, readerLogin(userId, reader)),
@@ -142,12 +164,39 @@ async function queryActivity(
     // Owner condition is defense-in-depth: every trace writer stamps agent_id
     // from an agent resolved under the same owner, but a future writer bug
     // must not leak another owner's agent name/seed into this feed.
-    .leftJoin(agents, and(eq(traces.agentId, agents.id), eq(agents.ownerId, userId)))
-    .where(and(eq(traces.ownerId, userId), ...extraConds))
-    .orderBy(desc(traces.startedAt))
-    .limit(limit);
-  return rows.map((r) => mapActivityRow(r as Parameters<typeof mapActivityRow>[0]));
+    .leftJoin(agents, and(eq(page.agentId, agents.id), eq(agents.ownerId, userId)))
+    .orderBy(desc(page.startedAt));
 }
+type ActivityRow = Awaited<ReturnType<typeof activityRows>>[number];
+
+/**
+ * How many entity-to-entity relations each of `subjectIds` drew, in ONE read
+ * of entity_edges. The source is named inside `data`, and no index serves
+ * that under the row rules (`->>` is not leakproof, so the planner may not
+ * test it before the policy). Asked once per row, it read the whole table 40
+ * times for one Activity poll.
+ */
+async function relationCounts(
+  subjectIds: ReadonlyArray<string | null>,
+): Promise<ReadonlyMap<string, number>> {
+  const ids = [...new Set(subjectIds.filter((id): id is string => !!id))];
+  if (ids.length === 0) return new Map();
+  const source = sql<string>`${entityEdges.data}->>'source_node_id'`;
+  const rows = await db
+    .select({ source, n: sql<number>`count(*)::int` })
+    .from(entityEdges)
+    .where(inArray(source, ids))
+    // By position: the repeated expression is the same one.
+    .groupBy(sql`1`);
+  return new Map(rows.map((r) => [r.source, r.n]));
+}
+
+const toItems = (rows: ActivityRow[], relations: ReadonlyMap<string, number>): ActivityItem[] =>
+  rows.map((r) =>
+    mapActivityRow({ ...r, relationCount: relations.get(r.subjectId ?? '') ?? 0 } as Parameters<
+      typeof mapActivityRow
+    >[0]),
+  );
 
 export async function listActivity(
   userId: string,
@@ -172,7 +221,8 @@ export async function listActivity(
   }
   // Over-fetch when filtering by category, which depends on the derived
   // presentation (computed in JS, not the DB).
-  const items = await queryActivity(userId, reader, extra, opts.category ? limit * 3 : limit);
+  const rows = await activityRows(userId, reader, extra, opts.category ? limit * 3 : limit);
+  const items = toItems(rows, await relationCounts(rows.map((r) => r.subjectId)));
   const filtered = opts.category ? items.filter((i) => i.category === opts.category) : items;
   return filtered.slice(0, limit);
 }
@@ -309,9 +359,9 @@ export async function getLiveActivity(userId: string, reader: TraceReader): Prom
   await reapAbandonedTraces(userId);
   const listed = traceListedFor(userId, reader) as never;
   const [active, recent, failures, queue] = await Promise.all([
-    queryActivity(userId, reader, [listed, eq(traces.status, 'running') as never], 12),
-    queryActivity(userId, reader, [listed, eq(traces.status, 'success') as never], 30),
-    queryActivity(
+    activityRows(userId, reader, [listed, eq(traces.status, 'running') as never], 12),
+    activityRows(userId, reader, [listed, eq(traces.status, 'success') as never], 30),
+    activityRows(
       userId,
       reader,
       [
@@ -323,7 +373,15 @@ export async function getLiveActivity(userId: string, reader: TraceReader): Prom
     ),
     activityQueue(),
   ]);
-  return { active, recent, failures, queue };
+  const relations = await relationCounts(
+    [...active, ...recent, ...failures].map((r) => r.subjectId),
+  );
+  return {
+    active: toItems(active, relations),
+    recent: toItems(recent, relations),
+    failures: toItems(failures, relations),
+    queue,
+  };
 }
 
 /** A single action + the brain layers it produced, when `reader` may read

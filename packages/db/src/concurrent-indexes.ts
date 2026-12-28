@@ -43,6 +43,24 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndex[] = [
       'CREATE INDEX CONCURRENTLY IF NOT EXISTS "facts_own_read_ws_gin" ON "public"."facts" ' +
       'USING gin ("read_ws") WHERE "source_node_id" IS NULL',
   },
+  {
+    // The newest traces of the box: the Activity column's recent list (polled
+    // by every open screen), the journey feed and /traces. Not by status:
+    // comparing an enum is not leakproof, so no index condition on it
+    // is allowed under the row rules.
+    name: 'traces_owner_started_idx',
+    create:
+      'CREATE INDEX CONCURRENTLY IF NOT EXISTS "traces_owner_started_idx" ON "public"."traces" ' +
+      '("owner_id", "started_at" DESC)',
+  },
+  {
+    // The few traces that run now: the Activity column's running list, and
+    // the abandoned ones its poll closes.
+    name: 'traces_running_idx',
+    create:
+      'CREATE INDEX CONCURRENTLY IF NOT EXISTS "traces_running_idx" ON "public"."traces" ' +
+      `("owner_id", "started_at" DESC) WHERE "status" = 'running'`,
+  },
 ];
 
 /** What happened to each index, for the runner's log. 'failed': the build

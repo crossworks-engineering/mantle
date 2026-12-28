@@ -101,6 +101,7 @@ export const traces = pgTable(
   (t) => [
     index('traces_owner_kind_started_idx').on(t.ownerId, t.kind, t.startedAt),
     // Partial indexes (status='error' / subject_kind+subject_id) emitted by SQL migration.
+    // The newest-first and running indexes are built after it (concurrent-indexes.ts).
   ],
 );
 
