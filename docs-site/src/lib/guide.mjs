@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 // with no imports: Vite loads it at build, Node strips its types for the
 // page check.
 import { changelogParts } from '../../../packages/files/src/changelog-parts.ts';
+import { publicRelease } from './enterprise-filter.mjs';
 
 export const REPO_ROOT = path.resolve(fileURLToPath(new URL('../../..', import.meta.url)));
 export const GUIDE_ROOT = path.join(REPO_ROOT, 'docs', 'guide');
@@ -170,7 +171,8 @@ export function changelogPages() {
   for (const { version, markdown } of changelogParts(raw)) {
     const minor = version.split('.').slice(0, 2).join('.');
     if (!byMinor.has(minor)) byMinor.set(minor, []);
-    byMinor.get(minor).push(markdown);
+    // Drawing formats are enterprise only: enterprise-filter.mjs.
+    byMinor.get(minor).push(publicRelease(markdown));
   }
   const pages = [...byMinor.entries()].map(([minor, entries]) => ({
     id: `changelog/v${minor.replace('.', '-')}`,

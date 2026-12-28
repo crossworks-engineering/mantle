@@ -37,7 +37,7 @@ This page is a summary. Where it differs from the license files, the files apply
 - `LICENSE-COMMERCIAL.md`: the commercial agreement.
 - `LICENSING.md`: a plain-language explainer.
 
-The web app and MantleOS Desktop are licensed the same way, with the same files in their own repository.
+The app (the client) is licensed the same way, with the same files in their own repository.
 
 ## Next
 

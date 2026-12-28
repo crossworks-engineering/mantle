@@ -5,16 +5,16 @@ MantleOS is a self-hosted memory core: one server, one Postgres database as the 
 ## The shape
 
 ```
-MantleOS app (web, Desktop)    Claude and other MCP clients
+MantleOS app (web, phone)      Claude and other MCP clients
            \                        /
             HTTPS: /api and /api/mcp
                        |
- MantleOS server: web + runner + workers  <--  email, Telegram, calendars
+ MantleOS server: web + runner + workers  <--  Telegram, Sync (mail, calendars)
                        |
       Postgres  +  object store (file bytes)
 ```
 
-- **The app** is what you click: MantleOS on the web and MantleOS Desktop. It talks to the server only over `/api`.
+- **The app** is what you click: MantleOS in a browser and the phone app. It talks to the server only over `/api`.
 - **The server** is the engine. It holds the data, runs the agents and answers MCP clients.
 
 ## The parts of the server
@@ -23,13 +23,13 @@ MantleOS app (web, Desktop)    Claude and other MCP clients
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Web**          | Serves every `/api` route and the MCP endpoint at `/api/mcp`                                                                                   |
 | **Runner**       | Runs each assistant turn, the memory work (summaries, facts, digests) and heartbeats. A turn survives a restart and carries on                 |
-| **Workers**      | One per job, for example email sync, Telegram, files, calendars and event reminders                                                            |
+| **Workers**      | One per job, for example Telegram, files, push and event reminders                                                                             |
 | **Postgres**     | Every item, search index, meaning vector, fact and job queue                                                                                   |
 | **Object store** | The bytes of files and attachments (RustFS, or any S3)                                                                                         |
-| **Parser**       | Reads every uploaded file (documents, drawings, images, the sound of a video) in its own container, with a memory limit and no internet access |
-| **Helpers**      | A headless browser for PDF export                                                                                                              |
+| **Parser**       | Reads every uploaded file (documents, sheets, scans, images, the sound of a video) in its own container, with a memory limit and no internet access |
+| **Helpers**      | A headless browser for PDF export, and the service gateway, the one door to the box's own services                                            |
 
-Optional services add a local embedder and code sandboxes ([Optional services](../05-admin/04-services.md)).
+Optional services add mail and account sync (Sync), document conversion, a local embedder, calls and code sandboxes ([Optional services](../05-admin/04-services.md)).
 
 ## Everything is a node
 

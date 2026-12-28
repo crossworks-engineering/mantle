@@ -77,7 +77,7 @@ Every item in the app's menu and what it is for. Each item links to its screen h
 
 | Item                                   | What it is for                                                       |
 | -------------------------------------- | -------------------------------------------------------------------- |
-| [Dashboard](../06-help/dashboard.md)   | Health of the memory core: index size, spend, items waiting for you. |
+| [Status](../06-help/dashboard.md)      | The whole box at a glance: health, use, spend, queues and versions.  |
 | [Studio](../06-help/studio.md)         | The whole agent graph on one canvas.                                 |
 | [API Console](../06-help/dev-tools.md) | Run any API route or tool by hand.                                   |
 | [Runners](../06-help/runners.md)       | Background workflows and their state.                                |

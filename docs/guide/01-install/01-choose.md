@@ -16,24 +16,24 @@ The same one command, without a domain. MantleOS answers on plain HTTP at the se
 
 ## A small server
 
-The core shape is a smaller install that fits a 2 vCPU / 4 GB server. It keeps memory, file ingest, the API and MCP, and drops the email and Telegram workers.
+The core shape is a smaller install that fits a 2 vCPU / 4 GB server. It keeps memory, file ingest, the API and MCP, and drops the Telegram and push workers.
 
 [Install on a small server](06-small-server.md).
 
 ## Headless, with no UI
 
-A memory core driven only by MCP or the API, with no web screens on the server. You finish setup from the desktop app or the terminal.
+A memory core driven only by MCP or the API, with no web screens on the server. You finish setup in the terminal.
 
 [Install options](07-options.md).
 
-## The desktop app
+## Desktop and phone
 
-MantleOS Desktop, for Linux, macOS and Windows. It opens a memory core that is already installed somewhere; it does not install one.
+Open MantleOS in a browser or in the phone app. There is no desktop installer now; a new desktop app is a preview built from source.
 
-[Desktop app](09-desktop-app.md).
+[Desktop and phone](09-desktop-app.md).
 
 ## From source, for developers
 
-Run the memory core from a git checkout on your own machine, with the UI from the jackdaw repo. For working on MantleOS itself.
+Run the memory core from a git checkout on your own machine, with the UI from the mantle-client repo. For working on MantleOS itself.
 
 [Run from source](10-from-source.md).

@@ -39,16 +39,13 @@ Isolated containers where the coder agent runs code and builds apps. Nothing is 
 
 Indexes your text on the server instead of through an online model. It needs a large server: it slows a 16 GB, 8-core box under heavy ingest. After you turn it on, choose the `local` provider in **Settings > Embedding**. See [Local models](../05-admin/06-local-models.md).
 
-## Video and CAD drawings
+## Video and audio
 
-Nothing to switch on. Transcripts of uploaded video and audio, and CAD drawings (DWF, DWG, DXF, DGN), are read by the parser service, which runs on every box. Transcripts are of uploaded files: to transcribe a video from the web, download it and upload the file.
+Nothing to switch on. Transcripts of uploaded video and audio are made by the parser service, which runs on every box. Transcripts are of uploaded files: to transcribe a video from the web, download it and upload the file.
 
 ## No owner UI (headless)
 
-`--no-client` runs the API, MCP and share pages only. There is no sign-up screen on the server, so finish setup in one of two ways:
-
-- In the [desktop app](09-desktop-app.md): connect it to the memory core's address and sign up with the setup code.
-- On the server: run `bash scripts/onboard.sh` in the install directory and answer its prompts.
+`--no-client` runs the API, MCP and share pages only. There is no sign-up screen on the server, so finish setup on the server: run `bash scripts/onboard.sh` in the install directory and answer its prompts.
 
 ## Other flags
 

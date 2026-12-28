@@ -4,7 +4,7 @@ Every person who uses your memory core has one login. A login opens nothing by i
 
 ## One gate for every way in
 
-The app, MantleOS Desktop, the phone app, Telegram, MCP, an API key and a public link all come in through the same gate. The gate works out who is asking (a person, a key, an assistant, a link or another memory core) and passes the request on under that name. The database then decides what that name may read and change.
+The app, the phone app, Telegram, MCP, an API key and a public link all come in through the same gate. The gate works out who is asking (a person, a key, an assistant, a link or another memory core) and passes the request on under that name. The database then decides what that name may read and change.
 
 So the rules are the same everywhere: a person gets the same answer in the app, on the phone and over MCP. Work that runs later, such as an approved action or a scheduled run, is checked again with the person's rights at the moment it runs.
 

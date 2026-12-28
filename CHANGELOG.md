@@ -4,6 +4,649 @@ Notable changes per release. Releases are tagged `vX.Y.Z`; every tag builds
 the `linux/amd64` image (`titanwest/mantle:vX.Y.Z`) and attaches the matching
 deploy bundle. Entries begin at v0.103.0. Earlier history lives in git.
 
+## v0.804.25: TIFF and PDF previews
+
+- **Added:** a TIFF and a PDF get a thumbnail and a view copy. The parser draws page 1, then makes the small copy. It is cached by the file's bytes and asks no model.
+- **Added:** an enterprise file type that a password locks says so, and names the lock. Nothing is decrypted.
+- **Fixed:** two parser fixes for large pictures.
+- Migration: `0411_raster_sheet_render_mark` (marks the whole-sheet pictures made before, so no file is read again).
+
+## v0.804.24: the build identity
+
+- **Fixed:** the build identity no longer freezes at 0.0.0, so the box status and the update check show the real version.
+- No migration.
+
+## v0.804.23
+
+- Test fix only. No change for a box.
+
+## v0.804.22: client pair v0.18.23
+
+- The client pair is v0.18.23: the Bulletin board screen is in the base client, shown only by the edition switch.
+
+## v0.804.21: edition switches
+
+- **Added:** one switch per edition feature, with one answer in every process. The order: the box's `.env` (`MANTLE_EDITION_FEATURES`), then the settings pack, then the edition's default. A base box runs no edition feature.
+- **Added:** `GET /api/shell` sends the edition switches (`features.edition`), so the client shows an edition screen only when it is on.
+- **Changed:** the settings pack is part of the reconcile key, and `roll.sh` copies the pack to the box.
+- **Note:** the compose file changes (the pack folder mount): roll with the release compose.
+- **Docs:** `docs/editions.md`, "Edition switches".
+
+## v0.804.20
+
+- Build dependency update (actions/setup-node). No change for a box.
+
+## v0.804.19: client pair v0.18.22
+
+- The client pair is v0.18.22: the folder tree shows five folder levels.
+
+## v0.804.18: five folder levels
+
+- **Changed:** folders go five levels below a kind's root, not three.
+- Migration: `0410_folder_depth_five`.
+
+## v0.804.17: document limits
+
+- **Changed:** the capacity limits of a memory core move to watch at 40,000 documents and split at 100,000.
+
+## v0.804.16: dependency updates
+
+- **Changed:** December minor and patch updates, @babel/parser 8 and chokidar 6.
+
+## v0.804.15: box usage
+
+- **Added:** the box status has a usage part: how much people use the box, as numbers only.
+
+## v0.804.14
+
+- **Docs:** the client ships no Node. Bun runs its box host; its tools still load the contract packages on Node.
+
+## v0.804.13: backup snapshots
+
+- **Fixed:** each backup run snapshots into its own folder, so two runs at the same time do not remove each other's snapshot.
+
+## v0.804.12: client pair v0.18.16
+
+- The client pair is v0.18.16: the Scan reader test checks the file size first, and Clear empties the file input.
+
+## v0.804.11: scanned page reads
+
+- **Fixed:** a scanned book page whose cut cannot start in the job's time is left for a later read, with a warning that names the run's time. A read again reads that page.
+- **Docs:** the limit of the Scan reader check on a very large sheet.
+
+## v0.804.10: client pair v0.18.15
+
+- The client pair is v0.18.15: the Scan reader form and its texts.
+
+## v0.804.9
+
+- CI fix only. No change for a box.
+
+## v0.804.8: the Scan reader reads the page picture
+
+- **Changed:** the Scan reader's model reads the page picture itself. Claude Haiku 5.5 is the shipped model.
+- **Changed:** an answer at the token cap is cut, an empty answer is no read, and a call has 120 seconds.
+- **Fixed:** a scanned page whose picture is too large is drawn again smaller. A page picture past 7 MB is fitted.
+- **Removed:** the PDF parser engine call.
+- Migration: `0409_scan_reader_picture_model` (moves the boxes to the new model).
+
+## v0.804.7: client pair v0.18.14
+
+- The client pair is v0.18.14: company sign-in links and email change on the Users screen, and the page layout.
+
+## v0.804.6: change a login's email
+
+- **Added:** an Admin changes a login's email. The company sign-in link and the email are on MCP too (`user_email_set`, `user_sso_set`, `user_sso_list`).
+
+## v0.804.5: the decider on every box
+
+- **Changed:** the decider is required on every box. Missing uses are filled at boot, and `pdf_kind` is live with its page asks on.
+- The client pair is v0.18.12 (the UI lift: solid cards and fields).
+- Migration: `0408_decider_pdf_kind_live`.
+
+## v0.804.4
+
+- **Fixed:** a scanned page with a figure no longer fails the too-few-lines check.
+
+## v0.804.3: client pair v0.18.11
+
+- The client pair is v0.18.11: a read-only view of a PDF's DocLang file in Files.
+
+## v0.804.2: DocLang view
+
+- **Added:** a read-only view of a PDF's `.dclg` file for Files.
+
+## v0.804.1
+
+- **Fixed:** a legacy sheet file that holds a web page or a picture is read by its bytes, not its name.
+
+## v0.804.0: DocLang
+
+- **Changed:** a mixed PDF book writes its own `.dclg` file on DocLang 0.11. The Granite reader is retired.
+- **Changed:** the `.dclg` file is a hidden part of its PDF.
+
+## v0.803.34
+
+- **Changed:** `roll.sh` refuses a box whose Postgres image has no digest.
+
+## v0.803.33: show_image
+
+- **Changed:** `show_image` lets the model see the picture it shows.
+
+## v0.803.32: client pair v0.18.10
+
+- The client pair is v0.18.10: the Recall edit area fills its box, and Agent control is in the profile menu.
+
+## v0.803.31: the DocLang writer
+
+- **Added:** a mixed book (text, forms and sheets) is read in page windows and written as one `.dclg` file beside its PDF, with the PDF's rights.
+- **Docs:** `docs/pipelines.md`, "The DocLang writer".
+
+## v0.803.30
+
+- Enterprise reader fixes.
+
+## v0.803.29
+
+- **Fixed:** app data over MCP: `:host_me_name` is the login's display name, as in the app.
+
+## v0.803.28: forms in sheets
+
+- **Added:** a form in a workbook gets the tab Cells. A merged cell shows once in the text.
+- **Fixed:** a table linked from the package root reads.
+
+## v0.803.27: the DocLang file reader
+
+- **Added:** the DocLang file Reader (`.dclg`). No model.
+
+## v0.803.26: the DocLang reader
+
+- **Added:** the AI worker kind `doclang_reader` and the Agent `pdf-doclang-read`, on demand only. A System user makes the worker by hand.
+- Migration: `0407_ai_worker_kind_doclang_reader`.
+
+## v0.803.25: client pair v0.18.9
+
+- The client pair is v0.18.9: the settings pack's product name and logo, and list search finds names.
+
+## v0.803.24: settings packs
+
+- **Added:** the settings pack: a customer's product name, logos, feature defaults and manifest entries, read from a folder at boot. A bad pack never stops a box: it logs one line and shows its fault codes on the box status.
+- **Note:** the compose file changes (the pack folder): roll with the release compose.
+- **Docs:** `docs/editions.md`, "The settings pack".
+
+## v0.803.23
+
+- Enterprise reader fixes.
+
+## v0.803.22
+
+- Form read fixes.
+
+## v0.803.21: form fields
+
+- **Added:** the page option datasheet is split into form and datasheet. The Agent `pdf-form-read` reads form pages into the tab Form fields.
+- **Changed:** every vision read runs at one low temperature (`VISION_READ_TEMPERATURE`, 0.1).
+
+## v0.803.20
+
+- **Fixed:** a workbook whose main namespace has a prefix reads, and sheets linked from the package root keep their names.
+
+## v0.803.19
+
+- **Fixed:** no too-few-lines check on a drawing sheet past A3.
+
+## v0.803.18
+
+- **Fixed:** a page the Scan reader's provider refuses as unparseable is drawn again and sent one more time.
+
+## v0.803.17: client pair v0.18.6
+
+- The client pair is v0.18.6: a picture zooms and pans, and a large one shows its small copy first.
+
+## v0.803.16: picture view copies
+
+- **Added:** a picture gets a view copy, a WebP of 2048 px, shown before the full file.
+
+## v0.803.15
+
+- Test file update only.
+
+## v0.803.14
+
+- **Fixed:** a folder delete that races an upload into the same name keeps the upload's bytes.
+
+## v0.803.13
+
+- **Fixed:** a date cell past the date range reads as empty, not as a failed workbook.
+
+## v0.803.12
+
+- **Changed:** the client compose passes `MANTLE_SERVER_ORIGIN_ALIASES` to the owner UI host.
+
+## v0.803.11: appendBody
+
+- **Added:** `task_update` takes `appendBody`: one stamped entry added to the end of a task's body, safe for two writers.
+
+## v0.803.10: client pair v0.18.4
+
+- The client pair is v0.18.4: the first click on a far link is faster, and a font is revalidated by its tag.
+
+## v0.803.9
+
+- **Fixed:** a scan read's error says why it gave nothing, and a scan read that could not run rests after its retries.
+
+## v0.803.7 and v0.803.8: font and share caching
+
+- **Changed:** a font is revalidated by the hash of its bytes, and the share bundle is cached by how each file is named.
+
+## v0.803.6: client pair v0.18.3
+
+- The client pair is v0.18.3: the edition slot and its menu items, the Activity queue strip, and a drawing's picture in the viewer and on its tile.
+
+## v0.803.5: previews
+
+- **Added:** a drawing file's render is its preview, one per file.
+
+## v0.803.4
+
+- **Fixed:** a drawing's render is drawn again on a person's read again.
+
+## v0.803.3: edition manifest lists
+
+- **Added:** the edition manifest stub holds HTTP tools, Recall maps and own pipelines.
+
+## v0.803.2: queue counts
+
+- **Added:** the extract queue's counts on `GET /api/activity`.
+
+## v0.803.1
+
+- **Added:** the app SQL time limit is a box setting (`APP_SQL_TIMEOUT_MS`).
+
+## v0.803.0: the edition slot
+
+- **Added:** the edition slot in base. An edition adds its own tools, routes, screens, manifest entries and themes over a base release, and never replaces a base file.
+- **Docs:** `docs/editions.md`.
+
+## v0.802.1
+
+- Enterprise reader build changes.
+
+## v0.802.0: Paper.js
+
+- **Added:** apps and Present canvases can use Paper.js (paper-core) to edit line work.
+
+## v0.801.3
+
+- **Changed:** the MCP server instructions fit in 2,048 characters.
+
+## v0.801.2
+
+- Enterprise reader fixes.
+
+## v0.801.1
+
+- **Fixed:** an extract part whose answer does not parse is asked once more.
+
+## v0.801.0: Claude keeps what it learns
+
+- **Added:** three MCP tools: `brain_brief` (the context an in-app turn gets, with no model call), `chat_record` (a login records a question and a short answer; facts become a learned note) and `skill_get`.
+- **Added:** after 15 calls with no record, one reminder line in a tool reply, once per session.
+- **Changed:** every MCP call row is kept. The 90-day reap is gone.
+
+## v0.800.3
+
+- **Fixed:** a restart closes the trace rows the stopped process left running.
+
+## v0.800.2: parser copies
+
+- **Added:** extra parser copies (`PARSER_EXTRA_COPIES`). The client spreads jobs over them.
+- **Docs:** `docs/parser.md`, `docs/deploy.md`.
+
+## v0.800.1: Postgres memory per box
+
+- **Added:** Postgres memory settings per box: `PG_SHARED_BUFFERS`, `PG_EFFECTIVE_CACHE_SIZE`, `PG_MAINTENANCE_WORK_MEM`, `PG_WORK_MEM` and `PG_SHM_SIZE`.
+- **Note:** the compose file changes: roll with the release compose.
+
+## v0.800.0: the phone and narrow layouts
+
+- The client pair is v0.17.13: heavy panes load when an item opens, and the screens work on a narrow window and a phone.
+
+## v0.712.63: the app publish guard
+
+- **Added:** an app draft records its last writer. A publish of another login's draft, or of one with no writer, asks a confirm.
+- Migration: `0406_app_draft_updated_by`.
+
+## v0.712.62: the reranker
+
+- **Added:** the reranker: an AI worker that orders the passage search's hits. It is on by default, through OpenRouter.
+- Migration: `0405_ai_worker_kind_reranker`.
+
+## v0.712.61
+
+- **Fixed:** a model read of nothing is partial (`model_unread`), so the gap shows and the file is on the list to read again.
+
+## v0.712.60: client pair v0.17.12
+
+- The client pair is v0.17.12: folders in pages of 500, the glossary's names, and errors read by their code.
+
+## v0.712.59: one grant rule
+
+- **Changed:** the grant rule is written once in SQL. The statement guards and the row rules are made from the access matrix at migrate.
+- Migrations: `0403_chunk_access_copies_gone` and `0404_one_grant_rule`.
+- **Docs:** `docs/edit-check.md`.
+
+## v0.712.58: client pair v0.17.11
+
+- The client pair is v0.17.11: the client names its oldest memory core (v0.712.38) and drops the code for older ones.
+
+## v0.712.57
+
+- **Changed:** tool aliases are for builtins only, and timers keep the checked arguments.
+
+## v0.712.56
+
+- **Changed:** one save behind the AI worker routes and tools.
+
+## v0.712.55: one name per thing
+
+- **Changed:** a memory core is called a memory core everywhere a person or a model reads it (it was "brain"). Tool names, env vars and paths do not change.
+- **Added:** one table of error codes. A tool replies with a code and a safe text, and the busiest routes answer with a code.
+- **Docs:** `docs/glossary.md`.
+
+## v0.712.53: long texts read whole
+
+- **Changed:** the model reads all of a long text, in windows of 24,000 characters, and one summary comes from the part summaries. A text past 1,000,000 characters says how much was read.
+- **Changed:** a part asks for at most 25 facts.
+
+## v0.712.52: file watcher and paging
+
+- **Added:** the folder file list takes a limit and a cursor (route and `file_list`).
+- **Fixed:** the watcher scans the disk at boot and syncs files with no row. A run that asks no model is tried once more after a kill.
+- Migration: `0402_nodes_type_updated_idx`.
+
+## v0.712.50 and v0.712.51: chat history trim
+
+- **Changed:** the recent chat history drops exchanges that are on a different topic. The last 3 exchanges always stay.
+- **Added:** the plant bench set (made-up data) with chat history cases.
+
+## v0.712.49: better context
+
+- **Changed:** a short follow-up gets the last turns in its query. A table or a file database in the context brings the rows that hold the question's words.
+
+## v0.712.48: client pair v0.17.10
+
+- The client pair is v0.17.10: a failed save says so, one date format (en-GB, 24 hour), a smaller first load, and the Dashboard row goes.
+
+## v0.712.47: the plant bench
+
+- **Added:** the plant bench set: 36 fixed memory cases on a made-up plant, with a baseline.
+
+## v0.712.46: memory audit fixes
+
+- **Changed:** a passage names its item id. A turn with no automatic memory says so. A file database's description is a passage of the file. Workspace assistants remember a member's own thread.
+- **Changed:** `file_read` gives text, and an unknown argument is an error.
+
+## v0.712.45: steadier reads
+
+- **Fixed:** a file whose read is in the dead letters shows failed, not waiting. The 3 extract lanes carry a heartbeat, so a killed job runs again in minutes.
+- **Changed:** a bearer's "last used" stamp is written once a minute per token. An id that is no uuid answers 404.
+- **Removed:** 5 env names that nothing read.
+
+## v0.712.44: client pair v0.17.9
+
+- The client pair is v0.17.9: Secrets screens for every login, and Search languages under the Translator worker.
+
+## v0.712.43: Secrets for every login
+
+- **Changed:** the secrets routes answer the caller's rights with each secret. The narrow role holds no right on the secrets table.
+- Migration: `0401_structure_item_no_secret`.
+
+## v0.712.42
+
+- **Changed:** 14 minor and patch updates.
+
+## v0.712.41
+
+- **Fixed:** the PDF router reads an OCR'd A4 scan as a typed page (kind rules 6).
+
+## v0.712.39 and v0.712.40: Entra app script
+
+- **Added:** `scripts/entra-app-create.sh` makes the Microsoft Entra sign-in app for a box.
+
+## v0.712.38: client pair v0.17.6
+
+- The client pair is v0.17.6: a revealed secret is never read by an agent's look at the screen.
+
+## v0.712.37: workspace secrets
+
+- **Added:** a secret is a workspace kind. Members keep and share sealed passwords and codes in a workspace. Each write is in the caller's scope, and each reveal is logged.
+- **Fixed:** a picture read cut at its token cap is not a final no-text read. A one-page scan past 10 MB is drawn again smaller.
+- Migration: `0400_secrets_workspace_kind`.
+- **Docs:** `docs/secrets.md`, `docs/workspaces.md`.
+
+## v0.712.36
+
+- **Changed:** the shipped vision worker model is google/gemini-3.1-flash-lite.
+
+## v0.712.34 and v0.712.35: spend
+
+- **Fixed:** one price row per model, the shipped models priced, and OpenRouter's billed cost reaches the recorder for every capability.
+- **Added:** unpriced calls per model in the spend rollup. A maintenance task prices the stored $0 steps.
+
+## v0.712.33: client pair v0.17.5
+
+- The client pair is v0.17.5: Bun 1.4.5, and the Electron desktop app is removed.
+
+## v0.712.32: missing file databases
+
+- **Added:** `pipeline_reread missing` reads again a file that has no file database. No model.
+
+## v0.712.30 and v0.712.31
+
+- **Fixed:** no watcher row for a file gone from disk.
+- Enterprise reader changes.
+
+## v0.712.29
+
+- **Fixed:** a big sheet reads in full. A zip bomb is still refused.
+- Enterprise reader changes.
+
+## v0.712.28: Microsoft Project
+
+- **Added:** native Microsoft Project plans (`.mpp`, `.mpt`) are read.
+
+## v0.712.27: Access databases
+
+- **Added:** the Access Reader (`.accdb`, `.mdb`): a typed tab per table. A damaged table keeps the rows read before the fault. A password-locked database is not read.
+
+## v0.712.26
+
+- **Added:** code, config and log files read as text. `.jfif` and `.jpe` read as JPEG, `.wbk` as `.doc`.
+
+## v0.712.25
+
+- **Fixed:** a one-page scan read by the book's Agent gets its extract.
+
+## v0.712.24
+
+- **Fixed:** a type no reader takes gets the default text on the cost guard's local read too.
+
+## v0.712.23: security updates
+
+- **Changed:** Bun 1.4.5 (a security release), Gotenberg 8.40.0, browserless v2.64.3, Tailscale v1.104.7, Ollama 0.40.18, and the sandbox image 24.04-v6. pgvector and Caddy are pinned by digest.
+- **Fixed:** the documents service refuses a control character in an encrypt password and sends plain file names only.
+- **Note:** the compose file changes: roll with the release compose.
+
+## v0.712.22: client pair v0.17.2
+
+- The client pair is v0.17.2: provider key status on the fleet, and company sign-in after an unclear Test.
+
+## v0.712.21: search languages
+
+- **Added:** search languages: a memory core can search in extra languages. A question is also searched in its translations, and the original words rank first.
+- **Docs:** `docs/memory.md`, `docs/ai-workers.md`.
+
+## v0.712.20: grants over MCP
+
+- **Added:** `access_grant_add` and `access_grant_remove`: the Grant Access panel over MCP, with a confirm for a widening.
+
+## v0.712.19: company sign-in label
+
+- **Added:** the company sign-in button label is set from the screens. A secret can be saved after an unclear Test.
+- **Changed:** a System user, not an admin, holds the technical areas, in every text.
+- Migration: `0399_sso_label`.
+
+## v0.712.18
+
+- **Changed:** the file-database Recall prompt names the mail types.
+
+## v0.712.17: mail files
+
+- **Added:** the mail Reader (`.eml`, `.msg`, `.mbox`): headers and the whole body as text. Attachments are named only.
+
+## v0.712.16
+
+- **Changed:** agents find and read a file's database first.
+
+## v0.712.15: provider key status
+
+- **Added:** the Control Center shows which provider keys each box holds, when they were set and whether they work.
+
+## v0.712.14
+
+- **Fixed:** the SSO env step recreates only the running app services.
+
+## v0.712.13
+
+- **Fixed:** a long sheet keeps every row in its database, written in slices.
+
+## v0.712.12
+
+- **Fixed:** every page of a scanned drawing set is read, and a page not read is stated.
+
+## v0.712.11: closed lab models
+
+- **Changed:** the Scan reader and the Translator's fallback and high models are closed lab models.
+- Migrations: `0397_scan_reader_lab_model` and `0398_translator_lab_models`.
+
+## v0.712.10
+
+- Enterprise reader update.
+
+## v0.712.9
+
+- **Fixed:** the Links Transformer reads a class's limits from its Range lines.
+
+## v0.712.8
+
+- **Docs:** the configuration tables back in their one-line form.
+
+## v0.712.7
+
+- **Fixed:** the Links Transformer keeps the unit of a temperature limit.
+
+## v0.712.6
+
+- Code format only.
+
+## v0.712.5: file_sql overview
+
+- **Added:** `file_sql` with no SQL gives a short overview of a file with many tabs, with link help.
+
+## v0.712.4
+
+- **Fixed:** a reader that fails on bytes of its own format is `document_unreadable`, never `no_parser`.
+
+## v0.712.3: files coverage check
+
+- **Added:** a files coverage check: per type, how fully files are read, as numbers only.
+
+## v0.712.2
+
+- **Added:** where `pdf_kind` is live, the page answers name each page's lane and the file's Reader. A person's run of one PDF reads an older paid vision read again and keeps the paid rows.
+
+## v0.712.1
+
+- **Added:** a person's run of one PDF asks for the pages with no stored type, under the day cap.
+
+## v0.712.0: PDF page types
+
+- **Added:** PDF page types, in shadow. At upload, the router reads each page's facts in windows of 25 pages with no model and draws each page it is unsure of for the decider.
+
+## v0.711.0: Links
+
+- **Added:** Links, the second Transformer. It writes the tabs Links and Link nodes for a PDF's database, from the material and group lines it finds.
+- **Docs:** `docs/pipelines.md`, "Links".
+
+## v0.710.1: client pair v0.17.0
+
+- The client pair is v0.17.0: fleet chat handles, To threads, file and IT desk lines, and the Control Center broadcast as a read-only Announcements chat with push.
+
+## v0.710.0: fleet chat and the graph walk
+
+- **Added:** fleet chat, phase 1: group handles and copy lines on one box, files on messenger lines, and the IT desks over Send to IT.
+- **Added:** a Control Center Admin sends one message to every person on the fleet (`control_broadcast`).
+- **Changed:** the knowledge graph walk runs in two database functions, breadth first, each entity once, and skips retired edges by default.
+- Migrations: `0394_messenger_handles`, `0395_fleet_broadcast` and `0396_graph_functions`.
+- **Docs:** `docs/knowledge-graph.md`.
+
+## v0.709.2: client pair v0.16.1
+
+- The client pair is v0.16.1: an area capture shows a mini app or a Present canvas in the picture.
+
+## v0.709.1: client pair v0.16.0
+
+- **Fixed:** an archive extract stopped in the middle reads as failed after 3 hours.
+- The client pair is v0.16.0: Extract contents for an archive, a file job that waits on its provider, and Books at once.
+
+## v0.709.0: scan reads, kept answers and archives
+
+- **Added:** non-book scanned PDFs and chat PDFs are read page by page by the Scan reader. One upload's chat turn, background extract and book read share each page, so no page is paid for twice.
+- **Added:** kept answers. Every paid AI answer of queue work is kept before a wait, so a wait is only a wait and a provider's "not now" loses nothing.
+- **Added:** Books at once is an admin setting, over HTTP and MCP.
+- **Changed:** an archive is an archive. Extract contents runs only when a person asks.
+- **Removed:** versions are never guessed from file names. `pnpm maintain name-versions-clear` clears the old marks.
+- Migrations: `0392_ai_answer_cache` and `0393_extraction_book_concurrency`.
+- **Docs:** `docs/provider-http.md`, `docs/ai-workers.md`, `docs/files.md`.
+
+## v0.708.1: client pair v0.15.0
+
+- The client pair is v0.15.0: the System workspace screens, the Translator and Scan reader settings, and a book's pages read per method.
+
+## v0.708.0: the Translator, the Scan reader and the System workspace
+
+- **Added:** the Translator AI worker and its `translate` tool. Every workspace translates, and saves where the caller may write.
+- **Added:** the Scan reader, an optional AI worker that reads a scanned page picture for less than a vision model.
+- **Added:** the System workspace. An Admin user manages people, workspaces and branding. The technical side (settings, models, agents, connectors and keys) belongs to the System workspace.
+- Migrations: `0389_ai_worker_kind_translator`, `0390_ai_worker_kind_scan_reader` and `0391_system_workspace`.
+- **Docs:** `docs/workspaces.md`, `docs/actors.md`.
+
+## v0.707.0: large PDFs as books
+
+- **Added:** a long PDF is a book. The book Reader reads it in page windows (text layer, tables and page pictures), in its own lane, and a read again resumes at the first window not done.
+- **Added:** a file read in part says so, for every input type (`read_cut`).
+- **Fixed:** a file with more than 1 MB of text saves (the search text is built from capped parts).
+- **Changed:** `recall_eval` keeps its gold set through re-created items.
+- **Note:** the compose file changes (`MANTLE_PIPELINE_ASKS_PER_DAY`): roll with the release compose.
+- Migrations: `0386_images_key`, `0387_read_cut_key` and `0388_search_tsv_parts`.
+- **Docs:** `docs/pipelines.md`, "Page windows".
+
+## v0.706.3: client pair v0.14.1
+
+- Enterprise reader fixes.
+- The client pair is v0.14.1: no Moderator switch on the Admin workspace, and the default model choices.
+
+## v0.706.2: Sync in full, and the model check
+
+- **Added:** Sync takes in feeds, mail, attachments and folders in full.
+- **Added:** the model check: does a box run the shipped default models? Over MCP (`config_models_check`), HTTP and the fleet.
+- **Changed:** the default models are the reference box's models.
+
+## v0.706.1: client pair v0.14.0
+
+- The client pair is v0.14.0: the Files screen with its drop zone, Move to, file history, status icons, Details, Reindex and Needs attention.
+
 ## v0.706.0: Files screen, file history, file status and Reindex
 
 - **Added:** a better Files screen. A drop zone shows where the files go, and files drop on a folder in the tree. Select many files and use Move to; the folder picker has New folder. The file header has Move.
