@@ -295,8 +295,19 @@ none either: what an app reads can end up in its database, which others read.
 One tool goes further: `ask_responder` runs a full turn of the assistant here,
 and a link or a key has it only when the owner names that tool on it.
 
-In the client a shared workspace is a menu item under the header **Shared**.
-Its Files, Pages, Notes and Apps open read only. Writing comes in release 2.
+In the client each shared workspace is a group of the menu: its name, the
+name of its box in small letters, and a row for each list that holds items
+(Bulletin, Files, Pages, Notes, Apps). `workspaces_list` with
+`contents: true` says how many items of each kind a workspace holds, in the
+same read that names it, so the menu asks a box once. Its lists open read
+only, with the view choices of the local screens. Writing comes in release 2.
+
+The lists come from `tree_folder_items`, the item tree as an MCP read: a
+folder's page (`sort`, `cursor`), every item by name (`q`, `tag`, `ids`) and
+the tags in use. A linked box does not read the name of a folder that is not
+shared with it. So a shared item, or a shared folder, whose own folder is not
+shared is listed at the top. Both sides need this version: a box before it has no such
+tool, and the screen says that the box needs an update.
 
 ### Adopt an app
 

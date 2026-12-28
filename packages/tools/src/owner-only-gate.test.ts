@@ -118,6 +118,7 @@ const EXPECTED_OWNER_ONLY = [
   // pruned tree from phase 4; until then only the owner reorganises it.
   'tree_folder_create',
   'tree_folder_delete',
+  'tree_folder_items',
   'tree_folder_update',
   'tree_folders',
   'tree_item_move',

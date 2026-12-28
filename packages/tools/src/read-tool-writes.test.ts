@@ -299,6 +299,7 @@ const NO_WRITE_FOUND: readonly string[] = [
   'telegram_pending',
   'tool_catalog',
   'tool_group_list',
+  'tree_folder_items',
   'tree_folders',
   'tree_list',
   'worker_group_list',

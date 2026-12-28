@@ -385,6 +385,7 @@
   "translator_settings": "write",
   "tree_folder_create": "write",
   "tree_folder_delete": "delete",
+  "tree_folder_items": "read",
   "tree_folder_update": "write",
   "tree_folders": "read",
   "tree_item_move": "write",

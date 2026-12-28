@@ -20,13 +20,27 @@ import {
   createTreeFolder,
   deleteTreeFolder,
   listTreeFolders,
+  listTreeTags,
+  loadTreeFolder,
   moveTreeItems,
   notifyTreeChanged,
   placeTreeItem,
+  searchTree,
   updateTreeFolder,
   type TreeFolderPatch,
 } from '@mantle/content/tree';
-import { TREE_KIND_SPECS, TREE_MAX_DEPTH, type TreeKind } from '@mantle/client-types/tree';
+import {
+  TREE_KIND_SPECS,
+  TREE_MAX_DEPTH,
+  TREE_PAGE_MAX,
+  TREE_PAGE_SIZE,
+  TREE_SEARCH_MAX,
+  TREE_SORTS,
+  TREE_TAG_MAX,
+  isTreeSort,
+  type TreeKind,
+} from '@mantle/client-types/tree';
+import { UUID_RE } from '@mantle/std';
 import { treeKindsBy, type ItemKind } from '@mantle/client-types/kinds';
 import { APP_TINTS, isAppTint, type AppTint } from '@mantle/client-types/app-nav';
 import { projectAppIcon } from '@mantle/content-core/app-nav';
@@ -147,6 +161,98 @@ export const tree_folders: BuiltinToolDef = {
         })),
       };
     }),
+};
+
+/** The kinds `tree_folder_items` lists, Files too. Not secrets, which no tool
+ *  lists. */
+const TREE_ITEM_KINDS = treeKindsBy('liveOrder').filter((k) => k !== 'secrets') as TreeKind[];
+
+/**
+ * The item tree as the screens read it (GET /api/tree/:kind, /search and
+ * /tags), for a caller with no screen of ours: a linked box draws a shared
+ * workspace's lists with it (docs/federation.md). Such a caller reads no name
+ * of a folder it does not read, so what sits in one is listed at the top
+ * (loadTreeFolder `lift`).
+ */
+export const tree_folder_items: BuiltinToolDef = {
+  slug: 'tree_folder_items',
+  policy: {
+    matrix: { action: 'read', param: 'folder_id', kinds: ['branch'] },
+    effect: 'read',
+    spends: 'none',
+    scope: 'any',
+  },
+  mcpOnly: true,
+  ownerOnly: true,
+  preconditions: [
+    { kind: 'node_exists', param: 'folder_id', nodeType: 'branch', lookup: 'tree_folders' },
+  ],
+  name: 'List the items of a folder',
+  description:
+    'The items of one kind as its screen lists them, a page at a time (pass the nextCursor of a reply as `cursor`). `view`: `folder` (default) gives one folder: its subfolders and its items, by `sort`; no `folder_id` is the top level. `names` gives every item by name, with the folders it sits in: narrow it with `q` (part of the name), `tag` or `ids`. `tags` gives the tags in use, most used first. An item whose folder you do not read is at the top level. To find items by what they say use `search`.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      kind: { type: 'string', enum: TREE_ITEM_KINDS, description: 'Which kind of items.' },
+      view: {
+        type: 'string',
+        enum: ['folder', 'names', 'tags'],
+        description: 'One folder, every item by name, or the tags in use.',
+      },
+      folder_id: { type: 'string', format: 'uuid', description: 'The folder to open.' },
+      sort: { type: 'string', enum: TREE_SORTS, description: "The folder's order." },
+      q: { type: 'string', maxLength: TREE_SEARCH_MAX, description: 'Part of the name.' },
+      tag: { type: 'string', maxLength: TREE_TAG_MAX, description: 'Only items with this tag.' },
+      ids: {
+        type: 'array',
+        items: { type: 'string', format: 'uuid' },
+        maxItems: TREE_PAGE_MAX,
+        description: 'Only these items.',
+      },
+      cursor: { type: 'string', maxLength: 500, description: 'Where the next page starts.' },
+      limit: {
+        type: 'integer',
+        minimum: 1,
+        maximum: TREE_PAGE_MAX,
+        description: `Items a page (default ${TREE_PAGE_SIZE}).`,
+      },
+    },
+    required: ['kind'],
+  },
+  handler: async (input, ctx) => {
+    if (!isOwnerSurface(ctx.surface)) return { ok: false, error: OWNER_ONLY_ERROR };
+    const kind = TREE_ITEM_KINDS.find((k) => k === input.kind);
+    if (!kind) return { ok: false, error: `kind must be one of ${TREE_ITEM_KINDS.join(', ')}` };
+    const page = {
+      cursor: str(input.cursor) || null,
+      limit: typeof input.limit === 'number' ? input.limit : undefined,
+    };
+    try {
+      if (input.view === 'tags') {
+        return { ok: true, output: await listTreeTags(ctx.ownerId, kind) };
+      }
+      if (input.view === 'names') {
+        const ids = Array.isArray(input.ids) ? strArr(input.ids) : undefined;
+        if (ids?.some((id) => !UUID_RE.test(id))) return { ok: false, error: 'ids: item ids' };
+        const found = await searchTree(ctx.ownerId, kind, str(input.q), {
+          ...page,
+          tag: str(input.tag) || undefined,
+          ids,
+        });
+        return { ok: true, output: found };
+      }
+      const found = await loadTreeFolder(ctx.ownerId, kind, {
+        ...page,
+        folderId: str(input.folder_id) || null,
+        sort: isTreeSort(input.sort) ? input.sort : undefined,
+        lift: true,
+      });
+      if (!found) return { ok: false, error: 'folder not found' };
+      return { ok: true, output: found };
+    } catch (err) {
+      return toolError(err, 'tree_folder_items');
+    }
+  },
 };
 
 export const tree_folder_create: BuiltinToolDef = {
@@ -462,4 +568,4 @@ export const TREE_TOOLS: BuiltinToolDef[] = [
 ];
 
 /** Operator surface (MCP only), like Files' folder_delete. */
-export const TREE_OPERATOR_TOOLS: BuiltinToolDef[] = [tree_folder_delete];
+export const TREE_OPERATOR_TOOLS: BuiltinToolDef[] = [tree_folder_items, tree_folder_delete];

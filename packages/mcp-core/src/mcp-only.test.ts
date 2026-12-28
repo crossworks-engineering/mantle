@@ -145,6 +145,9 @@ describe('mcpOnly builtins', () => {
         'telegram_react',
         'translator_settings',
         'tree_folder_delete',
+        // A folder's items as its screen lists them: a linked box draws a
+        // shared workspace with it.
+        'tree_folder_items',
         'worker_group_ensure',
         'worker_group_list',
         'workspaces_list',

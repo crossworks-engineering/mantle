@@ -429,6 +429,7 @@ const HTTP_SURFACE = [
   'telegram_pending',
   'tool_catalog',
   'tool_group_list',
+  'tree_folder_items',
   'tree_folders',
   'tree_list',
   'user_sso_list',

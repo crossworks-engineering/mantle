@@ -53,6 +53,10 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
   let pageA = '';
   let fileA = '';
   let fileOther = '';
+  let libraryId = '';
+  let guidesId = '';
+  let pageInGuides = '';
+  let pageInLibrary = '';
   const peerNode = randomUUID();
   const peerId = randomUUID();
   const token = `mtlpeer_${randomUUID().replace(/-/g, '')}`;
@@ -203,6 +207,18 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     };
     fileA = await file('pump.txt', wsA);
     fileOther = await file('plan.txt', wsOther);
+    // Folders: Guides (shared) in Library (not shared), with a page in each.
+    const tree = await import('@mantle/content/tree');
+    const folder = (name: string, parentId: string | null) =>
+      tree.createTreeFolder(anchor, 'pages', { name, parentId });
+    libraryId = (await folder('Library', null)).id;
+    guidesId = (await folder('Guides', libraryId)).id;
+    const pageIn = async (title: string, folderId: string, tags: string[], ws: string) =>
+      grant((await pages.createPage(anchor, { title, doc, folderId, tags })).id, ws);
+    pageInGuides = await pageIn('Valve guide', guidesId, ['valves'], wsA);
+    pageInLibrary = await pageIn('Alone', libraryId, [], wsA);
+    await pageIn('Library secret plan', libraryId, ['hush'], wsOther);
+    await grant(guidesId, wsA);
     // An app that asks for tools and keeps data, live in Engineering, and one
     // that was never published.
     const apps = await import('@mantle/content');
@@ -301,6 +317,89 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
   it('a page comes with its document, for the screen that draws it', async () => {
     const page = (await read('page_get', { id: pageA })).json as { doc: { type: string } };
     expect(page.doc.type).toBe('doc');
+  });
+
+  it('counts what each shared workspace holds, only when asked', async () => {
+    type Row = { name: string; items?: Record<string, number> };
+    const rows = async (args: Record<string, unknown>, query = '') =>
+      ((await read('workspaces_list', args, query)).json as { workspaces: Row[] }).workspaces;
+    expect((await rows({})).every((w) => w.items === undefined)).toBe(true);
+    const of = Object.fromEntries((await rows({ contents: true })).map((w) => [w.name, w.items]));
+    expect(of).toEqual({
+      Engineering: { notes: 1, pages: 3, files: 1, apps: 2 },
+      Safety: { notes: 1 },
+    });
+    expect((await rows({ contents: true }, `?ws=${wsB}`)).map((w) => w.items)).toEqual([
+      { notes: 1 },
+    ]);
+  });
+
+  describe('tree_folder_items, the lists of a shared workspace', () => {
+    type Named = { id: string; title?: string; name?: string };
+    const list = async (args: Record<string, unknown>, query = `?ws=${wsA}`) => {
+      const r = await read('tree_folder_items', { kind: 'pages', ...args }, query);
+      if (r.isError) return { error: r.text, folders: [], items: [], nextCursor: null };
+      return r.json as {
+        folders: Named[];
+        items: (Named & { crumbs?: { name: string }[] })[];
+        nextCursor: string | null;
+        tags?: { tag: string; count: number }[];
+        error?: string;
+      };
+    };
+    const titles = (r: { items: Named[] }) => r.items.map((i) => i.title);
+
+    it('what sits in a folder that is not shared is at the top; the folder is not named', async () => {
+      const top = await list({ sort: 'name' });
+      expect(top.folders.map((f) => f.name)).toEqual(['Guides']);
+      expect(titles(top)).toEqual(['Alone', 'Pump page']);
+      expect(JSON.stringify(top)).not.toContain('"Library"');
+      const guides = await list({ folder_id: guidesId });
+      expect(titles(guides)).toEqual(['Valve guide']);
+      expect((await list({ folder_id: libraryId })).error).toMatch(/not found/);
+      expect((await list({ folder_id: guidesId }, `?ws=${wsB}`)).error).toMatch(/not found/);
+    });
+
+    it('pages by the cursor, in either order', async () => {
+      const one = await list({ sort: 'name', limit: 1 });
+      expect(titles(one)).toEqual(['Alone']);
+      const two = await list({ sort: 'name', limit: 1, cursor: one.nextCursor });
+      expect([titles(two), two.nextCursor]).toEqual([['Pump page'], null]);
+      expect(titles(await list({ sort: 'updated' })).sort()).toEqual(['Alone', 'Pump page']);
+    });
+
+    it('names, tags and ids: what the workspace reads, never another item', async () => {
+      expect(titles(await list({ view: 'names' }))).toEqual(['Alone', 'Pump page', 'Valve guide']);
+      const valve = await list({ view: 'names', q: 'valve' });
+      expect(valve.items[0]!.crumbs!.map((c) => c.name)).toEqual(['Guides']);
+      expect(titles(await list({ view: 'names', q: 'plan' }))).toEqual([]);
+      expect(titles(await list({ view: 'names', tag: 'valves' }))).toEqual(['Valve guide']);
+      const tags = (await list({ view: 'tags' })).tags!.map((t) => t.tag);
+      expect(tags).toContain('valves');
+      expect(tags).not.toContain('hush');
+      const ids = [pageInGuides, pageInLibrary, noteOther];
+      expect(titles(await list({ view: 'names', ids }))).toEqual(['Alone', 'Valve guide']);
+      expect(titles(await list({ view: 'names', ids: [] }))).toEqual([]);
+    });
+
+    it('serves files and apps too, and never secrets', async () => {
+      expect(titles(await list({ kind: 'files' }))).toEqual(['pump.txt']);
+      expect(titles(await list({ kind: 'apps', sort: 'name' }))).toEqual([
+        'Not live yet',
+        'Pump log',
+      ]);
+      expect((await list({ kind: 'secrets' })).error).toBeTruthy();
+    });
+
+    it('comes over the link to a user of a workspace that holds the box', async () => {
+      const shared = await import('@mantle/tools/shared-read');
+      const res = await as(reader, () =>
+        shared.sharedRead(anchor, peerId, 'tree_folder_items', { kind: 'notes' }, { ws: wsB }),
+      );
+      expect(titles((res as unknown as { output: { items: Named[] } }).output)).toEqual([
+        'Permit guide',
+      ]);
+    });
   });
 
   it('GET /api/federation/files/:id streams a shared file, and only a shared one', async () => {

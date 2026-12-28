@@ -148,6 +148,9 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
     expect((await put(mod, { card: { id: page, label: 'News' } })).error).toBeUndefined();
     const b = await board(member);
     expect(b).toMatchObject({ on: true, moderator: false });
+    expect((await call('bulletin_read', member)).output).toMatchObject({
+      workspaces: [{ id: W, on: true, cards: 1 }],
+    });
     expect(b.settings).toBeUndefined();
     expect(b.cards).toMatchObject([
       {

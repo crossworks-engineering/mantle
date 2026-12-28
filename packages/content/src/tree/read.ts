@@ -453,12 +453,12 @@ function utcKey(iso: SQL): SQL {
   return sql`to_char(mantle_iso_to_ts(${iso}) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')`;
 }
 
-/** One page of the items directly in `path`. `extra` narrows the rows
- *  further (`and ...` on alias `n`): the member and client trees' levels. */
-export async function itemPage(
+/** One page of a kind's items where `at` holds (on alias `n`: directly in a
+ *  folder, `n.path = ...`). `extra` narrows the rows further (`and ...`). */
+async function itemPage(
   ownerId: string,
   kind: TreeKind,
-  path: string,
+  at: SQL,
   sort: TreeSort,
   cursorRaw: string | null | undefined,
   limit: number,
@@ -477,7 +477,7 @@ export async function itemPage(
            ${key} as sort_key
       from nodes n
      where n.owner_id = ${ownerId} and n.type = ${TREE_KIND_SPECS[kind].nodeType}
-       and n.path = ${path}::ltree ${kindItemFilter(kind, 'n')} ${extra} ${after}
+       and ${at} ${kindItemFilter(kind, 'n')} ${extra} ${after}
      order by ${order}
      limit ${limit + 1}`)) as unknown as ItemSqlRow[];
   const more = rows.length > limit;
@@ -514,6 +514,9 @@ export function treePageLimit(raw: number | undefined): number {
  * what it reads come too (selectFolders `trailUnder`), and such a folder
  * opens (its readable items, its subfolders, its full crumbs); nothing
  * else in it is shown.
+ * `lift` (a linked box, which gets no such trail): the top level also lists
+ * each folder and each item the reader reads whose own folder it does not,
+ * so all it reads is reached and no unread folder is named.
  */
 export async function loadTreeFolder(
   ownerId: string,
@@ -525,6 +528,7 @@ export async function loadTreeFolder(
     limit?: number;
     ws?: string;
     others?: readonly string[];
+    lift?: boolean;
   } = {},
 ): Promise<TreeFolderPage | null> {
   const spec = TREE_KIND_SPECS[kind];
@@ -568,13 +572,17 @@ export async function loadTreeFolder(
       )[0] ?? null;
     if (!folder) return null;
   }
+  const lifted = opts.lift === true && !folder;
   const [folders, crumbs, page] = await Promise.all([
     opts.cursor
       ? Promise.resolve([] as TreeFolder[])
       : selectFolders(
           ownerId,
           kind,
-          sql`f.path ~ ${`${path}.*{1}`}::lquery`,
+          lifted
+            ? sql`f.path <@ ${root}::ltree and nlevel(f.path) > 1
+                  and ${notInReadFolder(ownerId, sql`subpath(f.path, 0, nlevel(f.path) - 1)`)}`
+            : sql`f.path ~ ${`${path}.*{1}`}::lquery`,
           opts.ws,
           opts.others,
           trail,
@@ -587,7 +595,9 @@ export async function loadTreeFolder(
     itemPage(
       ownerId,
       kind,
-      path,
+      lifted
+        ? sql`n.path <@ ${root}::ltree and ${notInReadFolder(ownerId, sql`n.path`)}`
+        : sql`n.path = ${path}::ltree`,
       itemSort,
       opts.cursor,
       treePageLimit(opts.limit),
@@ -609,6 +619,15 @@ export async function loadTreeFolder(
     nextCursor: page.nextCursor,
     ...(elsewhere.length ? { elsewhere } : {}),
   };
+}
+
+/** The folder at `parent` is the kind's root, or one the reader does not
+ *  read. */
+function notInReadFolder(ownerId: string, parent: SQL): SQL {
+  return sql`(nlevel(${parent}) = 1 or not exists (
+    select 1 from nodes up
+     where up.owner_id = ${ownerId} and up.type = 'branch'
+       and up.path = ${parent} and ${nodeAliasScopeReads('up')}))`;
 }
 
 /** Of a row aliased `alias`: `ws` does not read it and one of `others`
@@ -740,6 +759,8 @@ export async function searchTree(
     cursor?: string | null;
     limit?: number;
     tag?: string;
+    /** Only these items (checked ids): a caller's own list, read now. */
+    ids?: readonly string[];
     cover?: TreeSearchCover;
   } = {},
 ): Promise<TreeSearchResult> {
@@ -751,7 +772,7 @@ export async function searchTree(
   const across = opts.cover?.across === true;
   const narrow = opts.cover?.ws ?? undefined;
   const first = across ? (opts.cover?.current ?? undefined) : undefined;
-  const filtered = narrow !== undefined || opts.tag !== undefined;
+  const filtered = narrow !== undefined || opts.tag !== undefined || opts.ids !== undefined;
   // Intended: across under a workspace, matching folders come too (the move picker gets them).
   const folders =
     cursor || !term || filtered
@@ -765,13 +786,14 @@ export async function searchTree(
           )
         ).slice(0, limit);
   const tag = opts.tag ? sql`and ${opts.tag} = any(n.tags)` : sql``;
+  const ids = opts.ids ? sql`and n.id = any(${`{${opts.ids.join(',')}}`}::uuid[])` : sql``;
   const { page, more } = await searchItemRows(
     ownerId,
     kind,
     term,
     opts.cursor,
     limit,
-    sql`${readBy(narrow, 'n')} ${tag}`,
+    sql`${readBy(narrow, 'n')} ${tag} ${ids}`,
     first,
   );
   const crumbs = await treeCrumbsFor(ownerId, [

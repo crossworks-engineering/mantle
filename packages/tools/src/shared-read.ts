@@ -60,6 +60,7 @@ export const SHARED_READ_TOOLS: readonly string[] = [
   'app_get',
   'node_read',
   'read_section',
+  'tree_folder_items',
   'search',
   'search_chunks',
   ...(editionFeature('atlas') ? ['bulletin_read'] : []),

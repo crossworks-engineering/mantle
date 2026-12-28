@@ -189,6 +189,7 @@ const LISTS: Record<string, readonly string[]> = {
     'table_snapshot_restore',
     'tree_folder_create',
     'tree_folder_delete',
+    'tree_folder_items',
     'tree_folder_update',
     'tree_folders',
     'tree_item_move',

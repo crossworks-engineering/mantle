@@ -470,15 +470,12 @@
     "GET /api/tools/settings": { "planned": "tool_policy_get" },
     "GET /api/traces": { "planned": "trace_list" },
     "GET /api/traces/:id": { "planned": "trace_get" },
-    "GET /api/tree/:kind": {
-      "planned": "tree_folder_items",
-      "note": "tree_list lists by ltree path; no tool lists the items of a tree folder"
-    },
+    "GET /api/tree/:kind": "tree_folder_items",
     "GET /api/tree/:kind/marks": {
       "none": "the person's own pinned and recent lists: they only order that person's screen"
     },
     "GET /api/tree/:kind/search": "search",
-    "GET /api/tree/:kind/tags": { "none": "low use: an agent finds items by search" },
+    "GET /api/tree/:kind/tags": "tree_folder_items",
     "GET /api/update-notice": { "none": "outside: a poll for tabs and the sign-in page" },
     "GET /api/updates": { "planned": "update_status" },
     "GET /api/updates/check": { "planned": "update_status" },

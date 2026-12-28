@@ -414,6 +414,9 @@ those tools refuse any other kind's folder). Every other tree kind, Recall
 included, shares one set, told apart by `kind`
 (`packages/tools/src/builtins-tree.ts`):
 
+- `tree_folder_items` (MCP only): a folder's page, every item by name, or the
+  tags of a kind, as `GET /api/tree` gives them; Files too, never secrets. A
+  linked box draws a shared workspace's lists with it (federation.md).
 - `tree_folders`: every folder of a kind, in tree order, with ids, paths,
   counts and the system flag.
 - `tree_folder_create`, `tree_folder_update` (rename, move, or both).

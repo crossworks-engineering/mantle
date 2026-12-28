@@ -8,8 +8,16 @@
  * workspaces it reads and the ones it moderates. Outside one (system work)
  * it is the login's own user rows.
  */
-import { and, asc, eq, inArray } from 'drizzle-orm';
-import { db, workspaces, workspaceUsers, liveWorkspace } from '@mantle/db';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import {
+  db,
+  liveWorkspace,
+  nodeAliasReadBy,
+  nodeAliasScopeReads,
+  workspaces,
+  workspaceUsers,
+} from '@mantle/db';
+import { TREE_KIND_SPECS, type TreeKind } from '@mantle/client-types/tree';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
 
 import type { BuiltinToolDef } from './types';
@@ -26,7 +34,37 @@ export type WorkspaceListRow = {
   /** The caller is a Moderator here: it may create items in it and edit
    *  what it holds. */
   moderator: boolean;
+  /** Asked with `contents`: how many items of each tree kind it reads; a
+   *  kind with none is left out. */
+  items?: Partial<Record<TreeKind, number>>;
 };
+
+const KIND_OF_TYPE = new Map(
+  Object.values(TREE_KIND_SPECS).map((s) => [s.nodeType, s.kind] as const),
+);
+
+/** How many items of each tree kind each of `ids` (workspaces of the caller)
+ *  reads. The row rules answer, so an item the caller does not read is not
+ *  counted. */
+async function contentsOf(
+  ownerId: string,
+  ids: readonly string[],
+): Promise<Map<string, NonNullable<WorkspaceListRow['items']>>> {
+  const out = new Map(ids.map((id) => [id, {} as NonNullable<WorkspaceListRow['items']>]));
+  if (ids.length === 0) return out;
+  const rows = (await db.execute(sql`
+    select w.id::text as id, n.type::text as type, count(*)::int as n
+      from workspaces w join nodes n on ${nodeAliasReadBy(sql`w.id`, 'n')}
+     where w.id = any(${`{${ids.join(',')}}`}::uuid[]) and n.owner_id = ${ownerId}
+       and n.type::text = any(${`{${[...KIND_OF_TYPE.keys()].join(',')}}`}::text[])
+       and ${nodeAliasScopeReads('n')}
+     group by 1, 2`)) as unknown as { id: string; type: string; n: number }[];
+  for (const r of rows) {
+    const kind = KIND_OF_TYPE.get(r.type);
+    if (kind) out.get(r.id)![kind] = Number(r.n);
+  }
+  return out;
+}
 
 export const workspaces_list: BuiltinToolDef = {
   slug: 'workspaces_list',
@@ -34,9 +72,14 @@ export const workspaces_list: BuiltinToolDef = {
   mcpOnly: true,
   name: 'List my workspaces',
   description:
-    "The workspaces you read, each with `moderator` (you may create in it and edit what it holds) and `admin` (the Admin workspace). Pass a workspace's id or name as `workspace` to a create tool (`note_create`, `page_create`, `table_create`, `app_create`, …) to put the new item there; it must be one you moderate. Without it a create lands by the usual rule (the folder's workspace, else your own private one) and the reply says where.",
-  inputSchema: { type: 'object', properties: {} },
-  handler: async (_input, ctx) => {
+    "The workspaces you read, each with `moderator` (you may create in it and edit what it holds) and `admin` (the Admin workspace). Pass a workspace's id or name as `workspace` to a create tool (`note_create`, `page_create`, `table_create`, `app_create`, …) to put the new item there; it must be one you moderate. Without it a create lands by the usual rule (the folder's workspace, else your own private one) and the reply says where. `contents: true` adds how many items of each kind each one reads.",
+  inputSchema: {
+    type: 'object',
+    properties: {
+      contents: { type: 'boolean', description: 'Also count the items of each kind.' },
+    },
+  },
+  handler: async (input, ctx) => {
     try {
       const scope = currentWorkspaceScope();
       let rows: WorkspaceListRow[];
@@ -75,6 +118,13 @@ export const workspaces_list: BuiltinToolDef = {
             ),
           )
           .orderBy(asc(workspaces.name));
+      }
+      if (input.contents === true) {
+        const items = await contentsOf(
+          ctx.ownerId,
+          rows.map((w) => w.id),
+        );
+        rows = rows.map((w) => ({ ...w, items: items.get(w.id) ?? {} }));
       }
       return { ok: true, output: { workspaces: rows } };
     } catch (err) {

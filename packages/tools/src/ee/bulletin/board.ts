@@ -108,6 +108,8 @@ export type BulletinEntry = {
   name: string;
   on: boolean;
   moderator: boolean;
+  /** How many cards this login sees on it. */
+  cards: number;
 };
 
 const NEW: Stored = {
@@ -144,15 +146,17 @@ async function scopeBoards(only?: string) {
 
 /** The boards this login may open: every one that is on, and one for each
  *  workspace it moderates. */
-export async function bulletinList(): Promise<BulletinEntry[]> {
-  return (await scopeBoards())
-    .map((w) => ({
-      id: w.id,
-      name: w.name,
-      on: w.bulletin !== null && storedOf(w.bulletin).on,
-      moderator: w.moderator,
-    }))
+export async function bulletinList(now = new Date()): Promise<BulletinEntry[]> {
+  const boards = (await scopeBoards())
+    .map((w) => ({ ...w, stored: storedOf(w.bulletin) }))
+    .map((w) => ({ ...w, on: w.bulletin !== null && w.stored.on }))
     .filter((w) => w.on || w.moderator);
+  return Promise.all(
+    boards.map(async ({ id, name, on, moderator, stored }) => {
+      const cards = await dressed(id, shownCards(stored, moderator, now));
+      return { id, name, on, moderator, cards: cards.length };
+    }),
+  );
 }
 
 /** One workspace's board, as this login sees it. Null: not one of its
