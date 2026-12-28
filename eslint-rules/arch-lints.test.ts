@@ -613,7 +613,9 @@ describe('the architecture ratchets (pinned counts)', () => {
     // and DELETE /api/apps/:id/preview; its update (+1): POST
     // /api/apps/:id/source-update.
     // The knowledge base (+3): GET (+HEAD) and PUT /api/kb.
-    expect(base.filter((r) => r.caller).length).toBe(924);
+    // The Bulletin, in base since 2026-12-28 (+3 with a caller): GET (+HEAD)
+    // and PUT /api/bulletin (docs/bulletin.md).
+    expect(base.filter((r) => r.caller).length).toBe(927);
     // 894 + the 13 call rows above + the public webhook + the 8 documents
     // rows + the 2 call log rows + the description row + the 3 sounds rows
     // + the keys import row + the 2 policy rows + the 15 company sign-in rows
@@ -698,7 +700,8 @@ describe('the architecture ratchets (pinned counts)', () => {
     // + the 2 app compare rows (GET and HEAD /api/apps/:id/diff).
     // + the 8 rows of adopting an app of a shared workspace (above).
     // + the 3 knowledge base rows (GET, HEAD and PUT /api/kb).
-    expect(base.length).toBe(1047);
+    // + the 3 Bulletin rows (above).
+    expect(base.length).toBe(1050);
   });
 
   it("buildRouteRow's stand-in escape is named only where it is defined; tests pass it (fix round 1 M1)", () => {

@@ -3027,3 +3027,10 @@ PUT /api/kb owner empty => 400 application/json {"error":"workspace: Invalid inp
 PUT /api/kb owner nul => 400 application/json {"error":"workspace: Invalid input: expected string, received undefined"}
 PUT /api/kb owner array => 400 application/json {"error":"Invalid input: expected record, received array"}
 PUT /api/kb owner chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+# 2026-12-28 (the Bulletin in base, docs/bulletin.md): PUT /api/bulletin had no route on main; its cells are the branch's own answers.
+PUT /api/bulletin owner valid => 400 application/json {"error":"workspace: Invalid input: expected string, received undefined"}
+PUT /api/bulletin owner malformed => 400 application/json {"error":"invalid JSON"}
+PUT /api/bulletin owner empty => 400 application/json {"error":"workspace: Invalid input: expected string, received undefined"}
+PUT /api/bulletin owner nul => 400 application/json {"error":"workspace: Invalid input: expected string, received undefined"}
+PUT /api/bulletin owner array => 400 application/json {"error":"Invalid input: expected record, received array"}
+PUT /api/bulletin owner chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}

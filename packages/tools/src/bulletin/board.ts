@@ -128,7 +128,7 @@ const NEW: Stored = {
 const storedOf = (v: Record<string, unknown> | null): Stored => ({ ...NEW, ...v }) as Stored;
 
 /** The workspaces of the scope, with their column. */
-async function scopeBoards(only?: string) {
+async function scopeBoards(ownerId: string, only?: string) {
   const scope = currentWorkspaceScope();
   if (!scope || scope.ws.length === 0) return [];
   const mod = new Set(scope.modWs);
@@ -137,6 +137,7 @@ async function scopeBoards(only?: string) {
     .from(workspaces)
     .where(
       and(
+        eq(workspaces.ownerId, ownerId),
         inArray(workspaces.id, only ? scope.ws.filter((w) => w === only) : [...scope.ws]),
         liveWorkspace(),
       ),
@@ -147,8 +148,8 @@ async function scopeBoards(only?: string) {
 
 /** The boards this login may open: every one that is on, and one for each
  *  workspace it moderates. */
-export async function bulletinList(now = new Date()): Promise<BulletinEntry[]> {
-  const boards = (await scopeBoards())
+export async function bulletinList(ownerId: string, now = new Date()): Promise<BulletinEntry[]> {
+  const boards = (await scopeBoards(ownerId))
     .map((w) => ({ ...w, stored: storedOf(w.bulletin) }))
     .map((w) => ({ ...w, on: w.bulletin !== null && w.stored.on }))
     .filter((w) => w.on || w.moderator);
@@ -163,10 +164,11 @@ export async function bulletinList(now = new Date()): Promise<BulletinEntry[]> {
 /** One workspace's board, as this login sees it. Null: not one of its
  *  workspaces. */
 export async function bulletinBoard(
+  ownerId: string,
   workspaceId: string,
   now = new Date(),
 ): Promise<BulletinBoard | null> {
-  const [w] = await scopeBoards(workspaceId.toLowerCase());
+  const [w] = await scopeBoards(ownerId, workspaceId.toLowerCase());
   if (!w) return null;
   const s = storedOf(w.bulletin);
   const { cards: _kept, ...settings } = s;
@@ -336,7 +338,7 @@ export async function changeBulletin(
       throw refusal(err) ?? err;
     }
   });
-  const board = await bulletinBoard(ws, now);
+  const board = await bulletinBoard(ownerId, ws, now);
   if (!board) throw new InputError('No such workspace among yours: see workspaces_list.');
   return board;
 }

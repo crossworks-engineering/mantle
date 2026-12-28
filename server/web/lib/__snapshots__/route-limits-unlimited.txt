@@ -89,6 +89,7 @@ owner rows open to members (166):
   DELETE /api/tree/:kind/folders/:id
   GET /api/apps
   GET /api/apps/:id
+  GET /api/bulletin
   GET /api/draws
   GET /api/draws/:id
   GET /api/draws/:id/svg
@@ -224,6 +225,7 @@ owner rows open to members (166):
   POST /api/v1/tables/:id/commit
   POST /api/v1/tasks
   PUT /api/apps/:id/draft
+  PUT /api/bulletin
   PUT /api/draws/:id/draft
   PUT /api/kb
   PUT /api/pages/:id/draft

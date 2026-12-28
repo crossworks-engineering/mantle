@@ -19,6 +19,7 @@ export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   ai: 'AI workers: the background models that summarize, read, speak and embed',
   api: 'HTTP tools, their docs and usage skills, the key vault',
   app: 'mini apps: source, build, publish, snapshots, git bundles, own databases, timers',
+  bulletin: "a workspace's front page: its cards and settings",
   circuit: 'piping circuits traced from uploaded drawings',
   code: "a mini app's source files: view, search, edit, insert, undo, compare versions",
   contact: 'people in the contacts list, also the email allowlist',

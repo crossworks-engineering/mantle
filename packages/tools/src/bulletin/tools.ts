@@ -32,13 +32,13 @@ export const bulletin_read: BuiltinToolDef = {
     type: 'object',
     properties: { workspace: { type: 'string', description: "The workspace's id." } },
   },
-  handler: async (input): Promise<ToolHandlerResult> => {
+  handler: async (input, ctx): Promise<ToolHandlerResult> => {
     try {
       if (input.workspace === undefined) {
-        return { ok: true, output: { workspaces: await bulletinList() } };
+        return { ok: true, output: { workspaces: await bulletinList(ctx.ownerId) } };
       }
       const id = z.string().uuid().safeParse(input.workspace);
-      const board = id.success ? await bulletinBoard(id.data) : null;
+      const board = id.success ? await bulletinBoard(ctx.ownerId, id.data) : null;
       return board ? { ok: true, output: board } : { ok: false, error: NONE };
     } catch (err) {
       return toolError(err, 'bulletin_read');
@@ -94,7 +94,11 @@ export const bulletin_set: BuiltinToolDef = {
       title: { type: 'string', maxLength: 120, description: "'' shows the workspace's name." },
       intro: { type: 'string', maxLength: 400, description: 'A short text under the title.' },
       hidden: { type: 'array', items: labels, description: 'Card labels left off the board.' },
-      order: { type: 'string', enum: ['pinned', 'newest'] },
+      order: {
+        type: 'string',
+        enum: ['pinned', 'newest'],
+        description: 'Which cards come first: the pinned ones, or the newest.',
+      },
       lead: {
         type: ['string', 'null'],
         description: 'The item that leads the board; null: the first pinned card, else the newest.',
@@ -109,9 +113,13 @@ export const bulletin_set: BuiltinToolDef = {
         description: 'One card, by its item. Not on the board yet: it is put up.',
         properties: {
           id: { type: 'string', description: 'The page, note, file or present.' },
-          label: { ...labels, type: ['string', 'null'], enum: [...BULLETIN_LABELS, null] },
+          label: {
+            type: ['string', 'null'],
+            enum: [...BULLETIN_LABELS, null],
+            description: 'What the card is called; null: no label.',
+          },
           summary: { type: 'string', maxLength: 400, description: "'' shows the item's own." },
-          pinned: { type: 'boolean' },
+          pinned: { type: 'boolean', description: 'A pinned card comes first and stays.' },
           draft: { type: 'boolean', description: 'Only Moderators see a draft card.' },
           remove: { type: 'boolean', description: 'Take the card off the board.' },
         },

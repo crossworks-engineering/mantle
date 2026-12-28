@@ -447,6 +447,10 @@ const WORKSPACE_TURN_NO_ITEMS: ReadonlyMap<string, string> = new Map([
     "an app's data: the app's MCP switch and the login's Write switch, in the handler",
   ],
   ['app_undelete', "a deleted app: its home's Moderators only, in the handler (app-trash)"],
+  [
+    'bulletin_set',
+    "a workspace's own front page, not an item: its Moderators only, asked in the database (MCP only)",
+  ],
   ['invoke_agent', "hands item ids to a child turn that runs in the caller's scope"],
   [
     'circuit_verify',

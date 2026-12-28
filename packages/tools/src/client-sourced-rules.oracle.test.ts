@@ -392,6 +392,7 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   peer_rotate: always(LINKS),
   peer_unlink: always(LINKS),
   workspace_resource_set: always('changes what the people of a workspace read'),
+  bulletin_set: always('it changes the front page every user of a workspace reads'),
 
   // ── Runs, sandboxes, the terminal: targets the input does not name ────────
   run_plan: always(LATER),

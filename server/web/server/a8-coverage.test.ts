@@ -242,6 +242,7 @@ const A8_EXEMPT_TOOLS: readonly string[] = [
   'app_undelete',
   'ask_as_responder',
   'ask_responder',
+  'bulletin_set',
   'chat_record',
   'circuit_verify',
   'contact_create',

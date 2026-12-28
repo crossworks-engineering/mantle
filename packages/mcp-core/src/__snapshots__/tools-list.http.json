@@ -1613,7 +1613,8 @@
      "enum": [
       "pinned",
       "newest"
-     ]
+     ],
+     "description": "Which cards come first: the pinned ones, or the newest."
     },
     "lead": {
      "description": "The item that leads the board; null: the first pinned card, else the newest.",
@@ -1636,6 +1637,7 @@
        "description": "The page, note, file or present."
       },
       "label": {
+       "description": "What the card is called; null: no label.",
        "type": [
         "string",
         "null"
@@ -1647,7 +1649,8 @@
        "description": "'' shows the item's own."
       },
       "pinned": {
-       "type": "boolean"
+       "type": "boolean",
+       "description": "A pinned card comes first and stays."
       },
       "draft": {
        "type": "boolean",
