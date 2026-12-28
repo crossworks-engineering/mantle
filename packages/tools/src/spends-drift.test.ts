@@ -132,6 +132,9 @@ describe('the spends flag', () => {
 
   it('no exception is stale', () => {
     expect([...FREE_FOR_AN_APP].filter((slug) => !detected.has(slug))).toEqual([]);
+    // An app timer is refused a tool that spends (app-timers/rules.ts).
+    const free = listBuiltins().filter((t) => FREE_FOR_AN_APP.has(t.slug));
+    expect(free.map((t) => t.policy.spends)).toEqual(['none']);
   });
 
   it('nothing carries the flag without spending (it would refuse a free tool)', () => {

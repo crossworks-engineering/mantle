@@ -217,10 +217,13 @@ describe('search_nodes: the shared items that are on the topic', () => {
     ]);
   });
 
-  it('a box that refuses the passage search is still searched, and not named as silent', async () => {
+  it('a box that answers one of the two searches is searched, and not named as silent', async () => {
     box({ search: [item(101, 'of 101'), item(102, 'of 102')] });
     judge({ 'of 102': 2 });
     expect(await theirs()).toEqual([expect.objectContaining({ id: id(102), summary: 'of 102' })]);
+    box({ search_chunks: [row(103, 'c')] });
+    judge({ c: 2 });
+    expect(await theirs()).toEqual([expect.objectContaining({ id: id(103), summary: 'c' })]);
     box({});
     expect(await theirs()).toEqual([expect.objectContaining({ error: expect.any(String) })]);
   });

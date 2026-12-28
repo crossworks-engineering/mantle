@@ -81,8 +81,12 @@ async function sharedItems(ctx: ToolHandlerContext, args: SharedArgs): Promise<S
     asked,
     searchShared(ctx, 'search_chunks', { q: args.q, branch: args.branch, limit: HITS_PER_BOX }),
   ]);
-  // A box that only the passage search could not ask is still searched.
-  return { hits: await onTopic(ctx, args.q!, items.hits, passages.hits), silent: items.silent };
+  // A box that answered one of the two is searched.
+  const answered = new Set(passages.hits.map((h) => h.from.box_id));
+  return {
+    hits: await onTopic(ctx, args.q!, items.hits, passages.hits),
+    silent: items.silent.filter((s) => !answered.has(s.shared.box_id)),
+  };
 }
 
 type SharedArgs = Parameters<typeof searchShared>[2];
@@ -161,7 +165,7 @@ export const search_nodes: BuiltinToolDef = {
   // their hits come fenced, by the result's own `untrusted`. Only those hits
   // are scored by the decider, and an app or a timer gets none, so for them it
   // spends nothing (spends-drift.test.ts, shared-search.test.ts).
-  policy: { effect: 'read', spends: 'model', scope: 'any', outside: { via: 'peer' } },
+  policy: { effect: 'read', spends: 'none', scope: 'any', outside: { via: 'peer' } },
   name: 'Search nodes',
   description:
     "Hybrid full-text + semantic search across the user's entire Mantle (notes, files, emails, events, tasks, pages, telegram messages — everything). **Ranked by relevance, NOT by date.** " +
