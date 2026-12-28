@@ -18,7 +18,7 @@
     "@mantle/std": "workspace:*",
     "@mantle/tracing": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "grammy": "^1.46.0"
+    "grammy": "^1.48.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11"
