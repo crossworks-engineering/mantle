@@ -9,8 +9,8 @@
  *
  * The country comes from a file beside this one: no address leaves the box.
  * `sign-in-country.mmdb` is `user-country.mmdb` of sapics/ip-location-db
- * (public domain, PDDL 1.0); `scripts/sign-in-country-update.ts` gets a new
- * one.
+ * (public domain, PDDL 1.0). The image build replaces it with the newest
+ * (`scripts/sign-in-country-update.ts`); the one in the repo is the fallback.
  */
 import { readFileSync } from 'node:fs';
 import { BlockList, isIP } from 'node:net';
@@ -24,7 +24,7 @@ import { clientIp, clientIpKey } from '@/lib/rate-limit';
 /** What the file holds of an address. */
 type CountryRow = CountryResponse & { country_code?: string };
 
-export const SIGN_IN_COUNTRY_FILE = join(import.meta.dirname, 'sign-in-country.mmdb');
+const SIGN_IN_COUNTRY_FILE = join(import.meta.dirname, 'sign-in-country.mmdb');
 
 /** What a refused person reads. */
 export const SIGN_IN_COUNTRY_MESSAGE =

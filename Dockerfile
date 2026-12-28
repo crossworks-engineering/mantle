@@ -478,6 +478,12 @@ ENV MANTLE_BUILD_TIME=$MANTLE_BUILD_TIME
 # route manifest, and the share-runtime bundle (Tailwind styles + share
 # islands + KaTeX) for the server-rendered /s + /print surfaces.
 RUN bun run --cwd server/web build
+# The newest country file for the sign-in countries rule (docs/policy.md), so
+# each release has the ranges of its day. After MANTLE_GIT_SHA, so no cached
+# layer answers for a new commit. A failed download never stops a release: the
+# file in the repo stays.
+RUN timeout 120 bun run --cwd server/web sign-in-country:update \
+    || echo "WARNING: country file not updated, the one in the repo stays"
 # Node leaves the run image: scripts/drop-node.sh, after the last step that
 # needs Node. `pnpm` stays as a small command (scripts/pnpm-shim.sh).
 RUN sh scripts/drop-node.sh

@@ -345,8 +345,13 @@ per address.
 [sapics/ip-location-db](https://github.com/sapics/ip-location-db), public
 domain, PDDL 1.0). No address leaves the box. An address the file does not know
 is refused. A private address (the office network, a VPN such as Tailscale) is
-in no country and passes. The data ages with the image; get a new file with
-`bun run --cwd server/web sign-in-country:update` and commit it.
+in no country and passes.
+
+Ranges move between countries, so each image build gets the newest file and
+checks it (its published checksum, and a few addresses whose country is known).
+If that fails, the build keeps the file in the repo and says so in its log. A
+box gets new ranges when it is updated. By hand:
+`bun run --cwd server/web sign-in-country:update`.
 
 **Behind a gateway.** The check reads the address the rate limits read. If
 something stands in front of Caddy that the box does not know, every person has
