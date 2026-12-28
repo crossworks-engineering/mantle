@@ -31,7 +31,7 @@ import {
 } from '@mantle/db';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
 import { peerCallTarget } from '@mantle/content';
-import { UUID_RE } from '@mantle/std';
+import { TimeoutError, UUID_RE, withTimeout } from '@mantle/std';
 import { egressFetch } from '@mantle/std/egress';
 import { log } from '@mantle/tracing';
 import type { ToolHandlerResult } from './types';
@@ -149,16 +149,12 @@ export async function sharedRead(
   args: Record<string, unknown>,
   opts: { ws?: string; cap?: number; waitMs?: number } = {},
 ): Promise<ToolHandlerResult> {
-  if (opts.waitMs !== undefined) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<ToolHandlerResult>((done) => {
-      timer = setTimeout(() => done({ ok: false, error: SHARED_UNREACHABLE }), opts.waitMs);
-    });
-    return Promise.race([readNow(ownerId, peerId, tool, args, opts), late]).finally(() =>
-      clearTimeout(timer),
-    );
-  }
-  return readNow(ownerId, peerId, tool, args, opts);
+  const read = readNow(ownerId, peerId, tool, args, opts);
+  if (opts.waitMs === undefined) return read;
+  return withTimeout(read, opts.waitMs, 'shared read').catch((err: unknown) => {
+    if (err instanceof TimeoutError) return { ok: false, error: SHARED_UNREACHABLE };
+    throw err;
+  });
 }
 
 /** The read itself. */
