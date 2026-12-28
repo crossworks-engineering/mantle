@@ -1,6 +1,6 @@
 {
  "admin/oauth/rw/null/[]/false:": {
-  "sha256": "303313d768b240d0b6750845aba7fd8d0b5f7db4802564fc758a08712e705856",
+  "sha256": "f881a031293db7e15d321786437d302e4c3898cb47cfb16aff2ea245375482b5",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -53,6 +53,7 @@
    "formula_update",
    "journal_resolve_gap",
    "journal_update",
+   "kb_set",
    "messenger_attachment_save",
    "messenger_create",
    "messenger_mark_read",
@@ -210,6 +211,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -264,7 +266,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "70d2298c4b603d2c59248d14e7cf4e366d69b968aa3c51e5277dcc54b7dec6f4",
+  "sha256": "2049d594dbc4edf8f3dbcdb2d2601eeaad71a41b6165803abe6304682857517d",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -336,6 +338,7 @@
    "journal_create",
    "journal_resolve_gap",
    "journal_update",
+   "kb_set",
    "location_save",
    "messenger_attachment_save",
    "messenger_create",
@@ -590,6 +593,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -674,7 +678,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "9dcbdd05e9128cafc69588ca58473ebb060c483cc5ce6b6f30c02330777592fb",
+  "sha256": "9fd68af54554c25881db7ea9b96e882386d2c13c0965fe93af6923f242fea4f9",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -737,6 +741,7 @@
    "journal_create",
    "journal_resolve_gap",
    "journal_update",
+   "kb_set",
    "location_save",
    "messenger_attachment_save",
    "messenger_create",
@@ -945,6 +950,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -1016,7 +1022,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:": {
-  "sha256": "738fc0447cc3da8a2fb0ebdd9e3906e35fb5d70e6307b9cfcc5a2129d783e8ab",
+  "sha256": "9c43b27ea8862b9c95d984e0b5624f8c87ba2c56d838caabbeb2fd7b70e09884",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -1077,6 +1083,7 @@
    "journal_create",
    "journal_resolve_gap",
    "journal_update",
+   "kb_set",
    "location_save",
    "messenger_attachment_save",
    "messenger_create",
@@ -1257,6 +1264,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -1320,7 +1328,7 @@
   ]
  },
  "admin/key/rw/null/[]/false:": {
-  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
+  "sha256": "6d5b04aab7bca9d77fdfcc748e9a089e4606c1cb8eab44ceefd1c93681d17dc6",
   "names": [
    "app_data_write",
    "event_create",
@@ -1477,6 +1485,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -1523,7 +1532,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4202e60ee3936f430e8144ad8abec50153e207cc9265e76c3e97f57ddda6414b",
+  "sha256": "513190965a574cf25ba55277d46de63a1c22fffac0c9cc75a3f24b0d1bd82cd9",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1711,6 +1720,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -1773,7 +1783,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:settings": {
-  "sha256": "e0b57fe7dd30f5fc945a20c3cd8b98f9c6243b8edc6fd805865b9cf42b1de360",
+  "sha256": "198e4f89511910ea44eafbe77b358e45b596b985f5c973ba7f19902e11fefd00",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -1950,6 +1960,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -2007,7 +2018,7 @@
   ]
  },
  "admin/key/rw/null/[]/true:": {
-  "sha256": "d096ede574dd2b14d16a145edf4eaa6fb2d71bd157638e1d96385e713c549cd8",
+  "sha256": "82f37c02e228e9e269784e9b8a3b2e55ed0d3b70b9d6b4807afad042403a36e8",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2178,6 +2189,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -2411,7 +2423,7 @@
   "names": []
  },
  "admin/peer/rw/null/[]/false:": {
-  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
+  "sha256": "6d5b04aab7bca9d77fdfcc748e9a089e4606c1cb8eab44ceefd1c93681d17dc6",
   "names": [
    "app_data_write",
    "event_create",
@@ -2568,6 +2580,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -2614,7 +2627,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4202e60ee3936f430e8144ad8abec50153e207cc9265e76c3e97f57ddda6414b",
+  "sha256": "513190965a574cf25ba55277d46de63a1c22fffac0c9cc75a3f24b0d1bd82cd9",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -2802,6 +2815,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -2864,7 +2878,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:settings": {
-  "sha256": "e0b57fe7dd30f5fc945a20c3cd8b98f9c6243b8edc6fd805865b9cf42b1de360",
+  "sha256": "198e4f89511910ea44eafbe77b358e45b596b985f5c973ba7f19902e11fefd00",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3041,6 +3055,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -3098,7 +3113,7 @@
   ]
  },
  "admin/peer/rw/null/[]/true:": {
-  "sha256": "d096ede574dd2b14d16a145edf4eaa6fb2d71bd157638e1d96385e713c549cd8",
+  "sha256": "82f37c02e228e9e269784e9b8a3b2e55ed0d3b70b9d6b4807afad042403a36e8",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3269,6 +3284,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -3322,7 +3338,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
+  "sha256": "6d5b04aab7bca9d77fdfcc748e9a089e4606c1cb8eab44ceefd1c93681d17dc6",
   "names": [
    "app_data_write",
    "event_create",
@@ -3479,6 +3495,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -3525,7 +3542,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "06374e95dffeef83b83531bff940b4d081890e6ecd9d8d59a6ce45d2cc197530",
+  "sha256": "f1241d3cf46a3748d32c091af8ce2b7424264d8f2e0e06450d4b909926263e31",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3716,6 +3733,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -3778,7 +3796,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "c4cebc92dbee2a73f3fd612f13dfd6b586c13c9287d3a8a225a9c9a8ae0deb80",
+  "sha256": "24c4b554a1342777e2737245286aa7f57b83896f2eafcca34e03f796fcbef9f2",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -3956,6 +3974,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -4013,7 +4032,7 @@
   ]
  },
  "admin/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "0b193508d446f0a5d0833188aca85130c2d84ee3c87b3b340e978bf1a132a69a",
+  "sha256": "dc4b1e2e15015c1944854b9567297bb4f94c940bc9902643bcbfd47d572806a4",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -4185,6 +4204,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -4238,7 +4258,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/false:": {
-  "sha256": "50d571acec8041bc2204a51fdfd3e6a12e554cc5d9ab8356105858534ce7b39b",
+  "sha256": "f9f82376f1a51d5e32b8f0bceab54246bb462f464b4918e4222327dd7c7b1242",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4293,6 +4313,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -4347,7 +4368,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "c27b30f0101b845c26f1a7ac32d5bb457a3a67e8c02dbe3476e75f54356867c0",
+  "sha256": "2a5f18ce39051673c7947d98e1846f4eef15ad6e59699d487c165799de6d1564",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4419,6 +4440,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -4501,7 +4523,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings": {
-  "sha256": "4e5cd1fedcf2bbeb15303ec4373e61c97fff1908a511a396369766d5ad1249d1",
+  "sha256": "1d9850c6ec10d483c69fb7b9431ab352d59237214a162e6fcba813913984d8b0",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4564,6 +4586,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -4633,7 +4656,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:": {
-  "sha256": "e87e788b7cef8ce518abc67cc4024dad13a6fde593f93cd650d26558d77cf66c",
+  "sha256": "b5e08ffae035986bbfbc4ccb9fe6c06ed41ab802eb43750bdd7d3775a5d2efe1",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4690,6 +4713,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -4752,7 +4776,7 @@
   ]
  },
  "admin/key/ro/null/[]/false:": {
-  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
+  "sha256": "da95efb04b7c81e3881f4cf0239236447c3dc1b453150caa45915848689e3cfb",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4806,6 +4830,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -4852,7 +4877,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
+  "sha256": "13b67c073669e665702beb68d807f41039054a465fe38c4434884965fe717e66",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4920,6 +4945,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -4980,7 +5006,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:settings": {
-  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
+  "sha256": "3bed8c5ba6c0405fd807fe87d3ef776fadaacfadc7ef4752d5df795b141ec721",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5040,6 +5066,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -5095,7 +5122,7 @@
   ]
  },
  "admin/key/ro/null/[]/true:": {
-  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
+  "sha256": "809388e931d234000c1ea5de283f9263127eb5cc166b53c1800ed7d4e0d94c0a",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5150,6 +5177,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -5310,7 +5338,7 @@
   "names": []
  },
  "admin/peer/ro/null/[]/false:": {
-  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
+  "sha256": "da95efb04b7c81e3881f4cf0239236447c3dc1b453150caa45915848689e3cfb",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5364,6 +5392,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -5410,7 +5439,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
+  "sha256": "13b67c073669e665702beb68d807f41039054a465fe38c4434884965fe717e66",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5478,6 +5507,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -5538,7 +5568,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:settings": {
-  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
+  "sha256": "3bed8c5ba6c0405fd807fe87d3ef776fadaacfadc7ef4752d5df795b141ec721",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5598,6 +5628,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -5653,7 +5684,7 @@
   ]
  },
  "admin/peer/ro/null/[]/true:": {
-  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
+  "sha256": "809388e931d234000c1ea5de283f9263127eb5cc166b53c1800ed7d4e0d94c0a",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5708,6 +5739,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -5760,7 +5792,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
+  "sha256": "da95efb04b7c81e3881f4cf0239236447c3dc1b453150caa45915848689e3cfb",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5814,6 +5846,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -5860,7 +5893,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
+  "sha256": "13b67c073669e665702beb68d807f41039054a465fe38c4434884965fe717e66",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -5928,6 +5961,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -5988,7 +6022,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
+  "sha256": "3bed8c5ba6c0405fd807fe87d3ef776fadaacfadc7ef4752d5df795b141ec721",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -6048,6 +6082,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -6103,7 +6138,7 @@
   ]
  },
  "admin/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
+  "sha256": "809388e931d234000c1ea5de283f9263127eb5cc166b53c1800ed7d4e0d94c0a",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -6158,6 +6193,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -6210,7 +6246,7 @@
   ]
  },
  "member/oauth/rw/null/[]/false:": {
-  "sha256": "303313d768b240d0b6750845aba7fd8d0b5f7db4802564fc758a08712e705856",
+  "sha256": "f881a031293db7e15d321786437d302e4c3898cb47cfb16aff2ea245375482b5",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -6263,6 +6299,7 @@
    "formula_update",
    "journal_resolve_gap",
    "journal_update",
+   "kb_set",
    "messenger_attachment_save",
    "messenger_create",
    "messenger_mark_read",
@@ -6420,6 +6457,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -6474,7 +6512,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "70d2298c4b603d2c59248d14e7cf4e366d69b968aa3c51e5277dcc54b7dec6f4",
+  "sha256": "2049d594dbc4edf8f3dbcdb2d2601eeaad71a41b6165803abe6304682857517d",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6546,6 +6584,7 @@
    "journal_create",
    "journal_resolve_gap",
    "journal_update",
+   "kb_set",
    "location_save",
    "messenger_attachment_save",
    "messenger_create",
@@ -6800,6 +6839,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -6884,7 +6924,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "9dcbdd05e9128cafc69588ca58473ebb060c483cc5ce6b6f30c02330777592fb",
+  "sha256": "9fd68af54554c25881db7ea9b96e882386d2c13c0965fe93af6923f242fea4f9",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -6947,6 +6987,7 @@
    "journal_create",
    "journal_resolve_gap",
    "journal_update",
+   "kb_set",
    "location_save",
    "messenger_attachment_save",
    "messenger_create",
@@ -7155,6 +7196,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -7226,7 +7268,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:": {
-  "sha256": "738fc0447cc3da8a2fb0ebdd9e3906e35fb5d70e6307b9cfcc5a2129d783e8ab",
+  "sha256": "9c43b27ea8862b9c95d984e0b5624f8c87ba2c56d838caabbeb2fd7b70e09884",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -7287,6 +7329,7 @@
    "journal_create",
    "journal_resolve_gap",
    "journal_update",
+   "kb_set",
    "location_save",
    "messenger_attachment_save",
    "messenger_create",
@@ -7467,6 +7510,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -7530,7 +7574,7 @@
   ]
  },
  "member/key/rw/null/[]/false:": {
-  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
+  "sha256": "6d5b04aab7bca9d77fdfcc748e9a089e4606c1cb8eab44ceefd1c93681d17dc6",
   "names": [
    "app_data_write",
    "event_create",
@@ -7687,6 +7731,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -7733,7 +7778,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4202e60ee3936f430e8144ad8abec50153e207cc9265e76c3e97f57ddda6414b",
+  "sha256": "513190965a574cf25ba55277d46de63a1c22fffac0c9cc75a3f24b0d1bd82cd9",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -7921,6 +7966,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -7983,7 +8029,7 @@
   ]
  },
  "member/key/rw/null/[]/true:settings": {
-  "sha256": "e0b57fe7dd30f5fc945a20c3cd8b98f9c6243b8edc6fd805865b9cf42b1de360",
+  "sha256": "198e4f89511910ea44eafbe77b358e45b596b985f5c973ba7f19902e11fefd00",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8160,6 +8206,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -8217,7 +8264,7 @@
   ]
  },
  "member/key/rw/null/[]/true:": {
-  "sha256": "d096ede574dd2b14d16a145edf4eaa6fb2d71bd157638e1d96385e713c549cd8",
+  "sha256": "82f37c02e228e9e269784e9b8a3b2e55ed0d3b70b9d6b4807afad042403a36e8",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -8388,6 +8435,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -8621,7 +8669,7 @@
   "names": []
  },
  "member/peer/rw/null/[]/false:": {
-  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
+  "sha256": "6d5b04aab7bca9d77fdfcc748e9a089e4606c1cb8eab44ceefd1c93681d17dc6",
   "names": [
    "app_data_write",
    "event_create",
@@ -8778,6 +8826,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -8824,7 +8873,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "4202e60ee3936f430e8144ad8abec50153e207cc9265e76c3e97f57ddda6414b",
+  "sha256": "513190965a574cf25ba55277d46de63a1c22fffac0c9cc75a3f24b0d1bd82cd9",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9012,6 +9061,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -9074,7 +9124,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:settings": {
-  "sha256": "e0b57fe7dd30f5fc945a20c3cd8b98f9c6243b8edc6fd805865b9cf42b1de360",
+  "sha256": "198e4f89511910ea44eafbe77b358e45b596b985f5c973ba7f19902e11fefd00",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9251,6 +9301,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -9308,7 +9359,7 @@
   ]
  },
  "member/peer/rw/null/[]/true:": {
-  "sha256": "d096ede574dd2b14d16a145edf4eaa6fb2d71bd157638e1d96385e713c549cd8",
+  "sha256": "82f37c02e228e9e269784e9b8a3b2e55ed0d3b70b9d6b4807afad042403a36e8",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9479,6 +9530,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -9532,7 +9584,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "f70c558e8dfd732879fa1a51c17844726b58f1958342e5deeb4d66d04a17beea",
+  "sha256": "6d5b04aab7bca9d77fdfcc748e9a089e4606c1cb8eab44ceefd1c93681d17dc6",
   "names": [
    "app_data_write",
    "event_create",
@@ -9689,6 +9741,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -9735,7 +9788,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "06374e95dffeef83b83531bff940b4d081890e6ecd9d8d59a6ce45d2cc197530",
+  "sha256": "f1241d3cf46a3748d32c091af8ce2b7424264d8f2e0e06450d4b909926263e31",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -9926,6 +9979,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -9988,7 +10042,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "c4cebc92dbee2a73f3fd612f13dfd6b586c13c9287d3a8a225a9c9a8ae0deb80",
+  "sha256": "24c4b554a1342777e2737245286aa7f57b83896f2eafcca34e03f796fcbef9f2",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10166,6 +10220,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -10223,7 +10278,7 @@
   ]
  },
  "member/peer/rw/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "0b193508d446f0a5d0833188aca85130c2d84ee3c87b3b340e978bf1a132a69a",
+  "sha256": "dc4b1e2e15015c1944854b9567297bb4f94c940bc9902643bcbfd47d572806a4",
   "names": [
    "app_data_write",
    "content_supersede",
@@ -10395,6 +10450,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -10448,7 +10504,7 @@
   ]
  },
  "member/oauth/ro/null/[]/false:": {
-  "sha256": "50d571acec8041bc2204a51fdfd3e6a12e554cc5d9ab8356105858534ce7b39b",
+  "sha256": "f9f82376f1a51d5e32b8f0bceab54246bb462f464b4918e4222327dd7c7b1242",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10503,6 +10559,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -10557,7 +10614,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "c27b30f0101b845c26f1a7ac32d5bb457a3a67e8c02dbe3476e75f54356867c0",
+  "sha256": "2a5f18ce39051673c7947d98e1846f4eef15ad6e59699d487c165799de6d1564",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10629,6 +10686,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -10711,7 +10769,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings": {
-  "sha256": "4e5cd1fedcf2bbeb15303ec4373e61c97fff1908a511a396369766d5ad1249d1",
+  "sha256": "1d9850c6ec10d483c69fb7b9431ab352d59237214a162e6fcba813913984d8b0",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10774,6 +10832,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -10843,7 +10902,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:": {
-  "sha256": "e87e788b7cef8ce518abc67cc4024dad13a6fde593f93cd650d26558d77cf66c",
+  "sha256": "b5e08ffae035986bbfbc4ccb9fe6c06ed41ab802eb43750bdd7d3775a5d2efe1",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10900,6 +10959,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -10962,7 +11022,7 @@
   ]
  },
  "member/key/ro/null/[]/false:": {
-  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
+  "sha256": "da95efb04b7c81e3881f4cf0239236447c3dc1b453150caa45915848689e3cfb",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11016,6 +11076,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -11062,7 +11123,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
+  "sha256": "13b67c073669e665702beb68d807f41039054a465fe38c4434884965fe717e66",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11130,6 +11191,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -11190,7 +11252,7 @@
   ]
  },
  "member/key/ro/null/[]/true:settings": {
-  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
+  "sha256": "3bed8c5ba6c0405fd807fe87d3ef776fadaacfadc7ef4752d5df795b141ec721",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11250,6 +11312,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -11305,7 +11368,7 @@
   ]
  },
  "member/key/ro/null/[]/true:": {
-  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
+  "sha256": "809388e931d234000c1ea5de283f9263127eb5cc166b53c1800ed7d4e0d94c0a",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11360,6 +11423,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -11520,7 +11584,7 @@
   "names": []
  },
  "member/peer/ro/null/[]/false:": {
-  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
+  "sha256": "da95efb04b7c81e3881f4cf0239236447c3dc1b453150caa45915848689e3cfb",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11574,6 +11638,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -11620,7 +11685,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
+  "sha256": "13b67c073669e665702beb68d807f41039054a465fe38c4434884965fe717e66",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11688,6 +11753,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -11748,7 +11814,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:settings": {
-  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
+  "sha256": "3bed8c5ba6c0405fd807fe87d3ef776fadaacfadc7ef4752d5df795b141ec721",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11808,6 +11874,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -11863,7 +11930,7 @@
   ]
  },
  "member/peer/ro/null/[]/true:": {
-  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
+  "sha256": "809388e931d234000c1ea5de283f9263127eb5cc166b53c1800ed7d4e0d94c0a",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -11918,6 +11985,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -11970,7 +12038,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/false:": {
-  "sha256": "4efd3b3eca4e8eea8885a2892906cd24363a9f4099cbda1fdbd9babbdd2aa6f4",
+  "sha256": "da95efb04b7c81e3881f4cf0239236447c3dc1b453150caa45915848689e3cfb",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12024,6 +12092,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -12070,7 +12139,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "01edb51f40afdba889dfcb144505b51a500cbc422e3534951a10861be252f1aa",
+  "sha256": "13b67c073669e665702beb68d807f41039054a465fe38c4434884965fe717e66",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12138,6 +12207,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -12198,7 +12268,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:settings": {
-  "sha256": "e11eb44cb9e3309f022b7ade6098ccc566d2e7be1497c4fa76cfa59954f7727c",
+  "sha256": "3bed8c5ba6c0405fd807fe87d3ef776fadaacfadc7ef4752d5df795b141ec721",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12258,6 +12328,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
@@ -12313,7 +12384,7 @@
   ]
  },
  "member/peer/ro/null/[\"email_send\",\"web_crawl\",\"telegram_send\"]/true:": {
-  "sha256": "4d6d5828c5966627dfd03448e1189504d19c3be0e6b17c2194c3bf84850eb1ba",
+  "sha256": "809388e931d234000c1ea5de283f9263127eb5cc166b53c1800ed7d4e0d94c0a",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -12368,6 +12439,7 @@
    "graph_path",
    "journal_get",
    "journal_list",
+   "kb_read",
    "location_distance",
    "location_nearby",
    "messenger_directory",
