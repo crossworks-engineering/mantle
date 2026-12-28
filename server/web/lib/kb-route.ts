@@ -1,0 +1,31 @@
+/**
+ * The knowledge base's route runs its MCP tools (@mantle/tools kb/tools.ts)
+ * through dispatch and the one gate, as the signed-in login's own web call,
+ * as the Bulletin's does. So the screen and an agent read and set the same
+ * thing by one implementation. The route's policy has answered the caller
+ * first (docs/knowledge-base.md).
+ */
+import { NextResponse } from '@/server/http-compat';
+import { dispatchTool, getBuiltin, ownerWebCaller } from '@mantle/tools';
+import type { Tool } from '@mantle/db';
+
+/** Run the builtin `slug` for the signed-in login (the route's ownerCaller:
+ *  `id` the brain, `actor.id` the login); a refusal answers `failStatus`
+ *  with the tool's own words. */
+export async function runKbTool(
+  slug: 'kb_read' | 'kb_set',
+  input: Record<string, unknown>,
+  user: { id: string; actor: { id: string } },
+  failStatus = 400,
+): Promise<Response> {
+  const def = getBuiltin(slug);
+  if (!def) return NextResponse.json({ error: 'internal error' }, { status: 500 });
+  const row = { slug: def.slug, handler: { kind: 'builtin', ref: def.slug } } as unknown as Tool;
+  const result = await dispatchTool(row, input, {
+    ownerId: user.id,
+    surface: { kind: 'web', loginId: user.actor.id },
+    caller: ownerWebCaller(),
+  });
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: failStatus });
+  return NextResponse.json(result.output);
+}

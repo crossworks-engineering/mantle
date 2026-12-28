@@ -71,6 +71,7 @@ const EMBEDDING_READS = [
   'recall_match',
   'find_window',
   'read_result',
+  'kb_read',
 ] as const;
 
 /** A write of read tools to a table that is no item table: it runs as

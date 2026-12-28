@@ -39,6 +39,7 @@ export const TOOL_AREA_GLOSSES: Readonly<Record<string, string>> = {
   folder: 'folders that hold files and pages; the notes tree is `tree`',
   formula: 'saved formulas and calculations',
   journal: "first-person journal entries about the owner's life",
+  kb: "a workspace's knowledge base: read it, search in it, lay out its sections",
   location: 'saved places, distances, places nearby',
   messenger: 'chats with people: direct chats, groups, send, read',
   model: 'model catalog with prices, and the curated model pools',

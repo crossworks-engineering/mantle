@@ -160,6 +160,8 @@
   "journal_list": "read",
   "journal_resolve_gap": "write",
   "journal_update": "write",
+  "kb_read": "read",
+  "kb_set": "write",
   "location_distance": "read",
   "location_nearby": "read",
   "location_save": "write",

@@ -453,6 +453,7 @@ const WORKSPACE_TURN_NO_ITEMS: ReadonlyMap<string, string> = new Map([
     'names a circuit, not an item: it writes only its answers on a drawing file the caller may edit (assertItemRight asks) and crop files in Auto-filed',
   ],
   ['route_map', 'draws a map for the reply; it changes no item'],
+  ['kb_set', "a workspace's own setting: its definer asks for a Moderator (0423)"],
   ['messenger_create', "a chat, not an item: with people in the caller's directory (MCP only)"],
   ['messenger_send', 'a message as the caller in a chat it is in, not an item (MCP only)'],
   ['messenger_mark_read', "the caller's own read cursor, not an item (MCP only)"],

@@ -270,6 +270,7 @@ const A8_EXEMPT_TOOLS: readonly string[] = [
   'journal_get',
   'journal_resolve_gap',
   'journal_update',
+  'kb_set',
   'location_save',
   'messenger_create',
   'messenger_mark_read',

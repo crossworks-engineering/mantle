@@ -342,6 +342,7 @@ const LISTS: Record<string, readonly string[]> = {
     'gateway_service_list',
     'gateway_service_set',
     'invoke_agent',
+    'kb_set',
     'peer_link',
     'peer_rotate',
     'peer_unlink',

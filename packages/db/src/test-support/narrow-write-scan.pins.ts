@@ -673,6 +673,8 @@ export const NARROW_SCAN_FN_DECIDED: Readonly<Record<string, string>> = Object.f
     'denied to the narrow role by name (NARROW_DENIED_FUNCTIONS, its reason there): its narrow callers run at a full-route spot, its others in a login scope or full system work',
   mantle_ws_set_bulletin:
     'denied to the narrow role by name (NARROW_DENIED_FUNCTIONS, its reason there): its narrow callers run at a full-route spot, its others in a login scope or full system work',
+  mantle_ws_set_kb:
+    'denied to the narrow role by name (NARROW_DENIED_FUNCTIONS, its reason there): its narrow callers run at a full-route spot, its others in a login scope or full system work',
   mantle_ws_set_contact:
     'denied to the narrow role by name (NARROW_DENIED_FUNCTIONS, its reason there): its narrow callers run at a full-route spot, its others in a login scope or full system work',
   mantle_ws_set_landing:
@@ -700,6 +702,7 @@ export const NARROW_SCAN_FN_SYSTEM_FILES: Readonly<Record<string, string>> = Obj
  *  exact (a new call, in any file, fails; so does one gone: shrink it). */
 export const NARROW_SCAN_FN_OPEN: Readonly<Record<string, number>> = Object.freeze({
   'packages/tools/src/ee/bulletin/board.ts mantle_ws_set_bulletin': 1,
+  'packages/tools/src/kb/kb.ts mantle_ws_set_kb': 1,
   'packages/content/src/admin-acts.ts mantle_app_trash_act': 1,
   'packages/content/src/admin-acts.ts mantle_entity_merge': 1,
   'packages/content/src/admin-acts.ts mantle_share_close_admin': 1,

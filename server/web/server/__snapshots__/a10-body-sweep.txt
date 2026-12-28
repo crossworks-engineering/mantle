@@ -3020,3 +3020,10 @@ POST /api/pages/:id/history/:sid/restore owner empty => 404 application/json {"e
 POST /api/pages/:id/history/:sid/restore owner nul => 404 application/json {"error":"not found"}
 POST /api/pages/:id/history/:sid/restore owner array => 400 application/json {"error":"Invalid input: expected object, received array"}
 POST /api/pages/:id/history/:sid/restore owner chunked => 413 application/json {"error":"This request is too large (at most 128 MB).","reason":"body-too-large"}
+# 2026-12-28 (the knowledge base of a workspace, migration 0423): PUT /api/kb had no route on main; its cells are the branch's own answers
+PUT /api/kb owner valid => 400 application/json {"error":"workspace: Invalid input: expected string, received undefined"}
+PUT /api/kb owner malformed => 400 application/json {"error":"invalid JSON"}
+PUT /api/kb owner empty => 400 application/json {"error":"workspace: Invalid input: expected string, received undefined"}
+PUT /api/kb owner nul => 400 application/json {"error":"workspace: Invalid input: expected string, received undefined"}
+PUT /api/kb owner array => 400 application/json {"error":"Invalid input: expected record, received array"}
+PUT /api/kb owner chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}

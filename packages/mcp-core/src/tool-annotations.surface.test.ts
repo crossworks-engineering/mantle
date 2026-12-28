@@ -155,6 +155,7 @@ describe('MCP tool hints on the surface', () => {
       'formula_update',
       'gateway_service_set',
       'journal_delete',
+      'kb_set',
       'note_delete',
       'note_update',
       'page_delete',

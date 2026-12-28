@@ -136,6 +136,12 @@ const SITES: Record<string, Site> = {
     scope: 'call',
     why: 'the public API v1 (table rows): the route checked an admin first (getOwnerOr401)',
   },
+  'server/web/lib/kb-route.ts': {
+    calls: 1,
+    surface: /surface: \{ kind: 'web', loginId: user\.actor\.id \}/,
+    scope: 'call',
+    why: 'the knowledge base route runs its two tools for the calling login, on the web surface',
+  },
   'server/web/lib/control/tool-channel.ts': {
     calls: 1,
     surface: OWNER('api'),

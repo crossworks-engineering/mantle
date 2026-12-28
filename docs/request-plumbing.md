@@ -637,7 +637,7 @@ member logins (6):
   GET /api/member/push/subscriptions
   GET /api/member/realtime
   PUT /api/member/push/preferences
-owner rows open to members (164):
+owner rows open to members (166):
   DELETE /api/apps/:id
   DELETE /api/apps/:id/cover
   DELETE /api/apps/:id/draft
@@ -679,6 +679,7 @@ owner rows open to members (164):
   GET /api/formulas
   GET /api/formulas/:id
   GET /api/home
+  GET /api/kb
   GET /api/mcp-calls
   GET /api/mentions/search
   GET /api/nodes/:id
@@ -798,6 +799,7 @@ owner rows open to members (164):
   POST /api/v1/tasks
   PUT /api/apps/:id/draft
   PUT /api/draws/:id/draft
+  PUT /api/kb
   PUT /api/pages/:id/draft
   PUT /api/recall/maps/:id/cards/:card
   PUT /api/tables/:id/draft

@@ -201,6 +201,7 @@ export { RECALL_OWNER_TOOLS } from './builtins-recall-owner';
 export { EVENT_TOOLS } from './builtins-events';
 export { PEER_TOOLS } from './builtins-peers';
 export { SHARED_TOOLS } from './builtins-shared';
+export { KB_TOOLS } from './kb/tools';
 export { EMAIL_TOOLS } from './builtins-email';
 export { TERMINAL_TOOLS, TERMINAL_TOOL_SLUGS } from './builtins-terminal';
 export { SANDBOX_TOOLS, SANDBOX_TOOL_SLUGS } from './builtins-sandbox';

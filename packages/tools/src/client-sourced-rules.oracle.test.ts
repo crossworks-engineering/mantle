@@ -154,6 +154,7 @@ const MAIN_WRITE_RULES: Readonly<Record<string, MainRule>> = {
   model_pool_remove: free('model routing'),
   set_timezone: free("the owner's time zone"),
   messenger_send: free('a message the caller writes as itself in a chat it is in'),
+  kb_set: always('it changes a view every user of a workspace reads'),
   messenger_create: free('a chat the caller starts with people in its directory'),
   messenger_mark_read: free("the caller's own read cursor"),
   messenger_update: free("a chat's settings, as its group admin may set them by hand"),

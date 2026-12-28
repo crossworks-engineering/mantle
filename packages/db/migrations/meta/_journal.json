@@ -2955,6 +2955,13 @@
       "when": 1793404860000,
       "tag": "0422_switchboard",
       "breakpoints": true
+    },
+    {
+      "idx": 423,
+      "version": "7",
+      "when": 1793491200000,
+      "tag": "0423_workspace_kb",
+      "breakpoints": true
     }
   ]
 }

@@ -3194,6 +3194,116 @@
   }
  },
  {
+  "name": "kb_set",
+  "description": "Lay out the knowledge base of a workspace you moderate: its title, what to read first, and its sections in order. Give only what changes, but a list always whole: read `settings` with kb_read first, and send every section back with its id. A section shows a folder of Pages, Files or Present (live, with its subfolders) or items you pick. The workspace must hold them. No item is moved, changed or shared by this.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "workspace": {
+     "type": "string",
+     "description": "The workspace's id."
+    },
+    "on": {
+     "type": "boolean",
+     "description": "Off, only its Moderators see it."
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 120,
+     "description": "'' shows the workspace's name."
+    },
+    "intro": {
+     "type": "string",
+     "maxLength": 400,
+     "description": "A short text under the title."
+    },
+    "start": {
+     "maxItems": 5,
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "The ids of the items to read first, in order."
+    },
+    "sections": {
+     "maxItems": 40,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "As kb_read gave it; none for a new section."
+       },
+       "title": {
+        "type": "string",
+        "maxLength": 80,
+        "description": "Its name, as readers see it."
+       },
+       "description": {
+        "type": "string",
+        "maxLength": 200,
+        "description": "What it holds, in a line."
+       },
+       "icon": {
+        "type": "string",
+        "enum": [
+         "checklist",
+         "shield",
+         "tool",
+         "flag",
+         "book",
+         "lamp",
+         "course",
+         "form"
+        ],
+        "description": "Its picture."
+       },
+       "step": {
+        "type": "boolean",
+        "description": "Show it as a step of the work, in order, above the other sections."
+       },
+       "hidden": {
+        "type": "boolean",
+        "description": "Keep it in the layout, show it to nobody."
+       },
+       "folder": {
+        "description": "A folder’s id: the section shows what is filed in it.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "items": {
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Without a folder: the ids of pages, files and presents, in order."
+       }
+      },
+      "required": [
+       "title"
+      ]
+     },
+     "description": "Every section, in order."
+    }
+   },
+   "required": [
+    "workspace"
+   ],
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "kb_set",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "location_save",
   "description": "Persist a place (coordinates + reverse-geocoded address) as a `location` node so future turns near the same spot can reuse it without re-calling the geocoding API. Call this AFTER mapbox_reverse_geocode resolves an address for coordinates you don't already have saved (check location_nearby first). The place is indexed into the memory core (searchable via search_nodes). `title` defaults to the address; pass a friendly label (e.g. 'home', 'the office') and `tags` when you know them.",
   "inputSchema": {
@@ -13237,6 +13347,36 @@
   },
   "annotations": {
    "title": "journal_list",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "kb_read",
+  "description": "Read a workspace's knowledge base: its pages, files and presents in the sections its Moderators laid out. With no argument it lists the workspaces that have one (and those you moderate). With `workspace` it returns the front page: what to read first, the sections, the latest changes. Add `section` for every item of one section, or `q` to search only what is in the knowledge base. An item's `id` is the item itself: read it with page_get, file_read or present_get.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "workspace": {
+     "type": "string",
+     "description": "The workspace's id."
+    },
+    "section": {
+     "type": "string",
+     "description": "A section's id, from the front page."
+    },
+    "q": {
+     "type": "string",
+     "maxLength": 400,
+     "description": "What to look for."
+    }
+   },
+   "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "annotations": {
+   "title": "kb_read",
    "readOnlyHint": true,
    "destructiveHint": false,
    "idempotentHint": true,

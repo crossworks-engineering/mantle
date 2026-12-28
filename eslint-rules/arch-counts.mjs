@@ -497,6 +497,8 @@ export const KIND_LIST_ALLOW = Object.freeze({
     'the access matrix oracle (actionApplies): which kinds an action changes, written from the guide so the matrix can catch the code',
   'packages/tools/src/ee/bulletin/board.ts':
     'the kinds a Bulletin card opens: the ones its screen has a reader for here and on a linked box, an EE choice the base registry does not carry',
+  'packages/tools/src/kb/kb.ts':
+    'the kinds a knowledge base section holds: the ones its screen has a reader for, a choice of that view',
   'packages/db/src/matrix/test-support/a8-grid.ts':
     "the access matrix grid's content tables and draft columns per kind: the schema's tables, which the grid writes to directly",
   'packages/runtime/src/assistant/stage-label.ts':

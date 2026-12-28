@@ -23,6 +23,7 @@ export {
   searchTree,
   treeCrumbsFor,
   treeFolderById,
+  treeItemOrderKey,
   treePageLimit,
   type TreeSearchCover,
 } from './read';

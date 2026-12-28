@@ -271,6 +271,7 @@
     },
     "GET /api/journal": { "tool": "journal_list", "gap": "no tag or learned_by filter" },
     "GET /api/journal/:id": "journal_get",
+    "GET /api/kb": "kb_read",
     "GET /api/keys": "api_key_refs",
     "GET /api/mcp": { "none": "outside: the MCP transport itself" },
     "GET /api/mcp-calls": { "planned": "mcp_call_log" },
@@ -1104,6 +1105,7 @@
     },
     "PUT /api/apps/:id/draft": "app_source_set",
     "PUT /api/draws/:id/draft": { "planned": "draw_update" },
+    "PUT /api/kb": "kb_set",
     "PUT /api/member/push/preferences": {
       "none": "Phone push settings: the person sets these on the device"
     },

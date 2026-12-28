@@ -66,6 +66,9 @@ export const workspaces = pgTable(
     /** The workspace's Bulletin (0420, an EE screen, docs/bulletin.md): its
      *  settings and its cards. NULL = none yet. */
     bulletin: jsonb('bulletin').$type<Record<string, unknown>>(),
+    /** The workspace's knowledge base (0423, docs/knowledge-base.md): its
+     *  settings and its sections. NULL = none yet. */
+    kb: jsonb('kb').$type<Record<string, unknown>>(),
     createdBy: uuid('created_by').references(() => authUsers.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

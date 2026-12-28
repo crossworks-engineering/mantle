@@ -24,12 +24,25 @@ Present).
   with **Writable** on to let them edit it. **Make an open link** gives a
   read-only link anyone can open.
 
+### The knowledge base of a workspace
+
+A workspace can show its pages, files and presents as a **knowledge base**: a
+front page with a search, the steps of the work, what to read first and what
+changed lately, and a section for each subject. Pages opens on it when the
+workspace has one. **Folders**, at the top left, brings the folders back.
+
+A Moderator lays it out with **Edit layout**. A section shows a folder, and
+follows what is filed there, or items you pick. Nothing is moved or copied,
+and nobody sees an item they may not open. Turn **Readers see it** off to work
+on the layout first.
+
 ## Assistant
 
 - "Write this up as a page called Site Handover."
 - "Add a section at the end about the generator service."
 - "What did the handover page say about the pump?"
 - "Make the handover page public and give me the link."
+- "Add the Safety folder as a section of our knowledge base." (over MCP)
 
 The assistant's edits land in the draft too. Look at them, then publish, or ask
 it to publish or discard the draft for you.
