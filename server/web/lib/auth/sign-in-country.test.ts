@@ -114,9 +114,12 @@ describe('a box with a country list', () => {
     expect(res.status).toBe(403);
     expect(res.headers.get('set-cookie')).toBeNull();
     const text = await res.text();
-    expect(text).toContain('not allowed from your country');
+    expect(text).toContain('Your IP address is in France. Sign-in from this country is blocked.');
     if (key.startsWith('POST')) {
       expect(JSON.parse(text).code).toBe('policy_signin_country');
+    } else {
+      expect(res.headers.get('content-type')).toContain('text/html');
+      expect(text).toContain('<h1>Sign-in blocked</h1>');
     }
     expect(refusals()).toEqual([
       expect.objectContaining({
@@ -142,7 +145,9 @@ describe('a box with a country list', () => {
 
   it('an address the file does not know is refused', async () => {
     rule('US,ZA');
-    expect((await call('POST /api/auth/login', '192.0.2.1')).status).toBe(403);
+    const res = await call('POST /api/auth/login', '192.0.2.1');
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toContain('The country of your IP address is not known');
   });
 
   it('a made-up X-Forwarded-For in front of the real address changes nothing', async () => {

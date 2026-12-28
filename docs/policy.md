@@ -314,8 +314,9 @@ anywhere else every way to sign in answers `403` before a password is read or
 the company sign-in begins: the web sign-in, the token sign-ins of the phone
 and desktop apps, company sign-in (start, callback and code exchange), a pair
 code, an invite and the first signup. The answer is `{ error, code:
-'policy_signin_country' }`, or the sentence alone for a browser that opens
-company sign-in.
+'policy_signin_country' }`, and `error` is for the person: "Your IP address is
+in France. Sign-in from this country is blocked." A browser that opens company
+sign-in gets a page with the same words.
 
 **Put your own country on the list.** A list without it locks you out. The way
 back in is the box `.env`: correct the line and restart. A territory has its

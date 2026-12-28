@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { Reader, type CountryResponse } from 'mmdb-lib';
 import { signInCountries } from '@mantle/config';
 import { NextResponse } from '@/server/http-compat';
+import { escapeHtml } from '@/server/pages/template';
 import { auditFireAndForget, requestMetaFrom } from '@/lib/audit';
 import { clientIp, clientIpKey } from '@/lib/rate-limit';
 
@@ -26,9 +27,41 @@ type CountryRow = CountryResponse & { country_code?: string };
 
 const SIGN_IN_COUNTRY_FILE = join(import.meta.dirname, 'sign-in-country.mmdb');
 
-/** What a refused person reads. */
-export const SIGN_IN_COUNTRY_MESSAGE =
-  'Sign-in is not allowed from your country on this box. If you use a VPN, switch it off and try again, or ask your Admin.';
+const COUNTRY_NAMES = new Intl.DisplayNames(['en'], { type: 'region' });
+
+/** What a refused person reads: the country their address is in, and that it
+ *  is blocked. */
+function blockedMessage(country: string | null): string {
+  const where = country
+    ? `Your IP address is in ${COUNTRY_NAMES.of(country)}. Sign-in from this country is blocked.`
+    : 'The country of your IP address is not known, so sign-in from it is blocked.';
+  return `${where} If you use a VPN, switch it off and try again, or ask your Admin.`;
+}
+
+/** The same words as a page, for a browser that navigates to company sign-in. */
+function blockedPage(message: string): Response {
+  return new Response(
+    `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign-in blocked</title>
+<style>
+  body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#111;color:#eee;display:flex;min-height:100vh;align-items:center;justify-content:center}
+  main{max-width:28rem;padding:24px}h1{font-size:1.4rem;margin:0 0 .5rem}p{margin:.5rem 0;color:#bbb}
+</style></head>
+<body><main><h1>Sign-in blocked</h1><p>${escapeHtml(message)}</p></main></body></html>
+`,
+    {
+      status: 403,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'Content-Security-Policy':
+          "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+      },
+    },
+  );
+}
 
 /** Addresses that are in no country: this host, a private network, a VPN
  *  such as Tailscale. A proxy in front that the box does not know hides
@@ -81,7 +114,7 @@ function auditRowDue(address: string): boolean {
  * The refusal of a sign-in from a country that is not on the box's list, or
  * null when it may go on. An address the file does not know is refused: the
  * list says who may come in. A browser that navigates here (a GET of company
- * sign-in) reads the sentence, every other client a JSON body.
+ * sign-in) gets a page, every other client a JSON body.
  */
 export function signInCountryRefusal(req: Request): Response | null {
   const allowed = signInCountries();
@@ -98,13 +131,8 @@ export function signInCountryRefusal(req: Request): Response | null {
       ...requestMetaFrom(req),
     });
   }
+  const error = blockedMessage(country);
   return req.method === 'GET'
-    ? new Response(SIGN_IN_COUNTRY_MESSAGE, {
-        status: 403,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-      })
-    : NextResponse.json(
-        { error: SIGN_IN_COUNTRY_MESSAGE, code: 'policy_signin_country' },
-        { status: 403 },
-      );
+    ? blockedPage(error)
+    : NextResponse.json({ error, code: 'policy_signin_country' }, { status: 403 });
 }
