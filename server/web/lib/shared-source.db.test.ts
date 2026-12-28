@@ -966,6 +966,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
         workspace: 'Engineering',
         workspace_id: wsA,
       });
+      expect(hits.filter((h) => h.id === pageA)).toHaveLength(1);
       expect(page!.url).toMatch(
         new RegExp(`/shared/${peerId}\\.${wsA}\\?tab=pages&item=${pageA}$`),
       );

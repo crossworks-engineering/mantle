@@ -18,6 +18,7 @@ vi.mock('@mantle/embeddings', () => ({
 vi.mock('@mantle/search', async (original) => ({
   ...(await original<typeof import('@mantle/search')>()),
   searchChunksExplained: vi.fn(),
+  searchNodes: vi.fn(),
   resolveSupersededTargets: vi.fn(async () => new Map()),
 }));
 vi.mock('@mantle/decisions', async (original) => ({
@@ -26,10 +27,10 @@ vi.mock('@mantle/decisions', async (original) => ({
   scorePassages: vi.fn(),
 }));
 
-import { searchChunksExplained } from '@mantle/search';
+import { searchChunksExplained, searchNodes } from '@mantle/search';
 import { decisionUseEnabled, scorePassages } from '@mantle/decisions';
 import { FENCE_CLOSE, FENCE_OPEN } from '@mantle/std';
-import { search_chunks } from './builtins-search';
+import { search_chunks, search_nodes } from './builtins-search';
 import { sharedBoxes, sharedRead } from './shared-read';
 import { byTurns, searchShared, sharedWorkspacesBlock, withinLimits } from './shared-search';
 import type { ToolHandlerContext } from './types';
@@ -129,6 +130,137 @@ describe('the lists join', () => {
       [id(1), 3, 'North'],
       [id(3), 2, undefined],
     ]);
+  });
+});
+
+describe('search_nodes: the shared items that are on the topic', () => {
+  type Item = { id: string; summary?: string; shared?: { box: string }; error?: string };
+  const items = async (input = {}, ctx = CTX) => {
+    const r = await search_nodes.handler({ q: 'seal plan', limit: 6, ...input }, ctx);
+    if (!r.ok) throw new Error(r.error);
+    return r.output as Item[];
+  };
+  const theirs = async (input = {}) => (await items(input)).filter((h) => h.shared);
+  const item = (n: number, summary: string | null, type = 'file') => ({
+    id: id(n),
+    type,
+    title: `Theirs ${n}`,
+    summary,
+  });
+  /** A box that answers each search with its own rows. */
+  const box = (rows: { search?: object[]; search_chunks?: object[] }) =>
+    vi.mocked(sharedRead).mockImplementation(async (_o, _p, tool) => {
+      const output = rows[tool as 'search'];
+      return output ? { ok: true, output } : { ok: false, error: 'refused' };
+    });
+  const judge = (scores: Record<string, number>) => {
+    vi.mocked(decisionUseEnabled).mockResolvedValue({ enabled: true, mode: 'live' } as never);
+    vi.mocked(scorePassages).mockImplementation(
+      async (_o, _q, list) =>
+        ({
+          mode: 'live',
+          threshold: 1.5,
+          scores: new Map(list.map((p) => [p.id, { score: scores[p.text] ?? 0, confidence: 1 }])),
+        }) as never,
+    );
+  };
+  beforeEach(() => {
+    vi.mocked(searchNodes)
+      .mockReset()
+      .mockResolvedValue(
+        [1, 2].map((n) => ({
+          id: id(n),
+          type: 'page',
+          title: `Own ${n}`,
+          tags: [],
+          data: {},
+          updatedAt: new Date(0),
+        })) as never,
+      );
+    box({
+      search: [item(101, 'of 101'), item(102, null), item(103, 'an app', 'app')],
+      search_chunks: [row(101, 'a'), row(102, 'b'), row(104, 'd')],
+    });
+  });
+
+  it('an item off the topic goes, by its best passage or its summary; ours are never judged', async () => {
+    judge({ a: 0.4, b: 1.2, d: 3, 'an app': 2 });
+    const out = await items();
+    expect(out.map((h) => h.id)).toEqual([1, 104, 2, 103, 102].map(id));
+    // An item only the passage search found says what it is by that passage.
+    expect(out[1]).toMatchObject({ title: 'Doc 104', summary: 'd' });
+    expect(vi.mocked(scorePassages).mock.calls[0]![2].map((p) => p.text)).toEqual([
+      'a',
+      'b',
+      'd',
+      'an app',
+    ]);
+    judge({});
+    expect((await items()).map((h) => h.id)).toEqual([1, 2].map(id));
+  });
+
+  it('names an item once, best first, a document before a picture', async () => {
+    box({
+      search: [],
+      search_chunks: [
+        { ...row(101, 'low'), ordinal: 1 },
+        { ...row(102, 'top'), nodeTitle: 'figure-01.PNG', nodeType: 'file' },
+        { ...row(103, 'mid'), ordinal: 2 },
+        { ...row(101, 'good'), ordinal: 5 },
+      ],
+    });
+    judge({ low: 2, mid: 2.4, good: 2.5, top: 3 });
+    expect((await theirs()).map((h) => [h.id, h.summary])).toEqual([
+      [id(101), 'good'],
+      [id(103), 'mid'],
+      [id(102), 'top'],
+    ]);
+  });
+
+  it('a box that refuses the passage search is still searched, and not named as silent', async () => {
+    box({ search: [item(101, 'of 101'), item(102, 'of 102')] });
+    judge({ 'of 102': 2 });
+    expect(await theirs()).toEqual([expect.objectContaining({ id: id(102), summary: 'of 102' })]);
+    box({});
+    expect(await theirs()).toEqual([expect.objectContaining({ error: expect.any(String) })]);
+  });
+
+  it('no live judge, one that fails, or a call that may not spend: as the box ranks them', async () => {
+    const all = [101, 102, 103].map(id);
+    const ids = async (input = {}) => (await theirs(input)).map((h) => h.id);
+    expect(await ids()).toEqual(all);
+    vi.mocked(decisionUseEnabled).mockResolvedValue({ enabled: true, mode: 'shadow' } as never);
+    expect(await ids()).toEqual(all);
+    expect(vi.mocked(sharedRead).mock.calls.every((c) => c[2] === 'search')).toBe(true);
+    vi.mocked(decisionUseEnabled).mockRejectedValue(new Error('db'));
+    expect(await ids()).toEqual(all);
+    judge({});
+    vi.mocked(scorePassages).mockRejectedValue(new Error('net'));
+    expect(await ids()).toEqual(all);
+    judge({});
+    vi.mocked(scorePassages).mockClear();
+    const member = {
+      ownerId: 'owner',
+      surface: {
+        kind: 'owner',
+        via: 'mcp',
+        mcp: { via: 'oauth', write: true, ownerKeysOff: true },
+      },
+    } as ToolHandlerContext;
+    expect((await items({}, member)).filter((h) => h.shared)).toHaveLength(3);
+    // A filter: the passage search knows none.
+    for (const filter of [{ type: 'file' }, { tags: ['a'] }, { since: '2026-06-01T00:00:00Z' }]) {
+      expect(await ids(filter)).toEqual(all);
+    }
+    expect(scorePassages).not.toHaveBeenCalled();
+  });
+
+  it('an app never reaches the judge: it gets no hit of a linked box', async () => {
+    judge({ a: 3, b: 3, d: 3 });
+    const out = await items({}, { ...CTX, caller: { entry: 'app' } as never });
+    expect(out.map((h) => h.id)).toEqual([1, 2].map(id));
+    expect(sharedRead).not.toHaveBeenCalled();
+    expect(scorePassages).not.toHaveBeenCalled();
   });
 });
 

@@ -121,7 +121,7 @@ may change): the `spends` builtins (a web search, an image, a summary),
 registered, so a direct call is refused too. `search_chunks` stays (its
 query embedding is the one `search_nodes` makes), but on such a connection
 it never runs its paid step, the `passage_scoring` decider (W7b fix round
-2): the connection carries `ownerKeysOff` (`LoginMcpChannel`) and the
+2), and nor does `search_nodes` for the hits of linked boxes: the connection carries `ownerKeysOff` (`LoginMcpChannel`) and the
 search returns the plain ranking. A workspace assistant's turn keeps its
 own rules (the member turn ledger).
 

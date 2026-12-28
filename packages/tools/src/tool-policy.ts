@@ -149,7 +149,8 @@ export type RiskClass = 'read' | 'write' | 'delete' | 'send';
 type ToolPolicyFields = Readonly<{
   /** What it spends, as the gate reads it: `ownerKey` on the brain owner's
    *  provider keys (only a user of the Admin workspace, on MCP), `model`
-   *  paid model work that a connection outside Admin skips (search_chunks),
+   *  paid model work that a connection outside Admin skips (search_chunks,
+   *  search_nodes),
    *  `none`. */
   spends: 'none' | 'model' | 'ownerKey';
   /** It starts paid model work on a call: a chat, vision, speech, image or

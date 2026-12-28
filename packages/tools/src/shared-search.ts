@@ -30,7 +30,7 @@ const logger = log('shared-search');
 /** How long a search waits for a linked box. */
 export const SHARED_WAIT_MS = 3_000;
 /** The most hits one box is asked for. */
-const HITS_PER_BOX = 10;
+export const HITS_PER_BOX = 10;
 
 /** Where a hit of a linked box is from; `shared_read` takes `box_id`. */
 export type SharedFrom = {

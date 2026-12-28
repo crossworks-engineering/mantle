@@ -291,13 +291,16 @@ windows do more for less (docs/recall-eval.md, "Paraphrased questions"). Set it 
 (`PATCH /api/ai-workers/<id>`); the settings form has no field for it yet,
 and saving that form drops it (back to the default, never worse).
 
-Wired at both passage sites:
+Wired at three sites:
 
 - `search_chunks` tool (`packages/tools/src/builtins-search.ts`): when the use
   is on, the pool is `max(2×limit, 16)` capped at 25 instead of `limit`;
   `live` returns the top `limit` after pruning and adds `relevance` to each
   hit; `shadow` returns the first `limit` in search order (unchanged reply)
   and writes `passage_scoring*` meta on the tool step.
+- `search_nodes` tool (same file): only what linked boxes answer is
+  scored, in `live` mode only, and an item stays from score 1 (on the topic)
+  up (docs/federation.md).
 - Responder auto-context (`packages/runtime/src/agent/conversation.ts`): same
   pool rule; `live` prunes + reorders before the existing `selectChunkHits`
   budget cut; `shadow` leaves the list as it was. With `context_pruning` on,

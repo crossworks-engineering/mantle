@@ -35,6 +35,15 @@ const SPEND_CALLS = [
   /\bextractImages\(/,
 ];
 
+/** A builtin that reaches an adapter above only for a caller that is never an
+ *  app or a timer, so the flag would refuse them a tool that costs them
+ *  nothing. Each needs a test that says so. */
+const FREE_FOR_AN_APP = new Set([
+  // The decider scores the linked boxes' hits alone, and an app gets none
+  // (shared-search.test.ts, "an app never reaches the judge").
+  'search_nodes',
+]);
+
 type Segment = { file: string; name: string | null; slug: string | null; text: string };
 
 function sources(dir: string): string[] {
@@ -115,8 +124,14 @@ describe('the spends flag', () => {
 
   it('every builtin that calls a paid model adapter carries spends: true', () => {
     const bySlug = new Map(listBuiltins().map((t) => [t.slug, t]));
-    const missing = [...detected].filter((slug) => bySlug.get(slug)?.spends !== true).sort();
+    const missing = [...detected]
+      .filter((slug) => bySlug.get(slug)?.spends !== true && !FREE_FOR_AN_APP.has(slug))
+      .sort();
     expect(missing, 'add `spends: true` to these builtins').toEqual([]);
+  });
+
+  it('no exception is stale', () => {
+    expect([...FREE_FOR_AN_APP].filter((slug) => !detected.has(slug))).toEqual([]);
   });
 
   it('nothing carries the flag without spending (it would refuse a free tool)', () => {

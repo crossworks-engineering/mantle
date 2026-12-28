@@ -268,8 +268,11 @@ box the caller's workspaces hold, at the same time as their own search
   each box searches its own index and answers from the workspaces it shares.
 - **Own hits keep their places.** Shared hits come on top, at most half as
   many as the limit. In `search_chunks` one judge scores own and shared
-  passages together when passage scoring is on. The linked box spends nothing
-  on a paid model for the caller.
+  passages together when passage scoring is on. In `search_nodes`
+  the same judge drops the shared items that are off the topic, by their best
+  passage or, with none, by their summary. Your own items are not judged
+  there. A search by kind, tag or date, and one with no live judge, shows
+  the shared items as the box ranks them. The linked box spends nothing on a paid model for the caller.
 - **A search waits 3 seconds for a box** (`SHARED_WAIT_MS`). A box that is
   slow or off is named in the answer, and the rest of the answer stands. A
   link that is switched off is not asked. Update the box that shares first:

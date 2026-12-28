@@ -30,9 +30,11 @@ import { str, strOpt, numOpt as num } from './coerce';
 import { NODE_ID_PRE } from './builtins-common';
 import { surfaceHiddenNodeTypes } from './team-visibility';
 import { SEARCH_TOOL_KINDS } from '@mantle/client-types/kind-lists';
+import { log } from '@mantle/tracing';
 import { keyOrPeerVia, ownerKeysOff } from './surface';
 import { toolError } from './errors';
 import {
+  HITS_PER_BOX,
   type SharedHit,
   byTurns,
   searchShared,
@@ -50,6 +52,100 @@ async function homesForBox(ctx: ToolHandlerContext, ids: string[]) {
   return keyOrPeerVia(ctx) === 'federation' ? workspacesOfHits(ids) : null;
 }
 
+/** Pictures, by their file name: a linked box sends no more of a file. */
+const PICTURE_RE = /\.(png|jpe?g|gif|webp|bmp|tiff?|svg|emf|wmf)$/i;
+
+/** An item search keeps what is on the topic (level 1 of the judge's rubric):
+ *  a few words that name an item ask nothing that a passage can answer. */
+const ON_TOPIC = 1;
+
+/**
+ * The linked boxes' items for `search_nodes`. Their ranks do not compare with
+ * ours, so for a plain question the judge of `search_chunks` drops those off
+ * the topic, by their best passage, or by their summary when they have none (an
+ * app). With a filter, without a live judge, or when this call may not spend,
+ * they come as the boxes rank them.
+ */
+async function sharedItems(ctx: ToolHandlerContext, args: SharedArgs): Promise<SharedItems> {
+  const asked = searchShared(ctx, 'search', args);
+  const plain = args.q && !args.type && !args.since && !(args.tags as unknown[])?.length;
+  const use =
+    plain && !ownerKeysOff(ctx)
+      ? await decisionUseEnabled(ctx.ownerId, 'passage_scoring').catch(() => null)
+      : null;
+  if (use?.mode !== 'live') {
+    const { hits, silent } = await asked;
+    return { hits: hits.map(itemThere), silent };
+  }
+  const [items, passages] = await Promise.all([
+    asked,
+    searchShared(ctx, 'search_chunks', { q: args.q, branch: args.branch, limit: HITS_PER_BOX }),
+  ]);
+  // A box that only the passage search could not ask is still searched.
+  return { hits: await onTopic(ctx, args.q!, items.hits, passages.hits), silent: items.silent };
+}
+
+type SharedArgs = Parameters<typeof searchShared>[2];
+type SharedItems = { hits: object[]; silent: object[] };
+
+/** The items of `items` and `found` on the topic of `q`: each once, best first,
+ *  a document before a picture. `items` as they are when the judge fails. */
+async function onTopic(
+  ctx: ToolHandlerContext,
+  q: string,
+  items: SharedHit[],
+  found: SharedHit[],
+): Promise<object[]> {
+  const idOf = (h: SharedHit) => `${h.id}@${h.from.box_id}`;
+  const rows = new Map(items.map((h) => [idOf(h), itemThere(h)]));
+  const passages = found.flatMap(passageThere);
+  const seen = new Set(passages.map((p) => idOf(p.shared!)));
+  for (const h of items) if (!seen.has(idOf(h))) passages.push(summaryThere(h));
+  if (passages.length === 0) return [];
+  const scoring = await scorePassages(ctx.ownerId, q, passages.map(scorable)).catch((err) => {
+    log('search').error('scoring the shared hits failed, keeping them all', err);
+    return null;
+  });
+  if (!scoring) return [...rows.values()];
+  const threshold = Math.min(scoring.threshold, ON_TOPIC);
+  const { kept } = applyPassageScores(passages, chunkKey, { ...scoring, threshold });
+  const best = new Map<string, Passage>();
+  for (const p of kept) if (!best.has(idOf(p.shared!))) best.set(idOf(p.shared!), p);
+  const isPicture = (p: Passage) => PICTURE_RE.test(p.nodeTitle);
+  return [...best]
+    .sort(([, a], [, b]) => Number(isPicture(a)) - Number(isPicture(b)))
+    .map(([id, p]) => rows.get(id) ?? itemOf(p));
+}
+
+/** A linked box's item, as it gave it. */
+function itemThere({ row, id, url, from }: SharedHit) {
+  return {
+    shared: from,
+    id,
+    type: row.type,
+    title: row.title,
+    tags: row.tags,
+    url,
+    summary: row.summary,
+    updatedAt: row.updatedAt,
+    ...successorThere(row),
+  };
+}
+
+/** The item of a linked box's passage: the head of the passage says what it is. */
+function itemOf(p: Passage) {
+  const { from, id, url, row } = p.shared!;
+  return {
+    shared: from,
+    id,
+    type: p.nodeType,
+    title: p.nodeTitle,
+    url,
+    summary: p.text.slice(0, 300),
+    ...successorThere(row),
+  };
+}
+
 /** Another box's successor of an old copy: its id there, no link of its. */
 function successorThere(row: Record<string, unknown>): Record<string, unknown> {
   const s = row.superseded_by;
@@ -62,8 +158,10 @@ export const search_nodes: BuiltinToolDef = {
   slug: 'search_nodes',
   usageTier: 10,
   // Asks the linked boxes the caller's workspaces hold too (shared-search.ts):
-  // their hits come fenced, by the result's own `untrusted`.
-  policy: { effect: 'read', spends: 'none', scope: 'any', outside: { via: 'peer' } },
+  // their hits come fenced, by the result's own `untrusted`. Only those hits
+  // are scored by the decider, and an app or a timer gets none, so for them it
+  // spends nothing (spends-drift.test.ts, shared-search.test.ts).
+  policy: { effect: 'read', spends: 'model', scope: 'any', outside: { via: 'peer' } },
   name: 'Search nodes',
   description:
     "Hybrid full-text + semantic search across the user's entire Mantle (notes, files, emails, events, tasks, pages, telegram messages — everything). **Ranked by relevance, NOT by date.** " +
@@ -124,14 +222,7 @@ export const search_nodes: BuiltinToolDef = {
       const tags = Array.isArray(input.tags) ? (input.tags as string[]) : undefined;
       const limit = num(input.limit, 20) ?? 20;
       // Asked beside our own search, so a linked box costs little time.
-      const asked = searchShared(ctx, 'search', {
-        q,
-        since: since?.toISOString(),
-        branch,
-        type,
-        tags,
-        limit,
-      });
+      const asked = sharedItems(ctx, { q, since: since?.toISOString(), branch, type, tags, limit });
       // Embed the query so searchNodes runs its hybrid (vector-led) ranker —
       // the legacy FTS-only path recalls ~8% on natural-language queries
       // (docs/recall-eval.md). A failed embed degrades to FTS, not an error.
@@ -198,17 +289,7 @@ export const search_nodes: BuiltinToolDef = {
             : {}),
         };
       });
-      const theirs = shared.hits.map(({ row, id, url, from }) => ({
-        shared: from,
-        id,
-        type: row.type,
-        title: row.title,
-        tags: row.tags,
-        url,
-        summary: row.summary,
-        updatedAt: row.updatedAt,
-        ...successorThere(row),
-      }));
+      const theirs = shared.hits;
       return {
         ok: true,
         output: [
@@ -329,16 +410,7 @@ export const search_chunks: BuiltinToolDef = {
       let hits = withinLimits(found, isShared, limit);
       let scores: Map<string, { score: number; confidence: number }> | null = null;
       if (scoringUse) {
-        const scoring = await scorePassages(
-          ctx.ownerId,
-          q,
-          found.map((h) => ({
-            id: chunkKey(h),
-            title: h.nodeTitle,
-            heading: h.headingPath,
-            text: h.text,
-          })),
-        );
+        const scoring = await scorePassages(ctx.ownerId, q, found.map(scorable));
         if (scoring) {
           const { kept, dropped } = applyPassageScores(found, chunkKey, scoring);
           for (const [k, sc] of scoring.scores) trace.score('chunk', k, sc.score);
@@ -446,6 +518,25 @@ function passageThere(shared: SharedHit): Passage[] {
       text,
     },
   ];
+}
+
+/** A linked box's item with no passage found, as a passage: its summary. */
+function summaryThere(shared: SharedHit): Passage {
+  const { title, type, summary } = shared.row;
+  return {
+    shared,
+    nodeId: shared.id,
+    nodeTitle: strOpt(title) ?? '',
+    nodeType: strOpt(type) ?? '',
+    headingPath: null,
+    ordinal: 0,
+    text: strOpt(summary) ?? '',
+  };
+}
+
+/** A passage as the judge reads it. */
+function scorable(h: Passage) {
+  return { id: chunkKey(h), title: h.nodeTitle, heading: h.headingPath, text: h.text };
 }
 
 /** Stable per-passage key for the decider's score map. A linked box's own
