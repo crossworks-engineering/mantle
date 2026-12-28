@@ -26,6 +26,7 @@ import { CS } from './client-sourced-rule';
 import { toolError } from './errors';
 
 export const CALL_TIMEOUT_MS = 120_000;
+const CONNECT_TIMEOUT_MS = 20_000;
 const RESULT_TEXT_CAP = 80_000;
 /** The largest file peer_file_copy sends (the peer's own cap still applies:
  *  64 MB for an owner's file_upload). */
@@ -78,22 +79,25 @@ async function openPeer(ownerId: string, ref: string): Promise<PeerSession | { e
 /** Open an MCP session to a peer whose row and token the caller already
  *  read (openPeer: the connectors area; shared-read.ts: a user of a
  *  workspace that holds the peer). `ws`: read that one workspace of the
- *  login the peer binds us to, and no other. */
+ *  login the peer binds us to, and no other. `timeout`: the caller's own, when
+ *  it is shorter than the connect one. */
 export async function openPeerTarget(
   ownerId: string,
   target: PeerTarget,
-  ws?: string,
+  opts: { ws?: string; timeout?: number } = {},
 ): Promise<PeerSession | { error: string }> {
   if ('error' in target) return target;
   const url = new URL(`${target.peer.baseUrl}/api/mcp`);
-  if (ws) url.searchParams.set('ws', ws);
+  if (opts.ws) url.searchParams.set('ws', opts.ws);
   const transport = new StreamableHTTPClientTransport(url, {
     requestInit: { headers: { Authorization: `Bearer ${target.token}` } },
     fetch: peerMcpFetch,
   });
   const client = new Client({ name: 'mantle-peer', version: '1.0.0' });
   try {
-    await client.connect(transport, { timeout: 20_000 });
+    await client.connect(transport, {
+      timeout: Math.min(opts.timeout ?? CONNECT_TIMEOUT_MS, CONNECT_TIMEOUT_MS),
+    });
   } catch (err) {
     await transport.close().catch(() => {});
     const msg = errorMessage(err);

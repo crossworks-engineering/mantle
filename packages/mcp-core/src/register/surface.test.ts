@@ -410,7 +410,6 @@ const HTTP_SURFACE = [
   'service_list',
   'shared_list',
   'shared_read',
-  'shared_search',
   'skill_get',
   'summarize_text',
   'sync_drive_browse',

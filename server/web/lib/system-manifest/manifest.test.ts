@@ -384,6 +384,8 @@ describe('system manifest integrity', () => {
       'read_section',
       'tree_list',
       'node_read',
+      'shared_list',
+      'shared_read',
       'folder_list',
       'folder_get_by_path',
       'file_list',

@@ -58,6 +58,7 @@ const NOT_A_TOOL_SLUG = new Set<string>([
   'footer_html', // pdf_render param, printed on every page (app_authoring)
   'file_ids', // office_to_pdf / pdf_tools param, the files to convert (app_authoring)
   'asset_file_ids', // pdf_render param, the images an app's HTML names (app_authoring)
+  'box_id', // the linked box of a search hit's `shared` field (tool_grounding)
   // Deliberate non-tools named in prose
   'openweather_geocode', // app_authoring's "never invent a slug like this" example
   'table_xinfo', // SQLite PRAGMA table_xinfo, allowed read-only in app SQL

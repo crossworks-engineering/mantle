@@ -412,7 +412,9 @@ async function callerFromPeerToken(req: Request, token: string): Promise<McpCall
     // The owner's own peer: bound to the anchor login and made by it.
     peerByOwner: adminLogin(row) && row.id === peer.ownerId && peer.createdBy === peer.ownerId,
     write: peer.writeEnabled,
-    riskyAllowed: adminLogin(row) ? (peer.allowedRiskyTools ?? []) : [],
+    // A login outside Admin may search passages: it reads the same text item
+    // by item, and there the tool spends nothing (ownerKeysOff).
+    riskyAllowed: adminLogin(row) ? (peer.allowedRiskyTools ?? []) : ['search_chunks'],
   };
 }
 

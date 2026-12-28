@@ -400,6 +400,10 @@ const LISTS: Record<string, readonly string[]> = {
     'my_items_list',
     'read_result',
     'search_chunks',
+    // What another box shares never lands in an app's database (owner,
+    // 2026-12-28: an app keeps its own search).
+    'shared_list',
+    'shared_read',
     'summarize_text',
     'team_request_create',
     'translate',

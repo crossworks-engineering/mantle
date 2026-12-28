@@ -691,6 +691,9 @@ const SHIPPED_TOOL_GROUPS: readonly ManifestToolGroup[] = [
       'read_section',
       'tree_list',
       'node_read',
+      // What linked boxes share: search finds it, these list it and read on.
+      'shared_list',
+      'shared_read',
       'entity_search',
       'entity_neighbors',
       'graph_path',
@@ -1398,11 +1401,8 @@ const SHIPPED_TOOL_GROUPS: readonly ManifestToolGroup[] = [
     slug: 'federation',
     name: 'Federation',
     description:
-      "Query other people's Mantles for data they've shared, read the workspaces linked boxes share with the user (shared_list, shared_search, shared_read), and read the watched boxes' status numbers (peer_status) (docs/federation.md).",
+      "Query other people's Mantles for data they've shared, and read the watched boxes' status numbers (peer_status) (docs/federation.md).",
     toolSlugs: [
-      'shared_list',
-      'shared_search',
-      'shared_read',
       'peer_list',
       'peer_query',
       'peer_search_chunks',
@@ -1457,6 +1457,9 @@ const SHIPPED_TOOL_GROUPS: readonly ManifestToolGroup[] = [
       'read_section',
       'tree_list',
       'node_read',
+      // what linked boxes share with the workspace
+      'shared_list',
+      'shared_read',
       // file/folder reads (no create/rename)
       'folder_list',
       'folder_get_by_path',

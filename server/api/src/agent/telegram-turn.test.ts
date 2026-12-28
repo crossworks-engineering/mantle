@@ -278,6 +278,7 @@ vi.mock('@mantle/runtime/agent', () => ({
 }));
 
 // ── Tracing: passthrough that records trace init + terminal error ─────────
+vi.mock('@mantle/tools/shared-search', () => ({ sharedWorkspacesBlock: async () => '' }));
 vi.mock('@mantle/tracing', () => ({
   startTrace: async (init: any, fn: () => Promise<unknown>) => {
     const rec = { init, error: null as string | null };

@@ -23,6 +23,7 @@ import {
 
 const EMPTY = {
   who: '',
+  shared: '',
   lessons: '',
   teamLessons: '',
   procedures: '',
@@ -51,6 +52,7 @@ describe('renderBrainBrief', () => {
     const big = 'x'.repeat(5000);
     const text = renderBrainBrief({
       who: big,
+      shared: big,
       lessons: big,
       teamLessons: big,
       procedures: big,

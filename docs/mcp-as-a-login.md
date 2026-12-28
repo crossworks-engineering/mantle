@@ -272,7 +272,9 @@ restores). A peer never confirms a level change for the owner: its
 (a new item asks no confirm: it takes its folder's sharing).
 
 Bound to a member, the peer acts as that member with the peer's own Write
-and no risky tool (a member names none). The per-login switches it was
+and one risky tool, `search_chunks`: it reads the passages of what the
+member reads anyway, and spends nothing on this surface. A member names no
+other. The per-login switches it was
 also held to went in W7b.
 
 Rebinding a peer to another login starts closed: write off, no risky tools,

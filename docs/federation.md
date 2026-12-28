@@ -259,10 +259,36 @@ and for a file ([egress.md](egress.md)). Link a box by its final address.
 **What the source box needs on:** remote MCP (Settings > MCP). While it is
 off, the receiving box shows that the box does not answer.
 
-An agent of the receiving box reads the same with `shared_list`,
-`shared_search` and `shared_read`. What they return is another box's
-content, so it is marked as outside content (untrusted). A linked box cannot
-use them to read a third box: they refuse a call that came over a link.
+An agent of the receiving box searches the shared workspaces with its normal
+search. `search_nodes` (MCP `search`) and `search_chunks` ask every linked
+box the caller's workspaces hold, at the same time as their own search
+(`packages/tools/src/shared-search.ts`):
+
+- **The search words go to the linked boxes.** Nothing comes back to stay:
+  each box searches its own index and answers from the workspaces it shares.
+- **Own hits keep their places.** Shared hits come on top, at most half as
+  many as the limit. In `search_chunks` one judge scores own and shared
+  passages together when passage scoring is on. The linked box spends nothing
+  on a paid model for the caller.
+- **A search waits 3 seconds for a box** (`SHARED_WAIT_MS`). A box that is
+  slow or off is named in the answer, and the rest of the answer stands.
+- **Each shared hit names its source**: `shared` holds the box and the
+  workspace, and `url` opens the item on the Shared screen here.
+- **A search of one folder** (`branch` below a top-level one) stays local.
+
+The assistant, the agents it calls, and `brain_brief` over MCP are told the
+names of the shared workspaces, so that a model knows when to search. The
+names are kept in memory for five minutes.
+
+`shared_list` shows what is shared, and `shared_read` reads one item in full.
+Every answer that holds another box's content is marked as outside content
+(untrusted).
+
+Three callers search this box alone. A linked box cannot read a third box
+through this one: a call that came over a link gets no shared hits, and
+`shared_list` and `shared_read` refuse it. An API key gets none: it reads a
+linked box only with `shared_list` or `shared_read` named on it. An app gets
+none either: what an app reads can end up in its database, which others read.
 
 In the client a shared workspace is a menu item under the header **Shared**.
 Its Files, Pages, Notes and Apps open read only. Writing comes in release 2.

@@ -154,6 +154,8 @@ export function makeRegisterContext(
     loginId,
     transport,
     gate: callGate,
+    /** What this connection's builtins run with. */
+    surface: callSurface,
     stripVectors,
     jsonReply,
     registerBuiltinTools,

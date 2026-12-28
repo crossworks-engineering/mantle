@@ -7,6 +7,7 @@
 import { and, desc, eq, notInArray, sql } from 'drizzle-orm';
 import { db, nodes, type Node } from '@mantle/db';
 import {
+  type ExplainedChunkHit,
   ContextTraceBuilder,
   armFields,
   judgeWhy,
@@ -23,7 +24,7 @@ import {
   scorePassages,
 } from '@mantle/decisions';
 import { nodeUrl } from '@mantle/content';
-import { type BuiltinToolDef } from './types';
+import type { BuiltinToolDef, ToolHandlerContext } from './types';
 import { str, strOpt, numOpt as num } from './coerce';
 
 import { NODE_ID_PRE } from './builtins-common';
@@ -31,11 +32,38 @@ import { surfaceHiddenNodeTypes } from './team-visibility';
 import { SEARCH_TOOL_KINDS } from '@mantle/client-types/kind-lists';
 import { keyOrPeerVia, ownerKeysOff } from './surface';
 import { toolError } from './errors';
+import {
+  type SharedHit,
+  byTurns,
+  searchShared,
+  withinLimits,
+  workspacesOfHits,
+} from './shared-search';
+
+/** What both search tools say of the linked boxes' hits. */
+const SHARED_HITS =
+  'It also searches the workspaces linked boxes share with the user: a hit with `shared` is from that box, so read more of it with `shared_read` (its `box_id`) and name its workspace as the source. A row with `error` names a box that did not answer.';
+
+/** The workspace each hit is in, for a linked box to name it; null for any
+ *  other caller. */
+async function homesForBox(ctx: ToolHandlerContext, ids: string[]) {
+  return keyOrPeerVia(ctx) === 'federation' ? workspacesOfHits(ids) : null;
+}
+
+/** Another box's successor of an old copy: its id there, no link of its. */
+function successorThere(row: Record<string, unknown>): Record<string, unknown> {
+  const s = row.superseded_by;
+  if (!s || typeof s !== 'object') return {};
+  const { id, title, note } = s as Record<string, unknown>;
+  return { superseded_by: { id, title, note } };
+}
 
 export const search_nodes: BuiltinToolDef = {
   slug: 'search_nodes',
   usageTier: 10,
-  policy: { effect: 'read', spends: 'none', scope: 'any' },
+  // Asks the linked boxes the caller's workspaces hold too (shared-search.ts):
+  // their hits come fenced, by the result's own `untrusted`.
+  policy: { effect: 'read', spends: 'none', scope: 'any', outside: { via: 'peer' } },
   name: 'Search nodes',
   description:
     "Hybrid full-text + semantic search across the user's entire Mantle (notes, files, emails, events, tasks, pages, telegram messages — everything). **Ranked by relevance, NOT by date.** " +
@@ -44,7 +72,8 @@ export const search_nodes: BuiltinToolDef = {
     "For **time-windowed** questions ('what arrived today', 'last 5 days of email', 'this week's events') use the dedicated list tools — `email_list`, `event_list`, `task_list`, `note_list`, `page_list`, `file_list` — which ARE date-sorted and accept `since` / `window`. " +
     'For past **conversation** recall (replaying what was actually said) use `find_window` + `replay_window`. For the **public web** use `web_search`. ' +
     "Optional `branch` (ltree prefix, e.g. 'files.work') scopes; `type` filters to one node kind; `tags` narrows further. " +
-    'Each hit carries a `url` permalink — when you surface an item to the user, link it as a markdown `[title](url)` so they can click straight through to it.',
+    'Each hit carries a `url` permalink — when you surface an item to the user, link it as a markdown `[title](url)` so they can click straight through to it. ' +
+    SHARED_HITS,
   inputSchema: {
     type: 'object',
     properties: {
@@ -78,17 +107,6 @@ export const search_nodes: BuiltinToolDef = {
   handler: async (input, ctx) => {
     try {
       const q = strOpt(input.q);
-      // Embed the query so searchNodes runs its hybrid (vector-led) ranker —
-      // the legacy FTS-only path recalls ~8% on natural-language queries
-      // (docs/recall-eval.md). A failed embed degrades to FTS, not an error.
-      let queryEmbedding: number[] | undefined;
-      if (q && q.trim()) {
-        try {
-          queryEmbedding = await embed(ctx.ownerId, q);
-        } catch (err) {
-          console.error('[search_nodes] query embed failed, falling back to FTS:', err);
-        }
-      }
       // `searchNodes` has always accepted a `since` bound; the schema simply
       // never offered it, so no agent could date-scope a search. Rejected
       // loudly rather than dropped: a silently ignored filter returns
@@ -101,14 +119,38 @@ export const search_nodes: BuiltinToolDef = {
           return { ok: false, error: `since is not a valid ISO-8601 instant: ${sinceRaw}` };
         }
       }
+      const branch = strOpt(input.branch);
+      const type = strOpt(input.type) as Parameters<typeof searchNodes>[0]['type'];
+      const tags = Array.isArray(input.tags) ? (input.tags as string[]) : undefined;
+      const limit = num(input.limit, 20) ?? 20;
+      // Asked beside our own search, so a linked box costs little time.
+      const asked = searchShared(ctx, 'search', {
+        q,
+        since: since?.toISOString(),
+        branch,
+        type,
+        tags,
+        limit,
+      });
+      // Embed the query so searchNodes runs its hybrid (vector-led) ranker —
+      // the legacy FTS-only path recalls ~8% on natural-language queries
+      // (docs/recall-eval.md). A failed embed degrades to FTS, not an error.
+      let queryEmbedding: number[] | undefined;
+      if (q && q.trim()) {
+        try {
+          queryEmbedding = await embed(ctx.ownerId, q);
+        } catch (err) {
+          console.error('[search_nodes] query embed failed, falling back to FTS:', err);
+        }
+      }
       const rows = await searchNodes({
         ownerId: ctx.ownerId,
         q,
         since,
-        branch: strOpt(input.branch),
-        type: strOpt(input.type) as Parameters<typeof searchNodes>[0]['type'],
-        tags: Array.isArray(input.tags) ? (input.tags as string[]) : undefined,
-        limit: num(input.limit, 20),
+        branch,
+        type,
+        tags,
+        limit,
         queryEmbedding,
         excludeTypes: surfaceHiddenNodeTypes(ctx.surface) ?? undefined,
         // The brain's search languages: a paid translation, so never for
@@ -116,7 +158,8 @@ export const search_nodes: BuiltinToolDef = {
         // keys (the search route's rule too).
         translate: !ownerKeysOff(ctx) && keyOrPeerVia(ctx) === null,
       });
-      ctx.step?.setOutput({ count: rows.length });
+      const shared = await asked;
+      ctx.step?.setOutput({ count: rows.length, shared: shared.hits.length });
       // Content-currency annotation: a superseded hit still surfaces (the
       // demotion is a nudge, not a filter) but must carry its living
       // successor so the model prefers the current copy.
@@ -124,34 +167,55 @@ export const search_nodes: BuiltinToolDef = {
         ctx.ownerId,
         rows.filter((r) => r.supersededBy).map((r) => r.id),
       );
+      const homes = await homesForBox(
+        ctx,
+        rows.map((r) => r.id),
+      );
+      const own = rows.map((r) => {
+        const succ = successors.get(r.id);
+        return {
+          id: r.id,
+          type: r.type,
+          title: r.title,
+          path: r.path,
+          tags: r.tags,
+          url: nodeUrl(r.id),
+          summary:
+            typeof (r.data as Record<string, unknown> | null)?.summary === 'string'
+              ? (r.data as Record<string, unknown>).summary
+              : null,
+          updatedAt: r.updatedAt.toISOString(),
+          ...(homes ? { workspace: homes.get(r.id) } : {}),
+          ...(succ
+            ? {
+                superseded_by: {
+                  id: succ.id,
+                  title: succ.title,
+                  url: nodeUrl(succ.id),
+                  note: 'SUPERSEDED — prefer this successor; do not present the old copy as current.',
+                },
+              }
+            : {}),
+        };
+      });
+      const theirs = shared.hits.map(({ row, id, url, from }) => ({
+        shared: from,
+        id,
+        type: row.type,
+        title: row.title,
+        tags: row.tags,
+        url,
+        summary: row.summary,
+        updatedAt: row.updatedAt,
+        ...successorThere(row),
+      }));
       return {
         ok: true,
-        output: rows.map((r) => {
-          const succ = successors.get(r.id);
-          return {
-            id: r.id,
-            type: r.type,
-            title: r.title,
-            path: r.path,
-            tags: r.tags,
-            url: nodeUrl(r.id),
-            summary:
-              typeof (r.data as Record<string, unknown> | null)?.summary === 'string'
-                ? (r.data as Record<string, unknown>).summary
-                : null,
-            updatedAt: r.updatedAt.toISOString(),
-            ...(succ
-              ? {
-                  superseded_by: {
-                    id: succ.id,
-                    title: succ.title,
-                    url: nodeUrl(succ.id),
-                    note: 'SUPERSEDED — prefer this successor; do not present the old copy as current.',
-                  },
-                }
-              : {}),
-          };
-        }),
+        output: [
+          ...withinLimits<object>(byTurns<object>([own, theirs]), (h) => 'shared' in h, limit),
+          ...shared.silent,
+        ],
+        ...(theirs.length ? { untrusted: true } : {}),
       };
     } catch (err) {
       return toolError(err, 'search_nodes');
@@ -170,11 +234,13 @@ export const search_chunks: BuiltinToolDef = {
     peerRisky: true,
     keyArea: 'search',
     memberApp: 'refused',
+    outside: { via: 'peer' }, // the linked boxes, as search_nodes
   },
   name: 'Search document passages',
   description:
     'Semantic (vector) search over document passages — finds the most relevant *sections* inside long files, pages, emails, and documentation (not just whole-node hits). **Reach for this FIRST on a content question** ("what does the CoF procedure say about inventory grouping?"): it returns the exact passages, so you answer (and quote) without loading whole files into context. ' +
-    "`branch` scopes by ltree path (e.g. 'files' for uploaded documents, 'pages', 'documentation'). Each hit returns the source node id, its heading, ordinal, and passage text. Quote the passage directly. When you need the WHOLE section in order (a full procedure/clause/table), don't read the entire file — pass the hit's `nodeId` + `heading` (or ordinal) to `read_section`. Only `file_read` / `node_read` the whole document for a short file or an explicit exhaustive review.",
+    "`branch` scopes by ltree path (e.g. 'files' for uploaded documents, 'pages', 'documentation'). Each hit returns the source node id, its heading, ordinal, and passage text. Quote the passage directly. When you need the WHOLE section in order (a full procedure/clause/table), don't read the entire file — pass the hit's `nodeId` + `heading` (or ordinal) to `read_section`. Only `file_read` / `node_read` the whole document for a short file or an explicit exhaustive review. " +
+    SHARED_HITS,
   inputSchema: {
     type: 'object',
     properties: {
@@ -198,6 +264,9 @@ export const search_chunks: BuiltinToolDef = {
       const q = str(input.q);
       if (!q) return { ok: false, error: 'q is required' };
       const limit = num(input.limit, 10) ?? 10;
+      const branch = strOpt(input.branch);
+      // Asked beside our own search, so a linked box costs little time.
+      const asked = searchShared(ctx, 'search_chunks', { q, branch, limit });
       const embedding = await embed(ctx.ownerId, q);
       // Decider, use `passage_scoring` (experimental, owner-switched): when it
       // is on, fetch a wider pool so the scorer has something to choose from
@@ -217,13 +286,13 @@ export const search_chunks: BuiltinToolDef = {
       // Decision trace v1 in this step's output: each passage of the pool,
       // which arm found it, its score, kept or dropped and why.
       const trace = new ContextTraceBuilder();
-      const { hits: found, search } = await searchChunksExplained({
+      const { hits: ownFound, search } = await searchChunksExplained({
         ownerId: ctx.ownerId,
         embedding,
         // Hybrid: the query text feeds the FTS booster arm, so exact rare
         // tokens (error codes, field names) are findable alongside vector.
         q,
-        branch: strOpt(input.branch),
+        branch,
         limit: pool,
         excludeTypes: surfaceHiddenNodeTypes(ctx.surface) ?? undefined,
         windows,
@@ -235,6 +304,10 @@ export const search_chunks: BuiltinToolDef = {
         rerank: !ownerKeysOff(ctx) && keyOrPeerVia(ctx) === null,
       });
       trace.setSearch(search);
+      // The linked boxes' passages join by turns, before the judge: it scores
+      // them with ours.
+      const shared = await asked;
+      const found = byTurns<Passage>([ownFound, shared.hits.flatMap(passageThere)]);
       found.forEach((h, i) =>
         trace.add({
           b: 'chunk',
@@ -252,7 +325,8 @@ export const search_chunks: BuiltinToolDef = {
       // `live`: drop the weak ones, order by score, return the top `limit`.
       // `shadow`: the answer lands in the trace only; the reply is the first
       // `limit` in search order. Null: no scoring, the same plain reply.
-      let hits = found.slice(0, limit);
+      const isShared = (h: Passage) => h.shared !== undefined;
+      let hits = withinLimits(found, isShared, limit);
       let scores: Map<string, { score: number; confidence: number }> | null = null;
       if (scoringUse) {
         const scoring = await scorePassages(
@@ -284,7 +358,7 @@ export const search_chunks: BuiltinToolDef = {
             passage_scoring_cached: scoring.cached,
           });
           if (scoring.mode === 'live') {
-            hits = kept.slice(0, limit);
+            hits = withinLimits(kept, isShared, limit);
             scores = scoring.scores;
           }
         }
@@ -302,33 +376,44 @@ export const search_chunks: BuiltinToolDef = {
         ctx.ownerId,
         hits.filter((h) => h.nodeSupersededBy).map((h) => h.nodeId),
       );
+      const homes = await homesForBox(
+        ctx,
+        hits.map((h) => h.nodeId),
+      );
       return {
         ok: true,
-        output: hits.map((h) => {
-          const succ = successors.get(h.nodeId);
-          const rel = scores?.get(chunkKey(h));
-          return {
-            nodeId: h.nodeId,
-            nodeTitle: h.nodeTitle,
-            nodeType: h.nodeType,
-            heading: h.headingPath,
-            ordinal: h.ordinal,
-            text: h.text,
-            // Present only when the decider ranked this reply (live mode):
-            // 0-3, "how well this passage answers q". Freshness is NOT in
-            // it — `superseded_by` below is the currency signal.
-            ...(rel ? { relevance: Math.round(rel.score * 100) / 100 } : {}),
-            ...(succ
-              ? {
-                  superseded_by: {
-                    id: succ.id,
-                    title: succ.title,
-                    note: 'SUPERSEDED — this passage is from an outdated copy; check the successor before quoting.',
-                  },
-                }
-              : {}),
-          };
-        }),
+        output: [
+          ...hits.map((h) => {
+            const succ = successors.get(h.nodeId);
+            const rel = scores?.get(chunkKey(h));
+            return {
+              ...(h.shared ? { shared: h.shared.from, url: h.shared.url } : {}),
+              nodeId: h.nodeId,
+              nodeTitle: h.nodeTitle,
+              nodeType: h.nodeType,
+              heading: h.headingPath,
+              ordinal: h.ordinal,
+              text: h.text,
+              ...(homes ? { workspace: homes.get(h.nodeId) } : {}),
+              ...(h.shared ? successorThere(h.shared.row) : {}),
+              // Present only when the decider ranked this reply (live mode):
+              // 0-3, "how well this passage answers q". Freshness is NOT in
+              // it — `superseded_by` below is the currency signal.
+              ...(rel ? { relevance: Math.round(rel.score * 100) / 100 } : {}),
+              ...(succ
+                ? {
+                    superseded_by: {
+                      id: succ.id,
+                      title: succ.title,
+                      note: 'SUPERSEDED — this passage is from an outdated copy; check the successor before quoting.',
+                    },
+                  }
+                : {}),
+            };
+          }),
+          ...shared.silent,
+        ],
+        ...(hits.some(isShared) ? { untrusted: true } : {}),
       };
     } catch (err) {
       return toolError(err, 'search_chunks');
@@ -336,9 +421,38 @@ export const search_chunks: BuiltinToolDef = {
   },
 };
 
-/** Stable per-passage key for the decider's score map. */
-function chunkKey(h: { nodeId: string; ordinal: number }): string {
-  return `${h.nodeId}:${h.ordinal}`;
+/** A passage of the pool: ours, or a linked box's (`shared`). */
+type Passage = Pick<
+  ExplainedChunkHit,
+  'nodeId' | 'nodeTitle' | 'headingPath' | 'ordinal' | 'text'
+> &
+  Partial<Pick<ExplainedChunkHit, 'distance' | 'nodeSupersededBy' | 'arms'>> & {
+    nodeType: string;
+    shared?: SharedHit;
+  };
+
+/** A linked box's row as a passage; none when it holds no text. */
+function passageThere(shared: SharedHit): Passage[] {
+  const { nodeTitle, nodeType, heading, ordinal, text } = shared.row;
+  if (typeof text !== 'string' || !text) return [];
+  return [
+    {
+      shared,
+      nodeId: shared.id,
+      nodeTitle: strOpt(nodeTitle) ?? '',
+      nodeType: strOpt(nodeType) ?? '',
+      headingPath: strOpt(heading) ?? null,
+      ordinal: num(ordinal) ?? 0,
+      text,
+    },
+  ];
+}
+
+/** Stable per-passage key for the decider's score map. A linked box's own
+ *  ids never meet ours. */
+function chunkKey(h: Pick<Passage, 'nodeId' | 'ordinal' | 'shared'>): string {
+  const key = `${h.nodeId}:${h.ordinal}`;
+  return h.shared ? `${key}@${h.shared.from.box_id}` : key;
 }
 
 export const read_section: BuiltinToolDef = {

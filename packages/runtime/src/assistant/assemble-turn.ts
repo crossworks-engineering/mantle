@@ -29,6 +29,7 @@ import type { Agent } from '@mantle/db';
 // The guard's leaf module: no tool registry loads with the assembly.
 import { turnDelegates } from '@mantle/tools/invoke-agent-guards';
 import { delegationTurnOf } from '@mantle/tools/outside-admin';
+import { sharedWorkspacesBlock } from '@mantle/tools/shared-search';
 import type { ToolSurface } from '@mantle/tools/surface';
 import {
   delegationHintLine,
@@ -380,6 +381,9 @@ async function assembleResponderTurnAtLevel(
   const volatileContext = [
     timeContextLine,
     ...(opts.volatileExtras ?? []),
+    // The workspaces linked boxes share with this turn's scope, by name
+    // ('' for most): so the model searches them when the subject is theirs.
+    await sharedWorkspacesBlock({ ownerId, surface: opts.surface }),
     delegationHintText,
     openHeartbeatBlock.trim(),
   ]

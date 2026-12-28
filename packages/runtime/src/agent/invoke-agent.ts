@@ -45,6 +45,7 @@ import {
   delegationTurnOf,
   isOwnerSurface,
   isTerminalDelegateConfig,
+  sharedWorkspacesBlock,
   turnDelegates,
   workspaceChildDrop,
 } from '@mantle/tools';
@@ -216,10 +217,15 @@ export const invokeAgent: AgentInvoker = async ({
   } catch (e) {
     console.warn('[invoke-agent] house style unavailable; composing without it', e);
   }
-  const systemPrompt = composeSystemPromptWithSkills(target.systemPrompt, skills, {
+  const composed = composeSystemPromptWithSkills(target.systemPrompt, skills, {
     agentName: target.name,
     houseStyle,
   });
+  // The child sees no turn context, so it is told here of the workspaces
+  // linked boxes share: the specialist that writes the page or the deck
+  // searches them too.
+  const shared = await inChildScope(() => sharedWorkspacesBlock({ ownerId, surface }));
+  const systemPrompt = shared ? `${composed}\n\n${shared}` : composed;
   const initialMessages: ChatMessage[] = [
     { role: 'system', content: systemPrompt },
     { role: 'user', content: prompt },

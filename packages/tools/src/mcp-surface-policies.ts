@@ -22,7 +22,13 @@ import type { ToolPolicy } from './tool-policy';
 const POLICIES = {
   // ── search ──
   tree_list: { effect: 'read', spends: 'none', scope: 'any' },
-  search: { effect: 'read', spends: 'none', scope: 'any', keyArea: 'search' },
+  search: {
+    effect: 'read',
+    spends: 'none',
+    scope: 'any',
+    keyArea: 'search',
+    outside: { via: 'peer' },
+  },
   // ── files and folders ──
   folder_describe: {
     effect: 'write',

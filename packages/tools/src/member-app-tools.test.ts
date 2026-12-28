@@ -42,6 +42,8 @@ const REFUSED = [
   'model_call',
   'circuit_verify',
   'team_request_create',
+  'shared_list',
+  'shared_read',
 ];
 
 describe('memberAppToolVerdict refused list', () => {

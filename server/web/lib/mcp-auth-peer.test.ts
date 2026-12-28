@@ -101,11 +101,12 @@ describe("a peer's Admin facts (callerFromPeerToken)", () => {
     expect(got).toEqual({
       owner: { role: 'admin', peerByOwner: true, risky: ['email_send'] },
       adm: { role: 'admin', peerByOwner: false, risky: ['email_send'] },
-      out: { role: 'admin', peerByOwner: false, risky: [] }, // drift: not a user of Admin
+      // Outside Admin: the passages of what the login reads, and no other.
+      out: { role: 'admin', peerByOwner: false, risky: ['search_chunks'] }, // drift: not a user of Admin
       // Drift: membership decides (S8b), the one wider answer, on a box with
       // drift only (the merge's precondition is mantle_role_drift 0).
       memIn: { role: 'member', peerByOwner: false, risky: ['email_send'] },
-      mem: { role: 'member', peerByOwner: false, risky: [] },
+      mem: { role: 'member', peerByOwner: false, risky: ['search_chunks'] },
     });
   });
 });

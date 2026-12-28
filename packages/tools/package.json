@@ -26,7 +26,8 @@
     "./ee/*": "./src/ee/*.ts",
     "./ai-workers": "./src/ai-workers.ts",
     "./model-routes": "./src/model-routes.ts",
-    "./shared-read": "./src/shared-read.ts"
+    "./shared-read": "./src/shared-read.ts",
+    "./shared-search": "./src/shared-search.ts"
   },
   "scripts": {
     "typecheck": "bun check --no-script"

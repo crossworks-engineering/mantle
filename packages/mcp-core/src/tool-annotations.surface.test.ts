@@ -116,9 +116,11 @@ describe('MCP tool hints on the surface', () => {
       'peer_tools',
       'recipe_tool_test',
       'route_map',
+      // search and search_chunks ask the linked boxes too.
+      'search',
+      'search_chunks',
       'shared_list',
       'shared_read',
-      'shared_search',
       'telegram_edit',
       'telegram_react',
       'telegram_send',

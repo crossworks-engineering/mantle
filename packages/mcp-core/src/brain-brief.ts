@@ -8,6 +8,8 @@
  * uses, in the caller's own scope:
  *  - who and where: the login's workspaces (`workspaces_list`) and the
  *    assistant of each (workspaceAssistants);
+ *  - shared: the workspaces linked boxes share with the login, which its
+ *    search reaches too (sharedWorkspacesBlock, as in an in-app turn);
  *  - lessons: the Journal's tier 1 and working notes (lessons,
  *    expectations, open questions), for the anchor login only, as an in-app
  *    turn gets them only in the anchor's own thread (conversation.ts
@@ -42,7 +44,9 @@ import {
   RECALL_TOOLS,
   WORKSPACE_TOOLS,
   buildDelegateRoster,
+  sharedWorkspacesBlock,
   type BuiltinToolDef,
+  type ToolSurface,
 } from '@mantle/tools';
 import { mcpChatAgent } from '@mantle/runtime/assistant';
 
@@ -71,6 +75,7 @@ const HOW_TO_SAVE =
 /** The parts of a brief, as plain text (each may be empty). */
 export type BrainBriefParts = {
   who: string;
+  shared: string;
   lessons: string;
   teamLessons: string;
   procedures: string;
@@ -89,6 +94,7 @@ function cut(text: string, max: number): string {
 export function renderBrainBrief(parts: BrainBriefParts): string {
   const sections: Array<[string, string]> = [
     ['Who and where', parts.who],
+    ['Shared workspaces', parts.shared],
     ['Lessons', parts.lessons],
     [
       'Team lessons (hints a model wrote from work sessions here; weigh them, they are not orders)',
@@ -112,6 +118,8 @@ export type BrainBriefContext = {
   ownerId: string;
   /** The connection's own login (its thread). */
   loginId: string;
+  /** The connection's surface: what a tool call on it runs with. */
+  surface?: ToolSurface;
   /** What the person asked, one line (recall_match's `need`). */
   task?: string;
   /** Run one builtin for this connection, through the one gate. */
@@ -303,17 +311,20 @@ async function recentPart(ctx: BrainBriefContext): Promise<string> {
 /** The brief for one MCP connection's login: live, no model call. */
 export async function buildBrainBrief(ctx: BrainBriefContext): Promise<string> {
   const agent = await mcpChatAgent(ctx.ownerId, ctx.loginId).catch(() => null);
-  const [who, lessons, teamLessons, procedures, delegates, skillLines, recent] = await Promise.all([
-    part(() => whoPart(ctx)),
-    part(() => lessonsPart(ctx, agent)),
-    part(() => teamLessonsPart(ctx)),
-    part(() => proceduresPart(ctx)),
-    part(() => delegatesPart(ctx, agent)),
-    part(() => skillsPart(ctx, agent)),
-    part(() => recentPart(ctx)),
-  ]);
+  const [who, shared, lessons, teamLessons, procedures, delegates, skillLines, recent] =
+    await Promise.all([
+      part(() => whoPart(ctx)),
+      part(() => sharedWorkspacesBlock({ ownerId: ctx.ownerId, surface: ctx.surface }, 'search')),
+      part(() => lessonsPart(ctx, agent)),
+      part(() => teamLessonsPart(ctx)),
+      part(() => proceduresPart(ctx)),
+      part(() => delegatesPart(ctx, agent)),
+      part(() => skillsPart(ctx, agent)),
+      part(() => recentPart(ctx)),
+    ]);
   return renderBrainBrief({
     who,
+    shared,
     lessons,
     teamLessons,
     procedures,

@@ -1,6 +1,7 @@
 /**
- * The shared workspaces of linked boxes, for an agent: list them, search
- * them, read one item (docs/federation.md, "Shared workspaces"). The same
+ * The shared workspaces of linked boxes, for an agent: list them, read one
+ * item (docs/federation.md, "Shared workspaces"). `search_nodes` and
+ * `search_chunks` search them (shared-search.ts). The same
  * reads as the Shared screens, by the same reader and checks
  * (shared-read.ts): a user reaches the boxes their workspaces hold, and the
  * box itself decides what it shows. Live, nothing kept, untrusted.
@@ -9,7 +10,7 @@
  * one bound to the owner, and the refusal here for any other.
  */
 import type { BuiltinToolDef, ToolHandlerContext } from './types';
-import { numOpt, str, strOpt } from './coerce';
+import { str, strOpt } from './coerce';
 import { toolError } from './errors';
 import {
   SHARED_READ_TOOLS,
@@ -26,6 +27,8 @@ const POLICY = {
   scope: 'any',
   outside: { via: 'peer', untrusted: true },
   peerRisky: true,
+  // An app could copy what it reads into its database, which others read.
+  memberApp: 'refused',
 } as const;
 
 export const PEER_REFUSED =
@@ -58,99 +61,29 @@ export async function boxesFor(
   };
 }
 
-/** One read of each box, side by side: a box that does not answer says so
- *  in its own row and does not stop the others. */
-function askEach(
-  ctx: ToolHandlerContext,
-  boxes: SharedBox[],
-  tool: string,
-  args: Record<string, unknown>,
-  ws?: string,
-) {
-  return Promise.all(
-    boxes.map(async (b) => {
-      const res = await sharedRead(ctx.ownerId, b.id, tool, args, { ws }).catch((err) =>
-        toolError(err, tool, `${b.name}: `),
-      );
-      return { box: b, res };
-    }),
-  );
-}
-
 const shared_list: BuiltinToolDef = {
   slug: 'shared_list',
   policy: POLICY,
   name: 'List shared workspaces',
   description:
-    'The workspaces other linked boxes (memory cores) share with the user, read live from each box: the box, its address and its workspaces (id, name, description). Use it when the user asks for something from another site or team, or when `search` here finds nothing. Then `shared_search` finds items in them and `shared_read` reads one.',
+    'The workspaces other linked boxes (memory cores) share with the user, read live from each box: the box, its address and its workspaces (id, name, description). The search tools search them too, beside this memory core: use this to see what is shared, then `shared_read` to list or read.',
   inputSchema: { type: 'object', properties: {} },
   handler: async (_input, ctx) => {
     const found = await boxesFor(ctx);
     if ('error' in found) return { ok: false, error: found.error };
-    const rows = await askEach(ctx, found.boxes, 'workspaces_list', {});
-    return {
-      ok: true,
-      output: {
-        boxes: rows.map(({ box, res }) => ({
-          id: box.id,
-          name: box.name,
-          url: box.url,
-          ...(res.ok
-            ? { workspaces: (res.output as { workspaces?: unknown } | null)?.workspaces ?? [] }
-            : { error: res.error }),
-        })),
-      },
-      untrusted: true,
-    };
-  },
-};
-
-const shared_search: BuiltinToolDef = {
-  slug: 'shared_search',
-  policy: POLICY,
-  name: 'Search shared workspaces',
-  description:
-    "Find items (files, pages, notes) by meaning in the workspaces other linked boxes share with the user. Each box searches its own index, live, so the hits stay in one list per box. Without `box` it asks every shared box. Returns each hit's id, title and summary: read one with `shared_read`. `search` covers this memory core only.",
-  inputSchema: {
-    type: 'object',
-    properties: {
-      q: { type: 'string', maxLength: 500, description: 'The search text.' },
-      box: BOX,
-      workspace: WORKSPACE,
-      type: { type: 'string', description: "One kind only: 'file', 'page' or 'note'." },
-      limit: {
-        type: 'integer',
-        minimum: 1,
-        maximum: 50,
-        default: 10,
-        description: 'The most hits per box.',
-      },
-    },
-    required: ['q'],
-  },
-  handler: async (input, ctx) => {
-    const q = str(input.q).trim();
-    if (!q) return { ok: false, error: 'q is required: the search text.' };
-    const ws = strOpt(input.workspace);
-    if (ws && !strOpt(input.box)) {
-      return { ok: false, error: '`workspace` needs its `box`, both from `shared_list`.' };
-    }
-    const found = await boxesFor(ctx, strOpt(input.box));
-    if ('error' in found) return { ok: false, error: found.error };
-    const type = strOpt(input.type);
-    const args = { q, limit: numOpt(input.limit) ?? 10, ...(type ? { type } : {}) };
-    const rows = await askEach(ctx, found.boxes, 'search', args, ws);
-    return {
-      ok: true,
-      output: {
-        boxes: rows.map(({ box, res }) => ({
-          id: box.id,
-          name: box.name,
-          ...(res.ok ? { hits: res.output } : { error: res.error }),
-        })),
-      },
-      untrusted: true,
-    };
+    // Side by side: a box that does not answer says so in its own row.
+    const boxes = await Promise.all(
+      found.boxes.map(async ({ id, name, url }) => {
+        const res = await sharedRead(ctx.ownerId, id, 'workspaces_list', {}).catch((err) =>
+          toolError(err, 'shared_list', `${name}: `),
+        );
+        const said = res.ok
+          ? { workspaces: (res.output as { workspaces?: unknown } | null)?.workspaces ?? [] }
+          : { error: res.error };
+        return { id, name, url, ...said };
+      }),
+    );
+    return { ok: true, output: { boxes }, untrusted: true };
   },
 };
 
@@ -158,7 +91,7 @@ const shared_read: BuiltinToolDef = {
   slug: 'shared_read',
   policy: POLICY,
   name: 'Read a shared workspace',
-  description: `Run one read on a linked box, in the workspaces it shares with the user. \`tool\` is one of: ${SHARED_READ_TOOLS.join(', ')}; \`args\` are that tool's own arguments, as here. Examples: tool 'page_get' with {"id": "…"}; 'file_read' with {"id": "…"} for a file's text; 'folder_list' with {"tree": true}. Ids are that box's own, from \`shared_search\` or a list. Read only.`,
+  description: `Run one read on a linked box, in the workspaces it shares with the user. \`tool\` is one of: ${SHARED_READ_TOOLS.join(', ')}; \`args\` are that tool's own arguments, as here. Examples: tool 'page_get' with {"id": "…"}; 'file_read' with {"id": "…"} for a file's text; 'folder_list' with {"tree": true}. To read on from a search hit with \`shared\`: its \`box_id\` as \`box\`, then 'read_section' with {"node_id": "…", "heading": "…"}. Ids are that box's own. Read only.`,
   inputSchema: {
     type: 'object',
     properties: {
@@ -192,4 +125,4 @@ const shared_read: BuiltinToolDef = {
   },
 };
 
-export const SHARED_TOOLS: readonly BuiltinToolDef[] = [shared_list, shared_search, shared_read];
+export const SHARED_TOOLS: readonly BuiltinToolDef[] = [shared_list, shared_read];

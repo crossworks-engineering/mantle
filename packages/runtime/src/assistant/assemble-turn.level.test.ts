@@ -91,6 +91,7 @@ vi.mock('../heartbeats', () => ({
   openHeartbeatsForSurface: vi.fn(async () => []),
 }));
 
+vi.mock('@mantle/tools/shared-search', () => ({ sharedWorkspacesBlock: async () => '' }));
 vi.mock('@mantle/tracing', () => ({
   maxImageBytesFor: () => 1000,
   modelSupportsVision: () => true,

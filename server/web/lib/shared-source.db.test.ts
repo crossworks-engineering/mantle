@@ -13,11 +13,24 @@ import { type Server, createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createMigratedScratchDatabase, superuserExec } from '@mantle/db/test-support';
 import { boxLoginEmail } from '@mantle/client-types/box-login';
 
 const URL = process.env.MANTLE_TEST_DATABASE_URL;
+
+/** One axis a word, so a search ranks what shares the most words first. */
+const vectorOf = (text: string) => {
+  const v = Array.from({ length: 768 }, () => 0.001);
+  for (const w of text.toLowerCase().match(/[a-z]+/g) ?? []) {
+    v[[...w].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 768, 7)]! += 1;
+  }
+  return v;
+};
+vi.mock('@mantle/embeddings', async (original) => ({
+  ...(await original<typeof import('@mantle/embeddings')>()),
+  embed: async (_owner: string, text: string) => vectorOf(text),
+}));
 
 type Handler = (args: Record<string, unknown>, extra: unknown) => Promise<unknown>;
 const APP_V1 = 'export default function App() { return <div>One</div>; }';
@@ -366,7 +379,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     // The tools that read a linked box are not on a linked box's surface.
     const on = await surface();
     expect(on.has('note_list')).toBe(true);
-    for (const tool of ['shared_list', 'shared_search', 'shared_read']) {
+    for (const tool of ['shared_list', 'shared_read']) {
       expect(on.has(tool), tool).toBe(false);
     }
   });
@@ -408,7 +421,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     });
   });
 
-  it('an agent lists, searches and reads what is shared, by the same reader', async () => {
+  it('an agent lists and reads what is shared, by the same reader', async () => {
     const { SHARED_TOOLS } = await import('@mantle/tools');
     const run = (slug: string, input: Record<string, unknown>) =>
       as(reader, () =>
@@ -684,6 +697,181 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       const { updateAdoptedApp } = await import('@mantle/tools');
       expect((await updateAdoptedApp(anchor, appA)).ok).toBe(false);
     });
+  });
+
+  describe('one search for this memory core and the linked boxes', () => {
+    const offline = randomUUID();
+    const slow = randomUUID();
+    let hanging: Server;
+    type Hit = {
+      id?: string;
+      nodeId?: string;
+      title?: string;
+      nodeTitle?: string;
+      text?: string;
+      url?: string;
+      workspace?: { name: string };
+      shared?: { box: string; box_id: string; workspace?: string; workspace_id?: string };
+      error?: string;
+    };
+    const search = async (
+      login: string,
+      slug: string,
+      input: Record<string, unknown>,
+      ctx = {},
+    ) => {
+      const { SEARCH_TOOLS } = await import('@mantle/tools');
+      const tool = SEARCH_TOOLS.find((t) => t.slug === slug)!;
+      const res = await as(login, () =>
+        tool.handler(input, {
+          ownerId: anchor,
+          surface: { kind: 'web', loginId: login },
+          ...ctx,
+        } as never),
+      );
+      if (!res.ok) throw new Error(res.error);
+      return { hits: res.output as Hit[], untrusted: res.untrusted };
+    };
+    const passage = (node: string, heading: string, text: string) =>
+      superuserExec(
+        scratch!.url,
+        m.sql`insert into content_chunks (owner_id, node_id, ordinal, heading_path, text, embedding)
+          values (${anchor}, ${node}, 0, ${heading}, ${text}, ${JSON.stringify(vectorOf(text))}::vector)`,
+      );
+    const link = async (id: string, name: string, url: string) => {
+      const { seal } = await import('@mantle/crypto');
+      const { hashToken } = await import('@mantle/content/peers-crypto');
+      const node = randomUUID();
+      await superuserExec(
+        scratch!.url,
+        m.sql`insert into nodes (id, owner_id, type, title, path)
+          values (${node}, ${anchor}, 'mantle_peer', ${name}, 'peers')`,
+      );
+      await sql`insert into mantle_peers
+          (id, owner_id, node_id, display_name, base_url, inbound_token_hash, outbound_token_enc)
+        values (${id}, ${anchor}, ${node}, ${name}, ${url}, ${hashToken(id)},
+                ${seal('x', id).ciphertext})`;
+      await superuserExec(
+        scratch!.url,
+        m.sql`insert into workspace_resources (workspace_id, type, ref_id)
+          values (${wsLocal}, 'peer', ${id})`,
+      );
+    };
+    const unlink = (id: string) => sql`delete from mantle_peers where id = ${id}`;
+
+    beforeAll(async () => {
+      const notes = await import('@mantle/content/notes');
+      const mine = await notes.createNote(anchor, { title: 'Our pump log', content: 'pump' });
+      await m.withSubtreeHeads(mine.id, [], (tx) =>
+        tx.execute(
+          m.sql`insert into item_grants (node_id, workspace_id) values (${mine.id}, ${wsLocal})`,
+        ),
+      );
+      await passage(mine.id, 'Log', 'the pump ran hot on monday');
+      await passage(pageA, 'Start', 'prime the pump before you start it');
+      await passage(noteOther, 'Plan', 'the private pump plan');
+      hanging = createServer(() => {});
+      await new Promise<void>((done) => hanging.listen(0, '127.0.0.1', done));
+    }, 60_000);
+    afterAll(async () => {
+      hanging?.closeAllConnections();
+      hanging?.close();
+      await unlink(offline);
+      await unlink(slow);
+    });
+
+    it('search_nodes finds ours and theirs, each with where it is from', async () => {
+      const { hits, untrusted } = await search(reader, 'search_nodes', { q: 'pump' });
+      expect(untrusted).toBe(true);
+      expect(hits[0]).toMatchObject({ title: 'Our pump log' });
+      expect(hits[0]!.shared).toBeUndefined();
+      const page = hits.find((h) => h.id === pageA);
+      expect(page!.shared).toEqual({
+        box: 'Site',
+        box_id: peerId,
+        workspace: 'Engineering',
+        workspace_id: wsA,
+      });
+      expect(page!.url).toMatch(
+        new RegExp(`/shared/${peerId}\\.${wsA}\\?tab=pages&item=${pageA}$`),
+      );
+      // What the box does not share is not found.
+      expect(hits.some((h) => h.id === noteOther)).toBe(false);
+    });
+
+    it('search_chunks brings their passages, and shared_read reads on', async () => {
+      const { hits, untrusted } = await search(reader, 'search_chunks', { q: 'prime the pump' });
+      expect(untrusted).toBe(true);
+      const theirs = hits.filter((h) => h.shared);
+      expect(theirs[0]).toMatchObject({
+        nodeId: pageA,
+        text: 'prime the pump before you start it',
+        shared: { box_id: peerId, workspace: 'Engineering' },
+      });
+      expect(hits.some((h) => h.text?.includes('private'))).toBe(false);
+      const { SHARED_TOOLS } = await import('@mantle/tools');
+      const read = SHARED_TOOLS.find((t) => t.slug === 'shared_read')!;
+      const section = await as(reader, () =>
+        read.handler(
+          {
+            box: theirs[0]!.shared!.box_id,
+            tool: 'read_section',
+            args: { node_id: pageA, heading: 'Start' },
+          },
+          { ownerId: anchor } as never,
+        ),
+      );
+      expect(section).toMatchObject({ ok: true, untrusted: true });
+      expect(JSON.stringify(section)).toContain('prime the pump');
+    });
+
+    it('stays on this memory core for a folder of it, an app, a link and a user with no box', async () => {
+      const own = async (login: string, input: Record<string, unknown>, ctx = {}) => {
+        for (const slug of ['search_nodes', 'search_chunks']) {
+          const r = await search(login, slug, input, ctx);
+          expect(
+            r.hits.some((h) => h.shared),
+            slug,
+          ).toBe(false);
+          expect(r.untrusted, slug).toBeUndefined();
+        }
+      };
+      await own(reader, { q: 'pump', branch: 'files.pumps' });
+      await own(reader, { q: 'pump' }, { caller: { entry: 'app', via: 'app' } });
+      await own(reader, { q: 'pump' }, { surface: { kind: 'owner', via: 'federation' } });
+      await own(outsider, { q: 'pump' });
+    });
+
+    it('a linked box searches passages in what is shared with it, and hears the workspace', async () => {
+      const r = await read('search_chunks', { q: 'pump' });
+      expect(r.isError, r.text).toBe(false);
+      const hits = r.json as Hit[];
+      expect(hits.map((h) => h.nodeId)).toEqual([pageA]);
+      expect(hits[0]!.workspace).toEqual({ id: wsA, name: 'Engineering' });
+    });
+
+    it('a model is told what is shared, in the turn and in the brief', async () => {
+      const { sharedWorkspacesBlock } = await import('@mantle/tools');
+      const block = (login: string) => as(login, () => sharedWorkspacesBlock({ ownerId: anchor }));
+      expect(await block(reader)).toContain('- Site: Engineering; Safety');
+      expect(await block(outsider)).toBe('');
+    });
+
+    it('a box that is off or slow is named, and does not hold up the answer', async () => {
+      await link(offline, 'Closed site', 'http://127.0.0.1:1');
+      await link(slow, 'Slow site', `http://127.0.0.1:${(hanging.address() as AddressInfo).port}`);
+      const t0 = Date.now();
+      const { hits } = await search(reader, 'search_chunks', { q: 'prime the pump' });
+      expect(Date.now() - t0).toBeLessThan(4_500);
+      expect(hits.some((h) => h.nodeId === pageA)).toBe(true);
+      expect(hits.some((h) => h.text === 'the pump ran hot on monday')).toBe(true);
+      expect(
+        hits
+          .filter((h) => h.error)
+          .map((h) => h.shared!.box)
+          .sort(),
+      ).toEqual(['Closed site', 'Slow site']);
+    }, 20_000);
   });
 
   // Last: it spends the whole budget.

@@ -61,6 +61,7 @@ export const SHARED_READ_TOOLS: readonly string[] = [
   'node_read',
   'read_section',
   'search',
+  'search_chunks',
   ...(editionFeature('atlas') ? ['bulletin_read'] : []),
 ];
 
@@ -134,14 +135,37 @@ export async function sharedBoxes(ownerId: string): Promise<SharedBox[]> {
 export const SHARED_SCREEN_CAP = 16 * 1024 * 1024;
 
 /** Read `tool` on the linked box `peerId` with `args`, for a user of a
- *  workspace that holds it. `ws`: from that one workspace of the box. The
- *  result is the other box's content: untrusted. */
+ *  workspace that holds it. `ws`: from that one workspace of the box.
+ *  `waitMs`: a box that has not answered by then did not answer. The result
+ *  is the other box's content: untrusted. */
 export async function sharedRead(
   ownerId: string,
   peerId: string,
   tool: string,
   args: Record<string, unknown>,
-  opts: { ws?: string; cap?: number } = {},
+  opts: { ws?: string; cap?: number; waitMs?: number } = {},
+): Promise<ToolHandlerResult> {
+  if (opts.waitMs !== undefined) {
+    const { waitMs, ...rest } = opts;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<ToolHandlerResult>((done) => {
+      timer = setTimeout(() => done({ ok: false, error: SHARED_UNREACHABLE }), waitMs);
+    });
+    return Promise.race([
+      readNow(ownerId, peerId, tool, args, { ...rest, timeout: waitMs }),
+      late,
+    ]).finally(() => clearTimeout(timer));
+  }
+  return readNow(ownerId, peerId, tool, args, { ...opts, timeout: CALL_TIMEOUT_MS });
+}
+
+/** The read itself, under one timeout for the connect and for the call. */
+async function readNow(
+  ownerId: string,
+  peerId: string,
+  tool: string,
+  args: Record<string, unknown>,
+  opts: { ws?: string; cap?: number; timeout: number },
 ): Promise<ToolHandlerResult> {
   const id = peerId.toLowerCase();
   if (!isSharedReadTool(tool)) {
@@ -150,17 +174,17 @@ export async function sharedRead(
   if (!(await scopeHoldsPeer(id))) {
     return { ok: false, error: 'No workspace of yours holds this linked box.' };
   }
-  const s = await openPeerTarget(ownerId, await targetOf(ownerId, id), opts.ws);
+  const s = await openPeerTarget(ownerId, await targetOf(ownerId, id), {
+    ws: opts.ws,
+    timeout: opts.timeout,
+  });
   if ('error' in s) {
     // The transport's own words may carry the box's reply: logged, not shown.
     logger.warn('shared read: could not open the linked box', s.error.slice(0, 500));
     return { ok: false, error: SHARED_UNREACHABLE };
   }
   try {
-    const res = await s.client.callTool(
-      { name: tool, arguments: args },
-      { timeout: CALL_TIMEOUT_MS },
-    );
+    const res = await s.client.callTool({ name: tool, arguments: args }, { timeout: opts.timeout });
     return resultOutput(res, opts.cap);
   } catch (err) {
     // A failed reply carries the box's own words: cut, as resultOutput does.

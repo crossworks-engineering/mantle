@@ -100,7 +100,9 @@ const SIDE_WRITES: readonly SideWrite[] = [
       'peer_status',
       'shared_list',
       'shared_read',
-      'shared_search',
+      // Their search of the linked boxes (shared-search.ts).
+      'search_nodes',
+      'search_chunks',
     ],
     table: 'mantle_peers',
     where: 'packages/content/src/peers/registry.ts (markPeerContacted)',
