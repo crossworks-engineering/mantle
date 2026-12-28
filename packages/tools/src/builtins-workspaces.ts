@@ -39,8 +39,11 @@ export type WorkspaceListRow = {
   items?: Partial<Record<TreeKind, number>>;
 };
 
+/** The kinds `contents` counts: those `tree_folder_items` lists. */
 const KIND_OF_TYPE = new Map(
-  Object.values(TREE_KIND_SPECS).map((s) => [s.nodeType, s.kind] as const),
+  Object.values(TREE_KIND_SPECS)
+    .filter((s) => s.kind !== 'secrets')
+    .map((s) => [s.nodeType, s.kind] as const),
 );
 
 /** How many items of each tree kind each of `ids` (workspaces of the caller)

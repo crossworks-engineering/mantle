@@ -154,8 +154,8 @@ export async function bulletinList(now = new Date()): Promise<BulletinEntry[]> {
     .filter((w) => w.on || w.moderator);
   return Promise.all(
     boards.map(async ({ id, name, on, moderator, stored }) => {
-      const cards = await dressed(id, shownCards(stored, moderator, now));
-      return { id, name, on, moderator, cards: cards.length };
+      const items = await itemsOf(id, shownCards(stored, moderator, now));
+      return { id, name, on, moderator, cards: items.length };
     }),
   );
 }
@@ -210,6 +210,23 @@ function leadFirst(cards: BulletinCard[], lead: string | null): BulletinCard[] {
 /** An item the workspace holds, read in the caller's scope. */
 const heldBy = (ws: string) => heldBySql(undefined, sql`${ws}::uuid`);
 
+/** Which of the cards have an item to show: one the workspace still holds. */
+const cardItems = (ws: string, cards: StoredCard[]) =>
+  and(
+    inArray(
+      nodes.id,
+      cards.map((c) => c.id),
+    ),
+    inArray(nodes.type, [...BULLETIN_KINDS]),
+    heldBy(ws),
+  );
+
+/** Their ids alone, for a count: no body and no picture is read. */
+async function itemsOf(ws: string, cards: StoredCard[]): Promise<{ id: string }[]> {
+  if (cards.length === 0) return [];
+  return db.select({ id: nodes.id }).from(nodes).where(cardItems(ws, cards));
+}
+
 /** Pictures a page or a note names, in its order: their stored path, or a
  *  note's `media:` reference. */
 const PICTURE = '(?:/api/files/files/|media:)([0-9a-f-]{36})';
@@ -236,16 +253,7 @@ async function dressed(
     })
     .from(nodes)
     .leftJoin(pages, eq(pages.nodeId, nodes.id))
-    .where(
-      and(
-        inArray(
-          nodes.id,
-          cards.map((c) => c.id),
-        ),
-        inArray(nodes.type, [...BULLETIN_KINDS]),
-        heldBy(ws),
-      ),
-    );
+    .where(cardItems(ws, cards));
   const items = new Map(rows.map((r) => [r.id, r]));
   const isImage = (mime: string | null) => !!mime && mime.startsWith('image/');
   const named = [...new Set(rows.flatMap((r) => r.pictures))].filter((id) => UUID_RE.test(id));
