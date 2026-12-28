@@ -298,8 +298,9 @@ function moduleSpecifiers(code: string): string[] {
  * (meta.libs); a later phase refuses a name outside the vendored set.
  */
 export function canvasImports(html: string): { modules: string[]; scripts: string[] } {
-  const modules: string[] = [];
-  const scripts: string[] = [];
+  // Sets: a hostile canvas (another box's, read live) may name very many.
+  const modules = new Set<string>();
+  const scripts = new Set<string>();
   const lower = html.toLowerCase();
   let i = 0;
   while (i < html.length) {
@@ -313,13 +314,13 @@ export function canvasImports(html: string): { modules: string[]; scripts: strin
     i = close < 0 ? html.length : close + 8;
     const src = attrOf(attrs, 'src');
     if (src) {
-      if (!scripts.includes(src)) scripts.push(src);
+      scripts.add(src);
       continue;
     }
     if ((attrOf(attrs, 'type') ?? '').toLowerCase() !== 'module') continue;
-    for (const spec of moduleSpecifiers(code)) if (!modules.includes(spec)) modules.push(spec);
+    for (const spec of moduleSpecifiers(code)) modules.add(spec);
   }
-  return { modules, scripts };
+  return { modules: [...modules], scripts: [...scripts] };
 }
 
 /** The path classic scripts and stylesheets of the vendored set sit under. */

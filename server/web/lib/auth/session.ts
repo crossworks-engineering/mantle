@@ -1337,8 +1337,9 @@ function frameTicketOf(req: Request): AppFrameTicket | null {
     : verifyAppFrameTicket(t);
 }
 
-/** The Present canvas frame document (its route declares `caller: 'frame'`). */
-const CANVAS_FRAME_PATH = /^\/api\/presents\/[^/]+\/frame$/;
+/** The Present canvas frame documents, this box's own and a linked box's
+ *  (their routes declare `caller: 'frame'`). */
+export const CANVAS_FRAME_PATH = /^\/api\/(?:shared\/[^/]+\/)?presents\/[^/]+\/frame$/;
 
 /** The answer of the guard of the row's caller kind (the guard itself, run
  *  once). A gone row (RouteRow.gone, a retired route's 410 stub) is

@@ -100,8 +100,10 @@ describe.skipIf(!hasManifest)('S9: route declarations', () => {
     expect(noLogin.sort()).toEqual([
       'GET /api/apps/:id/frame',
       'GET /api/presents/:id/frame',
+      'GET /api/shared/:peer/presents/:id/frame',
       'HEAD /api/apps/:id/frame',
       'HEAD /api/presents/:id/frame',
+      'HEAD /api/shared/:peer/presents/:id/frame',
     ]);
   });
 

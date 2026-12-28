@@ -40,6 +40,8 @@ yarn-error.log*
 # swallowed server/web/app/(app)/settings/backups/ (the Backups settings
 # page) — it never reached git or production (caught 2026-06-11).
 /backups/
+# The dump the narrow-area sweep's backup route makes (its test, run from here).
+/sweep/
 
 # MANTLE_FILES_ROOT default — the host-mirrored filesystem. Root-anchored
 # like /backups/ above; server/web/data is the dev runtime data dir and gets

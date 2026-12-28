@@ -15214,7 +15214,7 @@
  },
  {
   "name": "shared_read",
-  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, app_list, app_get, node_read, read_section, tree_folder_items, search, search_chunks, bulletin_read, kb_read; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. To read on from a search hit with `shared`: its `box_id` as `box`, then 'read_section' with {\"node_id\": \"…\", \"heading\": \"…\"}. Ids are that box's own. Read only.",
+  "description": "Run one read on a linked box, in the workspaces it shares with the user. `tool` is one of: workspaces_list, folder_list, file_list, file_get, file_read, page_list, page_get, note_list, note_get, app_list, app_get, present_list, present_get, node_read, read_section, tree_folder_items, search, search_chunks, bulletin_read, kb_read; `args` are that tool's own arguments, as here. Examples: tool 'page_get' with {\"id\": \"…\"}; 'file_read' with {\"id\": \"…\"} for a file's text; 'folder_list' with {\"tree\": true}. To read on from a search hit with `shared`: its `box_id` as `box`, then 'read_section' with {\"node_id\": \"…\", \"heading\": \"…\"}. Ids are that box's own. Read only.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -15240,6 +15240,8 @@
       "note_get",
       "app_list",
       "app_get",
+      "present_list",
+      "present_get",
       "node_read",
       "read_section",
       "tree_folder_items",

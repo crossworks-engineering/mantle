@@ -431,6 +431,9 @@
     "GET /api/shared/:peer/files/:id": {
       "none": "bytes: the picture or download of a shared file; shared_read gives its text"
     },
+    "GET /api/shared/:peer/presents/:id/frame": {
+      "none": "machinery: an app or a canvas running in a window"
+    },
     "GET /api/shares": { "planned": "link_list" },
     "GET /api/shares/all": { "planned": "link_list" },
     "GET /api/shell": {
@@ -973,6 +976,9 @@
     },
     "POST /api/settings/worker-groups": "worker_group_ensure",
     "POST /api/shared/:peer/apps/:id": "app_adopt",
+    "POST /api/shared/:peer/presents/:id/frame-ticket": {
+      "none": "machinery: an app or a canvas running in a window"
+    },
     "POST /api/shares": "node_share",
     "POST /api/sidecar/contacts": { "none": "outside: the Sync sidecar calls this" },
     "POST /api/sidecar/contacts/unknown": { "none": "outside: the Sync sidecar calls this" },

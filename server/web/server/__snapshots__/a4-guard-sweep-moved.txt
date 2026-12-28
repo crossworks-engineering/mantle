@@ -274,7 +274,7 @@ m272 500 content-type=application/json cache-control=no-store  [pipeline:login o
 m273 500 content-type=application/json cache-control=no-store  [pipeline:login ok {"email":"admin-5555@example.invalid","kind":"admin","loginId":"55555555-5555-4555-8555-555555555555","sessionEpoch":0,"source":"api","user.actor":{"id":"55555555-5555-4555-8555-555555555555","email":"admin-5555@example.invalid","displayName":"admin 5555","isOwner":false},"user.email":"admin-5555@example.invalid","user.id":"33333333-3333-4333-8333-333333333333"} actor=login:rw:55555555-5555-4555-8555-555555555555 out=user:false]
 m274 500 content-type=application/json cache-control=no-store  [pipeline:login ok {"email":"member-2222@example.invalid","kind":"member","loginId":"22222222-2222-4222-8222-222222222222","member.anchorId":"33333333-3333-4333-8333-333333333333","member.contactId":null,"member.displayName":"member 2222","member.email":"member-2222@example.invalid","member.loginId":"22222222-2222-4222-8222-222222222222","member.role":"member","sessionEpoch":0,"source":"api"} actor=login:rw:22222222-2222-4222-8222-222222222222 out=user:false]
 
-# cells whose guard entry moved to the pipeline: 11595
+# cells whose guard entry moved to the pipeline: 11607
 first GET /api/access-keys owner-cookie=m1
 first GET /api/access-keys admin-cookie=m2
 first GET /api/access-keys limited-cookie=m3
@@ -5331,6 +5331,13 @@ first HEAD /api/shared/:peer/files/:id member-cookie=m75
 first HEAD /api/shared/:peer/files/:id admin-bearer=m76
 first HEAD /api/shared/:peer/files/:id member-bearer=m77
 first HEAD /api/shared/:peer/files/:id revoked-bearer=m78
+first POST /api/shared/:peer/presents/:id/frame-ticket owner-cookie=m201
+first POST /api/shared/:peer/presents/:id/frame-ticket admin-cookie=m202
+first POST /api/shared/:peer/presents/:id/frame-ticket limited-cookie=m203
+first POST /api/shared/:peer/presents/:id/frame-ticket member-cookie=m204
+first POST /api/shared/:peer/presents/:id/frame-ticket admin-bearer=m205
+first POST /api/shared/:peer/presents/:id/frame-ticket member-bearer=m206
+first POST /api/shared/:peer/presents/:id/frame-ticket revoked-bearer=m57
 first GET /api/shares owner-cookie=m21
 first GET /api/shares admin-cookie=m22
 first GET /api/shares limited-cookie=m23
@@ -10705,6 +10712,11 @@ more HEAD /api/shared/:peer/files/:id bumped-cookie=m78
 more HEAD /api/shared/:peer/files/:id gone-cookie=m78
 more HEAD /api/shared/:peer/files/:id rotated-bearer=m78
 more HEAD /api/shared/:peer/files/:id expired-bearer=m78
+more POST /api/shared/:peer/presents/:id/frame-ticket disabled-cookie=m57
+more POST /api/shared/:peer/presents/:id/frame-ticket bumped-cookie=m57
+more POST /api/shared/:peer/presents/:id/frame-ticket gone-cookie=m57
+more POST /api/shared/:peer/presents/:id/frame-ticket rotated-bearer=m57
+more POST /api/shared/:peer/presents/:id/frame-ticket expired-bearer=m57
 more GET /api/shares disabled-cookie=m27
 more GET /api/shares bumped-cookie=m27
 more GET /api/shares gone-cookie=m27

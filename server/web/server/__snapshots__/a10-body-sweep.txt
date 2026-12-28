@@ -3034,3 +3034,10 @@ PUT /api/bulletin owner empty => 400 application/json {"error":"workspace: Inval
 PUT /api/bulletin owner nul => 400 application/json {"error":"workspace: Invalid input: expected string, received undefined"}
 PUT /api/bulletin owner array => 400 application/json {"error":"Invalid input: expected record, received array"}
 PUT /api/bulletin owner chunked => 413 application/json {"error":"This request is too large (at most 8 MB).","reason":"body-too-large"}
+# 2026-12-28 (a canvas of a workspace another box shares): the shared canvas's frame and frame ticket had no route on main; their cells are the branch's own answers
+POST /api/shared/:peer/presents/:id/frame-ticket owner valid => 502 application/json {"error":"The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.","code":"upstream"}
+POST /api/shared/:peer/presents/:id/frame-ticket owner malformed => 502 application/json {"error":"The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.","code":"upstream"}
+POST /api/shared/:peer/presents/:id/frame-ticket owner empty => 502 application/json {"error":"The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.","code":"upstream"}
+POST /api/shared/:peer/presents/:id/frame-ticket owner nul => 502 application/json {"error":"The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.","code":"upstream"}
+POST /api/shared/:peer/presents/:id/frame-ticket owner array => 502 application/json {"error":"The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.","code":"upstream"}
+POST /api/shared/:peer/presents/:id/frame-ticket owner chunked => 502 application/json {"error":"The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.","code":"upstream"}

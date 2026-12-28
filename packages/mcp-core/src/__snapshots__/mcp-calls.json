@@ -3,7 +3,7 @@
   "instructions": "At the start of each conversation, call brain_brief with one line on what the person asked. When you answer a real question or find a fact worth keeping, save it with chat_record: the question, a short answer and the facts. This memory core keeps the questions, answers and facts you save; your Admin can see who saved what. This memory core carries Recall: the owner's memory maps and prompts for agents. Before another distinct task, call recall_match with one line on it and apply a strong match. In a domain the owner has mapped, recall_index lists the maps: recall_open one and follow its options instead of searching blind. Pass intent= (one line on why you came) on recall_go and the other recall calls, for the owner's recall log. Before building a mini app with the app_* tools, read app_authoring_guide: host.me() (who runs the app), host.db, host.tools.call, the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists those with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call.",
   "tools": {
    "count": 405,
-   "sha256": "878f0b39cc2ec572b7327474fa2f45ccd745c77eeaa54d7d57b766ccf28066ae"
+   "sha256": "1ee7fa1b46381e6f55eecb8e074f01ab2038b4270b1943b23f59950d49e1f993"
   },
   "calls": [
    {
@@ -690,7 +690,7 @@
   "instructions": "At the start of each conversation, call brain_brief with one line on what the person asked. When you answer a real question or find a fact worth keeping, save it with chat_record: the question, a short answer and the facts. This memory core keeps the questions, answers and facts you save; your Admin can see who saved what. This memory core carries Recall: the owner's memory maps and prompts for agents. Before another distinct task, call recall_match with one line on it and apply a strong match. In a domain the owner has mapped, recall_index lists the maps: recall_open one and follow its options instead of searching blind. Pass intent= (one line on why you came) on recall_go and the other recall calls, for the owner's recall log. Before building a mini app with the app_* tools, read app_authoring_guide: host.me() (who runs the app), host.db, host.tools.call, the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists those with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for an Admin workspace user). Every create reply names where it landed (landedIn).",
   "tools": {
    "count": 406,
-   "sha256": "d0bec63dbc67b63ff2d6155541503d5f0c7c2d67813af002e64ed77677a9e962"
+   "sha256": "d588f2c4224ea03545cd8d970e49fa6357264bd5869427c411b00fb5ebabc5e9"
   },
   "calls": [
    {
@@ -1548,7 +1548,7 @@
   "instructions": "At the start of each conversation, call brain_brief with one line on what the person asked. When you answer a real question or find a fact worth keeping, save it with chat_record: the question, a short answer and the facts. This memory core keeps the questions, answers and facts you save; your Admin can see who saved what. This memory core carries Recall: the owner's memory maps and prompts for agents. Before another distinct task, call recall_match with one line on it and apply a strong match. In a domain the owner has mapped, recall_index lists the maps: recall_open one and follow its options instead of searching blind. Pass intent= (one line on why you came) on recall_go and the other recall calls, for the owner's recall log. Before building a mini app with the app_* tools, read app_authoring_guide: host.me() (who runs the app), host.db, host.tools.call, the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists those with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for an Admin workspace user). Every create reply names where it landed (landedIn).",
   "tools": {
    "count": 260,
-   "sha256": "452acae5bf41b477c631a5aa3fe5adea3c9762727d8fc447cd3e2d898f5c2bdf"
+   "sha256": "662f4fc5d20035e89865165de0625fbdfdd19b388816b4b0d5161aaf7b3ed0e6"
   },
   "calls": [
    {
@@ -2449,7 +2449,7 @@
   "instructions": "At the start of each conversation, call brain_brief with one line on what the person asked. When you answer a real question or find a fact worth keeping, save it with chat_record: the question, a short answer and the facts. This memory core keeps the questions, answers and facts you save; your Admin can see who saved what. This memory core carries Recall: the owner's memory maps and prompts for agents. Before another distinct task, call recall_match with one line on it and apply a strong match. In a domain the owner has mapped, recall_index lists the maps: recall_open one and follow its options instead of searching blind. Pass intent= (one line on why you came) on recall_go and the other recall calls, for the owner's recall log. Before building a mini app with the app_* tools, read app_authoring_guide: host.me() (who runs the app), host.db, host.tools.call, the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists those with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for an Admin workspace user). Every create reply names where it landed (landedIn).",
   "tools": {
    "count": 104,
-   "sha256": "f9b8c253f37a5d408245b39a6f46068514bca4312e195cdf55a9bbda4059f2af"
+   "sha256": "b41e974a5dcc458a9cee831ab0e4f34850ff3e3119b3d4287cf87e4677ad1ded"
   },
   "calls": [
    {
@@ -3040,7 +3040,7 @@
   "instructions": "At the start of each conversation, call brain_brief with one line on what the person asked. When you answer a real question or find a fact worth keeping, save it with chat_record: the question, a short answer and the facts. This memory core keeps the questions, answers and facts you save; your Admin can see who saved what. This memory core carries Recall: the owner's memory maps and prompts for agents. Before another distinct task, call recall_match with one line on it and apply a strong match. In a domain the owner has mapped, recall_index lists the maps: recall_open one and follow its options instead of searching blind. Pass intent= (one line on why you came) on recall_go and the other recall calls, for the owner's recall log. Before building a mini app with the app_* tools, read app_authoring_guide: host.me() (who runs the app), host.db, host.tools.call, the team and client level rules. A sheet, plan or drawing read at upload has a file database: find files with search, folder_list or file_list (data: true lists those with one); file_get names its tabs. Read a drawing's words, tags and line numbers, or a sheet's rows, with file_sql (no model cost) before any vision call. You act as the signed-in user and read what their workspaces hold: workspaces_list shows them and where you are a Moderator. A create takes an optional workspace (one you moderate); without it the item lands in its folder’s workspace, else the user’s own private one (Admin for an Admin workspace user). Every create reply names where it landed (landedIn).",
   "tools": {
    "count": 260,
-   "sha256": "5074580123247056457990f9dadb623d856f80bad0b5c6d31efd7bf89abc761f"
+   "sha256": "6d296002b15d5e1326d4752d2055f37bdafd19a1b926d038b7e20ed7ade070e6"
   },
   "calls": [
    {

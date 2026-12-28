@@ -57,6 +57,8 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
   let guidesId = '';
   let pageInGuides = '';
   let pageInLibrary = '';
+  let canvasA = '';
+  let canvasOther = '';
   const peerNode = randomUUID();
   const peerId = randomUUID();
   const token = `mtlpeer_${randomUUID().replace(/-/g, '')}`;
@@ -239,6 +241,14 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     await grant(appA, wsA);
     appDraftOnly = (await apps.createApp(anchor, { title: 'Not live yet', tags: [] })).id;
     await grant(appDraftOnly, wsA);
+    // A canvas in Engineering, and one in a workspace that is not shared.
+    const { createPresent } = await import('@mantle/content/presents');
+    const canvas = async (title: string, ws: string) => {
+      const source = `<html><head><title>${title}</title></head><body><h1>${title}</h1></body></html>`;
+      return grant((await createPresent(anchor, { title, source })).id, ws);
+    };
+    canvasA = await canvas('Pump tour', wsA);
+    canvasOther = await canvas('Private tour', wsOther);
     await sql`insert into nodes (id, owner_id, type, title, path)
       values (${peerNode}, ${anchor}, 'mantle_peer', 'Site', 'peers')`;
     // The two routes a linked box calls, served for real.
@@ -326,7 +336,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     expect((await rows({})).every((w) => w.items === undefined)).toBe(true);
     const of = Object.fromEntries((await rows({ contents: true })).map((w) => [w.name, w.items]));
     expect(of).toEqual({
-      Engineering: { notes: 1, pages: 3, files: 1, apps: 2 },
+      Engineering: { notes: 1, pages: 3, files: 1, apps: 2, present: 1 },
       Safety: { notes: 1 },
     });
     expect((await rows({ contents: true }, `?ws=${wsB}`)).map((w) => w.items)).toEqual([
@@ -592,6 +602,32 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       expect(await shared.sharedBoxes(anchor)).toEqual([]);
       expect((await shared.sharedRead(anchor, peerId, 'note_list', {})).ok).toBe(false);
       expect(await shared.sharedFile(anchor, peerId, fileA, 'raw')).toBeNull();
+    });
+  });
+
+  it('a canvas is listed and read, as it is now, only from a workspace it is in', async () => {
+    const shared = await import('@mantle/tools/shared-read');
+    const { readSharedCanvas } = await import('./shared-canvas');
+    await as(reader, async () => {
+      const list = await shared.sharedRead(anchor, peerId, 'present_list', {}, { ws: wsA });
+      expect(JSON.stringify(list)).toContain('Pump tour');
+      expect(JSON.stringify(list)).not.toContain('Private tour');
+      const got = await readSharedCanvas(anchor, { peer: peerId, ws: wsA, id: canvasA });
+      expect(got).toMatchObject({ rev: 1, source: expect.stringContaining('<h1>Pump tour</h1>') });
+      expect(await readSharedCanvas(anchor, { peer: peerId, id: canvasA })).toMatchObject({
+        rev: 1,
+      });
+      // Of another workspace of the box, of one the box login is not in.
+      for (const ref of [
+        { peer: peerId, ws: wsB, id: canvasA },
+        { peer: peerId, ws: wsOther, id: canvasOther },
+        { peer: peerId, id: canvasOther },
+      ]) {
+        expect(await readSharedCanvas(anchor, ref)).toHaveProperty('error');
+      }
+    });
+    await as(outsider, async () => {
+      expect(await readSharedCanvas(anchor, { peer: peerId, id: canvasA })).toHaveProperty('error');
     });
   });
 

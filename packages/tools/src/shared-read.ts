@@ -58,6 +58,8 @@ export const SHARED_READ_TOOLS: readonly string[] = [
   'note_get',
   'app_list',
   'app_get',
+  'present_list',
+  'present_get',
   'node_read',
   'read_section',
   'tree_folder_items',

@@ -40,9 +40,10 @@ import {
   type WorkspaceScope,
 } from '@mantle/db';
 import {
+  CANVAS_FRAME_PATH,
   RouteLoginError,
-  answeredLimitLogin,
   answerRouteCaller,
+  answeredLimitLogin,
   enterRouteLogin,
   resolveHttpLogin,
   type HttpLogin,
@@ -92,10 +93,6 @@ const OWNER_FRAME_RE = /^\/api\/apps\/[^/]+\/frame$/;
 /** The member-surface frame document (member logins Phase 4b): same ticket
  *  carve; the route accepts only a MEMBER ticket (`mem` claim). */
 const MEMBER_FRAME_RE = /^\/api\/member\/apps\/[^/]+\/frame$/;
-/** A Present canvas's frame document: the same ticket carve (a canvas
- *  ticket, `cv`; the route refuses an app's). */
-const CANVAS_FRAME_RE = /^\/api\/presents\/[^/]+\/frame$/;
-
 /** Old middleware matcher exclusion: bare image paths never hit the gate. */
 const IMAGE_EXT_RE = /\.(?:svg|png|jpg|jpeg|gif|webp)$/;
 
@@ -572,9 +569,9 @@ function gateHandler(): MiddlewareHandler {
 
     // The sandbox frame document navigates with a `?t=` frame ticket — same
     // can't-carry-a-credential shape as the asset paths above, same narrow
-    // acceptance: these three paths only, GET only, kind 'f' only.
+    // acceptance: these paths only, GET only, kind 'f' only.
     if (
-      (OWNER_FRAME_RE.test(path) || MEMBER_FRAME_RE.test(path) || CANVAS_FRAME_RE.test(path)) &&
+      (OWNER_FRAME_RE.test(path) || MEMBER_FRAME_RE.test(path) || CANVAS_FRAME_PATH.test(path)) &&
       req.method === 'GET'
     ) {
       const t = url.searchParams.get('t');

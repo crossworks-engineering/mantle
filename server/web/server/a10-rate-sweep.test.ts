@@ -289,6 +289,12 @@ const DOCUMENT_ROWS = [
   'POST /api/v1/documents/pdfengines/bookmarks/write',
 ];
 
+/** The tickets of a canvas's frame: one limit, whichever box holds it. */
+const CANVAS_TICKETS = [
+  'POST /api/presents/:id/frame-ticket',
+  'POST /api/shared/:peer/presents/:id/frame-ticket',
+];
+
 const SWEEP_CELLS: readonly SweepCell[] = [
   // The sign-in routes, per address.
   {
@@ -482,11 +488,13 @@ const SWEEP_CELLS: readonly SweepCell[] = [
     cred: 'member',
     limits: [login('present-checks', 120)],
   }),
-  {
-    row: 'POST /api/presents/:id/frame-ticket',
+  // A canvas of this box, or of a workspace another box shares: one count.
+  ...CANVAS_TICKETS.map((row): SweepCell => ({
+    row,
     cred: 'member',
     limits: [login('member-canvas-frame-ticket', 30)],
-  },
+    sharesWith: others(CANVAS_TICKETS, row),
+  })),
   // An optional service's screen ticket (Sync M2): per login, an Admin's too.
   {
     row: 'POST /api/services/:name/frame-ticket',
@@ -868,6 +876,10 @@ const SWEEP_CELLS: readonly SweepCell[] = [
   },
   ...getHead('/s/:token/canvas/frame', { cred: 'none', limits: [ip('share-canvas-frame', 120)] }),
   ...getHead('/api/presents/:id/frame', { cred: 'none', limits: [ip('canvas-frame', 120)] }),
+  ...getHead('/api/shared/:peer/presents/:id/frame', {
+    cred: 'none',
+    limits: [ip('canvas-frame', 120)],
+  }),
   ...getHead('/s/:token/rows', { cred: 'none', limits: [ip('share-rows', 120)] }),
   {
     row: 'POST /s/:token/tool-broker',
