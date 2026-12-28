@@ -31,6 +31,10 @@ front page with a search, the steps of the work, what to read first and what
 changed lately, and a section for each subject. Pages opens on it when the
 workspace has one. **Folders**, at the top left, brings the folders back.
 
+When the workspace is shared with another box, the people there read the same
+knowledge base in their own menu, under the name of the workspace. They can
+change nothing, and an item or a section that is not shared does not show.
+
 A Moderator lays it out with **Edit layout**. A section shows a folder, and
 follows what is filed there, or items you pick. Nothing is moved or copied,
 and nobody sees an item they may not open. Turn **Readers see it** off to work

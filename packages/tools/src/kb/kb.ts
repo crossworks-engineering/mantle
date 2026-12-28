@@ -405,6 +405,8 @@ export async function kbSection(workspaceId: string, id: string): Promise<KbSect
     count = rows.length;
     groups = rows.length ? [{ name: null, rows }] : [];
   }
+  // As on the front page: a section with nothing to see is not there.
+  if (count === 0 && !w.moderator) return null;
   return {
     workspace: { id: w.id, name: w.name },
     section: headOf(s),

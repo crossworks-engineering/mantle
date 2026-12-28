@@ -474,6 +474,81 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     expect((await get(fileA)).status).toBe(200);
   });
 
+  it('reads a knowledge base over the link: one that is on, with what is shared', async () => {
+    const section = (id: string, over: object) => ({
+      id,
+      title: id,
+      description: '',
+      icon: 'book',
+      step: false,
+      hidden: false,
+      folder: null,
+      items: [],
+      ...over,
+    });
+    const lay = (ws: string, on: boolean, title: string) =>
+      superuserExec(
+        scratch!.url,
+        m.sql`update workspaces set kb = ${JSON.stringify({
+          on,
+          title,
+          intro: '',
+          start: [pageA, fileOther],
+          sections: [
+            section('guides', { folder: guidesId }),
+            section('picked', { items: [pageA, fileA, fileOther] }),
+            section('unshared', { items: [fileOther] }),
+            section('hidden', { items: [pageA], hidden: true }),
+          ],
+        })}::jsonb where id = ${ws}`,
+      );
+    await lay(wsA, true, 'Pump handbook');
+    await lay(wsB, false, 'Not ready');
+    await lay(wsOther, true, 'Not shared');
+    const shared = await import('@mantle/tools/shared-read');
+    await as(reader, async () => {
+      type Item = { id: string };
+      const ask = async <T>(args: object, ws: string) => {
+        const r = await shared.sharedRead(anchor, peerId, 'kb_read', { ...args }, { ws });
+        return r.ok ? (r.output as T) : null;
+      };
+      const list = await shared.sharedRead(anchor, peerId, 'kb_read', {});
+      expect(list).toMatchObject({
+        ok: true,
+        output: { workspaces: [{ id: wsA, title: 'Pump handbook', on: true, moderator: false }] },
+      });
+      const home = await ask<{ start: Item[]; sections: { id: string; count: number }[] }>(
+        { workspace: wsA },
+        wsA,
+      );
+      expect(home!.start.map((i) => i.id)).toEqual([pageA]);
+      expect(home!.sections.map((s) => [s.id, s.count])).toEqual([
+        ['guides', 1],
+        ['picked', 2],
+      ]);
+      expect(home).not.toHaveProperty('settings');
+      const guides = await ask<{ groups: { items: Item[] }[] }>(
+        { workspace: wsA, section: 'guides' },
+        wsA,
+      );
+      expect(guides!.groups.flatMap((g) => g.items.map((i) => i.id))).toEqual([pageInGuides]);
+      // A section left out of the front page is not there by its id either.
+      expect(await ask({ workspace: wsA, section: 'unshared' }, wsA)).toBeNull();
+      expect(await ask({ workspace: wsA, section: 'hidden' }, wsA)).toBeNull();
+      // Off: no more than its name. Another workspace of the box: nothing.
+      expect(await ask({ workspace: wsB }, wsB)).toMatchObject({
+        on: false,
+        title: '',
+        sections: [],
+      });
+      expect(await ask({ workspace: wsB, section: 'picked' }, wsB)).toBeNull();
+      expect(await ask({ workspace: wsA }, wsB)).toBeNull();
+      expect(await ask({ workspace: wsOther }, wsOther)).toBeNull();
+      const set = await shared.sharedRead(anchor, peerId, 'kb_set', { workspace: wsA, on: false });
+      expect(set.ok).toBe(false);
+    });
+  });
+
   it('a linked box does not read a third box through this one', async () => {
     // The tools that read a linked box are not on a linked box's surface.
     const on = await surface();

@@ -1,6 +1,6 @@
 {
  "admin/oauth/rw/null/[]/false:": {
-  "sha256": "4f726b6084f3546c2ddbdb40c1d1b3e6613b159ad6fe065af898d915e9a3ed8e",
+  "sha256": "5074580123247056457990f9dadb623d856f80bad0b5c6d31efd7bf89abc761f",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -265,7 +265,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "1ca07015e760c4f8705165f83579c9e09812c48a2a85eb56d1f68704bfed8b44",
+  "sha256": "d0bec63dbc67b63ff2d6155541503d5f0c7c2d67813af002e64ed77677a9e962",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -676,7 +676,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:settings": {
-  "sha256": "ca0a64a1c7682b24f65c501c92bb9b6e6f4d0d002fe478db97f0f330f72afe94",
+  "sha256": "222a086663d8dd4af51daca90f14ba59b095d0abd8aaff56aeac7768d9f03292",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -1019,7 +1019,7 @@
   ]
  },
  "admin/oauth/rw/null/[]/true:": {
-  "sha256": "a03bda41ec6c7aa4b82233abb1c22a7217161586f28718975470634233b60f00",
+  "sha256": "5065382c811bf28bbb41e66ad700ac8aecae93d0224396e9c0f228bdf82b909b",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -4254,7 +4254,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/false:": {
-  "sha256": "2b0fb859b54a259bf7e1ec2fb1c16ee1dc6ebe514b1122daf810fafd1d64201f",
+  "sha256": "f9b8c253f37a5d408245b39a6f46068514bca4312e195cdf55a9bbda4059f2af",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -4363,7 +4363,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a7dc404b2da8c1bc9e46c919cbba9474040fe68322e302ddbb3f7189f35cd9ff",
+  "sha256": "887408fecf6d551308d58da796b237cb2ed2f6b2dc6aa5673fe86460a84e22b1",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4517,7 +4517,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:settings": {
-  "sha256": "e6bff95c983fd2eeb4a95008b50511bd0d3321006a62bdd75b5e7fd0d64e6efc",
+  "sha256": "12c84c8aa96665d2790517f99ec0c968456740d78bf8ccfc98da121b89211409",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -4649,7 +4649,7 @@
   ]
  },
  "admin/oauth/ro/null/[]/true:": {
-  "sha256": "2bbc76bd0259571388e2a73736acbf77da40647092cc8e866611af784eed7a5f",
+  "sha256": "2abed550445ff4ff5494bbb8b361c0483e0839f5f0cee8070355e6c6d7ec2a9c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -6238,7 +6238,7 @@
   ]
  },
  "member/oauth/rw/null/[]/false:": {
-  "sha256": "4f726b6084f3546c2ddbdb40c1d1b3e6613b159ad6fe065af898d915e9a3ed8e",
+  "sha256": "5074580123247056457990f9dadb623d856f80bad0b5c6d31efd7bf89abc761f",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -6503,7 +6503,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "1ca07015e760c4f8705165f83579c9e09812c48a2a85eb56d1f68704bfed8b44",
+  "sha256": "d0bec63dbc67b63ff2d6155541503d5f0c7c2d67813af002e64ed77677a9e962",
   "names": [
    "access_grant_add",
    "agent_grant_tool_group",
@@ -6914,7 +6914,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:settings": {
-  "sha256": "ca0a64a1c7682b24f65c501c92bb9b6e6f4d0d002fe478db97f0f330f72afe94",
+  "sha256": "222a086663d8dd4af51daca90f14ba59b095d0abd8aaff56aeac7768d9f03292",
   "names": [
    "access_grant_add",
    "ai_worker_set",
@@ -7257,7 +7257,7 @@
   ]
  },
  "member/oauth/rw/null/[]/true:": {
-  "sha256": "a03bda41ec6c7aa4b82233abb1c22a7217161586f28718975470634233b60f00",
+  "sha256": "5065382c811bf28bbb41e66ad700ac8aecae93d0224396e9c0f228bdf82b909b",
   "names": [
    "access_grant_add",
    "app_adopt",
@@ -10492,7 +10492,7 @@
   ]
  },
  "member/oauth/ro/null/[]/false:": {
-  "sha256": "2b0fb859b54a259bf7e1ec2fb1c16ee1dc6ebe514b1122daf810fafd1d64201f",
+  "sha256": "f9b8c253f37a5d408245b39a6f46068514bca4312e195cdf55a9bbda4059f2af",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",
@@ -10601,7 +10601,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings,users,assistants,connectors,keys": {
-  "sha256": "a7dc404b2da8c1bc9e46c919cbba9474040fe68322e302ddbb3f7189f35cd9ff",
+  "sha256": "887408fecf6d551308d58da796b237cb2ed2f6b2dc6aa5673fe86460a84e22b1",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10755,7 +10755,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:settings": {
-  "sha256": "e6bff95c983fd2eeb4a95008b50511bd0d3321006a62bdd75b5e7fd0d64e6efc",
+  "sha256": "12c84c8aa96665d2790517f99ec0c968456740d78bf8ccfc98da121b89211409",
   "names": [
    "sandbox_mcp_tools",
    "mcp_crm_contacts_list",
@@ -10887,7 +10887,7 @@
   ]
  },
  "member/oauth/ro/null/[]/true:": {
-  "sha256": "2bbc76bd0259571388e2a73736acbf77da40647092cc8e866611af784eed7a5f",
+  "sha256": "2abed550445ff4ff5494bbb8b361c0483e0839f5f0cee8070355e6c6d7ec2a9c",
   "names": [
    "mcp_crm_contacts_list",
    "access_get",

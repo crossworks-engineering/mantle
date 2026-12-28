@@ -44,7 +44,8 @@ export const SHARED_UNREACHABLE =
   'The linked box did not answer. Try again later, or ask an Admin user to check the link in Settings > Peers.';
 
 /** The source box's tools a shared read may call: its core reads, and the
- *  shared workspace's Bulletin (docs/bulletin.md). */
+ *  shared workspace's Bulletin (docs/bulletin.md) and knowledge base
+ *  (docs/knowledge-base.md). */
 export const SHARED_READ_TOOLS: readonly string[] = [
   'workspaces_list',
   'folder_list',
@@ -63,6 +64,7 @@ export const SHARED_READ_TOOLS: readonly string[] = [
   'search',
   'search_chunks',
   'bulletin_read',
+  'kb_read',
 ];
 
 export function isSharedReadTool(tool: string): boolean {

@@ -63,6 +63,13 @@ into it. `mantle_ws_set_kb` writes it, for a Moderator, as
 A folder or an item that is deleted, or that the workspace no longer holds,
 leaves the view and does not stop a change; the editor says it is gone.
 
-A linked box's agent may read the knowledge base of a workspace shared with
-it (`kb_read`, as the box's own login, never as a Moderator). Its screens do
-not show it yet.
+## On a linked box
+
+A box that a workspace is shared with reads its knowledge base live, with
+`kb_read` over the link ([federation.md](federation.md), "Shared
+workspaces"), as the box's own login: `kb_read` is one of
+`SHARED_READ_TOOLS`. It shows a view that is on, and only what the workspace
+holds. Nothing of it is kept on that box, and it is read only there. Its
+Pages screen for the shared workspace opens on the view, as at home; a page
+or a file in it is read as any other shared item is, and a present opens on
+its own box.

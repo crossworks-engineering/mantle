@@ -27,7 +27,7 @@ export const TOOL_LIST_PINS = {
   // Shared workspaces (docs/federation.md): the other box's reads a
   // receiving box may call (SHARED_READ_TOOLS). A list of another box's
   // tools, so no flag on our own builtins can say it.
-  'packages/tools/src/shared-read.ts': { lists: 1, entries: 16 },
+  'packages/tools/src/shared-read.ts': { lists: 1, entries: 17 },
 };
 
 /** @type {Record<string, number>} route lists per file. Each route file's
