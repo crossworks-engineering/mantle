@@ -14799,12 +14799,12 @@
    "readOnlyHint": true,
    "destructiveHint": false,
    "idempotentHint": true,
-   "openWorldHint": false
+   "openWorldHint": true
   }
  },
  {
   "name": "recall_index",
-  "description": "The catalog of this memory core's Recall maps — owner-authored memory maps for agents. Each entry says WHEN to enter it ('enter_when'). Call this before working in a domain a map covers, then recall_open the relevant map and follow its options. For prompts (reusable procedures/styles), recall_match finds them by meaning instead.",
+  "description": "The catalog of this memory core's Recall maps — owner-authored memory maps for agents. Each entry says WHEN to enter it ('enter_when'). Call this before working in a domain a map covers, then recall_open the relevant map and follow its options. A map with `shared` is another linked box's, accepted by an Admin user here: open it the same way. For prompts (reusable procedures/styles), recall_match finds them by meaning instead.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -14885,6 +14885,10 @@
      "type": "string",
      "description": "The map's slug from recall_index (its id also works)."
     },
+    "cards": {
+     "type": "boolean",
+     "description": "Also the whole map: its title and 'enter when' line, and every card without its body. For a screen; a walk needs only the options."
+    },
     "intent": {
      "type": "string",
      "description": "One line on why you came ('starting the fleet-app work'). Recorded for the owner's recall log; optional but appreciated."
@@ -14900,7 +14904,7 @@
    "readOnlyHint": true,
    "destructiveHint": false,
    "idempotentHint": true,
-   "openWorldHint": false
+   "openWorldHint": true
   }
  },
  {

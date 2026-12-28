@@ -212,7 +212,7 @@ async function teamLessonsPart(ctx: BrainBriefContext): Promise<string> {
     .join('\n');
 }
 
-async function proceduresPart(ctx: BrainBriefContext): Promise<string> {
+export async function proceduresPart(ctx: BrainBriefContext): Promise<string> {
   const match = builtin(RECALL_TOOLS, 'recall_match');
   const index = builtin(RECALL_TOOLS, 'recall_index');
   const need = ctx.task?.trim();
@@ -229,7 +229,9 @@ async function proceduresPart(ctx: BrainBriefContext): Promise<string> {
     use_when: string;
     score: number;
   }>;
-  const maps = (listed?.maps ?? []) as Array<{ map: string; title: string }>;
+  const all = (listed?.maps ?? []) as Array<{ map: string; title: string; shared?: unknown }>;
+  // Another box wrote a shared map's title: counted here, never quoted.
+  const maps = all.filter((m) => !m.shared);
   const lines: string[] = [];
   for (const p of prompts) {
     lines.push(
@@ -238,6 +240,11 @@ async function proceduresPart(ctx: BrainBriefContext): Promise<string> {
   }
   if (maps.length) {
     lines.push(`Maps (recall_open): ${maps.map((m) => `${m.map} (${m.title})`).join(', ')}`);
+  }
+  if (all.length > maps.length) {
+    lines.push(
+      `Maps of linked boxes, accepted here: ${all.length - maps.length}. See recall_index.`,
+    );
   }
   return lines.join('\n');
 }

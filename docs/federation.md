@@ -331,6 +331,11 @@ A draft never comes along. An agent reads the same items with `shared_read`,
 without `grid` and `scene`: then a table and a drawing come as text. It can
 filter a shared table with `table_query`.
 
+### Recall maps of a shared workspace
+
+A person reads a shared map on this box; an agent uses one only after an Admin
+user here accepted it. See [Recall](./recall.md), "Maps another box shares".
+
 ### Presents of a shared workspace
 
 A shared present (a canvas) opens on this box as one of its own does: in a

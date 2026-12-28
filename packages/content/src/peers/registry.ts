@@ -18,6 +18,7 @@ import {
   nodes,
   onFullSystemRoute,
   type MantlePeer,
+  type PeerAcceptedMap,
   deleteStructureItems,
   insertStructureItem,
   withDeadlockRetry,
@@ -391,6 +392,10 @@ export async function setPeerAccess(
      *  on the binding itself: an Admin user may still set actsAs to a member
      *  without it, by design. */
     unlessBoundTo?: string;
+    /** A Recall map of the peer that an Admin user accepted for the agents
+     *  here (docs/recall.md, "Maps another box shares"), or took back
+     *  (`row` null). */
+    recallMap?: { id: string; row: PeerAcceptedMap | null };
   },
 ): Promise<PeerAccessResult | null> {
   const set: Partial<typeof mantlePeers.$inferInsert> = { updatedAt: new Date() };
@@ -421,6 +426,13 @@ export async function setPeerAccess(
     if (risky !== undefined) set.allowedRiskyTools = risky;
   }
   if (access.inboundTokenHash !== undefined) set.inboundTokenHash = access.inboundTokenHash;
+  if (access.recallMap) {
+    const { id: mapId, row } = access.recallMap;
+    const added = JSON.stringify(row ? [row] : []);
+    set.acceptedMaps = sql`(select coalesce(jsonb_agg(m), '[]'::jsonb)
+      from jsonb_array_elements(${mantlePeers.acceptedMaps}) m
+      where m->>'id' <> ${mapId}) || ${added}::jsonb` as unknown as PeerAcceptedMap[];
+  }
   let minted: { token: string; hash: string } | null = null;
   if (access.adoptBy) {
     const token = mintInboundToken();
@@ -435,7 +447,8 @@ export async function setPeerAccess(
                 then ${minted.hash} else ${mantlePeers.inboundTokenHash} end)` as unknown as string;
     set.createdBy = access.adoptBy;
   }
-  // Who the peer acts as, its Write switch, risky tools and token: peer-access.
+  // Who the peer acts as, its Write switch, risky tools, accepted maps and
+  // token: peer-access.
   const [row] = await onFullSystemRoute('peer-access', () =>
     db
       .update(mantlePeers)

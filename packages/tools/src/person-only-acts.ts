@@ -128,6 +128,12 @@ export const BASE_PERSON_ONLY_ACTS: readonly PersonOnlyAct[] = [
     where: RECALL_EDITOR,
   },
   {
+    // Owner's rule, 2026-12-17. No tool: PATCH /api/peers/:id `recallMap`.
+    tool: 'shared_map_accept',
+    why: "another box's map then guides every agent here",
+    where: 'on the shared Recall screen, by an Admin user',
+  },
+  {
     tool: 'recall_revision_restore',
     why: 'a person looks at the text a restore puts live, as at a published map or a confirmed prompt',
     where: RECALL_EDITOR,

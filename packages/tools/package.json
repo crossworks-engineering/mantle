@@ -27,6 +27,7 @@
     "./ai-workers": "./src/ai-workers.ts",
     "./model-routes": "./src/model-routes.ts",
     "./shared-read": "./src/shared-read.ts",
+    "./shared-recall": "./src/shared-recall.ts",
     "./shared-search": "./src/shared-search.ts"
   },
   "scripts": {

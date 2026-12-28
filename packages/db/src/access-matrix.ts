@@ -551,7 +551,7 @@ export const NARROW_WRITES: Readonly<Record<string, NarrowWrite>> = Object.freez
   'public.mantle_peers': {
     update: ['acts_as_login_id', 'ended_acts_as_login_id', 'last_contacted_at', 'updated_at'],
     delete: false,
-    why: "peer_call (admin-area) stamps a peer contacted; the users area's session end unbinds the peers acting as the login (peer-unbind.ts; 0319: acts_as_login_id only to NULL, ended_acts_as_login_id only from it; 0328: a peer acting as the owner or an Admin user is released only at the spot login-credential). A peer's row, inbound token, enable, status, binding, Write switch and risky tools run at the full-route spot peer-access; its delete is the structure definer's cascade",
+    why: "peer_call (admin-area) stamps a peer contacted; the users area's session end unbinds the peers acting as the login (peer-unbind.ts; 0319: acts_as_login_id only to NULL, ended_acts_as_login_id only from it; 0328: a peer acting as the owner or an Admin user is released only at the spot login-credential). A peer's row, inbound token, enable, status, binding, Write switch, risky tools and accepted maps run at the full-route spot peer-access; its delete is the structure definer's cascade",
   },
   'public.peer_shares': {
     update: ['revoked_at'],

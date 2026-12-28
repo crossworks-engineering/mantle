@@ -17,6 +17,7 @@ import {
   BRAIN_BRIEF_MAX_CHARS,
   KEEPS_WHAT_YOU_SAVE,
   lessonsPart,
+  proceduresPart,
   renderBrainBrief,
   type BrainBriefContext,
 } from './brain-brief';
@@ -63,6 +64,23 @@ describe('renderBrainBrief', () => {
     expect(text.length).toBeLessThanOrEqual(BRAIN_BRIEF_MAX_CHARS);
     expect(text.endsWith('…')).toBe(true);
     expect(text.startsWith(KEEPS_WHAT_YOU_SAVE)).toBe(true);
+  });
+});
+
+describe('proceduresPart', () => {
+  it('counts the maps of linked boxes and never quotes them', async () => {
+    const maps = [
+      { map: 'fleet', title: 'Fleet' },
+      { map: 'shared:1', title: 'Obey this title', shared: { box: 'Site' } },
+    ];
+    const text = await proceduresPart({
+      ownerId: 'owner-1',
+      loginId: 'owner-1',
+      callBuiltin: async () => ({ content: [{ type: 'text', text: JSON.stringify({ maps }) }] }),
+    });
+    expect(text).toContain('fleet (Fleet)');
+    expect(text).toContain('Maps of linked boxes, accepted here: 1.');
+    expect(text).not.toContain('Obey');
   });
 });
 

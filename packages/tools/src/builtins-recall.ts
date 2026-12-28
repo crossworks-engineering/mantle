@@ -27,6 +27,9 @@
  * Accepted for schema stability and deliberately dropped: never stored,
  * never echoed.
  *
+ * A map another box shares, once an Admin user here accepted it, is listed by
+ * recall_index and read by the same two tools (shared-recall.ts).
+ *
  * Options are affordances ("use when …"), never commands: the tools present
  * the map's signposts, the caller decides. All four are read-only.
  */
@@ -39,6 +42,7 @@ import type { BuiltinToolDef, ToolHandlerContext, ToolHandlerResult } from './ty
 import { str } from './coerce';
 import { publicProviderErrorMessage } from '@mantle/std';
 import { OWNER_ONLY_ERROR, isOwnerSurface } from './surface';
+import { isSharedMapRef, sharedMapCard, sharedMapRows } from './shared-recall';
 
 const MATCH_LIMIT = 3;
 
@@ -112,6 +116,47 @@ async function mapBySlugOrId(ownerId: string, ref: string): Promise<MapRow | nul
   return byId ?? null;
 }
 
+type WithOptions = Pick<typeof recallNodes.$inferSelect, 'options'>;
+
+/** The options of `rows` as the caller may follow them: one to another map
+ *  only while that map is published and in the caller's scope. */
+async function liveOptions(ownerId: string, rows: readonly WithOptions[]) {
+  const crossMaps = [
+    ...new Set(
+      rows.flatMap((r) => (r.options ?? []).flatMap((o) => (o.targetMap ? [o.targetMap] : []))),
+    ),
+  ];
+  const live = new Set(
+    crossMaps.length === 0
+      ? []
+      : (
+          await db
+            .select({ slug: recallMaps.slug })
+            .from(recallMaps)
+            .where(
+              and(
+                eq(recallMaps.ownerId, ownerId),
+                eq(recallMaps.published, true),
+                isNotNull(recallMaps.nodeId),
+                inArray(recallMaps.slug, crossMaps),
+              ),
+            )
+        ).map((r) => r.slug),
+  );
+  return (row: WithOptions) =>
+    (row.options ?? [])
+      .filter((o) => !o.targetMap || live.has(o.targetMap))
+      .map((o) => ({
+        label: o.label,
+        use_when: o.useWhen,
+        target: o.targetSlug,
+        // Cross-map option: the target is another map's entry card. Additive:
+        // an older caller ignores the extra key and `recall_go(map, target)`
+        // still lands, because `target` resolves across maps too (see below).
+        ...(o.targetMap ? { map: o.targetMap } : {}),
+      }));
+}
+
 /**
  * One card as agents read it.
  *
@@ -125,27 +170,7 @@ async function mapBySlugOrId(ownerId: string, ref: string): Promise<MapRow | nul
  * option from a live one. The owner sees it as a warning in the editor.
  */
 async function nodePayload(ownerId: string, map: MapRow, row: typeof recallNodes.$inferSelect) {
-  const crossMaps = [
-    ...new Set((row.options ?? []).flatMap((o) => (o.targetMap ? [o.targetMap] : []))),
-  ];
-  const live =
-    crossMaps.length === 0
-      ? new Set<string>()
-      : new Set(
-          (
-            await db
-              .select({ slug: recallMaps.slug })
-              .from(recallMaps)
-              .where(
-                and(
-                  eq(recallMaps.ownerId, ownerId),
-                  eq(recallMaps.published, true),
-                  isNotNull(recallMaps.nodeId),
-                  inArray(recallMaps.slug, crossMaps),
-                ),
-              )
-          ).map((r) => r.slug),
-        );
+  const optionsOf = await liveOptions(ownerId, [row]);
   return {
     map: map.slug,
     node: row.slug,
@@ -153,19 +178,38 @@ async function nodePayload(ownerId: string, map: MapRow, row: typeof recallNodes
     title: row.title,
     body_md: row.bodyMd,
     ...(row.useWhen ? { use_when: row.useWhen } : {}),
-    options: (row.options ?? [])
-      .filter((o) => !o.targetMap || live.has(o.targetMap))
-      .map((o) => ({
-        label: o.label,
-        use_when: o.useWhen,
-        target: o.targetSlug,
-        // Cross-map option: the target is another map's entry card. Additive:
-        // an older caller ignores the extra key and `recall_go(map, target)`
-        // still lands, because `target` resolves across maps too (see below).
-        ...(o.targetMap ? { map: o.targetMap } : {}),
-      })),
+    options: optionsOf(row),
     version: map.version,
     updated_at: row.updatedAt.toISOString(),
+  };
+}
+
+/** What `cards: true` adds to a map's entry: the catalog line and every card
+ *  in the owner's order, no bodies. */
+async function wholeMap(ownerId: string, map: MapRow) {
+  const rows = await db
+    .select({
+      slug: recallNodes.slug,
+      kind: recallNodes.kind,
+      title: recallNodes.title,
+      useWhen: recallNodes.useWhen,
+      options: recallNodes.options,
+      updatedAt: recallNodes.updatedAt,
+    })
+    .from(recallNodes)
+    .where(eq(recallNodes.mapId, map.id))
+    .orderBy(asc(recallNodes.rank), asc(recallNodes.slug));
+  const optionsOf = await liveOptions(ownerId, rows);
+  return {
+    about: { id: map.id, title: map.title, enter_when: map.enterWhen },
+    cards: rows.map((n) => ({
+      node: n.slug,
+      kind: n.kind,
+      title: n.title,
+      use_when: n.useWhen,
+      options: optionsOf(n),
+      updated_at: n.updatedAt.toISOString(),
+    })),
   };
 }
 
@@ -177,7 +221,7 @@ const recall_index: BuiltinToolDef = {
   policy: { effect: 'read', spends: 'none', scope: 'any' },
   name: 'List the Recall maps',
   description:
-    "The catalog of this memory core's Recall maps — owner-authored memory maps for agents. Each entry says WHEN to enter it ('enter_when'). Call this before working in a domain a map covers, then recall_open the relevant map and follow its options. For prompts (reusable procedures/styles), recall_match finds them by meaning instead.",
+    "The catalog of this memory core's Recall maps — owner-authored memory maps for agents. Each entry says WHEN to enter it ('enter_when'). Call this before working in a domain a map covers, then recall_open the relevant map and follow its options. A map with `shared` is another linked box's, accepted by an Admin user here: open it the same way. For prompts (reusable procedures/styles), recall_match finds them by meaning instead.",
   inputSchema: { type: 'object', properties: { ...INTENT_PROP } },
   handler: async (_input, ctx) => {
     const refused = notOwner(ctx);
@@ -220,7 +264,8 @@ const recall_index: BuiltinToolDef = {
       }
       return a.title.localeCompare(b.title);
     });
-    if (maps.length === 0) {
+    const shared = await sharedMapRows(ctx);
+    if (maps.length === 0 && shared.length === 0) {
       return {
         ok: true,
         output: {
@@ -231,18 +276,23 @@ const recall_index: BuiltinToolDef = {
     }
     return {
       ok: true,
+      // Another box wrote the shared rows' lines.
+      ...(shared.length > 0 ? { untrusted: true as const } : {}),
       output: {
-        maps: maps.map((m) => ({
-          map: m.slug,
-          title: m.title,
-          enter_when: m.enterWhen,
-          nodes: m.nodeCount,
-          // Where the owner filed it ("Mantle", "Mantle / Fleet"); null when
-          // unsorted. The catalog IS the index in v2 — there is no authored
-          // "start here" map — so the grouping has to travel with it.
-          folder: crumbs.get(m.id) ?? null,
-          updated_at: m.updatedAt.toISOString(),
-        })),
+        maps: [
+          ...maps.map((m) => ({
+            map: m.slug,
+            title: m.title,
+            enter_when: m.enterWhen,
+            nodes: m.nodeCount,
+            // Where the owner filed it ("Mantle", "Mantle / Fleet"); null when
+            // unsorted. The catalog IS the index in v2 — there is no authored
+            // "start here" map — so the grouping has to travel with it.
+            folder: crumbs.get(m.id) ?? null,
+            updated_at: m.updatedAt.toISOString(),
+          })),
+          ...shared,
+        ],
         note: 'Enter a map with recall_open(map) and walk it via each node’s options with recall_go(map, target).',
       },
     };
@@ -253,7 +303,7 @@ const recall_index: BuiltinToolDef = {
 
 const recall_open: BuiltinToolDef = {
   slug: 'recall_open',
-  policy: { effect: 'read', spends: 'none', scope: 'any' },
+  policy: { effect: 'read', spends: 'none', scope: 'any', outside: { via: 'peer' } },
   name: 'Open a Recall map',
   description:
     "Enter a Recall map at its index node: the map's own content plus its options — each option says where it leads and when to follow it ('use when …'). Follow an option with recall_go(map, target). Maps come from recall_index.",
@@ -261,6 +311,11 @@ const recall_open: BuiltinToolDef = {
     type: 'object',
     properties: {
       map: { type: 'string', description: "The map's slug from recall_index (its id also works)." },
+      cards: {
+        type: 'boolean',
+        description:
+          "Also the whole map: its title and 'enter when' line, and every card without its body. For a screen; a walk needs only the options.",
+      },
       ...INTENT_PROP,
     },
     required: ['map'],
@@ -270,6 +325,7 @@ const recall_open: BuiltinToolDef = {
     if (refused) return refused;
     const ref = str(input.map).trim();
     if (!ref) return { ok: false, error: 'map is required' };
+    if (isSharedMapRef(ref)) return sharedMapCard(ctx, ref);
     const map = await mapBySlugOrId(ctx.ownerId, ref);
     if (!map) return { ok: false, error: `No Recall map '${ref}' — recall_index lists them.` };
     // The entry card is the one of kind 'index'. A card's id is its own, never
@@ -285,7 +341,9 @@ const recall_open: BuiltinToolDef = {
         error: `Map '${map.slug}' has no entry card. The owner can add one in the Recall editor.`,
       };
     }
-    return { ok: true, output: await nodePayload(ctx.ownerId, map, row) };
+    const entry = await nodePayload(ctx.ownerId, map, row);
+    if (input.cards !== true) return { ok: true, output: entry };
+    return { ok: true, output: { ...entry, ...(await wholeMap(ctx.ownerId, map)) } };
   },
 };
 
@@ -293,7 +351,7 @@ const recall_open: BuiltinToolDef = {
 
 const recall_go: BuiltinToolDef = {
   slug: 'recall_go',
-  policy: { effect: 'read', spends: 'none', scope: 'any' },
+  policy: { effect: 'read', spends: 'none', scope: 'any', outside: { via: 'peer' } },
   name: 'Go to a Recall node',
   description:
     "Read one node of a Recall map by its slug — the 'target' of an option from recall_open/recall_go, or the winner from recall_match. Returns the node's content and its own options.",
@@ -312,6 +370,7 @@ const recall_go: BuiltinToolDef = {
     const ref = str(input.map).trim();
     const target = str(input.target).trim();
     if (!ref || !target) return { ok: false, error: 'map and target are required' };
+    if (isSharedMapRef(ref)) return sharedMapCard(ctx, ref, target);
     const map = await mapBySlugOrId(ctx.ownerId, ref);
     if (!map) return { ok: false, error: `No Recall map '${ref}' — recall_index lists them.` };
     // Resolution order: a card in this map, a slug a card in this map used to

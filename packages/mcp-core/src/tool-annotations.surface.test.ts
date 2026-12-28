@@ -114,6 +114,9 @@ describe('MCP tool hints on the surface', () => {
       'peer_search_chunks',
       'peer_status',
       'peer_tools',
+      // A map another box shares is read there.
+      'recall_go',
+      'recall_open',
       'recipe_tool_test',
       'route_map',
       // search and search_chunks ask the linked boxes too.

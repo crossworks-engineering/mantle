@@ -853,6 +853,183 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
     expect((await run('shared_read', { box: 'other', tool: 'page_list' })).ok).toBe(false);
   });
 
+  describe('Recall maps: an agent reads one only after an Admin user accepted it', () => {
+    let mapA = '';
+    let mapPlain = '';
+    let mapOther = '';
+    const OWNER = { kind: 'owner', id: '', name: null } as const;
+    const surfaceOf = (login: string) => ({ kind: 'owner', via: 'mcp', loginId: login });
+    type Out = { ok: boolean; output?: Record<string, unknown>; error?: string };
+
+    beforeAll(async () => {
+      const content = await import('@mantle/content');
+      const map = async (title: string, ws: string, link?: string) => {
+        const by = { ...OWNER, id: anchor };
+        const made = await content.createRecallMap(
+          anchor,
+          { title, enterWhen: `Work on ${title}` },
+          by,
+        );
+        let version = made.version;
+        const put = async (
+          slug: string | null,
+          input: Parameters<typeof content.putRecallCard>[3],
+        ) => {
+          const done = await content.putRecallCard(anchor, made.mapId, slug, input, by, version);
+          version = done.version;
+        };
+        await put(null, { title: 'Seals', bodyMd: `The seals of ${title}.` });
+        await put('start', {
+          title,
+          bodyMd: `Start of ${title}.`,
+          options: [
+            { label: 'Seals', useWhen: 'A seal leaks', targetSlug: 'seals' },
+            ...(link
+              ? [{ label: 'More', useWhen: 'Else', targetSlug: link, targetMap: link }]
+              : []),
+          ],
+        });
+        await superuserExec(
+          scratch!.url,
+          m.sql`insert into item_grants (node_id, workspace_id) values (${made.mapId}, ${ws})`,
+        );
+        return made;
+      };
+      mapOther = (await map('Private', wsOther)).mapId;
+      mapPlain = (await map('Valves', wsA, 'private')).mapId;
+      mapA = (await map('Pumps', wsA, 'valves')).mapId;
+    });
+
+    /** A Recall tool as an agent of `login` runs it, on this side. */
+    const agent = async (
+      login: string,
+      slug: string,
+      input: Record<string, unknown> = {},
+      ctx: Record<string, unknown> = {},
+    ): Promise<Out> => {
+      const { RECALL_TOOLS, SHARED_TOOLS } = await import('@mantle/tools');
+      const tool = [...RECALL_TOOLS, ...SHARED_TOOLS].find((t) => t.slug === slug)!;
+      return as(login, async () =>
+        tool.handler(input, { ownerId: anchor, surface: surfaceOf(login), ...ctx } as never),
+      ) as Promise<Out>;
+    };
+    const accept = async (
+      login: string,
+      id: string,
+      yes = true,
+      ws = wsA,
+    ): Promise<{ ok: boolean }> => {
+      const { acceptSharedMap } = await import('@mantle/tools/shared-recall');
+      return acceptSharedMap(anchor, peerId, { id, ws, accept: yes }, login);
+    };
+    const sharedMaps = async (login: string, ctx = {}) => {
+      const res = await agent(login, 'recall_index', {}, ctx);
+      expect(res.ok, res.error).toBe(true);
+      return (res.output!.maps as { map: string; shared?: unknown }[]).filter((r) => r.shared);
+    };
+
+    it('a person reads a whole map of the shared workspace, and no other', async () => {
+      const { sharedRead } = await import('@mantle/tools/shared-read');
+      await as(reader, async () => {
+        const args = { map: mapA, cards: true };
+        const got = (await sharedRead(anchor, peerId, 'recall_open', args, { ws: wsA })) as Out;
+        expect(got.output).toMatchObject({
+          map: 'pumps',
+          about: { id: mapA, title: 'Pumps', enter_when: 'Work on Pumps' },
+          cards: [
+            { node: 'start', kind: 'index', options: [{ target: 'seals' }, { map: 'valves' }] },
+            { node: 'seals', kind: 'knowledge', title: 'Seals' },
+          ],
+        });
+        expect(JSON.stringify(got.output!.cards)).not.toContain('The seals of');
+        // An option to a map the box login does not hold is not named.
+        const own = { map: mapPlain, cards: true };
+        const plain = (await sharedRead(anchor, peerId, 'recall_open', own, { ws: wsA })) as Out;
+        expect(JSON.stringify(plain.output)).not.toContain('private');
+        for (const [map, ws] of [
+          [mapA, wsB],
+          [mapOther, wsA],
+          [mapOther, undefined],
+        ] as const) {
+          const none = await sharedRead(anchor, peerId, 'recall_open', { map }, { ws });
+          expect(none.ok).toBe(false);
+        }
+      });
+    });
+
+    it('an agent has no way to one that is not accepted', async () => {
+      expect(await sharedMaps(reader)).toEqual([]);
+      expect((await agent(reader, 'recall_open', { map: `shared:${mapA}` })).ok).toBe(false);
+      for (const tool of ['recall_open', 'recall_go']) {
+        const args = { map: mapA, target: 'seals' };
+        expect((await agent(reader, 'shared_read', { box: 'site', tool, args })).ok).toBe(false);
+      }
+    });
+
+    it('accepted, every agent whose user holds the box walks it live, and only it', async () => {
+      expect((await accept(outsider, mapA)).ok).toBe(false);
+      expect((await accept(reader, mapOther, true, wsOther)).ok).toBe(false);
+      expect(await accept(reader, mapA)).toEqual({ ok: true });
+      expect(await accept(reader, mapA)).toEqual({ ok: true });
+      const ref = `shared:${mapA}`;
+      expect(await agent(reader, 'recall_index')).toMatchObject({ untrusted: true });
+      expect(await sharedMaps(reader)).toEqual([
+        {
+          map: ref,
+          title: 'Pumps',
+          enter_when: 'Work on Pumps',
+          shared: { box: 'Site', box_id: peerId, workspace_id: wsA },
+        },
+      ]);
+      const entry = await agent(reader, 'recall_open', { map: ref });
+      expect(entry).toMatchObject({ ok: true, untrusted: true });
+      // The option to the map nobody accepted is not there, and its name
+      // leads nowhere.
+      expect(entry.output).toMatchObject({
+        map: ref,
+        title: 'Pumps',
+        options: [{ label: 'Seals', target: 'seals' }],
+      });
+      expect(entry.output!.options).toHaveLength(1);
+      expect((await agent(reader, 'recall_go', { map: ref, target: 'valves' })).ok).toBe(false);
+      const card = await agent(reader, 'recall_go', { map: ref, target: 'seals' });
+      expect(card.output).toMatchObject({ map: ref, body_md: 'The seals of Pumps.' });
+      expect((await agent(reader, 'recall_open', { map: `shared:${mapPlain}` })).ok).toBe(false);
+
+      // Still the same map after the other side gives it a new slug.
+      const { updateRecallMap } = await import('@mantle/content');
+      const { version } = await m.db.query.recallMaps
+        .findFirst({ where: (t, { eq }) => eq(t.id, mapA) })
+        .then((r) => r!);
+      await updateRecallMap(anchor, mapA, { slug: 'pumps-2', version }, { ...OWNER, id: anchor });
+      expect((await agent(reader, 'recall_go', { map: ref, target: 'seals' })).ok).toBe(true);
+      expect((await agent(reader, 'recall_go', { map: ref, target: 'valves' })).ok).toBe(false);
+
+      // A box that fails says it in our words, not its own.
+      redirect = true;
+      expect(await agent(reader, 'recall_go', { map: ref, target: 'seals' })).toEqual({
+        ok: false,
+        error: 'Site did not give this card.',
+      });
+      redirect = false;
+
+      // Not for a user who does not hold the box, a linked box or an app.
+      expect(await sharedMaps(outsider)).toEqual([]);
+      expect((await agent(outsider, 'recall_open', { map: ref })).ok).toBe(false);
+      const link = { surface: { ...surfaceOf(reader), via: 'federation' } };
+      for (const ctx of [link, { caller: { entry: 'app' } }]) {
+        expect(await sharedMaps(reader, ctx)).toEqual([]);
+        expect((await agent(reader, 'recall_open', { map: ref }, ctx)).ok).toBe(false);
+      }
+    });
+
+    it('taken back, it is gone for agents at once', async () => {
+      expect(await accept(reader, mapA, false)).toEqual({ ok: true });
+      expect(await sharedMaps(reader)).toEqual([]);
+      expect((await agent(reader, 'recall_open', { map: `shared:${mapA}` })).ok).toBe(false);
+    });
+  });
+
   describe('an app of a shared workspace', () => {
     const moderates = (yes: boolean) =>
       superuserExec(

@@ -37,7 +37,13 @@ import type { ToolHandlerContext } from './types';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const WS = id(900);
-const box = (n: number, name: string) => ({ id: id(n), name, url: 'https://x', workspaces: [] });
+const box = (n: number, name: string) => ({
+  id: id(n),
+  name,
+  url: 'https://x',
+  maps: [],
+  workspaces: [],
+});
 const row = (n: number, text: string) => ({
   nodeId: id(n),
   nodeTitle: `Doc ${n}`,

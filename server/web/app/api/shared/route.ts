@@ -15,5 +15,9 @@ export const policy = routePolicy({
 
 export async function GET() {
   const user = ownerCaller();
-  return NextResponse.json({ boxes: await sharedBoxes(user.id) });
+  const boxes = await sharedBoxes(user.id);
+  // Of an accepted Recall map the screen asks only which one it is.
+  return NextResponse.json({
+    boxes: boxes.map((b) => ({ ...b, maps: b.maps.map(({ id }) => ({ id })) })),
+  });
 }

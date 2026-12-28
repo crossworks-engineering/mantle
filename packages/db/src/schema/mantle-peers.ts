@@ -4,6 +4,7 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -92,6 +93,14 @@ export const mantlePeers = pgTable(
     accessScope: text('access_scope').notNull().default('full'),
     /** peer_status polls this peer's box_status when no peer is named (0354). */
     watchStatus: boolean('watch_status').notNull().default(false),
+    /** The Recall maps of this peer that an Admin user accepted for the
+     *  agents here (0424, docs/recall.md "Maps another box shares"): the
+     *  peer's own map and workspace ids, and the catalog line that user
+     *  read. The cards are never kept: they are read live. */
+    acceptedMaps: jsonb('accepted_maps')
+      .$type<PeerAcceptedMap[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -101,6 +110,21 @@ export const mantlePeers = pgTable(
     uniqueIndex('mantle_peers_node_uq').on(t.nodeId),
   ],
 );
+
+/** One accepted map of a peer (`accepted_maps`). */
+export type PeerAcceptedMap = {
+  /** The map's id on the peer. */
+  id: string;
+  /** Its slug there when it was accepted. */
+  slug: string;
+  /** The shared workspace of the peer it was read from. */
+  ws: string;
+  title: string;
+  enterWhen: string;
+  /** The login here that accepted it, and when. */
+  by: string;
+  at: string;
+};
 
 export type MantlePeer = typeof mantlePeers.$inferSelect;
 export type NewMantlePeer = typeof mantlePeers.$inferInsert;

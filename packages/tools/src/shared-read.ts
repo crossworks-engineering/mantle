@@ -8,7 +8,7 @@
  * Two checks, in this order:
  *  1. The caller's scope holds the peer: a `peer` resource row it may read
  *     (row security gives a login the resources of its own workspaces).
- *  2. The tool is a read on the list below. Release 1 reads only; the
+ *  2. The tool is a read on the lists below. Release 1 reads only; the
  *     source box's own Write switch still decides any write there.
  * Then the peer's row and token are read and the call is made on the
  * system pool by the reason `connector-call`, as a workspace connector's
@@ -27,6 +27,7 @@ import {
   mantlePeers,
   workspaceResources,
   workspaces,
+  type PeerAcceptedMap,
 } from '@mantle/db';
 import { currentWorkspaceScope } from '@mantle/db/viewer';
 import { peerCallTarget } from '@mantle/content';
@@ -78,6 +79,17 @@ export const SHARED_READ_TOOLS: readonly string[] = [
   'kb_read',
 ];
 
+/** The reads of another box's Recall maps: guidance for agents, so an agent
+ *  gets a map only after an Admin user here accepted it (shared-recall.ts).
+ *  A person reads one on the shared Recall screen. */
+const SHARED_RECALL_TOOLS: readonly string[] = ['recall_open', 'recall_go'];
+
+/** Whether a shared screen, a person's, may call `tool`. */
+export function isSharedScreenTool(tool: string): boolean {
+  return isSharedReadTool(tool) || SHARED_RECALL_TOOLS.includes(tool);
+}
+
+/** Whether an agent's `shared_read` may call `tool`. */
 export function isSharedReadTool(tool: string): boolean {
   return SHARED_READ_TOOLS.includes(tool);
 }
@@ -105,11 +117,13 @@ function targetOf(ownerId: string, peerId: string) {
 }
 
 /** A linked box a workspace of the caller holds: its name, its address (to
- *  open an item there) and the workspaces here that hold it. */
+ *  open an item there), its Recall maps an Admin user accepted for the agents
+ *  here, and the workspaces here that hold it. */
 export type SharedBox = {
   id: string;
   name: string;
   url: string;
+  maps: PeerAcceptedMap[];
   workspaces: { id: string; name: string }[];
 };
 
@@ -129,7 +143,12 @@ export async function sharedBoxes(
   if (held.length === 0) return [];
   const peers = await peerSystem(() =>
     db
-      .select({ id: mantlePeers.id, name: mantlePeers.displayName, url: mantlePeers.baseUrl })
+      .select({
+        id: mantlePeers.id,
+        name: mantlePeers.displayName,
+        url: mantlePeers.baseUrl,
+        maps: mantlePeers.acceptedMaps,
+      })
       .from(mantlePeers)
       .where(
         and(
@@ -179,7 +198,7 @@ async function readNow(
   opts: { ws?: string; cap?: number; waitMs?: number },
 ): Promise<ToolHandlerResult> {
   const id = peerId.toLowerCase();
-  if (!isSharedReadTool(tool)) {
+  if (!isSharedScreenTool(tool)) {
     return { ok: false, error: `${tool || 'tool'}: not a shared read.` };
   }
   if (!(await scopeHoldsPeer(id))) {

@@ -1159,7 +1159,7 @@ export const FULL_ROUTE_SPOTS = Object.freeze({
   'member-invite':
     'a member invite minted (member_invites INSERT, the users area, member-invites.ts createMemberInvite): its code redeems into a new login; the narrow login may only revoke one (revoked_at, never cleared: 0319)',
   'peer-access':
-    "a peer memory core's way in (mantle_peers: its row, the inbound token's hash, enabled and status, the login it acts as, its Write switch and risky tools; peers/registry.ts create, rotate, outbound completion, enable, access): the narrow login may write only a peer's contact stamps and the unbind of a session end (0319's rules)",
+    "a peer memory core's way in (mantle_peers: its row, the inbound token's hash, enabled and status, the login it acts as, its Write switch and risky tools, and which of its Recall maps the agents here follow; peers/registry.ts create, rotate, outbound completion, enable, access): the narrow login may write only a peer's contact stamps and the unbind of a session end (0319's rules)",
   'peer-share':
     'a share granted to a peer (peer_shares and peer_share_scopes INSERT, peers/grants.ts): the peer may then read the item or type; the narrow login may only revoke one (revoked_at, never cleared: 0319)',
   'telegram-pair':

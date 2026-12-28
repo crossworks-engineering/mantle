@@ -197,6 +197,35 @@ away, so a static string can never go stale against it.
 **The spec in one sentence: maps you walk, prompts you match, recalls you
 watch — inside and outside, from one store.**
 
+## Maps another box shares
+
+A map in a workspace another box shares ([federation](./federation.md),
+"Shared workspaces: a box is a user") is guidance for agents, written on that
+other box. So an agent here uses one only after an Admin user here accepted it
+(owner's rule, 2026-12-17).
+
+- **A person reads any of them** on the shared Recall screen: the whole map by
+  `recall_open` with `cards: true`, then each card by `recall_go`. Read only.
+- **An Admin user accepts one** there (`PATCH /api/peers/:id` with
+  `recallMap: { id, ws, accept }`), and takes it back in the same place. It is a
+  person's act: no tool does it (`shared_map_accept`,
+  `packages/tools/src/person-only-acts.ts`).
+- **What is kept here**: the map's id and its catalog line as that Admin user
+  read it, on the link's own row (`mantle_peers.accepted_maps`, migration
+  0424). No card.
+- **An agent** then sees the map in `recall_index` as `shared:<map id>`, when a
+  workspace of its user holds that box, and walks it with `recall_open` and
+  `recall_go`. Each card is read live and arrives fenced as another box's
+  text. So a later edit on the other box reaches the agents here at once, as an
+  agent's edit of a map here does.
+- **One map is one accept.** An option to another map is left out, and a target
+  that lands on another map is refused.
+- `shared_read` takes no Recall read, `recall_match` does not match shared
+  prompts (that needs a copy here), and a linked box, an API key and an app are
+  never shown an accepted map.
+
+Code: `packages/tools/src/shared-recall.ts`.
+
 ## Speed contract
 
 Everything expensive happens on the write. A serving read (`recall_open` /

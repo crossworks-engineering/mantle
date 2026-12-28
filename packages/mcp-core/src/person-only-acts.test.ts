@@ -113,6 +113,8 @@ describe('the list', () => {
       'recall_map_publish',
       'recall_prompt_confirm',
       'recall_revision_restore',
+      // Another box's map, for every agent here (owner, 2026-12-17).
+      'shared_map_accept',
       'system_user_add',
     ]);
     // Each names the one value an agent may send.

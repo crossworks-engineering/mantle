@@ -4,7 +4,7 @@ import { routePolicy } from '@/lib/auth/route-declaration';
 import { apiError } from '@/lib/api-error';
 import {
   SHARED_SCREEN_CAP,
-  isSharedReadTool,
+  isSharedScreenTool,
   scopeHoldsPeer,
   sharedRead,
 } from '@mantle/tools/shared-read';
@@ -24,7 +24,7 @@ export const policy = routePolicy({
 export async function GET(req: Request, ctx: { params: Promise<{ peer: string; tool: string }> }) {
   const user = ownerCaller();
   const { peer, tool } = await ctx.params;
-  if (!isSharedReadTool(tool)) return apiError('bad_input', `${tool}: not a shared read.`);
+  if (!isSharedScreenTool(tool)) return apiError('bad_input', `${tool}: not a shared read.`);
   if (!(await scopeHoldsPeer(peer))) return apiError('not_found');
   const q = new URL(req.url).searchParams;
   const raw = q.get('args');

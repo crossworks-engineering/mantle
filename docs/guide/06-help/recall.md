@@ -27,6 +27,10 @@ the map since you opened it, the map reloads instead of overwriting them.
 Three things only you can do: **Publish** a map so agents can find it, confirm a
 card as a prompt, and restore a revision.
 
+A map in a workspace that another box shares opens under that workspace in the
+menu, read only. An Admin user turns on **Let agents here use this map** there;
+until then no agent here reads it.
+
 ## Assistant
 
 - "Which Recall maps do we have?"

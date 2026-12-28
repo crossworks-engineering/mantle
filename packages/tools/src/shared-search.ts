@@ -95,7 +95,7 @@ function hitOf(box: SharedBox, raw: unknown): SharedHit | null {
 
 /** The linked boxes this call may ask: none for a call over a link or with
  *  an API key, and none for an app. */
-async function boxesOf(ctx: ToolHandlerContext): Promise<SharedBox[]> {
+export async function agentBoxes(ctx: ToolHandlerContext): Promise<SharedBox[]> {
   if (keyOrPeerVia(ctx) !== null || ctx.caller?.entry === 'app') return [];
   return sharedBoxes(ctx.ownerId, { on: true });
 }
@@ -112,7 +112,7 @@ export async function searchShared(
   args: { q?: string; branch?: string; limit: number } & Record<string, unknown>,
 ): Promise<SharedAnswer> {
   if (!args.q?.trim() || args.branch?.includes('.')) return { hits: [], silent: [] };
-  const boxes = await boxesOf(ctx).catch((err: unknown) => {
+  const boxes = await agentBoxes(ctx).catch((err: unknown) => {
     logger.error('could not read the linked boxes', err);
     return [];
   });
@@ -212,7 +212,7 @@ export async function sharedWorkspacesBlock(
   search = 'search_nodes',
 ): Promise<string> {
   try {
-    const boxes = await boxesOf(ctx);
+    const boxes = await agentBoxes(ctx);
     if (boxes.length === 0) return '';
     const shared = await Promise.all(
       boxes.map(async (b) => ({ box: b.name, list: await sharedNames(ctx.ownerId, b) })),

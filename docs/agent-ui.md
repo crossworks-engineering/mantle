@@ -395,6 +395,10 @@ these apart, and they are accepted as they are:
   passage scoring on, one judge scores both, so text written on a linked box
   may try to talk it into low scores for our passages. The owner chose the
   box, and nothing but the order and the choice of passages can change.
+- **A shared Recall map on the screen** (2026-12-28). An assistant whose user
+  gave it the window can read the shared Recall screen, as it reads any screen
+  the user may open, also for a map no Admin user accepted. The text comes
+  fenced, and the switch that accepts a map is a person's to press.
 - **What a read shows a workspace turn** ("Consent", above).
 - **What an app copies into its database** (owner decision 2026-11-09:
   apps follow the Pages rights model). An app reads with the rights of the
