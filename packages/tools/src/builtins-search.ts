@@ -38,6 +38,7 @@ import {
   type SharedHit,
   byTurns,
   searchShared,
+  twoEachFirst,
   withinLimits,
   workspacesOfHits,
 } from './shared-search';
@@ -438,6 +439,9 @@ export const search_chunks: BuiltinToolDef = {
             scores = scoring.scores;
           }
         }
+      }
+      if (hits.some(isShared)) {
+        hits = twoEachFirst(hits, (h) => `${h.nodeId}@${h.shared?.from.box_id ?? ''}`);
       }
       const returned = new Set(hits.map(chunkKey));
       for (const h of found) {

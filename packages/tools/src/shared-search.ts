@@ -69,6 +69,20 @@ export function withinLimits<T>(
   return list.filter((h) => (isShared(h) ? shared-- > 0 : own-- > 0));
 }
 
+/** The same passages, the first two of each document first, then the rest:
+ *  one long document does not hide the others, and none of its text goes. */
+export function twoEachFirst<T>(list: readonly T[], docOf: (hit: T) => string): T[] {
+  const count = new Map<string, number>();
+  const first: T[] = [];
+  const rest: T[] = [];
+  for (const h of list) {
+    const n = (count.get(docOf(h)) ?? 0) + 1;
+    count.set(docOf(h), n);
+    (n <= 2 ? first : rest).push(h);
+  }
+  return [...first, ...rest];
+}
+
 /** The hit on the Shared screen of a client: a kind the reader opens has the
  *  tab of its tree name; any other kind opens the workspace. */
 function sharedUrl(from: SharedFrom, type: string | undefined, id: string): string {

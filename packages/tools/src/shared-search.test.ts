@@ -32,7 +32,13 @@ import { decisionUseEnabled, scorePassages } from '@mantle/decisions';
 import { FENCE_CLOSE, FENCE_OPEN } from '@mantle/std';
 import { search_chunks, search_nodes } from './builtins-search';
 import { sharedBoxes, sharedRead } from './shared-read';
-import { byTurns, searchShared, sharedWorkspacesBlock, withinLimits } from './shared-search';
+import {
+  byTurns,
+  searchShared,
+  sharedWorkspacesBlock,
+  twoEachFirst,
+  withinLimits,
+} from './shared-search';
 import type { ToolHandlerContext } from './types';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -57,6 +63,7 @@ const CTX: ToolHandlerContext = { ownerId: 'owner', surface: { kind: 'web', logi
 
 type Out = {
   nodeId?: string;
+  ordinal?: number;
   relevance?: number;
   shared?: { box: string };
   url?: string;
@@ -110,6 +117,44 @@ describe('the lists join', () => {
     const { out, untrusted } = await chunks(4);
     expect(out.map((h) => h.nodeId)).toEqual([1, 101, 2, 102, 3, 4].map(id));
     expect(untrusted).toBe(true);
+  });
+
+  it('one long document does not hide the others, and keeps every passage', async () => {
+    const mixed = ['a1', 'a2', 'a3', 'b1', 'a4', 'c1'];
+    expect(twoEachFirst(mixed, (h) => h[0]!)).toEqual(['a1', 'a2', 'b1', 'c1', 'a3', 'a4']);
+    const long = [0, 1, 2, 3].map((ordinal) => ({
+      nodeId: id(1),
+      nodeTitle: 'Own 1',
+      nodeType: 'file',
+      headingPath: null,
+      ordinal,
+      text: `own ${ordinal}`,
+      distance: 0.1,
+    }));
+    vi.mocked(searchChunksExplained).mockResolvedValue({ hits: long, search: {} } as never);
+    vi.mocked(decisionUseEnabled).mockResolvedValue({ enabled: true, mode: 'live' } as never);
+    vi.mocked(scorePassages).mockImplementation(
+      async (_o, _q, list) =>
+        ({
+          mode: 'live',
+          threshold: 1,
+          scores: new Map(
+            list.map((p) => [p.id, { score: p.text.startsWith('own') ? 3 : 2, confidence: 1 }]),
+          ),
+        }) as never,
+    );
+    const seen = async () => (await chunks(4)).out.map((h) => [h.nodeId, h.ordinal]);
+    expect(await seen()).toEqual([
+      [id(1), 0],
+      [id(1), 1],
+      [id(101), 0],
+      [id(102), 0],
+      [id(1), 2],
+      [id(1), 3],
+    ]);
+    // With no shared hit the order is the ranking's own.
+    vi.mocked(sharedBoxes).mockResolvedValue([]);
+    expect(await seen()).toEqual([0, 1, 2, 3].map((n) => [id(1), n]));
   });
 
   it('a live judge scores both together, under keys that never meet', async () => {
