@@ -1571,7 +1571,7 @@
  },
  {
   "name": "bulletin_set",
-  "description": "Change the Bulletin of a workspace you moderate: put an item up as a card, change or take off a card, or change the settings. Give only what changes; the first change makes the board. An item goes up only if the workspace holds it: share it with the workspace first. Taking a card off never deletes the item.",
+  "description": "Change the Bulletin of a workspace you moderate: put an item up as a card, change or take off a card, or change the settings. Give only what changes. A new board is off: `on: true` shows it to every user of the workspace. An item goes up only if the workspace holds it: share it with the workspace first. Taking a card off never deletes the item.",
   "inputSchema": {
    "type": "object",
    "properties": {

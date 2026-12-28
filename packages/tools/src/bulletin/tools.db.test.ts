@@ -121,7 +121,7 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
     await scratch?.drop();
   }, 120_000);
 
-  it('a workspace has no Bulletin until a Moderator makes one', async () => {
+  it('a workspace has no Bulletin until a Moderator turns it on', async () => {
     expect(await board(member)).toMatchObject({ on: false, cards: [], moderator: false });
     expect((await call('bulletin_read', member)).output).toEqual({ workspaces: [] });
     expect((await call('bulletin_read', mod)).output).toMatchObject({
@@ -146,6 +146,9 @@ describe.skipIf(!URL)('the Bulletin tools, in the caller scope', () => {
 
   it('a card shows its item, with a picture only the workspace holds', async () => {
     expect((await put(mod, { card: { id: page, label: 'News' } })).error).toBeUndefined();
+    // A card alone turns nothing on.
+    expect(await board(member)).toMatchObject({ on: false, cards: [] });
+    await put(mod, { on: true });
     const b = await board(member);
     expect(b).toMatchObject({ on: true, moderator: false });
     expect((await call('bulletin_read', member)).output).toMatchObject({

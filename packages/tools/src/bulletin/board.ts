@@ -112,8 +112,9 @@ export type BulletinEntry = {
   cards: number;
 };
 
+/** A board nobody has turned on yet. */
 const NEW: Stored = {
-  on: true,
+  on: false,
   title: '',
   intro: '',
   hidden: [],
@@ -295,7 +296,7 @@ export type BulletinChange = Partial<BulletinSettings> & {
   } & Partial<Pick<StoredCard, 'label' | 'summary' | 'pinned' | 'draft'>>;
 };
 
-/** Change a workspace's board. The first change makes it. The Moderator's
+/** Change a workspace's board. It stays off until `on` says so. The Moderator's
  *  right is the definer's (mantle_ws_set_bulletin). */
 export async function changeBulletin(
   ownerId: string,
