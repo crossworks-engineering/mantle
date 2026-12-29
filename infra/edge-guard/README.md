@@ -96,7 +96,9 @@ docker exec mantle_caddy guard bouncers delete <box>  # that key stops
 On the box, set `MANTLE_EDGE_GUARD_LIST` and `MANTLE_EDGE_GUARD_LIST_KEY`. It
 fetches the list 15 seconds after a start and then every 6 hours, up to 80,000
 addresses. `docker logs mantle_caddy` says how many. While the server is away
-the box asks every 10 minutes and keeps the last list for 3 days.
+the box asks every 10 minutes and keeps the last list for 3 days. A server that
+is new and still has a short list gives out the short list: the next pull puts
+that right.
 
 - The box sends its key, and nothing about its callers. It does not register
   with CrowdSec, so `MANTLE_EDGE_GUARD_SHARE` does nothing there.

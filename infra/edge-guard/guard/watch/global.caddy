@@ -16,6 +16,14 @@ crowdsec {
 	# request over 10 MB, so without this line every large upload fails.
 	appsec_max_body_bytes 65536
 }
+# A list that breaks off half way is logged with the headers we sent on, and
+# one of them is the other box's key (guard/list/on/serve.caddy).
+log default {
+	format filter {
+		wrap json
+		request>headers>X-Api-Key delete
+	}
+}
 # The engine reads the main site's access log from this copy, which stays in
 # the container. It holds no query string and no header but the browser name,
 # so no sign-in code or token is in it.

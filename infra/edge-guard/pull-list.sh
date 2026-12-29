@@ -45,8 +45,9 @@ printf 'header = "Authorization: Bearer %s"\n' "$token" | api alerts -K - --data
   || { drop decisions "$new"; exit 1; }
 
 # The old bans end now, so Caddy hears of it. The ones before them it has
-# forgotten already: they leave the database.
-echo "$new ${old:-}" > list.names
+# forgotten already: they leave the database. The names change after the end of
+# the old bans: a pull that stops before that ends them the next time.
 [ -z "${old:-}" ] || drop decisions "$old"
+echo "$new ${old:-}" > list.names
 [ -z "${older:-}" ] || drop alerts "$older"
 echo "$count known attackers from the list server" >&2

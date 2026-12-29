@@ -30,6 +30,8 @@ api:
     listen_uri: 127.0.0.1:7421
     profiles_path: /etc/crowdsec/profiles.yaml
     console_path: /data/crowdsec/console.yaml # `guard console enroll` writes it
+    decisions_stream:
+      page_size: 1000 # it holds a page in memory per caller; many boxes ask at once
 prometheus:
   enabled: true
   level: aggregated

@@ -162,6 +162,8 @@ is "no key, no list" 403 "$(get 192.0.2.1 /guard-list)"
 is "a wrong key, no list" 403 "$(get 192.0.2.1 /guard-list -H 'Authorization: x')"
 is "the engine's own header does not help" 403 "$(get 192.0.2.1 /guard-list -H "X-Api-Key: $KEY2")"
 is "the key gets the list" 200 "$(get 192.0.2.1 /guard-list -H "Authorization: $KEY")"
+is "no other method reaches the engine" 405 "$(get 192.0.2.1 /guard-list -X DELETE -H "Authorization: $KEY")"
+is "the log leaves out the header that holds the key" 1 "$(docker exec "$C" caddy adapt --config /etc/caddy/Caddyfile 2> /dev/null | grep -c 'X-Api-Key":{"filter":"delete"')"
 is "but cannot write" 405 "$(get 192.0.2.1 /guard-list -X POST -H "Authorization: $KEY")"
 is "and gets no bans of the box itself" 0 "$(curl -s -H "Authorization: $KEY" "http://127.0.0.1:$PORT/guard-list?origins=cscli" | grep -c 203.0.113.99)"
 C=; PORT=$((PORT + 1))
