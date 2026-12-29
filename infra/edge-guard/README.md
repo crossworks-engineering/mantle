@@ -81,6 +81,9 @@ The front door stays open:
   `THE GUARD IS OFF` and why. For a database that is damaged, or
   restored from a backup with another owner, delete
   `<data>/caddy/data/crowdsec/crowdsec.db*` and restart the container;
+- the log repeats `the engine stopped`: CrowdSec's service is down, or the box's
+  registration is damaged. For the second, delete
+  `<data>/caddy/data/crowdsec/online.yaml` and restart; the box registers again;
 - the mode is a wrong word: there is no such image tag, so compose cannot pull
   it. The running Caddy stays, but `docker compose up` and updates stop with an
   error until the word is right.
