@@ -1,0 +1,110 @@
+# The edge guard
+
+An optional guard at the front door of one box. It is off until the box's
+`.env` says so, and a box without it runs the official Caddy image, unchanged.
+
+It is one image, `titanwest/mantle-edge-guard`: the Caddy version that
+`docker-compose.yml` pins, built with the
+[CrowdSec plugin](https://github.com/hslatman/caddy-crowdsec-bouncer), and the
+[CrowdSec engine](https://github.com/crowdsecurity/crowdsec) in the same
+container. The two talk over loopback.
+
+## The switch
+
+| `.env` line                                     | What it does                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| `MANTLE_EDGE_GUARD=watch`                       | Blocks nothing. Writes down each attack and each ban it would make.            |
+| `MANTLE_EDGE_GUARD=on`                          | Blocks.                                                                        |
+| no line, or `off`                               | No guard.                                                                      |
+| `MANTLE_EDGE_GUARD_ALLOW=198.51.100.0/24 ::...` | Addresses it never blocks and never reports, with spaces between them.         |
+| `MANTLE_EDGE_GUARD_SHARE=on`                    | Reports attackers to CrowdSec: address, time, kind of attack. Else: no report. |
+
+Apply a change with `docker compose up -d --no-deps caddy`. The front door is
+away for about a second. Start with `watch` for a week.
+
+Behind a gateway that ends TLS, set `MANTLE_TRUSTED_PROXY_CIDRS` first
+(`infra/caddy/README.md`). Without it every caller has the gateway's private
+address, and the guard lets private addresses by.
+
+## What it does
+
+1. **Known attackers.** The engine fetches CrowdSec's community list, about
+   15,000 addresses, and Caddy refuses them. CrowdSec may give a shorter list
+   to a box that does not share. The box registers by itself with
+   `api.crowdsec.net`: no account and no name.
+2. **Attack requests.** Caddy shows the first 64 KB of each request to the
+   engine, which knows about 220 published attacks. A match is refused. Two
+   different ones ban the address.
+3. **Behaviour.** The engine reads the access log. A scan, sign-in guessing,
+   an attack tool or a search for secret files bans the address for 4 hours.
+
+A caller in the first two groups gets `403`.
+
+## Who it never blocks
+
+One matcher, in `guard/*/site.caddy`:
+
+- private addresses, and those in `MANTLE_EDGE_GUARD_ALLOW`;
+- the paths another machine calls with its own token: the MCP connectors and
+  their token calls, SCIM, linked boxes, the Switchboard. AI services call
+  from cloud addresses they share with strangers, so an address says nothing
+  there. The token does.
+
+The engine gets the same allow list, so an allowed address is not reported.
+
+## The rules
+
+`rules.txt` names each rule the image takes from CrowdSec's hub, and the ones
+left out because they stop normal Mantle work. Two are ours, in
+`crowdsec/scenarios/`:
+
+- `mantle/scan`: over 100 different paths refused for one address. The hub's
+  scan rule does not count `401`, which is what Mantle answers a stranger.
+- `mantle/sign-in-guessing`: over 20 refused sign-ins from one address.
+
+The rules are fixed in the image. New ones come with a release. The list of
+known attackers is live.
+
+## When something fails
+
+The front door stays open:
+
+- the engine is down, hangs or has no list: requests pass, and it starts again
+  after 10 seconds;
+- the guard's settings do not load (a typing mistake in the allow list):
+  Caddy starts without the guard, and `docker logs mantle_caddy` says
+  `THE GUARD IS OFF`;
+- the mode is a word the image does not know: there is no such image tag, so
+  compose cannot pull it and the running Caddy stays.
+
+The engine runs as its own user and cannot read Caddy's certificates. Its
+database is in `<data>/caddy/data/crowdsec`.
+
+## Commands
+
+```sh
+docker exec mantle_caddy guard alerts list              # what it saw
+docker exec mantle_caddy guard decisions list           # who is banned now ("(simul)" in watch)
+docker exec mantle_caddy guard decisions delete --ip A  # let A back in
+docker exec mantle_caddy guard decisions add --ip A -d 24h
+docker exec mantle_caddy guard metrics                  # counters
+```
+
+`guard` is `cscli`, CrowdSec's own command.
+
+## Limits
+
+- It does not stop a person with a stolen password. Company sign-in does.
+- In the `split` shape the owner UI's own hostname has the list and the attack
+  rules, but the engine does not read its log.
+- `watch` cannot show who on the list of known attackers would be refused.
+
+## Change the image
+
+Change the files, raise `TAG`, and put the same number in the `caddy` image
+line of `docker-compose.yml`. A new Caddy version goes in three places: the
+two compose files, `CADDY_IMAGE` in the `Dockerfile`, and `caddy/go.mod`.
+Merge to main builds, tests and pushes it (`edge-guard-image.yml`). Wait for
+that run before you cut the release that names the new tag.
+
+`smoke.sh <image>` starts the image in each mode and checks what gets through.

@@ -1,0 +1,36 @@
+# The CrowdSec engine inside the front door. entrypoint.sh copies this file to
+# /run/edge-guard and fills in the @WORDS@.
+common:
+  log_media: stdout
+  log_level: warning
+config_paths:
+  config_dir: /etc/crowdsec/
+  data_dir: /data/crowdsec/
+  simulation_path: /etc/crowdsec/simulation.@MODE@.yaml
+  hub_dir: /etc/crowdsec/hub/
+  index_path: /etc/crowdsec/hub/.index.json
+crowdsec_service:
+  acquisition_path: /etc/crowdsec/acquis.@MODE@.yaml
+  parser_routines: 1
+cscli:
+  output: human
+db_config:
+  log_level: warning
+  type: sqlite
+  db_path: /data/crowdsec/crowdsec.db
+  use_wal: true
+  flush:
+    max_items: 5000
+    max_age: 30d
+api:
+  client:
+    credentials_path: /run/edge-guard/engine.yaml
+  server:
+    log_level: warning
+    listen_uri: 127.0.0.1:7421
+    profiles_path: /etc/crowdsec/profiles.yaml
+prometheus:
+  enabled: true
+  level: aggregated
+  listen_addr: 127.0.0.1
+  listen_port: 7423

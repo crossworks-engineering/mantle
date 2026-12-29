@@ -1,0 +1,18 @@
+# One address with many refused sign-ins. Mantle limits these itself; this
+# takes the address off the front door. An office behind one address has room
+# for 20 wrong passwords, and one more each minute.
+type: leaky
+name: mantle/sign-in-guessing
+description: "Many refused sign-ins from one address"
+filter: "evt.Meta.log_type == 'http_access-log' && evt.Meta.http_status == '401' && evt.Parsed.verb == 'POST' && evt.Meta.http_path startsWith '/api/auth/'"
+groupby: "evt.Meta.source_ip"
+capacity: 20
+leakspeed: "60s"
+blackhole: 5m
+labels:
+  service: http
+  remediation: true
+  behavior: "http:bruteforce"
+  label: "Sign-in guessing"
+  confidence: 2
+  spoofable: 0

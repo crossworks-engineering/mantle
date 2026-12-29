@@ -1,0 +1,20 @@
+# The rules from CrowdSec's hub this image runs. One path per line. Left out
+# on purpose, because they stop normal Mantle work (README.md "The rules"):
+#   http-crawl-non_statics      a fast app start looks like a crawler
+#   http-generic-bf             bans the Claude connector after 7 x 401
+#   http-probing                an office behind one address reaches it
+#   http-sqli/xss-probing, CRS  people search and store SQL, HTML and code
+#   appsec generic-*            template text in a normal page is refused
+parsers/s00-raw/crowdsecurity/syslog-logs.yaml
+parsers/s01-parse/crowdsecurity/caddy-logs.yaml
+parsers/s01-parse/crowdsecurity/appsec-logs.yaml
+parsers/s02-enrich/crowdsecurity/dateparse-enrich.yaml
+parsers/s02-enrich/crowdsecurity/http-logs.yaml
+scenarios/crowdsecurity/appsec-vpatch.yaml
+scenarios/crowdsecurity/http-backdoors-attempts.yaml
+scenarios/crowdsecurity/http-bad-user-agent.yaml
+scenarios/crowdsecurity/http-cve-probing.yaml
+scenarios/crowdsecurity/http-path-traversal-probing.yaml
+scenarios/crowdsecurity/http-sensitive-files.yaml
+# Every attack rule of this collection, but the names after it.
+collections/crowdsecurity/appsec-virtual-patching.yaml vpatch-env-access

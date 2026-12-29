@@ -51,6 +51,11 @@
 # Set MANTLE_TRUSTED_PROXIES=2 with it, so the app counts the gateway's hop
 # in X-Forwarded-For (docs/configuration.md). X-Forwarded-Host is never
 # taken from a caller, trusted or not: see request_header in each site.
+#
+# The edge guard (infra/edge-guard/README.md), off unless the box's .env sets
+# MANTLE_EDGE_GUARD to watch or on. Its files are in the guard's own image, not
+# here: the stock Caddy image has none, and a pattern that matches no file
+# imports nothing.
 {
 	servers {
 		trusted_proxies static {$MANTLE_TRUSTED_PROXY_CIDRS:127.0.0.1/32}
@@ -58,9 +63,13 @@
 		# the right, not the leftmost (which the caller writes).
 		trusted_proxies_strict
 	}
+	import /etc/caddy/guard/{$MANTLE_EDGE_GUARD:off}/global*.caddy
 }
 
 {$MANTLE_SITE_ADDRESS::80} {
+	# The edge guard, first in the chain when it is on (see the global block).
+	import /etc/caddy/guard/{$MANTLE_EDGE_GUARD:off}/site*.caddy
+
 	encode zstd gzip
 
 	# X-Forwarded-Host comes from this Caddy only. A trusted gateway passes
@@ -134,6 +143,7 @@
 # hostname it doesn't serve. Under split, set MANTLE_CLIENT_SITE_ADDRESS to
 # app.<domain> and point DNS at the box.
 {$MANTLE_CLIENT_SITE_ADDRESS::8080} {
+	import /etc/caddy/guard/{$MANTLE_EDGE_GUARD:off}/site*.caddy
 	encode zstd gzip
 	# Never a caller's X-Forwarded-Host: see the main block.
 	request_header -X-Forwarded-Host

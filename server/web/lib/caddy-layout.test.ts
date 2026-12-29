@@ -237,6 +237,47 @@ describe('infra/caddy layout', () => {
     expect(yaml).not.toMatch(/secret/i);
   });
 
+  it('runs the edge guard only where .env asks for it, on the Caddy version compose pins', () => {
+    const compose = read('docker-compose.yml');
+    const caddy = read('infra/caddy/Caddyfile');
+    const tag = /^TAG=(\S+)$/m.exec(read('infra/edge-guard/TAG'))![1]!;
+    const image = /image: (\$\{MANTLE_EDGE_GUARD:\+.*)$/m.exec(compose)![1]!;
+    // Unset: the official image by digest. Set: our tag ends in the mode.
+    const stock = /\$\{MANTLE_EDGE_GUARD:-(caddy:[^}]+)\}$/.exec(image)![1]!;
+    expect(image).toBe(
+      `\${MANTLE_EDGE_GUARD:+titanwest/mantle-edge-guard:${tag}-}\${MANTLE_EDGE_GUARD:-${stock}}`,
+    );
+    expect(stock).toMatch(/@sha256:[0-9a-f]{64}$/);
+    // The guard's image is the same Caddy.
+    expect(read('infra/edge-guard/Dockerfile')).toContain(`ARG CADDY_IMAGE=${stock}\n`);
+    const version = /^caddy:([\d.]+)-/.exec(stock)![1]!;
+    expect(read('infra/edge-guard/caddy/go.mod')).toContain(`caddyserver/caddy/v2 v${version}`);
+    // A pattern (*), so the official image, which has no such files, loads.
+    const off = '{$MANTLE_EDGE_GUARD:off}';
+    expect(caddy.split(`import /etc/caddy/guard/${off}/global*.caddy`).length).toBe(2);
+    expect(caddy.split(`import /etc/caddy/guard/${off}/site*.caddy`).length).toBe(3);
+    expect(compose).toContain('MANTLE_EDGE_GUARD: ${MANTLE_EDGE_GUARD:-off}');
+  });
+
+  it('the edge guard never blocks in watch, and lets connectors and private addresses by', () => {
+    const watch = read('infra/edge-guard/guard/watch/site.caddy');
+    const on = read('infra/edge-guard/guard/on/site.caddy');
+    expect(on).toMatch(/^crowdsec @edge_guard$/m);
+    expect(watch).not.toMatch(/^crowdsec /m);
+    expect(read('infra/edge-guard/crowdsec/appsec-configs/watch.yaml')).toContain(
+      'default_remediation: allow',
+    );
+    expect(read('infra/edge-guard/crowdsec/simulation.watch.yaml')).toContain('simulation: true');
+    const matcher = (s: string) => /@edge_guard \{[^}]*\}[^}]*\}/.exec(s)![0];
+    expect(matcher(watch)).toBe(matcher(on));
+    expect(on).toContain('not client_ip private_ranges {$MANTLE_EDGE_GUARD_ALLOW}');
+    expect(on).toMatch(/not path \/api\/mcp /);
+    const global = read('infra/edge-guard/guard/on/global.caddy');
+    expect(global).toBe(read('infra/edge-guard/guard/watch/global.caddy'));
+    expect(global).toContain('appsec_fail_open');
+    expect(global).toContain('appsec_max_body_bytes 65536');
+  });
+
   it('box-local drop-ins are gitignored (public repo)', () => {
     expect(read('.gitignore')).toContain('infra/caddy/conf.d/*.caddy');
   });

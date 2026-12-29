@@ -1,0 +1,34 @@
+# Imported into the Caddyfile's global block. The engine runs in this
+# container (entrypoint.sh) and answers on loopback only. When it does not
+# answer, requests pass: the guard never closes the front door by itself.
+order crowdsec first
+order appsec after crowdsec
+crowdsec {
+	api_url http://127.0.0.1:7421
+	api_key {$EDGE_GUARD_KEY}
+	ticker_interval 10s
+	appsec_url http://127.0.0.1:7422
+	appsec_fail_open
+	# The attack rules read the first 64 KB of a body. The engine refuses a
+	# request over 10 MB, so without this line every large upload fails.
+	appsec_max_body_bytes 65536
+}
+# The engine reads the main site's access log from this copy, which stays in
+# the container. It holds no query string and no header but the browser name,
+# so no sign-in code or token reaches it.
+log edge_guard {
+	include http.log.access
+	output file /run/edge-guard/access.log {
+		mode 0640
+		roll_size 10MiB
+		roll_keep 1
+	}
+	format filter {
+		wrap json
+		request>uri regexp "(^/api/auth/invite/)[A-Za-z0-9]{16}|\?.*" "${1}"
+		request>headers>Cookie delete
+		request>headers>Authorization delete
+		request>headers>Referer delete
+		resp_headers delete
+	}
+}

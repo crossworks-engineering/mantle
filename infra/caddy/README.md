@@ -88,6 +88,14 @@ and a route added by hand for a client integration would have been wiped by
 the next roll. Now the file is the same everywhere, the shape is a switch, and
 the routes a box adds live where a roll cannot reach them.
 
+## The edge guard
+
+`MANTLE_EDGE_GUARD=watch|on` in `.env` swaps the official Caddy image for the
+same Caddy with CrowdSec beside it. The Caddyfile imports the guard's lines
+from the image (`/etc/caddy/guard/<mode>/`); the official image has none, so
+there the import matches nothing. See
+[`infra/edge-guard/README.md`](../edge-guard/README.md).
+
 ## Calls signalling (LiveKit)
 
 Both shapes route `handle_path /livekit/*` to `livekit:7880` before the

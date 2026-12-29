@@ -1,0 +1,13 @@
+# Imported into each site block. One matcher says whom the guard looks at.
+# Not the box's own networks and the addresses in MANTLE_EDGE_GUARD_ALLOW. A
+# gateway the box does not know (MANTLE_TRUSTED_PROXY_CIDRS) shows as one
+# private address for everybody: it is never blocked.
+# Not the paths another machine calls with its own token, from addresses its
+# cloud shares with strangers: the MCP connectors, SCIM, linked boxes.
+@edge_guard {
+	not client_ip private_ranges {$MANTLE_EDGE_GUARD_ALLOW}
+	not path /api/mcp /api/oauth/token /api/oauth/register /.well-known/* /scim/* /switchboard/* /api/federation/* /api/control/*
+}
+# Watch: no `crowdsec` line, so no ban is ever applied, and the engine answers
+# "allow" to every attack rule (crowdsec/appsec-configs/watch.yaml).
+appsec @edge_guard

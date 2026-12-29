@@ -53,6 +53,25 @@ A company can lock a few things for every site with a few lines in `.env` ([Envi
 
 At start-up the log names every agent and worker on a blocked model. Fix those first.
 
+## The edge guard
+
+The edge guard is an optional guard at the front door, built on the open source CrowdSec engine. It is off until you set `MANTLE_EDGE_GUARD` in `.env`. Nobody installs anything on their own device.
+
+- It refuses addresses on CrowdSec's public list of known attackers.
+- It refuses requests that match known attacks on web software.
+- It blocks an address for 4 hours when it scans the box, guesses passwords or uses an attack tool.
+
+Turn it on in two steps:
+
+1. Set `MANTLE_EDGE_GUARD=watch` and run `docker compose up -d --no-deps caddy`. The guard blocks nothing. It writes down what it would do.
+2. After a week, run `docker exec mantle_caddy guard alerts list`. Put any address of your own people that is on that list in `MANTLE_EDGE_GUARD_ALLOW`. Then set `MANTLE_EDGE_GUARD=on` and run the same command as in step 1.
+
+To let an address back in, run `docker exec mantle_caddy guard decisions delete --ip <address>`. To turn the guard off, remove the line and run the command from step 1.
+
+If the guard fails, the memory core stays reachable. The guard does not stop a person who has a stolen password: use company sign-in for that. Connectors, linked boxes and user sync from your identity provider are never blocked, because each call carries its own key.
+
+The box fetches the list from `api.crowdsec.net`. It sends CrowdSec nothing about attacks unless you set `MANTLE_EDGE_GUARD_SHARE=on`. Then it sends the attacker's address, the time and the kind of attack.
+
 ## The updater
 
 The updater container controls Docker on the host. It opens no ports and takes only two requests from the app: update to a version, or switch an optional service. If you do not want that, stop the `updater` service and update from the command line. See [Update MantleOS](01-update.md).

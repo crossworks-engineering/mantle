@@ -1,0 +1,19 @@
+# One address that asks for many different paths and is refused each time. The
+# hub's own scan rule counts 404 and 403 only, and Mantle answers 401 to a
+# caller with no session, so a scan of its API passed unseen.
+type: leaky
+name: mantle/scan
+description: "Many different paths refused for one address"
+filter: "evt.Meta.log_type == 'http_access-log' && evt.Meta.http_status in ['400', '401', '403', '404', '405'] && evt.Parsed.static_ressource == 'false'"
+groupby: "evt.Meta.source_ip"
+distinct: "evt.Meta.http_path"
+capacity: 100
+leakspeed: "30s"
+blackhole: 5m
+labels:
+  service: http
+  remediation: true
+  behavior: "http:scan"
+  label: "Scan"
+  confidence: 2
+  spoofable: 0

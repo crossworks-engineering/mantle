@@ -1249,12 +1249,18 @@ services:
   # Point a DNS A record at the VPS and open 80 + 443 before first boot.
   # Pinned by version and digest (2.11.9, pushed 2026-11-13), so every box runs
   # the same Caddy and a new one arrives only through a reviewed change.
+  #
+  # MANTLE_EDGE_GUARD (watch or on) swaps in the same Caddy with the edge guard
+  # beside it, infra/edge-guard: the value is the end of the image tag, so the
+  # one line in .env is the whole switch. Without it a box runs the official
+  # image, as it always did. The tag here is infra/edge-guard/TAG.
   caddy:
-    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    image: ${MANTLE_EDGE_GUARD:+titanwest/mantle-edge-guard:1-}${MANTLE_EDGE_GUARD:-caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
     container_name: mantle_caddy
     restart: unless-stopped
     logging: *default-logging
-    mem_limit: 256m
+    # Room for the guard's engine (about 100 MB) beside Caddy.
+    mem_limit: 512m
     depends_on:
       web: { condition: service_healthy }
     # MANTLE_BIND_ADDR is the interface the front door listens on. It defaults
@@ -1298,6 +1304,13 @@ services:
       # The default trusts no caller: nothing reaches Caddy from its own
       # loopback. Never empty here (Caddy would get a list of no ranges).
       MANTLE_TRUSTED_PROXY_CIDRS: ${MANTLE_TRUSTED_PROXY_CIDRS:-127.0.0.1/32}
+      # The edge guard: off, watch or on (the image line above).
+      MANTLE_EDGE_GUARD: ${MANTLE_EDGE_GUARD:-off}
+      # Addresses it never blocks, space-separated (an office, the dev server).
+      MANTLE_EDGE_GUARD_ALLOW: ${MANTLE_EDGE_GUARD_ALLOW:-}
+      # `on` tells CrowdSec which addresses attacked this box and gets the full
+      # list of known attackers for it. Unset: nothing is sent, shorter list.
+      MANTLE_EDGE_GUARD_SHARE: ${MANTLE_EDGE_GUARD_SHARE:-}
     volumes:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Release-owned routing shapes, imported by the Caddyfile per

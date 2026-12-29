@@ -1,0 +1,11 @@
+# Added to the config once the box is registered with CrowdSec. sharing: false
+# sends no report of an attack to them and gives the shorter public list.
+api:
+  server:
+    disable_usage_metrics_export: true
+    online_client:
+      credentials_path: /data/crowdsec/online.yaml
+      sharing: @SHARE@
+      pull:
+        community: true
+        blocklists: true

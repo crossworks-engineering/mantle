@@ -1,0 +1,5 @@
+name: mantle/watch
+default_remediation: allow
+inband_rules:
+  - crowdsecurity/base-config
+  - crowdsecurity/vpatch-*

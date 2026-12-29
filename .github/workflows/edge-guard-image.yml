@@ -1,0 +1,104 @@
+# Builds the edge guard image (infra/edge-guard): the pinned Caddy with the
+# CrowdSec plugin, and the CrowdSec engine. Each platform builds on its own
+# native runner and runs smoke.sh in every mode. A pull request stops there.
+# On main the tested images are pushed and joined as
+# <namespace>/mantle-edge-guard:<TAG>-off, -watch and -on: one image, because
+# docker-compose.yml makes the tag out of the MANTLE_EDGE_GUARD value.
+#
+# A published tag is never overwritten: a change of the image needs a new TAG
+# (infra/edge-guard/README.md "Change the image").
+#
+# Secrets: DOCKERHUB_USERNAME / DOCKERHUB_TOKEN, the same pair release.yml uses.
+
+name: edge-guard-image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - infra/edge-guard/**
+      - infra/caddy/**
+      - .github/workflows/edge-guard-image.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - infra/edge-guard/**
+      - infra/caddy/**
+      - .github/workflows/edge-guard-image.yml
+  workflow_dispatch:
+
+concurrency:
+  group: edge-guard-image-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/mantle-edge-guard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build
+        run: docker build -t mantle-edge-guard:smoke infra/edge-guard
+
+      - name: Smoke test, every mode
+        run: infra/edge-guard/smoke.sh mantle-edge-guard:smoke
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.ref == 'refs/heads/main'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push the tested image
+        if: github.ref == 'refs/heads/main'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -eu
+          tag=$(sed -n 's/^TAG=//p' infra/edge-guard/TAG)
+          if docker manifest inspect "$IMAGE:$tag-on" > /dev/null 2>&1; then
+            echo "$IMAGE:$tag-on is published; not overwriting"; exit 0
+          fi
+          docker tag mantle-edge-guard:smoke "$IMAGE:$tag-$ARCH"
+          docker push "$IMAGE:$tag-$ARCH"
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/mantle-edge-guard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: One tag for each mode
+        run: |
+          set -eu
+          tag=$(sed -n 's/^TAG=//p' infra/edge-guard/TAG)
+          if docker buildx imagetools inspect "$IMAGE:$tag-on" > /dev/null 2>&1; then
+            echo "$IMAGE:$tag-on is published; not overwriting"; exit 0
+          fi
+          docker buildx imagetools create -t "$IMAGE:$tag-off" -t "$IMAGE:$tag-watch" -t "$IMAGE:$tag-on" \
+            "$IMAGE:$tag-amd64" "$IMAGE:$tag-arm64"
+          docker buildx imagetools inspect "$IMAGE:$tag-on" | tee /tmp/inspect.txt
+          grep -q linux/amd64 /tmp/inspect.txt
+          grep -q linux/arm64 /tmp/inspect.txt

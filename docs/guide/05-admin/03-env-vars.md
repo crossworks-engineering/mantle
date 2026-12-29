@@ -29,6 +29,9 @@ The full list, with a note on each setting, is the template [`.env.prod.example`
 | `MANTLE_WEB_DEBUG_PORT`                 | Loopback-only debug port, default 3000. Change it if something else holds 3000.                             |
 | `MANTLE_TRUSTED_PROXIES`                | Proxy hops in front of MantleOS, default 1. Raise it if you add a proxy in front of Caddy (the front door). |
 | `MANTLE_TRUSTED_PROXY_CIDRS`            | The addresses of a gateway that ends HTTPS in front of Caddy. Set `MANTLE_TRUSTED_PROXIES` to 2 with it.    |
+| `MANTLE_EDGE_GUARD`                     | The [edge guard](10-security.md#the-edge-guard): `watch` or `on`. Unset means off.                          |
+| `MANTLE_EDGE_GUARD_ALLOW`               | Addresses the edge guard never blocks, with spaces between them.                                            |
+| `MANTLE_EDGE_GUARD_SHARE`               | `on` reports attacking addresses to CrowdSec. Unset means nothing is sent.                                  |
 
 To change the domain, run `scripts/install.sh --domain <host>` instead of editing these by hand. See [Add a domain and HTTPS](../01-install/05-domain-https.md).
 
@@ -72,14 +75,14 @@ Every MCP connection gets the short tool list, the tool map, by default; `MANTLE
 
 Rules for a company box. Nobody can change them from the app; **Settings** shows them read only. Empty means no rule. See [Security](10-security.md#box-policy).
 
-| Variable                       | What it does                                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `MANTLE_POLICY_TELEGRAM`       | `off` switches Telegram off. The bots and chats are kept.                                           |
-| `MANTLE_POLICY_EMAIL_SEND`     | `off` stops sending from the box's mail accounts. Reading and syncing still work.                   |
-| `MANTLE_POLICY_MODEL_DENY`     | Models nothing may use, for example `deepseek/*,qwen/*`. Auto routers are blocked too.              |
-| `MANTLE_POLICY_PROVIDER_ALLOW` | The only providers anything may use, for example `foundry,local`.                                   |
-| `MANTLE_POLICY_ENDPOINT_ALLOW` | With a provider list: the servers a model route may name. Empty: the box's own endpoints only.      |
-| `MANTLE_POLICY_PASSWORD_MIN`   | The shortest password allowed (8 to 64). A person whose password is too weak changes it at sign-in. |
+| Variable                         | What it does                                                                                        |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `MANTLE_POLICY_TELEGRAM`         | `off` switches Telegram off. The bots and chats are kept.                                           |
+| `MANTLE_POLICY_EMAIL_SEND`       | `off` stops sending from the box's mail accounts. Reading and syncing still work.                   |
+| `MANTLE_POLICY_MODEL_DENY`       | Models nothing may use, for example `deepseek/*,qwen/*`. Auto routers are blocked too.              |
+| `MANTLE_POLICY_PROVIDER_ALLOW`   | The only providers anything may use, for example `foundry,local`.                                   |
+| `MANTLE_POLICY_ENDPOINT_ALLOW`   | With a provider list: the servers a model route may name. Empty: the box's own endpoints only.      |
+| `MANTLE_POLICY_PASSWORD_MIN`     | The shortest password allowed (8 to 64). A person whose password is too weak changes it at sign-in. |
 | `MANTLE_POLICY_SIGNIN_COUNTRIES` | The only countries people may sign in from, for example `US,ZA`. Put your own country on the list.  |
 
 ## Next

@@ -1,0 +1,81 @@
+#!/bin/sh
+# The front door with the edge guard. Caddy is the container's main process.
+# The CrowdSec engine runs beside it as its own user, which cannot read
+# Caddy's certificates. Whatever fails in the guard, Caddy starts and serves:
+# a guard that does not load is switched off, and the log says so.
+set -u
+RUN=/run/edge-guard
+say() { echo "[edge-guard] $*" >&2; }
+as_guard() { su -s /bin/sh guard -c "$1"; }
+
+case "${MANTLE_EDGE_GUARD:-off}" in
+  watch | on) ;;
+  *) MANTLE_EDGE_GUARD=off; export MANTLE_EDGE_GUARD; exec "$@" ;;
+esac
+
+prepare() {
+  mkdir -p "$RUN" /data/crowdsec || return 1
+  cp /usr/share/edge-guard/* /data/crowdsec/ || return 1 # the lists the rules read
+  chown root:guard "$RUN" && chmod 2770 "$RUN" || return 1
+  chown -R guard:guard /data/crowdsec && chmod 700 /data/crowdsec || return 1
+  : > "$RUN/access.log" && chgrp guard "$RUN/access.log" && chmod 640 "$RUN/access.log" || return 1
+  EDGE_GUARD_KEY=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+  export EDGE_GUARD_KEY
+  share=false; [ "${MANTLE_EDGE_GUARD_SHARE:-off}" = on ] && share=true
+  sed "s/@MODE@/$MANTLE_EDGE_GUARD/" /etc/crowdsec/config.yaml > "$RUN/config.yaml" || return 1
+  sed "s/@SHARE@/$share/" /etc/crowdsec/online.yaml > "$RUN/online.yaml" || return 1
+  rm -f "$RUN/config.yaml.local"
+  [ ! -s /data/crowdsec/online.yaml ] || cp "$RUN/online.yaml" "$RUN/config.yaml.local"
+  # The engine must not judge the addresses Caddy lets by: it would report them.
+  {
+    echo 'name: mantle/allow'
+    echo 'whitelist:'
+    echo '  reason: own networks and MANTLE_EDGE_GUARD_ALLOW'
+    echo '  cidr:'
+    for a in 127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 ::1/128 fd00::/8 ${MANTLE_EDGE_GUARD_ALLOW:-}; do
+      case "$a" in */*) ;; *:*) a=$a/128 ;; *) a=$a/32 ;; esac
+      echo "    - \"$a\""
+    done
+  } > "$RUN/allow.yaml"
+}
+
+cs() { as_guard "cscli -c $RUN/config.yaml $*" > /dev/null 2>&1; }
+
+# Runs the engine and starts it again when it stops.
+engine() {
+  while :; do
+    cs machines add front-door --auto --force -f "$RUN/engine.yaml"
+    cs bouncers delete caddy
+    cs bouncers add caddy -k "$EDGE_GUARD_KEY"
+    as_guard "exec crowdsec -c $RUN/config.yaml"
+    say "the engine stopped; requests pass; next start in 10 seconds"
+    sleep 10
+  done
+}
+
+# The list of known attackers needs one registration per box. Until it is
+# there the engine works without the list.
+register() {
+  sleep 15
+  # cscli registers only with a config that has the online part already.
+  cp "$RUN/config.yaml" "$RUN/register.yaml"
+  cp "$RUN/online.yaml" "$RUN/register.yaml.local"
+  until as_guard "cscli -c $RUN/register.yaml capi register -f /data/crowdsec/online.yaml" > "$RUN/register.log" 2>&1; do
+    say "no list of known attackers, next try in 1 hour: $(grep -m 1 Error "$RUN/register.log")"
+    sleep 3600
+  done
+  cp "$RUN/online.yaml" "$RUN/config.yaml.local"
+  pkill -u guard -x crowdsec
+}
+
+if prepare && caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > "$RUN/validate.log" 2>&1; then
+  say "mode $MANTLE_EDGE_GUARD"
+  engine &
+  [ -s /data/crowdsec/online.yaml ] || register &
+else
+  say "THE GUARD IS OFF: the front door does not load with it"
+  tail -n 3 "$RUN/validate.log" >&2
+  MANTLE_EDGE_GUARD=off
+  export MANTLE_EDGE_GUARD
+fi
+exec "$@"

@@ -63,6 +63,9 @@ const PLATFORM_READS: Record<string, string> = {
   MANTLE_MAX_BODY_SIZE: 'expanded in infra/caddy/Caddyfile as the proxy body ceiling',
   MANTLE_TRUSTED_PROXY_CIDRS:
     "expanded in infra/caddy/Caddyfile as the gateway addresses Caddy's trusted_proxies holds",
+  MANTLE_EDGE_GUARD: 'docker-compose.yml picks the front door image with it (infra/edge-guard)',
+  MANTLE_EDGE_GUARD_ALLOW: 'infra/edge-guard: the addresses the guard never blocks',
+  MANTLE_EDGE_GUARD_SHARE: 'infra/edge-guard: whether attack reports go to CrowdSec',
   MANTLE_SANDBOXES_HOST_DIR: 'a HOST path handed to the Docker daemon as a bind source',
   MANTLE_SERVICES_SUBNET:
     "docker-compose.yml: mantle_services' fixed ipam range, and the gateway's GATEWAY_UPSTREAM_CIDRS",
