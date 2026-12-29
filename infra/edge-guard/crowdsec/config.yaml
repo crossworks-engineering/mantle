@@ -29,6 +29,7 @@ api:
     log_level: warning
     listen_uri: 127.0.0.1:7421
     profiles_path: /etc/crowdsec/profiles.yaml
+    console_path: /data/crowdsec/console.yaml # `guard console enroll` writes it
 prometheus:
   enabled: true
   level: aggregated

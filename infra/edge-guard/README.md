@@ -54,6 +54,26 @@ One matcher, in `guard/*/site.caddy`:
 
 The engine gets the same allow list, so an allowed address is not reported.
 
+## A CrowdSec account
+
+Optional. A box that joins a paid account gets a longer list of known attackers
+and any other list the account subscribes to. Take the enrollment key from
+CrowdSec's Console, wait a minute after the first start of the guard, then:
+
+```sh
+docker exec mantle_caddy guard console enroll --name <box> --disable context <key>
+# accept the box in the Console (app.crowdsec.net), then
+docker restart mantle_caddy
+```
+
+The box shows up in the Console with its lists. It shows no attacks there
+unless `MANTLE_EDGE_GUARD_SHARE=on`. Whoever can sign in to the account can ban
+and unban addresses on every box in it: protect that login. A ban from there
+does not touch the allow list or the paths above.
+
+A box behind an outgoing firewall needs port 443 to `api.crowdsec.net`,
+`blocklists.api.crowdsec.net` and `papi.api.crowdsec.net`.
+
 ## The rules
 
 `rules.txt` names each rule the image takes from CrowdSec's hub, and the ones

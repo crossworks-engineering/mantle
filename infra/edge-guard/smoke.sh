@@ -130,6 +130,7 @@ docker exec "$C" su -s /bin/sh guard -c 'printf "url: http://web:3999/\nlogin: x
 docker restart "$C" > /dev/null
 is "CrowdSec's service hangs: the front door opens" 200 "$(for _ in $(seq 20); do r=$(get 192.0.2.11 / -m 1); [ "$r" = 200 ] && break; sleep 0.5; done; echo "$r")"
 is "and the guard is not switched off" 0 "$(docker logs "$C" 2>&1 | grep -c 'THE GUARD IS OFF')"
+is "account settings can be saved" 0 "$(docker exec "$C" guard console disable context > /dev/null 2>&1; echo $?)"
 fi
 
 if wants wrong; then
