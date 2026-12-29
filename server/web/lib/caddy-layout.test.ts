@@ -257,6 +257,12 @@ describe('infra/caddy layout', () => {
     expect(caddy.split(`import /etc/caddy/guard/${off}/global*.caddy`).length).toBe(2);
     expect(caddy.split(`import /etc/caddy/guard/${off}/site*.caddy`).length).toBe(3);
     expect(compose).toContain('MANTLE_EDGE_GUARD: ${MANTLE_EDGE_GUARD:-off}');
+    // Empty would match no folder either, but off is what the import says.
+    expect(compose).toContain('MANTLE_EDGE_GUARD_SERVE: ${MANTLE_EDGE_GUARD_SERVE:-off}');
+    // The server that only gives out the list runs the same image.
+    expect(read('infra/edge-guard/list-server/compose.yml')).toContain(
+      `titanwest/mantle-edge-guard:${tag}-on\n`,
+    );
   });
 
   it('the edge guard never blocks in watch, and lets connectors and private addresses by', () => {

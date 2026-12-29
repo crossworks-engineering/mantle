@@ -52,6 +52,9 @@ hand-written `.env`:
 | `MANTLE_EDGE_GUARD` | by hand, optional | the edge guard at the front door: `watch` writes down what it would block, `on` blocks. Unset: the box runs the official Caddy image and no guard ([infra/edge-guard/README.md](../infra/edge-guard/README.md)) |
 | `MANTLE_EDGE_GUARD_ALLOW` | by hand, optional | addresses the guard never blocks (space-separated addresses or CIDRs), an office for example |
 | `MANTLE_EDGE_GUARD_SHARE` | by hand, optional | `on` tells CrowdSec which addresses attacked this box. Unset: no attack is reported |
+| `MANTLE_EDGE_GUARD_LIST` | by hand, optional | the address of your own server that gives this box the list of known attackers (`https://<server>/guard-list`). Unset: the box asks CrowdSec |
+| `MANTLE_EDGE_GUARD_LIST_KEY` | by hand, optional | this box's key on that server |
+| `MANTLE_EDGE_GUARD_SERVE` | by hand, optional | `on` makes this box that server |
 | `MANTLE_CLIENT_ENABLED` | `--no-client` writes `0` | whether the owner UI stack runs; missing means on |
 | `MANTLE_CLIENT_IMAGE_TAG` | updater (`client-tag.auto`) or a hand pin | the `mantle-client` image tag, on its own stream since the repo split |
 | `COMPOSE_PROFILES` | installer flags | opt-in services: `sandboxes`, `local-embedder`, `helpers` (a leftover `media` names no service and is ignored) |

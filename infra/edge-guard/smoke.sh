@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # runs-on: mac.
-# smoke.sh <image> [off|watch|on|fault|wrong ...]: run the image in every mode, or
+# smoke.sh <image> [off|watch|on|fault|wrong|list ...]: run the image in every mode, or
 # the named ones (they can run side by side), behind the repo's Caddyfile,
 # with a stand-in for the apps, and check what gets through. Needs docker and
 # curl. The callers are X-Forwarded-For addresses from the documentation
@@ -8,7 +8,7 @@
 set -u
 IMAGE=${1:?image}
 HERE=$(cd "$(dirname "$0")" && pwd); CADDY=$HERE/../caddy
-shift; MODES=${*:-off watch on fault wrong}
+shift; MODES=${*:-off watch on fault wrong list}
 STOCK=$(sed -n 's/^ARG CADDY_IMAGE=//p' "$HERE/Dockerfile")
 NET=eg-smoke-$$; PORT=$((20000 + $$ % 20000)); BAD=0; N=0
 TMP=$(mktemp -d)
@@ -21,6 +21,15 @@ cat > "$TMP/app.caddy" <<'A'
 :3000 {
 	@no path /api/secret/* /api/auth/login /api/mcp
 	@none path *.php
+	# CrowdSec's service, for the list mode: a sign-in and a list.
+	handle /v3/watchers/login {
+		header Content-Type application/json
+		respond `{"code":200,"expire":"2100-01-01T00:00:00Z","token":"eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjQxMDI0NDQ4MDB9.x"}`
+	}
+	handle /v3/decisions/stream {
+		header Content-Type application/json
+		respond `{"new":[{"scenario":"scan","scope":"Ip","decisions":[{"value":"203.0.113.5","duration":"24h"},{"value":"203.0.113.6","duration":"24h"},{"value":"2001:db8::5","duration":"24h"}]},{"scenario":"scan","scope":"Range","decisions":[{"value":"203.0.113.64/28","duration":"24h"}]}],"deleted":[],"links":{}}`
+	}
 	handle @no {
 		respond 401
 	}
@@ -139,5 +148,41 @@ for wrong in not-an-address private_ranges '1.2.3.4 # office'; do
   is "allow list '$wrong' still serves" 200 "$(get 192.0.2.1 /)"
   is "and the log says the guard is off" 1 "$(docker logs "$C" 2>&1 | grep -c 'THE GUARD IS OFF')"
 done
+fi
+# Two boxes: one serves its list, the other fetches it.
+if wants list; then
+start "$IMAGE" watch -e MANTLE_EDGE_GUARD_SERVE=on --network-alias front; is "engine answers" 0 "$(engine_up; echo $?)"
+S=$C
+docker exec "$S" guard decisions add --ip 203.0.113.99 -d 24h > /dev/null 2>&1
+docker exec "$S" su -s /bin/sh guard -c 'printf "url: http://web:3000/\nlogin: x\npassword: x\n" > /data/crowdsec/online.yaml'
+docker restart "$S" > /dev/null
+is "engine answers" 0 "$(engine_up; echo $?)"
+KEY=$(docker exec "$S" guard bouncers add box -o raw); KEY2=$(docker exec "$S" guard bouncers add box2 -o raw)
+is "no key, no list" 403 "$(get 192.0.2.1 /guard-list)"
+is "a wrong key, no list" 403 "$(get 192.0.2.1 /guard-list -H 'Authorization: x')"
+is "the engine's own header does not help" 403 "$(get 192.0.2.1 /guard-list -H "X-Api-Key: $KEY2")"
+is "the key gets the list" 200 "$(get 192.0.2.1 /guard-list -H "Authorization: $KEY")"
+is "but cannot write" 405 "$(get 192.0.2.1 /guard-list -X POST -H "Authorization: $KEY")"
+is "and gets no bans of the box itself" 0 "$(curl -s -H "Authorization: $KEY" "http://127.0.0.1:$PORT/guard-list?origins=cscli" | grep -c 203.0.113.99)"
+C=; PORT=$((PORT + 1))
+start "$IMAGE" on -e MANTLE_EDGE_GUARD_LIST=http://front/guard-list -e MANTLE_EDGE_GUARD_LIST_KEY="$KEY"
+is "the other box blocks an address on the list" 403 "$(for _ in $(seq 60); do r=$(get 203.0.113.5 /); [ "$r" = 403 ] && break; sleep 1; done; echo "$r")"
+is "an IPv6 address too" 403 "$(get 2001:db8::5 /)"
+is "and a range" 403 "$(get 203.0.113.70 /)"
+is "not the first box's own ban" 200 "$(get 203.0.113.99 /)"
+is "it does not register with CrowdSec" no "$(docker exec "$C" test -e /data/crowdsec/online.yaml && echo yes || echo no)"
+is "the key is in no log" 0 "$( (docker logs "$S"; docker logs "$C"; docker exec "$S" cat /run/edge-guard/access.log) 2>&1 | grep -c "$KEY")"
+pull() { docker exec "$C" su -s /bin/sh guard -c edge-guard-pull-list > /dev/null 2>&1; echo $?; }
+docker exec "$S" guard decisions delete --ip 203.0.113.5 > /dev/null 2>&1
+is "a second pull" 0 "$(pull)"; sleep 12
+is "a list never fills the guard's own lists" "" "$( (docker exec "$C" guard alerts list -o raw; docker exec "$C" guard decisions list -o raw) 2> /dev/null | grep 203.0.113)"
+is "an address off the list is let in" 200 "$(get 203.0.113.5 /)"
+is "one still on it stays blocked" 403 "$(get 203.0.113.6 /)"
+docker exec "$S" guard decisions delete --all > /dev/null 2>&1
+is "an empty list is refused" 1 "$(pull)"
+docker stop "$S" > /dev/null
+is "no server: the pull fails" 1 "$([ "$(pull)" = 0 ] || echo 1)"
+docker restart "$C" > /dev/null; engine_up; sleep 12
+is "and after a restart the old list holds" 403 "$(get 203.0.113.6 /)"
 fi
 echo "$BAD failed"; exit $BAD

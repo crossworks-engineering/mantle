@@ -72,6 +72,8 @@ If the guard fails, the memory core stays reachable. The guard does not stop a p
 
 The box fetches the list from `api.crowdsec.net`. It reports no attack to CrowdSec unless you set `MANTLE_EDGE_GUARD_SHARE=on`. Then it sends the attacker's address, the time and the kind of attack.
 
+If you run many boxes, one of them can fetch the list and give it to the others. Set `MANTLE_EDGE_GUARD_LIST` and `MANTLE_EDGE_GUARD_LIST_KEY` on each of the others. They then do not talk to CrowdSec.
+
 ## The updater
 
 The updater container controls Docker on the host. It opens no ports and takes only two requests from the app: update to a version, or switch an optional service. If you do not want that, stop the `updater` service and update from the command line. See [Update MantleOS](01-update.md).

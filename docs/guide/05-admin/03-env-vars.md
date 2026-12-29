@@ -32,6 +32,9 @@ The full list, with a note on each setting, is the template [`.env.prod.example`
 | `MANTLE_EDGE_GUARD`                     | The [edge guard](10-security.md#the-edge-guard): `watch` or `on`. Unset means off.                          |
 | `MANTLE_EDGE_GUARD_ALLOW`               | Addresses the edge guard never blocks, with spaces between them.                                            |
 | `MANTLE_EDGE_GUARD_SHARE`               | `on` reports attacking addresses to CrowdSec. Unset means no report.                                        |
+| `MANTLE_EDGE_GUARD_LIST`                | The address of your own server that gives this box the list of known attackers.                             |
+| `MANTLE_EDGE_GUARD_LIST_KEY`            | This box's key on that server.                                                                              |
+| `MANTLE_EDGE_GUARD_SERVE`               | `on` makes this box that server.                                                                            |
 
 To change the domain, run `scripts/install.sh --domain <host>` instead of editing these by hand. See [Add a domain and HTTPS](../01-install/05-domain-https.md).
 

@@ -19,6 +19,9 @@ container. The two talk over loopback.
 | `MANTLE_EDGE_GUARD=off`                         | No guard, but still this image. To go back to the official one, drop the line. |
 | `MANTLE_EDGE_GUARD_ALLOW=198.51.100.0/24 ::...` | Addresses it never blocks and never reports, with spaces between them.         |
 | `MANTLE_EDGE_GUARD_SHARE=on`                    | Reports attackers to CrowdSec: address, time, kind of attack. Else: no report. |
+| `MANTLE_EDGE_GUARD_LIST=https://.../guard-list` | Takes the list of known attackers from a server of yours, not from CrowdSec.   |
+| `MANTLE_EDGE_GUARD_LIST_KEY=...`                | This box's key on that server.                                                 |
+| `MANTLE_EDGE_GUARD_SERVE=on`                    | Makes this box that server.                                                    |
 
 Apply a change with `docker compose up -d --no-deps caddy`. The front door is
 away for about a second. Start with `watch` for a week.
@@ -73,6 +76,35 @@ does not touch the allow list or the paths above.
 
 A box behind an outgoing firewall needs port 443 to `api.crowdsec.net`,
 `blocklists.api.crowdsec.net` and `papi.api.crowdsec.net`.
+
+## One list for many boxes
+
+Optional. One server fetches the list from CrowdSec, and the other boxes fetch
+it from that server. Then only one engine is in the CrowdSec account, and a box
+behind an outgoing firewall needs one address: port 443 of that server.
+
+The server is a box with `MANTLE_EDGE_GUARD_SERVE=on`, in `watch` or `on`, or a
+small server that does nothing else (`list-server/compose.yml`). Join it to the
+account as above. Then make a key there for each box:
+
+```sh
+docker exec mantle_caddy guard bouncers add <box>     # prints the key once
+docker exec mantle_caddy guard bouncers list          # who fetched, and when
+docker exec mantle_caddy guard bouncers delete <box>  # that key stops
+```
+
+On the box, set `MANTLE_EDGE_GUARD_LIST` and `MANTLE_EDGE_GUARD_LIST_KEY`. It
+fetches the list 15 seconds after a start and then every 6 hours, up to 80,000
+addresses. `docker logs mantle_caddy` says how many. While the server is away
+the box asks every 10 minutes and keeps the last list for 3 days.
+
+- The box sends its key, and nothing about its callers. It does not register
+  with CrowdSec, so `MANTLE_EDGE_GUARD_SHARE` does nothing there.
+- It gets CrowdSec's lists only, not the server's own bans and not a ban
+  somebody types in the Console. Bans are never shared between boxes: people in
+  one office share an address, and one false ban would lock them out everywhere.
+- Whoever controls the server can put any address on the list. The allow list
+  and the paths above still pass.
 
 ## The rules
 
@@ -142,7 +174,7 @@ docker exec mantle_caddy guard metrics                  # counters
 ## Change the image
 
 Change the files, raise `TAG`, and put the same number in the `caddy` image
-line of `docker-compose.yml`. A new Caddy version goes in three places: the
+line of `docker-compose.yml` and in `list-server/compose.yml`. A new Caddy version goes in three places: the
 two compose files, `CADDY_IMAGE` in the `Dockerfile`, and `caddy/go.mod`.
 Merge to main builds, tests and pushes it (`edge-guard-image.yml`). Wait for
 that run before you cut the release that names the new tag.

@@ -3,10 +3,12 @@
 # gateway the box does not know (MANTLE_TRUSTED_PROXY_CIDRS) shows as one
 # private address for everybody: it is never blocked.
 # Not the paths another machine calls with its own token, from addresses its
-# cloud shares with strangers: the MCP connectors, SCIM, linked boxes.
+# cloud shares with strangers: the MCP connectors, SCIM, linked boxes, and the
+# boxes that fetch their list here.
 @edge_guard {
 	not client_ip private_ranges {$MANTLE_EDGE_GUARD_ALLOW}
-	not path /api/mcp /api/oauth/token /api/oauth/register /.well-known/* /scim/* /switchboard/* /api/federation/* /api/control/*
+	not path /api/mcp /api/oauth/token /api/oauth/register /.well-known/* /scim/* /switchboard/* /api/federation/* /api/control/* /guard-list
 }
 crowdsec @edge_guard
 appsec @edge_guard
+import /etc/caddy/guard/list/{$MANTLE_EDGE_GUARD_SERVE:off}/*.caddy

@@ -40,6 +40,7 @@ COPY guard/ /etc/caddy/guard/
 RUN ln -s /run/edge-guard/allow.yaml /etc/crowdsec/parsers/s02-enrich/mantle-allow.yaml
 COPY entrypoint.sh /usr/local/bin/edge-guard
 COPY guard-cli.sh /usr/local/bin/guard
-RUN chmod 755 /usr/local/bin/edge-guard /usr/local/bin/guard
+COPY pull-list.sh /usr/local/bin/edge-guard-pull-list
+RUN chmod 755 /usr/local/bin/edge-guard /usr/local/bin/guard /usr/local/bin/edge-guard-pull-list
 ENTRYPOINT ["edge-guard"]
 CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

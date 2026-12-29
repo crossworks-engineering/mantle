@@ -1,0 +1,12 @@
+# Imported into each site block when MANTLE_EDGE_GUARD_SERVE=on: other boxes
+# fetch this box's list of known attackers here (README.md, "One list for many
+# boxes"). The engine checks the key, one per box. The key comes in
+# Authorization because Caddy keeps that header out of its log. The query is
+# ours: a caller gets CrowdSec's lists only, never this box's own bans.
+handle /guard-list {
+	rewrite * /v1/decisions/stream?startup=true&origins=CAPI,lists
+	reverse_proxy 127.0.0.1:7421 {
+		header_up X-Api-Key {http.request.header.Authorization}
+		header_up -Authorization
+	}
+}

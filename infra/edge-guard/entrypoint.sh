@@ -81,11 +81,27 @@ register() {
   pkill -u guard -x crowdsec
 }
 
+# With MANTLE_EDGE_GUARD_LIST the list comes from another box of ours, and this
+# box does not talk to CrowdSec at all. A list holds for 3 days without a new one.
+follow() {
+  sleep 15
+  while :; do
+    if as_guard edge-guard-pull-list 2> "$RUN/pull.log"; then pause=21600; else pause=600; fi
+    say "$(tail -n 1 "$RUN/pull.log"); next pull in $((pause / 60)) minutes"
+    sleep $pause
+  done
+}
+
 if prepare && loads; then
   say "mode $MANTLE_EDGE_GUARD"
-  [ ! -s /data/crowdsec/online.yaml ] || cp "$RUN/online.yaml" "$RUN/config.yaml.local"
+  if [ -n "${MANTLE_EDGE_GUARD_LIST:-}" ]; then
+    follow &
+  elif [ -s /data/crowdsec/online.yaml ]; then
+    cp "$RUN/online.yaml" "$RUN/config.yaml.local"
+  else
+    register &
+  fi
   engine &
-  [ -s /data/crowdsec/online.yaml ] || register &
 else
   say "THE GUARD IS OFF: it does not load with these settings"
   [ ! -s "$RUN/check.log" ] || tail -n 3 "$RUN/check.log" >&2

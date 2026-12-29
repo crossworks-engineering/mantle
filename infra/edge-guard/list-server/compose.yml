@@ -1,0 +1,21 @@
+# A server that only gives out the list of known attackers (../README.md "One
+# list for many boxes"). It has no MantleOS on it: copy this folder there, write
+# MANTLE_SITE_ADDRESS=<its hostname> in .env, and run `docker compose up -d`.
+name: mantle-list
+services:
+  caddy:
+    image: titanwest/mantle-edge-guard:3-on
+    container_name: mantle_caddy
+    restart: unless-stopped
+    mem_limit: 512m
+    ports: ['80:80', '443:443']
+    environment:
+      MANTLE_SITE_ADDRESS: ${MANTLE_SITE_ADDRESS:?the hostname of this server}
+      MANTLE_EDGE_GUARD: 'on'
+      MANTLE_EDGE_GUARD_SERVE: 'on'
+      MANTLE_EDGE_GUARD_ALLOW: ${MANTLE_EDGE_GUARD_ALLOW:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data:/data
+      - ./config:/config
+    logging: { driver: json-file, options: { max-size: 10m, max-file: '3' } }

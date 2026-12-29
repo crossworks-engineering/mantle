@@ -66,6 +66,9 @@ const PLATFORM_READS: Record<string, string> = {
   MANTLE_EDGE_GUARD: 'docker-compose.yml picks the front door image with it (infra/edge-guard)',
   MANTLE_EDGE_GUARD_ALLOW: 'infra/edge-guard: the addresses the guard never blocks',
   MANTLE_EDGE_GUARD_SHARE: 'infra/edge-guard: whether attack reports go to CrowdSec',
+  MANTLE_EDGE_GUARD_LIST: 'infra/edge-guard: where the box gets its list of known attackers',
+  MANTLE_EDGE_GUARD_LIST_KEY: 'infra/edge-guard: the key for that list',
+  MANTLE_EDGE_GUARD_SERVE: 'infra/edge-guard: whether the box gives out its list',
   MANTLE_SANDBOXES_HOST_DIR: 'a HOST path handed to the Docker daemon as a bind source',
   MANTLE_SERVICES_SUBNET:
     "docker-compose.yml: mantle_services' fixed ipam range, and the gateway's GATEWAY_UPSTREAM_CIDRS",
