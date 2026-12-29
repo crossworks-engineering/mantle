@@ -1,4 +1,5 @@
 #!/bin/sh
+# runs-on: box.
 # pick-rules.sh <hub> <lists> <rules.txt> <out>: copy the named hub rules, the
 # attack rules of a named collection, and the lists they read, into <out>.
 # A name that is not there fails the build.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# runs-on: mac.
 # smoke.sh <image> [off|watch|on|fault|wrong ...]: run the image in every mode, or
 # the named ones (they can run side by side), behind the repo's Caddyfile,
 # with a stand-in for the apps, and check what gets through. Needs docker and
@@ -80,7 +81,7 @@ is "the engine is not root" guard "$(docker exec "$C" ps -o user,comm | awk '$2=
 is "the engine cannot read certificates" denied "$(docker exec "$C" sh -c 'mkdir -p /data/caddy; chmod 700 /data/caddy; su -s /bin/sh guard -c "ls /data/caddy" 2>&1 | grep -q denied && echo denied')"
 is "nor reach Caddy's admin port" closed "$(docker exec "$C" sh -c 'su -s /bin/sh guard -c "wget -qO- http://127.0.0.1:2019/config/" > /dev/null 2>&1 || echo closed')"
 is "nor write where root writes" denied "$(docker exec "$C" sh -c 'su -s /bin/sh guard -c "touch /run/edge-guard/x" 2>&1 | grep -q denied && echo denied')"
-is "a rolled log stays readable for the engine" guard "$(docker exec "$C" sh -c 'touch /run/edge-guard/r; stat -c %G /run/edge-guard/r; rm /run/edge-guard/r')"
+is "a rolled log stays readable for the engine" guard "$(docker exec "$C" sh -c 'touch /run/edge-guard/r; stat -c %G /run/edge-guard/r; rm /run/edge-guard/r')" # portability: box-side
 is "the documented validate command works" 0 "$(docker exec "$C" caddy validate --config /etc/caddy/Caddyfile > /dev/null 2>&1; echo $?)"
 is "attack path is refused" 403 "$(get 192.0.2.4 $EXPLOIT)"
 is "one attack is no ban" 200 "$(get 192.0.2.4 /)"

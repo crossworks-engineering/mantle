@@ -1,4 +1,5 @@
 #!/bin/sh
+# runs-on: box.
 # The front door with the edge guard. Caddy is the container's main process.
 # The CrowdSec engine runs beside it as its own user, which cannot read
 # Caddy's certificates. Whatever fails in the guard, Caddy starts and serves:
