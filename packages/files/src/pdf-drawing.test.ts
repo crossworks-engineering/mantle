@@ -1011,6 +1011,42 @@ describe('the rows of a page (the words, tags, line numbers and markups)', () =>
     expect(page.lineNumbers).toBe(1);
   });
 
+  it('a pipe size written with a space is one word, with the box of both parts', async () => {
+    const d = await readPdfDrawing(
+      pdf([
+        sheet(
+          ['1 1/2"-P-1001-A1A', 100, 900],
+          ['2 3/4"-P-1002-A1A', 100, 800], // a count before a size: two words
+          ['10"SH-1305-A1B', 100, 700], // the service joined to the inch mark
+          ['100C-009', 100, 600], // the unit joined to the equipment letter
+        ),
+      ]),
+    );
+    const page = d.pages[0]!;
+    const rows = page.rows!;
+    expect(rows.words.map((w) => w.text)).toEqual([
+      '1 1/2"-P-1001-A1A',
+      '2',
+      '3/4"-P-1002-A1A',
+      '10"SH-1305-A1B',
+      '100C-009',
+    ]);
+    expect(rows.lines.map((l) => [l.line, l.size, l.confidence])).toEqual([
+      ['1-1/2"-P-1001-A1A', '1-1/2"', 0.95],
+      ['3/4"-P-1002-A1A', '3/4"', 0.95],
+      ['10"-SH-1305-A1B', '10"', 0.95],
+    ]);
+    expect(rows.tags.map((t) => [t.tag, t.unit, t.letters, t.number])).toEqual([
+      ['100C-009', '100', 'C', '009'],
+    ]);
+    const [joined, count] = rows.words;
+    expect(joined!.box[0]).toBeCloseTo(count!.box[0], 5);
+    expect(joined!.box[2]).toBeGreaterThan(rows.words[2]!.box[0]);
+    expect(rows.lines[0]!.box).toEqual(joined!.box);
+    expect(rows.account.words).toBe(5);
+    expect(page.lineNumbers).toBe(3);
+  });
+
   it('a date under a code is no bubble; a two-digit loop with letters is', async () => {
     const d = await readPdfDrawing(
       pdf([

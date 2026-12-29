@@ -248,6 +248,13 @@ describe('the rows of a read', () => {
     ]);
   });
 
+  it('a pipe size written with a space is one word of the piece', () => {
+    const sized = sketchPageRead(pieces({}), ['1: 1 1/2"-P-1001-A1A\n2: 2 3/4"', null]);
+    const rows = sketchPageRows(sized, 297, 210);
+    expect(rows.words.map((w) => w.text)).toEqual(['1 1/2"-P-1001-A1A', '2', '3/4"']);
+    expect(rows.lines.map((l) => [l.line, l.size])).toEqual([['1-1/2"-P-1001-A1A', '1-1/2"']]);
+  });
+
   it('a piece in a column of a table gives no tag; a lone piece does; a line number always', () => {
     // Made-up: four pieces stacked close at one left edge (a material list
     // read part by part), and one piece away from them.

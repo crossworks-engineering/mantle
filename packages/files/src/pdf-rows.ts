@@ -4,7 +4,8 @@
  * among them, and its markups. Pure functions on what the page reader gave
  * (./pdf-primitives.ts); the grammar is ./pdf-tags.ts.
  *
- * Nothing is dropped. Every word is a row. A token of the wide tag shape
+ * Nothing is dropped. Every word is a row; a pipe size cut at its space
+ * (`1 1/2"`) is one word. A token of the wide tag shape
  * (`TAG_LIKE`) ends in exactly one place: an instrument tag, an equipment
  * tag, a line number, `rejected` (it has the shape and fits no pattern), or
  * `inTable` (a tag's shape in a cell of a table: an item code, not a tag),
@@ -19,6 +20,7 @@
 import type { Annotation, Box, PagePrimitives, Segment } from './pdf-primitives';
 import { bubblePairs, bubbleTags, runToken } from './pdf-kind';
 import {
+  isCutSize,
   parseEquipmentTag,
   parseInstrumentTag,
   parseLineNumber,
@@ -488,7 +490,23 @@ export function pageRows(
   const firstWord = new Map<object, number>();
   p.texts.forEach((t, i) => {
     firstWord.set(t, words.length);
-    for (const w of t.words) {
+    t.words.forEach((w, k) => {
+      const before = t.words[k - 1];
+      if (before && isCutSize(before.str, w.str)) {
+        // One pipe size cut at its space (`1 1/2"`): one row, both boxes.
+        const row = words[words.length - 1]!;
+        row.text = `${row.text} ${w.str}`;
+        row.box = [
+          Math.min(row.box[0], w.box[0]),
+          Math.min(row.box[1], w.box[1]),
+          Math.max(row.box[2], w.box[2]),
+          Math.max(row.box[3], w.box[3]),
+        ];
+        row.hidden &&= w.hidden;
+        row.spaced ||= w.spaced;
+        row.region = inTitleBlock(row.box) ? 'title_block' : 'body';
+        return;
+      }
       words.push({
         line: i + 1,
         text: w.str,
@@ -499,7 +517,7 @@ export function pageRows(
         spaced: w.spaced,
         region: inTitleBlock(w.box) ? 'title_block' : 'body',
       });
-    }
+    });
   });
   // The codes in a column of codes, then each word's tokens in place. A
   // word in the title block keeps its region, and its tags.

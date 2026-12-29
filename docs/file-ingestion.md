@@ -460,11 +460,15 @@ What a reader must know:
   letters stay right. A list after a token is split first, then each item is
   tried: `PSV-101A/B`, and `PSV` over `101A/B` in a bubble, give two
   instrument tags; `P-1A/B` gives two equipment tags. A size with a fraction
-  (`1-1/2"`, `1½"`) is one size; the double prime and the closing quote are
-  read as the inch mark. Not read as a tag: a code and its number as two words
+  (`1-1/2"`, `1½"`) is one size, also with a space (`1 1/2"`, one row in
+  `Texts`; only 1 1/4, 1 1/2, 2 1/2 and 3 1/2, so a count before a size stays
+  apart); the double prime and the closing quote are read as the inch mark. A
+  service joined to the inch mark (`10"SH-1305-A1B`) is a line number, and
+  `Line number` has the dash. A unit of digits joined to the equipment letters
+  (`100C-009`) is an equipment tag when its number has three digits or more.
+  Not read as a tag: a code and its number as two words
   on one line (`FIC 101`), a bubble whose upper line holds a prefix (`10-FIC`
-  over `101`), a size written with a space (`1 1/2"-P-1001`) or a decimal comma
-  (`1,5"-P-1001`), which the text is cut at, a list whose items are of two
+  over `101`), a size written with a decimal comma (`1,5"-P-1001`), which the text is cut at, a list whose items are of two
   kinds (`80-P-200/201`), a line number with a service code of 4 to 9 letters
   that starts with a month (`6"-DECON-1001`, read as a date), and a token
   longer than 64 characters. A whole token is tried before its list is split,

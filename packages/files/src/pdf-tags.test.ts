@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   instrumentTagOf,
+  isCutSize,
   listItemsOf,
   parseEquipmentTag,
   tagKey,
@@ -44,8 +45,26 @@ describe('tokensOf', () => {
     expect(tokensOf('1½"-P-1001-A1A')).toEqual(['1-1/2"-P-1001-A1A']);
     expect(tokensOf('1⁄2"-P-1001-A1A')).toEqual(['1/2"-P-1001-A1A']);
   });
-  it('cuts a size with a space or a decimal comma: that line number is not read (stated)', () => {
-    expect(tokensOf('1 1/2"-P-1001-A1A')).toEqual(['1', '1/2"-P-1001-A1A']);
+  it('joins a pipe size written with a space', () => {
+    expect(tokensOf('1 1/2"-P-1001-A1A')).toEqual(['1-1/2"-P-1001-A1A']);
+    expect(tokensOf('100-2 1/2"-P-1001-A1A')).toEqual(['100-2-1/2"-P-1001-A1A']);
+    expect(tokensOf('1 ½"-P-1001-A1A')).toEqual(['1-1/2"-P-1001-A1A']);
+    expect(tokensOf('LINE 1 1/4"')).toEqual(['LINE', '1-1/4"']);
+  });
+  it('leaves a number before a size that is no nominal pipe size with it, and the end of a tag', () => {
+    expect(tokensOf('2 3/4"-P-1001-A1A')).toEqual(['2', '3/4"-P-1001-A1A']);
+    expect(tokensOf('11 1/2"-P-1001-A1A')).toEqual(['11', '1/2"-P-1001-A1A']);
+    expect(tokensOf('4 1/2"')).toEqual(['4', '1/2"']);
+    expect(tokensOf('P-1 1/2"')).toEqual(['P-1', '1/2"']);
+  });
+  it('says when two words are one cut size', () => {
+    expect(isCutSize('1', '1/2"-P-1001-A1A')).toBe(true);
+    expect(isCutSize('100-1', '1/2"-P-1001-A1A')).toBe(true);
+    expect(isCutSize('2', '3/4"-P-1001-A1A')).toBe(false);
+    expect(isCutSize('P-1', '1/2"')).toBe(false);
+    expect(isCutSize('1', '1/2')).toBe(false);
+  });
+  it('cuts a size with a decimal comma: that line number is not read (stated)', () => {
     expect(tokensOf('1,5"-P-1001-A1A')).toEqual(['1', '5"-P-1001-A1A']);
   });
   it('drops the dots at the end of a short token only', () => {
@@ -147,6 +166,22 @@ describe('parseLineNumber', () => {
   });
 
   it.each([
+    ['10"SH-1305-LXD5-H', '10"-SH-1305-LXD5-H', '10"', '1305'],
+    ['100-3"CC-1332-B1-PG', '100-3"-CC-1332-B1-PG', '3"', '1332'],
+    ['1-1/2"OW-1414-B1', '1-1/2"-OW-1414-B1', '1-1/2"', '1414'],
+  ])('%s: a service joined to the inch mark', (token, line, size, serial) => {
+    expect(parseLineNumber(token)).toEqual({ line, size, serial });
+    expect(tagKey(token)).toBe(tagKey(line));
+  });
+
+  it.each(['1/2"NPT-3000', '6"X4"-150', '2"CL600RF', '1"OW-B1', '4"FW'])(
+    '%s: text joined to an inch mark that is no line number',
+    (token) => {
+      expect(parseLineNumber(token)).toBeNull();
+    },
+  );
+
+  it.each([
     'E-101', // too few parts
     'FIC-101-A', // no size
     '100-200-P', // a size and no serial apart from sizes
@@ -167,6 +202,12 @@ describe('parseEquipmentTag', () => {
     // A fourth part, written with or without its own dash.
     ['U2-C-1A-E1', { tag: 'U2-C-1A-E1', unit: 'U2', type: 'C', number: '1A', sub: 'E1' }],
     ['U2-C-1A-E-1B', { tag: 'U2-C-1A-E-1B', unit: 'U2', type: 'C', number: '1A', sub: 'E-1B' }],
+    // A unit of digits joined to the letters.
+    ['100C-009', { tag: '100C-009', unit: '100', type: 'C', number: '009', sub: '' }],
+    [
+      '100K-001-D-001',
+      { tag: '100K-001-D-001', unit: '100', type: 'K', number: '001', sub: 'D-001' },
+    ],
   ])('%s', (token, tag) => {
     expect(parseEquipmentTag(token)).toEqual(tag);
   });
@@ -175,6 +216,16 @@ describe('parseEquipmentTag', () => {
     for (const t of ['REV-2', 'NOTE-3', 'ISO-9001', 'DN-100', 'SHT-1', 'U2-NOTE-4']) {
       expect(parseEquipmentTag(t), t).toBeNull();
     }
+  });
+
+  it('a joined unit needs a number of three digits: a grade or a model is no tag', () => {
+    for (const t of ['70S-6', '2300A-1', '316L-20', '15JAN-2026', '100REV-002']) {
+      expect(parseEquipmentTag(t), t).toBeNull();
+    }
+    expect(equipmentTagsOf('100G-004A/B').map((t) => t.tag)).toEqual(['100G-004A', '100G-004B']);
+    // The key joins it to the form with a dash; an ISA code stays an instrument.
+    expect(tagKey('100C-009')).toBe(tagKey('100-C-009'));
+    expect(tokenKind('100PT-0101')).toBe('instrument');
   });
 
   it('a list after the tag is not one tag: equipmentTagsOf reads it', () => {

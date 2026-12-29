@@ -40,7 +40,7 @@ import {
   type TitleBlockMm,
   type WordRow,
 } from './pdf-rows';
-import { tokensOf } from './pdf-tags';
+import { isCutSize, tokensOf } from './pdf-tags';
 
 /** The file kinds whose scan pages are read part by part. */
 export const SKETCH_KINDS: readonly PdfKind[] = ['isometric', 'scan', 'other_drawing'];
@@ -324,7 +324,14 @@ export function sketchPageRows(
     // A piece in the title block keeps its region, and its tags.
     const table = region === 'table';
     // `|` stands between the lines of one piece (the prompt asks for it).
+    const strs: string[] = [];
     for (const str of piece.text.split(/[\s|]+/).filter(Boolean)) {
+      const before = strs.at(-1);
+      // A pipe size cut at its space (`1 1/2"`) is one word, as in a text layer.
+      if (before && isCutSize(before, str)) strs[strs.length - 1] = `${before} ${str}`;
+      else strs.push(str);
+    }
+    for (const str of strs) {
       const at = out.words.length;
       out.words.push({
         line: i + 1,

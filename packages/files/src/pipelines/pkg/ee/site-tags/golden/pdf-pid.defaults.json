@@ -1,5 +1,5 @@
 {
-  "pipelines_after": "site-tags@1.0.1",
+  "pipelines_after": "site-tags@1.0.2",
   "tabs": {
     "kind": "sheets",
     "sheets": [

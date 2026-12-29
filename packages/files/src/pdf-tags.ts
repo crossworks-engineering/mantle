@@ -25,10 +25,10 @@ import { canonicalTag } from './pdf-drawing-score';
  * primes, and the closing quote), the fraction slash a `/`, a whole number
  * before a fraction sign joined to it with a dash (`1½"` is `1-1/2"`), cut
  * at white space and `,;:()[]`, and with no full stop at its end (a tag
- * that ends a sentence). The one token form for the three grammars below
- * and for both counters of a page. A size written with a space (`1 1/2"`)
- * or a decimal comma (`1,5"`) is cut in two here, and its line number is
- * not read.
+ * that ends a sentence). A pipe size written with a space (`1 1/2"`) is one
+ * size too ({@link SPACED_SIZE}). The one token form for the three grammars
+ * below and for both counters of a page. A size with a decimal comma
+ * (`1,5"`) is cut in two here, and its line number is not read.
  */
 export function tokensOf(text: string): string[] {
   return (
@@ -39,11 +39,29 @@ export function tokensOf(text: string): string[] {
       .replace(/[‐-―−]/g, '-')
       .replace(/′′|”/g, '"')
       .replace(/⁄/g, '/')
+      .replace(SPACED_SIZE, '$1-')
       .split(/[\s,;:()[\]]+/)
       // A token past the length bound is no tag: it keeps its dots, and the
       // strip costs nothing on a long run of them.
       .map((token) => (token.length > TOKEN_MAX_CHARS ? token : token.replace(/\.+$/, '')))
       .filter(Boolean)
+  );
+}
+
+/**
+ * The space in a pipe size of a whole inch and a fraction: `1 1/4"`,
+ * `1 1/2"`, `2 1/2"`, `3 1/2"`. Only these are nominal pipe sizes, so a count
+ * or an item number before a size (`2 3/4"`, `4 1/2"`) stays apart, and so
+ * does the end of a tag (`P-1 1/2"`).
+ */
+const SPACED_SIZE = /(?<![A-Z0-9./"]|[A-Z]-)(1(?= {1,3}1\/[24]")|[23](?= {1,3}1\/2")) {1,3}/g;
+
+/** Whether two words that follow each other are one pipe size cut at its
+ *  space: `1` and `1/2"-P-1001-A1A`. A reader that makes a row a word joins
+ *  them, so the size is whole in the row too. */
+export function isCutSize(word: string, next: string): boolean {
+  return (
+    /[1-3]$/.test(word) && /^1[/\u2044]/.test(next) && tokensOf(`${word} ${next}`).length === 1
   );
 }
 
@@ -288,6 +306,10 @@ export type LineNumber = {
  * `4"-P-1234-A1B`, `1-1/2"-P-1234-A1B`, `100-HC-12345-B2A-IH`,
  * `P-1234-4"-A1B`. Null for anything else.
  *
+ * A service written with no dash after the inch mark (`10"SH-0305-A1B`) is
+ * the same line number as with one, and `line` has the dash. `NPT` there is
+ * a thread (`1/2"NPT-3000`), not a service.
+ *
  * A bare DN number counts as the size only when another part is the serial:
  * `100-200-P` has no serial apart from the sizes, so it is no line number.
  *
@@ -297,7 +319,7 @@ export type LineNumber = {
  * ''.
  */
 export function parseLineNumber(token: string, profile?: SiteProfile): LineNumber | null {
-  const parts = token.split('-');
+  const parts = token.replace(/"(?!NPT)(?=[A-Z]{1,5}-)/, '"-').split('-');
   if (parts.some((p) => !/^[A-Z0-9"./]+$/.test(p))) return null;
   // A whole inch before a fraction is one size: `1-1/2"`. A fraction size
   // has a whole part of 1, 2 or 3 only, so a unit number is not joined.
@@ -382,9 +404,11 @@ const NOT_TAG_WORDS = new Set([
 ]);
 
 /** Unit, type letters, number, and an optional fourth part (`E1`, `E1A`,
- *  `E-1A`). */
+ *  `E-1A`). A unit of digits may be joined to the letters (`100C-009`) when
+ *  the number has three digits or more: with fewer it is as often a grade or
+ *  a model (`70S-6`). */
 const EQUIPMENT =
-  /^(?:([A-Z0-9]{1,6})-)?([A-Z]{1,4})-(\d{1,5}[A-Z]{0,2})(?:-([A-Z]{1,3}-?\d{1,3}[A-Z]{0,2}))?$/;
+  /^(?:([A-Z0-9]{1,6})-|(\d{2,4})(?=[A-Z]{1,4}-\d{3}))?([A-Z]{1,4})-(\d{1,5}[A-Z]{0,2})(?:-([A-Z]{1,3}-?\d{1,3}[A-Z]{0,2}))?$/;
 /** A list after a token: `/B`, `/B/C`, `/2`. */
 const SLASH_LIST = /^([^/]+)((?:\/[A-Z0-9]{1,3})+)$/;
 
@@ -418,7 +442,7 @@ export function listItemsOf(token: string): string[] {
 /**
  * Read one token as an equipment tag: an optional unit part, one to four
  * type letters and a number, with dashes between (`E-101`, `U2-TK-1`,
- * `50-P-12A/B`). Null for an instrument tag: `PT-1234` is the instrument,
+ * `50-P-12A/B`, `100C-009`). Null for an instrument tag: `PT-1234` is the instrument,
  * whatever else its letters could mean.
  */
 export function parseEquipmentTag(token: string, profile?: SiteProfile): EquipmentTag | null {
@@ -426,10 +450,10 @@ export function parseEquipmentTag(token: string, profile?: SiteProfile): Equipme
   const site = setsOf(profile);
   const m = EQUIPMENT.exec(t);
   // A profile's equipment type letters win over the ISA reading: `EA-101`.
-  const sure = m !== null && site?.equipmentTypes.has(m[2]!) === true;
+  const sure = m !== null && site?.equipmentTypes.has(m[3]!) === true;
   if (!sure && parseInstrumentTag(t, profile)) return null;
-  if (!m || NOT_TAG_WORDS.has(m[2]!) || site?.notTags.has(m[2]!)) return null;
-  return { tag: t, unit: m[1] ?? '', type: m[2]!, number: m[3]!, sub: m[4] ?? '' };
+  if (!m || NOT_TAG_WORDS.has(m[3]!) || site?.notTags.has(m[3]!)) return null;
+  return { tag: t, unit: m[1] ?? m[2] ?? '', type: m[3]!, number: m[4]!, sub: m[5] ?? '' };
 }
 
 /** Whether a profile calls this item equipment before any other trial: its
@@ -438,7 +462,7 @@ function siteEquipment(item: string, profile: SiteProfile | undefined): boolean 
   const site = setsOf(profile);
   if (!site || site.equipmentTypes.size === 0) return false;
   const m = EQUIPMENT.exec(canonicalTag(item, false));
-  return m !== null && site.equipmentTypes.has(m[2]!) && !site.notTags.has(m[2]!);
+  return m !== null && site.equipmentTypes.has(m[3]!) && !site.notTags.has(m[3]!);
 }
 
 export type TokenKind = 'instrument' | 'line' | 'equipment';
