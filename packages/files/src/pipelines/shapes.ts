@@ -31,6 +31,8 @@ export type ShapeTab = {
 export type Shape = {
   id: ShapeId;
   tabs: readonly ShapeTab[];
+  /** One of the needed tabs is enough; without it, all of them are needed. */
+  anyNeeded?: true;
   /** The tabs named in this column of this tab are read too, each with all
    *  its columns: tabs a Reader names itself, as a book's table tabs. */
   listedIn?: { tab: string; column: string };
@@ -151,11 +153,17 @@ export const SHAPES: Readonly<Record<ShapeId, Shape>> = {
   },
   // Site tags reads Text, and Page, Layer, X, Y and Region when they are
   // there (Region: a PDF drawing's; a word in a `table` gives no tag). A
-  // CAD drawing's Texts tab and a PDF drawing's both carry it. No reader
-  // promises it, so no reader's stamp names it.
+  // CAD drawing's Texts tab and a PDF drawing's both carry it. The tab
+  // Sheet list is the Agent pdf-sheet-read's; a scan with no word of its
+  // own has it and no Texts, so one of the two is enough. No reader
+  // promises the shape, so no reader's stamp names it.
   'texts-v1': {
     id: 'texts-v1',
-    tabs: [tab('Texts', true, ['Text', 'Page', 'Layer', 'X', 'Y', 'Region'], ['Text'])],
+    tabs: [
+      tab('Texts', true, ['Text', 'Page', 'Layer', 'X', 'Y', 'Region'], ['Text']),
+      tab('Sheet list', true, ['Text', 'Page', 'Class'], ['Text', 'Class']),
+    ],
+    anyNeeded: true,
   },
   // Links reads a file of pages: the Pages tab of the PDF book reader (Page,
   // Text, Method, Why) or of the PDF drawing reader (Page); the Agent's Page
@@ -174,13 +182,19 @@ export const SHAPES: Readonly<Record<ShapeId, Shape>> = {
   },
 };
 
+/** Whether the needed tabs of a shape are there, by a check of one tab: all
+ *  of them, or one for a shape with `anyNeeded`. */
+export function neededOf(shape: Shape, there: (tab: ShapeTab) => boolean): boolean {
+  const needed = shape.tabs.filter((t) => t.needed);
+  return shape.anyNeeded ? needed.some(there) : needed.every(there);
+}
+
 /** The shapes whose needed tabs, with their needed columns, are all there. */
 export function shapesOf(tabs: readonly { name: string; columns: readonly string[] }[]): ShapeId[] {
   const byName = new Map(tabs.map((t) => [t.name, new Set(t.columns)]));
   return Object.values(SHAPES)
     .filter((shape) =>
-      shape.tabs.every((t) => {
-        if (!t.needed) return true;
+      neededOf(shape, (t) => {
         const columns = byName.get(t.name);
         return columns !== undefined && t.neededColumns.every((c) => columns.has(c));
       }),

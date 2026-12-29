@@ -301,6 +301,7 @@ export type { SiteProfile } from './pdf-tags';
 export { checkOptions, effectiveOptions, optionsHash } from './pipelines/options';
 export {
   AFTER_CELL_MAX_CHARS,
+  neededOf,
   SHAPES,
   shapesOf,
   type Shape,

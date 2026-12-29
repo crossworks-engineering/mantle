@@ -1,5 +1,6 @@
 /**
- * Site tags: the tags of a drawing's `Texts` tab, by the tag grammar
+ * Site tags: the tags of a drawing's `Texts` tab, and of the `Sheet list`
+ * the sheet read made of a scan, by the tag grammar
  * (../../../pdf-tags.ts, kit) with a site's profile. Pure: strings in, one
  * sheet out. The `after` pipeline `site-tags` (../../builtin.ts) runs it in
  * its step (./step.ts), in the parser job `pipelineRun`, on the rows of the
@@ -46,6 +47,26 @@ export type TextRow = {
    *  codes, which is not a tag; a line number there is; ../../../pdf-rows.ts). */
   Region?: unknown;
 };
+
+/** One row of the tab `Sheet list` (the Agent pdf-sheet-read): one
+ *  identifier a vision model read on a page, and what it called it. */
+export type SheetListRow = { Text: unknown; Page?: unknown; Class?: unknown };
+
+/** The classes of a Sheet list row that name a thing of the plant. A sheet
+ *  number and an `other` code (a material, a weld procedure) can look like
+ *  an equipment tag, and are none. */
+const LIST_TAG = 'tag';
+const LIST_LINE = 'line number';
+
+/** A tag as one token, from the text of one identifier: a bubble holds its
+ *  letters and its number apart (`TI 0573`), and a list or a letter after
+ *  the number may stand apart too (`TE-1010 A/B`). */
+const tagToken = (value: string): string =>
+  value
+    .trim()
+    .replace(/\s*([-/])\s*/g, '$1')
+    .replace(/(?<=\d)\s+(?=[A-Z](?:\/[A-Z])*$)/i, '')
+    .replace(/\s+/g, '-');
 
 /** The region of a word whose codes are not tags: a cell of a table. */
 export const TABLE_REGION = 'table';
@@ -100,9 +121,14 @@ function rowsOfToken(
  * on (false once a bound is reached), `sheet` gives the tab and the
  * warnings. One builder for a stream of rows, so a caller holds one page
  * of `Texts` at a time.
+ *
+ * `addListed` reads one row of the Sheet list, after the texts: a tag the
+ * page has already, from a text or from another picture of the page, gives
+ * no second row.
  */
 export function siteTagsBuilder(profile: SiteProfile): {
   add: (row: TextRow) => boolean;
+  addListed: (row: SheetListRow) => boolean;
   done: () => { sheet: ParsedSheet; warnings: string[] };
 } {
   const rows: Cell[][] = [];
@@ -111,51 +137,66 @@ export function siteTagsBuilder(profile: SiteProfile): {
   let cut = false;
   // Texts longer than a cell's bound: read to the bound only, and said.
   let longTexts = 0;
-  return {
-    add(row) {
-      if (cut) return false;
-      const raw = text(row.Text);
-      if (raw === null || raw === '') return true;
-      if (raw.length > AFTER_CELL_MAX_CHARS) longTexts += 1;
-      const value = raw.length > AFTER_CELL_MAX_CHARS ? raw.slice(0, AFTER_CELL_MAX_CHARS) : raw;
-      chars += value.length;
-      if (chars > SITE_TAGS_CHARS_MAX) {
-        cut = true;
-        warnings.push(
-          `The texts hold more than ${SITE_TAGS_CHARS_MAX.toLocaleString('en')} characters; the rest was not read.`,
-        );
-        return false;
-      }
-      // A code in a table is an item code, not a tag (the reader's rule);
-      // a line number there is still one.
-      const table = row.Region === TABLE_REGION;
-      for (const token of tokensOf(value)) {
-        const { kind, rows: found } = rowsOfToken(token, profile);
-        if (table && kind !== 'line') continue;
-        for (const [tag, unit, letters, number] of found) {
-          if (rows.length >= SITE_TAGS_ROWS_MAX) {
-            cut = true;
-            warnings.push(
-              `More than ${SITE_TAGS_ROWS_MAX.toLocaleString('en')} tags; the rows were cut there.`,
-            );
-            return false;
-          }
-          rows.push([
-            tag,
-            tagKey(tag),
-            token,
-            kind,
-            unit,
-            letters,
-            number,
-            num(row.Page),
-            text(row.Layer),
-            num(row.X),
-            num(row.Y),
-          ]);
+  /** The tags of each page so far, `<page> <key>`. */
+  const seen = new Set<string>();
+  const read = (row: TextRow, asWritten?: string): boolean => {
+    if (cut) return false;
+    const raw = text(row.Text);
+    if (raw === null || raw === '') return true;
+    if (raw.length > AFTER_CELL_MAX_CHARS) longTexts += 1;
+    const value = raw.length > AFTER_CELL_MAX_CHARS ? raw.slice(0, AFTER_CELL_MAX_CHARS) : raw;
+    chars += value.length;
+    if (chars > SITE_TAGS_CHARS_MAX) {
+      cut = true;
+      warnings.push(
+        `The texts hold more than ${SITE_TAGS_CHARS_MAX.toLocaleString('en')} characters; the rest was not read.`,
+      );
+      return false;
+    }
+    // A code in a table is an item code, not a tag (the reader's rule);
+    // a line number there is still one.
+    const table = row.Region === TABLE_REGION;
+    for (const token of tokensOf(value)) {
+      const { kind, rows: found } = rowsOfToken(token, profile);
+      if (table && kind !== 'line') continue;
+      for (const [tag, unit, letters, number] of found) {
+        if (rows.length >= SITE_TAGS_ROWS_MAX) {
+          cut = true;
+          warnings.push(
+            `More than ${SITE_TAGS_ROWS_MAX.toLocaleString('en')} tags; the rows were cut there.`,
+          );
+          return false;
         }
+        const key = tagKey(tag);
+        const at = `${num(row.Page) ?? ''} ${key}`;
+        if (asWritten !== undefined && seen.has(at)) continue;
+        seen.add(at);
+        rows.push([
+          tag,
+          key,
+          asWritten ?? token,
+          kind,
+          unit,
+          letters,
+          number,
+          num(row.Page),
+          text(row.Layer),
+          num(row.X),
+          num(row.Y),
+        ]);
       }
-      return true;
+    }
+    return true;
+  };
+  return {
+    add: (row) => read(row),
+    addListed(row) {
+      const value = text(row.Text);
+      if (value === null || (row.Class !== LIST_TAG && row.Class !== LIST_LINE)) return !cut;
+      return read(
+        { Text: row.Class === LIST_TAG ? tagToken(value) : value, Page: row.Page },
+        value,
+      );
     },
     done: () => ({
       sheet: { name: SITE_TAGS_TAB, columns: COLUMNS, rows },

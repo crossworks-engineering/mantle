@@ -14,6 +14,7 @@ import {
   siteTagsBuilder,
   siteTagsSheet,
 } from './site-tags';
+import { step } from './step';
 
 const NONE = siteProfileOf({});
 const col = (sheet: { columns: { name: string }[] }, name: string) =>
@@ -209,5 +210,82 @@ describe('siteTagsSheet', () => {
     expect(b.sheet.rows).toHaveLength(SITE_TAGS_ROWS_MAX);
     // A generous bound: the point is that it ends, on any box.
     expect(shortMs + denseMs + missMs).toBeLessThan(60_000);
+  });
+});
+
+describe('the Sheet list of a scan', () => {
+  const listed = (texts: Parameters<typeof siteTagsSheet>[0], list: [string, string, number][]) => {
+    const b = siteTagsBuilder(NONE);
+    for (const t of texts) b.add(t);
+    for (const [Text, Class, Page] of list) b.addListed({ Text, Class, Page });
+    const { sheet } = b.done();
+    const at = (n: string) => col(sheet, n);
+    return sheet.rows.map((r) => [r[at('Tag')], r[at('Raw')], r[at('Type')], r[at('Page')]]);
+  };
+
+  it('gives the tags a vision model read, once a page, beside those of the texts', () => {
+    expect(
+      listed(
+        [
+          { Text: 'FIC-101', Page: 1 },
+          { Text: 'FIC-101', Page: 1 },
+        ],
+        [
+          ['FIC-101', 'tag', 1], // The texts of page 1 have it.
+          ['FIC-101', 'tag', 2],
+          ['100C-009', 'tag', 1],
+          ['100C-009', 'tag', 1], // The half of the same page.
+          ['1 1/2"P-1001-A1A', 'line number', 1],
+        ],
+      ),
+    ).toEqual([
+      ['FIC-101', 'FIC-101', 'instrument', 1],
+      ['FIC-101', 'FIC-101', 'instrument', 1],
+      ['FIC-101', 'FIC-101', 'instrument', 2],
+      ['100C-009', '100C-009', 'equipment', 1],
+      ['1-1/2"-P-1001-A1A', '1 1/2"P-1001-A1A', 'line', 1],
+    ]);
+  });
+
+  it('reads a tag written with spaces: a bubble, a list, a letter, a unit', () => {
+    const tags = (t: string) => listed([], [[t, 'tag', 1]]).map((r) => r[0]);
+    expect(tags('TI 0573')).toEqual(['TI-0573']);
+    expect(tags('TE-1010 A/B')).toEqual(['TE-1010A', 'TE-1010B']);
+    expect(tags('100L-009 A/B')).toEqual(['100L-009A', '100L-009B']);
+    expect(tags('100 E-002F')).toEqual(['100-E-002F']);
+    expect(tags('100 C - 107')).toEqual(['100-C-107']);
+    expect(tags('Reactor 3')).toEqual([]);
+  });
+
+  it('the step reads both tabs of its body, and a body with the Sheet list alone', async () => {
+    const run = async (tabs: Record<string, unknown[][]>) => {
+      const job = {
+        async *tabRows(name: string) {
+          yield* tabs[name] ?? [];
+        },
+      } as unknown as Parameters<typeof step>[1];
+      const out = await step({ options: {} } as Parameters<typeof step>[0], job);
+      const call = 'calls' in out ? out.calls?.[0] : undefined;
+      const input = call?.input as { tabs: { rows: unknown[][] }[] };
+      return input.tabs[0]!.rows.map((r) => r[0]);
+    };
+    const list = [['TI 0573', 1, 'tag']];
+    expect(await run({ Texts: [['FIC-101', 1]], 'Sheet list': list })).toEqual([
+      'FIC-101',
+      'TI-0573',
+    ]);
+    expect(await run({ 'Sheet list': list })).toEqual(['TI-0573']);
+  });
+
+  it('a sheet number and another code are no tags, whatever they look like', () => {
+    expect(
+      listed(
+        [],
+        [
+          ['100C-003', 'sheet', 1],
+          ['P-1001', 'other', 1],
+        ],
+      ),
+    ).toEqual([]);
   });
 });

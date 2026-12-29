@@ -405,10 +405,11 @@ export const BUILTIN_PIPELINES = [
     id: 'site-tags',
     name: 'Site tags',
     description:
-      "Reads the Texts tab of a drawing's database and adds the tab Site tags: one row for each instrument tag, line number or equipment tag it finds. It never reads the file again and asks no model.",
+      "Reads the Texts tab of a drawing's database, and the Sheet list of a scan, and adds the tab Site tags: one row for each instrument tag, line number or equipment tag it finds. It never reads the file again and asks no model.",
     // 1.0.1 (2026-11-17): a word of a PDF in a table (Region table) gives no tag.
-    // 1.0.2 (2026-12-29): the three written forms of drawing-pdf 1.1.8.
-    version: '1.0.2',
+    // 1.1.0 (2026-12-29): the three written forms of drawing-pdf 1.1.8, and
+    // the tags of the tab Sheet list, which the sheet read makes of a scan.
+    version: '1.1.0',
     match: { ext: [...CAD_EXTS, 'pdf'], after: 'texts-v1' },
     produces: { tabs: ['Site tags'] },
     // The time of the light parser jobs (text, grid). One run on the

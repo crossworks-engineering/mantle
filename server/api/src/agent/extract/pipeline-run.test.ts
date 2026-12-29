@@ -29,6 +29,8 @@ const h = vi.hoisted(() => ({
   builds: [] as Record<string, unknown>[],
   patches: [] as Record<string, unknown>[],
   agents: [] as Record<string, unknown>[],
+  /** The Agent runs whose Transformers were queued, `<agent>:<file>`. */
+  after: [] as string[],
   reads: 0,
   patchThrows: false,
   /** The Agent run's stop (the provider's "not now"), or none. */
@@ -81,6 +83,9 @@ vi.mock('@mantle/content/file-database', () => ({
     h.patches.push(args);
     if (h.patchThrows) throw new Error('the database changed during the patch');
     return { status: 'patched', tabs: 1, rows: 3, warnings: [] };
+  }),
+  queueAfterAgent: vi.fn(async (file: { fileId: string }, agent: { id: string }) => {
+    h.after.push(`${agent.id}:${file.fileId}`);
   }),
   runAgentOnFile: vi.fn(async (args: Record<string, unknown>) => {
     h.agents.push(args);
@@ -154,6 +159,7 @@ beforeEach(() => {
   h.builds = [];
   h.patches = [];
   h.agents = [];
+  h.after = [];
   h.reads = 0;
   h.patchThrows = false;
   h.agentStop = undefined;
@@ -208,6 +214,8 @@ describe('the job of a run on demand', () => {
       'sha256',
     ]);
     expect(typeof h.agents[0]!.ask).toBe('function');
+    // The Transformers that read its tabs are looked at once, after it.
+    expect(h.after).toEqual([`iso-title-block:${TIF}`]);
     expect(h.builds).toEqual([]);
     expect(h.patches).toEqual([]);
     // An Agent reads the file: its job takes the lane of its file.

@@ -55,6 +55,7 @@ import {
   removeFileDbNone,
   removeOtherFileDbNames,
   resolveEffectiveIndexing,
+  neededOf,
   SHAPES,
   stampOfMeta,
   withAfterEntry,
@@ -227,8 +228,8 @@ type AfterResult = { sheets: ParsedSheet[]; warnings: string[]; ftsSkipColumns?:
  *
  * The pipeline is a package (docs/pipelines.md, "Transformers"): one
  * parser job a run, whose body is the needed tabs of the shape it reads
- * (afterBodyOf). A needed tab that is missing or has no row is no work:
- * no job, and no sheets, as before the move (the old read gave an empty
+ * (afterBodyOf). A needed tab that is missing or has no row is no work
+ * (neededOf: one of them is enough for a shape that says so): no job, and no sheets, as before the move (the old read gave an empty
  * tab, which no writer keeps: tabsOfSheets drops a tab with no rows).
  */
 export async function afterSheetsOf(
@@ -245,7 +246,7 @@ export async function afterSheetsOf(
     });
     return any;
   };
-  if (!shape.tabs.filter((t) => t.needed).every(hasRow)) return { sheets: [], warnings: [] };
+  if (!neededOf(shape, hasRow)) return { sheets: [], warnings: [] };
   const body = afterBodyOf(abs, pipeline);
   const run = await runPackaged(pipeline, body.body, undefined, { options });
   if (run.status !== 'ok') {
@@ -1069,7 +1070,7 @@ type BuildArgs = {
    *  read of the registry for one file). Left out: read here. */
   pipelines?: BoxPipelines;
   /** The build of an upload (the extract's file database pass): it queues
-   *  the run of each Agent of the file type (queueAgentRuns). Every other
+   *  the run of each Agent of the file type (queueRuns). Every other
    *  build (a run on demand, a read again, a maintenance task) queues
    *  none: the Agents' tabs are kept over its write, and it starts no
    *  model work. */
@@ -1216,7 +1217,7 @@ async function buildFromParsed(
         pipelines.after,
       );
       if (args.upload) {
-        await queueAgentRuns({ fileId, ownerId, ext, home: row.home }, pipelines.agents);
+        await queueRuns({ fileId, ownerId, ext, home: row.home }, pipelines.agents);
       }
     }
     return built;
@@ -1234,21 +1235,47 @@ async function buildFromParsed(
  * upload's build queues it: a Reader's run on demand or read again keeps
  * the Agents' tabs and starts no model work. A failure to
  * queue is logged and never fails the build: `pipeline_run` fills the tab
- * later.
+ * later. An Agent's end queues the Transformers the same way
+ * (queueAfterAgent).
  */
-async function queueAgentRuns(
+async function queueRuns(
   file: { fileId: string; ownerId: string; ext: string; home: string | null },
-  agents: readonly PipelineManifest[],
+  runs: readonly PipelineManifest[],
 ): Promise<void> {
-  for (const agent of agents) {
-    if (!agent.match.ext.includes(file.ext)) continue;
+  for (const run of runs) {
+    if (!run.match.ext.includes(file.ext)) continue;
     try {
-      if (pipelineOffHere(await pipelineStateOf(file.ownerId, agent), file.home)) continue;
-      await notifyPipelineRun(file.fileId, agent.id);
+      if (pipelineOffHere(await pipelineStateOf(file.ownerId, run), file.home)) continue;
+      await notifyPipelineRun(file.fileId, run.id);
     } catch (err) {
-      logger.warn(`${agent.id} on ${file.fileId}: no run was queued: ${errorMessage(err)}`);
+      logger.warn(`${run.id} on ${file.fileId}: no run was queued: ${errorMessage(err)}`);
     }
   }
+}
+
+/**
+ * The Transformers that read a tab an Agent writes, by the tabs of the shape
+ * each names: Site tags after the sheet read (`Sheet list`), Links after the
+ * page read (`Page text`). An upload's build runs them before its Agents, so
+ * each is queued once more when an Agent's run ended with a new answer. A
+ * run that stopped (a cap, answers still to come) queues none: the run that
+ * ends the work does. A Transformer starts no run, so this never loops.
+ */
+export async function queueAfterAgent(
+  file: { fileId: string; ownerId: string; filename: string },
+  agent: PipelineManifest,
+  after: readonly PipelineManifest[],
+  run: { made: number; given?: number; stopped?: string },
+): Promise<void> {
+  if (run.stopped !== undefined || run.made + (run.given ?? 0) === 0) return;
+  const tabs = new Set(agent.produces.tabs ?? []);
+  const readers = after.filter((p) =>
+    SHAPES[p.match.after as ShapeId].tabs.some((t) => tabs.has(t.name)),
+  );
+  if (readers.length === 0) return;
+  const row = await readFileRowNow(file.fileId, file.ownerId);
+  if (!row) return;
+  await queueRuns({ ...file, ext: extOf(file.filename), home: row.home }, readers);
 }
 
 /** Whether a PDF's new read is poorer than its stored one (pdfReadPoorer),

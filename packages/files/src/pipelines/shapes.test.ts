@@ -24,6 +24,10 @@ describe('shapesOf', () => {
     expect(shapesOf(neededTabs('texts-v1'))).toEqual(['texts-v1']);
     // A Texts tab with no Text column is not texts-v1.
     expect(shapesOf([{ name: 'Texts', columns: ['Layer', 'X'] }])).toEqual([]);
+    // One of its two tabs is enough: a scan may have a Sheet list alone.
+    expect(shapesOf([{ name: 'Texts', columns: ['Text'] }])).toEqual(['texts-v1']);
+    expect(shapesOf([{ name: 'Sheet list', columns: ['Text', 'Class'] }])).toEqual(['texts-v1']);
+    expect(shapesOf([{ name: 'Sheet list', columns: ['Text'] }])).toEqual([]);
   });
 
   it('a drawing with symbols and bones has both drawing shapes', () => {

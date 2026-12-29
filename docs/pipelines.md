@@ -1008,6 +1008,26 @@ instrument code: `SCH`, the pipe schedule (`SCH160`), on every material
 list. The options stay the second lever: `not_tags` for a site's own
 words.
 
+**The tags of a scan (`site-tags` 1.1.0, 2026-12-29).** The shape `texts-v1`
+has a second tab, `Sheet list`: what the sheet read ("The PDF sheet read")
+found on a scan or another drawing. One of the two tabs is enough
+(`anyNeeded`), so a scan with no word of its own gets its Site tags too.
+Only the rows of the class `tag` and `line number` are read: a sheet number
+and a material code can look like an equipment tag. The text of a tag is one
+identifier, so its spaces join it (`TI 0573` is `TI-0573`), and `Raw` keeps
+it as the model gave it. A tag the page has already gives no second row. A
+row of the Sheet list is a model's read, as a word of the sketch read is:
+the tab `Sheet list` says which rows came from it (join on `Page` and the
+letters and digits of `Text`).
+
+**A Transformer after an Agent.** An upload's build runs the Transformers
+before its Agents. When an Agent's run ends with a new answer and nothing
+left to ask, each Transformer whose shape holds one of the Agent's tabs is
+queued once more (`queueAfterAgent`): Site tags after the sheet read, Links
+after the page read. It asks no model. A read again of the file keeps the
+Agent's tabs and runs the Transformers after the Reader, so it needs no
+such run.
+
 **Bounds.** A drawing's texts are outside input. The memory core reads at most
 500,000 rows of `Texts` from the database, one page of rows at a time, into
 the body of the job, up to 64 MB, and then sends it; a text is cut at 4,096
@@ -1018,9 +1038,9 @@ about one second.
 
 **Where it runs.** Site tags is a package (`pkg/ee/site-tags/`, since MV2): one
 parser job `pipelineRun` for each run, with `needs.timeMs` 120,000 (the time
-of the light parser jobs). Its body is the rows of `Texts`, which the core
-reads from the database (`afterBodyOf`). A drawing with no `Texts` tab, or
-one with no row, costs no job. The cost: before the move a run took
+of the light parser jobs). Its body is the rows of `Texts` and
+`Sheet list`, which the core reads from the database (`afterBodyOf`). A
+drawing with neither tab, or with no row in them, costs no job. The cost: before the move a run took
 milliseconds in the memory core's process; now it is one parser job for each
 drawing in a workspace it is not off in, and it waits for a parser slot as
 any job. Measured on a
@@ -1143,9 +1163,8 @@ or a wrong one; a page text cut at the cell cap is read only to the cut.
 **Rebuild.** The links are derived: a run again replaces the two tabs, and
 the same tabs give the same rows. A read again of the file rebuilds them
 after the Reader. The Reader's tabs are never changed (the patch replaces
-only `produces.tabs`). A Transformer does not run again when an Agent adds
-its tab later (`Page text`): a person's run of `links` on the file, or a
-read again, picks it up. Existing files get links on a new upload and on a
+only `produces.tabs`). When an Agent adds its tab later (`Page text`),
+`links` runs once more by itself ("A Transformer after an Agent"). Existing files get links on a new upload and on a
 person's read again; nothing runs by itself at a roll.
 
 **Bounds.** The body holds at most 500,000 rows of a tab and 64 MB in all,
@@ -1310,7 +1329,7 @@ asks in flight.
 extraction of data is the most critical part, and engineers use it as
 extracted). When the build of an upload writes a file's database, the core queues
 ONE run for each Agent that reads the file type and is not off in the
-file's home workspace (`queueAgentRuns`,
+file's home workspace (`queueRuns`,
 `packages/content/src/file-database.ts`). So the fields are there after an
 upload with no command. The run is the job of `pipeline_run`: a job of its
 own, after the build, so the file's text and search do not wait for the
@@ -2460,13 +2479,13 @@ call each. A photo `.tif` (`not_mine`) is read raw, as before.
 
 `site-tags` is the first Transformer that moved (MV2). Its folder is
 `pkg/ee/site-tags/`: `step.ts`, and `site-tags.ts` with its tests. The grammar
-`pdf-tags.ts` is kit. The step reads the rows of `Texts` with
-`job.tabRows('Texts')`, builds the tab `Site tags`, and returns it in one
+`pdf-tags.ts` is kit. The step reads the rows of `Texts`, then of
+`Sheet list`, with `job.tabRows`, builds the tab `Site tags`, and returns it in one
 write call with its warnings. The core (`afterSheetsOf`) adds the warning of
 the row cap. Every caller goes through `afterSheetsOf`: the patch at upload,
 the run on demand on a file or a folder, `pipeline-reread`, the Test and
 `pipeline-compare`. Each checks the match rule first, and `afterSheetsOf`
-asks no job for a `Texts` tab with no row. The fixed set is nine made-up
+asks no job when neither tab has a row. The fixed set is nine made-up
 databases as JSON (`pkg/ee/site-tags/fixtures/`), each read with the defaults
 and with one set of options; the golden files hold the rows, the warnings
 and the `pipelines_after` entry the old path gave.

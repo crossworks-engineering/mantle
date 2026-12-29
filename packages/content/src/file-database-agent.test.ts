@@ -465,6 +465,28 @@ describe('an Agent run on a file database', () => {
     expect(asksMade()).toEqual([]);
   });
 
+  it('an Agent that ended with a new answer queues the Transformers of its tabs, no other run does', async () => {
+    const after = (id: string, shape: 'texts-v1' | 'pages-v1') =>
+      ({ ...AGENT, id, match: { ext: ['csv'], after: shape } }) as PipelineManifest;
+    const all = [after('tags', 'texts-v1'), after('links', 'pages-v1')];
+    const sheetRead = { ...AGENT, produces: { tabs: ['Title block', 'Sheet list'] } };
+    const file = { fileId, ownerId, filename: 'sheet.csv' };
+    const queued = async (run: { made: number; given?: number; stopped?: string }) => {
+      h.notified.length = 0;
+      await fd.queueAfterAgent(file, sheetRead, all, run);
+      return [...h.notified];
+    };
+    expect(await queued({ made: 1 })).toEqual([`tags:${fileId}`]);
+    expect(await queued({ made: 0, given: 1 })).toEqual([`tags:${fileId}`]);
+    // Nothing new, or answers still to come.
+    expect(await queued({ made: 0 })).toEqual([]);
+    expect(await queued({ made: 1, stopped: 'desktop' })).toEqual([]);
+    // An Agent whose tab no Transformer reads.
+    h.notified.length = 0;
+    await fd.queueAfterAgent(file, AGENT, all, { made: 1 });
+    expect(h.notified).toEqual([]);
+  });
+
   it('skips with no call: a file with no database, another extension, a private file, older bytes', async () => {
     const other = randomUUID();
     const none = await fd.runAgentOnFile({

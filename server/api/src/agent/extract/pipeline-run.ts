@@ -71,6 +71,7 @@ import {
 import {
   buildFileDatabase,
   patchFileDatabase,
+  queueAfterAgent,
   runAgentOnFile,
   type FileAgentRun,
   type FileDbBuild,
@@ -277,6 +278,13 @@ async function runOnce(
     // The text of the tabs as written, on the file node; it is not in the
     // trace step's meta. A failed write is a warning: the tabs stand.
     const { text, ...done } = out;
+    // The Transformers that read this Agent's tabs, once more.
+    await queueAfterAgent(
+      { fileId: nodeId, ownerId, filename: loaded.filename },
+      pipeline,
+      pipelines.after,
+      done,
+    );
     if (text !== undefined) {
       const sha = String(fileSha256Of(row));
       const changed = await writeAgentText(ownerId, nodeId, sha, pipeline.id, text).catch(
