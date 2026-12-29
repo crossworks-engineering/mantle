@@ -69,7 +69,7 @@ jobs:
               fi
             else
               case "$out" in
-                *"not found"* | *"manifest unknown"* | *MANIFEST_UNKNOWN*) publish=true ;;
+                *"mantle-edge-guard:$tag-on: not found"* | *"manifest unknown"* | *MANIFEST_UNKNOWN*) publish=true ;;
                 *) echo "::error::cannot tell whether $IMAGE:$tag-on exists: $out"; exit 1 ;;
               esac
             fi

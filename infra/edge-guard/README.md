@@ -35,8 +35,8 @@ address, and the guard lets private addresses by.
    `api.crowdsec.net`: no account and no name of yours. It then signs in there
    and gives the engine's version; with sharing off it sends no attack.
 2. **Attack requests.** Caddy shows each request, with the first 64 KB of its
-   body, to the engine, which knows about 220 published attacks. A match is refused. Two
-   different ones ban the address.
+   body, to the engine, which knows about 220 published attacks. A match is
+   refused. Two different ones ban the address.
 3. **Behaviour.** The engine reads the access log. A scan, sign-in guessing,
    an attack tool or a search for secret files bans the address for 4 hours.
 
@@ -73,10 +73,13 @@ The front door stays open:
 
 - the engine is down, hangs or has no list: requests pass, and it starts again
   after 10 seconds;
+- CrowdSec's own service is down: a running engine goes on. An engine that
+  starts at that moment waits for the service, and requests pass until then;
 - the guard does not load (a typing mistake in the allow list, a damaged
   database, a Caddyfile edited by hand without the guard's import lines):
   Caddy starts without the guard, and `docker logs mantle_caddy` says
-  `THE GUARD IS OFF` and why. For a damaged database, delete
+  `THE GUARD IS OFF` and why. For a database that is damaged, or
+  restored from a backup with another owner, delete
   `<data>/caddy/data/crowdsec/crowdsec.db*` and restart the container;
 - the mode is a wrong word: there is no such image tag, so compose cannot pull
   it. The running Caddy stays, but `docker compose up` and updates stop with an
@@ -106,6 +109,8 @@ docker exec mantle_caddy guard metrics                  # counters
   rules, but the engine does not read its log.
 - An attack in a body past the first 64 KB, or in an HTTP/2 body sent with no
   length, is not seen.
+- Many costly requests at once keep the engine busy. From about 32 at a time,
+  requests wait up to half a second and pass without a check.
 - A page on another site can make a visitor's browser ask this box for two
   attack addresses, which bans that visitor for 4 hours. Put offices on the
   allow list.

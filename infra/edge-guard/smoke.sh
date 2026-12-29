@@ -80,6 +80,7 @@ is "the engine is not root" guard "$(docker exec "$C" ps -o user,comm | awk '$2=
 is "the engine cannot read certificates" denied "$(docker exec "$C" sh -c 'mkdir -p /data/caddy; chmod 700 /data/caddy; su -s /bin/sh guard -c "ls /data/caddy" 2>&1 | grep -q denied && echo denied')"
 is "nor reach Caddy's admin port" closed "$(docker exec "$C" sh -c 'su -s /bin/sh guard -c "wget -qO- http://127.0.0.1:2019/config/" > /dev/null 2>&1 || echo closed')"
 is "nor write where root writes" denied "$(docker exec "$C" sh -c 'su -s /bin/sh guard -c "touch /run/edge-guard/x" 2>&1 | grep -q denied && echo denied')"
+is "a rolled log stays readable for the engine" guard "$(docker exec "$C" sh -c 'touch /run/edge-guard/r; stat -c %G /run/edge-guard/r; rm /run/edge-guard/r')"
 is "the documented validate command works" 0 "$(docker exec "$C" caddy validate --config /etc/caddy/Caddyfile > /dev/null 2>&1; echo $?)"
 is "attack path is refused" 403 "$(get 192.0.2.4 $EXPLOIT)"
 is "one attack is no ban" 200 "$(get 192.0.2.4 /)"
@@ -122,6 +123,12 @@ is "engine hangs: requests pass" 200 "$(get 192.0.2.11 / -m 1)"
 docker exec "$C" sh -c 'kill -KILL $(pidof crowdsec)'
 is "engine gone: requests pass" 200 "$(get 192.0.2.11 /)"
 is "engine comes back" 0 "$(sleep 11; engine_up; echo $?)"
+# A registered box restarts while CrowdSec's service takes calls and never answers.
+docker exec -d $NET-app nc -lk -p 3999 -e sleep 600
+docker exec "$C" su -s /bin/sh guard -c 'printf "url: http://web:3999/\nlogin: x\npassword: x\n" > /data/crowdsec/online.yaml'
+docker restart "$C" > /dev/null
+is "CrowdSec's service hangs: the front door opens" 200 "$(for _ in $(seq 20); do r=$(get 192.0.2.11 / -m 1); [ "$r" = 200 ] && break; sleep 0.5; done; echo "$r")"
+is "and the guard is not switched off" 0 "$(docker logs "$C" 2>&1 | grep -c 'THE GUARD IS OFF')"
 fi
 
 if wants wrong; then

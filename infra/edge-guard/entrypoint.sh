@@ -15,11 +15,15 @@ esac
 
 # $RUN is root's: the engine's user reads it and writes only in its own
 # database folder, so it cannot plant a link that root then writes through.
+# The group bit (2750) gives each new log file to the guard: Caddy makes one
+# when it rolls the log, and the engine must be able to open it at once.
 prepare() {
   grep -q '/etc/caddy/guard/' /etc/caddy/Caddyfile \
     || { say "this Caddyfile does not import the guard: it is hand-edited or old"; return 1; }
-  mkdir -p "$RUN" /data/crowdsec && chown root:guard "$RUN" && chmod 750 "$RUN" || return 1
+  mkdir -p "$RUN" /data/crowdsec && chown root:guard "$RUN" && chmod 2750 "$RUN" || return 1
   chown guard:guard /data/crowdsec && chmod 700 /data/crowdsec || return 1
+  # The Caddy image leaves these open to every user.
+  for d in /data/caddy /config/caddy; do [ ! -d "$d" ] || chmod go-w "$d" || return 1; done
   as_guard "cp /usr/share/edge-guard/* /data/crowdsec/" || return 1 # the lists the rules read
   touch "$RUN/access.log" && chgrp guard "$RUN/access.log" && chmod 640 "$RUN/access.log" || return 1
   EDGE_GUARD_KEY=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
@@ -28,7 +32,6 @@ prepare() {
   sed "s/@MODE@/$MANTLE_EDGE_GUARD/" /etc/crowdsec/config.yaml > "$RUN/config.yaml" || return 1
   sed "s/@SHARE@/$share/" /etc/crowdsec/online.yaml > "$RUN/online.yaml" || return 1
   rm -f "$RUN/config.yaml.local"
-  [ ! -s /data/crowdsec/online.yaml ] || cp "$RUN/online.yaml" "$RUN/config.yaml.local"
   # The engine must not judge the addresses Caddy lets by: it would report them.
   {
     echo 'name: mantle/allow'
@@ -43,11 +46,12 @@ prepare() {
 }
 
 # Both halves load their settings, or the guard stays off. The engine needs a
-# login for itself and one for Caddy, new at each start.
+# login for itself and one for Caddy, new at each start. This runs before Caddy,
+# so it must not call CrowdSec's service: the online part is added after it.
 loads() {
   cs="cscli -c $RUN/config.yaml"
   caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > "$RUN/check.log" 2>&1 \
-    && as_guard "$cs machines add front-door --auto --force -f /data/crowdsec/engine.yaml \
+    && as_guard "rm -rf /data/crowdsec/engine.yaml; $cs machines add front-door --auto --force -f /data/crowdsec/engine.yaml \
       && { $cs bouncers delete caddy; $cs bouncers add caddy -k $EDGE_GUARD_KEY > /dev/null; } \
       && crowdsec -t -c $RUN/config.yaml" > "$RUN/check.log" 2>&1
 }
@@ -78,6 +82,7 @@ register() {
 
 if prepare && loads; then
   say "mode $MANTLE_EDGE_GUARD"
+  [ ! -s /data/crowdsec/online.yaml ] || cp "$RUN/online.yaml" "$RUN/config.yaml.local"
   engine &
   [ -s /data/crowdsec/online.yaml ] || register &
 else
