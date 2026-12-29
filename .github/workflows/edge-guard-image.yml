@@ -35,7 +35,50 @@ permissions:
   contents: read
 
 jobs:
+  # On main: is this TAG published? Only the registry's own "not found" counts
+  # as no. A change of the image under a published TAG would never reach a box.
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      publish: ${{ steps.tag.outputs.publish }}
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/mantle-edge-guard
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: github.ref == 'refs/heads/main'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: tag
+        env:
+          MAIN: ${{ github.ref == 'refs/heads/main' }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -eu
+          tag=$(sed -n 's/^TAG=//p' infra/edge-guard/TAG)
+          case "$tag" in '' | *[!A-Za-z0-9._]*) echo "::error::bad TAG"; exit 1 ;; esac
+          publish=false
+          if [ "$MAIN" = true ]; then
+            if out=$(docker buildx imagetools inspect "$IMAGE:$tag-on" 2>&1); then
+              if [ -n "$BEFORE" ] && ! git diff --quiet "$BEFORE" HEAD -- infra/edge-guard ':!infra/edge-guard/README.md' ':!infra/edge-guard/smoke.sh'; then
+                echo "::error::the image changed and tag $tag is published: raise infra/edge-guard/TAG"; exit 1
+              fi
+            else
+              case "$out" in
+                *"not found"* | *"manifest unknown"* | *MANIFEST_UNKNOWN*) publish=true ;;
+                *) echo "::error::cannot tell whether $IMAGE:$tag-on exists: $out"; exit 1 ;;
+              esac
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: check
     strategy:
       matrix:
         include:
@@ -56,33 +99,27 @@ jobs:
         run: infra/edge-guard/smoke.sh mantle-edge-guard:smoke
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        if: github.ref == 'refs/heads/main'
+        if: needs.check.outputs.publish == 'true'
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Push the tested image
-        if: github.ref == 'refs/heads/main'
+        if: needs.check.outputs.publish == 'true'
         env:
-          ARCH: ${{ matrix.arch }}
+          REF: ${{ needs.check.outputs.tag }}-${{ matrix.arch }}
         run: |
-          set -eu
-          tag=$(sed -n 's/^TAG=//p' infra/edge-guard/TAG)
-          if docker manifest inspect "$IMAGE:$tag-on" > /dev/null 2>&1; then
-            echo "$IMAGE:$tag-on is published; not overwriting"; exit 0
-          fi
-          docker tag mantle-edge-guard:smoke "$IMAGE:$tag-$ARCH"
-          docker push "$IMAGE:$tag-$ARCH"
+          docker tag mantle-edge-guard:smoke "$IMAGE:$REF"
+          docker push "$IMAGE:$REF"
 
   publish:
-    if: github.ref == 'refs/heads/main'
-    needs: build
+    if: needs.check.outputs.publish == 'true'
+    needs: [check, build]
     runs-on: ubuntu-24.04
     env:
       IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/mantle-edge-guard
+      tag: ${{ needs.check.outputs.tag }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -93,10 +130,6 @@ jobs:
       - name: One tag for each mode
         run: |
           set -eu
-          tag=$(sed -n 's/^TAG=//p' infra/edge-guard/TAG)
-          if docker buildx imagetools inspect "$IMAGE:$tag-on" > /dev/null 2>&1; then
-            echo "$IMAGE:$tag-on is published; not overwriting"; exit 0
-          fi
           docker buildx imagetools create -t "$IMAGE:$tag-off" -t "$IMAGE:$tag-watch" -t "$IMAGE:$tag-on" \
             "$IMAGE:$tag-amd64" "$IMAGE:$tag-arm64"
           docker buildx imagetools inspect "$IMAGE:$tag-on" | tee /tmp/inspect.txt

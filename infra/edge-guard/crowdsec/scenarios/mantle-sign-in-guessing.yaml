@@ -4,7 +4,7 @@
 type: leaky
 name: mantle/sign-in-guessing
 description: "Many refused sign-ins from one address"
-filter: "evt.Meta.log_type == 'http_access-log' && evt.Meta.http_status == '401' && evt.Parsed.verb == 'POST' && evt.Meta.http_path startsWith '/api/auth/'"
+filter: "evt.Meta.log_type == 'http_access-log' && evt.Meta.http_status == '401' && evt.Parsed.verb == 'POST' && evt.Meta.http_path matches '^/api/auth/(login|device-login|mobile-login|pair/claim|invite/accept)$'"
 groupby: "evt.Meta.source_ip"
 capacity: 20
 leakspeed: "60s"

@@ -31,7 +31,7 @@ The full list, with a note on each setting, is the template [`.env.prod.example`
 | `MANTLE_TRUSTED_PROXY_CIDRS`            | The addresses of a gateway that ends HTTPS in front of Caddy. Set `MANTLE_TRUSTED_PROXIES` to 2 with it.    |
 | `MANTLE_EDGE_GUARD`                     | The [edge guard](10-security.md#the-edge-guard): `watch` or `on`. Unset means off.                          |
 | `MANTLE_EDGE_GUARD_ALLOW`               | Addresses the edge guard never blocks, with spaces between them.                                            |
-| `MANTLE_EDGE_GUARD_SHARE`               | `on` reports attacking addresses to CrowdSec. Unset means nothing is sent.                                  |
+| `MANTLE_EDGE_GUARD_SHARE`               | `on` reports attacking addresses to CrowdSec. Unset means no report.                                        |
 
 To change the domain, run `scripts/install.sh --domain <host>` instead of editing these by hand. See [Add a domain and HTTPS](../01-install/05-domain-https.md).
 

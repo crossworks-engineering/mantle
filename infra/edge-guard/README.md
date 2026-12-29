@@ -15,7 +15,8 @@ container. The two talk over loopback.
 | ----------------------------------------------- | ------------------------------------------------------------------------------ |
 | `MANTLE_EDGE_GUARD=watch`                       | Blocks nothing. Writes down each attack and each ban it would make.            |
 | `MANTLE_EDGE_GUARD=on`                          | Blocks.                                                                        |
-| no line, or `off`                               | No guard.                                                                      |
+| no line, or an empty one                        | No guard: the official Caddy image.                                            |
+| `MANTLE_EDGE_GUARD=off`                         | No guard, but still this image. To go back to the official one, drop the line. |
 | `MANTLE_EDGE_GUARD_ALLOW=198.51.100.0/24 ::...` | Addresses it never blocks and never reports, with spaces between them.         |
 | `MANTLE_EDGE_GUARD_SHARE=on`                    | Reports attackers to CrowdSec: address, time, kind of attack. Else: no report. |
 
@@ -31,9 +32,10 @@ address, and the guard lets private addresses by.
 1. **Known attackers.** The engine fetches CrowdSec's community list, about
    15,000 addresses, and Caddy refuses them. CrowdSec may give a shorter list
    to a box that does not share. The box registers by itself with
-   `api.crowdsec.net`: no account and no name.
-2. **Attack requests.** Caddy shows the first 64 KB of each request to the
-   engine, which knows about 220 published attacks. A match is refused. Two
+   `api.crowdsec.net`: no account and no name of yours. It then signs in there
+   and gives the engine's version; with sharing off it sends no attack.
+2. **Attack requests.** Caddy shows each request, with the first 64 KB of its
+   body, to the engine, which knows about 220 published attacks. A match is refused. Two
    different ones ban the address.
 3. **Behaviour.** The engine reads the access log. A scan, sign-in guessing,
    an attack tool or a search for secret files bans the address for 4 hours.
@@ -71,14 +73,19 @@ The front door stays open:
 
 - the engine is down, hangs or has no list: requests pass, and it starts again
   after 10 seconds;
-- the guard's settings do not load (a typing mistake in the allow list):
+- the guard does not load (a typing mistake in the allow list, a damaged
+  database, a Caddyfile edited by hand without the guard's import lines):
   Caddy starts without the guard, and `docker logs mantle_caddy` says
-  `THE GUARD IS OFF`;
-- the mode is a word the image does not know: there is no such image tag, so
-  compose cannot pull it and the running Caddy stays.
+  `THE GUARD IS OFF` and why. For a damaged database, delete
+  `<data>/caddy/data/crowdsec/crowdsec.db*` and restart the container;
+- the mode is a wrong word: there is no such image tag, so compose cannot pull
+  it. The running Caddy stays, but `docker compose up` and updates stop with an
+  error until the word is right.
 
-The engine runs as its own user and cannot read Caddy's certificates. Its
-database is in `<data>/caddy/data/crowdsec`.
+The engine runs as its own user and cannot read Caddy's certificates. Caddy's
+admin port is closed. The engine's database is in `<data>/caddy/data/crowdsec`,
+which only that user can open. For a refused attack it keeps the full address
+the caller asked for, a code in it included, for up to 30 days.
 
 ## Commands
 
@@ -97,6 +104,11 @@ docker exec mantle_caddy guard metrics                  # counters
 - It does not stop a person with a stolen password. Company sign-in does.
 - In the `split` shape the owner UI's own hostname has the list and the attack
   rules, but the engine does not read its log.
+- An attack in a body past the first 64 KB, or in an HTTP/2 body sent with no
+  length, is not seen.
+- A page on another site can make a visitor's browser ask this box for two
+  attack addresses, which bans that visitor for 4 hours. Put offices on the
+  allow list.
 - `watch` cannot show who on the list of known attackers would be refused.
 
 ## Change the image

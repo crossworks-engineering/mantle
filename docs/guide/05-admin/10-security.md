@@ -70,7 +70,7 @@ To let an address back in, run `docker exec mantle_caddy guard decisions delete 
 
 If the guard fails, the memory core stays reachable. The guard does not stop a person who has a stolen password: use company sign-in for that. Connectors, linked boxes and user sync from your identity provider are never blocked, because each call carries its own key.
 
-The box fetches the list from `api.crowdsec.net`. It sends CrowdSec nothing about attacks unless you set `MANTLE_EDGE_GUARD_SHARE=on`. Then it sends the attacker's address, the time and the kind of attack.
+The box fetches the list from `api.crowdsec.net`. It reports no attack to CrowdSec unless you set `MANTLE_EDGE_GUARD_SHARE=on`. Then it sends the attacker's address, the time and the kind of attack.
 
 ## The updater
 

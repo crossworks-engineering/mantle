@@ -1,0 +1,6 @@
+# The engine drops a request with over 1,000 arguments, and each value in a
+# JSON body is one: a page of 150 paragraphs could not be saved. 64 KB, all
+# the engine gets to see, holds at most about 32,000 values.
+name: mantle/limits
+seclang_rules:
+  - SecArgumentsLimit 40000

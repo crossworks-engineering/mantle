@@ -13,12 +13,15 @@ case "${MANTLE_EDGE_GUARD:-off}" in
   *) MANTLE_EDGE_GUARD=off; export MANTLE_EDGE_GUARD; exec "$@" ;;
 esac
 
+# $RUN is root's: the engine's user reads it and writes only in its own
+# database folder, so it cannot plant a link that root then writes through.
 prepare() {
-  mkdir -p "$RUN" /data/crowdsec || return 1
-  cp /usr/share/edge-guard/* /data/crowdsec/ || return 1 # the lists the rules read
-  chown root:guard "$RUN" && chmod 2770 "$RUN" || return 1
-  chown -R guard:guard /data/crowdsec && chmod 700 /data/crowdsec || return 1
-  : > "$RUN/access.log" && chgrp guard "$RUN/access.log" && chmod 640 "$RUN/access.log" || return 1
+  grep -q '/etc/caddy/guard/' /etc/caddy/Caddyfile \
+    || { say "this Caddyfile does not import the guard: it is hand-edited or old"; return 1; }
+  mkdir -p "$RUN" /data/crowdsec && chown root:guard "$RUN" && chmod 750 "$RUN" || return 1
+  chown guard:guard /data/crowdsec && chmod 700 /data/crowdsec || return 1
+  as_guard "cp /usr/share/edge-guard/* /data/crowdsec/" || return 1 # the lists the rules read
+  touch "$RUN/access.log" && chgrp guard "$RUN/access.log" && chmod 640 "$RUN/access.log" || return 1
   EDGE_GUARD_KEY=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
   export EDGE_GUARD_KEY
   share=false; [ "${MANTLE_EDGE_GUARD_SHARE:-off}" = on ] && share=true
@@ -39,14 +42,19 @@ prepare() {
   } > "$RUN/allow.yaml"
 }
 
-cs() { as_guard "cscli -c $RUN/config.yaml $*" > /dev/null 2>&1; }
+# Both halves load their settings, or the guard stays off. The engine needs a
+# login for itself and one for Caddy, new at each start.
+loads() {
+  cs="cscli -c $RUN/config.yaml"
+  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > "$RUN/check.log" 2>&1 \
+    && as_guard "$cs machines add front-door --auto --force -f /data/crowdsec/engine.yaml \
+      && { $cs bouncers delete caddy; $cs bouncers add caddy -k $EDGE_GUARD_KEY > /dev/null; } \
+      && crowdsec -t -c $RUN/config.yaml" > "$RUN/check.log" 2>&1
+}
 
 # Runs the engine and starts it again when it stops.
 engine() {
   while :; do
-    cs machines add front-door --auto --force -f "$RUN/engine.yaml"
-    cs bouncers delete caddy
-    cs bouncers add caddy -k "$EDGE_GUARD_KEY"
     as_guard "exec crowdsec -c $RUN/config.yaml"
     say "the engine stopped; requests pass; next start in 10 seconds"
     sleep 10
@@ -68,13 +76,13 @@ register() {
   pkill -u guard -x crowdsec
 }
 
-if prepare && caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > "$RUN/validate.log" 2>&1; then
+if prepare && loads; then
   say "mode $MANTLE_EDGE_GUARD"
   engine &
   [ -s /data/crowdsec/online.yaml ] || register &
 else
-  say "THE GUARD IS OFF: the front door does not load with it"
-  tail -n 3 "$RUN/validate.log" >&2
+  say "THE GUARD IS OFF: it does not load with these settings"
+  [ ! -s "$RUN/check.log" ] || tail -n 3 "$RUN/check.log" >&2
   MANTLE_EDGE_GUARD=off
   export MANTLE_EDGE_GUARD
 fi

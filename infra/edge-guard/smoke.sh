@@ -78,6 +78,9 @@ if wants on; then
 start "$IMAGE" on -e MANTLE_EDGE_GUARD_ALLOW="198.51.100.0/24 2001:db8::7"; is "engine answers" 0 "$(engine_up; echo $?)"
 is "the engine is not root" guard "$(docker exec "$C" ps -o user,comm | awk '$2=="crowdsec"{print $1; exit}')"
 is "the engine cannot read certificates" denied "$(docker exec "$C" sh -c 'mkdir -p /data/caddy; chmod 700 /data/caddy; su -s /bin/sh guard -c "ls /data/caddy" 2>&1 | grep -q denied && echo denied')"
+is "nor reach Caddy's admin port" closed "$(docker exec "$C" sh -c 'su -s /bin/sh guard -c "wget -qO- http://127.0.0.1:2019/config/" > /dev/null 2>&1 || echo closed')"
+is "nor write where root writes" denied "$(docker exec "$C" sh -c 'su -s /bin/sh guard -c "touch /run/edge-guard/x" 2>&1 | grep -q denied && echo denied')"
+is "the documented validate command works" 0 "$(docker exec "$C" caddy validate --config /etc/caddy/Caddyfile > /dev/null 2>&1; echo $?)"
 is "attack path is refused" 403 "$(get 192.0.2.4 $EXPLOIT)"
 is "one attack is no ban" 200 "$(get 192.0.2.4 /)"
 is "allowed office passes" 404 "$(get 198.51.100.9 $EXPLOIT)"
@@ -87,6 +90,9 @@ for n in 12 60; do head -c ${n}000000 /dev/zero > "$TMP/big"; is "upload of $n M
 is "raw upload" 200 "$(get 192.0.2.5 /api/files --data-binary "@$TMP/big" -H 'Content-Type: application/octet-stream')"
 python3 -c 'import json;print(json.dumps({"doc":"SELECT * FROM users; <script>alert(1)</script> ${7*7} <#assign x=1> "*4000}))' > "$TMP/doc.json"
 is "a page of code, 280 KB" 200 "$(get 192.0.2.5 /api/pages --data-binary "@$TMP/doc.json" -H 'Content-Type: application/json')"
+python3 -c 'import json;p={"type":"paragraph","attrs":{"id":"x"},"content":[{"type":"text","text":"a","marks":[{"type":"bold"}]}]};print(json.dumps({"doc":{"type":"doc","content":[p]*4000}}))' > "$TMP/long.json"
+is "a page of 4,000 paragraphs" 200 "$(get 192.0.2.5 /api/pages/x/draft -X PUT --data-binary "@$TMP/long.json" -H 'Content-Type: application/json')"
+is "none of this is written down as an attack" "" "$(sleep 2; alerts | grep 192.0.2.5)"
 is "a file called .env" 200 "$(get 192.0.2.5 /api/files/abc/.env)"
 for _ in $(seq 30); do get 192.0.2.6 /api/mcp -X POST > /dev/null; done
 for i in $(seq 60); do get 192.0.2.7 "/api/secret/tab$i" > /dev/null; done
@@ -112,15 +118,17 @@ fi
 if wants fault; then
 start "$IMAGE" on; is "engine answers" 0 "$(engine_up; echo $?)"
 docker exec "$C" sh -c 'kill -STOP $(pidof crowdsec)'
-is "engine hangs: requests pass" 200 "$(get 192.0.2.11 /)"
+is "engine hangs: requests pass" 200 "$(get 192.0.2.11 / -m 1)"
 docker exec "$C" sh -c 'kill -KILL $(pidof crowdsec)'
 is "engine gone: requests pass" 200 "$(get 192.0.2.11 /)"
 is "engine comes back" 0 "$(sleep 11; engine_up; echo $?)"
 fi
 
 if wants wrong; then
-start "$IMAGE" on -e MANTLE_EDGE_GUARD_ALLOW="not-an-address"
-is "a wrong allow list still serves" 200 "$(get 192.0.2.1 /)"
-is "and the log says the guard is off" 1 "$(docker logs "$C" 2>&1 | grep -c 'THE GUARD IS OFF')"
+for wrong in not-an-address private_ranges '1.2.3.4 # office'; do
+  start "$IMAGE" on -e MANTLE_EDGE_GUARD_ALLOW="$wrong"
+  is "allow list '$wrong' still serves" 200 "$(get 192.0.2.1 /)"
+  is "and the log says the guard is off" 1 "$(docker logs "$C" 2>&1 | grep -c 'THE GUARD IS OFF')"
+done
 fi
 echo "$BAD failed"; exit $BAD

@@ -1,5 +1,6 @@
 name: mantle/on
 default_remediation: ban
 inband_rules:
+  - mantle/limits
   - crowdsecurity/base-config
   - crowdsecurity/vpatch-*

@@ -24,7 +24,7 @@ db_config:
     max_age: 30d
 api:
   client:
-    credentials_path: /run/edge-guard/engine.yaml
+    credentials_path: /data/crowdsec/engine.yaml
   server:
     log_level: warning
     listen_uri: 127.0.0.1:7421

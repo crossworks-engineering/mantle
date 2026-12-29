@@ -49,9 +49,9 @@ hand-written `.env`:
 | `MANTLE_SERVER_ORIGIN_ALIASES` | by hand, optional | the box's other site names, a comma list of bare origins (`https://alias.example.com`); the owner UI on a listed name uses that name as its API base, so sign-in works there. Links the brain builds keep the main name. Needs client v0.18.5 or newer |
 | `MANTLE_CADDY_SHAPE` | installer (`same-origin`) | which `infra/caddy/shapes/*.caddy` the front door imports; `split` needs a second hostname |
 | `MANTLE_TRUSTED_PROXY_CIDRS` | by hand, optional | the addresses (space-separated CIDRs) of a gateway that ends TLS in front of Caddy; Caddy keeps the X-Forwarded-For and X-Forwarded-Proto they send. Set `MANTLE_TRUSTED_PROXIES=2` with it. Default `127.0.0.1/32` trusts no caller ([infra/caddy/README.md](../infra/caddy/README.md), "Behind a gateway") |
-| `MANTLE_EDGE_GUARD` | by hand, optional | the edge guard at the front door: `watch` writes down what it would block, `on` blocks. Unset or `off`: the box runs the official Caddy image and no guard ([infra/edge-guard/README.md](../infra/edge-guard/README.md)) |
+| `MANTLE_EDGE_GUARD` | by hand, optional | the edge guard at the front door: `watch` writes down what it would block, `on` blocks. Unset: the box runs the official Caddy image and no guard ([infra/edge-guard/README.md](../infra/edge-guard/README.md)) |
 | `MANTLE_EDGE_GUARD_ALLOW` | by hand, optional | addresses the guard never blocks (space-separated addresses or CIDRs), an office for example |
-| `MANTLE_EDGE_GUARD_SHARE` | by hand, optional | `on` tells CrowdSec which addresses attacked this box. Unset: nothing is sent |
+| `MANTLE_EDGE_GUARD_SHARE` | by hand, optional | `on` tells CrowdSec which addresses attacked this box. Unset: no attack is reported |
 | `MANTLE_CLIENT_ENABLED` | `--no-client` writes `0` | whether the owner UI stack runs; missing means on |
 | `MANTLE_CLIENT_IMAGE_TAG` | updater (`client-tag.auto`) or a hand pin | the `mantle-client` image tag, on its own stream since the repo split |
 | `COMPOSE_PROFILES` | installer flags | opt-in services: `sandboxes`, `local-embedder`, `helpers` (a leftover `media` names no service and is ignored) |
