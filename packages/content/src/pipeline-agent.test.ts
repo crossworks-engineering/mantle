@@ -292,6 +292,23 @@ describe('agentRows: the tab is the store of paid answers', () => {
     expect(out.sheet).toEqual(first.sheet);
   });
 
+  it('a run that counts failed asks goes on past one; a guard or the day cap still stops it', async () => {
+    const fails = { keys: [] as string[], inARow: 0 };
+    const p = paid((a) =>
+      a.key === 'sheet' ? { ok: false, error: 'failed', reason: 'no_json' } : null,
+    );
+    const out = await agentRows('T', asks(), [], p.fn, undefined, undefined, fails);
+    expect(p.seen).toEqual(['sheet', 'side']);
+    expect(out.stopped).toBeUndefined();
+    expect(out.sheet!.rows.map((r) => r[0])).toEqual(['side']);
+    // The good answer after it ends the row of failures.
+    expect(fails).toEqual({ keys: ['sheet'], inARow: 0, reason: 'no_json' });
+    const q = paid(() => ({ ok: false, error: 'not_available', reason: 'day_cap' }));
+    const none = { keys: [] as string[], inARow: 0 };
+    const cap = await agentRows('T', asks(), [], q.fn, undefined, undefined, none);
+    expect([q.seen, cap.stopped, none.keys]).toEqual([['sheet'], 'day_cap', []]);
+  });
+
   it('a stop at the second ask keeps the first paid answer and the older second row', async () => {
     const first = await agentRows('Title block', asks(), [], paid().fn);
     const changed = checkAsks(

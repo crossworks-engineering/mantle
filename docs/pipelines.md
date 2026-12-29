@@ -1249,7 +1249,12 @@ pays nothing, and a new version of the pipeline asks again. There is no
 other table and no cache.
 
 **A stopped run.** A guard that says no, a missing worker or a failed call
-stops the calls: no ask after it is made. The run writes the rows it paid
+stops the calls: no ask after it is made. One exception: a run in page
+windows (`pdf-page-read`) goes on past a failed call, so one bad page never
+holds back the rest of its file. That page is left out with a warning that
+names it, the run is not complete, and a run again asks it again. Five
+failed calls one after the other (`ASK_FAILS_IN_A_ROW_MAX`) stop it: then
+the fault is the reader's, not the page's. The run writes the rows it paid
 for and sets no stamp entry in `pipelines_after`, so the file shows as not
 done; a run again pays only for what is missing. An ask with no answer
 keeps its older row of the same key, so a failed run never loses older
@@ -3404,7 +3409,8 @@ answers them (from the tab by hash, else one paid call), and the rows so far
 are written with one patch before the next window, so a kill loses one
 window's calls at most and the next run takes the written rows by their hash.
 The cap of `needs.workers` holds for the whole file (an ask past it is not
-made: `stopped: cap`). The stamp entry is set only when every ask of every
+made: `stopped: cap`). A failed ask does not stop the windows after it ("A
+stopped run"). The stamp entry is set only when every ask of every
 window has its answer.
 
 **P5, a stored file.** `process_extraction` takes a file (its `node_id`): a
@@ -3655,7 +3661,7 @@ with the one field `Text`; its text stands over the Reader's for the
 page's passage (P3). An Agent that says `produces.pages` asks with the token
 cap of a list ask (12,000) and keeps up to 60,000 characters of a page
 (`PAGE_TEXT_ANSWER_MAX_CHARS`), not a cell's 4,096: a dense page's JSON cut
-at 1,500 tokens would be a failed ask that stops the run. The option `pages`
+at 1,500 tokens would be a failed ask. The option `pages`
 (10,000, every marked page) is the most marked pages of a file it reads, from
 the first; a marked page past it is said in a warning. Only the windows that
 hold a marked page are cut (`pdfWindowsAt`): each starts at the first marked

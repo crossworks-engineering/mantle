@@ -122,6 +122,7 @@ import {
   AGENT_PAGE_COLUMN,
   agentFormRows,
   agentRows,
+  type AskFails,
   agentTextOf,
   formPagesNotWhole,
   formTextOf,
@@ -1824,6 +1825,8 @@ export async function runAgentOnFile(args: {
  * The cap of `needs.workers` holds for the whole file: an ask past it is
  * not made, and the run is `stopped` (`cap`). After the first stop no
  * window makes a call; each keeps the rows of its keys that are there. A
+ * failed ask is no stop: its page is left out with a warning and the pages
+ * after it are read (agentRows, `fails`); the run is not complete. A
  * window the parser cannot cut or the step cannot read is left out with a
  * warning, and its stored rows stay. The stamp entry is set only when every
  * ask of every window has its answer; else it is taken out.
@@ -1892,6 +1895,7 @@ async function runAgentWindowed(args: {
   let gave = 0;
   let reused = 0;
   let noScanReader = 0;
+  const fails: AskFails = { keys: [], inARow: 0 };
   let stopped: string | undefined;
   let lost = false;
   let first = true;
@@ -1936,7 +1940,8 @@ async function runAgentWindowed(args: {
       ].filter((t): t is ParsedSheet => t !== null);
       // A page the box could not read now (no Scan reader) leaves the run
       // not done: the next run reads it.
-      const done = final && stopped === undefined && !lost && noScanReader === 0;
+      const done =
+        final && stopped === undefined && !lost && noScanReader === 0 && fails.keys.length === 0;
       patchFileDatabaseDoc(sqlite, {
         replaceTabs: sheets.map((t) => t.name),
         tabs: tabsOfSheets(sheets),
@@ -2033,6 +2038,7 @@ async function runAgentWindowed(args: {
       stopped === undefined ? args.ask : undefined,
       listTab ? { tab: listTab, stored: storedList } : undefined,
       args.given,
+      fails,
     );
     made += out.made;
     gave += out.given ?? 0;
@@ -2100,6 +2106,14 @@ async function runAgentWindowed(args: {
     warnings.push(
       `${noScanReader} scanned pages are not read: this memory core has no Scan reader (add a Scan reader worker and a key for its provider to read them).`,
     );
+  }
+  if (fails.keys.length > 0) {
+    warnings.push(
+      `${fails.keys.length} page(s) gave no answer and are not read: ${fails.keys.slice(0, 50).join(', ')}. Run the pipeline again to ask them again.`,
+    );
+    // Said as the run's stop when nothing else stopped it, so it shows as
+    // not complete; every other page was asked.
+    stopped ??= fails.reason;
   }
   if (stopped === undefined && !lost) await countRun(ownerId, pipeline.id, fileId);
   // The file's count of page pictures, from what is saved and marked.

@@ -237,7 +237,7 @@ export function pipelineAskOf(
 
   // An Agent of page text (`produces.pages`, pdf-page-read) asks for a whole
   // page: the token cap of a list ask, and a page's text, not a cell's. At
-  // 1,500 tokens a dense page's JSON is cut, a failed ask that stops the run.
+  // 1,500 tokens a dense page's JSON is cut, a failed ask.
   const pageText = pipeline.produces?.pages === true;
   /**
    * The Scan reader's read of a scanned page: its text when the check

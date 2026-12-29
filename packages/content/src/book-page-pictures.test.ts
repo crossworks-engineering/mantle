@@ -379,6 +379,35 @@ describe("a book's page pictures: render, read and save in the Agent's run", () 
     expect(s2.saved.map((p) => [p.page, p.text])).toEqual([[30, 'the right text']]);
   });
 
+  it('a page whose read failed does not stop the pages after it, in its window and in the next ones', async () => {
+    const b = book([2, 5, 6, 30]);
+    h.row = { sha256: b.sha256 };
+    const s = sink();
+    fail = (a) => a.key === 'page-5';
+    const out = await run(b, s.pictures);
+    expect(of('ask:')).toEqual(['ask:page-2', 'ask:page-5', 'ask:page-6', 'ask:page-30']);
+    // Not complete, and the page is named.
+    expect(out).toMatchObject({ status: 'asked', made: 3, pictures: 3, stopped: 'failed' });
+    expect(out.status === 'asked' && out.warnings.join(' ')).toContain('not read: page-5.');
+    expect(s.saved.map((p) => p.page)).toEqual([2, 6, 30]);
+    // A run again asks that page alone.
+    h.events.length = 0;
+    fail = undefined;
+    const again = await run(b, sink(s.done).pictures);
+    expect(of('ask:')).toEqual(['ask:page-5']);
+    expect(again.status === 'asked' && again.stopped).toBeUndefined();
+  });
+
+  it('failed pages one after the other stop the run, counted over its windows', async () => {
+    const b = book([2, 3, 4, 20, 21, 22, 38]);
+    h.row = { sha256: b.sha256 };
+    fail = () => true;
+    const out = await run(b, sink().pictures);
+    // Three in the first window and two in the next: five, and no more.
+    expect(of('ask:')).toEqual([2, 3, 4, 20, 21].map((n) => `ask:page-${n}`));
+    expect(out).toMatchObject({ status: 'asked', made: 0, stopped: 'failed' });
+  });
+
   it('a page whose read failed is not saved, and the count is asked all the same', async () => {
     const b = book([2, 5]);
     h.row = { sha256: b.sha256 };

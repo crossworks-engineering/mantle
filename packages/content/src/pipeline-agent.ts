@@ -613,6 +613,21 @@ export const AGENT_LIST_COLUMNS = [
   AGENT_HASH_COLUMN,
 ] as const;
 
+/** Failed asks one after the other that stop a run which goes on past a
+ *  failed ask: then the fault is the reader's, not the page's, and each
+ *  further call may be billed for nothing. */
+export const ASK_FAILS_IN_A_ROW_MAX = 5;
+
+/** The failed asks of one run over all its windows (agentRows, `fails`). */
+export type AskFails = {
+  /** The keys of the failed asks, in order. */
+  keys: string[];
+  /** Failed asks since the last good answer. */
+  inARow: number;
+  /** The reason word of the first one. */
+  reason?: string;
+};
+
 /**
  * Answer the asks, in order, and give the tabs. An ask whose hash is in
  * `stored` takes that row and costs nothing, and its list rows by the same
@@ -621,7 +636,11 @@ export const AGENT_LIST_COLUMNS = [
  * a call keeps the stored row of its key, when there is one, with the list
  * rows of that row's hash. An `ask` that throws is such a stop too
  * (`failed`). With no `ask` (a test, a dry run) no call is made at all.
- * `list`: the Agent's list tab, when the Agent has one.
+ * `list`: the Agent's list tab, when the Agent has one. `fails` (a run in
+ * page windows): a failed ask is counted there and does not stop the calls,
+ * so one bad page never holds back the pages after it; the run stops at
+ * ASK_FAILS_IN_A_ROW_MAX in a row. Every other answer that is not ok (a
+ * guard, the day cap, the provider's "not now") still stops at once.
  */
 export async function agentRows(
   tab: string,
@@ -630,6 +649,7 @@ export async function agentRows(
   ask?: AgentAskFn,
   list?: { tab: string; stored: StoredRows },
   given?: AgentGivenFn,
+  fails?: AskFails,
 ): Promise<AgentRows> {
   if (asks.length === 0) return { sheet: null, listSheet: null, made: 0, reused: 0 };
   const fields = asks[0]!.fields.map((f) => f.name);
@@ -745,6 +765,7 @@ export async function agentRows(
       }
       if (answer.ok) {
         take(a, answer.output as PipelineAskOutput);
+        if (fails) fails.inARow = 0;
         continue;
       }
       // A page the box cannot read now (no Scan reader): no row, no stop;
@@ -759,7 +780,15 @@ export async function agentRows(
         }
         continue;
       }
-      stopped = answer.reason ?? answer.error;
+      const why = answer.reason ?? answer.error;
+      if (fails && answer.error === 'failed') {
+        fails.keys.push(a.key);
+        fails.inARow += 1;
+        fails.reason ??= why;
+        if (fails.inARow >= ASK_FAILS_IN_A_ROW_MAX) stopped = why;
+      } else {
+        stopped = why;
+      }
     } else if (!ask) {
       stopped ??= 'no_ask';
     }
