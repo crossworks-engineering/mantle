@@ -111,7 +111,7 @@
   "spend_providerBypass_allowed": 8,
   "store_tabledb_files": 1,
   "store_objectstore_files": 4,
-  "store_appdb_files": 5,
+  "store_appdb_files": 6,
   "std_uuidCopy": 0,
   "std_uuidCopy_allowed": 3,
   "std_errorIdiom": 0,
