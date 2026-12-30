@@ -49,6 +49,7 @@ export function createRegister(opts: {
     box text not null, at integer not null, address text not null, reason text not null,
     lists text not null, path text not null, count integer not null)`);
   db.run('create index if not exists blocks_at on blocks (at)');
+  db.run('create index if not exists blocks_box on blocks (box, at)');
   db.run(`create table if not exists days (
     box text not null, day text not null, reason text not null, count integer not null,
     primary key (box, day, reason))`);
@@ -193,16 +194,16 @@ export function createRegister(opts: {
     const limit = Number(q.get('limit') || 200);
     if (!(hours > 0) || !(limit > 0)) return null;
     return db
-      .query<{ at: number }, Record<string, string | number | null>>(
+      .query<{ at: number }, Record<string, string | number>>(
         `select box, at, address, reason, lists, path, count from blocks
-         where at > $since and ($mine is null or box in (select value from json_each($mine)))
+         where at > $since ${mine ? 'and box in (select value from json_each($mine))' : ''}
            and ($box = '' or box = $box) and ($address = '' or address = $address)
            and ($reason = '' or reason = $reason) and ($list = '' or instr(lists, $list) > 0)
          order by at desc limit $limit`,
       )
       .all({
         since: now() - hours * 3600,
-        mine: mine && JSON.stringify(mine),
+        ...(mine && { mine: JSON.stringify(mine) }),
         box: q.get('box') ?? '',
         address: q.get('address') ?? '',
         reason: q.get('reason') ?? '',
