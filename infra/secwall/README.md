@@ -62,8 +62,8 @@ counts stay one year. The register forgets when a report comes in and at a start
 
 ## Reading it
 
-With `Authorization: Bearer <REGISTER_READ_KEY>`; without that setting nobody
-can read.
+With `Authorization: Bearer <REGISTER_READ_KEY>`; without a read key in the
+settings nobody can read.
 
 - `GET /register/boxes`: each box with a key, its mode, the size of its list, its
   last report, and the requests refused today, in 7 and in 30 days (UTC days).
@@ -71,8 +71,16 @@ can read.
   (a part of the name), `hours` (24) and `limit` (200, at most 2,000).
 - `GET /register`: the status page.
 
-One read key reads every box. Do not give it to somebody who may see one box
-only.
+`REGISTER_READ_KEY` reads every box. For somebody who may see some boxes only,
+make a key of their own in `REGISTER_SCOPED_KEYS`, each with the names of its
+boxes, and a space between two keys:
+
+```sh
+REGISTER_SCOPED_KEYS="<key>=box-a,box-b <another key>=box-c"
+```
+
+Such a key gets the same answers and the same page, without a word about any
+other box. A new box is in none of them until you add its name.
 
 ## Who can do what
 
@@ -80,5 +88,5 @@ only.
   somebody took over can send wrong rows about itself. With many of
   them it can push out the older rows of other boxes: their counts stay. It cannot read a row, or
   change the list.
-- The read key: read. It changes nothing.
+- A read key: read, every box or its own boxes. It changes nothing.
 - Whoever controls the server can put any address on every box's list.

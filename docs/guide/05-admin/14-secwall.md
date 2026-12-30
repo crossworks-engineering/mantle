@@ -48,6 +48,14 @@ Open `https://secwall.example.com/register` and type the `REGISTER_READ_KEY` fro
 
 A box reports every 5 minutes. It sends the address of a refused caller, never anything about people who got in.
 
+To let somebody see some of the boxes only, give them a key of their own. Add it to the server's `.env` with the names of its boxes, and run `docker compose up -d register`:
+
+```sh
+REGISTER_SCOPED_KEYS="<a new key>=box-a,box-b"
+```
+
+That key opens the same page and shows those boxes only. Make the key with `openssl rand -hex 32`.
+
 An agent can read the same. Give it an HTTP tool for `https://secwall.example.com/register/boxes` and `/register/blocks`, with the read key in the `Authorization` header. The [register's own page](https://github.com/crossworks-engineering/mantle/blob/main/infra/secwall/README.md) lists the filters.
 
 ## Lists and CrowdSec's plans

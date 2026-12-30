@@ -33,6 +33,7 @@ services:
     command: ['bun', '--no-env-file', '/app/register.ts']
     environment:
       REGISTER_READ_KEY: ${REGISTER_READ_KEY:-}
+      REGISTER_SCOPED_KEYS: ${REGISTER_SCOPED_KEYS:-}
       BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0'
     tmpfs: [/tmp]
     volumes:
