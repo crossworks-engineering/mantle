@@ -38,6 +38,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 describe('the country-list command', () => {
   it('makes a key once, changes the list, and sends what a box accepts', () => {
     expect(run('show').code).toBe(1);
+    expect(run('init', 'US,UK').code).toBe(1);
     const made = run('init', 'us,za');
     expect(made.code).toBe(0);
     const line = /_KEY=(\S+)/.exec(made.out)![1]!;
@@ -68,6 +69,8 @@ describe('the country-list command', () => {
     [['set', 'default', 'block', 'US,ZA'], /mode/],
     [['set', 'default', 'on', 'US,ZA,UK'], /country code/],
     [['set', 'https://brain.example.com', 'on', 'US,ZA'], /hostname/],
+    [['set', 'brain.example.com.', 'on', 'US,ZA'], /hostname/],
+    [['check'], /Name the boxes/],
     [['remove', 'default'], /no rule of its own/],
     [['push', 'server:/tmp/a;reboot'], /Say where/],
   ])('refuses %j and changes nothing', (args, why) => {
@@ -78,12 +81,23 @@ describe('the country-list command', () => {
     expect(run('show').out).toBe(before);
   });
 
-  it('check names the boxes that are behind', () => {
-    shell('docker', `echo '5|watch|["US", "ZA", "IN"]'`);
-    expect(run('check', 'user@box')).toMatchObject({ code: 0 });
-    shell('docker', `echo '4|watch|["US", "ZA"]'`);
-    const behind = run('check', 'user@box');
-    expect(behind.code).toBe(1);
-    expect(behind.out).toMatch(/BEHIND user@box: 4/);
+  it.each([
+    [{ number: 5, mode: 'watch', countries: ['US', 'ZA', 'IN'], own: false }, 0, 'ok     user@box'],
+    [{ number: 5, mode: 'on', countries: ['US', 'ZA'], own: true }, 0, 'its own rule: on US,ZA'],
+    [{ number: 4, mode: 'watch', countries: ['US', 'ZA', 'IN'], own: false }, 1, 'BEHIND user@box'],
+    // The same number and another list: made from an old copy of the folder.
+    [{ number: 5, mode: 'on', countries: ['US'], own: false }, 1, 'BEHIND user@box'],
+  ])('check tells a box that has the list from one that has not (%#)', (row, code, words) => {
+    shell('docker', `echo '${JSON.stringify(row)}'`);
+    const r = run('check', 'user@box');
+    expect(r.code).toBe(code);
+    expect(r.out).toContain(words);
+  });
+
+  it('check says so when a box has no list or does not answer', () => {
+    shell('docker', 'exit 0');
+    expect(run('check', 'user@box').out).toMatch(/no list yet/);
+    shell('docker', 'exit 1');
+    expect(run('check', 'user@box').out).toMatch(/no answer/);
   });
 });

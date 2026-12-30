@@ -210,13 +210,14 @@ export async function runPolicyBootCheck(log: {
 }): Promise<void> {
   if (!policySet()) return;
   const p = boxPolicy();
+  const countries = signInCountries();
   log.info(
     `box policy: telegram ${p.telegram === 'off' ? 'off' : 'as configured'}; ` +
       `email sending ${p.emailSend === 'off' ? 'off' : 'as configured'}; ` +
       `model deny ${p.modelDeny ? p.modelDeny.join(',') : 'none'}; ` +
       `provider allow ${p.providerAllow ? p.providerAllow.join(',') || '(nothing)' : 'any'}; ` +
       `password min ${p.passwordMin ?? 'default'}; ` +
-      `sign-in countries ${p.signInCountries ? p.signInCountries.join(',') || '(none)' : 'any'}`,
+      `sign-in countries ${countries ? countries.join(',') || '(none)' : 'any'}`,
   );
   if (p.passwordMin !== null) {
     const held = await heldLoginCounts();

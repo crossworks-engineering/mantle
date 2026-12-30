@@ -85,7 +85,9 @@ behind an outgoing firewall needs one address: port 443 of that server.
 
 The server is a box with `MANTLE_EDGE_GUARD_SERVE=on`, in `watch` or `on`, or a
 small server that does nothing else (`list-server/compose.yml`). Join it to the
-account as above. Then make a key there for each box:
+account as above. The small server can hand out the sign-in countries too
+([docs/policy.md](../../docs/policy.md), "One list for many boxes"). Then make a
+key there for each box:
 
 ```sh
 docker exec mantle_caddy guard bouncers add <box>     # prints the key once

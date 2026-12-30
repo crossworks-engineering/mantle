@@ -14,6 +14,7 @@ import {
 } from '@mantle/config';
 
 const box = vi.hoisted(() => ({
+  dbUp: true,
   kept: null as Buffer | null,
   answer: null as (() => Response) | null,
   fetched: [] as string[],
@@ -21,7 +22,10 @@ const box = vi.hoisted(() => ({
 }));
 vi.mock('@mantle/db', async (original) => ({
   ...(await original<typeof import('@mantle/db')>()),
-  getServiceState: async () => box.kept,
+  getServiceState: async () => {
+    if (!box.dbUp) throw new Error('the database is not up');
+    return box.kept;
+  },
   putServiceState: async (_s: string, _k: string, v: Buffer) => void (box.kept = v),
 }));
 vi.mock('@mantle/std/egress', async (original) => ({
@@ -73,7 +77,7 @@ const tenMinutes = () => vi.advanceTimersByTimeAsync(10 * 60_000);
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  Object.assign(box, { kept: null, answer: null, fetched: [], audited: [] });
+  Object.assign(box, { dbUp: true, kept: null, answer: null, fetched: [], audited: [] });
   setEnv(LINES);
 });
 afterEach(() => {
@@ -122,6 +126,21 @@ describe('the signed country list on a box', () => {
     await tenMinutes();
     expect(signInCountries()).toEqual(['US', 'ZA']);
     expect(box.fetched).toHaveLength(2);
+  });
+
+  it('takes no list before it could read its own: an older one stays out', async () => {
+    const kept = Buffer.from(list(10, on('US', 'ZA')));
+    Object.assign(box, { dbUp: false, kept });
+    serve(list(3, { mode: 'off', countries: [] }));
+    await startCountryList();
+    await tenMinutes();
+    expect(box.fetched).toEqual([]);
+    box.dbUp = true;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(signInCountries()).toEqual(['US', 'ZA']);
+    await tenMinutes();
+    expect(signInCountries()).toEqual(['US', 'ZA']);
+    expect(box.kept).toBe(kept);
   });
 
   const text = JSON.stringify({ number: 9, default: on('FR'), boxes: {} });

@@ -414,14 +414,18 @@ the list has its new name. `on` does what `MANTLE_POLICY_SIGNIN_COUNTRIES` does,
 - **When.** The box fetches it at start and every ten minutes. A new list makes a
   `policy.country_list` audit row with its number and the rule for this box.
 - **The server is away.** The box goes on with the last good list, which it keeps
-  in its database. A box that never had one has no rule until the first fetch.
+  in its database. A box that never had one, or that got a new key line, has no
+  rule until the first fetch that works.
+- **The server's address** must be a public one: the box does not fetch from a
+  private address.
 - **Somebody takes the server.** They cannot sign, so they cannot lock people out
   or open the list. An older list has a lower number, and a box refuses it. They
   can hold a change back, and `check` (below) shows that, because it asks the
-  boxes and not the server. A new box, which has no list yet, takes an old one.
+  boxes and not the server. A new box has no number yet and takes an old list; a
+  box whose database was restored goes back to the number in the backup.
 - **The `.env` wins.** With `MANTLE_POLICY_SIGNIN_COUNTRIES` or
   `MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH` set, the box does not fetch a list. That
-  is the way out for one box.
+  is the way out for one box. `check` still shows the last list it fetched.
 
 The list is made on one machine, which holds the signing key. That key can lock
 people out of every box or open them all, so it is never on the server:
@@ -435,10 +439,17 @@ list push user@server:/opt/mantle-list/country-list
 list check user@box1 user@box2         # which list each box has
 ```
 
+`check` says for each box if it follows its own rule or the default. A hostname
+with a typo gives no error at `set`: it shows here, as a box on the default. Keep
+a copy of `~/.mantle-country-list` after each change. If you go back to an old
+copy, set `number` in its `list.json` above the number the boxes have.
+
 Our own mistake reaches every box within ten minutes. So turn `on` for one box
 first, look, and then change the default. The server is the one of
 [One list for many boxes](../infra/edge-guard/README.md) in the edge guard
-(`infra/edge-guard/list-server`), or any web server with the file on it.
+(`infra/edge-guard/list-server`), or any web server with the file on it. A list
+server from before this needs the new `Caddyfile` and `compose.yml`, the folder
+`country-list` made by the user who pushes, and `docker compose up -d`.
 
 ## The Policy panel
 
