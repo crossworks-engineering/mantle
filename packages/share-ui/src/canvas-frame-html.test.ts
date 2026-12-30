@@ -206,6 +206,7 @@ describe('the frame prelude: mantle.data (DWG phase 7a)', () => {
       win?: Record<string, unknown>;
       globals?: Record<string, unknown>;
       media?: boolean;
+      size?: { w: number; h: number };
       /** Stands in for the drawer's `import()` (a vm script has none). */
       imp?: () => Promise<unknown>;
     } = {},
@@ -217,7 +218,7 @@ describe('the frame prelude: mantle.data (DWG phase 7a)', () => {
       importMapJson: '{"imports":{}}',
       cls: '',
       colorTheme: null,
-      size: 'fill',
+      size: o.size ?? 'fill',
       theme: 'follow',
       fontCss: '',
       nonce,
@@ -325,6 +326,25 @@ describe('the frame prelude: mantle.data (DWG phase 7a)', () => {
       { ok: true, dataUrl: 'data:image/png;base64,AAAA', v: 1, kind: 'look.res', id: 'q1' },
     ]);
     expect(JSON.stringify(res)).not.toContain('n-look');
+  });
+
+  it('height: answers its parent only, with no nonce, and 0 when it cannot read one', () => {
+    const f = frame('n-height');
+    f.reply({}, { v: 1, kind: 'height' });
+    expect(f.toParent).toEqual([]);
+    // The stand-in document has no body.
+    f.reply(f.parent, { v: 1, kind: 'height' });
+    expect(f.toParent).toEqual([{ v: 1, kind: 'height.res', height: 0 }]);
+  });
+
+  it('height: a portrait size takes the width it gets; a landscape one has none', () => {
+    const answer = (w: number, h: number) => {
+      const f = frame('n', undefined, { size: { w, h } });
+      f.reply(f.parent, { v: 1, kind: 'height' });
+      return f.toParent[0]?.height;
+    };
+    expect(answer(400, 600)).toBe(1200); // the stand-in window is 800 wide
+    expect(answer(1600, 900)).toBe(0);
   });
 
   it('look: a drawer that fails answers why, cut short', async () => {

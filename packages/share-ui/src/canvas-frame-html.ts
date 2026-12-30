@@ -171,6 +171,14 @@ function styleText(css: string): string {
  *    `${origin}/canvas-runtime/`, in the header and in the parent's embed
  *    policy. The reply carries no nonce. A canvas could draw itself or
  *    answer for itself anyway; the picture shows only its own frame.
+ *  - Height: on `{v:1, kind:'height'}` from the parent only, one
+ *    `{v:1, kind:'height.res', height}` back: how tall the canvas is with
+ *    nothing left to scroll, in CSS pixels, at the frame's width now. A host
+ *    that reads as a page (the knowledge base, an app's guide) makes its box
+ *    that tall. 0: the canvas has no height of its own (a deck, a landscape
+ *    size, a page that hides its overflow). What scrolls is the page, or an
+ *    element that covers the frame; a smaller scroll area stays one. No
+ *    nonce, as the look: the canvas may say any number, and the host caps it.
  *  - Leaving: `{v:1, kind:'leaving', n}` as the document unloads (pagehide,
  *    taken in the capture phase, registered before any canvas code runs),
  *    so the parent takes the frame down before a navigated-to page runs.
@@ -236,8 +244,33 @@ function preludeScript(opts: {
     else if(m.kind==='media-reply'){var x=waits[m.id];if(!x||x.k!=='m')return;delete waits[m.id];clearTimeout(x.t);
       if(m.ok===true&&toStr.call(m.bytes)==='[object ArrayBuffer]'&&typeof m.mime==='string'){x.ok(m);}
       else{x.no(new Error(typeof m.error==='string'?m.error.slice(0,300):'the file could not be loaded'));}}
+    else if(m.kind==='height'){var t=0;try{t=tall();}catch(_){}try{P.postMessage({v:1,kind:'height.res',height:t},'*');}catch(_){}}
     else if(m.kind==='look'&&typeof m.id==='string'){look(m.id,typeof m.scale==='number'?m.scale:1);}
   });
+  function tall(){
+    var z=cfg.size,W=window.innerWidth,H=window.innerHeight,b=document.body;
+    if(z)return z.h>z.w?Math.ceil(W*z.h/z.w):0;
+    if(!b)return 0;
+    function flow(el){return window.getComputedStyle(el).overflowY;}
+    // Read with other styles on, put back before anything paints: with no
+    // transition of the canvas's own, and where the reader had scrolled to.
+    function as(els,css,scroller,read){
+      var y=scroller.scrollTop,old=els.map(function(el){return el.getAttribute('style');});
+      function back(){els.forEach(function(el,i){if(old[i]===null){el.removeAttribute('style');}else{el.setAttribute('style',old[i]);}});}
+      function on(p){els.forEach(function(el){el.style.setProperty(p[0],p[1],'important');});}
+      on(['transition','none']);css.forEach(on);
+      try{return read();}finally{
+        back();on(['transition','none']);void h.offsetHeight;back();
+        if(scroller.scrollTop!==y)scroller.scrollTo({top:y,behavior:'instant'});}}
+    var all=b.getElementsByTagName('*');
+    for(var i=0;i<all.length&&i<5000;i++){var c=all[i];
+      if(c.clientHeight<H*0.9||c.clientWidth<W*0.9||!/^(auto|scroll)$/.test(flow(c)))continue;
+      var rest=Math.max(0,H-c.clientHeight);
+      return Math.ceil(rest+as([c],[['min-height','0'],['max-height','0']],c,function(){return c.scrollHeight;}));}
+    if(/^(hidden|clip)$/.test(flow(h))||/^(hidden|clip)$/.test(flow(b)))return 0;
+    return Math.ceil(as([h,b],[['min-height','0'],['height','auto']],document.scrollingElement||h,function(){
+      return Math.max(h.getBoundingClientRect().height,b.offsetTop+b.scrollHeight);}));
+  }
   function look(id,scale){
     function reply(r){r.v=1;r.kind='look.res';r.id=id;try{P.postMessage(r,'*');}catch(_){}}
     import('${CANVAS_LOOK_DRAWER}')

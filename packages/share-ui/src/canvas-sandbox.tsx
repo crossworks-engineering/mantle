@@ -7,7 +7,8 @@
  * mints a seconds-lived ticket for it (the sandboxed navigation can carry no
  * credential). Unlike an app there is no tool or database bridge: the frame
  * may post `ready`, `error` and `data`, and this parent posts `theme` and
- * `data-reply`. Nothing else crosses.
+ * `data-reply`. Nothing else crosses here (a host may ask the frame itself for
+ * its picture or its height: `look`, `height`, ./canvas-frame-html.ts).
  *
  * Data (DWG phase 7a): a canvas's `mantle.data` calls arrive as `data`
  * messages. This parent takes them only from its own frame (`e.source`),
