@@ -12,12 +12,12 @@ dc() { docker compose -p $P --project-directory "$TMP" -f "$TMP/compose.yml" -f 
 cleanup() { docker rm -f $P-box $P-src > /dev/null 2>&1; docker run --rm -v "$TMP:/t" --entrypoint sh "$IMAGE" -c 'rm -rf /t/data /t/config /t/register'; dc down > /dev/null 2>&1; rm -rf "$TMP"; }
 trap cleanup EXIT
 is() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want $2, got $3"; BAD=$((BAD + 1)); fi; }
-S=http://127.0.0.1:$PORT; READ=read-$$
+S=http://127.0.0.1:$PORT; READ=read-$$; SCOPED=scoped-$$
 sed "s#titanwest/mantle-edge-guard:[^ ]*#$IMAGE#; s#\['80:80', '443:443'\]#['127.0.0.1:$PORT:80']#; s#container_name: .*#container_name: $P-caddy#" "$HERE/compose.yml" > "$TMP/compose.yml"
 # Without CrowdSec itself: its registration restarts the engine during the checks.
 printf 'services: { caddy: { extra_hosts: ["api.crowdsec.net:127.0.0.1"] } }\n' > "$TMP/test.yml"
 cp "$HERE/Caddyfile" "$HERE/register.ts" "$HERE/register.html" "$TMP/"
-printf 'MANTLE_SITE_ADDRESS=:80\nREGISTER_READ_KEY=%s\n' "$READ" > "$TMP/.env"
+printf 'MANTLE_SITE_ADDRESS=:80\nREGISTER_READ_KEY=%s\nREGISTER_SCOPED_KEYS="%s=box-b x=box-a"\n' "$READ" "$SCOPED" > "$TMP/.env"
 mkdir "$TMP/register" "$TMP/data" "$TMP/data/crowdsec" "$TMP/country-list"
 echo signed > "$TMP/country-list/country-list"
 docker run --rm -v "$TMP:/t" --entrypoint sh "$IMAGE" -c 'chown 8421:8421 /t/register /t/data/crowdsec'
@@ -66,6 +66,8 @@ B=$(register boxes)
 is "the box reports" yes "$(has '"box":"box-a","hasKey":true,"mode":"on","listSize":2')"
 is "a box that never reported is there" yes "$(has '"box":"box-b","hasKey":true,"mode":null')"
 is "guard blocked says it on the box" 1 "$(docker exec $P-box guard blocked | grep -c '192.0.2.4 .* attack ')"
+is "a scoped key reads its own box only" '"box":"box-b"' "$(curl -s -H "Authorization: Bearer $SCOPED" "$S/register/boxes" | grep -o '"box":"[^"]*"')"
+is "and no block of another box" '[]' "$(curl -s -H "Authorization: Bearer $SCOPED" "$S/register/blocks?box=box-a")"
 is "no read key, no answer" 403 "$(curl -s -o /dev/null -w '%{http_code}' "$S/register/boxes")"
 is "a box's key does not read" 403 "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: $KEY" "$S/register/blocks")"
 is "the page opens" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$S/register")"

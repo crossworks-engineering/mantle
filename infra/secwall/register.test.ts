@@ -33,6 +33,7 @@ beforeEach(() => {
     file: join(dir, 'register.db'),
     engineFile: join(dir, 'crowdsec.db'),
     readKey: 'read',
+    scopedKeys: 'only-a=box-a both=box-a,box-b  none= bare =box-b',
     page: '<p>page</p>',
     now: () => clock,
   });
@@ -197,5 +198,41 @@ describe('secwall register', () => {
       new Request('http://x/register/boxes', { headers: { Authorization: 'Bearer ' } }),
     );
     expect(r.status).toBe(403);
+  });
+
+  it('shows a scoped key its own boxes only', async () => {
+    await send('key-a', `box\ton\t9\n${row(T - 1, '203.0.113.5')}`);
+    await send('key-b', `box\ton\t9\n${row(T, '192.0.2.4', 'attack')}`);
+    const names = async (path: string, key: string) =>
+      (await read(path, key)).body.map((b: any) => b.box).sort();
+    for (const path of ['boxes', 'blocks']) {
+      expect(await names(path, 'only-a')).toEqual(['box-a']);
+      expect(await names(path, 'both')).toEqual(['box-a', 'box-b']);
+      expect(await names(path, 'none')).toEqual([]);
+      expect(await names(path, 'bare')).toEqual([]);
+      expect(await names(path, 'read')).toEqual(['box-a', 'box-b']);
+      for (const key of ['', 'only', 'only-a=box-a', 'box-a', '=box-b']) {
+        expect((await read(path, key)).status).toBe(403);
+      }
+    }
+    // No filter reaches another box, and its rows do not fill the limit.
+    expect(await names('blocks?box=box-b', 'only-a')).toEqual([]);
+    expect(await names('blocks?address=192.0.2.4', 'only-a')).toEqual([]);
+    expect(await names('blocks?limit=1', 'only-a')).toEqual(['box-a']);
+    // A box that lost its key stays hidden too.
+    engine.run("delete from bouncers where name = 'box-b'");
+    expect(await names('boxes', 'only-a')).toEqual(['box-a']);
+    // The same key in both settings is a narrow one.
+    const twice = createRegister({
+      file: ':memory:',
+      engineFile: join(dir, 'crowdsec.db'),
+      readKey: 'read',
+      scopedKeys: 'read=box-b',
+      page: '',
+    });
+    const r = await twice(
+      new Request('http://x/register/boxes', { headers: { Authorization: 'Bearer read' } }),
+    );
+    expect(await r.json()).toEqual([]);
   });
 });

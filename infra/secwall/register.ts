@@ -2,7 +2,7 @@
  * The secwall register: what each box refused at its front door (README.md).
  * It runs beside the list server's Caddy (compose.yml), on Bun alone, with no
  * package. Boxes write with the key that gets them the list; reading needs
- * REGISTER_READ_KEY.
+ * REGISTER_READ_KEY, or a key of REGISTER_SCOPED_KEYS, which reads some boxes only.
  *
  *   POST /guard-report      a box, every 5 minutes (infra/edge-guard/report.sh)
  *   GET  /register          the status page; it asks for the read key
@@ -33,8 +33,10 @@ export function createRegister(opts: {
   file: string;
   /** CrowdSec's database file on the list server. */
   engineFile: string;
-  /** Empty: nobody can read. */
+  /** Reads every box. Empty: no such key. */
   readKey: string;
+  /** Keys that read the named boxes only: `<key>=box-a,box-b <key>=box-c`. */
+  scopedKeys?: string;
   page: string;
   now?: () => number;
 }) {
@@ -134,7 +136,7 @@ export function createRegister(opts: {
   }
 
   /** Every box that has a key, and those that reported once and have none now. */
-  function boxes() {
+  function boxes(mine: string[] | null) {
     const t = now();
     const keys = engine((e) =>
       e
@@ -156,7 +158,9 @@ export function createRegister(opts: {
          total(case when day > $week then count else 0 end) week, total(count) month
        from days where box = $box and day > $month group by reason`,
     );
-    const names = [...new Set([...keys, ...seen].map((b) => b.name))].sort();
+    const names = [...new Set([...keys, ...seen].map((b) => b.name))]
+      .filter((n) => !mine || mine.includes(n))
+      .sort();
     return names.map((name) => {
       const b = seen.find((s) => s.name === name);
       const rows = counts.all({
@@ -184,19 +188,21 @@ export function createRegister(opts: {
     });
   }
 
-  function blocks(q: URLSearchParams) {
+  function blocks(q: URLSearchParams, mine: string[] | null) {
     const hours = Number(q.get('hours') || 24);
     const limit = Number(q.get('limit') || 200);
     if (!(hours > 0) || !(limit > 0)) return null;
     return db
-      .query<{ at: number }, Record<string, string | number>>(
+      .query<{ at: number }, Record<string, string | number | null>>(
         `select box, at, address, reason, lists, path, count from blocks
-         where at > $since and ($box = '' or box = $box) and ($address = '' or address = $address)
+         where at > $since and ($mine is null or box in (select value from json_each($mine)))
+           and ($box = '' or box = $box) and ($address = '' or address = $address)
            and ($reason = '' or reason = $reason) and ($list = '' or instr(lists, $list) > 0)
          order by at desc limit $limit`,
       )
       .all({
         since: now() - hours * 3600,
+        mine: mine && JSON.stringify(mine),
         box: q.get('box') ?? '',
         address: q.get('address') ?? '',
         reason: q.get('reason') ?? '',
@@ -206,10 +212,18 @@ export function createRegister(opts: {
       .map((r) => ({ ...r, at: new Date(r.at * 1000).toISOString() }));
   }
 
-  const mayRead = (req: Request) => {
-    const given = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
-    return !!opts.readKey && timingSafeEqual(sha512(given), sha512(opts.readKey));
-  };
+  const scoped = (opts.scopedKeys ?? '')
+    .split(/\s+/)
+    .map((entry) => entry.split('='))
+    .map(([key = '', boxes = '']) => ({ key, boxes: boxes.split(',').filter(Boolean) }));
+
+  /** The boxes this caller may read: null is every box, undefined is refused. */
+  function readable(req: Request): string[] | null | undefined {
+    const given = sha512((req.headers.get('authorization') ?? '').replace(/^Bearer /, ''));
+    const is = (key: string) => !!key && timingSafeEqual(given, sha512(key));
+    // The narrow keys first: a key that is in both settings reads its own boxes only.
+    return scoped.find((s) => is(s.key))?.boxes ?? (is(opts.readKey) ? null : undefined);
+  }
 
   return async function handle(req: Request): Promise<Response> {
     const url = new URL(req.url);
@@ -228,10 +242,11 @@ export function createRegister(opts: {
         },
       });
     }
-    if (!mayRead(req)) return refuse(403, 'wrong read key');
-    if (url.pathname === '/register/boxes') return json(boxes());
+    const mine = readable(req);
+    if (mine === undefined) return refuse(403, 'wrong read key');
+    if (url.pathname === '/register/boxes') return json(boxes(mine));
     if (url.pathname === '/register/blocks') {
-      const found = blocks(url.searchParams);
+      const found = blocks(url.searchParams, mine);
       return found ? json(found) : refuse(400, 'hours and limit are numbers above 0');
     }
     return refuse(404, 'no such address');
@@ -243,6 +258,7 @@ if (import.meta.main) {
     file: '/data/register.db',
     engineFile: '/crowdsec/crowdsec.db',
     readKey: process.env.REGISTER_READ_KEY ?? '',
+    scopedKeys: process.env.REGISTER_SCOPED_KEYS ?? '',
     page: await Bun.file(new URL('register.html', import.meta.url)).text(),
   });
   Bun.serve({
