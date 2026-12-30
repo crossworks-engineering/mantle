@@ -87,12 +87,14 @@ describe.skipIf(!URL)("a book's page pictures, saved by its Agent", () => {
             columns: [
               { name: 'Page', type: 'number' },
               { name: 'Method', type: 'text' },
+              { name: 'Why', type: 'text' },
               { name: 'Kind', type: 'text' },
               { name: 'Kind from', type: 'text' },
             ],
             rows: [1, 2, 3, 4, 5].map((n) => [
               n,
               marked.includes(n) ? 'vision' : 'ocr',
+              marked.includes(n) ? 'scan' : null,
               forms.includes(n) ? 'form' : null,
               forms.includes(n) ? 'decider' : null,
             ]),
