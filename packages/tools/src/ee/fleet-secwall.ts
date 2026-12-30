@@ -5,10 +5,9 @@
  * tool (control_secwall).
  *
  * The address and the read key are one entry of this brain's key vault, named
- * `secwall`: the key is its value and the address its one target. The vault
- * takes a new address only with the key typed again, so a key is never sent to
- * an address it was not given for. The key goes to that address alone and is
- * never answered. Nothing is stored here: each read asks secwall.
+ * `secwall`: the key is its value and the address its one target. The key
+ * goes to that address alone and is never answered. Over MCP the vault takes a
+ * new address only with the key sent again. Nothing is stored here: each read asks secwall.
  */
 import { getApiKeyById, listApiKeys } from '@mantle/api-keys';
 import { env } from '@mantle/config';
@@ -27,7 +26,9 @@ export const SECWALL_REASONS = ['list', 'attack', 'ban'] as const;
 
 /** Secwall's text is shown and read by agents: a long one is cut. */
 const text = (max: number) => z.string().transform((s) => s.slice(0, max));
-const count = z.number().int().min(0);
+// Not `.int()`: that refuses a sum past the safe integers, so one box that
+// reports a huge count would take the whole answer down.
+const count = z.number().min(0);
 const Counts = z.object({ list: count, attack: count, ban: count });
 const Boxes = z.array(
   z.object({

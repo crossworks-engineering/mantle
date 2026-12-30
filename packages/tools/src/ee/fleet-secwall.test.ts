@@ -137,6 +137,15 @@ describe('readFleetSecwall', () => {
     expect(h.asked).toEqual([]);
   });
 
+  it('still shows the fleet when one box reports a huge count', async () => {
+    const huge = { ...BOXES[1]!, requestsRefused: refused(18014398509481982, 0) };
+    h.answer = (req) =>
+      new URL(req.url).pathname === '/register/boxes'
+        ? Response.json([BOXES[0], huge])
+        : Response.json(BLOCKS);
+    expect(await read()).toMatchObject({ problem: null, blocks: BLOCKS });
+  });
+
   it('says why secwall gave nothing', async () => {
     const problem = async (answer: typeof h.answer) => {
       h.answer = answer;
