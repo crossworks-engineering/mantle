@@ -386,6 +386,7 @@ x-app-env: &app-env
   MANTLE_POLICY_PASSWORD_MIN: ${MANTLE_POLICY_PASSWORD_MIN:-}
   MANTLE_POLICY_ENDPOINT_ALLOW: ${MANTLE_POLICY_ENDPOINT_ALLOW:-}
   MANTLE_POLICY_SIGNIN_COUNTRIES: ${MANTLE_POLICY_SIGNIN_COUNTRIES:-}
+  MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH: ${MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH:-}
   # Company sign-in (docs/oidc-sign-in.md): off unless MANTLE_OIDC_MODE is
   # set in the host .env; empty passes as unset, so a box that sets nothing
   # behaves as before.

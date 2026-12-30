@@ -10,6 +10,7 @@
  *   MANTLE_POLICY_PROVIDER_ALLOW=foundry,local
  *   MANTLE_POLICY_PASSWORD_MIN=12
  *   MANTLE_POLICY_SIGNIN_COUNTRIES=US,ZA
+ *   MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH=US,ZA
  *
  * An empty or missing value is NO rule. A box with every value empty
  * behaves exactly as a box from before this module: no Telegram switch, no
@@ -60,17 +61,10 @@ export type BoxPolicy = Readonly<{
   endpointAllow: readonly string[] | null;
   /** The only countries a person may sign in from (ISO codes, `ZA`). */
   signInCountries: readonly string[] | null;
+  /** The same list on trial: a sign-in from elsewhere is written down and
+   *  goes on. No rule: it refuses nothing. */
+  signInCountriesWatch: readonly string[] | null;
 }>;
-
-const EMPTY: BoxPolicy = Object.freeze({
-  telegram: null,
-  emailSend: null,
-  modelDeny: null,
-  providerAllow: null,
-  passwordMin: null,
-  endpointAllow: null,
-  signInCountries: null,
-});
 
 /** The raw values, as the box .env gives them. */
 export type PolicyEnv = Readonly<{
@@ -81,6 +75,7 @@ export type PolicyEnv = Readonly<{
   passwordMin?: string;
   endpointAllow?: string;
   signInCountries?: string;
+  signInCountriesWatch?: string;
 }>;
 
 function blank(v: string | undefined): boolean {
@@ -112,6 +107,20 @@ const NO_COUNTRY = ['UK', 'EU', 'EZ', 'UN', 'ZZ'];
 
 function isCountryCode(code: string): boolean {
   return /^[A-Z]{2}$/.test(code) && !NO_COUNTRY.includes(code) && REGIONS.of(code) !== undefined;
+}
+
+/** The countries a setting names, and every problem with it. */
+function countries(name: string, value: string | undefined, problems: string[]): string[] | null {
+  if (blank(value)) return null;
+  const codes = list(value!).map((c) => c.toUpperCase());
+  const bad = codes.filter((c) => !isCountryCode(c));
+  if (bad.length) {
+    problems.push(
+      `${name} has a country code it cannot read: ${bad.join(', ')} (two letters each, such as US,ZA; the United Kingdom is GB)`,
+    );
+  }
+  if (!codes.length) problems.push(`${name} is set but names no country`);
+  return codes.filter(isCountryCode);
 }
 
 /**
@@ -198,30 +207,16 @@ export function parsePolicy(raw: PolicyEnv): { policy: BoxPolicy; problems: stri
       problems.push('MANTLE_POLICY_ENDPOINT_ALLOW is read only with MANTLE_POLICY_PROVIDER_ALLOW');
     }
   }
-  let signInCountries: string[] | null = null;
-  if (!blank(raw.signInCountries)) {
-    const codes = list(raw.signInCountries!).map((c) => c.toUpperCase());
-    const bad = codes.filter((c) => !isCountryCode(c));
-    if (bad.length) {
-      problems.push(
-        `MANTLE_POLICY_SIGNIN_COUNTRIES has a country code it cannot read: ${bad.join(', ')} (two letters each, such as US,ZA; the United Kingdom is GB)`,
-      );
-    }
-    if (!codes.length) {
-      problems.push('MANTLE_POLICY_SIGNIN_COUNTRIES is set but names no country');
-    }
-    signInCountries = codes.filter(isCountryCode);
-  }
-  if (
-    telegram === null &&
-    emailSend === null &&
-    modelDeny === null &&
-    providerAllow === null &&
-    passwordMin === null &&
-    signInCountries === null
-  ) {
-    return { policy: EMPTY, problems };
-  }
+  const signInCountries = countries(
+    'MANTLE_POLICY_SIGNIN_COUNTRIES',
+    raw.signInCountries,
+    problems,
+  );
+  const signInCountriesWatch = countries(
+    'MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH',
+    raw.signInCountriesWatch,
+    problems,
+  );
   return {
     policy: Object.freeze({
       telegram,
@@ -231,6 +226,7 @@ export function parsePolicy(raw: PolicyEnv): { policy: BoxPolicy; problems: stri
       passwordMin,
       endpointAllow: endpointAllow ? Object.freeze(endpointAllow) : null,
       signInCountries: signInCountries ? Object.freeze(signInCountries) : null,
+      signInCountriesWatch: signInCountriesWatch ? Object.freeze(signInCountriesWatch) : null,
     }),
     problems,
   };
@@ -245,6 +241,7 @@ function readEnv(): PolicyEnv {
     passwordMin: env('MANTLE_POLICY_PASSWORD_MIN'),
     endpointAllow: env('MANTLE_POLICY_ENDPOINT_ALLOW'),
     signInCountries: env('MANTLE_POLICY_SIGNIN_COUNTRIES'),
+    signInCountriesWatch: env('MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH'),
   };
 }
 
@@ -273,7 +270,10 @@ export function policyProblems(): string[] {
 
 /** At least one rule is set: the Policy panel shows, the boot check runs. */
 export function policySet(): boolean {
-  return boxPolicy() !== EMPTY;
+  // Not rules of their own: the endpoint list needs a provider list, and a
+  // country list on trial refuses nothing.
+  const { endpointAllow: _part, signInCountriesWatch: _onTrial, ...rules } = boxPolicy();
+  return Object.values(rules).some((rule) => rule !== null);
 }
 
 // ── Telegram ────────────────────────────────────────────────────────────────
@@ -501,6 +501,12 @@ export function modelPolicyRefusal(
 /** The only countries a person may sign in from, or null (any). */
 export function signInCountries(): readonly string[] | null {
   return boxPolicy().signInCountries;
+}
+
+/** The countries on trial, or null (none): a sign-in from elsewhere is only
+ *  written down. */
+export function signInCountriesWatch(): readonly string[] | null {
+  return boxPolicy().signInCountriesWatch;
 }
 
 // ── Passwords ───────────────────────────────────────────────────────────────

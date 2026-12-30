@@ -1,6 +1,7 @@
 /**
  * The countries a person may sign in from: the box policy
- * MANTLE_POLICY_SIGNIN_COUNTRIES (docs/policy.md, "Sign-in countries").
+ * MANTLE_POLICY_SIGNIN_COUNTRIES (docs/policy.md, "Sign-in countries"), and
+ * MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH, the same list on trial.
  *
  * The gate asks it once per request, on the rows that begin a session (a
  * route file's `limits.signIn`), after the row's rate limits. With no rule
@@ -16,11 +17,14 @@ import { readFileSync } from 'node:fs';
 import { BlockList, isIP } from 'node:net';
 import { join } from 'node:path';
 import { Reader, type CountryResponse } from 'mmdb-lib';
-import { signInCountries } from '@mantle/config';
+import { signInCountries, signInCountriesWatch } from '@mantle/config';
+import { log } from '@mantle/tracing';
 import { NextResponse } from '@/server/http-compat';
 import { escapeHtml } from '@/server/pages/template';
 import { auditFireAndForget, requestMetaFrom } from '@/lib/audit';
 import { clientIp, clientIpKey } from '@/lib/rate-limit';
+
+const countryLog = log('sign-in-country');
 
 /** What the file holds of an address. */
 type CountryRow = CountryResponse & { country_code?: string };
@@ -114,24 +118,39 @@ function auditRowDue(address: string): boolean {
 /**
  * The refusal of a sign-in from a country that is not on the box's list, or
  * null when it may go on. An address the file does not know is refused: the
- * list says who may come in. A browser that navigates here (a GET of company
+ * list says who may come in. A list on trial (the WATCH setting) only writes
+ * down who it would refuse. A browser that navigates here (a GET of company
  * sign-in) gets a page, every other client a JSON body.
  */
 export function signInCountryRefusal(req: Request): Response | null {
   const allowed = signInCountries();
-  if (!allowed) return null;
-  const country = addressCountry(clientIp(req));
-  if (country === 'local' || (country && allowed.includes(country))) return null;
+  const onTrial = signInCountriesWatch();
+  if (!allowed && !onTrial) return null;
+  let country: string | null;
+  try {
+    country = addressCountry(clientIp(req));
+  } catch (err) {
+    // The file cannot be read. A list on trial stops nobody for that.
+    if (allowed) throw err;
+    countryLog.error('the country file cannot be read:', err);
+    return null;
+  }
+  if (country === 'local') return null;
+  const leavesOut = (list: readonly string[] | null) =>
+    list !== null && !(country && list.includes(country));
+  const refused = leavesOut(allowed);
+  if (!refused && !leavesOut(onTrial)) return null;
   if (auditRowDue(clientIpKey(req))) {
     auditFireAndForget({
       actorEmail: '(sign-in country)',
-      action: 'auth.login_refused',
+      action: refused ? 'auth.login_refused' : 'auth.login_country_watch',
       method: req.method,
       path: new URL(req.url).pathname,
       detail: { reason: 'country', country },
       ...requestMetaFrom(req),
     });
   }
+  if (!refused) return null;
   const error = blockedMessage(country);
   return req.method === 'GET'
     ? blockedPage(error)

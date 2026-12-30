@@ -17,6 +17,7 @@ import {
   policySet,
   resetBoxPolicyForTests,
   signInCountries,
+  signInCountriesWatch,
   telegramAllowed,
   toolPolicyAllows,
   toolRowPolicyAllows,
@@ -30,6 +31,7 @@ const KEYS = [
   'MANTLE_POLICY_PASSWORD_MIN',
   'MANTLE_POLICY_ENDPOINT_ALLOW',
   'MANTLE_POLICY_SIGNIN_COUNTRIES',
+  'MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH',
 ] as const;
 const saved: Record<string, string | undefined> = {};
 
@@ -121,6 +123,17 @@ describe('sign-in countries', () => {
       expect(signInCountries()).toEqual(value.startsWith('US,') ? ['US'] : []);
     },
   );
+  it('a list on trial is no rule: no Policy panel, and nothing is refused', () => {
+    setPolicy({ MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH: 'us, ZA' });
+    expect(signInCountriesWatch()).toEqual(['US', 'ZA']);
+    expect(signInCountries()).toBeNull();
+    expect(policySet()).toBe(false);
+    expect(() => assertEnvShape()).not.toThrow();
+  });
+  it('a list on trial it cannot read stops the box too', () => {
+    setPolicy({ MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH: 'UK' });
+    expect(() => assertEnvShape()).toThrow(/MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH/);
+  });
 });
 
 describe('parsePolicy', () => {
@@ -141,6 +154,7 @@ describe('parsePolicy', () => {
       passwordMin: 12,
       endpointAllow: null,
       signInCountries: null,
+      signInCountriesWatch: null,
     });
   });
 

@@ -4,6 +4,7 @@
  * driven through the gate with its real row, its handler replaced.
  */
 import { Hono } from 'hono';
+import { Reader } from 'mmdb-lib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetBoxPolicyForTests } from '@mantle/config';
 import { gate } from '@/server/middleware/gate';
@@ -38,11 +39,17 @@ const ZA = '196.25.1.1';
 const US = '8.8.8.8';
 const FR = '80.10.246.2';
 const KEY = 'MANTLE_POLICY_SIGNIN_COUNTRIES';
-const saved = process.env[KEY];
+const WATCH = 'MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH';
+const saved = [process.env[KEY], process.env[WATCH]] as const;
 
-function rule(value: string | undefined): void {
-  if (value === undefined) delete process.env[KEY];
-  else process.env[KEY] = value;
+function rule(value: string | undefined, watch?: string): void {
+  for (const [key, v] of [
+    [KEY, value],
+    [WATCH, watch],
+  ] as const) {
+    if (v === undefined) delete process.env[key];
+    else process.env[key] = v;
+  }
   resetBoxPolicyForTests();
 }
 
@@ -50,7 +57,7 @@ beforeEach(() => {
   audited.length = 0;
   rule(undefined);
 });
-afterEach(() => rule(saved));
+afterEach(() => rule(...saved));
 
 /** Call a route through the gate from an address: its real row, and a
  *  handler that only says it ran (200). */
@@ -74,6 +81,7 @@ async function call(key: string, forwardedFor: string): Promise<Response> {
 }
 
 const refusals = () => audited.filter((e) => e.action === 'auth.login_refused');
+const watched = () => audited.filter((e) => e.action === 'auth.login_country_watch');
 
 describe('addressCountry', () => {
   it.each([
@@ -166,6 +174,61 @@ describe('a box with a country list', () => {
     rule('US,ZA');
     expect((await call(key, FR)).status).toBe(200);
     expect(refusals()).toEqual([]);
+  });
+});
+
+describe('a country list on trial', () => {
+  it.each(SIGN_IN_ROUTES)('%s: goes on from another country, and is written down', async (key) => {
+    rule(undefined, 'US,ZA');
+    const res = await call(key, `80.10.247.${10 + SIGN_IN_ROUTES.indexOf(key)}`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('handler');
+    expect(refusals()).toEqual([]);
+    expect(watched()).toEqual([
+      expect.objectContaining({
+        path: key.split(' ')[1],
+        detail: { reason: 'country', country: 'FR' },
+      }),
+    ]);
+  });
+
+  it('writes down an address the file does not know', async () => {
+    rule(undefined, 'US,ZA');
+    expect((await call('POST /api/auth/login', '192.0.2.7')).status).toBe(200);
+    expect(watched()).toEqual([
+      expect.objectContaining({ detail: { reason: 'country', country: null } }),
+    ]);
+  });
+
+  it.each([ZA, US, '10.1.2.3'])('nothing to write from %s', async (ip) => {
+    rule(undefined, 'US,ZA');
+    expect((await call('POST /api/auth/login', ip)).status).toBe(200);
+    expect(audited).toEqual([]);
+  });
+
+  it('beside a list that refuses: each does its own work', async () => {
+    rule('US,ZA,FR', 'US,ZA');
+    expect((await call('POST /api/auth/login', '80.10.247.90')).status).toBe(200);
+    expect(watched()).toHaveLength(1);
+    // India: on neither list.
+    expect((await call('POST /api/auth/login', '49.36.0.1')).status).toBe(403);
+    expect(refusals()).toHaveLength(1);
+    expect(watched()).toHaveLength(1);
+  });
+
+  it('a country file that cannot be read stops nobody, and still refuses under a real list', async () => {
+    vi.spyOn(Reader.prototype, 'get').mockImplementation(() => {
+      throw new Error('cut file');
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      rule(undefined, 'US,ZA');
+      expect((await call('POST /api/auth/login', FR)).status).toBe(200);
+      rule('US,ZA');
+      expect((await call('POST /api/auth/login', US)).status).toBe(500);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });
 

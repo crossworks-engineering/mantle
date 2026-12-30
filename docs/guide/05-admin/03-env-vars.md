@@ -87,6 +87,7 @@ Rules for a company box. Nobody can change them from the app; **Settings** shows
 | `MANTLE_POLICY_ENDPOINT_ALLOW`   | With a provider list: the servers a model route may name. Empty: the box's own endpoints only.      |
 | `MANTLE_POLICY_PASSWORD_MIN`     | The shortest password allowed (8 to 64). A person whose password is too weak changes it at sign-in. |
 | `MANTLE_POLICY_SIGNIN_COUNTRIES` | The only countries people may sign in from, for example `US,ZA`. Put your own country on the list.  |
+| `MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH` | The same list on trial. It refuses nobody and writes sign-ins from other countries in the audit log. |
 
 ## Next
 

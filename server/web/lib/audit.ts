@@ -43,6 +43,9 @@ export type AuditEntry = {
     // or hid the link offer; an admin marked an outside person or removed
     // a login's link.
     | 'auth.login_refused'
+    // A sign-in that the country list on trial would have refused
+    // (MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH, detail.country). It went on.
+    | 'auth.login_country_watch'
     | 'auth.oidc_link_started'
     | 'auth.oidc_linked'
     | 'auth.oidc_unlinked'

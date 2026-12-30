@@ -19,6 +19,7 @@ MANTLE_POLICY_PROVIDER_ALLOW=foundry,local
 MANTLE_POLICY_ENDPOINT_ALLOW=llm.example.internal:1234,corp-ai.openai.azure.com
 MANTLE_POLICY_PASSWORD_MIN=12
 MANTLE_POLICY_SIGNIN_COUNTRIES=US,ZA
+MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH=US,ZA
 ```
 
 A value that is set but cannot be read (a typo such as `of`, a minimum of 6)
@@ -321,6 +322,27 @@ opens company sign-in gets a page with the same words.
 **Put your own country on the list.** A list without it locks you out. The way
 back in is the box `.env`: correct the line and restart. A territory has its
 own code: `US` does not hold Puerto Rico (`PR`).
+
+**Try it first.** `MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH=US,ZA` takes the same
+list and refuses nobody. A sign-in from elsewhere goes on, and the audit log
+gets an `auth.login_country_watch` row with the country and the address. It is
+no rule: the Policy panel does not appear for it. The row is written before the
+password is read, so guesses from outside are in it too. The people the list
+would refuse are the ones who then signed in from the same address:
+
+```sql
+select w.detail->>'country' as country, count(distinct s.id) as sign_ins,
+       count(distinct s.actor_email) as people
+  from audit_log w
+  join audit_log s on s.ip = w.ip and s.action = 'auth.login'
+   and s.created_at between w.created_at - interval '1 minute'
+                        and w.created_at + interval '15 minutes'
+ where w.action = 'auth.login_country_watch'
+ group by 1 order by 2 desc;
+```
+
+Then move the list to `MANTLE_POLICY_SIGNIN_COUNTRIES`. With both set, each
+does its own work.
 
 **One check.** The gate asks it on the rows whose route file says
 `limits: { signIn: true }`, after the row's rate limits

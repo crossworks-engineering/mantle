@@ -46,6 +46,7 @@ const KEYS = [
   'MANTLE_POLICY_PASSWORD_MIN',
   'MANTLE_POLICY_ENDPOINT_ALLOW',
   'MANTLE_POLICY_SIGNIN_COUNTRIES',
+  'MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH',
 ] as const;
 const saved: Record<string, string | undefined> = {};
 beforeEach(() => {
