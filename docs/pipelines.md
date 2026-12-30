@@ -424,7 +424,7 @@ shadow the route of the file does not change.
   no stored answer (`pdfPageKindsOver`): a page with `Decider kind`, or
   `rules: blank`, is never asked again, and its stored row stands over the
   new read. So the pages of an older file get their types, and a second
-  run asks nothing. The same caps hold (the file's cap, the day cap, the
+  run asks nothing. The same caps hold (the file's cap, the
   3-in-a-row stop, the breaker), each ending in the rules; kept answers are
   free. The read's write is the read again's: one conditional write, not
   when the read is poorer (`pdfReadPoorer`) or the database changed, and
@@ -436,7 +436,8 @@ shadow the route of the file does not change.
   answer under the floor), `rules: no answer`
   (asked, none came: a failure, the breaker, the use off), `rules: cap`
   (past the file's cap, the router's `needs.workers.decider`), `rules: day
-cap` (past the box's day cap of paid asks), `rules: not drawn` (no picture:
+cap` (the box's day cap is 0: no paid ask; or a read of before 2026-12-30
+  past it), `rules: not drawn` (no picture:
   the page could not be read, drawn or cut, or is under the decider's
   smallest picture, or its picture is white though an image covers it: a
   scan that did not draw) and `rules: blank` (a white picture of a page no
@@ -456,10 +457,10 @@ cap` (past the box's day cap of paid asks), `rules: not drawn` (no picture:
   extract each answer is kept in the answer cache too (its key holds the
   question, `PDF_PAGE_QUESTIONS`: its text and options, not the router's
   version, so a release between the tries keeps them). An extract tried
-  again takes the kept answers first, free: only a real call takes day-cap
-  room and a place in the file's cap. The day cap stops the run only after
-  a window that turned a page away, so a retry with the day cap full still
-  takes every kept answer.
+  again takes the kept answers first, free: only a real call takes a place
+  in the file's cap. On a box with a day cap of 0 (no paid ask) the run
+  stops only after a window that turned a page away, so a retry still takes
+  every kept answer.
 - **Only pages with a row.** In shadow part 2 runs after the Reader's run,
   so it asks only the pages that have a row in the tab `Pages`; a window
   with no such page is not cut. A live read asks before the Reader, over
@@ -514,9 +515,11 @@ cap` (past the box's day cap of paid asks), `rules: not drawn` (no picture:
   read stays as it is. To give it page types and the M4 lanes, a person
   uploads it again (same name, same folder): the old version goes to file
   history with its paid read, and the new bytes get the page asks.
-- **Limits.** Room is read once a window, so files read at the same time
-  can pass the day cap by up to 25 asks each (the cap paces, it does not
-  lock). Each page ask is one trace step (`decide_pdf_kind`): a 1,000-page
+- **Limits.** The page asks are not in the day cap of paid asks (since
+  2026-12-30): a page past it kept its rules type for good, so its form or
+  drawing never reached its Agent, and the asks of one large upload took the
+  day from the Agents. The file's cap (10,000 pages), the 3-in-a-row stop and
+  the breaker bound them; 1,000 pages are about USD 0.13. Each page ask is one trace step (`decide_pdf_kind`): a 1,000-page
   upload has 1,000 steps in its trace.
 
 **The list row.** `kind` is `router`. `reads` gives the file types, `names`
@@ -1323,8 +1326,7 @@ calls at today's prices) without dropping a page.
 **The spend.** Each paid ask is one trace step named `pipeline_ask`, with
 `use: pipeline_ask` in its meta, in the trace of the run. The PDF router's
 decider asks (`decide_pdf_kind`, `use: pdf_kind`: its one ask of a file and
-its page asks, "Page types") count in the same cap; past it, a page keeps
-its rules type (`rules: day cap`) and is not deferred. The adapter
+its page asks, "Page types") are not in the cap since 2026-12-30. The adapter
 writes the cost on it (`docs/spend-recording.md`). The day count reads these
 steps (`pipelineAsksToday`, `packages/content/src/pipeline-asks.ts`): there
 is no second counter. Two runs at the same time can pass the cap by the few

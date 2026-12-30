@@ -28,7 +28,7 @@ import { llmWorkAllowed } from '@mantle/db';
 import { answerKey, bytesKey, keepAnswer, keptAnswer } from '@mantle/db/answer-cache';
 import type { PdfKindAsk, PdfKindDecision, PdfPageAsk } from '@mantle/files';
 import type { PdfPageDecide, PdfPageDecision } from '@mantle/content/pdf-read';
-import { pipelineAsksDayCap, pipelineAsksToday } from '@mantle/content/pipeline-asks';
+import { pipelineAsksDayCap } from '@mantle/content/pipeline-asks';
 
 /**
  * Ask the decider what an unsure PDF is. `state`: what the PDF router's step
@@ -69,7 +69,6 @@ export type PdfPageDeciderDeps = {
   use(ownerId: string): Promise<PdfPageUse | null>;
   decide: typeof decidePdfPageKind;
   dayCap(): number;
-  today(ownerId: string): Promise<number>;
 };
 
 const DEPS: PdfPageDeciderDeps = {
@@ -77,7 +76,6 @@ const DEPS: PdfPageDeciderDeps = {
   use: (ownerId) => pdfPageUseOf(ownerId),
   decide: (...a) => decidePdfPageKind(...a),
   dayCap: () => pipelineAsksDayCap(),
-  today: (ownerId) => pipelineAsksToday(ownerId),
 };
 
 /**
@@ -94,8 +92,9 @@ const DEPS: PdfPageDeciderDeps = {
  * (an extract tried again pays for none twice; the core takes kept answers
  * first, free, with no day-cap room). The key holds the box's decider model
  * and the question (its text and options, PDF_PAGE_QUESTIONS), so a new
- * model or question asks again and a new router version alone does not. A paid ask counts in the box's day cap
- * (`room`) and goes in the file's one DecideBatch. After
+ * model or question asks again and a new router version alone does not. A paid
+ * ask takes no room of the Agents' day cap; with a day cap of 0 (no paid ask
+ * on this box) there is no `room`. It goes in the file's one DecideBatch. After
  * PAGE_ASK_FAILURES_STOP asks in a row with no answer (any null: a failure,
  * over the limits, no picture part, no choice, no route), or with the
  * breaker open, it says `stop`: the rest of the file keeps its rules.
@@ -123,9 +122,10 @@ export async function pdfPageDeciderOf(
   return {
     live: use.live,
     floor: use.floor,
-    // A count that cannot be read is no room: the pages keep their rules
-    // (`rules: day cap`), never an ask past the cap.
-    room: async () => Math.max(0, d.dayCap() - (await d.today(ownerId).catch(() => Infinity))),
+    // The page asks are held by the file's cap, not by the day: a page past
+    // a day cap kept its rules type for good (2026-12-30). A cap of 0 still
+    // says no paid ask.
+    room: async () => (d.dayCap() > 0 ? Infinity : 0),
     kept: (ask, picture) => keptAnswer<PdfPageDecision>(keyOf(ask, picture).key),
     ask: async (ask, picture) => {
       const { key, fields } = keyOf(ask, picture);

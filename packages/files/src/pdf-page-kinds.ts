@@ -108,7 +108,8 @@ export const PAGE_KIND_FROM = {
   noAnswer: 'rules: no answer',
   /** Past the file's cap of page asks (the router's needs.workers.decider). */
   cap: 'rules: cap',
-  /** Past the box's day cap of paid asks (MANTLE_PIPELINE_ASKS_PER_DAY). */
+  /** The box allows no paid ask (MANTLE_PIPELINE_ASKS_PER_DAY is 0), or a
+   *  read of before 2026-12-30 past the day cap, which these asks were in. */
   dayCap: 'rules: day cap',
   /** No picture: the page could not be read, drawn or cut, or its picture
    *  is under the decider's smallest size. */

@@ -9,7 +9,7 @@
  *    holds the box's decider model and the question (its text and options),
  *    not the router's version;
  *  - it carries the box's mode (live) and floor, for the read (M4);
- *  - the room of the day cap;
+ *  - the page asks take no room of the day cap, and a cap of 0 stops them;
  *  - 3 nulls in a row (a failure or any other no answer), or the breaker
  *    open, say `stop`.
  */
@@ -52,7 +52,6 @@ function deps(over: Partial<Deps> & { answer?: 'ok' | 'fail' | 'skip' | 'none' }
     allowed: async () => true,
     use: async () => USE,
     dayCap: () => 100,
-    today: async () => 40,
     decide: (async (_o: string, fields: unknown, _p: Buffer, batch?: any) => {
       calls.push(fields);
       if (over.answer === 'fail') batch.failed += 1;
@@ -98,18 +97,11 @@ describe('the page asks of a file', () => {
     expect(await other!.kept(ASK, Buffer.from('pixels'))).toBeNull();
   });
 
-  it('the room is the day cap less the asks of the last 24 hours', async () => {
+  it('the day cap does not hold the page asks; a cap of 0 stops them', async () => {
     const asker = await pdfPageDeciderOf('o', 'n', deps().d);
-    expect(await asker!.room()).toBe(60);
-    const full = await pdfPageDeciderOf('o', 'n', deps({ today: async () => 500 }).d);
-    expect(await full!.room()).toBe(0);
-    // A count that cannot be read: no room.
-    const lost = await pdfPageDeciderOf(
-      'o',
-      'n',
-      deps({ today: async () => Promise.reject(new Error('db down')) }).d,
-    );
-    expect(await lost!.room()).toBe(0);
+    expect(await asker!.room()).toBe(Infinity);
+    const none = await pdfPageDeciderOf('o', 'n', deps({ dayCap: () => 0 }).d);
+    expect(await none!.room()).toBe(0);
   });
 
   it('a paid answer is kept; kept reads it back with no call; the picture name is not what is asked', async () => {

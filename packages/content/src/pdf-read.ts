@@ -288,7 +288,7 @@ export type PdfPageDecide = {
   live: boolean;
   /** The floor a page answer's route sum must reach to be used. */
   floor: number;
-  /** The paid asks the box's day cap leaves now. */
+  /** The paid page asks the box leaves now (0: it allows none). */
   room(): Promise<number>;
   /** The answer kept for this ask (the answer cache: an extract tried
    *  again), or null. Free: it takes no room and no place in the file's

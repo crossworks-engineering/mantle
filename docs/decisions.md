@@ -720,15 +720,14 @@ and what it is not: `pid`, `pfd`, `isometric`, `equipment_drawing`,
     choice), or the breaker open, stop the asks of the file; its other pages
     keep their rules type.
   - **Cost.** About USD 0.13 per 1,000 pages (the bench's measure, 3,103
-    input tokens a page). Each paid ask counts in the box's day cap of paid
-    asks (docs/pipelines.md, "The day cap") and is kept in the answer cache
+    input tokens a page). Each paid ask is kept in the answer cache
     (kind `decider`, its key holds the question, `PDF_PAGE_QUESTIONS`, not
     the router's version), so an extract tried again pays for no page
     twice, also across a release. The core reads the cache first: a kept
-    answer takes no day-cap room and no place in the file's cap.
-  - **Roll note.** The file's one ask of part 1 and every page ask now count
-    in the Agents' day cap of paid asks on every box (`pipelineAsksToday`
-    counts `meta.use = pdf_kind`). This is a tightening.
+    answer takes no place in the file's cap.
+  - **The day cap.** Since 2026-12-30 these asks are not in the Agents' day
+    cap of paid asks (docs/pipelines.md, "Page types", Limits); a day cap of
+    0 still stops the page asks.
 
 ### `scan_read_check` (built; ships `live`)
 
