@@ -742,7 +742,7 @@ address (`?box=<id>&section=compute`), so a link opens the same view.
 The Security screen on the CC (`/admin/fleet/security`) shows how the machine
 of each box is protected: the system and its version, the firewall, the guard
 against password guessing, SSH, updates and a waiting restart, open ports, the
-certificate, the clock, disk encryption, company sign-in and the edge guard.
+certificate, the clock, disk encryption, company sign-in and the edge guard (see "Secwall").
 The boxes that need a look are first. `?box=<id>` opens one (`self` is this
 box).
 
