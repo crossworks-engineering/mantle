@@ -79,6 +79,7 @@ timeout-loop packages/db/src/resolve-owner.ts the caller's actor: the wait for t
 timeout-loop packages/db/src/test-support.ts none: test helpers' poll and retry sleeps
 timeout-loop packages/db/src/viewer-roles.ts the caller's actor: a retry sleep
 timeout-loop server/api/src/agent/runtime.ts system(timer:summarize) for the summarize debounce
+timeout-loop server/web/lib/auth/country-list.ts system(boot:country-list) per round: the signed sign-in country list, every ten minutes, only with its two .env lines set (docs/policy.md)
 timeout-loop server/web/lib/control/worker-model.ts the caller's actor (the control-center actor of the signed call): a deadline on the catalog check, no work of its own
 timeout-loop server/web/lib/ee/switchboard/connector.ts system(worker:push-notify): the wait before it connects again
 timeout-loop server/web/lib/push/login-notice-handler.ts system(worker:push-notify), carried by the batching timer

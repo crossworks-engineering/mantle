@@ -105,6 +105,9 @@ export const ACTOR_BINDER_PINS = {
   'server/api/src/workflows/runs-worker-turn.ts': 1,
   'server/mcp/src/server.ts': 2,
   'server/mcp/src/stdio-actor.ts': 2,
+  // The signed sign-in country list (docs/policy.md): each round's read and
+  // write of the kept list and its audit row, as system(boot:country-list).
+  'server/web/lib/auth/country-list.ts': 1,
   'server/web/lib/auth/session.ts': 2,
   'server/web/lib/share-gate.ts': 1,
   'server/web/lib/sidecar.ts': 1,
