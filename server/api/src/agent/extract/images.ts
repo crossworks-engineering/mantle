@@ -1209,8 +1209,8 @@ export async function stampBookPagePictures(
   sha: string,
 ): Promise<PicturesPart> {
   const live = await pdfPageLiveOf(ownerId);
-  // The office lane only: a form page the form Agent reads has no page
-  // picture (formLaneMaxOf; one past it is an office page and has one).
+  // The pages the office Agent reads (pageLanesOf): in a book every scanned
+  // page; a typed form page the form Agent alone reads has no page picture.
   const formMax = await formLaneMaxOf(ownerId, fileId);
   const marked = await bookVisionPageSetOf({ id: fileId, sha256: sha }, live, formMax);
   const found = Math.max(

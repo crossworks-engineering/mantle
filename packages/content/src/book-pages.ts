@@ -2,8 +2,8 @@
  * The pages of a PDF its Agents read (pageLanesOf; plan page c607711a,
  * M4: by the lanes of the pages). A book: the rows of the book reader's tab
  * `Pages` whose `Method` is `vision` (a scanned page, Why `scan`, for the
- * Scan reader; a figure, for vision; a book read by an older reader: pages
- * OCR read badly), but those of the drawing lane. The Agent `pdf-page-read`
+ * Scan reader, whatever its type; a figure, for vision; a book read by an
+ * older reader: pages OCR read badly). The Agent `pdf-page-read`
  * gets them as `state.visionPages` (agentInputOf, ./file-database.ts), so it
  * asks for no typed page. The drawing Agent `pdf-sheet-read` gets the
  * drawing-lane pages, and the form Agent `pdf-form-read` the form-lane
@@ -75,10 +75,14 @@ export type PageLanes = {
  * each page's `Method`: office; else drawing).
  * So with no used answer every Agent reads as before M4.
  *
- * - The office Agent reads, in a book, the pages its reader marked
- *   (`Method` `vision`; the Scan reader those of `Why` `scan`) that are of
- *   the office lane; in a drawing file, its office-lane pages with no text
- *   layer (Class `scan`, `raster_with_text`), for the Scan reader.
+ * - The office Agent reads, in a book, every scanned page (`Method`
+ *   `vision`, `Why` `scan`: the Scan reader), a form and a drawing page too:
+ *   that read is the page's text, and the file's summary, facts and
+ *   passages come from the page text alone. The form Agent and the drawing
+ *   Agent read their fields and tags of it beside. Of the other pages its
+ *   reader marked, those of the office lane. In a drawing file, its
+ *   office-lane pages with no text layer (Class `scan`,
+ *   `raster_with_text`), for the Scan reader.
  * - On a live box (`live`: the box's `uses.pdf_kind.mode`, which its
  *   caller reads) it also reads a page whose picture is kept (Jason,
  *   2026-11-23): an answer under PDF_PAGE_PICTURE_BELOW (`decider`, or
@@ -92,11 +96,10 @@ export type PageLanes = {
  *   rule, no second detector), the first `formMax` of them. `formMax` is
  *   what the form Agent will read of this file (formLaneMaxOf, in
  *   ./file-database.ts: 0 when it is off where the file lives, or the file
- *   is past its size). Such a page is not the office Agent's, so the Scan
- *   reader does not read it as text (a page of a live read under 0.75 keeps
- *   its picture and is read by both, as any such page). A form page past
- *   `formMax` is an office page, as before the form lane: no form page is
- *   read by nobody.
+ *   is past its size). In a drawing file such a page is not the office
+ *   Agent's (a page of a live read under 0.75 keeps its picture and is read
+ *   by both, as any such page). A form page past `formMax` is an office
+ *   page, as before the form lane: no form page is read by nobody.
  */
 export function pageLanesOf(rows: readonly LaneRow[], live = false, formMax = 0): PageLanes {
   // A book's tab Pages says how each page was read (`Method`, the book
@@ -125,7 +128,7 @@ export function pageLanesOf(rows: readonly LaneRow[], live = false, formMax = 0)
       typeof conf === 'number' &&
       conf < PDF_PAGE_PICTURE_BELOW;
     const marked = book
-      ? r.Method === VISION_METHOD && lane === 'office'
+      ? r.Method === VISION_METHOD && (lane === 'office' || r.Why === SCAN_WHY)
       : lane === 'office' && typeof r.Class === 'string' && NO_TEXT_CLASSES.includes(r.Class);
     const scanned = marked && (!book || r.Why === SCAN_WHY);
     if (marked || keep) office.push(page);
@@ -162,8 +165,8 @@ const BLANK_METHOD = 'blank';
  * page types. Only a book (`kind`, the router's) can be mixed. A blank page
  * (`Method` blank) is in no group. The lane of a page is pageLanesOf's,
  * with no cap on the form pages (D1 counts the groups, not what the form
- * Agent reads): form, drawing, and of the office lane a scanned page (Why
- * `scan`); every other page is typed. Mixed: 2 or more groups. Pure.
+ * Agent reads): form, drawing, and of the other pages a scanned one (Why
+ * `scan`); the rest is typed. Mixed: 2 or more groups. Pure.
  */
 export function pdfGroupsOf(rows: readonly LaneRow[], kind: string | undefined): PdfGroups {
   const lanes = pageLanesOf(rows, false, Number.MAX_SAFE_INTEGER);
@@ -180,8 +183,9 @@ export function pdfGroupsOf(rows: readonly LaneRow[], kind: string | undefined):
   const keep = (of: readonly number[] | null) => (of ?? []).filter((n) => !blank.has(n));
   const form = keep(lanes.form);
   const drawing = keep(lanes.drawing);
-  const scan = keep(lanes.scan);
-  const other = new Set([...form, ...drawing, ...scan]);
+  const own = new Set([...form, ...drawing]);
+  const scan = keep(lanes.scan).filter((n) => !own.has(n));
+  const other = new Set([...own, ...scan]);
   const typed = pages.filter((n) => !other.has(n));
   const groups = [typed, scan, form, drawing].filter((g) => g.length > 0).length;
   const last = rows.reduce((m, r) => {
@@ -305,10 +309,10 @@ export async function drawingLanePagesOf(sqlite: string): Promise<number[] | nul
 }
 
 /**
- * The pages of a book at these bytes its reader left to vision (the office
- * lane), as a set: the pages a book's page pictures are counted against
- * (each has its page picture, saved by the Agent, G1). Empty when the
- * database has no such tab or cannot be read.
+ * The pages of a book at these bytes the office Agent reads, as a set: the
+ * pages a book's page pictures are counted against (each has its page
+ * picture, saved by the Agent, G1). Empty when the database has no such tab
+ * or cannot be read.
  */
 export async function bookVisionPageSetOf(
   file: {
@@ -356,8 +360,8 @@ export async function bookPagePictureSetOf(
 export type BookScanEvidence = { lines: number | null; paper: string | null };
 
 /**
- * The pages the Scan reader reads (pageLanesOf: in a book, the office-lane
- * pages marked `vision` with Why `scan`; in a drawing file, its office-lane
+ * The pages the Scan reader reads (pageLanesOf: in a book, the pages
+ * marked `vision` with Why `scan`; in a drawing file, its office-lane
  * pages with no text layer), in order, at most PIPELINE_ASK_PAGE_MAX of
  * them. [] when the tab cannot be read (a book read by an older reader has
  * no Why: read it again to read its scans).

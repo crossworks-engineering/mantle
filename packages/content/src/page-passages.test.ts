@@ -173,21 +173,20 @@ describe("a book's form pages (the form lane; the audit of the form pipeline)", 
     return id;
   };
 
-  it("the core's picture pass leaves out the scans of office and form pages: no form page is paid twice", async () => {
+  it("the core's picture pass leaves out the scans of office and form pages: no scan is described twice", async () => {
     const id = formBook();
-    // The form Agent reads both form pages: the office lane is page 3 only,
-    // and the pictures left out are of pages 1, 2 and 3.
-    expect([...(await bookVisionPageSetOf({ id, sha256: SHA }, false, 40))]).toEqual([3]);
+    // The office Agent reads the text of every scan, a form page too, so the
+    // pictures left out are of pages 1, 2 and 3.
+    expect([...(await bookVisionPageSetOf({ id, sha256: SHA }, false, 40))]).toEqual([1, 2, 3]);
     expect([...(await bookPagePictureSetOf({ id, sha256: SHA }, false, 40))].sort()).toEqual([
       1, 2, 3,
     ]);
-    // The form Agent reads one: page 2 is an office page (its page picture
-    // is the office Agent's). The same pages are left out.
-    expect([...(await bookVisionPageSetOf({ id, sha256: SHA }, false, 1))]).toEqual([2, 3]);
+    // The form Agent reads one: the same pages are left out.
+    expect([...(await bookVisionPageSetOf({ id, sha256: SHA }, false, 1))]).toEqual([1, 2, 3]);
     expect([...(await bookPagePictureSetOf({ id, sha256: SHA }, false, 1))].sort()).toEqual([
       1, 2, 3,
     ]);
-    // The form Agent off: every form page is the office Agent's.
+    // The form Agent off: the same.
     expect(await bookVisionPageCountOf({ id, sha256: SHA }, false, 0)).toBe(3);
     expect((await bookPagePictureSetOf({ id: randomUUID(), sha256: SHA }, false, 40)).size).toBe(0);
   });

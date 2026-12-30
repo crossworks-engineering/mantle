@@ -489,9 +489,9 @@ cap` (the box's day cap is 0: no paid ask; or a read of before 2026-12-30
   answer, else its file's lane (a book: office; else drawing), so with no
   used answer every Agent reads as before (`pageLanesOf`,
   `packages/content/src/book-pages.ts`). PDF page read (`pdf-page-read`,
-  1.3.0) reads the office-lane pages that need a paid read: a book's marked
-  pages but those of the drawing lane, and a drawing's office pages with no
-  text layer (Class `scan`, `raster_with_text`, for the Scan reader). PDF
+  1.3.0) reads the pages that need a paid read: a book's scanned pages of
+  every lane and its other marked pages of the office lane, and a drawing's
+  office pages with no text layer (Class `scan`, `raster_with_text`, for the Scan reader). PDF
   sheet read (`pdf-sheet-read`, 1.2.0) reads the pages the core names
   (`state.drawingPages`), the first 10: a book's drawing-lane pages, and in
   a drawing file every page but those the Scan reader reads. A file with
@@ -1808,9 +1808,14 @@ writes its fields as rows.
   the office sum, and it votes office for the frame, so a file of forms
   stays a book.
 - **The lanes.** `pageLanesOf` (`packages/content/src/book-pages.ts`) gives
-  a form page to the form lane, not to the office lane: the Scan reader
-  does not read it as text. A form page of a live read under 0.75 keeps its
-  picture as any page does, and so is read by both Agents. The core gives
+  a form page to the form lane. In a book the Scan reader reads its text
+  too, when it is a scan (since 2026-12-30): the file's text, summary, facts
+  and passages come from the page text, so a form page the form Agent alone
+  read gave no fact. A drawing page of a book the same: the sheet read gives
+  its title block and tags, for 10 pages at most, and no text. That is one
+  more cheap read for such a page (about USD 0.001), with its page picture.
+  A form page of a live read under 0.75 keeps its picture as any page does,
+  and so is read by both Agents. The core gives
   the form-lane pages to an Agent that says `produces.form` as
   `state.formPages` (`agentInputOf`); with none, its run is skipped with no
   parser job.
@@ -1829,7 +1834,8 @@ writes its fields as rows.
   picture of an office page and of a form-lane page (`bookPagePictureSetOf`):
   the form Agent reads that page from its own picture, so its scan is not
   saved as a picture of its own with a paid description. The page picture
-  count (`data.images.pages`) still counts the office lane only.
+  count (`data.images.pages`) counts the pages PDF page read reads: in a
+  book every scanned page, a form or a drawing too.
 - **The Agent.** `pdf-form-read` draws each form page whole at 144 dots an
   inch (the phase 0 bench's size: a Letter page is 1224 x 1584) and asks
   the vision worker one form ask a page, keyed `page-<N>`, 40 pages at most

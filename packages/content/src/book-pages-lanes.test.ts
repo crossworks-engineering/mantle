@@ -52,14 +52,16 @@ describe('pageLanesOf', () => {
     });
   });
 
-  it("a book: a drawing-lane page is the drawing Agent's, not the Scan reader's", () => {
+  it('a book: the Scan reader reads a scanned drawing page too, beside the drawing Agent', () => {
     expect(
       pageLanesOf([
         book(1, 'vision', 'scan', used('document')),
         book(2, 'vision', 'scan', used('pid')),
         book(3, 'text', null, used('isometric')),
       ]),
-    ).toEqual({ office: [1], scan: [1], drawing: [2, 3], form: [] });
+    ).toEqual({ office: [1, 2], scan: [1, 2], drawing: [2, 3], form: [] });
+    // A figure of the drawing lane stays the drawing Agent's alone.
+    expect(pageLanesOf([book(1, 'vision', 'figure', used('pid'))]).office).toEqual([]);
   });
 
   it("a drawing file: an office page with no text layer is the office Agent's", () => {
@@ -94,8 +96,9 @@ describe('pageLanesOf', () => {
     });
   });
 
-  it("a used answer `form` is the form Agent's, not the Scan reader's (plan page fd3aac43)", () => {
-    // A book: the form page leaves the office lane; a datasheet page stays.
+  it("a used answer `form` is the form Agent's; in a book the Scan reader reads its text too", () => {
+    // A book: a scanned form page is read by both; a datasheet page by the
+    // Scan reader alone.
     expect(
       pageLanesOf(
         [
@@ -107,7 +110,7 @@ describe('pageLanesOf', () => {
         false,
         FORM_ON,
       ),
-    ).toEqual({ office: [2], scan: [2], drawing: [4], form: [1, 3] });
+    ).toEqual({ office: [1, 2, 3], scan: [1, 2, 3], drawing: [4], form: [1, 3] });
     // A drawing file: a scanned form page is no Scan reader page.
     expect(
       pageLanesOf(
@@ -125,18 +128,18 @@ describe('pageLanesOf', () => {
       book(3, 'vision', 'scan', used('form')),
       book(4, 'vision', 'scan', used('document')),
     ];
-    // The cap: the first 2 form pages are the form Agent's, page 3 the
-    // office Agent's (a scan: the Scan reader's). Page 2 has a text layer:
-    // the book reader read it, so it is in no Agent's lane past the cap.
+    // The cap: the first 2 form pages are the form Agent's. The scans are
+    // the Scan reader's whatever the cap. Page 2 has a text layer: the book
+    // reader read it, so it is in no Agent's lane past the cap.
     expect(pageLanesOf(rows, false, 2)).toEqual({
-      office: [3, 4],
-      scan: [3, 4],
+      office: [1, 3, 4],
+      scan: [1, 3, 4],
       drawing: [],
       form: [1, 2],
     });
     expect(pageLanesOf(rows, false, 1)).toEqual({
-      office: [3, 4],
-      scan: [3, 4],
+      office: [1, 3, 4],
+      scan: [1, 3, 4],
       drawing: [],
       form: [1],
     });
@@ -169,7 +172,7 @@ describe('pageLanesOf', () => {
   it('a form page of a live read under 0.75 keeps its picture, as any page', () => {
     expect(pageLanesOf([book(1, 'vision', 'scan', used('form', 0.7))], true, FORM_ON)).toEqual({
       office: [1],
-      scan: [],
+      scan: [1],
       drawing: [],
       form: [1],
     });

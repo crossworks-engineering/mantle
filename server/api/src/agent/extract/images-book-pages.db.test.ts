@@ -11,9 +11,7 @@
  *    core's own part (`embedded`) is left as it is;
  *  - a picture of older bytes keeps its own text, and a page picture of new
  *    bytes goes to a folder of their own;
- *  - a form page the form Agent reads has no page picture to wait for; with
- *    the form Agent off where the book lives it is an office page, and has
- *    (formLaneMaxOf, the audit of the form pipeline).
+ *  - a scanned form page the form Agent reads has its page picture too.
  *
  *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/api/src/agent/extract/images-book-pages.db.test.ts
  */
@@ -257,26 +255,13 @@ describe.skipIf(!URL)("a book's page pictures, saved by its Agent", () => {
     ).toBe(0);
   });
 
-  it('a form page the form Agent reads waits for no page picture; off where the book lives, it does', async () => {
-    // Pages 2 and 4 scanned; page 4 a used answer `form`.
+  it('a scanned form page the form Agent reads waits for its page picture too', async () => {
+    // Pages 2 and 4 scanned; page 4 a used answer `form`: the Scan reader
+    // reads the text of both.
     const b = await book([2, 4], [4]);
     expect(await extract(() => images.stampBookPagePictures(anchor, b.id, b.sha))).toEqual({
       kept: 0,
-      found: 1,
+      found: 2,
     });
-    // The form Agent off in the book's workspace: page 4 is the office
-    // Agent's again (read, as before the form lane), so it waits too.
-    await su(sqlTag`insert into pipeline_state (owner_id, pipeline_id, off_in)
-      values (${anchor}, 'pdf-form-read', array[${team}]::uuid[])
-      on conflict (owner_id, pipeline_id) do update set off_in = excluded.off_in`);
-    try {
-      expect(await extract(() => images.stampBookPagePictures(anchor, b.id, b.sha))).toEqual({
-        kept: 0,
-        found: 2,
-      });
-    } finally {
-      await su(sqlTag`delete from pipeline_state where owner_id = ${anchor}
-        and pipeline_id = 'pdf-form-read'`);
-    }
   });
 });

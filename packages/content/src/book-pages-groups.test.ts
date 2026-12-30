@@ -49,6 +49,15 @@ describe('pdfGroupsOf: which books are mixed', () => {
     expect(pdfGroupsOf(rows, 'book')).toMatchObject({ mixed: true, scan: [1], drawing: [2] });
   });
 
+  it('a scanned form or drawing page is in its own group only', () => {
+    const rows = [
+      page(1, 'vision', 'scan'),
+      page(2, 'vision', 'scan', used('form')),
+      page(3, 'vision', 'scan', used('pid')),
+    ];
+    expect(pdfGroupsOf(rows, 'book')).toMatchObject({ scan: [1], form: [2], drawing: [3] });
+  });
+
   it('not a book: never mixed', () => {
     const rows = [page(1, 'text'), page(2, 'vision', 'scan')];
     expect(pdfGroupsOf(rows, 'pid').mixed).toBe(false);
