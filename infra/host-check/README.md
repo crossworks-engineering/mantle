@@ -14,12 +14,14 @@ tools, in a container that lives for a second:
 
 | Setting | Why |
 |---|---|
-| the host's disk at `/host`, read only | the checks read settings files and use the host's own commands |
+| the host's disk at `/host`, read only | the checks read settings files and use the host's own commands. Docker before 25, or a kernel before 5.12, leaves the disks mounted below it writable; the script writes to none |
 | `--network host`, `--pid host` | the firewall and the open ports of the host, and an answer from systemd |
 | all rights dropped but `SYS_CHROOT`, `NET_ADMIN`, `NET_RAW` | step into `/host`; the kernel shows its firewall rules to no one without the other two |
-| `no-new-privileges`, 256 MB, low CPU weight, 60 seconds at most | it can gain nothing and cannot slow the box |
+| `no-new-privileges`, 256 MB, low CPU weight, 60 seconds at most | it cannot slow the box |
 
-No request starts it and no request gives it input: a Control Center only reads
+The container is as trusted as the updater that starts it, which holds Docker
+itself. What keeps it safe is that it runs this one script and nothing else: no
+request starts it and no request gives it input: a Control Center only reads
 the last result. The result is `host.json` in the updater's signal folder. When a
 run fails the last result stays, and its own time says how old it is.
 
@@ -36,17 +38,20 @@ screen says "Not known": the script never guesses.
 | `at` | when it ran (UTC) |
 | `os` | the system's id and version, and the day its free support ends |
 | `firewall` | `on`: the kernel refuses incoming traffic by default. `partial`: only for IPv4, while the machine has a public IPv6 address. `off`: it lets everything in |
-| `bans` | the program that bans who guesses passwords (fail2ban, CrowdSec or SSHGuard), whether it watches SSH, and how many addresses are banned now |
-| `ssh` | whether SSH runs, whether it takes a password, and whether root may sign in (`no`, `keys`, `yes`): the settings the server runs with, not a file's text |
+| `bans` | the program that bans who guesses passwords (fail2ban, CrowdSec or SSHGuard), whether it watches SSH, and how many addresses are banned now. CrowdSec without its firewall bouncer refuses no one, so its state is then `null` |
+| `ssh` | whether SSH runs, whether it takes a password, and whether root may sign in (`no`, `keys`, `yes`), as `sshd` itself reads its settings. A `Match` block that opens either for some people counts as `yes` |
 | `updates` | whether security updates install by themselves, how many updates wait (security ones apart), when the list was last fetched, and whether a restart waits |
 | `ports` | TCP ports that listen on every address |
-| `diskEncrypted` | whether the disk under the stack is encrypted by the system |
+| `diskEncrypted` | whether the disk under the data is encrypted by the system |
 | `clockSynced` | whether the clock follows a time server |
 | `certEnds` | the last day of the certificate the front door shows |
-| `guard` | the [edge guard](../edge-guard/README.md) of the running front door: `off`, `watch` or `on`, and whether it takes its list from your own [secwall](../secwall/README.md) |
+| `guard` | the [edge guard](../edge-guard/README.md) of the running front door: `off` (also when it did not load), `watch` or `on`, and whether it takes its list from your own [secwall](../secwall/README.md) |
 
 ## What it cannot see
 
+- SSH settings changed on the disk while the server still runs with the old
+  ones, and options given on the server's command line.
+- What single firewall rules let in: it looks at the default, not at each rule.
 - A firewall outside the machine (a cloud provider's network rules).
 - Docker's published ports pass the host's firewall. So `ports` lists them also
   when the firewall is on. Docker with `userland-proxy: false` hides them from

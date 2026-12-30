@@ -1454,7 +1454,8 @@ T="$WORK/host-check"; fake_stack "$T"; mkdir -p "$T/state"
 HC_DOCKER='docker() {
   case "$*" in
     *"{{.Image}}"*mantle_web) echo sha256:running ;;
-    *Config.Env*mantle_caddy) printf "MANTLE_EDGE_GUARD=watch\nMANTLE_EDGE_GUARD_LIST=https://list.example.com\nMANTLE_EDGE_GUARD_LIST_KEY=notthis\nMANTLE_SITE_ADDRESS=https://brain.example.com:443, www.example.com\n" ;;
+    exec*mantle_caddy*/proc/1/environ*) echo watch ;;
+    *Config.Env*mantle_caddy) printf "MANTLE_EDGE_GUARD=on\nMANTLE_EDGE_GUARD_LIST=https://list.example.com\nMANTLE_EDGE_GUARD_LIST_KEY=notthis\nMANTLE_SITE_ADDRESS=https://brain.example.com:443, www.example.com\n" ;;
     run*) printf "%s\n" "$*" >> "$FAKE_IMG/run"; printf "%s\n" "$HC_OUT" ;;
   esac
 }
@@ -1466,12 +1467,12 @@ check "host check: its line goes to host.json" grep -q '^{"schema":1,"at"' "$T/s
 check "host check: the running image, the host read-only, all rights dropped" sh -c "
   grep -q -- '-v /:/host:ro' '$T/img/run' && grep -q -- '--cap-drop ALL' '$T/img/run' \
   && grep -q -- '--entrypoint sh sha256:running' '$T/img/run' && ! grep -qE 'privileged|docker.sock|SYS_ADMIN' '$T/img/run'"
-check "host check: told the guard's mode and the first site name, never the list's key" sh -c "
+check "host check: told the guard's live mode and the first site name, never the list's key" sh -c "
   grep -q 'HC_GUARD=watch -e HC_LISTS=1 -e HC_SITE=brain.example.com -e' '$T/img/run' && ! grep -q notthis '$T/img/run'"
 hc_run 'sh: cannot open /app/release/host-check.sh'
 check "host check: a failed run keeps the last answer and leaves no temp file" sh -c "
   grep -q '\"schema\":1' '$T/sig/host.json' && test ! -e '$T/sig/host.json.tmp'"
-printf 'MANTLE_HOST_CHECK=off\n' >> "$T/stack/.env"
+printf 'MANTLE_HOST_CHECK="off"\n' >> "$T/stack/.env"
 hc_run '{"schema":1,"at":"2026-12-30T10:00:00Z"}'
 check "host check: off runs nothing and removes the file" sh -c "test ! -e '$T/img/run' && test ! -e '$T/sig/host.json'"
 check "host-check.sh parses as POSIX sh" "$SH" -n "$ROOT/infra/host-check/host-check.sh"

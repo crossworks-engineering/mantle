@@ -15,7 +15,13 @@ import { signalDir } from './services';
 
 /** `shape`, or null for anything else (also for a field that is missing). */
 const orNull = <T extends z.ZodTypeAny>(shape: T) => shape.nullable().catch(null);
-const day = orNull(z.string().regex(/^\d{4}-\d{2}-\d{2}$/));
+const isDate = (v: string) => !Number.isNaN(Date.parse(v));
+const day = orNull(
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine(isDate),
+);
 const yes = orNull(z.boolean());
 const count = orNull(z.number().int().min(0).max(1_000_000));
 /** A part that is missing or no object reads as all "not known". */
@@ -27,7 +33,10 @@ const part = <T extends z.ZodRawShape>(shape: T) =>
 
 const HostCheckShape = z.object({
   schema: z.literal(1),
-  at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/),
+  at: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
+    .refine(isDate),
   os: part({
     id: orNull(z.string().regex(/^[a-z][a-z0-9_-]{0,19}$/)),
     version: orNull(z.string().regex(/^\d{1,8}(\.\d{1,8}){0,3}( LTS)?$/)),

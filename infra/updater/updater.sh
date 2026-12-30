@@ -2253,13 +2253,23 @@ caddy_env() {
 }
 
 host_check() {
-  if [ "$(env_val MANTLE_HOST_CHECK)" = off ]; then rm -f "$SIG/host.json"; return 0; fi
+  case "$(env_val MANTLE_HOST_CHECK)" in
+    off | '"off"' | "'off'") rm -f "$SIG/host.json"; return 0 ;;
+  esac
   hc_img=$(container_image mantle_web)
   [ -n "$hc_img" ] || return 0
   hc_lists=""
   [ -z "$(caddy_env MANTLE_EDGE_GUARD_LIST)" ] || hc_lists=1
   # The first site name, without a scheme, a port or a path.
   hc_site=$(caddy_env MANTLE_SITE_ADDRESS | sed -e 's/[, ].*//' -e 's#^[a-z]*://##' -e 's#[:/].*##')
+  # The guard as it runs: one that did not load switches itself off
+  # (infra/edge-guard/entrypoint.sh), and only the live process says so.
+  # shellcheck disable=SC2016  # expanded in the container, not here
+  hc_guard=$(run_bounded 10 docker exec mantle_caddy sh -c \
+    'e=$(xargs -0 -n 1 < /proc/1/environ) && g=$(echo "$e" | sed -n "s/^MANTLE_EDGE_GUARD=//p") && echo "${g:-off}"' 2>/dev/null)
+  # The disk that holds the data, which may not be the stack's own.
+  hc_dir=$(env_val MANTLE_DATA_DIR)
+  case "$hc_dir" in /*) ;; *) hc_dir="$STACK" ;; esac
   docker rm -f mantle_host_check > /dev/null 2>&1
   # shellcheck disable=SC2016  # expanded in the container, not here
   run_bounded 60 docker run --rm --init --name mantle_host_check \
@@ -2267,8 +2277,8 @@ host_check() {
     --cap-add SYS_CHROOT --cap-add NET_ADMIN --cap-add NET_RAW \
     --security-opt no-new-privileges --memory 256m --cpu-shares 256 \
     -v /:/host:ro --tmpfs /host/tmp \
-    -e HC_GUARD="$(caddy_env MANTLE_EDGE_GUARD)" -e HC_LISTS="$hc_lists" \
-    -e HC_SITE="$hc_site" -e HC_DIR="$STACK" \
+    -e HC_GUARD="$hc_guard" -e HC_LISTS="$hc_lists" \
+    -e HC_SITE="$hc_site" -e HC_DIR="$hc_dir" \
     --entrypoint sh "$hc_img" -c 'exec chroot /host sh -s < /app/release/host-check.sh' \
     > "$SIG/host.json.tmp" 2> /dev/null
   docker rm -f mantle_host_check > /dev/null 2>&1

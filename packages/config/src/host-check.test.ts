@@ -42,7 +42,15 @@ describe('shapeHostCheck', () => {
   });
 
   it('is null for another schema, no time, or no object', () => {
-    for (const v of [null, 'x', [], {}, { schema: 2, at: '2026-12-30T10:53:59Z' }, { schema: 1 }]) {
+    for (const v of [
+      null,
+      'x',
+      [],
+      {},
+      { schema: 2, at: '2026-12-30T10:53:59Z' },
+      { schema: 1 },
+      { schema: 1, at: '9999-99-99T99:99:99Z' },
+    ]) {
       expect(shapeHostCheck(v)).toBeNull();
     }
   });
