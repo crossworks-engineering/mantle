@@ -45,10 +45,20 @@ function apply(list: CountryList): { rule: CountryRule; own: boolean } {
   return { rule, own };
 }
 
+/** The kept list was looked for: until then the box does not know its number,
+ *  and a fetch could take an older list. */
+let keptRead = false;
+
 /** The list kept from before. One of another key does not count. */
 async function readKept(key: KeyObject): Promise<void> {
   const kept = await getServiceState(...KEPT);
-  if (kept) apply(openCountryList(kept.toString(), key));
+  keptRead = true;
+  if (!kept) return;
+  try {
+    apply(openCountryList(kept.toString(), key));
+  } catch (err) {
+    listLog.error('the kept list does not count:', err);
+  }
 }
 
 async function fetchNewest(url: string, key: KeyObject): Promise<void> {
@@ -59,7 +69,6 @@ async function fetchNewest(url: string, key: KeyObject): Promise<void> {
       timeoutMs: NET_TIMEOUTS.controlCall,
       maxBytes: MAX_BYTES,
       redirect: 'error',
-      allowLan: true,
     },
   );
   const file = await res.text();
@@ -83,14 +92,19 @@ export async function startCountryList(): Promise<void> {
   const key = lines && parsePublicKeyLine(lines.key);
   if (!lines || !key) return;
   number = 0;
-  const failed = (what: string) => (err: unknown) => listLog.error(`${what}:`, err);
-  const look = () =>
-    runAsSystem('boot:country-list', () =>
-      fetchNewest(lines.url, key).catch(failed(`no new list, list ${number} stays`)),
+  keptRead = false;
+  const step = (work: () => Promise<void>) =>
+    runAsSystem('boot:country-list', work).catch((err) =>
+      listLog.error(`no new list, list ${number} stays:`, err),
     );
-  await runAsSystem('boot:country-list', () =>
-    readKept(key).catch(failed('the kept list cannot be used')),
-  );
+  const look = async () => {
+    await step(async () => {
+      if (!keptRead) await readKept(key);
+      await fetchNewest(lines.url, key);
+    });
+    // Soon again while the database is not up yet.
+    setTimeout(look, keptRead ? EVERY_MS : 10_000).unref();
+  };
+  await step(() => readKept(key));
   void look();
-  setInterval(look, EVERY_MS).unref();
 }

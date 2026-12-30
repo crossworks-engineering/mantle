@@ -96,6 +96,7 @@ the platform's own connect.
 | OpenAPI spec fetch | `packages/tools/src/openapi-sync.ts` | `safeFetch` with a 30 s deadline (its own 5 MB reader, unchanged) |
 | MCP connector | `packages/tools/src/mcp-client.ts` | `redirect: 'error'`, the SSE headers timeout kept, a reply capped at 32 MB (the standing GET event stream: 4 MB per event, no total cap) |
 | MCP connector OAuth endpoints | `packages/tools/src/mcp-oauth.ts` | `redirect: 'error'`, 30 s, 1 MB |
+| the signed sign-in country list ([policy.md](policy.md)) | `server/web/lib/auth/country-list.ts` | `redirect: 'error'`, 10 s, 64 KB |
 | peer MCP transport | `packages/tools/src/builtins-peer-mcp.ts` | `allowLan`, `redirect: 'error'`, a reply capped at 32 MB (the standing GET event stream: 4 MB per event, no total cap) |
 | a shared file's bytes from a linked box | `packages/tools/src/shared-read.ts` | `allowLan`, `redirect: 'error'`, streamed to the reader and never kept, no size cap |
 | federation client (`peer_query`, `peer_node_get`, `peer_search_chunks`) | `packages/content/src/peers-client.ts` | `allowLan`, `redirect: 'error'`, the token as a secret, 15 s, 32 MB |

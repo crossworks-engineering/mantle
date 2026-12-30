@@ -21,7 +21,7 @@ import { generateKeyPairSync, createPublicKey } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import type { CountryRule } from '@mantle/config';
+import { isCountryCode, type CountryRule } from '@mantle/config';
 import { boxKey, openCountryList, signCountryList } from '../lib/auth/country-list-file';
 import { privateKeyFromPem, publicKeyLine } from '../lib/control/sign';
 
@@ -88,7 +88,9 @@ switch (command) {
   case 'init': {
     if (existsSync(KEY)) fail(`${KEY} exists. A new key means a new line on every box.`);
     const always = codes(args[0]);
-    if (!always.length) fail('Name the countries that every list must hold, such as US,ZA.');
+    if (!always.length || !always.every(isCountryCode)) {
+      fail('Name the countries that every list must hold, such as US,ZA (GB, not UK).');
+    }
     mkdirSync(DIR, { recursive: true, mode: 0o700 });
     const { privateKey: made } = generateKeyPairSync('ed25519');
     writeFileSync(KEY, made.export({ format: 'pem', type: 'pkcs8' }), { mode: 0o600 });
@@ -104,7 +106,7 @@ switch (command) {
   case 'remove': {
     const d = draft();
     const [name = '', mode, list] = args;
-    if (name !== 'default' && URL.parse(`https://${name}`)?.hostname !== name) {
+    if (name !== 'default' && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name)) {
       fail('Name default, or the hostname of a box.');
     }
     const old = name === 'default' ? d.default : d.boxes[name];
@@ -136,8 +138,9 @@ switch (command) {
     break;
   }
   case 'check': {
-    const { number } = draft();
-    const query = `select detail->>'number', detail->>'mode', detail->>'countries' from audit_log where action = 'policy.country_list' order by created_at desc limit 1`;
+    if (!args.length) fail('Name the boxes: user@box1 user@box2');
+    const d = draft();
+    const query = `select detail from audit_log where action = 'policy.country_list' order by created_at desc limit 1`;
     let behind = 0;
     for (const box of args) {
       const { ok, out } = ssh(
@@ -145,13 +148,19 @@ switch (command) {
         `docker exec -i mantle_pg psql -U postgres -d postgres -At`,
         query,
       );
-      const good = ok && out.split('|')[0] === String(number);
+      const has =
+        ok && out ? (JSON.parse(out) as CountryRule & { number: number; own: boolean }) : null;
+      const rules = has?.own ? Object.values(d.boxes) : [d.default];
+      const good = has?.number === d.number && rules.some((r) => say(r) === say(has));
       if (!good) behind += 1;
-      console.log(
-        `${good ? 'ok    ' : 'BEHIND'} ${box}: ${ok ? out || 'no list yet' : 'no answer'}`,
-      );
+      const what = has
+        ? `list ${has.number}, ${has.own ? 'its own rule' : 'the default'}: ${say(has)}`
+        : ok
+          ? 'no list yet'
+          : 'no answer';
+      console.log(`${good ? 'ok    ' : 'BEHIND'} ${box}: ${what}`);
     }
-    if (behind) fail(`${behind} of ${args.length} do not have list ${number}.`);
+    if (behind) fail(`${behind} of ${args.length} do not have list ${d.number} as it is here.`);
     break;
   }
   default:
