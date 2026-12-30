@@ -72,7 +72,9 @@ If the guard fails, the memory core stays reachable. The guard does not stop a p
 
 The box fetches the list from `api.crowdsec.net`. It reports no attack to CrowdSec unless you set `MANTLE_EDGE_GUARD_SHARE=on`. Then it sends the attacker's address, the time and the kind of attack.
 
-If you run many boxes, one of them can fetch the list and give it to the others. Set `MANTLE_EDGE_GUARD_LIST` and `MANTLE_EDGE_GUARD_LIST_KEY` on each of the others. They then do not talk to CrowdSec.
+To see whom the box refused, and why, run `docker exec mantle_caddy guard blocked`.
+
+If you run many boxes, one small server of yours can fetch the list for all of them and show what each one refused. See [One security server for your boxes](14-secwall.md).
 
 ## The updater
 

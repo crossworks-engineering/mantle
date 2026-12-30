@@ -49,5 +49,6 @@ printf 'header = "Authorization: Bearer %s"\n' "$token" | api alerts -K - --data
 # the old bans: a pull that stops before that ends them the next time.
 [ -z "${old:-}" ] || drop decisions "$old"
 echo "$new ${old:-}" > list.names
+echo "$count" > list.count
 [ -z "${older:-}" ] || drop alerts "$older"
 echo "$count known attackers from the list server" >&2

@@ -92,10 +92,16 @@ follow() {
   done
 }
 
+# And tells that server what it refused (report.sh).
+report() {
+  while :; do as_guard edge-guard-report; sleep 60; done
+}
+
 if prepare && loads; then
   say "mode $MANTLE_EDGE_GUARD"
   if [ -n "${MANTLE_EDGE_GUARD_LIST:-}" ]; then
     follow &
+    report &
   elif [ -s /data/crowdsec/online.yaml ]; then
     cp "$RUN/online.yaml" "$RUN/config.yaml.local"
   else

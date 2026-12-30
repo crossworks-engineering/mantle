@@ -4,11 +4,14 @@
 # private address for everybody: it is never blocked.
 # Not the paths another machine calls with its own token, from addresses its
 # cloud shares with strangers: the MCP connectors, SCIM, linked boxes, and the
-# boxes that fetch their list here.
+# boxes that fetch their list and report here.
 @edge_guard {
 	not client_ip private_ranges {$MANTLE_EDGE_GUARD_ALLOW}
-	not path /api/mcp /api/oauth/token /api/oauth/register /.well-known/* /scim/* /switchboard/* /api/federation/* /api/control/* /guard-list
+	not path /api/mcp /api/oauth/token /api/oauth/register /.well-known/* /scim/* /switchboard/* /api/federation/* /api/control/* /guard-list /guard-report
 }
+# The log says why a request was refused: CAPI (CrowdSec's list), lists (a list
+# the account subscribes to), appsec (an attack rule), or a ban of this box.
+log_append guard {http.vars.crowdsec.origin}
 crowdsec @edge_guard
 appsec @edge_guard
 import /etc/caddy/guard/list/{$MANTLE_EDGE_GUARD_SERVE:off}/*.caddy

@@ -87,7 +87,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Typecheck
-        run: bun run --filter '*' typecheck
+        run: bun run typecheck
 
       # Lint (`bun lint` on eslint.config.mjs) + formatting (`bun fmt` on
       # .prettierrc.json): the quality gate.

@@ -83,11 +83,11 @@ Optional. One server fetches the list from CrowdSec, and the other boxes fetch
 it from that server. Then only one engine is in the CrowdSec account, and a box
 behind an outgoing firewall needs one address: port 443 of that server.
 
-The server is a box with `MANTLE_EDGE_GUARD_SERVE=on`, in `watch` or `on`, or a
-small server that does nothing else (`list-server/compose.yml`). Join it to the
-account as above. The small server can hand out the sign-in countries too
-([docs/policy.md](../../docs/policy.md), "One list for many boxes"). Then make a
-key there for each box:
+The server is [secwall](../secwall/README.md), a small server that does nothing
+else and also keeps a register of what each box refused. Or it is a box with
+`MANTLE_EDGE_GUARD_SERVE=on`, in `watch` or `on`: that one gives out the list and
+keeps no register. Join it to the account as above. Then make a key there for
+each box:
 
 ```sh
 docker exec mantle_caddy guard bouncers add <box>     # prints the key once
@@ -102,8 +102,10 @@ the box asks every 10 minutes and keeps the last list for 3 days. A server that
 is new and still has a short list gives out the short list: the next pull puts
 that right.
 
-- The box sends its key, and nothing about its callers. It does not register
-  with CrowdSec, so `MANTLE_EDGE_GUARD_SHARE` does nothing there.
+- Every 5 minutes the box tells the server whom it refused: address, time,
+  reason, number of requests, first path. Nothing about a caller who got in. It
+  does not register with CrowdSec, so `MANTLE_EDGE_GUARD_SHARE` does nothing
+  there.
 - It gets CrowdSec's lists only, not the server's own bans and not a ban
   somebody types in the Console. Bans are never shared between boxes: people in
   one office share an address, and one false ban would lock them out everywhere.
@@ -152,6 +154,7 @@ the caller asked for, a code in it included, for up to 30 days.
 ## Commands
 
 ```sh
+docker exec mantle_caddy guard blocked                  # whom it refused, and why
 docker exec mantle_caddy guard alerts list              # what it saw
 docker exec mantle_caddy guard decisions list           # who is banned now ("(simul)" in watch)
 docker exec mantle_caddy guard decisions delete --ip A  # let A back in
@@ -159,7 +162,12 @@ docker exec mantle_caddy guard decisions add --ip A -d 24h
 docker exec mantle_caddy guard metrics                  # counters
 ```
 
-`guard` is `cscli`, CrowdSec's own command.
+`guard` is `cscli`, CrowdSec's own command. Only `guard blocked` is ours. It reads
+the last 10 to 20 MB of the access log, since the container was made: the time of the first
+request, the address, `list`, `attack` or `ban`, the number of requests, and the
+first path. In the access log itself a refused request has
+`"guard":"CAPI"` (CrowdSec's list), `"lists"` (a list of the account), `"appsec"`
+(an attack rule) or `"crowdsec"` (a ban of this box).
 
 ## Limits
 
@@ -178,7 +186,7 @@ docker exec mantle_caddy guard metrics                  # counters
 ## Change the image
 
 Change the files, raise `TAG`, and put the same number in the `caddy` image
-line of `docker-compose.yml` and in `list-server/compose.yml`. A new Caddy version goes in three places: the
+line of `docker-compose.yml` and in `../secwall/compose.yml`. A new Caddy version goes in three places: the
 two compose files, `CADDY_IMAGE` in the `Dockerfile`, and `caddy/go.mod`.
 Merge to main builds, tests and pushes it (`edge-guard-image.yml`). Wait for
 that run before you cut the release that names the new tag.

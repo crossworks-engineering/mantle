@@ -45,7 +45,12 @@ const ON: string[] = [
 export const LANES: Record<string, Lane> = {
   // Everything, but the two lanes that run on their own.
   full: {
-    include: ['packages/**/src/**/*.test.ts', 'server/**/*.test.ts', 'eslint-rules/**/*.test.ts'],
+    include: [
+      'packages/**/src/**/*.test.ts',
+      'server/**/*.test.ts',
+      'eslint-rules/**/*.test.ts',
+      'infra/**/*.test.ts',
+    ],
     exclude: ['**/*.matrix.test.ts', '**/*.serial.db.test.ts'],
   },
   // The suite with the actor check off: the plain production path, where

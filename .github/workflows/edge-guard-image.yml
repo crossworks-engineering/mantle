@@ -17,12 +17,14 @@ on:
     branches: [main]
     paths:
       - infra/edge-guard/**
+      - infra/secwall/**
       - infra/caddy/**
       - .github/workflows/edge-guard-image.yml
   pull_request:
     branches: [main]
     paths:
       - infra/edge-guard/**
+      - infra/secwall/**
       - infra/caddy/**
       - .github/workflows/edge-guard-image.yml
   workflow_dispatch:
@@ -97,6 +99,9 @@ jobs:
 
       - name: Smoke test, every mode
         run: infra/edge-guard/smoke.sh mantle-edge-guard:smoke
+
+      - name: Smoke test, secwall and one box
+        run: infra/secwall/smoke.sh mantle-edge-guard:smoke
 
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: needs.check.outputs.publish == 'true'

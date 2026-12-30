@@ -5,6 +5,7 @@
 admin off
 order crowdsec first
 order appsec after crowdsec
+order log_append before crowdsec
 crowdsec {
 	api_url http://127.0.0.1:7421
 	api_key {$EDGE_GUARD_KEY:none}

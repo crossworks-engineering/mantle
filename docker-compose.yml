@@ -1258,7 +1258,7 @@ services:
   # one line in .env is the whole switch. Without it a box runs the official
   # image, as it always did. The tag here is infra/edge-guard/TAG.
   caddy:
-    image: ${MANTLE_EDGE_GUARD:+titanwest/mantle-edge-guard:3-}${MANTLE_EDGE_GUARD:-caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
+    image: ${MANTLE_EDGE_GUARD:+titanwest/mantle-edge-guard:4-}${MANTLE_EDGE_GUARD:-caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
     container_name: mantle_caddy
     restart: unless-stopped
     logging: *default-logging

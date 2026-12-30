@@ -440,7 +440,7 @@ list add NL brain.example.com          # for one box, which now has its own rule
 list set brain.example.com on US,ZA
 list reset brain.example.com           # back to the default
 list show
-list push user@server:/opt/mantle-list/country-list
+list push user@server:/opt/secwall/country-list
 list check user@box1 user@box2         # which list each box has
 ```
 
@@ -450,10 +450,9 @@ a copy of `~/.mantle-country-list` after each change. If you go back to an old
 copy, set `number` in its `list.json` above the number the boxes have.
 
 Our own mistake reaches every box within ten minutes. So turn `on` for one box
-first, look, and then change the default. The server is the one of
-[One list for many boxes](../infra/edge-guard/README.md) in the edge guard
-(`infra/edge-guard/list-server`), or any web server with the file on it. A list
-server from before this needs the new `Caddyfile` and `compose.yml`, the folder
+first, look, and then change the default. The server is
+[secwall](../infra/secwall/README.md), or any web server with the file on it. A
+list server from before this needs the files of `infra/secwall`, the folder
 `country-list` made by the user who pushes, and `docker compose up -d`.
 
 ## The Policy panel

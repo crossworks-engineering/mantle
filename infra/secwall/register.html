@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secwall register</title>
+<style>
+:root { color-scheme: light dark; --line: light-dark(#d9dce1, #343a43); --dim: light-dark(#5b6470, #9aa4b2); --card: light-dark(#f6f7f9, #1c2026); --good: light-dark(#17723f, #5fd08f); --bad: light-dark(#b3261e, #ff8a80); }
+body { margin: 0 auto; max-width: 1200px; padding: 24px 16px 64px; font: 15px/1.5 system-ui, sans-serif; background: light-dark(#fff, #14171b); color: light-dark(#1b1f24, #e8ebef); }
+h1 { font-size: 22px; margin: 0; } h2 { font-size: 16px; margin: 32px 0 8px; }
+p { margin: 4px 0 0; color: var(--dim); }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; } th { font-weight: 600; color: var(--dim); background: var(--card); }
+td.n, th.n { text-align: right; } td.path { white-space: normal; overflow-wrap: anywhere; min-width: 220px; font-family: ui-monospace, monospace; font-size: 13px; }
+.good { color: var(--good); } .bad { color: var(--bad); }
+form { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; align-items: end; }
+label { display: grid; gap: 2px; font-size: 13px; color: var(--dim); }
+input, select, button { font: inherit; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: inherit; }
+button { cursor: pointer; } :focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Secwall register</h1>
+<p>What each box refused at its front door.</p>
+<form id="login">
+  <label>Read key <input id="key" type="password" autocomplete="current-password" required></label>
+  <button>Open</button>
+</form>
+<p id="say" role="status"></p>
+<main id="main" hidden>
+  <h2>Boxes</h2>
+  <div class="scroll"><table><thead><tr><th>Box</th><th>Guard</th><th>Last report</th><th class="n">On its list</th><th class="n">Refused today</th><th class="n">7 days</th><th class="n">30 days</th><th class="n">From the list, 30 days</th></tr></thead><tbody id="boxes"></tbody></table></div>
+  <h2>Refused callers</h2>
+  <form id="filter">
+    <label>Box <select id="box"><option value="">All</option></select></label>
+    <label>Reason <select id="reason"><option value="">All</option><option value="list">On a list</option><option value="attack">Attack request</option><option value="ban">Ban of the box</option></select></label>
+    <label>Address <input id="address" autocomplete="off"></label>
+    <label>Time <select id="hours"><option value="24">24 hours</option><option value="168">7 days</option><option value="720">30 days</option></select></label>
+    <button>Show</button>
+  </form>
+  <div class="scroll"><table><thead><tr><th>Time</th><th>Box</th><th>Address</th><th>Reason</th><th>List</th><th class="n">Requests</th><th>First path</th></tr></thead><tbody id="blocks"></tbody></table></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const WHY = { list: 'On a list', attack: 'Attack request', ban: 'Ban of the box' };
+const when = (s) => (s ? new Date(s).toLocaleString() : 'never');
+const sum = (o) => o.list + o.attack + o.ban;
+let key = sessionStorage.getItem('key') || '';
+async function get(path) {
+  const r = await fetch('/register/' + path, { headers: { Authorization: 'Bearer ' + key } });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'error ' + r.status);
+  return r.json();
+}
+// Every value goes in as text: a path is what an attacker typed.
+function rows(body, list, empty) {
+  body.replaceChildren(...list.map((cells) => {
+    const tr = document.createElement('tr');
+    for (const [text, cls] of cells) {
+      const td = tr.insertCell();
+      td.textContent = text;
+      if (cls) td.className = cls;
+    }
+    return tr;
+  }));
+  if (!list.length) { const td = body.insertRow().insertCell(); td.colSpan = 8; td.textContent = empty; }
+}
+async function load() {
+  try {
+    const boxes = await get('boxes');
+    rows($('boxes'), boxes.map((b) => [
+      [b.box], [b.mode === 'on' ? 'Blocks' : b.mode === 'watch' ? 'Watches only' : 'No report yet'],
+      [when(b.lastReport), b.reporting ? 'good' : 'bad'], [b.listSize?.toLocaleString() ?? '', 'n'],
+      [sum(b.requestsRefused.today).toLocaleString(), 'n'], [sum(b.requestsRefused.last7Days).toLocaleString(), 'n'],
+      [sum(b.requestsRefused.last30Days).toLocaleString(), 'n'], [b.requestsRefused.last30Days.list.toLocaleString(), 'n'],
+    ]), 'No box has a key yet.');
+    const chosen = $('box').value;
+    $('box').replaceChildren(new Option('All', ''), ...boxes.map((b) => new Option(b.box, b.box)));
+    $('box').value = chosen;
+    const q = new URLSearchParams({ box: chosen, reason: $('reason').value, address: $('address').value.trim(), hours: $('hours').value });
+    const blocks = await get('blocks?' + q);
+    rows($('blocks'), blocks.map((b) => [[when(b.at)], [b.box], [b.address], [WHY[b.reason]], [b.lists], [b.count.toLocaleString(), 'n'], [b.path, 'path']]), 'Nothing refused in this time.');
+    sessionStorage.setItem('key', key);
+    $('login').hidden = true; $('main').hidden = false; $('say').textContent = '';
+  } catch (e) {
+    $('say').textContent = 'Not loaded: ' + e.message;
+    if (e.message === 'wrong read key') { sessionStorage.removeItem('key'); $('login').hidden = false; $('main').hidden = true; }
+  }
+}
+$('login').addEventListener('submit', (e) => { e.preventDefault(); key = $('key').value; load(); });
+$('filter').addEventListener('submit', (e) => { e.preventDefault(); load(); });
+if (key) load();
+setInterval(() => { if (!$('main').hidden) load(); }, 60000);
+</script>
+</body>
+</html>

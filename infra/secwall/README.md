@@ -1,0 +1,79 @@
+# Secwall
+
+One small security server for your MantleOS boxes. It does two things:
+
+- it fetches the list of known attackers from CrowdSec and gives it to each box;
+- it keeps a register of what each box refused, which you or an agent can read.
+
+It can also hand out your signed list of sign-in countries
+([docs/policy.md](../../docs/policy.md), "One list for many boxes").
+
+Boxes work without it: the [edge guard](../edge-guard/README.md) of one box
+fetches the list itself, and `guard blocked` shows what that box refused.
+Secwall pays off from the second box on: one server to look at, one engine in a
+CrowdSec account, and boxes that need no other address outside.
+
+**Set it up:** [the user guide](../../docs/guide/05-admin/14-secwall.md). This
+page says how it works.
+
+## The parts
+
+| File                          | What it is                                                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `compose.yml`, `Caddyfile`    | The server: the edge guard's image with `MANTLE_EDGE_GUARD_SERVE=on`, and the register beside it. No MantleOS. |
+| `register.ts`                 | The register: one file on Bun, no package, one SQLite file in `./register`.                                    |
+| `register.html`               | The status page. It asks for the read key and holds no data itself.                                            |
+| `../edge-guard/report.sh`     | The box's side: every 5 minutes what it refused goes to `/guard-report`, beside its `MANTLE_EDGE_GUARD_LIST`.  |
+| `smoke.sh <edge guard image>` | Starts secwall and one box and checks both. CI runs it with each change of either folder.                      |
+
+## Enrolment
+
+A key made with `guard bouncers add <box>` is the enrolment, for the list and for
+the register. CrowdSec keeps the name and a hash of the key. The register reads
+the two from CrowdSec's database, through a read-only mount, so it holds no key,
+a deleted key stops at once, and a box writes under its own name only. The same
+database says which list an address is on. The register uses the columns
+`bouncers.name`, `api_key`, `revoked`, `auto_created`, `last_pull` and
+`decisions.value`, `origin`, `scenario`: `smoke.sh` fails when a new CrowdSec
+version changes them.
+
+## What a box sends
+
+For each refused address and reason, in 5 minutes: the time, the address, the
+reason, the number of requests and the first path. Not the query string, and `*`
+in place of each word of 20 characters or more, which can be the secret part of
+a share link. Also its mode and the size of its list. A box in `watch` refuses
+nobody, so it sends the last two only. At most 2,000 rows go in one report.
+
+A report that does not arrive is dropped. Nothing waits for secwall.
+
+| Reason   | What happened                                                        |
+| -------- | -------------------------------------------------------------------- |
+| `list`   | The address is on a list from secwall. `lists` says which.           |
+| `attack` | The request matched an attack rule.                                  |
+| `ban`    | The box banned the address itself, or somebody did it there by hand. |
+
+A range on a list matches no single address in the register, so `lists` is then
+empty. Addresses stay 30 days, the counts one year.
+
+## Reading it
+
+With `Authorization: Bearer <REGISTER_READ_KEY>`; without that setting nobody
+can read.
+
+- `GET /register/boxes`: each box with a key, its mode, the size of its list, its
+  last report, and the requests refused today, in 7 and in 30 days (UTC days).
+- `GET /register/blocks`: the newest first. `box`, `address`, `reason`, `list`
+  (a part of the name), `hours` (24) and `limit` (200, at most 2,000).
+- `GET /register`: the status page.
+
+One read key reads every box. Do not give it to somebody who may see one box
+only.
+
+## Who can do what
+
+- A box's key: get the list, and add rows under that box's name. A box that
+  somebody took over can send wrong rows about itself. It cannot read a row, or
+  change the list.
+- The read key: read. It changes nothing.
+- Whoever controls the server can put any address on every box's list.

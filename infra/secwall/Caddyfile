@@ -1,0 +1,27 @@
+# The front door of secwall: a small server that gives your boxes the list of
+# known attackers and keeps the register of what they refused. README.md says
+# how to start it.
+{
+	import /etc/caddy/guard/{$MANTLE_EDGE_GUARD:off}/global*.caddy
+}
+
+{$MANTLE_SITE_ADDRESS} {
+	import /etc/caddy/guard/{$MANTLE_EDGE_GUARD:off}/site*.caddy
+	encode zstd gzip
+	log {
+		output stdout
+	}
+	# The signed list of sign-in countries, if there is one (docs/policy.md, "One
+	# list for many boxes"). No key: a box checks the signature.
+	handle /country-list {
+		root * /srv/country-list
+		file_server
+	}
+	@register path /guard-report /register /register/*
+	handle @register {
+		reverse_proxy register:3000
+	}
+	handle {
+		respond 404
+	}
+}

@@ -147,7 +147,7 @@ jobs:
 
       - name: Typecheck
         if: steps.reuse.outputs.hit != 'true'
-        run: bun run --filter '*' typecheck
+        run: bun run typecheck
 
       - name: Lint + format
         if: steps.reuse.outputs.hit != 'true'

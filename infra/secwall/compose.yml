@@ -1,0 +1,42 @@
+# Secwall: one security server for your boxes. README.md says how to start it.
+# It has no MantleOS on it.
+name: secwall
+services:
+  caddy:
+    image: titanwest/mantle-edge-guard:4-on
+    container_name: mantle_caddy
+    restart: unless-stopped
+    mem_limit: 512m
+    ports: ['80:80', '443:443']
+    environment:
+      MANTLE_SITE_ADDRESS: ${MANTLE_SITE_ADDRESS:?the hostname of this server}
+      MANTLE_EDGE_GUARD: 'on'
+      MANTLE_EDGE_GUARD_SERVE: 'on'
+      MANTLE_EDGE_GUARD_ALLOW: ${MANTLE_EDGE_GUARD_ALLOW:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./country-list:/srv/country-list:ro
+      - ./data:/data
+      - ./config:/config
+    logging: &logging { driver: json-file, options: { max-size: 10m, max-file: '3' } }
+  # The register runs as the engine's user (8421): it reads the engine's
+  # database, through a read-only mount, and writes only its own.
+  register:
+    image: oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
+    restart: unless-stopped
+    user: '8421:8421'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    command: ['bun', '--no-env-file', '/app/register.ts']
+    environment:
+      REGISTER_READ_KEY: ${REGISTER_READ_KEY:-}
+      BUN_RUNTIME_TRANSPILER_CACHE_PATH: '0'
+    tmpfs: [/tmp]
+    volumes:
+      - ./register.ts:/app/register.ts:ro
+      - ./register.html:/app/register.html:ro
+      - ./data/crowdsec:/crowdsec:ro
+      - ./register:/data
+    logging: *logging
