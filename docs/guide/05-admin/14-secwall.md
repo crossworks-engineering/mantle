@@ -54,7 +54,7 @@ To let somebody see some of the boxes only, give them a key of their own. Add it
 REGISTER_SCOPED_KEYS="<a new key>=box-a,box-b"
 ```
 
-That key opens the same page and shows those boxes only. Make the key with `openssl rand -hex 32`.
+That key opens the same page and shows those boxes only. Make the key with `openssl rand -hex 32`. For a second key, put a space and the next `<key>=<boxes>` in the same line.
 
 An agent can read the same. Give it an HTTP tool for `https://secwall.example.com/register/boxes` and `/register/blocks`, with the read key in the `Authorization` header. The [register's own page](https://github.com/crossworks-engineering/mantle/blob/main/infra/secwall/README.md) lists the filters.
 

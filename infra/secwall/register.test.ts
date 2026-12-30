@@ -198,6 +198,7 @@ describe('secwall register', () => {
       new Request('http://x/register/boxes', { headers: { Authorization: 'Bearer ' } }),
     );
     expect(r.status).toBe(403);
+    expect((await closed(new Request('http://x/register/boxes'))).status).toBe(403);
   });
 
   it('shows a scoped key its own boxes only', async () => {
@@ -215,6 +216,11 @@ describe('secwall register', () => {
         expect((await read(path, key)).status).toBe(403);
       }
     }
+    // No key at all is not the empty key in the setting.
+    expect((await handle(new Request('http://x/register/boxes'))).status).toBe(403);
+    // A part of a name is not the name.
+    engine.query('insert into bouncers values (?, ?, 0, 0)').run('box', hash('key-box'));
+    expect(await names('boxes', 'only-a')).toEqual(['box-a']);
     // No filter reaches another box, and its rows do not fill the limit.
     expect(await names('blocks?box=box-b', 'only-a')).toEqual([]);
     expect(await names('blocks?address=192.0.2.4', 'only-a')).toEqual([]);
