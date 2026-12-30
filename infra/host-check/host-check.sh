@@ -1,5 +1,5 @@
 #!/bin/sh
-# runs-on: linux. The box's own Linux, as root, by its /bin/sh: keep it POSIX.
+# runs-on: box. The box's own Linux, as root, by its /bin/sh: keep it POSIX.
 #
 # host-check.sh: the basic security checks of the machine a brain runs on.
 # It only reads, and prints one line of JSON (schema 1): words from a fixed
