@@ -173,7 +173,8 @@ first path. In the access log itself a refused request has
 
 - It does not stop a person with a stolen password. Company sign-in does.
 - In the `split` shape the owner UI's own hostname has the list and the attack
-  rules, but the engine does not read its log.
+  rules, but the engine does not read its log, and `guard blocked` and secwall
+  do not count what is refused there.
 - An attack in a body past the first 64 KB, or in an HTTP/2 body sent with no
   length, is not seen.
 - Many costly requests at once keep the engine busy. From about 32 at a time,

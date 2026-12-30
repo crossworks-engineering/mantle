@@ -25,6 +25,7 @@ services:
     image: oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
     restart: unless-stopped
     user: '8421:8421'
+    init: true # Bun does not hear the stop signal as process 1
     read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']

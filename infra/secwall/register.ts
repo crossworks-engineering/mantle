@@ -20,6 +20,7 @@ const REASONS = ['list', 'attack', 'ban'];
 const DAY = 86_400;
 const KEEP_BLOCKS = 30 * DAY;
 const KEEP_COUNTS = 365 * DAY;
+const KEEP_ROWS = 1_000_000; // the disk is the engine's too
 const MAX_ROWS = 2000; // a box sends no more in one report (blocks.awk)
 
 const sha512 = (s: string) => createHash('sha512').update(s).digest();
@@ -50,6 +51,15 @@ export function createRegister(opts: {
     box text not null, day text not null, reason text not null, count integer not null,
     primary key (box, day, reason))`);
 
+  function forget() {
+    db.query('delete from blocks where at < ? or rowid <= (select max(rowid) from blocks) - ?').run(
+      now() - KEEP_BLOCKS,
+      KEEP_ROWS,
+    );
+    db.query('delete from days where day < ?').run(day(now() - KEEP_COUNTS));
+  }
+  forget();
+
   /** Opened for each use: the engine makes a new file when its data is reset. */
   function engine<T>(use: (e: Database) => T): T {
     const e = new Database(opts.engineFile, { readonly: true, strict: true });
@@ -63,15 +73,19 @@ export function createRegister(opts: {
 
   async function report(req: Request): Promise<Response> {
     const key = req.headers.get('authorization') ?? '';
+    // The key first: nobody without one gets a body into memory.
+    const box = engine(
+      (e) =>
+        e
+          .query<{ name: string }, [string]>(
+            'select name from bouncers where api_key = ? and not revoked and not auto_created limit 1',
+          )
+          .get(sha512(key).toString('hex'))?.name,
+    );
+    if (!box) return refuse(403, 'unknown key');
     const [head = '', ...rows] = (await req.text()).split('\n').filter(Boolean);
     const [kind, mode = '', size = ''] = head.split('\t');
     return engine((e) => {
-      const box = e
-        .query<{ name: string }, [string]>(
-          'select name from bouncers where api_key = ? and not revoked and not auto_created limit 1',
-        )
-        .get(sha512(key).toString('hex'))?.name;
-      if (!box) return refuse(403, 'unknown key');
       if (kind !== 'box' || !/^(watch|on)$/.test(mode) || !/^\d{1,9}$/.test(size)) {
         return refuse(400, 'not a report');
       }
@@ -113,8 +127,7 @@ export function createRegister(opts: {
              set count = count + excluded.count`,
           ).run(box, day(when), reason, n);
         }
-        db.query('delete from blocks where at < ?').run(t - KEEP_BLOCKS);
-        db.query('delete from days where day < ?').run(day(t - KEEP_COUNTS));
+        forget();
       })();
       return new Response(null, { status: 204 });
     });
@@ -125,8 +138,8 @@ export function createRegister(opts: {
     const t = now();
     const keys = engine((e) =>
       e
-        .query<{ name: string; last_pull: string | null }, []>(
-          "select name, last_pull from bouncers where not revoked and not auto_created and name <> 'caddy'",
+        .query<{ name: string }, []>(
+          "select name from bouncers where not revoked and not auto_created and name <> 'caddy'",
         )
         .all(),
     );
@@ -139,8 +152,8 @@ export function createRegister(opts: {
       { reason: string; today: number; week: number; month: number },
       Record<string, string | number>
     >(
-      `select reason, sum(case when day = $today then count else 0 end) today,
-         sum(case when day > $week then count else 0 end) week, sum(count) month
+      `select reason, total(case when day = $today then count else 0 end) today,
+         total(case when day > $week then count else 0 end) week, total(count) month
        from days where box = $box and day > $month group by reason`,
     );
     const names = [...new Set([...keys, ...seen].map((b) => b.name))].sort();

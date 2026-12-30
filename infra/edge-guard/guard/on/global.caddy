@@ -27,13 +27,15 @@ log default {
 }
 # The engine reads the main site's access log from this copy, which stays in
 # the container. It holds no query string and no header but the browser name,
-# so no sign-in code or token is in it.
+# so no sign-in code or token is in it. `guard blocked` reads the rolled file
+# too, so Caddy must not compress it.
 log edge_guard {
 	include http.log.access
 	output file /run/edge-guard/access.log {
 		mode 0640
 		roll_size 10MiB
 		roll_keep 1
+		roll_uncompressed
 	}
 	format filter {
 		wrap json

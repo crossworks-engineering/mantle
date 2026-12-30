@@ -14,5 +14,6 @@ if [ "${1:-}" = send ]; then # the rows come in on stdin
 fi
 {
   tail -n 0 -F /run/edge-guard/access.log 2> /dev/null &
-  while sleep "${EDGE_GUARD_REPORT_SECONDS:-300}"; do echo tick; done
+  # Without tail this would say "nothing refused": stop, and entrypoint.sh starts it again.
+  while sleep "${EDGE_GUARD_REPORT_SECONDS:-300}"; do kill -0 $! || exit; echo tick; done
 } | awk -v out='edge-guard-report send' -f /usr/local/share/edge-guard/blocks.awk

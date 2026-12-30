@@ -17,11 +17,9 @@ let handle: (req: Request) => Promise<Response>;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'secwall-'));
   engine = new Database(join(dir, 'crowdsec.db'), { create: true });
-  engine.run(
-    'create table bouncers (name text, api_key text, revoked bool, auto_created bool, last_pull datetime)',
-  );
+  engine.run('create table bouncers (name text, api_key text, revoked bool, auto_created bool)');
   engine.run('create table decisions (value text, origin text, scenario text)');
-  const box = engine.query('insert into bouncers values (?, ?, ?, ?, null)');
+  const box = engine.query('insert into bouncers values (?, ?, ?, ?)');
   box.run('caddy', hash('own'), 0, 0);
   box.run('box-a', hash('key-a'), 0, 0);
   box.run('box-b', hash('key-b'), 0, 0);
@@ -148,6 +146,33 @@ describe('secwall register', () => {
     clock = T + 367 * 86_400;
     await send('key-b', 'box\ton\t9\n');
     expect(counted()).toEqual({ n: 0 });
+  });
+
+  it('reads no body without a key, and no count breaks the totals', async () => {
+    let asked = false;
+    const body = new ReadableStream(
+      {
+        pull() {
+          asked = true;
+          throw new Error('read');
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const r = await handle(
+      new Request('http://x/guard-report', {
+        method: 'POST',
+        body,
+        headers: { Authorization: 'x' },
+      }),
+    );
+    expect([r.status, asked]).toEqual([403, false]);
+    const most = Number.MAX_SAFE_INTEGER;
+    for (const day of [0, 1]) {
+      clock = T + day * 86_400;
+      await send('key-a', `box\ton\t9\n${row(clock, '192.0.2.4', 'attack', most).repeat(700)}`);
+    }
+    expect((await read('boxes')).status).toBe(200);
   });
 
   it('filters, and refuses a reader without the read key', async () => {

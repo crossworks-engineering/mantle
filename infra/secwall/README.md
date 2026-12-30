@@ -30,10 +30,11 @@ page says how it works.
 
 A key made with `guard bouncers add <box>` is the enrolment, for the list and for
 the register. CrowdSec keeps the name and a hash of the key. The register reads
-the two from CrowdSec's database, through a read-only mount, so it holds no key,
-a deleted key stops at once, and a box writes under its own name only. The same
+the two from CrowdSec's database, through a read-only mount, so it keeps no box's key of its own,
+a deleted key stops at once, and a box writes under its own name only. (The folder also
+holds the engine's own login files. The register does not open them.) The same
 database says which list an address is on. The register uses the columns
-`bouncers.name`, `api_key`, `revoked`, `auto_created`, `last_pull` and
+`bouncers.name`, `api_key`, `revoked`, `auto_created` and
 `decisions.value`, `origin`, `scenario`: `smoke.sh` fails when a new CrowdSec
 version changes them.
 
@@ -43,7 +44,9 @@ For each refused address and reason, in 5 minutes: the time, the address, the
 reason, the number of requests and the first path. Not the query string, and `*`
 in place of each word of 20 characters or more, which can be the secret part of
 a share link. Also its mode and the size of its list. A box in `watch` refuses
-nobody, so it sends the last two only. At most 2,000 rows go in one report.
+nobody, so it sends the last two only. At most 2,000 rows go in one report:
+in a flood from more addresses than that, the rest is not counted either. In the
+`split` shape the owner UI's own hostname is not counted.
 
 A report that does not arrive is dropped. Nothing waits for secwall.
 
@@ -54,7 +57,8 @@ A report that does not arrive is dropped. Nothing waits for secwall.
 | `ban`    | The box banned the address itself, or somebody did it there by hand. |
 
 A range on a list matches no single address in the register, so `lists` is then
-empty. Addresses stay 30 days, the counts one year.
+empty. Addresses stay 30 days and at most 1,000,000 rows, for all boxes together. The
+counts stay one year. The register forgets when a report comes in and at a start.
 
 ## Reading it
 

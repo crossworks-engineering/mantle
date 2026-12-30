@@ -123,6 +123,11 @@ is "a ban by hand works" 403 "$(get 192.0.2.10 /)"
 is "a banned address still reaches the connector" 401 "$(get 192.0.2.10 /api/mcp -X POST)"
 docker exec "$C" guard decisions delete --ip 192.0.2.10 > /dev/null 2>&1; sleep 12
 is "and can be lifted" 200 "$(get 192.0.2.10 /)"
+is "guard blocked says whom and why" 1 "$(docker exec "$C" guard blocked | grep -c '192.0.2.4 .* attack ')"
+# 25,000 requests fill the log's 10 MB, so Caddy rolls it.
+for i in $(seq 25000); do echo "url = \"http://127.0.0.1:$PORT/x$i\""; echo 'output = /dev/null'; done > "$TMP/roll"; curl -s --parallel -H 'X-Forwarded-For: 10.9.8.7' -A "$(head -c 400 /dev/zero | tr '\0' a)" -K "$TMP/roll"
+is "the log rolled" 2 "$(docker exec "$C" sh -c 'ls /run/edge-guard/access*.log | wc -l')" # portability: box-side
+is "and guard blocked still says it" 1 "$(docker exec "$C" guard blocked | grep -c '192.0.2.4 .* attack ')"
 is "no query string in the guard's log" "" "$(get 192.0.2.11 '/x?code=SECRETCODE' > /dev/null; docker exec "$C" grep SECRETCODE /run/edge-guard/access.log)"
 fi
 
