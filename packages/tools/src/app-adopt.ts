@@ -157,7 +157,7 @@ export async function previewSharedApp(
   };
 }
 
-/** The writing part takes a turn of the import limit. Never held while the
+/** The writing part, and a build, takes a turn of the import limit. Never held while the
  *  other box answers: a slow box would block every import here. */
 async function inTurn<T>(run: () => Promise<T>): Promise<T | AdoptRefusal> {
   const release = takeAppImportSlot();
@@ -208,7 +208,12 @@ export async function buildSharedApp(
     const read = await readForCopy(ownerId, from.peerId, from.appId, from.ws);
     if (!read.ok) return read;
     const { code, manifest } = read.pkg;
-    const res = await buildApp(code.source, { runtimeExports: await loadRuntimeExports() });
+    const turn = await inTurn(async () => ({
+      ok: true as const,
+      res: await buildApp(code.source, { runtimeExports: await loadRuntimeExports() }),
+    }));
+    if (!turn.ok) return turn;
+    const { res } = turn;
     if (!res.ok || !res.code) {
       return { ok: false, error: 'This app does not build on this box, so it cannot be shown.' };
     }

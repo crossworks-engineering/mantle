@@ -8,7 +8,7 @@
  *   MANTLE_TEST_DATABASE_URL=postgres://… bun run test server/web/lib/shared-source.db.test.ts
  */
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { type Server, createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -1443,8 +1443,14 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
       ).toEqual({ changes: [1] });
       // Another login has none, and a new start is empty again.
       expect(trials.appTrial(outsider, 'k')).toBeNull();
+      const old = trials.appTrial(reader, 'k')!;
       await trials.startAppTrial(reader, 'k', made.build);
       expect(await run('SELECT v FROM readings')).toEqual([]);
+      // A write of the ended one that comes late leaves no file behind.
+      await trials
+        .appTrialSql(old, { op: 'exec', sql: 'CREATE TABLE late (v)', params: [] })
+        .catch(() => {});
+      await vi.waitFor(() => expect(existsSync(old.file)).toBe(false));
       // The oldest goes when too many are held.
       for (let i = 0; i < trials.APP_TRIALS_MAX; i++) {
         await trials.startAppTrial(reader, `n${i}`, {

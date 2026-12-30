@@ -15,12 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { AppViewer } from '@mantle/client-types/app-viewer';
 import { appDbFiles, assertSafe, assertSafeScript } from './app-broker';
-import {
-  APP_SCHEMA_TIMEOUT_MS,
-  runAppDataBatch,
-  runAppSql,
-  type AppSqlBatchStatement,
-} from './app-sql-runner';
+import { runAppDataBatch, runAppSql, type AppSqlBatchStatement } from './app-sql-runner';
 import { bindViewerParams } from './app-viewer';
 
 export const APP_TRIAL_IDLE_MS = 30 * 60_000;
@@ -55,7 +50,11 @@ function end(key: string): void {
   if (!trial) return;
   trials.delete(key);
   clearTimeout(trial.timer);
-  for (const f of appDbFiles(trial.file)) void rm(f, { force: true }).catch(() => {});
+  dropFile(trial);
+}
+
+function dropFile({ file }: AppTrial): void {
+  for (const f of appDbFiles(file)) void rm(f, { force: true }).catch(() => {});
 }
 
 function keep(key: string, trial: AppTrial): void {
@@ -83,6 +82,7 @@ export async function startAppTrial(
   const key = keyOf(loginId, appKey);
   await (ready ??= freshDir());
   const file = path.join(DIR, `${randomUUID()}.sqlite`);
+  const callerKey = `trial:${loginId}`;
   try {
     await writeFile(file, '');
     if (build.schemaSql && build.sourceWs === null) {
@@ -91,8 +91,8 @@ export async function startAppTrial(
         sql: build.schemaSql,
         mode: 'script',
         readOnly: false,
-        timeoutMs: APP_SCHEMA_TIMEOUT_MS,
         maxDbBytes: TRIAL_DB_BYTES,
+        callerKey,
       });
     }
   } catch (err) {
@@ -107,7 +107,7 @@ export async function startAppTrial(
   keep(key, {
     ...build,
     file,
-    callerKey: `trial:${loginId}`,
+    callerKey,
     timer: setTimeout(() => {}, 0),
   });
 }
@@ -121,13 +121,21 @@ export function appTrial(loginId: string, appKey: string): AppTrial | null {
   return trial;
 }
 
+type TrialStatement =
+  | { op: 'query' | 'exec'; sql: string; params: unknown[] }
+  | { op: 'batch'; statements: AppSqlBatchStatement[]; guard?: AppSqlBatchStatement };
+
 /** host.db of a trial, on its own file alone. */
-export async function appTrialSql(
-  trial: AppTrial,
-  body:
-    | { op: 'query' | 'exec'; sql: string; params: unknown[] }
-    | { op: 'batch'; statements: AppSqlBatchStatement[]; guard?: AppSqlBatchStatement },
-): Promise<unknown> {
+export async function appTrialSql(trial: AppTrial, body: TrialStatement): Promise<unknown> {
+  try {
+    return await runOn(trial, body);
+  } finally {
+    // It ended while this waited its turn: a write makes the file anew.
+    if (![...trials.values()].includes(trial)) dropFile(trial);
+  }
+}
+
+async function runOn(trial: AppTrial, body: TrialStatement): Promise<unknown> {
   const bound = async (st: AppSqlBatchStatement): Promise<AppSqlBatchStatement> => {
     assertSafe(st.sql);
     return {
