@@ -77,7 +77,8 @@ only.
 ## Who can do what
 
 - A box's key: get the list, and add rows under that box's name. A box that
-  somebody took over can send wrong rows about itself. It cannot read a row, or
+  somebody took over can send wrong rows about itself. With many of
+  them it can push out the older rows of other boxes: their counts stay. It cannot read a row, or
   change the list.
 - The read key: read. It changes nothing.
 - Whoever controls the server can put any address on every box's list.
