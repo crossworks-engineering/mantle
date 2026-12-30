@@ -18,7 +18,8 @@ sed "s#titanwest/mantle-edge-guard:[^ ]*#$IMAGE#; s#\['80:80', '443:443'\]#['127
 printf 'services: { caddy: { extra_hosts: ["api.crowdsec.net:127.0.0.1"] } }\n' > "$TMP/test.yml"
 cp "$HERE/Caddyfile" "$HERE/register.ts" "$HERE/register.html" "$TMP/"
 printf 'MANTLE_SITE_ADDRESS=:80\nREGISTER_READ_KEY=%s\n' "$READ" > "$TMP/.env"
-mkdir "$TMP/register" "$TMP/data" "$TMP/data/crowdsec"
+mkdir "$TMP/register" "$TMP/data" "$TMP/data/crowdsec" "$TMP/country-list"
+echo signed > "$TMP/country-list/country-list"
 docker run --rm -v "$TMP:/t" --entrypoint sh "$IMAGE" -c 'chown 8421:8421 /t/register /t/data/crowdsec'
 dc up -d > /dev/null 2>&1
 for _ in $(seq 60); do docker exec $P-caddy guard lapi status > /dev/null 2>&1 && break; sleep 0.5; done
@@ -70,6 +71,7 @@ is "a box's key does not read" 403 "$(curl -s -o /dev/null -w '%{http_code}' -H 
 is "the page opens" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$S/register")"
 is "a report without a key" 403 "$(report '' "$(printf 'box\ton\t2')")"
 is "the list still comes with the key" 200 "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: $KEY" "$S/guard-list")"
+is "the country list needs no key" signed "$(curl -s "$S/country-list")"
 is "the register cannot write in the engine's folder" 1 "$(dc exec -T register sh -c 'touch /crowdsec/x' > /dev/null 2>&1; echo $?)"
 docker rm -f $P-box > /dev/null
 docker exec $P-caddy guard bouncers delete box-a > /dev/null 2>&1
