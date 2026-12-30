@@ -434,7 +434,12 @@ people out of every box or open them all, so it is never on the server:
 alias list='bun run --cwd server/web country-list'
 list init US,ZA                        # once: the key; every list must hold these
 list set default watch US,ZA,IN        # shows the old rule and the new one
-list set brain.example.com on US,ZA    # one box
+list add NL                            # one more country, for all boxes
+list remove NL
+list add NL brain.example.com          # for one box, which now has its own rule
+list set brain.example.com on US,ZA
+list reset brain.example.com           # back to the default
+list show
 list push user@server:/opt/mantle-list/country-list
 list check user@box1 user@box2         # which list each box has
 ```

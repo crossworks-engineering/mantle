@@ -49,7 +49,7 @@ describe('the country-list command', () => {
     );
     expect(run('set', 'brain.example.com', 'on', 'US,ZA').code).toBe(0);
     expect(run('set', 'gone.example.com', 'off').code).toBe(0);
-    expect(run('remove', 'gone.example.com').code).toBe(0);
+    expect(run('reset', 'gone.example.com').code).toBe(0);
 
     const target = join(dir, 'server');
     expect(run('push', `user@server:${target}`).code).toBe(0);
@@ -71,7 +71,10 @@ describe('the country-list command', () => {
     [['set', 'https://brain.example.com', 'on', 'US,ZA'], /hostname/],
     [['set', 'brain.example.com.', 'on', 'US,ZA'], /hostname/],
     [['check'], /Name the boxes/],
-    [['remove', 'default'], /no rule of its own/],
+    [['reset', 'default'], /no rule of its own/],
+    [['remove', 'ZA'], /ZA must be on it/],
+    [['add', 'UK'], /Name the countries/],
+    [['add'], /Name the countries/],
     [['push', 'server:/tmp/a;reboot'], /Say where/],
   ])('refuses %j and changes nothing', (args, why) => {
     const before = run('show').out;
@@ -97,7 +100,23 @@ describe('the country-list command', () => {
   it('check says so when a box has no list or does not answer', () => {
     shell('docker', 'exit 0');
     expect(run('check', 'user@box').out).toMatch(/no list yet/);
-    shell('docker', 'exit 1');
-    expect(run('check', 'user@box').out).toMatch(/no answer/);
+    for (const other of ['exit 1', 'echo Welcome']) {
+      shell('docker', other);
+      expect(run('check', 'user@box').out).toMatch(/no answer/);
+    }
+  });
+
+  it('adds and removes one country, for all boxes or for one', () => {
+    const all = run('add', 'nl');
+    expect(all.out).toContain('default: watch US,ZA,IN -> watch US,ZA,IN,NL');
+    expect(all.out).toContain('Not changed (own rule): brain.example.com');
+    expect(run('show').out).toContain('NL = Netherlands');
+    expect(run('remove', 'NL').out).toContain('-> watch US,ZA,IN\n');
+    // A box with no rule of its own starts from the default.
+    expect(run('add', 'DE', 'other.example.com').out).toContain(
+      'other.example.com: watch US,ZA,IN -> watch US,ZA,IN,DE',
+    );
+    expect(run('remove', 'DE', 'other.example.com').code).toBe(0);
+    expect(run('reset', 'other.example.com').code).toBe(0);
   });
 });
