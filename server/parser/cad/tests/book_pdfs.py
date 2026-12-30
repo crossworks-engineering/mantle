@@ -219,9 +219,11 @@ def text_content(marks):
     return "\n".join(out).encode("latin-1")
 
 
-def write_pdf(path, pages, scan, seed="book-1", noise=True):
+def write_pdf(path, pages, scan, seed="book-1", noise=True, over=None):
     """`scan`: a set of page numbers (1 based) drawn as pictures; the rest
-    get a text layer."""
+    get a text layer. `over`: the text laid over the picture of a scanned
+    page, by page number: (hidden marks, visible marks), the hidden ones as
+    a scanner's OCR writes them (text render mode 3)."""
     rng = random.Random("noise-" + seed)
     objs = {}
     n_pages = len(pages)
@@ -239,6 +241,10 @@ def write_pdf(path, pages, scan, seed="book-1", noise=True):
                          "/BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n" % (W, H, len(jpg))).encode() + jpg + b"\nendstream"
             body = b"q 595 0 0 842 0 0 cm /Im0 Do Q"
             res = "/XObject << /Im0 %d 0 R >>" % img
+            if over and (i + 1) in over:
+                hidden, visible = over[i + 1]
+                body += b"\nq 3 Tr\n" + text_content(hidden) + b"\nQ\n" + text_content(visible)
+                res += " /Font << /F1 3 0 R /F2 4 0 R >>"
         else:
             body = text_content(marks)
             res = "/Font << /F1 3 0 R /F2 4 0 R >>"

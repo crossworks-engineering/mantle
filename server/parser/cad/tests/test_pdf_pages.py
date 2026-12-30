@@ -402,6 +402,35 @@ class Scans(unittest.TestCase):
         rows = tabs_of(r)[0]["Pages"]["rows"]
         self.assertEqual([(row[2], row[3]) for row in rows], [("vision", "scan"), ("vision", "scan")])
 
+    def _over(self, name, over, scan=frozenset({1})):
+        pdf = os.path.join(self.dir, name)
+        book_pdfs.write_pdf(pdf, [self.pages[0]], scan=set(scan), over=over)
+        r, _ = run(pdf)
+        tabs, _ = tabs_of(r)
+        return tabs, tabs["Pages"]["rows"][0]
+
+    def test_a_scan_with_an_old_ocr_layer_is_the_scan_readers(self):
+        # An old scanner's OCR lies hidden over its picture: a page of 40
+        # characters or more, and no typed page. Its text is not taken.
+        stamp = [("text", 90, 1700, 20, False, "PRINTED BY THE RECORDS ROOM, PAGE 1 OF 1, UNCONTROLLED COPY")]
+        for name, visible in (("ocr.pdf", []), ("ocr-stamp.pdf", stamp)):
+            tabs, row = self._over(name, {1: (self.pages[0], visible)})
+            self.assertEqual((row[2], row[3]), ("vision", "scan"), name)
+            self.assertEqual((row[4], row[6]), (0, ""), name)
+            self.assertGreaterEqual(row[5], 10, name)
+            self.assertEqual([n for n in tabs if n not in ("Pages", "File")], [], name)
+
+    def test_visible_text_over_a_picture_is_a_typed_page(self):
+        # A typed page on a full-page background keeps its text layer.
+        _, row = self._over("background.pdf", {1: ([], self.pages[0])})
+        self.assertEqual(row[2], "text")
+        self.assertIn("GENERAL NOTES", row[6])
+
+    def test_the_picture_cover_matches_the_core(self):
+        with open(os.path.join(HERE, "..", "..", "..", "..", "packages", "files", "src", "pdf-kind.ts")) as f:
+            m = re.search(r"export const IMAGE_PAGE_COVER = ([0-9.]+);", f.read())
+        self.assertEqual(float(m.group(1)), pdf_pages.PICTURE_PAGE_COVER)
+
     def test_counts_and_description(self):
         c = self.result["counts"]
         self.assertEqual((c["text"], c["scan"], c["vision"], c["blank"], c["tables"]), (0, 8, 8, 1, 0))

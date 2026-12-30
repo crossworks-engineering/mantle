@@ -681,7 +681,8 @@ Model `scan_reader:mistral-ocr`, a trace step's `engine: mistral-ocr`.
 **A book's pages** (the book reader of large PDFs, docs/pipelines.md "The
 book reader"):
 
-1. a page with a usable text layer: its text (free), as before;
+1. a page with a usable text layer: its text (free), as before (a scan with
+   an old hidden OCR layer has none: it is a scanned page, point 2);
 2. a scanned page: ALWAYS the Scan reader, on the picture of the page. No
    local OCR (Tesseract) first: "quality is of too much importance, let's
    hit the worker always";

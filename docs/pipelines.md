@@ -3524,7 +3524,12 @@ window of 50 pages or 50 MB a job). For each page:
 - `text`: its text layer (pdfplumber) holds 40 or more characters that are
   not spaces (the option `text_min_chars`), or fewer on a page with no
   picture over half of it that draws fewer than 10 lines, boxes and curves
-  (a section divider, a title page: a typed page is never sent to a model);
+  (a section divider, a title page: a typed page is never sent to a model).
+  A scan with an old OCR layer is no typed page (1.4.0, 2026-12-30): its
+  pictures cover half of the page or more and half of its characters or more
+  are hidden (text render mode 3 or 7). A scanner's OCR writes such a layer,
+  and it is wrong where a person wrote by hand, with nothing that says so.
+  Its text and its tables are not taken: the Scan reader reads the page;
 - else the page is a scan, and the book reader runs no local OCR on it
   (1.3.0, owner decision 2026-11-19: "quality is of too much importance,
   let's hit the worker always"). It is drawn at 150 dpi (pypdfium2) only to

@@ -554,8 +554,10 @@ export const BUILTIN_PIPELINES = [
     // page types (Kind, Kind from, Decider kind, Decider confidence), put in
     // by the core (../../pdf-page-kinds.ts). 1.3.3 (2026-11-23): Kind from
     // may say `decider` (M4, live), and Kind is then the answer's kind.
-    // 1.3.4 (2026-11-27): the File tab's Rules version 6.
-    version: '1.3.4',
+    // 1.3.4 (2026-11-27): the File tab's Rules version 6. 1.4.0
+    // (2026-12-30): a scan with an old hidden OCR layer is a scanned page,
+    // no typed page.
+    version: '1.4.0',
     match: { ext: ['pdf'], kind: ['book'] },
     produces: { text: true, table: false, pages: true },
     // The lane: a PDF of BOOK_HEAVY_MIN_BYTES or more is heavy
@@ -567,7 +569,7 @@ export const BUILTIN_PIPELINES = [
       text_min_chars: {
         type: 'number',
         label: 'Characters of a text page',
-        help: 'A page whose text layer holds this many characters (spaces left out) is read from it, with no OCR.',
+        help: 'A page whose text layer holds this many characters (spaces left out) is read from it, with no OCR. A scan with an old hidden text layer is not: the Scan reader reads it.',
         default: 40,
         min: 1,
         max: 10_000,

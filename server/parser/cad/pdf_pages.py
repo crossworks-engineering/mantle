@@ -8,7 +8,8 @@ scans or typed text), one window of pages a job, page by page:
           characters that are not spaces, or fewer on a page with no picture
           over half of it and no vector figure (a section divider, a title
           page): its text is the page's text. A typed page is never sent to
-          a model.
+          a model. A scan with an old OCR layer (a picture of a page whose
+          text is mostly hidden) is no typed page: its text is not taken.
   vision  else the page is a scan: drawn (pypdfium2, BANDS_DPI) with no OCR,
           and marked for the Agent `pdf-page-read`, which reads it (owner
           decision 2026-11-19: no local OCR in a book, the Scan reader reads
@@ -79,6 +80,18 @@ BLANK_INK_SHARE = 0.001
 # section divider, a title page), unless it draws this many lines, boxes
 # and curves or more (a vector figure with a few labels: vision reads it).
 FIGURE_MIN_OBJECTS = 10
+# A page with its pictures over this share of it is a picture of a page
+# (IMAGE_PAGE_COVER, packages/files/src/pdf-kind.ts; a test holds them equal).
+PICTURE_PAGE_COVER = 0.5
+# A picture of a page with this share of its characters hidden, or more, is a
+# scan with an old OCR layer. Half, not the 0.8 of the kind rules: a stamp or
+# a printed footer is visible text on a scan, and a handwritten page has few
+# hidden characters beside it.
+HIDDEN_TEXT_SHARE = 0.5
+# Text render modes that paint nothing: invisible, and clip only.
+HIDDEN_MODES = (3, 7)
+# How deep in form objects the text of a page is looked for.
+FORM_DEPTH = 5
 # A scanned page is drawn at these dots, with no OCR, and its ink bands are
 # counted on it (the scan bench, 2026-11-19: 44 of 44 lines on fair and poor
 # copies at 150 dpi).
@@ -392,6 +405,56 @@ def name_headings(tables, lines):
         floor = t["bottom"]
     return tables
 
+
+
+def picture_cover(pl):
+    """The share of the page its pictures are painted over, 0 to 1 (the sum
+    over them: a scan may be cut in strips)."""
+    w, h = float(pl.width), float(pl.height)
+    cover = 0.0
+    for im in pl.images:
+        iw = min(w, float(im["x1"])) - max(0.0, float(im["x0"]))
+        ih = min(h, float(im["bottom"])) - max(0.0, float(im["top"]))
+        cover += max(0.0, iw) * max(0.0, ih)
+    return min(1.0, cover / (w * h))
+
+
+def hidden_share(page):
+    """The share of the characters of a pdfium page that are never painted
+    (text render mode 3 or 7): the text a scanner's OCR lays over its
+    picture. 0 with no text."""
+    import pypdfium2.raw as raw
+
+    hidden = total = 0
+    text_page = page.get_textpage()
+    try:
+        for obj in page.get_objects(filter=(raw.FPDF_PAGEOBJ_TEXT,), max_depth=FORM_DEPTH):
+            # Bytes of UTF-16 with the closing zero.
+            n = max(0, raw.FPDFTextObj_GetText(obj.raw, text_page.raw, None, 0) // 2 - 1)
+            total += n
+            if raw.FPDFTextObj_GetTextRenderMode(obj.raw) in HIDDEN_MODES:
+                hidden += n
+    finally:
+        text_page.close()
+    return hidden / total if total else 0.0
+
+
+def scan_with_hidden_text(pl, pdf, i):
+    """Whether a page with a text layer is a scan all the same: a picture of
+    a page whose text layer is mostly hidden. That text is what an old OCR
+    made of the picture, wrong where a person wrote by hand, and nothing says
+    where, so the Scan reader reads the page (owner decision 2026-12-30). A
+    page whose facts cannot be read keeps its text layer."""
+    try:
+        if picture_cover(pl) < PICTURE_PAGE_COVER:
+            return False
+        page = pdf[i]
+        try:
+            return hidden_share(page) >= HIDDEN_TEXT_SHARE
+        finally:
+            page.close()
+    except Exception:  # noqa: BLE001 - not known to be a scan: its text layer stands
+        return False
 
 
 def typed_short(pl):
@@ -734,9 +797,12 @@ def read_pages(path, job, opts, request):
                 # A typed page: its text layer holds text_min characters, or
                 # fewer on a page that is no scan and no vector figure (a
                 # section divider, a title page). A typed page is never sent
-                # to a model.
-                if pl is not None and (
-                    nonspace(text) >= text_min or (nonspace(text) > 0 and typed_short(pl))
+                # to a model. A scan with an old OCR layer is no typed page:
+                # its text is not taken.
+                if (
+                    pl is not None
+                    and (nonspace(text) >= text_min or (nonspace(text) > 0 and typed_short(pl)))
+                    and not scan_with_hidden_text(pl, pdf, i)
                 ):
                     words = [word(w["text"], w["x0"], w["top"], w["x1"], w["bottom"]) for w in raw]
                     pages[n] = {"paper": paper, "method": "text", "text": text.strip()}
