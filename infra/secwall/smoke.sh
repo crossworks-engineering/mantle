@@ -8,12 +8,14 @@ set -u
 IMAGE=${1:?image}
 HERE=$(cd "$(dirname "$0")" && pwd); INFRA=$HERE/..
 P=sw-smoke-$$; PORT=$((20000 + $$ % 20000)); BAD=0; TMP=$(mktemp -d)
-dc() { docker compose -p $P --project-directory "$TMP" -f "$TMP/compose.yml" "$@"; }
+dc() { docker compose -p $P --project-directory "$TMP" -f "$TMP/compose.yml" -f "$TMP/test.yml" "$@"; }
 cleanup() { docker rm -f $P-box $P-src > /dev/null 2>&1; docker run --rm -v "$TMP:/t" --entrypoint sh "$IMAGE" -c 'rm -rf /t/data /t/config /t/register'; dc down > /dev/null 2>&1; rm -rf "$TMP"; }
 trap cleanup EXIT
 is() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: want $2, got $3"; BAD=$((BAD + 1)); fi; }
 S=http://127.0.0.1:$PORT; READ=read-$$
 sed "s#titanwest/mantle-edge-guard:[^ ]*#$IMAGE#; s#\['80:80', '443:443'\]#['127.0.0.1:$PORT:80']#; s#container_name: .*#container_name: $P-caddy#" "$HERE/compose.yml" > "$TMP/compose.yml"
+# Without CrowdSec itself: its registration restarts the engine during the checks.
+printf 'services: { caddy: { extra_hosts: ["api.crowdsec.net:127.0.0.1"] } }\n' > "$TMP/test.yml"
 cp "$HERE/Caddyfile" "$HERE/register.ts" "$HERE/register.html" "$TMP/"
 printf 'MANTLE_SITE_ADDRESS=:80\nREGISTER_READ_KEY=%s\n' "$READ" > "$TMP/.env"
 mkdir "$TMP/register" "$TMP/data" "$TMP/data/crowdsec"
@@ -31,7 +33,8 @@ cat > "$TMP/src.caddy" <<'A'
 A
 docker run -d --name $P-src --network ${P}_default -v "$TMP/src.caddy:/etc/caddy/Caddyfile:ro" --entrypoint caddy "$IMAGE" run --config /etc/caddy/Caddyfile > /dev/null
 sleep 1
-docker exec $P-caddy su -s /bin/sh guard -c "MANTLE_EDGE_GUARD_LIST=http://$P-src:3000/ MANTLE_EDGE_GUARD_LIST_KEY=x edge-guard-pull-list" > /dev/null 2>&1
+docker exec $P-caddy su -s /bin/sh guard -c "MANTLE_EDGE_GUARD_LIST=http://$P-src:3000/ MANTLE_EDGE_GUARD_LIST_KEY=x edge-guard-pull-list" > "$TMP/pull.log" 2>&1
+is "secwall has a list" "2 known attackers from the list server" "$(tail -n 1 "$TMP/pull.log")"
 KEY=$(docker exec $P-caddy guard bouncers add box-a -o raw); docker exec $P-caddy guard bouncers add box-b -o raw > /dev/null
 
 GW=$(docker network inspect ${P}_default -f '{{(index .IPAM.Config 0).Gateway}}')

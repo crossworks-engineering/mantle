@@ -46,14 +46,17 @@ cat > "$TMP/app.caddy" <<'A'
 A
 docker run -d --name $NET-app --network $NET --network-alias web --network-alias client-web -v "$TMP/app.caddy:/etc/caddy/Caddyfile:ro" "$STOCK" > /dev/null
 
-# start <image> <mode> [docker args]: the front door as compose runs it.
+# start <image> <mode> [docker args]: the front door as compose runs it. It does
+# not reach CrowdSec: a registration 15 seconds after the start restarts the
+# engine and loads the real list, in the middle of the checks.
 start() {
   local img=$1 mode=$2; shift 2
   [ -z "${C:-}" ] || docker rm -f "$C" > /dev/null
   N=$((N + 1)); C=$NET-c$N
   docker run -d --name "$C" --network $NET -p 127.0.0.1:$PORT:80 -m 512m \
     -v "$CADDY/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$CADDY/shapes:/etc/caddy/shapes:ro" \
-    -e MANTLE_TRUSTED_PROXY_CIDRS="$GW/32" -e MANTLE_EDGE_GUARD="$mode" "$@" "$img" > /dev/null
+    -e MANTLE_TRUSTED_PROXY_CIDRS="$GW/32" -e MANTLE_EDGE_GUARD="$mode" \
+    --add-host api.crowdsec.net:127.0.0.1 "$@" "$img" > /dev/null
   for _ in $(seq 60); do [ "$(get 192.0.2.250 /)" = 200 ] && break; sleep 0.5; done
 }
 engine_up() { for _ in $(seq 60); do docker exec "$C" guard lapi status > /dev/null 2>&1 && docker exec "$C" wget -qO- http://127.0.0.1:7423/metrics 2> /dev/null | grep -q cs_ && { sleep 3; return 0; }; sleep 0.5; done; return 1; }
