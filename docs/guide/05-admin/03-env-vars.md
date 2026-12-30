@@ -88,6 +88,7 @@ Rules for a company box. Nobody can change them from the app; **Settings** shows
 | `MANTLE_POLICY_PASSWORD_MIN`     | The shortest password allowed (8 to 64). A person whose password is too weak changes it at sign-in. |
 | `MANTLE_POLICY_SIGNIN_COUNTRIES` | The only countries people may sign in from, for example `US,ZA`. Put your own country on the list.  |
 | `MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH` | The same list on trial. It refuses nobody and writes sign-ins from other countries in the audit log. |
+| `MANTLE_POLICY_SIGNIN_COUNTRIES_URL` and `_KEY` | Fetch the list, signed, from one server for many boxes. Set both. A list in this file wins over it. |
 
 ## Next
 

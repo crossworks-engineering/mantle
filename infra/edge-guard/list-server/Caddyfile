@@ -1,5 +1,6 @@
 # The front door of a server that does one thing: it gives other boxes the
-# list of known attackers. compose.yml says how to start it.
+# list of known attackers, and the signed country list if there is one
+# (docs/policy.md, "One list for many boxes"). compose.yml says how to start it.
 {
 	import /etc/caddy/guard/{$MANTLE_EDGE_GUARD:off}/global*.caddy
 }
@@ -9,6 +10,10 @@
 	encode zstd gzip
 	log {
 		output stdout
+	}
+	handle /country-list {
+		root * /srv/country-list
+		file_server
 	}
 	handle {
 		respond 404

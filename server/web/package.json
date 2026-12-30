@@ -26,6 +26,7 @@
     "extract:images-backfill": "bun --env-file=./.env.local scripts/extract-images-backfill.ts",
     "generate": "bun run canvas-runtime && bun run app-runtime && bun run route-manifest && bun run excalidraw-assets && bun run share-runtime",
     "maintain": "bun --env-file=./.env.local scripts/maintain.ts",
+    "country-list": "bun --no-env-file scripts/country-list.ts",
     "sign-in-country:update": "bun --no-env-file scripts/sign-in-country-update.ts",
     "onboard": "bun --env-file=./.env.local scripts/onboard.ts",
     "peer-link": "bun --env-file=./.env.local scripts/peer-link.ts",

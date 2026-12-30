@@ -20,6 +20,8 @@ MANTLE_POLICY_ENDPOINT_ALLOW=llm.example.internal:1234,corp-ai.openai.azure.com
 MANTLE_POLICY_PASSWORD_MIN=12
 MANTLE_POLICY_SIGNIN_COUNTRIES=US,ZA
 MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH=US,ZA
+MANTLE_POLICY_SIGNIN_COUNTRIES_URL=https://lists.example.com/country-list
+MANTLE_POLICY_SIGNIN_COUNTRIES_KEY=ed25519:BASE64
 ```
 
 A value that is set but cannot be read (a typo such as `of`, a minimum of 6)
@@ -391,6 +393,52 @@ are set ([configuration.md](configuration.md)), with an
 `install.sh --behind-proxy` box and with a tunnel that ends on the host. Before
 you count on the rule, sign in once from outside and look at the address in the
 audit log: it must be your public address, not a private one.
+
+### One list for many boxes
+
+One server can hand the list out to many boxes, so a change needs no edit and no
+restart on each box. We sign the list, the server only holds the file, and each
+box checks the signature. Two lines on each box:
+
+```sh
+MANTLE_POLICY_SIGNIN_COUNTRIES_URL=https://lists.example.com/country-list
+MANTLE_POLICY_SIGNIN_COUNTRIES_KEY=ed25519:BASE64
+```
+
+The list has one rule for all boxes (`off`, `watch` or `on`, and the countries)
+and a rule of its own for a box that needs one, found by the hostname in
+`MANTLE_PUBLIC_URL`. A box that moves to another hostname gets the default until
+the list has its new name. `on` does what `MANTLE_POLICY_SIGNIN_COUNTRIES` does,
+`watch` what the trial list does.
+
+- **When.** The box fetches it at start and every ten minutes. A new list makes a
+  `policy.country_list` audit row with its number and the rule for this box.
+- **The server is away.** The box goes on with the last good list, which it keeps
+  in its database. A box that never had one has no rule until the first fetch.
+- **Somebody takes the server.** They cannot sign, so they cannot lock people out
+  or open the list. An older list has a lower number, and a box refuses it. They
+  can hold a change back, and `check` (below) shows that, because it asks the
+  boxes and not the server. A new box, which has no list yet, takes an old one.
+- **The `.env` wins.** With `MANTLE_POLICY_SIGNIN_COUNTRIES` or
+  `MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH` set, the box does not fetch a list. That
+  is the way out for one box.
+
+The list is made on one machine, which holds the signing key. That key can lock
+people out of every box or open them all, so it is never on the server:
+
+```sh
+alias list='bun run --cwd server/web country-list'
+list init US,ZA                        # once: the key; every list must hold these
+list set default watch US,ZA,IN        # shows the old rule and the new one
+list set brain.example.com on US,ZA    # one box
+list push user@server:/opt/mantle-list/country-list
+list check user@box1 user@box2         # which list each box has
+```
+
+Our own mistake reaches every box within ten minutes. So turn `on` for one box
+first, look, and then change the default. The server is the one of
+[One list for many boxes](../infra/edge-guard/README.md) in the edge guard
+(`infra/edge-guard/list-server`), or any web server with the file on it.
 
 ## The Policy panel
 

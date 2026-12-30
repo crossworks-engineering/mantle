@@ -16,6 +16,7 @@ services:
       MANTLE_EDGE_GUARD_ALLOW: ${MANTLE_EDGE_GUARD_ALLOW:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./country-list:/srv/country-list:ro
       - ./data:/data
       - ./config:/config
     logging: { driver: json-file, options: { max-size: 10m, max-file: '3' } }
