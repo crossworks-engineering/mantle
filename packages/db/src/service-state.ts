@@ -1,8 +1,9 @@
 /**
  * The state of an optional service (migration 0380; Sync service plan M2):
- * one sealed value per (service, key). The brain's sidecar routes are the
- * only callers (/api/sidecar/state, the service's own token); they seal and
- * open the value, so this module moves bytes only.
+ * one value per (service, key). The brain's sidecar routes
+ * (/api/sidecar/state, the service's own token) seal and open theirs; the web
+ * server keeps the signed country list here, which is no secret
+ * (server/web/lib/auth/country-list.ts). This module moves bytes only.
  *
  * Runs on the system pool, outside every scope: the runtime role holds no
  * right on the table (access-matrix.ts).

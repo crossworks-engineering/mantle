@@ -11,6 +11,7 @@
  *   MANTLE_POLICY_PASSWORD_MIN=12
  *   MANTLE_POLICY_SIGNIN_COUNTRIES=US,ZA
  *   MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH=US,ZA
+ *   MANTLE_POLICY_SIGNIN_COUNTRIES_URL and _KEY
  *
  * An empty or missing value is NO rule. A box with every value empty
  * behaves exactly as a box from before this module: no Telegram switch, no
@@ -30,7 +31,9 @@
  *   - Passwords: passwordPolicyMin() (the one password rule,
  *     server/web/lib/auth/password-rule.ts).
  *   - Sign-in countries: signInCountries() (the gate, on the rows that begin
- *     a session, server/web/lib/auth/sign-in-country.ts).
+ *     a session, server/web/lib/auth/sign-in-country.ts). The one rule that may
+ *     come from outside the .env: a list we sign, which the web server hands
+ *     in with setCentralCountries (server/web/lib/auth/country-list.ts).
  *
  * No dependency beyond this package and no network call: safe on every hot
  * path and in every process.
@@ -64,6 +67,9 @@ export type BoxPolicy = Readonly<{
   /** The same list on trial: a sign-in from elsewhere is written down and
    *  goes on. No rule: it refuses nothing. */
   signInCountriesWatch: readonly string[] | null;
+  /** Where the box fetches a signed list, and the key that signs it. No rule
+   *  of its own: the rule is in the list. */
+  countryList: Readonly<{ url: string; key: string }> | null;
 }>;
 
 /** The raw values, as the box .env gives them. */
@@ -76,6 +82,8 @@ export type PolicyEnv = Readonly<{
   endpointAllow?: string;
   signInCountries?: string;
   signInCountriesWatch?: string;
+  countryListUrl?: string;
+  countryListKey?: string;
 }>;
 
 function blank(v: string | undefined): boolean {
@@ -100,12 +108,15 @@ const PROVIDER_RE = /^[a-z0-9][a-z0-9_-]*$/;
 const HOST_RE =
   /^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:\d{1,5})?$/;
 
+/** `ed25519:` and the standard base64 of 32 bytes, as control-lines.ts. */
+const KEY_LINE = /^ed25519:[A-Za-z0-9+/]{43}=$/;
+
 const REGIONS = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' });
 
 /** Names people write that are no country's code: they would let no one in. */
 const NO_COUNTRY = ['UK', 'EU', 'EZ', 'UN', 'ZZ'];
 
-function isCountryCode(code: string): boolean {
+export function isCountryCode(code: string): boolean {
   return /^[A-Z]{2}$/.test(code) && !NO_COUNTRY.includes(code) && REGIONS.of(code) !== undefined;
 }
 
@@ -217,6 +228,17 @@ export function parsePolicy(raw: PolicyEnv): { policy: BoxPolicy; problems: stri
     raw.signInCountriesWatch,
     problems,
   );
+  let countryList: BoxPolicy['countryList'] = null;
+  if (!blank(raw.countryListUrl) || !blank(raw.countryListKey)) {
+    const url = (raw.countryListUrl ?? '').trim();
+    const key = (raw.countryListKey ?? '').trim();
+    if (URL.parse(url)?.protocol !== 'https:' || !KEY_LINE.test(key)) {
+      problems.push(
+        'MANTLE_POLICY_SIGNIN_COUNTRIES_URL must be an https URL, and MANTLE_POLICY_SIGNIN_COUNTRIES_KEY ed25519: and 32 bytes of base64 (set both)',
+      );
+    }
+    countryList = Object.freeze({ url, key });
+  }
   return {
     policy: Object.freeze({
       telegram,
@@ -227,6 +249,7 @@ export function parsePolicy(raw: PolicyEnv): { policy: BoxPolicy; problems: stri
       endpointAllow: endpointAllow ? Object.freeze(endpointAllow) : null,
       signInCountries: signInCountries ? Object.freeze(signInCountries) : null,
       signInCountriesWatch: signInCountriesWatch ? Object.freeze(signInCountriesWatch) : null,
+      countryList,
     }),
     problems,
   };
@@ -242,6 +265,8 @@ function readEnv(): PolicyEnv {
     endpointAllow: env('MANTLE_POLICY_ENDPOINT_ALLOW'),
     signInCountries: env('MANTLE_POLICY_SIGNIN_COUNTRIES'),
     signInCountriesWatch: env('MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH'),
+    countryListUrl: env('MANTLE_POLICY_SIGNIN_COUNTRIES_URL'),
+    countryListKey: env('MANTLE_POLICY_SIGNIN_COUNTRIES_KEY'),
   };
 }
 
@@ -260,6 +285,7 @@ export function boxPolicy(): BoxPolicy {
 /** Tests only: read the environment again on the next call. */
 export function resetBoxPolicyForTests(): void {
   cached = null;
+  central = null;
 }
 
 /** Every problem of the policy values, for the boot's assertEnvShape: a
@@ -270,10 +296,17 @@ export function policyProblems(): string[] {
 
 /** At least one rule is set: the Policy panel shows, the boot check runs. */
 export function policySet(): boolean {
-  // Not rules of their own: the endpoint list needs a provider list, and a
-  // country list on trial refuses nothing.
-  const { endpointAllow: _part, signInCountriesWatch: _onTrial, ...rules } = boxPolicy();
-  return Object.values(rules).some((rule) => rule !== null);
+  const p = boxPolicy();
+  // Not the endpoint list (it needs a provider list) nor a country list on
+  // trial (it refuses nothing).
+  return [
+    p.telegram,
+    p.emailSend,
+    p.modelDeny,
+    p.providerAllow,
+    p.passwordMin,
+    signInCountries(),
+  ].some((rule) => rule !== null);
 }
 
 // ── Telegram ────────────────────────────────────────────────────────────────
@@ -498,15 +531,33 @@ export function modelPolicyRefusal(
 
 // ── Sign-in countries ───────────────────────────────────────────────────────
 
+/** A rule of the signed list (docs/policy.md, "One list for many boxes"). */
+export type CountryRule = Readonly<{ mode: 'off' | 'watch' | 'on'; countries: readonly string[] }>;
+
+/** The rule the signed list holds for this box. Only the web server sets it:
+ *  that is where people sign in. */
+let central: CountryRule | null = null;
+
+export function setCentralCountries(rule: CountryRule): void {
+  central = rule;
+}
+
+/** Where to fetch the signed list, or null: not set, or this box has a list
+ *  of its own in the .env, which always wins. */
+export function countryListLines(): BoxPolicy['countryList'] {
+  const p = boxPolicy();
+  return p.signInCountries || p.signInCountriesWatch ? null : p.countryList;
+}
+
 /** The only countries a person may sign in from, or null (any). */
 export function signInCountries(): readonly string[] | null {
-  return boxPolicy().signInCountries;
+  return boxPolicy().signInCountries ?? (central?.mode === 'on' ? central.countries : null);
 }
 
 /** The countries on trial, or null (none): a sign-in from elsewhere is only
  *  written down. */
 export function signInCountriesWatch(): readonly string[] | null {
-  return boxPolicy().signInCountriesWatch;
+  return boxPolicy().signInCountriesWatch ?? (central?.mode === 'watch' ? central.countries : null);
 }
 
 // ── Passwords ───────────────────────────────────────────────────────────────

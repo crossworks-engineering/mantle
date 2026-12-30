@@ -11,7 +11,15 @@ import type { Server as HttpServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnvFiles } from './env';
-import { assertEnvShape, bootSmokeExit, env, envNum, isBootSmoke, policySet } from '@mantle/config';
+import {
+  assertEnvShape,
+  bootSmokeExit,
+  countryListLines,
+  env,
+  envNum,
+  isBootSmoke,
+  policySet,
+} from '@mantle/config';
 import { onShutdown } from '@mantle/std/shutdown';
 import { log } from '@mantle/tracing';
 
@@ -143,6 +151,7 @@ if (isBootSmoke()) {
     () => import('../lib/snapshot-copies'),
     () => import('@mantle/content/app-table-exports'),
     () => import('../lib/policy-check'),
+    () => import('../lib/auth/country-list'),
     () => import('../lib/oidc/boot'),
     () => import('../lib/scim/settings'),
     () => import('../lib/control/env'),
@@ -163,6 +172,13 @@ openLoginWritePool();
 // is required and cannot work, stops here. Detached dev has no database:
 // skipped.
 if (!isDetachedDev()) await bootOidcRow((text) => bootLog.warn(text));
+
+// The country list that a server hands out (docs/policy.md, "One list for many
+// boxes"): the one kept from before, read before the listener. Not set: no
+// read.
+if (countryListLines()) {
+  await (await import('../lib/auth/country-list')).startCountryList();
+}
 
 // A brain with no workspaces yet (an owner who signed up with no
 // workspaces made): migrate it once. Skips a migrated brain and one with

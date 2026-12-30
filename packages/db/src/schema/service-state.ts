@@ -9,8 +9,9 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
  * The state of an optional service (migration 0380; Sync service plan M2).
  * One row per (service, key): the Sync sidecar's linked accounts, feeds and
  * sync cursors. `valueEnc` is sealed with the master key by the brain (AAD
- * `service:key`); the sidecar itself keeps no disk. Read and written only by
- * the sidecar routes, on the system pool (service-state.ts).
+ * `service:key`); the sidecar itself keeps no disk. The signed country list is
+ * here too, as it came: it is no secret. Read and written only on the system
+ * pool (service-state.ts).
  */
 export const serviceState = pgTable(
   'service_state',

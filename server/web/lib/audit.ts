@@ -46,6 +46,9 @@ export type AuditEntry = {
     // A sign-in that the country list on trial would have refused
     // (MANTLE_POLICY_SIGNIN_COUNTRIES_WATCH, detail.country). It went on.
     | 'auth.login_country_watch'
+    // A newer signed country list came in (lib/auth/country-list.ts): its
+    // number and the rule for this box.
+    | 'policy.country_list'
     | 'auth.oidc_link_started'
     | 'auth.oidc_linked'
     | 'auth.oidc_unlinked'
