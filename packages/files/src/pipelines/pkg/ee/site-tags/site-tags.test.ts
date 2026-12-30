@@ -71,7 +71,7 @@ describe('siteTagsSheet', () => {
     const { sheet } = siteTagsSheet(
       [
         { Text: 'TO 40-PSV-0012 AND EA-101', Page: 2 },
-        { Text: 'P-1001-A1A', Page: 3 },
+        { Text: 'U2-P-1001', Page: 3 },
       ],
       NONE,
     );
@@ -81,7 +81,7 @@ describe('siteTagsSheet', () => {
     ).toEqual([
       ['40-PSV-0012', 'instrument', 2, null],
       ['EA-101', 'instrument', 2, null],
-      ['P-1001-A1A', 'equipment', 3, null],
+      ['U2-P-1001', 'equipment', 3, null],
     ]);
   });
 

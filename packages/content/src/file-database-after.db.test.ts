@@ -353,7 +353,6 @@ describe.skipIf(!URL)('the after chain', () => {
     expect(tags.map((r) => [r.Tag, r.Type, r.Layer])).toEqual([
       ['FIC-101', 'instrument', 'INSTR'],
       ['EA-101', 'instrument', 'EQUIP'],
-      ['P-1001-A1A', 'equipment', 'PIPE'],
     ]);
     onlyParser(0, 1);
   });

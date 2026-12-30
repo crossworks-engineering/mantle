@@ -112,6 +112,8 @@ const NOT_CODES = new Set([
     'TYPE',
     'SCH',
   ],
+  // Steel profiles: some read as an ISA code too (`IPE-200`).
+  ...['UPN', 'UNP', 'IPN', 'IPE', 'HEA', 'HEB', 'HEM'],
 ]);
 /** Valve and device codes in wide use that the letter table does not make. */
 const DEVICE_CODES = new Set(['SDV', 'BDV', 'ESDV', 'ESV', 'MOV', 'ROV', 'RO', 'NRV', 'PVRV']);
@@ -392,37 +394,55 @@ export function tagKey(tag: string): string {
 
 /**
  * Words that take the place of the type letters and are no tag: standards
- * bodies, the words of a drawing's own frame and notes, and pipe terms.
- * `REV-2`, `NOTE-3`, `ISO-9001`, `DN-100`. Generic ones only: a site's own
- * words are for its site profile.
+ * bodies, the words of a drawing's own frame and notes (English and
+ * Spanish), pipe terms, materials, threads and colours. `REV-2`, `NOTE-3`,
+ * `ISO-9001`, `DN-100`, `SECC-4`, `VIII-1` (ASME), `SA-516`, `UNC-2B`.
+ * Generic ones only: a site's own words are for its site profile.
  */
 const NOT_TAG_WORDS = new Set([
   ...NOT_CODES,
   ...['ASME', 'ANSI', 'ASTM', 'DIN', 'EN', 'BS', 'NFPA', 'IEC', 'JIS', 'UNE', 'NACE'],
   ...['NOTE', 'FIG', 'DWG', 'DRG', 'SHT', 'SH', 'REF', 'DET', 'SEC', 'NO', 'TYP', 'PAGE', 'PG'],
-  ...['DN', 'PN', 'NPS', 'SCH', 'CL', 'PO', 'WO', 'ID', 'OD'],
+  ...['NOTA', 'HOJA', 'SECC', 'TIPO', 'TAPA', 'IN', 'OUT', 'UNIT', 'NTS'],
+  ...['DN', 'PN', 'NPS', 'SCH', 'SCHD', 'CL', 'PO', 'WO', 'ID', 'OD'],
+  ...['VIII', 'SA', 'UNC', 'UNF', 'RAL'],
 ]);
 
+/**
+ * The number and the fourth part of a code that is no item of plant, when it
+ * has no unit before it: a line number with no size (`OW-1414-B1`), a
+ * material (`A-193-B7`), a document number (`PR-01234-F-101`). A part of an
+ * item is written with the unit, or with a short number (`C-1A-E1`,
+ * `T-001-D-001`).
+ */
+const NO_ITEM = /^(?:\d{4}|\d{3}-[A-Z]{1,3}\d)/;
+
 /** Unit, type letters, number, and an optional fourth part (`E1`, `E1A`,
- *  `E-1A`). A unit of digits may be joined to the letters (`100C-009`) when
+ *  `E-1A`, or one letter: the suffix of `100E-007-A`, taken only with a
+ *  joined unit). A unit of digits may be joined to the letters (`100C-009`) when
  *  the number has three digits or more: with fewer it is as often a grade or
  *  a model (`70S-6`). */
 const EQUIPMENT =
-  /^(?:([A-Z0-9]{1,6})-|(\d{2,4})(?=[A-Z]{1,4}-\d{3}))?([A-Z]{1,4})-(\d{1,5}[A-Z]{0,2})(?:-([A-Z]{1,3}-?\d{1,3}[A-Z]{0,2}))?$/;
+  /^(?:([A-Z0-9]{1,6})-|(\d{2,4})(?=[A-Z]{1,4}-\d{3}))?([A-Z]{1,4})-(\d{1,5}[A-Z]{0,2})(?:-([A-Z]{1,3}-?\d{1,3}[A-Z]{0,2}|[A-Z]))?$/;
 /** A list after a token: `/B`, `/B/C`, `/2`. */
 const SLASH_LIST = /^([^/]+)((?:\/[A-Z0-9]{1,3})+)$/;
+/** Two units joined to one tag: `100/200E-001`. */
+const TWO_UNITS = /^(\d{2,4})\/(\d{2,4})([A-Z]{1,4}-\d{3}.*)$/;
 
 /**
  * The tokens one token stands for. A plain token stands for itself. A token
  * with a list after it stands for one token an item, the last letters (or
  * digits) of the token changed for the item's: `P-1A/B` is `P-1A` and
  * `P-1B`, `PSV-101A/B` is `PSV-101A` and `PSV-101B`, `E-1/2` is `E-1` and
- * `E-2`. Empty when an item does not fit the token's end (letters after a
+ * `E-2`. A tag with two units before it is one tag a unit: `100/200E-001` is
+ * `100E-001` and `200E-001`. Empty when an item does not fit the token's end (letters after a
  * digit, or longer than what it would change): a half-read list would be a
  * wrong tag. A token is split only when it is no tag whole
  * ({@link tokenItems}), so a list reads the same for every kind of tag.
  */
 export function listItemsOf(token: string): string[] {
+  const units = TWO_UNITS.exec(token);
+  if (units) return [units[1], units[2]].flatMap((unit) => listItemsOf(`${unit}${units[3]}`));
   const list = SLASH_LIST.exec(token);
   if (!list) return [token];
   const base = list[1]!;
@@ -453,7 +473,11 @@ export function parseEquipmentTag(token: string, profile?: SiteProfile): Equipme
   const sure = m !== null && site?.equipmentTypes.has(m[3]!) === true;
   if (!sure && parseInstrumentTag(t, profile)) return null;
   if (!m || NOT_TAG_WORDS.has(m[3]!) || site?.notTags.has(m[3]!)) return null;
-  return { tag: t, unit: m[1] ?? m[2] ?? '', type: m[3]!, number: m[4]!, sub: m[5] ?? '' };
+  const unit = m[1] ?? m[2] ?? '';
+  const sub = m[5] ?? '';
+  if (sub.length === 1 && m[2] === undefined) return null;
+  if (sub && !unit && NO_ITEM.test(`${m[4]}-${sub}`)) return null;
+  return { tag: t, unit, type: m[3]!, number: m[4]!, sub };
 }
 
 /** Whether a profile calls this item equipment before any other trial: its
@@ -488,11 +512,10 @@ export function itemKind(item: string, profile?: SiteProfile): TokenKind | null 
  * {@link TOKEN_MAX_CHARS}. The counts of a page and its rows both go by
  * this, and read the items from here.
  *
- * With no profile the order puts two real forms in another tab: equipment
+ * With no profile two real forms are not read as what they are: equipment
  * written with two letters that are also an ISA code (`EA-101`, `HX-101`)
  * is an instrument, and a line number written with no size part
- * (`P-1001-A1A`) is equipment with a fourth part. The key and the letters
- * stay right. A site profile mends both: `equipmentTypes: ['EA']` and
+ * (`P-1001-A1A`) is no tag. A site profile mends both: `equipmentTypes: ['EA']` and
  * `lineServices: ['P']`.
  */
 export function tokenItems(

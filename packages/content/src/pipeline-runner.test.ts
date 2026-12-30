@@ -72,7 +72,7 @@ import { ensureWorkbookDoc } from '@mantle/content-core/table-model';
 import { afterSheetsOf, parseFileSheets, tabsOfSheets, writeSheetsAt } from './file-database';
 import { parseDelimited } from '@mantle/files/sheet-to-grid';
 import { scanTabColumns } from '@mantle/tabledb';
-import { afterGoldenOf, goldenOf, writeFixtureDatabase } from './pipeline-golden';
+import { afterGoldenOf, goldenOf, siteTagsGolden, writeFixtureDatabase } from './pipeline-golden';
 import {
   AFTER_BODY_MAX_BYTES,
   afterBodyOf,
@@ -680,8 +680,7 @@ describe('site-tags through a real parser job (the move MV2)', () => {
     .filter((n) => n.endsWith('.json') && n !== 'options.json')
     .map((n) => n.replace(/\.json$/, ''))
     .sort();
-  const golden = (name: string) =>
-    JSON.parse(readFileSync(path.join(PKG, 'golden', name), 'utf8')) as unknown;
+  const golden = (name: string) => siteTagsGolden(path.join(PKG, 'golden', name));
   const dbOf = (name: string) => {
     const abs = path.join(workdir, `site-tags-${name}.sqlite`);
     writeFixtureDatabase(path.join(PKG, 'fixtures', `${name}.json`), abs);

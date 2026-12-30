@@ -130,6 +130,24 @@ export function afterGoldenOf(
   });
 }
 
+/** Equipment rows of the old path of `site-tags` that the tag grammar leaves
+ *  out on purpose: 1.1.1 calls a line number with no size no equipment tag. */
+const LEFT_OUT = new Set(['P-1001-A1A', 'CW-2002-B2']);
+
+/** One golden file of `site-tags` as written by the old path, without the
+ *  rows of {@link LEFT_OUT}. */
+export function siteTagsGolden(file: string): {
+  tabs: { sheets?: { rows: unknown[][] }[] };
+  warnings: string[];
+} {
+  const want = JSON.parse(readFileSync(file, 'utf8')) as ReturnType<typeof siteTagsGolden>;
+  // Columns: 0 is Tag, 3 is Type.
+  for (const sheet of want.tabs.sheets ?? []) {
+    sheet.rows = sheet.rows.filter((r) => !(r[3] === 'equipment' && LEFT_OUT.has(String(r[0]))));
+  }
+  return want;
+}
+
 const cadFailureOf = (e: unknown) => {
   if (!isParserError(e)) throw e;
   return { throws: { code: e.code, retryable: e.retryable } };

@@ -218,6 +218,55 @@ describe('parseEquipmentTag', () => {
     }
   });
 
+  it('a section label, a material, a thread or a steel profile is no tag of any kind', () => {
+    for (const t of ['SECC-4', 'NOTA-3', 'TAPA-1', 'VIII-1', 'SA-2', 'UNC-2B', 'RAL-9006']) {
+      expect(tokenKind(t), t).toBeNull();
+    }
+    // IPE and HEA read as ISA codes too.
+    for (const t of ['UPN-140', 'IPE-200', 'HEA-160', 'HEB-160']) {
+      expect(tokenKind(t), t).toBeNull();
+    }
+  });
+
+  it('a long code with no unit before it is no item: a line with no size, a material, a document', () => {
+    for (const t of ['OW-1414-B1', 'P-1001-A1A', 'A-193-B7', 'SA-516-GR60', 'PR-01234-F-101']) {
+      expect(tokenKind(t), t).toBeNull();
+    }
+    // A part of an item has a unit, or a short number.
+    for (const t of ['100K-001-C101', 'U2-C-301-A1', 'C-1A-E1', 'T-001-D-001', 'G-4-E-7A']) {
+      expect(tokenKind(t), t).toBe('equipment');
+    }
+  });
+
+  it('a suffix letter after a dash is read with a joined unit only', () => {
+    expect(parseEquipmentTag('100E-007-A')).toEqual({
+      tag: '100E-007-A',
+      unit: '100',
+      type: 'E',
+      number: '007',
+      sub: 'A',
+    });
+    expect(tagKey('100E-007-A')).toBe(tagKey('100E-007A'));
+    expect(equipmentTagsOf('100E-007-A/B').map((t) => t.tag)).toEqual(['100E-007-A', '100E-007-B']);
+    // With a dash before the letters it is as often a document's part.
+    for (const t of ['900-MO-124-E', 'D-101-A', 'E-7-B']) {
+      expect(parseEquipmentTag(t), t).toBeNull();
+    }
+  });
+
+  it('two units joined to one tag are two tags', () => {
+    expect(equipmentTagsOf('100/200E-001').map((t) => t.tag)).toEqual(['100E-001', '200E-001']);
+    expect(equipmentTagsOf('100/200E-001A/B').map((t) => t.tag)).toEqual([
+      '100E-001A',
+      '100E-001B',
+      '200E-001A',
+      '200E-001B',
+    ]);
+    // A drawing number of two units is none.
+    expect(tokenKind('100/200-A-U-C10-A-82003')).toBeNull();
+    expect(tokenKind('1/2E-001')).toBeNull();
+  });
+
   it('a joined unit needs a number of three digits: a grade or a model is no tag', () => {
     for (const t of ['70S-6', '2300A-1', '316L-20', '15JAN-2026', '100REV-002']) {
       expect(parseEquipmentTag(t), t).toBeNull();
@@ -336,11 +385,11 @@ describe('one token form and one order for the three grammars (M2 audit round 1)
     expect(parseLineNumber(token!)).toMatchObject({ size: '1-1/2"', serial: '1001' });
   });
 
-  it('states two real forms the order puts in another tab', () => {
+  it('states two real forms that are not read as what they are', () => {
     // Two-letter equipment codes that are ISA codes are instruments.
     expect(tokenKind('EA-101')).toBe('instrument');
-    // A line number with no size part is equipment with a fourth part.
-    expect(tokenKind('P-1001-A1A')).toBe('equipment');
+    // A line number with no size part is no tag.
+    expect(tokenKind('P-1001-A1A')).toBeNull();
   });
 
   it('tries the whole token first: a line number with a slash in a part stays one line', () => {
@@ -422,7 +471,7 @@ describe('a site profile', () => {
   });
 
   it('the second known wrong: P-1001-A1A is a line with lineServices P', () => {
-    expect(tokenKind('P-1001-A1A')).toBe('equipment');
+    expect(tokenKind('P-1001-A1A')).toBeNull();
     const p = profile({ lineServices: ['P'] });
     expect(tokenKind('P-1001-A1A', p)).toBe('line');
     expect(parseLineNumber('P-1001-A1A', p)).toEqual({
@@ -456,6 +505,6 @@ describe('a site profile', () => {
     expect(tokenKind('FIC-101', p)).toBe('instrument');
     expect(tokenKind('E-101', p)).toBe('equipment');
     expect(tokenKind('E-101A', p)).toBe('equipment');
-    expect(tokenKind('X-1001-A1A', p)).toBe('equipment');
+    expect(tokenKind('X-1001-A1A', p)).toBeNull();
   });
 });

@@ -455,9 +455,7 @@ What a reader must know:
   middle (`100-FG-2001`) is an instrument tag, also when it is a short line
   number; a site profile is what tells them apart. By the same order,
   equipment written with two letters that are also an ISA code (`EA-101`,
-  `HX-101`) is an instrument tag, and a line number written with no size part
-  (`P-1001-A1A`) is an equipment tag with a fourth part; their `Key` and
-  letters stay right. A list after a token is split first, then each item is
+  `HX-101`) is an instrument tag; its `Key` and letters stay right. A list after a token is split first, then each item is
   tried: `PSV-101A/B`, and `PSV` over `101A/B` in a bubble, give two
   instrument tags; `P-1A/B` gives two equipment tags. A size with a fraction
   (`1-1/2"`, `1½"`) is one size, also with a space (`1 1/2"`, one row in
@@ -465,7 +463,15 @@ What a reader must know:
   apart); the double prime and the closing quote are read as the inch mark. A
   service joined to the inch mark (`10"SH-1305-A1B`) is a line number, and
   `Line number` has the dash. A unit of digits joined to the equipment letters
-  (`100C-009`) is an equipment tag when its number has three digits or more.
+  (`100C-009`) is an equipment tag when its number has three digits or more,
+  also with a dash before its suffix letter (`100E-007-A`), and
+  `100/200E-001` is one tag for each unit.
+  Not an equipment tag (`drawing-pdf` 1.1.9): a general word, a material, a
+  thread or a steel profile (`SECC-4`, `SA-516`, `UNC-2B`, `UPN-140`), and a
+  code of a long number and one more part with no unit before it: a line
+  number with no size (`P-1001-A1A`), a material (`A-193-B7`), a document
+  number (`PR-01234-F-101`). A site's own words are for the option `not_tags`
+  of Site tags.
   Not read as a tag: a code and its number as two words
   on one line (`FIC 101`), a bubble whose upper line holds a prefix (`10-FIC`
   over `101`), a size written with a decimal comma (`1,5"-P-1001`), which the text is cut at, a list whose items are of two

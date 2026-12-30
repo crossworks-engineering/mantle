@@ -9,8 +9,9 @@
  * same database; the parser is faked at the fetch by the real step run in
  * this process (pipelineRunAnswer). It must give the same rows, the same
  * warnings and the same entry of `pipelines_after`. A golden file is never
- * changed to make this pass. The case through a real parser job is in
- * ./pipeline-runner.test.ts.
+ * changed to make this pass; a row the tag grammar gave then and leaves out
+ * now is named in LEFT_OUT (./pipeline-golden.ts), with the version that did
+ * it. The case through a real parser job is in ./pipeline-runner.test.ts.
  *
  * Two edges, stated:
  *  - No Texts tab (no-texts) and a Texts tab with no row (empty-texts): the
@@ -42,7 +43,7 @@ import {
 import { pipelineRunAnswer } from '@mantle/files/pipelines/test-job';
 import { describeWorkbook } from '@mantle/tabledb';
 import { afterSheetsOf } from './file-database';
-import { afterGoldenOf, writeFixtureDatabase } from './pipeline-golden';
+import { afterGoldenOf, siteTagsGolden, writeFixtureDatabase } from './pipeline-golden';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PKG = path.join(HERE, '..', '..', 'files', 'src', 'pipelines', 'pkg', 'ee', 'site-tags');
@@ -61,10 +62,7 @@ const dir = mkdtempSync(path.join(os.tmpdir(), 'site-tags-golden-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const golden = (name: string, set: string) =>
-  JSON.parse(readFileSync(path.join(PKG, 'golden', `${name}.${set}.json`), 'utf8')) as {
-    tabs: { sheets?: { rows: unknown[] }[] };
-    warnings: string[];
-  };
+  siteTagsGolden(path.join(PKG, 'golden', `${name}.${set}.json`));
 
 let jobs: string[] = [];
 beforeEach(() => {

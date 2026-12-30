@@ -238,7 +238,10 @@ export const BUILTIN_PIPELINES = [
     // 1.1.8 (2026-12-29): three more written forms are read: a size with a
     // space (`1 1/2"`), a service joined to the inch mark, a unit of digits
     // joined to the equipment letters (../pdf-tags.ts).
-    version: '1.1.8',
+    // 1.1.9 (2026-12-30): a word, a material, a steel profile, a document
+    // number or a line number with no size is no equipment; `100E-007-A` and
+    // `100/200E-001` are read (../pdf-tags.ts).
+    version: '1.1.9',
     // Every kind the router names but `document` and `book`: a document gets
     // no database, and a book is the book reader's (`pdf-pages`). An unsure
     // PDF gets one, as before the router. A new claim changes the pin and
@@ -409,7 +412,8 @@ export const BUILTIN_PIPELINES = [
     // 1.0.1 (2026-11-17): a word of a PDF in a table (Region table) gives no tag.
     // 1.1.0 (2026-12-29): the three written forms of drawing-pdf 1.1.8, and
     // the tags of the tab Sheet list, which the sheet read makes of a scan.
-    version: '1.1.0',
+    // 1.1.1 (2026-12-30): the equipment tags of drawing-pdf 1.1.9.
+    version: '1.1.1',
     match: { ext: [...CAD_EXTS, 'pdf'], after: 'texts-v1' },
     produces: { tabs: ['Site tags'] },
     // The time of the light parser jobs (text, grid). One run on the
@@ -463,7 +467,8 @@ export const BUILTIN_PIPELINES = [
       "Reads the pages, tables and rows of a PDF's or a DocLang file's database and adds the tabs Links and Link nodes: which page holds which table, which row names which code, tag or line number, and, for a piping specification, which class a page, row, code and material belong to. It asks no model.",
     // 1.1.0 (2026-12-09): a DocLang file's pages too (the Reader doclang).
     // 1.1.1 (2026-12-29): the three written forms of drawing-pdf 1.1.8.
-    version: '1.1.1',
+    // 1.1.2 (2026-12-30): the equipment tags of drawing-pdf 1.1.9.
+    version: '1.1.2',
     match: { ext: ['pdf', 'dclg'], after: 'pages-v1' },
     produces: { tabs: ['Links', 'Link nodes'] },
     // The time of the light parser jobs. A book of 1,000 pages and 2,436
