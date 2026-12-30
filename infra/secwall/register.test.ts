@@ -18,16 +18,19 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'secwall-'));
   engine = new Database(join(dir, 'crowdsec.db'), { create: true });
   engine.run('create table bouncers (name text, api_key text, revoked bool, auto_created bool)');
-  engine.run('create table decisions (value text, origin text, scenario text)');
+  engine.run('create table decisions (value text, origin text, scenario text, until datetime)');
   const box = engine.query('insert into bouncers values (?, ?, ?, ?)');
   box.run('caddy', hash('own'), 0, 0);
   box.run('box-a', hash('key-a'), 0, 0);
   box.run('box-b', hash('key-b'), 0, 0);
   box.run('box-c', hash('key-c'), 1, 0);
-  const listed = engine.query('insert into decisions values (?, ?, ?)');
-  listed.run('203.0.113.5', 'CAPI', 'http:scan');
-  listed.run('203.0.113.5', 'lists', 'scanners');
-  listed.run('203.0.113.5', 'cscli', 'by hand');
+  const listed = engine.query('insert into decisions values (?, ?, ?, ?)');
+  const until = (hours: number) =>
+    new Date((T + hours * 3600) * 1000).toISOString().replace('T', ' ').replace('Z', '+00:00');
+  listed.run('203.0.113.5', 'CAPI', 'http:scan', until(24));
+  listed.run('203.0.113.5', 'lists', 'scanners', until(-1));
+  listed.run('203.0.113.5', 'lists', 'unsubscribed', until(-7));
+  listed.run('203.0.113.5', 'cscli', 'by hand', until(24));
   clock = T;
   handle = createRegister({
     file: join(dir, 'register.db'),

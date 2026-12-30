@@ -35,7 +35,7 @@ a deleted key stops at once, and a box writes under its own name only. (The fold
 holds the engine's own login files. The register does not open them.) The same
 database says which list an address is on. The register uses the columns
 `bouncers.name`, `api_key`, `revoked`, `auto_created` and
-`decisions.value`, `origin`, `scenario`: `smoke.sh` fails when a new CrowdSec
+`decisions.value`, `origin`, `scenario`, `until`: `smoke.sh` fails when a new CrowdSec
 version changes them.
 
 ## What a box sends

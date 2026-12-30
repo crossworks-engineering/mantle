@@ -92,11 +92,13 @@ export function createRegister(opts: {
       if (kind !== 'box' || !/^(watch|on)$/.test(mode) || !/^\d{1,9}$/.test(size)) {
         return refuse(400, 'not a report');
       }
-      const listsOf = e.query<{ origin: string; scenario: string }, [string]>(
+      // CrowdSec keeps the rows of a list that ended. A box can hold one for 6 hours more.
+      const listsOf = e.query<{ origin: string; scenario: string }, [string, string]>(
         `select distinct origin, scenario from decisions
-         where value = ? and origin in ('CAPI', 'lists') order by origin, scenario`,
+         where value = ? and until > ? and origin in ('CAPI', 'lists') order by origin, scenario`,
       );
       const t = now();
+      const ended = new Date((t - 6 * 3600) * 1000).toISOString().replace('T', ' ');
       db.transaction(() => {
         db.query(
           `insert into boxes values (?, ?, ?, ?) on conflict (name) do update
@@ -112,7 +114,7 @@ export function createRegister(opts: {
           const lists =
             reason === 'list'
               ? listsOf
-                  .all(address)
+                  .all(address, ended)
                   .map((d) => (d.origin === 'CAPI' ? `community (${d.scenario})` : d.scenario))
                   .join(', ')
               : '';
