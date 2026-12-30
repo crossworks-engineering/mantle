@@ -31,6 +31,7 @@ vi.mock('@/lib/ee/control/run', () => h.flag('control/run')());
 vi.mock('@/lib/ee/control/key', () => h.flag('control/key')());
 vi.mock('@/lib/ee/control/service', () => h.flag('control/service')());
 vi.mock('@/lib/ee/control/invite-keys', () => h.flag('control/invite-keys')());
+vi.mock('@mantle/tools/ee/fleet-secwall', () => h.flag('tools/fleet-secwall')());
 vi.mock('@mantle/db/ee/control-center', () => h.flag('db/control-center')());
 vi.mock('@mantle/db/ee/switchboard', () => h.flag('db/switchboard')());
 vi.mock('@mantle/db/ee/switchboard-hub', () => h.flag('db/switchboard-hub')());
@@ -72,6 +73,7 @@ describe('off a Control Center', () => {
     const tool = await import('../../../app/api/(ee)/fleet/tool/route');
     const invite = await import('../../../app/api/(ee)/fleet/invite/route');
     const defaultModel = await import('../../../app/api/(ee)/fleet/default-model/route');
+    const secwall = await import('../../../app/api/(ee)/fleet/secwall/route');
     const switchboard = await import('../../../app/api/(ee)/fleet/switchboard/route');
     for (const r of [
       await fleet.GET(),
@@ -88,6 +90,7 @@ describe('off a Control Center', () => {
       await defaultModel.PUT(req('/api/fleet/default-model', 'PUT')),
       await defaultModel.DELETE(),
       await matrix.GET(req('/api/fleet/matrix')),
+      await secwall.GET(req('/api/fleet/secwall')),
       await bans.POST(req('/api/fleet/bans', 'POST')),
       await lift.POST(req('/x', 'POST'), ctx),
       await boxes.POST(req('/api/fleet/boxes', 'POST')),
@@ -127,7 +130,7 @@ const CC_ONLY = [
   // every box with that switch.
   /^server\/web\/lib\/ee\/switchboard\/hub$/,
   /^packages\/db\/src\/ee\/(control-center|switchboard(-hub)?)$/,
-  /^packages\/tools\/src\/ee\/(builtins-control(-tools)?|switchboard-control)$/,
+  /^packages\/tools\/src\/ee\/(builtins-control(-tools)?|fleet-secwall|switchboard-control)$/,
 ];
 
 /** Where an import in `file` points, as a repo path, or null for a
@@ -146,7 +149,7 @@ const CC_FILES = [
   /^server\/web\/lib\/ee\/control\/(fleet|run|key|key-lines|collect|tool-calls|invite-keys|service)\.ts$/,
   /^server\/web\/lib\/ee\/switchboard\/hub\.ts$/,
   /^packages\/db\/src\/ee\/switchboard-hub\.ts$/,
-  /^packages\/tools\/src\/ee\/(builtins-control(-tools)?|switchboard-control)\.ts$/,
+  /^packages\/tools\/src\/ee\/(builtins-control(-tools)?|fleet-secwall|switchboard-control)\.ts$/,
 ];
 
 function files(dir: string): string[] {

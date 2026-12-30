@@ -71,6 +71,16 @@
       "kind": "area"
     }
   },
+  "GET /api/fleet/secwall": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
   "GET /api/fleet/switchboard": {
     "area": "settings",
     "caller": "owner",
@@ -122,6 +132,16 @@
     }
   },
   "HEAD /api/fleet/matrix": {
+    "area": "settings",
+    "caller": "owner",
+    "class": "area",
+    "effect": "read",
+    "scope": {
+      "area": "settings",
+      "kind": "area"
+    }
+  },
+  "HEAD /api/fleet/secwall": {
     "area": "settings",
     "caller": "owner",
     "class": "area",

@@ -100,6 +100,7 @@ const SLUGS = [
   'control_key_status',
   'control_key_test',
   'control_public_key',
+  'control_secwall',
   'control_tool_call',
   'control_tool_list',
 ];
@@ -307,6 +308,7 @@ describe('the registry', () => {
       control_key_status: [],
       control_key_test: ['boxIds'],
       control_public_key: [],
+      control_secwall: ['address', 'box', 'hours', 'limit', 'reason'],
       control_tool_call: ['args', 'boxIds', 'callIds', 'name'],
       control_tool_list: ['boxId'],
     });
