@@ -334,12 +334,18 @@ would refuse are the ones who then signed in from the same address:
 select w.detail->>'country' as country, count(distinct s.id) as sign_ins,
        count(distinct s.actor_email) as people
   from audit_log w
-  join audit_log s on s.ip = w.ip and s.action = 'auth.login'
+  join audit_log s on s.ip = w.ip
+   and s.action in ('auth.login', 'auth.invite_accepted')
    and s.created_at between w.created_at - interval '1 minute'
                         and w.created_at + interval '15 minutes'
  where w.action = 'auth.login_country_watch'
  group by 1 order by 2 desc;
 ```
+
+Two people on one IPv6 network who sign in within the same minute can count as
+one. No rows is good news only if the box sees public addresses: check that
+first ("Behind a gateway", below). A code it cannot read stops the box, as in
+every policy value, so try the line on one box before the others.
 
 Then move the list to `MANTLE_POLICY_SIGNIN_COUNTRIES`. With both set, each
 does its own work.
