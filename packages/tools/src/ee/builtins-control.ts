@@ -47,6 +47,12 @@ import type { FleetKeyBox } from '@mantle/client-types';
 import { isUuid } from '@mantle/std';
 import { withHostIps } from '@mantle/std/host-ips';
 import { readFleetDefaultModel, setFleetDefaultModel } from './fleet-default-model';
+import {
+  readFleetSecwall,
+  SECWALL_MAX_BLOCKS,
+  SECWALL_MAX_HOURS,
+  SECWALL_REASONS,
+} from './fleet-secwall';
 import { areaSystem } from '../admin-gate';
 import { CS } from '../client-sourced-rule';
 import { actingLoginId } from '../surface';
@@ -651,6 +657,48 @@ const control_key_test: BuiltinToolDef = {
     }),
 };
 
+const control_secwall: BuiltinToolDef = {
+  slug: 'control_secwall',
+  policy: { effect: 'read', spends: 'none', scope: { area: 'settings' } },
+  name: 'Read what the boxes refused (Secwall)',
+  description:
+    "What the edge guard of each box refused at its front door, read now from the company's own secwall server. `boxes`: every box of this Control Center and every box secwall knows, each with `secwall` (null: secwall does not know this box, so it reports nothing): `mode` (`on` blocks, `watch` only notes), `listSize`, `lastReport`, `reporting` (false: silent for 15 minutes) and `requestsRefused` (today, last7Days, last30Days, by reason). `blocks`: the refused callers, newest first: box, time, address, reason (`list`: a known attacker, `attack`: an attack request, `ban`: shut out after attacks), the lists it was on, and the count. `address` null: not set up. An Admin sets it on the Fleet screen, Secwall, or with `api_key_set`: name `secwall`, kind `token`, the read key as value, and the server's https address as the one target. `problem`: `address` (no single https address), `key` (secwall refused the read key), `unreachable`, or `reply`.",
+  inputSchema: {
+    type: 'object',
+    properties: {
+      box: { type: 'string', description: "One box's blocks, by its `secwallName`." },
+      address: { type: 'string', description: "One caller's blocks, by its IP address." },
+      reason: { type: 'string', enum: [...SECWALL_REASONS] },
+      hours: {
+        type: 'number',
+        description: `Blocks of the last this many hours (default 24, at most ${SECWALL_MAX_HOURS}).`,
+      },
+      limit: {
+        type: 'number',
+        description: `At most this many blocks (default 50, at most ${SECWALL_MAX_BLOCKS}).`,
+      },
+    },
+  },
+  handler: (input, ctx) =>
+    onCc('control_secwall', async () => {
+      const upTo = (v: unknown, max: number, or: number) =>
+        typeof v === 'number' && v > 0 ? Math.min(v, max) : or;
+      const { keyId: _keyId, ...read } = await readFleetSecwall(ctx.ownerId, {
+        hours: upTo(input.hours, SECWALL_MAX_HOURS, 24),
+        limit: upTo(input.limit, SECWALL_MAX_BLOCKS, 50),
+        box: str(input.box),
+        address: str(input.address),
+        reason: str(input.reason),
+      });
+      // The path a caller asked for is a stranger's own text: a person sees it
+      // on the Fleet screen, an agent does not get it.
+      return {
+        ok: true,
+        output: { ...read, blocks: read.blocks.map(({ path: _path, ...b }) => b) },
+      };
+    }),
+};
+
 const control_default_model_get: BuiltinToolDef = {
   slug: 'control_default_model_get',
   policy: { effect: 'read', spends: 'none', scope: { area: 'settings' } },
@@ -805,4 +853,5 @@ export const CONTROL_TOOLS: readonly BuiltinToolDef[] = [
   control_tool_call,
   control_default_model_get,
   control_default_model_set,
+  control_secwall,
 ];

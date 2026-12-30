@@ -19,11 +19,12 @@ Owner decisions, 2026-12-16:
 
 | Part                | Files (under `server/`, at their base paths)                                                 |
 | ------------------- | -------------------------------------------------------------------------------------------- |
-| The Fleet routes    | `server/web/app/api/(ee)/fleet/**` (19 ledger lines in `route-mcp-ledger.edition.json`)      |
+| The Fleet routes    | `server/web/app/api/(ee)/fleet/**` (22 ledger lines in `route-mcp-ledger.edition.json`)      |
 | The CC's own code   | `server/web/lib/control/{fleet,run,key,key-lines,collect,tool-calls,invite-keys}.ts`         |
 | The CC store        | `packages/db/src/ee/control-center.ts` (`@mantle/db/ee/control-center`)                      |
 | The tools           | `packages/tools/src/ee/builtins-control.ts`, `builtins-control-tools.ts`, in `EDITION_TOOLS` |
 | The Default Model   | `packages/tools/src/ee/fleet-default-model.ts`                                               |
+| Secwall             | `packages/tools/src/ee/fleet-secwall.ts`                                                     |
 | The tool group      | `control`, in `server/web/lib/system-manifest/edition.ts`                                    |
 | The control service | `server/web/workers/control.ts` (base ships a stub that idles; EE replaces it)               |
 | Person-only rows    | `packages/tools/src/person-only-acts.edition.ts`: archive, broadcast send, the invite        |

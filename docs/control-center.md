@@ -557,6 +557,37 @@ sets it after checking the key is this memory core's provider key for that
 provider; `DELETE` (or `clear: true`) clears it. With none set, the
 pickers say so and point to the Overview card.
 
+## Secwall
+
+What the edge guard of each box refused, on one screen: Fleet, Secwall. It is
+for a company that runs its own secwall server (`infra/secwall`, the guide's
+[One security server for your boxes](./guide/05-admin/14-secwall.md)). Without
+one the screen says how to start, and nothing is read.
+
+- **Set it up.** A person types the server's https address and a read key on
+  that screen: `REGISTER_READ_KEY`, or better a `REGISTER_SCOPED_KEYS` key that
+  names the boxes of this Control Center only. Both are kept as one entry of
+  this memory core's key vault, `secwall`: the key is its value (sealed, never
+  answered) and the address its one target. So it is set, replaced and removed
+  as every key is (`POST /api/keys`, `api_key_set`), with the vault's own area,
+  `keys`, and its audit row. The vault takes a new address over MCP only with
+  the key typed again.
+- **The read.** `GET /api/fleet/secwall` (`?hours=` up to 720, `?box=` one
+  secwall name) or `control_secwall`, the settings area. The CC asks secwall
+  there and then, both of its reads at once, 10 seconds and 4 MB at most, over
+  https, following no redirect; a private address is allowed, as for a box.
+  Nothing is stored and no timer runs. A read that fails answers `problem`:
+  `address` (the entry has no single https address), `key` (secwall refused
+  it), `unreachable`, `reply` (not a register's answer).
+- **Which box is which.** A secwall name is matched to a box by its label, else
+  its host name, else the first part of its host name (`north` for
+  `north.example.com`), in any case and with any mark between the words. A name
+  that fits two boxes fits none. A box secwall does not know is listed with
+  `secwall: null`: it reports nothing. A box secwall knows and this CC does not
+  is listed with `boxId: null`.
+- **The path** a caller asked for is a stranger's own text. A person sees it on
+  the screen; the tool leaves it out, so it never reaches an agent.
+
 ## Fleet writes
 
 The other first fleet writes: a model pool entry, the update notice on or
@@ -1044,6 +1075,7 @@ base has neither.
 | `GET /api/fleet/keys`           | `control_key_status` (no prints)                             |
 | `POST /api/fleet/keys/test`     | `control_key_test` (no prints)                               |
 | `GET /api/fleet/matrix`         | `control_fleet_matrix`                                       |
+| `GET /api/fleet/secwall`        | `control_secwall` (no paths)                                 |
 | `POST /api/fleet/models`        | `control_agent_model_set`                                    |
 | `POST /api/fleet/settings`      | `control_fleet_settings_set`                                 |
 | `POST /api/fleet/tool`          | `control_tool_call`, `control_tool_list`                     |
