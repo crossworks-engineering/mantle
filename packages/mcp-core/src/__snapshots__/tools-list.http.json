@@ -1402,7 +1402,7 @@
  },
  {
   "name": "app_update",
-  "description": "Change an app's name, description, icon, tile colour, tags or header picture; returns the updated app. Pass only what changes. Touches neither the code (use `app_file_write`) nor the data.",
+  "description": "Change an app's name, description, icon, tile colour, tags, header picture or guide; returns the updated app. Pass only what changes. Touches neither the code (use `app_file_write`) nor the data.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -1456,15 +1456,15 @@
     },
     "cover_image_id": {
      "type": "string",
-     "description": "An image file's id: a small copy becomes the header picture of the app's card. Make one with `generate_image` (wide, calm, no text). '' clears it: the card shows the icon."
+     "description": "An image file's id: a small copy becomes the app's header picture. A logo, or a picture made with `generate_image` (wide, calm, no text). '' clears it: the card shows the icon."
     },
-    "preview_picture": {
+    "cover_screenshot": {
+     "type": "boolean",
+     "description": "true: draw the published app now, as you see it, as its header picture, which everyone who reads the app sees, linked boxes too. It shows the app's data: tell the user, and do it only when they say so."
+    },
+    "guide_id": {
      "type": "string",
-     "enum": [
-      "take",
-      "clear"
-     ],
-     "description": "'take': draw the published app now, as you see it, and keep the picture as its preview, which everyone who reads the app sees, linked boxes too. It shows the app's data: tell the user, and take it only when they say so. 'clear' removes it."
+     "description": "The id of a Page (`page_list`) or a Present (`present_list`) that explains the app: it opens beside the app, on linked boxes too. Only people who can read that item see it, so keep it in the app's workspaces. '' clears it."
     }
    },
    "required": [

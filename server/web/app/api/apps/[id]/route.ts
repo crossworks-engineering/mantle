@@ -60,6 +60,8 @@ const PatchBody = z.object({
   tags: z.array(z.string().max(40)).max(20).optional(),
   // '' clears it.
   description: z.string().max(APP_DESCRIPTION_MAX).optional(),
+  // The Page or Present that explains the app; null clears it.
+  guideId: z.string().uuid().nullable().optional(),
   // Informational (client logins C6): members and clients only read the
   // app's data. This route (admin only) is its one writer. It changes no
   // grant (contract change 36): while it is on nobody beyond Admin writes

@@ -1,9 +1,8 @@
 /**
- * The preview picture of an app (brain task f06dfc45, phase 3): what the
- * preview of a shared app shows. One picture of the PUBLISHED build, drawn by
- * drawApp (app_render's) as the person who asks, so it shows the app with its data as
- * they see it. Made on their click only, and kept until they take another or
- * clear it.
+ * A screenshot of the app as its header picture (brain task f06dfc45). One
+ * picture of the PUBLISHED build, drawn by drawApp (app_render's) as the
+ * person who asks, so it shows the app with its data as they see it. Made on
+ * their click only.
  */
 import { setAppPicture } from '@mantle/content';
 import { assertItemRight } from '@mantle/db';
@@ -14,7 +13,7 @@ import type { ToolHandlerContext } from './types';
 
 const NOT_DRAWN = 'The app could not be drawn. Open it, check that it works, and try again.';
 
-export async function takeAppPreview(
+export async function setAppCoverFromScreenshot(
   ctx: ToolHandlerContext,
   id: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -29,7 +28,7 @@ export async function takeAppPreview(
   }
   const webp = await appCoverWebp(Buffer.from(picture, 'base64'), [{ width: 1280, quality: 75 }]);
   if (!webp) return { ok: false, error: NOT_DRAWN };
-  return (await setAppPicture(ctx.ownerId, id, 'preview', webp))
+  return (await setAppPicture(ctx.ownerId, id, webp))
     ? { ok: true }
     : notFound('app', id, 'app_list');
 }

@@ -6,6 +6,7 @@
  *   nodes.title           display name
  *   nodes.data.icon       optional emoji or `lucide:<name>` (projectAppIcon)
  *   nodes.data.color      optional tile tint key (APP_TINTS)
+ *   nodes.data.guideId    optional Page or Present that explains the app (AppGuide)
  *   nodes.data.summary    the summary the extractor indexes: the published
  *                         summary (@mantle/db published-summary.ts), set by
  *                         publishApp or the app's extract job
@@ -54,12 +55,12 @@ import {
   auditAct,
 } from '@mantle/db';
 import { loginFaces } from './people';
-import { defineDomainError } from '@mantle/std';
+import { defineDomainError, UUID_RE } from '@mantle/std';
 import { notifyAppNavChanged } from './app-nav';
 import { appLoginNow, codeHash, envMbBytes, insertNodeSnapshot } from './node-snapshot-rows';
 import { lockAppHistory } from './app-history-lock';
 import { log } from '@mantle/tracing';
-import type { AppRow, AppDetail, AppTint, HistoryActor } from '@mantle/client-types';
+import type { AppRow, AppDetail, AppGuide, AppTint, HistoryActor } from '@mantle/client-types';
 import { projectAppIcon, projectAppTint } from '@mantle/content-core/app-nav';
 import { asKindRootRepair } from './kind-root';
 import { dedupeTags } from './tags';
@@ -98,6 +99,19 @@ export class AppSourceLimitError extends Error {
 defineDomainError(AppSourceLimitError, {
   reason:
     'the source tree passes a ceiling the caller can see (files, size, path); the message says which',
+  status: 400,
+});
+
+/** The item given as an app's guide is no Page or Present the caller reads. */
+export class AppGuideError extends Error {
+  constructor() {
+    super('No such Page or Present among yours. Give the id of one that you can read.');
+    this.name = 'AppGuideError';
+  }
+}
+
+defineDomainError(AppGuideError, {
+  reason: 'the message names no item: it is the same for one the caller may not read',
   status: 400,
 });
 
@@ -161,6 +175,8 @@ type SidecarCols = {
   previewAt?: Date | null;
   adoptedFrom?: AppOrigin | null;
   adoptedNextVersion?: number | null;
+  /** The Page or Present of nodes.data.guideId, when the reader reads it. */
+  guide?: AppGuide | null;
 };
 
 /** The home apps of the brain's live workspaces (workspaces.landing_app_id):
@@ -225,6 +241,7 @@ function detailOf(n: Node, s: SidecarCols): AppDetail {
     previewAt: s.previewAt?.toISOString() ?? null,
     adoptedFrom: s.adoptedFrom ?? null,
     adoptedNextVersion: s.adoptedNextVersion ?? null,
+    guide: s.guide ?? null,
   };
 }
 
@@ -418,6 +435,24 @@ export async function listAppTags(ownerId: string): Promise<{ tag: string; count
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
 
+/** The Page or Present `guideId` names, as this scope reads it: null for one
+ *  the reader does not read, one in the trash, or an id that names neither. */
+async function readGuide(ownerId: string, guideId: unknown): Promise<AppGuide | null> {
+  if (typeof guideId !== 'string' || !UUID_RE.test(guideId)) return null;
+  const [row] = await db
+    .select({ id: nodes.id, title: nodes.title, type: nodes.type })
+    .from(nodes)
+    .where(
+      and(
+        eq(nodes.id, guideId),
+        eq(nodes.ownerId, ownerId),
+        inArray(nodes.type, ['page', 'present']),
+      ),
+    )
+    .limit(1);
+  return row ? { id: row.id, title: row.title, kind: row.type as AppGuide['kind'] } : null;
+}
+
 async function loadDetail(ownerId: string, id: string): Promise<AppDetail | null> {
   const [[row], hubAppIds] = await Promise.all([
     db
@@ -471,6 +506,7 @@ async function loadDetail(ownerId: string, id: string): Promise<AppDetail | null
     previewAt: row.previewAt ?? null,
     adoptedFrom: row.adoptedFrom ?? null,
     adoptedNextVersion: row.adoptedNextVersion ?? null,
+    guide: await readGuide(ownerId, row.node.data?.guideId),
   });
 }
 
@@ -694,6 +730,8 @@ export type UpdateAppInput = Partial<{
   tags: string[];
   /** The description (kept on the manifest); '' clears it. */
   description: string;
+  /** The Page or Present that explains the app; null clears it. */
+  guideId: string | null;
   /** Informational (client logins C6): members and clients only read the
    *  app's data. The owner's app update route is its one writer. It changes
    *  no grant: the member write rule reads it as an AND (memberWritesSql),
@@ -705,22 +743,23 @@ export type UpdateAppInput = Partial<{
   mcpAccess: boolean;
 }>;
 
-/** The two pictures an app keeps beside its code: the header of its card
- *  (0418) and a picture of the app itself (0421). */
+/** The header picture of an app (0418): a logo, a screenshot of the app or a
+ *  drawn image. `preview` is the separate picture of the app that 0421 had:
+ *  none is made any more, and one made before shows on a linked box until the
+ *  app gets a new header picture. */
 export type AppPicture = 'cover' | 'preview';
 
 /** The most a stored picture weighs (a WebP of at most 1280 px). */
 export const APP_PICTURE_MAX_BYTES = 200_000;
 
 /**
- * Set one of an app's pictures (a small WebP), or clear it with null. An edit
+ * Set an app's header picture (a small WebP), or clear it with null. An edit
  * of the app, as its icon is; not a code change, so no draft, version or
  * index work. False: no such app.
  */
 export async function setAppPicture(
   ownerId: string,
   id: string,
-  which: AppPicture,
   webp: Buffer | null,
 ): Promise<boolean> {
   if (webp && webp.length > APP_PICTURE_MAX_BYTES) throw new Error('the picture is too large');
@@ -731,10 +770,9 @@ export async function setAppPicture(
     .where(and(eq(nodes.id, id), eq(nodes.ownerId, ownerId), eq(nodes.type, 'app')))
     .limit(1);
   if (!node) return false;
-  const at = webp ? new Date() : null;
   const written = await db
     .update(apps)
-    .set(which === 'cover' ? { cover: webp, coverAt: at } : { preview: webp, previewAt: at })
+    .set({ cover: webp, coverAt: webp ? new Date() : null, preview: null, previewAt: null })
     .where(eq(apps.nodeId, id))
     .returning({ id: apps.nodeId });
   return written.length > 0;
@@ -780,6 +818,12 @@ export async function updateAppMeta(
     .limit(1);
   if (!node) return null;
   const newData = { ...((node.data ?? {}) as Record<string, unknown>) };
+  if (input.guideId) {
+    // Named by someone who reads it. Who sees it then is its own access.
+    const guide = await readGuide(ownerId, input.guideId);
+    if (!guide) throw new AppGuideError();
+    newData.guideId = guide.id;
+  } else if (input.guideId === null) delete newData.guideId;
   if (input.icon !== undefined) {
     const icon = projectAppIcon(input.icon);
     if (icon) newData.icon = icon;

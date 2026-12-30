@@ -609,9 +609,10 @@ describe('the architecture ratchets (pinned counts)', () => {
     // Two versions of an app compared (+2 with a caller): GET (+HEAD)
     // /api/apps/:id/diff (owner).
     // An app of a shared workspace (+3 with a caller): GET (+HEAD) and POST
-    // /api/shared/:peer/apps/:id; its preview picture (+4): GET (+HEAD), POST
-    // and DELETE /api/apps/:id/preview; its update (+1): POST
-    // /api/apps/:id/source-update.
+    // /api/shared/:peer/apps/:id; its trial run (+4): GET (+HEAD)
+    // .../frame, POST .../frame-ticket and POST .../db-broker; its update
+    // (+1): POST /api/apps/:id/source-update. An app's header picture from a
+    // file or a screenshot (+1): PUT /api/apps/:id/cover.
     // The knowledge base (+3): GET (+HEAD) and PUT /api/kb.
     // The Bulletin, in base since 2026-12-28 (+3 with a caller): GET (+HEAD)
     // and PUT /api/bulletin (docs/bulletin.md).
@@ -619,7 +620,7 @@ describe('the architecture ratchets (pinned counts)', () => {
     // /api/shared/:peer/presents/:id/frame and POST .../frame-ticket.
     // A secret of a shared workspace (+1): POST
     // /api/shared/:peer/secrets/:id/reveal.
-    expect(base.filter((r) => r.caller).length).toBe(931);
+    expect(base.filter((r) => r.caller).length).toBe(932);
     // 894 + the 13 call rows above + the public webhook + the 8 documents
     // rows + the 2 call log rows + the description row + the 3 sounds rows
     // + the keys import row + the 2 policy rows + the 15 company sign-in rows
@@ -706,7 +707,9 @@ describe('the architecture ratchets (pinned counts)', () => {
     // + the 3 knowledge base rows (GET, HEAD and PUT /api/kb).
     // + the 3 Bulletin rows and the 3 rows of a shared canvas (above).
     // + the 2 reveals of a shared secret: here, and as a linked box asks it.
-    expect(base.length).toBe(1055);
+    // + 1: a trial run of a shared app and a header picture from a file (+5),
+    // less the separate preview picture (-4).
+    expect(base.length).toBe(1056);
   });
 
   it("buildRouteRow's stand-in escape is named only where it is defined; tests pass it (fix round 1 M1)", () => {

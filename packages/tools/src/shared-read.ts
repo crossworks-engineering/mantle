@@ -84,6 +84,11 @@ export const SHARED_READ_TOOLS: readonly string[] = [
  *  A person reads one on the shared Recall screen. */
 const SHARED_RECALL_TOOLS: readonly string[] = ['recall_open', 'recall_go'];
 
+/** What a shared app reads its data with while a person previews it
+ *  (app-adopt.ts readSharedAppData). Not on the lists: no agent and no other
+ *  screen calls it here. */
+const SHARED_APP_DATA_TOOL = 'app_data_query';
+
 /** Whether a shared screen, a person's, may call `tool`. */
 export function isSharedScreenTool(tool: string): boolean {
   return isSharedReadTool(tool) || SHARED_RECALL_TOOLS.includes(tool);
@@ -198,7 +203,7 @@ async function readNow(
   opts: { ws?: string; cap?: number; waitMs?: number },
 ): Promise<ToolHandlerResult> {
   const id = peerId.toLowerCase();
-  if (!isSharedScreenTool(tool)) {
+  if (!isSharedScreenTool(tool) && tool !== SHARED_APP_DATA_TOOL) {
     return { ok: false, error: `${tool || 'tool'}: not a shared read.` };
   }
   if (!(await scopeHoldsPeer(id))) {

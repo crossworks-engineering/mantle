@@ -135,7 +135,7 @@ export const app_render: BuiltinToolDef = {
 };
 
 /** The draw itself: app_render's, and the preview picture's
- *  (app-preview-picture.ts), whose caller holds more than a read. */
+ *  (app-screenshot.ts), whose caller holds more than a read. */
 export async function drawApp(
   input: Record<string, unknown>,
   ctx: ToolHandlerContext,

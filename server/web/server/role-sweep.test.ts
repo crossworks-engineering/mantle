@@ -149,6 +149,7 @@ const TICKET_GATED = new Set([
   'GET /api/apps/:id/frame',
   'GET /api/presents/:id/frame',
   'GET /api/shared/:peer/presents/:id/frame',
+  'GET /api/shared/:peer/apps/:id/frame',
 ]);
 
 // Sign out (every role) and the MCP consent page (an HTML refusal) used to

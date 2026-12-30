@@ -175,19 +175,12 @@ POST /api/apps/:id/cover owner app-cover-make count (login 20/3600s) => first 42
 POST /api/apps/:id/cover owner app-cover-make window => 3599s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 3600s: 404
 POST /api/apps/:id/cover owner app-cover-make scope => other address 429; other login 404; other login, other address 404
 POST /api/apps/:id/cover owner app-cover-make order: no login => first 429 at 0; answer 401; then 404
-# 2026-12-23 (an app's preview picture, migration 0421): /api/apps/:id/preview had no route on main; its cells are the branch's own answers
-GET /api/apps/:id/preview member app-cover count (login 1200/60s) => first 429 at 1201; #1200 404; over 429 application/json retry-after=60 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":60}
-GET /api/apps/:id/preview member app-cover window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 60s: 404
-GET /api/apps/:id/preview member app-cover scope => other address 429; other login 404; other login, other address 404
-GET /api/apps/:id/preview member app-cover order: no login => first 429 at 0; answer 401; then 404
-HEAD /api/apps/:id/preview member app-cover count (login 1200/60s) => first 429 at 1201; #1200 404; over 429 application/json retry-after=60 cache-control=no-store 
-HEAD /api/apps/:id/preview member app-cover window => 59s: 429 application/json retry-after=1 cache-control=no-store ; 60s: 404
-HEAD /api/apps/:id/preview member app-cover scope => other address 429; other login 404; other login, other address 404
-HEAD /api/apps/:id/preview member app-cover order: no login => first 429 at 0; answer 401; then 404
-POST /api/apps/:id/preview member app-cover-make count (login 20/3600s) => first 429 at 21; #20 404; over 429 application/json retry-after=3600 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":3600}
-POST /api/apps/:id/preview member app-cover-make window => 3599s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 3600s: 404
-POST /api/apps/:id/preview member app-cover-make scope => other address 429; other login 404; other login, other address 404
-POST /api/apps/:id/preview member app-cover-make order: no login => first 429 at 0; answer 401; then 404
+# 2026-12-30 (an app's header picture from a file or a screenshot; PUT /api/apps/:id/cover): had no route on main; its cells are the branch's own answers
+PUT /api/apps/:id/cover owner app-cover-make count (login 20/3600s) => first 429 at 21; #20 500; over 429 application/json retry-after=3600 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":3600}
+PUT /api/apps/:id/cover owner app-cover-make window => 3599s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 3600s: 500
+PUT /api/apps/:id/cover owner app-cover-make scope => other address 429; other login 500; other login, other address 500
+PUT /api/apps/:id/cover owner app-cover-make shared with POST /api/apps/:id/cover => 429
+PUT /api/apps/:id/cover owner app-cover-make order: no login => first 429 at 0; answer 401; then 500
 GET /api/presents/:id/poster member present-poster count (login 600/60s) => first 429 at 601; #600 404; over 429 application/json retry-after=60 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":60}
 GET /api/presents/:id/poster member present-poster window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests. Try again later.","code":"rate_limited","retryAfter":1}; 60s: 404
 GET /api/presents/:id/poster member present-poster scope => other address 429; other login 404; other login, other address 404
@@ -850,6 +843,26 @@ GET /api/shared/:peer/presents/:id/frame none canvas-frame scope => other addres
 HEAD /api/shared/:peer/presents/:id/frame none canvas-frame count (ip 120/60s) => first 429 at 0; #120 401; over -
 HEAD /api/shared/:peer/presents/:id/frame none canvas-frame window => 59s: 401 application/json retry-after=- cache-control=no-store ; 60s: 401
 HEAD /api/shared/:peer/presents/:id/frame none canvas-frame scope => other address 401
+# 2026-12-30 (a trial run of a linked box's app; its frame, frame ticket and db broker): had no route on main; its cells are the branch's own answers
+POST /api/shared/:peer/apps/:id/frame-ticket member member-frame-ticket count (login 30/60s) => first 429 at 31; #30 502; over 429 application/json retry-after=60 cache-control=no-store {"error":"Too many requests: this app made more than 30 starts (frame tickets) in a minute for this login. Keep the app open instead of reloading it. Try again in 60 s.","code":"rate_limited","retryAfter":60}
+POST /api/shared/:peer/apps/:id/frame-ticket member member-frame-ticket window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests: this app made more than 30 starts (frame tickets) in a minute for this login. Keep the app open instead of reloading it. Try again in 1 s.","code":"rate_limited","retryAfter":1}; 60s: 502
+POST /api/shared/:peer/apps/:id/frame-ticket member member-frame-ticket scope => other address 429; other login 502; other login, other address 502
+POST /api/shared/:peer/apps/:id/frame-ticket member member-frame-ticket shared with POST /api/apps/:id/frame-ticket => 429
+POST /api/shared/:peer/apps/:id/frame-ticket member member-frame-ticket order: no login => first 429 at 0; answer 401; then 502
+POST /api/shared/:peer/apps/:id/db-broker member member-db-broker count (login 600/60s) => first 429 at 601; #600 400; over 429 application/json retry-after=60 cache-control=no-store {"error":"Too many requests: this app made more than 600 database calls (host.db.query and host.db.exec) in a minute for this login. Batch them: one query with IN (...) or a JOIN instead of one per row, one write with many rows instead of one per row, and save a text edit once typing stops. Try agai…(350)
+POST /api/shared/:peer/apps/:id/db-broker member member-db-broker window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"Too many requests: this app made more than 600 database calls (host.db.query and host.db.exec) in a minute for this login. Batch them: one query with IN (...) or a JOIN instead of one per row, one write with many rows instead of one per row, and save a text edit once typing stops. Try agai…(348); 60s: 400
+POST /api/shared/:peer/apps/:id/db-broker member member-db-broker scope => other address 429; other login 400; other login, other address 400
+POST /api/shared/:peer/apps/:id/db-broker member member-db-broker shared with POST /api/apps/:id/db-broker => 429
+POST /api/shared/:peer/apps/:id/db-broker member member-db-broker order: no login => first 429 at 0; answer 401; then 400
+GET /api/shared/:peer/apps/:id/frame none canvas-frame count (ip 120/60s) => first 429 at 0; #120 401; over -
+GET /api/shared/:peer/apps/:id/frame none canvas-frame window => 59s: 401 application/json retry-after=- cache-control=no-store {"error":"unauthorized"}; 60s: 401
+GET /api/shared/:peer/apps/:id/frame none canvas-frame scope => other address 401
+HEAD /api/shared/:peer/apps/:id/frame none canvas-frame count (ip 120/60s) => first 429 at 0; #120 401; over -
+HEAD /api/shared/:peer/apps/:id/frame none canvas-frame window => 59s: 401 application/json retry-after=- cache-control=no-store ; 60s: 401
+HEAD /api/shared/:peer/apps/:id/frame none canvas-frame scope => other address 401
+POST /api/apps/:id/frame-ticket member member-frame-ticket shared with POST /api/shared/:peer/apps/:id/frame-ticket => 429
+POST /api/apps/:id/cover owner app-cover-make shared with PUT /api/apps/:id/cover => 429
+POST /api/apps/:id/db-broker member member-db-broker shared with POST /api/shared/:peer/apps/:id/db-broker => 429
 # 2026-12-28 (secrets of a workspace another box shares, docs/federation.md): the two reveals of a shared secret had no route on main; their cells are the branch's own answers
 POST /api/federation/secrets/:id/reveal none federation-secrets count (ip 60/60s) => first 429 at 61; #60 401; over 429 application/json retry-after=60 cache-control=no-store {"error":"rate_limited","code":"rate_limited","message":"Too many requests. Try again later.","retryAfter":60}
 POST /api/federation/secrets/:id/reveal none federation-secrets window => 59s: 429 application/json retry-after=1 cache-control=no-store {"error":"rate_limited","code":"rate_limited","message":"Too many requests. Try again later.","retryAfter":1}; 60s: 401

@@ -67,6 +67,7 @@ export {
 export { notFound, sanitizeToolError, type NotFoundResult } from './errors';
 export { buildAndStageApp, type AppBuildOutcome } from './app-build-stage';
 export {
+  APP_COVER_SOURCE_MAX_BYTES,
   APP_COVER_UNREADABLE,
   appCoverPrompt,
   appCoverWebp,
@@ -74,8 +75,14 @@ export {
 } from './app-cover';
 export { appAuthorSummary } from './publish-summary';
 export { latestCanvasPicture } from './builtins-presents';
-export { adoptSharedApp, previewSharedApp, updateAdoptedApp } from './app-adopt';
-export { takeAppPreview } from './app-preview-picture';
+export {
+  adoptSharedApp,
+  buildSharedApp,
+  previewSharedApp,
+  readSharedAppData,
+  updateAdoptedApp,
+} from './app-adopt';
+export { setAppCoverFromScreenshot } from './app-screenshot';
 export { importAppPackage, type AppPackageImportResult } from './app-package-import';
 export { PRIVATE_OUTPUT_TOOL_SLUGS } from './private-output';
 export {

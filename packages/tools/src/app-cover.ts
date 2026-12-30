@@ -1,9 +1,9 @@
 /**
- * An app's two pictures (brain task f06dfc45), the header of its Gallery card
- * and a picture of the app itself: any image in, the small WebP the app keeps
- * out. Bun's own image codec does it
- * (Bun.Image), so a generated picture of a few MB never reaches a card. The
- * shape is left as it is: the card crops it.
+ * An app's header picture (brain task f06dfc45), of its Gallery card and its
+ * page on a linked box: a logo, a screenshot or a drawn image in, the small
+ * WebP the app keeps out. Bun's own image codec does it (Bun.Image), so a
+ * generated picture of a few MB never reaches a card. The shape is left as it
+ * is: the card decides how it fits.
  */
 import { APP_PICTURE_MAX_BYTES, setAppPicture } from '@mantle/content';
 
@@ -62,7 +62,7 @@ export async function setAppCoverFromImage(
 ): Promise<'set' | 'unreadable' | 'no-app'> {
   const webp = await appCoverWebp(bytes);
   if (!webp) return 'unreadable';
-  return (await setAppPicture(ownerId, appId, 'cover', webp)) ? 'set' : 'no-app';
+  return (await setAppPicture(ownerId, appId, webp)) ? 'set' : 'no-app';
 }
 
 /** What Generate header asks for: the app's own words, in one calm style, so

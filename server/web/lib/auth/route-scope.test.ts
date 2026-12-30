@@ -50,11 +50,12 @@ describe.skipIf(!hasManifest)('route scope (W6a), over the rows', () => {
     // each; the Microsoft one left with the old sync, Sync M4);
     // the formula calculator,
     // a Present canvas's frame ticket (one of this box, one of a shared
-    // workspace), the three call token mints (a fresh token for an open call,
+    // workspace), the frame ticket and the database calls of a shared app's
+    // trial run (its own throwaway file), the three call token mints (a fresh token for an open call,
     // the assistant room and its refresh: they write no row), the two documents reads (metadata and bookmarks of the PDFs
     // they are handed), a file database's read (its SQL in the body) and
     // the test of a pipeline (in memory, it writes nothing).
-    expect([writeGets, readPosts]).toEqual([4, 10]);
+    expect([writeGets, readPosts]).toEqual([4, 12]);
     expect(auditsAsWrite('GET', 'read')).toBe(false);
     expect(auditsAsWrite('OPTIONS', null)).toBe(false);
     expect(auditsAsWrite('patch', null)).toBe(true);

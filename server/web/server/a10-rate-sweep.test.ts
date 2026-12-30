@@ -295,6 +295,16 @@ const CANVAS_TICKETS = [
   'POST /api/shared/:peer/presents/:id/frame-ticket',
 ];
 
+/** A run of an app, or a trial of a linked box's: one limit. */
+const APP_TICKETS = [
+  'POST /api/apps/:id/frame-ticket',
+  'POST /api/shared/:peer/apps/:id/frame-ticket',
+];
+const APP_DB_BROKERS = [
+  'POST /api/apps/:id/db-broker',
+  'POST /api/shared/:peer/apps/:id/db-broker',
+];
+
 const SWEEP_CELLS: readonly SweepCell[] = [
   // The sign-in routes, per address.
   {
@@ -457,11 +467,12 @@ const SWEEP_CELLS: readonly SweepCell[] = [
     limits: [login('push-enrol', 10)],
     sharesWith: others(MEMBER_PUSH, row),
   })),
-  {
-    row: 'POST /api/apps/:id/frame-ticket',
+  ...APP_TICKETS.map((row): SweepCell => ({
+    row,
     cred: 'member',
     limits: [login('member-frame-ticket', 30)],
-  },
+    sharesWith: others(APP_TICKETS, row),
+  })),
   ...getHead('/api/apps/:id/cover', {
     cred: 'member',
     limits: [login('app-cover', 1200)],
@@ -470,15 +481,13 @@ const SWEEP_CELLS: readonly SweepCell[] = [
     row: 'POST /api/apps/:id/cover',
     cred: 'owner',
     limits: [login('app-cover-make', 20, HOUR)],
+    sharesWith: ['PUT /api/apps/:id/cover'],
   },
-  ...getHead('/api/apps/:id/preview', {
-    cred: 'member',
-    limits: [login('app-cover', 1200)],
-  }),
   {
-    row: 'POST /api/apps/:id/preview',
-    cred: 'member',
+    row: 'PUT /api/apps/:id/cover',
+    cred: 'owner',
     limits: [login('app-cover-make', 20, HOUR)],
+    sharesWith: ['POST /api/apps/:id/cover'],
   },
   ...getHead('/api/presents/:id/poster', {
     cred: 'member',
@@ -519,12 +528,13 @@ const SWEEP_CELLS: readonly SweepCell[] = [
     limits: [login('canvas-data-write', 120)],
     sharesWith: ['PUT /api/presents/:id/data'],
   },
-  {
-    row: 'POST /api/apps/:id/db-broker',
+  ...APP_DB_BROKERS.map((row): SweepCell => ({
+    row,
     cred: 'member',
     body: JSON_BODY,
     limits: [login('member-db-broker', 600)],
-  },
+    sharesWith: others(APP_DB_BROKERS, row),
+  })),
   {
     row: 'POST /api/apps/:id/tool-broker',
     cred: 'member',
@@ -883,6 +893,10 @@ const SWEEP_CELLS: readonly SweepCell[] = [
   ...getHead('/s/:token/canvas/frame', { cred: 'none', limits: [ip('share-canvas-frame', 120)] }),
   ...getHead('/api/presents/:id/frame', { cred: 'none', limits: [ip('canvas-frame', 120)] }),
   ...getHead('/api/shared/:peer/presents/:id/frame', {
+    cred: 'none',
+    limits: [ip('canvas-frame', 120)],
+  }),
+  ...getHead('/api/shared/:peer/apps/:id/frame', {
     cred: 'none',
     limits: [ip('canvas-frame', 120)],
   }),

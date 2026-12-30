@@ -232,8 +232,8 @@ Three routes read it, for a user whose workspaces hold the box
 | `GET /api/shared/<peer>/<tool>?args=<json>` | one read of the box; the tool is one of `SHARED_READ_TOOLS`        |
 | `GET /api/shared/<peer>/files/<id>?raw=1`   | a file's bytes (`raw`, `thumb` or `view`), streamed as they arrive |
 
-With `cover=1` or `preview=1` the byte route takes an app's id, and gives the
-header picture of its card or the picture of the app itself. With
+With `cover=1` the byte route takes an app's id, and gives its header picture
+(`preview=1`: the separate preview picture that an older app may have). With
 `task=<id>` the file is one on that task: who reads the task opens its files.
 
 Each takes `ws=<id>`, one of the box's workspaces. The box then answers from
@@ -396,18 +396,19 @@ A shared workspace shows its apps too. A user of the receiving box can look
 at one and adopt it: a copy of its published code becomes an app of their own
 box, which they may change.
 
-| Route                               | What it does                                                                |
-| ----------------------------------- | --------------------------------------------------------------------------- |
-| `GET /api/shared/<peer>/apps/<id>`  | the app, its pictures, whether it keeps data, and the tools it asks for     |
-| `POST /api/shared/<peer>/apps/<id>` | adopts it: `from` is the shared workspace, `?ws=` the workspace it lands in |
-| `POST /api/apps/<id>/source-update` | the newest version of an adopted app's source, into its draft               |
+| Route                                            | What it does                                                                |
+| ------------------------------------------------ | --------------------------------------------------------------------------- |
+| `GET /api/shared/<peer>/apps/<id>`               | the app, its guide, whether it keeps data, and the tools it asks for        |
+| `POST /api/shared/<peer>/apps/<id>/frame-ticket` | starts a preview: the app runs here, with its own data read only            |
+| `POST /api/shared/<peer>/apps/<id>`              | adopts it: `from` is the shared workspace, `?ws=` the workspace it lands in |
+| `POST /api/apps/<id>/source-update`              | the newest version of an adopted app's source, into its draft               |
 
 An agent does the same with `shared_read` (`app_list`, `app_get`),
 `app_adopt` and `app_adopt_update`.
 
 **What comes along.** The published code, the name, the look, the header
 picture and the declared database schema. The data, the draft, the history,
-the sharing and the preview picture stay on the source box. The copy starts
+the sharing and the guide stay on the source box. The copy starts
 with an empty database.
 
 **The code is outside code.** It is checked as a `.mantleapp` file is, and it
@@ -435,10 +436,32 @@ backup that holds the data too. The app goes back to team
 rules, because the new code is not the code an Admin user trusted. A draft
 with unpublished work is replaced only when the person says so.
 
-**The preview picture** (`apps.preview`) is one picture of the published app.
-A user who may edit the app takes it by hand. It shows the app with its data
-as that user sees it, so the screen says that first. Everyone who reads the
-app sees it, a linked box too.
+**Preview it first.** A user can run the app before they adopt it (owner,
+2026-12-30). The published code is read over the link, built here, and run in
+this box's own sandbox frame, with the policy of any app here
+(`@mantle/content/app-trial`). It shows the data the app has on its own box,
+read only. That box decides, with its `app_data_query`: it answers only for an
+app whose MCP access an Admin user there turned on (Access, on the app), and
+its access log names the link. Every user of a workspace that holds the box
+then sees that data in the preview. With MCP access off, the app gets an empty
+SQLite file of its own in the temp folder, at most 32 MB, and what a user
+writes there is thrown away. A preview has no tools, and `host.me()` names
+nobody real, because no one here has read the code. Nothing is kept: no app, no
+stored bundle, no row. A trial is one per login and app, it ends after 30
+minutes without use, and a reload starts it again.
+
+**The guide.** An app can name one Page or Present that explains it
+(`nodes.data.guideId`, set with `PATCH /api/apps/<id>` or `app_update`
+`guide_id`). It gives no access: who reads the app sees the guide only when
+they may read that item too, a linked box the same. So the item must be in a
+workspace that is shared with the box.
+
+**The header picture** (`apps.cover`) is the one picture of an app, on its card
+and on its page on a linked box: a logo or another image file, a drawn image,
+or a screenshot of the published app. A user who may edit the app sets it, and
+an agent does it with `app_update`. A screenshot shows the app with its data as
+that user sees it, so the screen says that first. A picture in the older
+`apps.preview` still shows on a linked box until the app gets a new header.
 
 A user cannot yet use an app on the other box. That comes with writing in
 release 2.

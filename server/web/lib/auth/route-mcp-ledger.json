@@ -10,7 +10,6 @@
     "DELETE /api/apps/:id": "app_delete",
     "DELETE /api/apps/:id/cover": "app_update",
     "DELETE /api/apps/:id/draft": { "planned": "app_discard_draft" },
-    "DELETE /api/apps/:id/preview": "app_update",
     "DELETE /api/apps/:id/snapshots/:sid": "app_snapshot_delete",
     "DELETE /api/apps/deleted/:id": {
       "people": "code and data go for good; app_delete uses the trash, and the box purges it later"
@@ -138,9 +137,6 @@
     "GET /api/apps/:id/diff": "code_diff",
     "GET /api/apps/:id/export": "app_export",
     "GET /api/apps/:id/frame": { "none": "machinery: an app or a canvas running in a window" },
-    "GET /api/apps/:id/preview": {
-      "none": "a picture for the preview of a shared app: app_update says whether one is set, app_render draws the app"
-    },
     "GET /api/apps/:id/snapshots": "app_snapshot_list",
     "GET /api/apps/:id/snapshots/:sid": {
       "planned": "app_snapshot_get",
@@ -428,6 +424,9 @@
     "GET /api/shared": "shared_list",
     "GET /api/shared/:peer/:tool": "shared_read",
     "GET /api/shared/:peer/apps/:id": "shared_read",
+    "GET /api/shared/:peer/apps/:id/frame": {
+      "none": "machinery: an app or a canvas running in a window"
+    },
     "GET /api/shared/:peer/files/:id": {
       "none": "bytes: the picture or download of a shared file; shared_read gives its text"
     },
@@ -675,7 +674,6 @@
       "none": "machinery: an app or a canvas running in a window"
     },
     "POST /api/apps/:id/opened": { "none": "machinery: the window marks an item opened" },
-    "POST /api/apps/:id/preview": "app_update",
     "POST /api/apps/:id/publish": "app_publish",
     "POST /api/apps/:id/snapshots": "app_snapshot_create",
     "POST /api/apps/:id/snapshots/:sid/restore": "app_snapshot_restore",
@@ -979,6 +977,12 @@
     },
     "POST /api/settings/worker-groups": "worker_group_ensure",
     "POST /api/shared/:peer/apps/:id": "app_adopt",
+    "POST /api/shared/:peer/apps/:id/db-broker": {
+      "none": "machinery: an app or a canvas running in a window"
+    },
+    "POST /api/shared/:peer/apps/:id/frame-ticket": {
+      "none": "machinery: an app or a canvas running in a window"
+    },
     "POST /api/shared/:peer/presents/:id/frame-ticket": {
       "none": "machinery: an app or a canvas running in a window"
     },
@@ -1117,6 +1121,7 @@
     "PUT /api/app-nav/pins": {
       "none": "Own look: the person picks it, and an agent has no eye for it"
     },
+    "PUT /api/apps/:id/cover": "app_update",
     "PUT /api/apps/:id/draft": "app_source_set",
     "PUT /api/bulletin": "bulletin_set",
     "PUT /api/draws/:id/draft": { "planned": "draw_update" },

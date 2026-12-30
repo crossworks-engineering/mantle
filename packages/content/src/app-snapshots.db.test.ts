@@ -120,7 +120,7 @@ describe.skipIf(!URL)('app history on Postgres', () => {
     expect((await apps.getApp(owner, id))?.coverAt ?? null).toBeNull();
     expect(await apps.getAppPicture(owner, id, 'cover')).toBeNull();
 
-    expect(await apps.setAppPicture(owner, id, 'cover', webp)).toBe(true);
+    expect(await apps.setAppPicture(owner, id, webp)).toBe(true);
     const kept = await apps.getAppPicture(owner, id, 'cover');
     expect(kept?.webp.equals(webp)).toBe(true);
     // The row names the picture by its time, never its bytes.
@@ -131,13 +131,13 @@ describe.skipIf(!URL)('app history on Postgres', () => {
 
     // Another brain's id reads and writes nothing.
     expect(await apps.getAppPicture(budgetOwner, id, 'cover')).toBeNull();
-    expect(await apps.setAppPicture(budgetOwner, id, 'cover', null)).toBe(false);
+    expect(await apps.setAppPicture(budgetOwner, id, null)).toBe(false);
     await expect(
-      apps.setAppPicture(owner, id, 'cover', Buffer.alloc(apps.APP_PICTURE_MAX_BYTES + 1)),
+      apps.setAppPicture(owner, id, Buffer.alloc(apps.APP_PICTURE_MAX_BYTES + 1)),
     ).rejects.toThrow(/too large/);
     expect((await apps.getAppPicture(owner, id, 'cover'))?.webp.equals(webp)).toBe(true);
 
-    expect(await apps.setAppPicture(owner, id, 'cover', null)).toBe(true);
+    expect(await apps.setAppPicture(owner, id, null)).toBe(true);
     expect(await apps.getAppPicture(owner, id, 'cover')).toBeNull();
   });
 

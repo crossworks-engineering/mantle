@@ -26,6 +26,7 @@
     "./pages": "./src/pages/index.ts",
     "./app-broker": "./src/app-broker.ts",
     "./app-db-write": "./src/app-db-write.ts",
+    "./app-trial": "./src/app-trial.ts",
     "./app-snapshots": "./src/app-snapshots.ts",
     "./app-trash": "./src/app-trash.ts",
     "./test-support/app-trash": "./src/test-support/app-trash.ts",

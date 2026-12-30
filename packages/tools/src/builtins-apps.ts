@@ -98,7 +98,7 @@ import { appToolWarnings, toolReachesTables } from './app-tool-level';
 import { APP_TIMER_TOOLS } from './builtins-app-timers';
 import { app_render } from './app-render/tool';
 import { adoptSharedApp, updateAdoptedApp } from './app-adopt';
-import { takeAppPreview } from './app-preview-picture';
+import { setAppCoverFromScreenshot } from './app-screenshot';
 import { boxesFor, PEER_REFUSED } from './builtins-shared';
 import type { BuiltinToolDef, ToolHandlerResult, ToolPrecondition } from './types';
 import { str, strArr } from './coerce';
@@ -299,7 +299,7 @@ const app_update: BuiltinToolDef = {
   preconditions: APP_ID_PRE,
   name: "Update a mini app's name and look",
   description:
-    "Change an app's name, description, icon, tile colour, tags or header picture; returns the updated app. Pass only what changes. Touches neither the code (use `app_file_write`) nor the data.",
+    "Change an app's name, description, icon, tile colour, tags, header picture or guide; returns the updated app. Pass only what changes. Touches neither the code (use `app_file_write`) nor the data.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -330,13 +330,17 @@ const app_update: BuiltinToolDef = {
       cover_image_id: {
         type: 'string',
         description:
-          "An image file's id: a small copy becomes the header picture of the app's card. Make one with `generate_image` (wide, calm, no text). '' clears it: the card shows the icon.",
+          "An image file's id: a small copy becomes the app's header picture. A logo, or a picture made with `generate_image` (wide, calm, no text). '' clears it: the card shows the icon.",
       },
-      preview_picture: {
-        type: 'string',
-        enum: ['take', 'clear'],
+      cover_screenshot: {
+        type: 'boolean',
         description:
-          "'take': draw the published app now, as you see it, and keep the picture as its preview, which everyone who reads the app sees, linked boxes too. It shows the app's data: tell the user, and take it only when they say so. 'clear' removes it.",
+          "true: draw the published app now, as you see it, as its header picture, which everyone who reads the app sees, linked boxes too. It shows the app's data: tell the user, and do it only when they say so.",
+      },
+      guide_id: {
+        type: 'string',
+        description:
+          "The id of a Page (`page_list`) or a Present (`present_list`) that explains the app: it opens beside the app, on linked boxes too. Only people who can read that item see it, so keep it in the app's workspaces. '' clears it.",
       },
     },
     required: ['id'],
@@ -352,14 +356,18 @@ const app_update: BuiltinToolDef = {
       ...(typeof input.icon === 'string' ? { icon: input.icon } : {}),
       ...(typeof input.color === 'string' ? { color: input.color as AppTint } : {}),
       ...(Array.isArray(input.tags) ? { tags: strArr(input.tags) } : {}),
+      ...(typeof input.guide_id === 'string' ? { guideId: input.guide_id.trim() || null } : {}),
     };
     const coverId = typeof input.cover_image_id === 'string' ? input.cover_image_id.trim() : null;
-    const preview = str(input.preview_picture);
-    if (!Object.keys(patch).length && coverId === null && !preview) {
+    const screenshot = input.cover_screenshot === true;
+    if (coverId !== null && screenshot) {
+      return { ok: false, error: 'pass cover_image_id or cover_screenshot, not both' };
+    }
+    if (!Object.keys(patch).length && coverId === null && !screenshot) {
       return {
         ok: false,
         error:
-          'nothing to change: pass name, description, icon, color, tags, cover_image_id or preview_picture',
+          'nothing to change: pass name, description, icon, color, tags, cover_image_id, cover_screenshot or guide_id',
       };
     }
     try {
@@ -379,22 +387,17 @@ const app_update: BuiltinToolDef = {
       }
       const app = await updateAppMeta(ctx.ownerId, id, patch);
       if (!app) return notFound('app', id, 'app_list');
-      if (coverId !== null && !(await setAppPicture(ctx.ownerId, id, 'cover', cover))) {
+      if (coverId !== null && !(await setAppPicture(ctx.ownerId, id, cover))) {
         return notFound('app', id, 'app_list');
       }
-      if (preview === 'clear') await setAppPicture(ctx.ownerId, id, 'preview', null);
-      if (preview === 'take') {
-        const taken = await takeAppPreview(ctx, id);
+      if (screenshot) {
+        const taken = await setAppCoverFromScreenshot(ctx, id);
         if (!taken.ok) return taken;
       }
       void notifyAppNavChanged(ctx.ownerId);
       ctx.step?.setOutput({
         id,
-        changed: [
-          ...Object.keys(patch),
-          ...(coverId === null ? [] : ['cover']),
-          ...(preview ? ['preview'] : []),
-        ],
+        changed: [...Object.keys(patch), ...(coverId !== null || screenshot ? ['cover'] : [])],
       });
       return {
         ok: true,
@@ -405,8 +408,8 @@ const app_update: BuiltinToolDef = {
           icon: app.icon,
           color: app.color,
           tags: app.tags,
-          has_cover: coverId === null ? !!app.coverAt : cover !== null,
-          has_preview: preview ? preview === 'take' : !!app.previewAt,
+          has_cover: screenshot || (coverId === null ? !!app.coverAt : cover !== null),
+          guide: app.guide,
         },
       };
     } catch (err) {
@@ -460,6 +463,7 @@ const app_get: BuiltinToolDef = {
         version: app.version,
         coverAt: app.coverAt,
         previewAt: app.previewAt,
+        guide: app.guide,
         // Another box is not told where this one took an app from.
         ...(app.adoptedFrom && keyOrPeerVia(ctx) !== 'federation'
           ? { adoptedFrom: app.adoptedFrom }

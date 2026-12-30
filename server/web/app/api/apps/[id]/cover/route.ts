@@ -1,5 +1,6 @@
 /**
- * /api/apps/[id]/cover: the header picture of the app's Gallery card.
+ * /api/apps/[id]/cover: the app's header picture, of its Gallery card and of
+ * its page on a linked box.
  *
  *   GET     the WebP, for an <img>: a client on another origin loads it with
  *           the short-lived `?at=` asset token, as a canvas's poster
@@ -9,22 +10,30 @@
  *           so its spend is recorded and the full picture is kept in Files),
  *           and a small copy becomes the header. An Admin's own click, as it
  *           spends on the box's key.
+ *   PUT     the image in the body (a logo, a picture): a small copy of it.
+ *           With `?from=app`, no body: a screenshot of the published app as
+ *           this login sees it, its data too. The screen says so before the
+ *           click.
  *   DELETE  back to the icon.
  *
- * An agent does both with `app_update` (cover_image_id).
+ * An agent does it with `app_update` (cover_image_id, cover_screenshot).
  */
 import { NextResponse } from '@/server/http-compat';
 import { ownerCaller, readerAssetCaller } from '@/lib/auth';
 import { getApp, setAppPicture } from '@mantle/content';
 import {
+  APP_COVER_SOURCE_MAX_BYTES,
   APP_COVER_UNREADABLE,
   appCoverPrompt,
   dispatchTool,
   ownerWebCaller,
   resolveTool,
   setAppCoverFromImage,
+  setAppCoverFromScreenshot,
 } from '@mantle/tools';
 import { assertItemRight } from '@mantle/db';
+import { apiError } from '@/lib/api-error';
+import { readBytesCapped } from '@/lib/body-limit';
 import { appPictureAnswer } from '@/lib/app-picture';
 import type { RouteParams } from '@/lib/route-params';
 import { routePolicy } from '@/lib/auth/route-declaration';
@@ -35,6 +44,12 @@ export const policy = routePolicy({
   GET: { class: 'content', open: 'owner', limits: { rateLimit: ['appCover'] } },
   POST: {
     class: 'content',
+    item: { param: 'id', need: 'edit' },
+    limits: { rateLimit: ['appCoverMake'] },
+  },
+  PUT: {
+    class: 'content',
+    open: 'owner',
     item: { param: 'id', need: 'edit' },
     limits: { rateLimit: ['appCoverMake'] },
   },
@@ -85,9 +100,32 @@ export async function POST(_req: Request, ctx: Ctx) {
   return NextResponse.json({ app: await getApp(user.id, id) });
 }
 
+export async function PUT(req: Request, ctx: Ctx) {
+  const user = ownerCaller();
+  const { id } = await ctx.params;
+  // Before a picture is read or drawn.
+  await assertItemRight(id, 'edit', { changes: true });
+  if (new URL(req.url).searchParams.get('from') === 'app') {
+    const taken = await setAppCoverFromScreenshot(
+      { ownerId: user.id, surface: { kind: 'web', loginId: user.actor.id } },
+      id,
+    );
+    if (!taken.ok) return apiError('conflict', taken.error);
+  } else {
+    const done = await setAppCoverFromImage(
+      user.id,
+      id,
+      await readBytesCapped(req, APP_COVER_SOURCE_MAX_BYTES),
+    );
+    if (done === 'no-app') return gone();
+    if (done === 'unreadable') return apiError('bad_input', APP_COVER_UNREADABLE);
+  }
+  return NextResponse.json({ app: await getApp(user.id, id) });
+}
+
 export async function DELETE(_req: Request, ctx: Ctx) {
   const user = ownerCaller();
   const { id } = await ctx.params;
-  if (!(await setAppPicture(user.id, id, 'cover', null))) return gone();
+  if (!(await setAppPicture(user.id, id, null))) return gone();
   return NextResponse.json({ app: await getApp(user.id, id) });
 }

@@ -27,6 +27,7 @@ export const STORE_PINS = {
     // An imported package's data, checked into a TEMP file
     // (adoptAppDbFile); the store write is the broker's restore.
     'packages/content/src/app-package.ts',
+    'packages/content/src/app-trial.ts',
     // THE snapshot store's broker: snapshot and accepted
     // copies (copyAppDbFile), staged before the row that names them.
     'packages/content/src/snapshot-broker.ts',

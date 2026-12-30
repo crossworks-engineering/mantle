@@ -31,10 +31,12 @@ import {
   type AppPackage,
 } from '@mantle/content/app-package';
 import { snapshotBeforeCodeChange } from '@mantle/content/app-snapshots';
-import type { AdoptAppResponse, SharedAppPreview } from '@mantle/client-types';
+import type { AppTrialBuild } from '@mantle/content/app-trial';
+import { buildApp, loadRuntimeExports } from '@mantle/app-build';
+import type { AdoptAppResponse, AppGuide, SharedAppPreview } from '@mantle/client-types';
 import { projectAppIcon, projectAppTint } from '@mantle/content-core/app-nav';
 import { assertItemRight } from '@mantle/db';
-import { errorMessage, NET_TIMEOUTS, timeoutSignal } from '@mantle/std';
+import { errorMessage, NET_TIMEOUTS, timeoutSignal, UUID_RE } from '@mantle/std';
 import { log } from '@mantle/tracing';
 import { buildAndStageApp } from './app-build-stage';
 import { appCoverWebp } from './app-cover';
@@ -106,6 +108,18 @@ function packageOf(app: SourceApp): AppPackage {
   });
 }
 
+/** The Page or Present that explains the app there, checked: another box
+ *  wrote it. */
+function guideOf(value: unknown): AppGuide | null {
+  const g = value as Partial<AppGuide> | null | undefined;
+  return typeof g?.id === 'string' &&
+    UUID_RE.test(g.id) &&
+    (g.kind === 'page' || g.kind === 'present') &&
+    typeof g.title === 'string'
+    ? { id: g.id, kind: g.kind, title: g.title.slice(0, 200) }
+    : null;
+}
+
 /** What the app is and what it needs here. Writes nothing. */
 export async function previewSharedApp(
   ownerId: string,
@@ -134,6 +148,7 @@ export async function previewSharedApp(
       tags: Array.isArray(app.tags) ? app.tags.filter((t) => typeof t === 'string') : [],
       coverAt: text(app.coverAt),
       previewAt: text(app.previewAt),
+      guide: guideOf(app.guide),
       published: isPublished(app),
       version: app.version,
       hasData: !!text((manifest.sqlite as { schemaSql?: unknown } | undefined)?.schemaSql),
@@ -181,6 +196,61 @@ async function readForCopy(
     return { ok: false, error: 'This app is not published there, so there is nothing to adopt.' };
   }
   return { ok: true, pkg: packageOf(read.app), version: read.app.version };
+}
+
+/** The published app built here, for a trial run in this box's own sandbox
+ *  (@mantle/content app-trial.ts). Nothing is stored. */
+export async function buildSharedApp(
+  ownerId: string,
+  from: { peerId: string; appId: string; ws?: string },
+): Promise<{ ok: true; build: AppTrialBuild } | { ok: false; error: string }> {
+  try {
+    const read = await readForCopy(ownerId, from.peerId, from.appId, from.ws);
+    if (!read.ok) return read;
+    const { code, manifest } = read.pkg;
+    const res = await buildApp(code.source, { runtimeExports: await loadRuntimeExports() });
+    if (!res.ok || !res.code) {
+      return { ok: false, error: 'This app does not build on this box, so it cannot be shown.' };
+    }
+    // Does its box let this one read the app's data? Else it starts empty.
+    const source = await readSharedAppData(ownerId, from, { sql: 'SELECT 1', params: [] });
+    return {
+      ok: true,
+      build: {
+        sourceWs: source.ok ? (from.ws ?? '') : null,
+        code: res.code,
+        css: res.css ?? '',
+        schemaSql: manifest.sqlite?.schemaSql.trim() ?? '',
+      },
+    };
+  } catch (err) {
+    if (err instanceof AppPackageError) return { ok: false, error: err.message };
+    throw err;
+  }
+}
+
+/**
+ * The rows of a shared app's own data on its box, for a preview of it. The
+ * box decides with its `app_data_query`: read only, one statement, and only an
+ * app whose MCP access an Admin user there turned on.
+ */
+export async function readSharedAppData(
+  ownerId: string,
+  from: { peerId: string; appId: string; ws?: string },
+  stmt: { sql: string; params: unknown[] },
+): Promise<{ ok: true; rows: unknown[] } | { ok: false; error: string }> {
+  const res = await sharedRead(
+    ownerId,
+    from.peerId,
+    'app_data_query',
+    { app_id: from.appId, ...stmt },
+    { ws: from.ws, cap: SHARED_SCREEN_CAP },
+  );
+  if (!res.ok) return { ok: false, error: res.error };
+  const rows = (res.output as { rows?: unknown } | null)?.rows;
+  return Array.isArray(rows)
+    ? { ok: true, rows }
+    : { ok: false, error: 'The linked box sent something that is not data.' };
 }
 
 /** Make a copy of a shared app here. The caller names where it lands, as
@@ -255,7 +325,7 @@ async function copyCover(
       chunks.push(chunk);
     }
     const webp = await appCoverWebp(Buffer.concat(chunks));
-    if (webp) await setAppPicture(ownerId, localId, 'cover', webp);
+    if (webp) await setAppPicture(ownerId, localId, webp);
   } catch (err) {
     logger.warn('adopt: the header picture did not come along', err);
   }

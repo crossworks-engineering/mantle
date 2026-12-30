@@ -1334,7 +1334,7 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
         'base64',
       );
       const webp = (await appCoverWebp(png))!;
-      await setAppPicture(anchor, appA, 'cover', webp);
+      await setAppPicture(anchor, appA, webp);
       const shared = await import('@mantle/tools/shared-read');
       await as(reader, async () => {
         const get = (part: 'cover' | 'preview', ws: string) =>
@@ -1345,8 +1345,20 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
         expect((await get('preview', wsA))!.status).toBe(404);
         expect((await get('cover', wsB))!.status).toBe(404);
       });
-      // The author takes the preview picture: the published build, drawn as them.
-      const { registerAppRenderer, takeAppPreview } = await import('@mantle/tools');
+      // A separate preview picture of before still shows, until a new header.
+      await superuserExec(
+        scratch!.url,
+        m.sql`with q as (select set_config('session_replication_role', 'replica', true))
+          update apps set preview = cover, preview_at = now() from q where node_id = ${appA}`,
+      );
+      const oldPicture = () =>
+        as(reader, () => shared.sharedFile(anchor, peerId, appA, 'preview', { ws: wsA }));
+      const before = await oldPicture();
+      expect(before!.status).toBe(200);
+      await before!.body?.cancel();
+      // A screenshot: the published build, drawn as the author.
+      const { registerAppRenderer, setAppCoverFromScreenshot } = await import('@mantle/tools');
+      const { getApp } = await import('@mantle/content');
       const drawn: unknown[] = [];
       registerAppRenderer(async (o) => {
         drawn.push(o.build.storageKey);
@@ -1364,14 +1376,117 @@ describe.skipIf(!URL)('a linked box reads the workspaces shared with it', () => 
         };
       });
       const ctx = { ownerId: anchor, surface: { kind: 'web', loginId: anchor } } as never;
-      expect(await takeAppPreview(ctx, appA)).toEqual({ ok: true });
+      const was = (await getApp(anchor, appA))!.coverAt;
+      expect(await setAppCoverFromScreenshot(ctx, appA)).toEqual({ ok: true });
       expect(drawn).toHaveLength(1);
-      expect((await takeAppPreview(ctx, appDraftOnly)).ok).toBe(false);
-      await as(reader, async () => {
-        const seen = await shared.sharedFile(anchor, peerId, appA, 'preview', { ws: wsA });
-        expect(seen!.status).toBe(200);
-        await seen!.body?.cancel();
-      });
+      expect((await getApp(anchor, appA))!.coverAt).not.toBe(was);
+      expect((await oldPicture())!.status).toBe(404);
+      expect((await setAppCoverFromScreenshot(ctx, appDraftOnly)).ok).toBe(false);
+    });
+
+    it('names its guide only to who reads that Page or Present too', async () => {
+      const { getApp, updateAppMeta } = await import('@mantle/content');
+      const { previewSharedApp } = await import('@mantle/tools');
+      const seen = async () => {
+        const res = await as(reader, () => previewSharedApp(anchor, peerId, appA, wsA));
+        return res.ok ? res.preview.guide : res;
+      };
+      expect(await seen()).toBeNull();
+      await updateAppMeta(anchor, appA, { guideId: pageA });
+      expect(await seen()).toEqual({ id: pageA, kind: 'page', title: 'Pump page' });
+      await updateAppMeta(anchor, appA, { guideId: canvasA });
+      expect(await seen()).toMatchObject({ id: canvasA, kind: 'present' });
+      // One the linked box may not read: its author sees it, the box does not.
+      await updateAppMeta(anchor, appA, { guideId: canvasOther });
+      expect((await getApp(anchor, appA))!.guide).toMatchObject({ id: canvasOther });
+      expect(await seen()).toBeNull();
+      // Neither a file, nor an app, nor nothing at all.
+      for (const guideId of [fileA, appA, randomUUID()]) {
+        await expect(updateAppMeta(anchor, appA, { guideId })).rejects.toThrow(/No such Page/);
+      }
+      await updateAppMeta(anchor, appA, { guideId: null });
+      expect((await getApp(anchor, appA))!.guide).toBeNull();
+    });
+
+    it('runs as a trial on an empty file of its own, and leaves nothing here', async () => {
+      const { buildSharedApp } = await import('@mantle/tools');
+      const trials = await import('@mantle/content/app-trial');
+      const counts = async () =>
+        (
+          await sql`select (select count(*) from nodes)::int as nodes,
+            (select count(*) from app_databases)::int as dbs`
+        )[0]!;
+      const before = await counts();
+      const from = { peerId, appId: appA, ws: wsA };
+      expect((await as(outsider, () => buildSharedApp(anchor, from))).ok).toBe(false);
+      expect(
+        (await as(reader, () => buildSharedApp(anchor, { ...from, appId: appDraftOnly }))).ok,
+      ).toBe(false);
+      const made = await as(reader, () => buildSharedApp(anchor, from));
+      if (!made.ok) throw new Error(made.error);
+      expect(made.build.code).toContain('One');
+      expect(made.build.sourceWs).toBeNull();
+
+      await trials.startAppTrial(reader, 'k', made.build);
+      const run = async (sqlText: string, op: 'query' | 'exec' = 'query', params: unknown[] = []) =>
+        trials.appTrialSql(trials.appTrial(reader, 'k')!, { op, sql: sqlText, params });
+      await run('INSERT INTO readings (v) VALUES (?)', 'exec', [3]);
+      expect(await run('SELECT v FROM readings')).toEqual([{ v: 3 }]);
+      expect(await run('SELECT :host_me_name AS n')).toEqual([{ n: 'Preview' }]);
+      await expect(run('DELETE FROM readings')).rejects.toThrow();
+      await expect(run("ATTACH DATABASE '/tmp/x' AS x", 'exec')).rejects.toThrow(/not allowed/);
+      expect(
+        await trials.appTrialSql(trials.appTrial(reader, 'k')!, {
+          op: 'batch',
+          statements: [{ sql: 'INSERT INTO readings (v) VALUES (4)', params: [] }],
+        }),
+      ).toEqual({ changes: [1] });
+      // Another login has none, and a new start is empty again.
+      expect(trials.appTrial(outsider, 'k')).toBeNull();
+      await trials.startAppTrial(reader, 'k', made.build);
+      expect(await run('SELECT v FROM readings')).toEqual([]);
+      // The oldest goes when too many are held.
+      for (let i = 0; i < trials.APP_TRIALS_MAX; i++) {
+        await trials.startAppTrial(reader, `n${i}`, {
+          code: '',
+          css: '',
+          schemaSql: '',
+          sourceWs: null,
+        });
+      }
+      expect(trials.appTrial(reader, 'k')).toBeNull();
+      expect(await counts()).toEqual(before);
+    });
+
+    it("shows the data on its own box, read only, when that box opened the app's data", async () => {
+      const { buildSharedApp, readSharedAppData } = await import('@mantle/tools');
+      const { updateAppMeta, getApp } = await import('@mantle/content');
+      const { appDbExec } = await import('@mantle/content/app-broker');
+      const from = { peerId, appId: appA, ws: wsA };
+      const schema = (await getApp(anchor, appA))!.manifest.sqlite;
+      await m.asSystem(
+        () => appDbExec(anchor, appA, 'INSERT INTO readings (v) VALUES (7)', [], schema),
+        'app-data',
+      );
+      const read = (sqlText: string, login = reader, at: typeof from = from) =>
+        as(login, () => readSharedAppData(anchor, at, { sql: sqlText, params: [] }));
+      const rows = 'SELECT v FROM readings';
+      expect((await read(rows)).ok).toBe(false);
+      await updateAppMeta(anchor, appA, { mcpAccess: true });
+      expect(await read(rows)).toEqual({ ok: true, rows: [{ v: 7 }] });
+      expect((await read('DELETE FROM readings RETURNING v')).ok).toBe(false);
+      expect(await read(rows)).toEqual({ ok: true, rows: [{ v: 7 }] });
+      // Not from a workspace that does not hold it, nor for one with no link.
+      expect((await read(rows, reader, { ...from, ws: wsB })).ok).toBe(false);
+      expect((await read(rows, outsider)).ok).toBe(false);
+      const made = await as(reader, () => buildSharedApp(anchor, from));
+      expect(made).toMatchObject({ ok: true, build: { sourceWs: wsA } });
+      // Only the preview asks it: no agent, no other screen.
+      const shared = await import('@mantle/tools/shared-read');
+      expect(shared.isSharedReadTool('app_data_query')).toBe(false);
+      expect(shared.isSharedScreenTool('app_data_query')).toBe(false);
+      await updateAppMeta(anchor, appA, { mcpAccess: false });
+      expect((await read(rows)).ok).toBe(false);
     });
 
     it('is adopted: the code, the look and where it came from; no tools, no data', async () => {

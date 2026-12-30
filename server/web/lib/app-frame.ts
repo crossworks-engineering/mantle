@@ -63,6 +63,8 @@ async function streamToString(body: Readable): Promise<string> {
 /** A build as the routes hand it over — the JS key plus the optional CSS
  *  sidecar (absent on builds that predate per-app CSS). */
 export type FrameBuild = { storageKey: string; css?: { storageKey: string } | null };
+/** A build that is stored nowhere (a trial run: @mantle/content app-trial.ts). */
+type HeldBuild = { code: string; css: string };
 
 /** The brain's saved background spec (Drift) for a frame document, resolved from the anchor
  *  prefs (the same source /api/appearance serves). Shared frames additionally
@@ -108,7 +110,7 @@ async function resolveFrameViewer(viewer: FrameViewer | undefined): Promise<AppV
  */
 export async function renderAppFrame(
   req: Request,
-  build: FrameBuild,
+  build: FrameBuild | HeldBuild,
   opts: {
     shared?: boolean;
     viewer?: FrameViewer;
@@ -119,8 +121,8 @@ export async function renderAppFrame(
 ): Promise<Response> {
   const url = new URL(req.url);
   const [bundleCode, appCss, importMap, neatSpec, viewer] = await Promise.all([
-    loadText(build.storageKey),
-    build.css ? loadText(build.css.storageKey).catch(() => '') : Promise.resolve(''),
+    'code' in build ? build.code : loadText(build.storageKey),
+    'code' in build ? build.css : build.css ? loadText(build.css.storageKey).catch(() => '') : '',
     loadImportMapJson(),
     resolveFrameNeat(opts.shared === true),
     opts.resolvedViewer !== undefined

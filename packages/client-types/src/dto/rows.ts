@@ -290,15 +290,22 @@ export type AppDetail = AppRow & {
   draftUpdatedByName?: string | null;
   /** Counts up with each publish. Absent from an older brain. */
   version?: number;
-  /** When the preview picture was taken (GET /api/apps/:id/preview);
-   *  null = none. Absent from an older brain. */
+  /** When the separate preview picture of before was taken; null = none.
+   *  Every picture is the header picture now (coverAt). */
   previewAt?: string | null;
   /** The app on a linked box this one is a copy of; null = made here.
    *  Absent from an older brain. */
   adoptedFrom?: AppAdoptedFrom | null;
   /** The source's version the draft holds: an update waits for a publish. */
   adoptedNextVersion?: number | null;
+  /** The Page or Present that explains the app. Null: none, or one the
+   *  reader does not read. Absent from an older brain. */
+  guide?: AppGuide | null;
 };
+
+/** A Page or a Present that explains an app, set with PATCH /api/apps/:id
+ *  `{ guideId }`. It opens by its own access. */
+export type AppGuide = { id: string; kind: 'page' | 'present'; title: string };
 
 /** Where an adopted app came from (docs/federation.md, "Adopt an app"). */
 export type AppAdoptedFrom = {
@@ -326,6 +333,9 @@ export type SharedAppPreview = {
   tags: string[];
   coverAt: string | null;
   previewAt: string | null;
+  /** The Page or Present that explains it, when its box lets this one read
+   *  that too. */
+  guide: AppGuide | null;
   /** False: not published there, so there is nothing to adopt. */
   published: boolean;
   version: number;
