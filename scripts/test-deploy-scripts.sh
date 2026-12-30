@@ -1448,6 +1448,35 @@ check "OK roll: services.json refreshed, no profile switched on" sh -c "
   grep -q '\"sandboxes\":{\"profile\":false,\"token\":true' '$T/sig/services.json'"
 
 # ═════════════════════════════════════════════════════════════════════════════
+echo "updater.sh: the host's security checks (infra/host-check)"
+T="$WORK/host-check"; fake_stack "$T"; mkdir -p "$T/state"
+# A docker that runs a web container and a front door, and notes its `run`.
+HC_DOCKER='docker() {
+  case "$*" in
+    *"{{.Image}}"*mantle_web) echo sha256:running ;;
+    *Config.Env*mantle_caddy) printf "MANTLE_EDGE_GUARD=watch\nMANTLE_EDGE_GUARD_LIST=https://list.example.com\nMANTLE_EDGE_GUARD_LIST_KEY=notthis\nMANTLE_SITE_ADDRESS=https://brain.example.com:443, www.example.com\n" ;;
+    run*) printf "%s\n" "$*" >> "$FAKE_IMG/run"; printf "%s\n" "$HC_OUT" ;;
+  esac
+}
+run_bounded() { shift; "$@"; }
+host_check'
+hc_run() { rm -f "$T/img/run"; HC_OUT="$1" updater_run "$T/stack" "$T/sig" "$T/img" "$HC_DOCKER"; }
+hc_run '{"schema":1,"at":"2026-12-30T10:00:00Z"}'
+check "host check: its line goes to host.json" grep -q '^{"schema":1,"at"' "$T/sig/host.json"
+check "host check: the running image, the host read-only, all rights dropped" sh -c "
+  grep -q -- '-v /:/host:ro' '$T/img/run' && grep -q -- '--cap-drop ALL' '$T/img/run' \
+  && grep -q -- '--entrypoint sh sha256:running' '$T/img/run' && ! grep -qE 'privileged|docker.sock|SYS_ADMIN' '$T/img/run'"
+check "host check: told the guard's mode and the first site name, never the list's key" sh -c "
+  grep -q 'HC_GUARD=watch -e HC_LISTS=1 -e HC_SITE=brain.example.com -e' '$T/img/run' && ! grep -q notthis '$T/img/run'"
+hc_run 'sh: cannot open /app/release/host-check.sh'
+check "host check: a failed run keeps the last answer and leaves no temp file" sh -c "
+  grep -q '\"schema\":1' '$T/sig/host.json' && test ! -e '$T/sig/host.json.tmp'"
+printf 'MANTLE_HOST_CHECK=off\n' >> "$T/stack/.env"
+hc_run '{"schema":1,"at":"2026-12-30T10:00:00Z"}'
+check "host check: off runs nothing and removes the file" sh -c "test ! -e '$T/img/run' && test ! -e '$T/sig/host.json'"
+check "host-check.sh parses as POSIX sh" "$SH" -n "$ROOT/infra/host-check/host-check.sh"
+
+# ═════════════════════════════════════════════════════════════════════════════
 echo "updater.sh: the client logins rollback floor (v0.232.318)"
 tb_probe='for t in v0.232.317 0.232.317 v0.231.999 v0.9.500 v0.232.318 v0.232.319 v0.233.0 v1.0.0 latest v8 v0.232 v0.232.317.1 v0.232.x ""; do
   if tag_below "$t" "$CLIENT_FLOOR"; then printf "%s:below " "$t"; else printf "%s:ok " "$t"; fi; done'

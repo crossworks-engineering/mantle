@@ -76,6 +76,12 @@ To see whom the box refused, and why, run `docker exec mantle_caddy guard blocke
 
 If you run many boxes, one small server of yours can fetch the list for all of them and show what each one refused. See [One security server for your boxes](14-secwall.md).
 
+## The security checks of the machine
+
+Once an hour the box looks at how its own machine is protected: the Linux version, the firewall, fail2ban, the SSH settings, waiting updates, a waiting restart, open ports and the certificate. It only reads, and it changes nothing. You install nothing for it.
+
+On a Control Center, **Control Center > Security** shows the result of every linked box, with the boxes that need a look first. A check that could not be read says "Not known". To stop the checks on a box, set `MANTLE_HOST_CHECK=off` in its `.env`.
+
 ## The updater
 
 The updater container controls Docker on the host. It opens no ports and takes only two requests from the app: update to a version, or switch an optional service. If you do not want that, stop the `updater` service and update from the command line. See [Update MantleOS](01-update.md).

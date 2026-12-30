@@ -65,7 +65,7 @@ import {
   type ControlWriteAnswer,
 } from '@mantle/db';
 import { saveSwitchboardBox, switchboardOn, switchboardStateOf } from '@mantle/db/ee/switchboard';
-import { SWITCHBOARD_SWITCH, editionFeature } from '@mantle/config';
+import { SWITCHBOARD_SWITCH, editionFeature, shapeHostCheck } from '@mantle/config';
 import { shapeBoxStatus } from '@mantle/tools/box-status';
 import { keyPart } from './key-lines';
 import { log } from '@mantle/tracing';
@@ -293,6 +293,9 @@ const FactsReply = z
       .object({ lastRunAt: Stamp, ok: z.boolean(), lastSuccessAt: Stamp.nullable() })
       .strict()
       .nullable(),
+    // The machine's security checks: held by shapeHostCheck alone, so a bad
+    // one costs that part only. Absent from a box a release behind.
+    host: z.unknown().optional(),
     // Key status: absent from a box a release behind; held by keyPart
     // alone, so a bad key part costs that part only.
     keys: z.unknown().optional(),
@@ -309,11 +312,12 @@ export async function readFacts(key: KeyObject, box: ControlBoxRow): Promise<voi
   try {
     const r = FactsReply.safeParse(await callBox(key, box.url, 'facts'));
     if (!r.success) throw new CallFailed('bad-reply');
-    const { keys, keysReason, ...rest } = r.data;
+    const { keys, keysReason, host, ...rest } = r.data;
     read = {
       facts: {
         ...rest,
         ...keyPart(keys, keysReason),
+        ...(host === undefined ? {} : { host: shapeHostCheck(host) }),
         status: r.data.status ? shapeBoxStatus(r.data.status) : null,
         // A person's own assistant goes without its slug, whatever was sent.
         agents: r.data.agents.map((a) => (a.assigned ? { ...a, slug: null } : a)),

@@ -16,6 +16,9 @@
  * data. The CC holds each string to a pattern of its own (run.ts), so a
  * box's free text never reaches it either way.
  *
+ * `host`: the machine's own security checks (@mantle/config host-check.ts),
+ * fixed words, numbers and dates.
+ *
  * `keys` (key status on the fleet, @mantle/api-keys key-status.ts): one
  * line per provider key the box holds, with a short print of the key (its
  * head and its last 4, held to a strict pattern), never the key nor a hash
@@ -23,6 +26,7 @@
  * the CC (MANTLE_CONTROL_CENTER_SCOPE=none), `error` when the read failed
  * (logged here; the rest of the facts still go).
  */
+import { readHostCheck } from '@mantle/config';
 import { loadBackupStatus } from '@mantle/content';
 import { agents, aiWorkers, apps, asc, db, getDefaultWorker, sql, workspaces } from '@mantle/db';
 import { CONTROL_FACTS_MAX_ROWS, type ControlFacts } from '@mantle/db/schema';
@@ -104,6 +108,7 @@ export async function collectFacts(ownerId: string): Promise<ControlFacts> {
     backup: backup
       ? { lastRunAt: backup.lastRunAt, ok: backup.ok, lastSuccessAt: backup.lastSuccessAt ?? null }
       : null,
+    host: readHostCheck(),
     ...keys,
   };
 }

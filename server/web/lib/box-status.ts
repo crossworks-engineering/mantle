@@ -26,8 +26,8 @@ import { corpusCapacity } from '@mantle/content';
 import { NET_TIMEOUTS, TtlCache, withTimeout } from '@mantle/std';
 import { APP_VERSION, BUILD_TIME, GIT_SHA } from '@mantle/client-types/version';
 import { registerBoxStatusProvider, shapeBoxStatus, type BoxStatus } from '@mantle/tools';
-import { readServicesFile, type ServicesFile } from '@mantle/config';
-import type { BoxStatusView } from '@mantle/client-types';
+import { readHostCheck, readServicesFile, type ServicesFile } from '@mantle/config';
+import type { BoxStatusView, HostCheck } from '@mantle/client-types';
 import { getSystemHealth } from './system-health';
 import { spendInRange, trafficWindow, turnCount } from './metrics';
 import { extractionQueueCounts } from './extraction-queue';
@@ -229,13 +229,14 @@ export function containersView(
 }
 
 /** GET /api/box-status: the status (held to schema 1, as box_status sends
- *  it) and the containers docker reports. Read-only; the status part is the
+ *  it), the containers docker reports and the machine's security checks. Read-only; the status part is the
  *  same 30-second collection every other caller gets. `deps` is for tests. */
 export async function boxStatusView(
   ownerId: string,
   deps: {
     status?: (ownerId: string) => Promise<BoxStatus>;
     file?: () => ServicesFile | null;
+    host?: () => HostCheck | null;
   } = {},
 ): Promise<BoxStatusView> {
   const box = shapeBoxStatus(await (deps.status ?? boxStatus)(ownerId));
@@ -246,5 +247,6 @@ export async function boxStatusView(
     containers: c.containers,
     containersCheckedAt: c.containersCheckedAt,
     core: c.core,
+    host: (deps.host ?? readHostCheck)(),
   };
 }

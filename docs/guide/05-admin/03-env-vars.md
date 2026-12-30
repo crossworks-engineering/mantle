@@ -73,6 +73,7 @@ Every MCP connection gets the short tool list, the tool map, by default; `MANTLE
 | `MANTLE_PRE_ROLL_BACKUP` | `0` skips the backup before each update. Take your own then.       |
 | `MANTLE_PRE_ROLL_KEEP`   | How many pre-update backups to keep. Default 3.                    |
 | `MANTLE_IMAGE_PRUNE`     | `0` keeps old images after an update. By default they are removed. |
+| `MANTLE_HOST_CHECK`      | `off` stops the hourly security checks of the machine. |
 
 ## Box policy
 

@@ -1,7 +1,7 @@
 /**
  * GET /api/box-status without a database: the owner is stood in, the
  * collection and the updater's file are fakes carrying extra keys (a host
- * name, a title, an unlisted container). The answer has the four keys of
+ * name, a title, an unlisted container). The answer has the five keys of
  * BoxStatusView and nothing else at the top, the status is held to schema
  * 1, and no extra key or value gets through anywhere.
  */
@@ -63,17 +63,25 @@ vi.mock('@/lib/box-status', async (importOriginal) => {
 });
 
 describe('GET /api/box-status', () => {
-  it('answers the four keys only, and nothing extra anywhere', async () => {
+  it('answers the five keys only, and nothing extra anywhere', async () => {
     const { GET } = await import('./route');
     const res = await GET();
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
-    expect(Object.keys(body).sort()).toEqual(['box', 'containers', 'containersCheckedAt', 'core']);
+    expect(Object.keys(body).sort()).toEqual([
+      'box',
+      'containers',
+      'containersCheckedAt',
+      'core',
+      'host',
+    ]);
     expect(body.containers).toEqual({
       postgres: { container: 'running', health: 'healthy', restarts: 0, startedAt: null },
     });
     expect(body.containersCheckedAt).toBe('2026-11-04T06:00:00Z');
     expect(body.core).toBe(false);
+    // No updater, no host check: null, never a guess.
+    expect(body.host).toBeNull();
     const box = body.box as Record<string, unknown>;
     expect(box.degraded).toEqual(['postgres']);
     const text = JSON.stringify(body);

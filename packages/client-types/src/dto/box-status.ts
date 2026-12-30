@@ -211,6 +211,56 @@ export type BoxContainerState = {
 };
 
 /**
+ * The basic security checks of the machine the box runs on, once an hour
+ * (infra/host-check/README.md says what each means). Null is "not known",
+ * never "fine".
+ */
+export type HostCheck = {
+  schema: 1;
+  /** When the check ran (ISO, to the second). */
+  at: string;
+  /** /etc/os-release: `ubuntu`, `24.04.5 LTS`, the day free support ends. */
+  os: { id: string | null; version: string | null; supportEnds: string | null };
+  /** `on`: incoming traffic is refused by default. `partial`: on IPv4 only,
+   *  on a machine with a public IPv6 address. */
+  firewall: {
+    tool: 'ufw' | 'firewalld' | 'nftables' | 'iptables' | null;
+    state: 'on' | 'partial' | 'off' | null;
+  };
+  /** The guard against password guessing: whether it watches SSH, and how
+   *  many addresses it holds out now. */
+  bans: {
+    tool: 'fail2ban' | 'crowdsec' | 'sshguard' | null;
+    state: 'on' | 'off' | null;
+    ssh: boolean | null;
+    now: number | null;
+  };
+  /** SSH as the server runs it: a password works; root may log in (`keys`:
+   *  with a key only). */
+  ssh: { running: boolean | null; password: boolean | null; root: 'no' | 'keys' | 'yes' | null };
+  /** `checked`: the day the machine last asked for updates. */
+  updates: {
+    auto: boolean | null;
+    waiting: number | null;
+    security: number | null;
+    checked: string | null;
+    restart: boolean | null;
+    restartSince: string | null;
+  };
+  /** TCP ports that listen on every address; a firewall may still close one. */
+  ports: number[] | null;
+  /** The disk under the brain is encrypted by the machine itself (a hosting
+   *  company's own encryption does not show here). */
+  diskEncrypted: boolean | null;
+  clockSynced: boolean | null;
+  /** The day the certificate of the front door ends. */
+  certEnds: string | null;
+  /** The edge guard (Secwall) of the running front door. `lists`: it takes
+   *  its list of known attackers from a server of the owner. */
+  guard: { mode: 'off' | 'watch' | 'on' | null; lists: boolean | null };
+};
+
+/**
  * GET /api/box-status (settings area, read-only): the box status, and every
  * long-running container of the stack by its compose service name
  * (`postgres`, `objectstore`, `gotenberg`, `worker_telegram`, `client_web`,
@@ -226,4 +276,6 @@ export type BoxStatusView = {
   /** The 4 GB core shape (docker-compose.core.yml): some workers and the
    *  browser run only with a profile there. Null when not known. */
   core: boolean | null;
+  /** The machine's security checks, or null when the box has none. */
+  host: HostCheck | null;
 };

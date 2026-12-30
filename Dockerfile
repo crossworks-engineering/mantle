@@ -502,6 +502,8 @@ COPY infra/caddy/Caddyfile /app/release/Caddyfile
 COPY infra/caddy/shapes /app/release/caddy-shapes
 COPY infra/livekit/livekit.yaml /app/release/livekit.yaml
 COPY infra/updater/updater.sh /app/release/updater.sh
+# The host's security checks, run from here by the updater (infra/host-check).
+COPY infra/host-check/host-check.sh /app/release/host-check.sh
 # The OPERATOR scripts a box runs by hand (db-dump, db-restore, sanity,
 # compose-adopt, uninstall) and the configurator install.sh delegates to.
 # Release-owned like compose and the Caddyfile since v0.232.137: until then a

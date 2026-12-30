@@ -2234,6 +2234,51 @@ handle_service_request() {
   write_services_info
 }
 
+# ── the host's security checks (infra/host-check/README.md) ──────────────────
+# Nothing in the stack can see the host's firewall, SSH settings or updates,
+# so once an hour (and at start) the running release's own read-only script
+# (/app/release/host-check.sh) runs with the host's own tools, in a throwaway
+# container: the host's disk mounted read-only, no way to gain rights, and
+# only the three rights the checks need (chroot; the two that reading the
+# firewall takes). No request starts it and it takes no input from one: the
+# schedule and the command are fixed here. Its one line of JSON goes to
+# $SIG/host.json. A run that fails leaves the last one, whose own time says
+# how old it is. MANTLE_HOST_CHECK=off stops it and removes the file.
+# At most a minute (run_bounded), so a roll never waits longer for it.
+
+# caddy_env <name>: a value of the running front door ("" without one).
+caddy_env() {
+  docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' mantle_caddy 2>/dev/null \
+    | sed -n "s/^$1=//p" | head -1
+}
+
+host_check() {
+  if [ "$(env_val MANTLE_HOST_CHECK)" = off ]; then rm -f "$SIG/host.json"; return 0; fi
+  hc_img=$(container_image mantle_web)
+  [ -n "$hc_img" ] || return 0
+  hc_lists=""
+  [ -z "$(caddy_env MANTLE_EDGE_GUARD_LIST)" ] || hc_lists=1
+  # The first site name, without a scheme, a port or a path.
+  hc_site=$(caddy_env MANTLE_SITE_ADDRESS | sed -e 's/[, ].*//' -e 's#^[a-z]*://##' -e 's#[:/].*##')
+  docker rm -f mantle_host_check > /dev/null 2>&1
+  # shellcheck disable=SC2016  # expanded in the container, not here
+  run_bounded 60 docker run --rm --init --name mantle_host_check \
+    --network host --pid host --cap-drop ALL \
+    --cap-add SYS_CHROOT --cap-add NET_ADMIN --cap-add NET_RAW \
+    --security-opt no-new-privileges --memory 256m --cpu-shares 256 \
+    -v /:/host:ro --tmpfs /host/tmp \
+    -e HC_GUARD="$(caddy_env MANTLE_EDGE_GUARD)" -e HC_LISTS="$hc_lists" \
+    -e HC_SITE="$hc_site" -e HC_DIR="$STACK" \
+    --entrypoint sh "$hc_img" -c 'exec chroot /host sh -s < /app/release/host-check.sh' \
+    > "$SIG/host.json.tmp" 2> /dev/null
+  docker rm -f mantle_host_check > /dev/null 2>&1
+  if grep -q '^{"schema":1,.*}$' "$SIG/host.json.tmp" 2> /dev/null; then
+    mv "$SIG/host.json.tmp" "$SIG/host.json"
+  else
+    rm -f "$SIG/host.json.tmp"
+  fi
+}
+
 # Library mode for scripts/test-deploy-scripts.sh: with MANTLE_UPDATER_LIB=1
 # the file defines its functions and stops here, so the refresh logic runs
 # against a fake stack with a stubbed docker instead of the poll loop.
@@ -2257,6 +2302,7 @@ else
   # The sandbox base image the running release pins (see sandbox_image_sync):
   # also how the roll that brings a new pin pulls it, through this re-exec.
   sandbox_image_sync "" startup | tee -a "$SIG/update.log"
+  host_check
 fi
 
 # We deliberately do NOT dead-sleep when unconfigured. Staying in the poll loop
@@ -2577,6 +2623,12 @@ while true; do
   if [ "$TICKS" -ge 60 ]; then
     TICKS=0
     [ -z "$(config_error)" ] && write_stack_info
+    # Every 12th of these: once an hour.
+    HC_TICKS=$((${HC_TICKS:-0} + 1))
+    if [ "$HC_TICKS" -ge 12 ]; then
+      HC_TICKS=0
+      host_check
+    fi
   fi
   sleep 5
 done

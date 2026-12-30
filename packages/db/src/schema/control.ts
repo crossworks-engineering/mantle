@@ -9,7 +9,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { BoxStatus, ControlKeyLine } from '@mantle/client-types';
+import type { BoxStatus, ControlKeyLine, HostCheck } from '@mantle/client-types';
 
 /**
  * Control Center phase 1, the fleet user ban (migration 0364,
@@ -270,6 +270,9 @@ export type ControlFacts = {
   }[];
   counts: { workspaces: number; apps: number };
   backup: { lastRunAt: string; ok: boolean; lastSuccessAt: string | null } | null;
+  /** The machine's security checks. Null: the box has none; absent: a box a
+   *  release behind. */
+  host?: HostCheck | null;
   /** Key status (docs/control-center.md, "Key status on the fleet"): one
    *  line per provider key the box holds, with its print. Null: no lines,
    *  and `keysReason` says why. Absent: a box a release behind. Never a

@@ -589,6 +589,7 @@ export function oidcShapeProblems(oidcMode: OidcModeWord): string[] {
 }
 
 export * from './services';
+export * from './host-check';
 export * from './policy';
 export * from './oidc';
 export * from './parse';

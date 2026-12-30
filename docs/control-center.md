@@ -478,6 +478,8 @@ control service asks `facts`. The box answers, read only:
   worker field it does not know, so a later field does not repeat this;
 - `counts`: workspaces and apps;
 - `backup`: the last backup's time, outcome and last success;
+- `host`: the basic security checks of the box's machine (see "Security").
+  A box of an earlier release sends none;
 - `keys`: one line per provider key the box holds, with a short print of
   the key (see "Key status on the fleet").
 
@@ -734,6 +736,29 @@ address (`?box=<id>&section=compute`), so a link opens the same view.
   provider outages, updates or backups. Those cards say so.
 - **Older boxes.** The client holds each answer to schema 1. A field a box
   does not send shows a dash.
+
+## Security
+
+The Security screen on the CC (`/admin/fleet/security`) shows how the machine
+of each box is protected: the system and its version, the firewall, the guard
+against password guessing, SSH, updates and a waiting restart, open ports, the
+certificate, the clock, disk encryption, company sign-in and the edge guard.
+The boxes that need a look are first. `?box=<id>` opens one (`self` is this
+box).
+
+- **Where it comes from.** Each box checks itself once an hour with a read-only
+  script ([infra/host-check/README.md](../infra/host-check/README.md)). The
+  updater runs it. Nothing is installed by hand.
+- **The CC runs nothing on a box.** It reads the last result as `host` in the
+  signed `facts` answer: no new call, route, tool or table. This box's own is
+  `host` in `GET /api/box-status`. An agent reads it with
+  `control_fleet_matrix`.
+- **Held to a shape twice** (`packages/config/src/host-check.ts`): words of a
+  fixed list, numbers and dates. No address, host name or login name.
+- **Never a guess.** What a box could not read says "Not known". A box that
+  sends no checks (an earlier release, or `MANTLE_HOST_CHECK=off`) says "No
+  check yet". Each box shows when its check ran.
+- **Roll order.** Any. An older CC drops `host`, an older box sends none.
 
 ## Broadcast
 
