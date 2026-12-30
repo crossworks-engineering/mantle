@@ -18,6 +18,8 @@
  *    source and lane 'book', the extract runs in it, and a trace opened
  *    inside carries the lane too; a run on demand in the book lane is told
  *    its lane;
+ *  - a run that may ask a model gets the longest budget on the book lane,
+ *    whatever its pages; a read and a model-free run go by the pages;
  *  - a run that says `extractAgain` (an Agent's new page text on a file
  *    too short to extract) sends the file's extract once more.
  * The notify is the real one (notifyPipelineRun), read on a LISTEN of the
@@ -40,6 +42,7 @@ const runs = vi.hoisted(() => ({
   jobs: [] as string[],
   release: new Map<string, () => void>(),
   held: new Set<string>(),
+  pageCount: new Map<string, number>(),
   /** How many tries of a run meet the provider's "not now", in turn. */
   waits: new Map<string, number>(),
   /** Runs whose paid answer the cache cannot keep, then held. */
@@ -104,6 +107,13 @@ vi.mock('./extract/pipeline-run.js', () => ({
       return { status: 'built', tabs: 1, rows: 1 };
     },
   ),
+}));
+// The page count of a PDF with no bytes, by its node (laneOfNode).
+vi.mock('@mantle/files', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@mantle/files')>()),
+  readFileById: ({ fileId }: { fileId: string }) =>
+    Promise.resolve(runs.pageCount.has(fileId) ? { bytes: fileId } : null),
+  parserPdfPageCount: (id: string) => Promise.resolve(runs.pageCount.get(id) ?? null),
 }));
 vi.mock('./extract/model.js', () => ({ probeExtractionModel: vi.fn(async () => {}) }));
 
@@ -362,5 +372,24 @@ describe.skipIf(!URL)('the extract queue: a run on demand', () => {
     await m.runAsSystem('test', () => q.enqueueExtract(small));
     await until('the small file was read', () => runs.extracts.includes(small));
     expect(runs.traceOf.get(small)!.outer).toBeNull();
+  }, 90_000);
+
+  it('a book run that may ask a model gets the longest budget; a read and a free run go by the pages', async () => {
+    const id = await file('dossier.pdf');
+    runs.pageCount.set(id, 523);
+    await m.runAsSystem('test', () => q.enqueueExtract(id));
+    await m.runAsSystem('test', () => q.enqueuePipelineRun(id, 'drawing-pdf'));
+    await m.runAsSystem('test', () => q.enqueuePipelineRun(id, 'pdf-page-read'));
+    const budgets = () => su<{ run: string | null; minutes: number }[]>`
+      select data->>'run' as run, expire_seconds / 60 as minutes from pgboss.job
+      where data->>'nodeId' = ${id} and name = 'mantle.extract.book'`;
+    await until('the three went to the book lane', async () => (await budgets()).length === 3);
+    const of = new Map((await budgets()).map((j) => [j.run, Number(j.minutes)]));
+    expect(of.get(null)).toBe(115);
+    expect(of.get('drawing-pdf')).toBe(115);
+    expect(of.get('pdf-page-read')).toBe(480);
+    await until('its jobs are done', async () =>
+      (await jobs(id)).every((j) => j.state === 'completed'),
+    );
   }, 90_000);
 });

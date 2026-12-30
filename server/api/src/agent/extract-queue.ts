@@ -633,10 +633,11 @@ async function pdfPagesOf(ownerId: string, nodeId: string): Promise<number | nul
  * decision 3 of the large-PDF finish): the base for its first window, more
  * for each page window, by its page count. Set on the job sent to the book
  * lane: pg-boss bounds a handler by the expiry it was fetched with. A count
- * that could not be read: the most, still bounded.
+ * that could not be read, or a run that may ask a model: the most, still
+ * bounded.
  */
-function bookExpireSeconds(pages: number | null): number {
-  return bookExpireMinutes(activeExpireMin, pages) * 60;
+function bookExpireSeconds(pages: number | null, asks: boolean): number {
+  return bookExpireMinutes(activeExpireMin, pages, asks) * 60;
 }
 
 /** A job of the main queue: a heavy file or a book goes on to its lane,
@@ -663,7 +664,7 @@ async function handleMainJob(
     // A book's time budget grows with its pages (bookExpireSeconds).
     await boss.send(BOOK_QUEUE, job, {
       ...sendOptionsOf(job),
-      expireInSeconds: bookExpireSeconds(lane.pages),
+      expireInSeconds: bookExpireSeconds(lane.pages, !!job.run && !job.modelFree),
     });
     return BOOK_HOP_OUTPUT;
   }

@@ -314,7 +314,9 @@ A book's job gets a time budget that grows with its pages
 (`MANTLE_EXTRACT_EXPIRE_MIN`, 60) plus 5 minutes for each page window of 50,
 at most 8 hours, so a 1,000-page OCR book (about 50 minutes on 2 CPUs) gets
 160 minutes. The page count is qpdf's, read when the job goes on to the book
-lane; one that cannot be read gives the 8 hours. A book that expires anyway,
+lane; one that cannot be read gives the 8 hours. So does a run that may ask a
+model (`pdf-page-read` on a book): the model's answers take its time, not the
+page windows. A book that expires anyway,
 or whose run a restart cuts, is tried again as every extract is, and reads
 on from the first page window it had not finished: each window the Reader
 read is kept as it ends (docs/pipelines.md, "A book read again"). A PDF under

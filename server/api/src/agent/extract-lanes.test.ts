@@ -65,6 +65,11 @@ describe('extractWeightOfNode', () => {
     expect(bookExpireMinutes(600, 10)).toBe(600);
   });
 
+  it('a run that may ask a model gets the longest budget, whatever its pages', () => {
+    expect(bookExpireMinutes(60, 523, true)).toBe(BOOK_EXPIRE_MAX_MIN);
+    expect(bookExpireMinutes(600, 523, true)).toBe(600);
+  });
+
   it('every other file is light, a small PDF included', () => {
     for (const name of ['a.pdf', 'a.docx', 'a.xlsx', 'a.png', 'a.txt', 'no-extension', '']) {
       expect(extractWeightOfNode({ type: 'file', title: name, filename: name })).toBe('light');

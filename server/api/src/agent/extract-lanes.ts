@@ -141,10 +141,13 @@ export const BOOK_EXPIRE_MAX_MIN = BOOK_TIME_BUDGET_MAX;
  * (MANTLE_EXTRACT_EXPIRE_MIN, or the box's setting) for a small file, plus
  * BOOK_EXPIRE_MIN_PER_WINDOW for each page window, at most
  * BOOK_EXPIRE_MAX_MIN. A 1,000-page book: 60 + 20 x 5 = 160 minutes. An
- * unknown page count: the most. Never under the base.
+ * unknown page count: the most. Never under the base. A run that may ask a
+ * model (`asks`) gets the most too: its time is the model's answers (about
+ * 2 pages a minute), not the page windows, so a 523-page book passed its
+ * 115 minutes while it still read. The heartbeat finds a dead one.
  */
-export function bookExpireMinutes(baseMin: number, pages: number | null): number {
-  if (pages === null) return Math.max(baseMin, BOOK_EXPIRE_MAX_MIN);
+export function bookExpireMinutes(baseMin: number, pages: number | null, asks = false): number {
+  if (asks || pages === null) return Math.max(baseMin, BOOK_EXPIRE_MAX_MIN);
   const windows = Math.ceil(Math.max(0, pages) / PIPELINE_WINDOW_DEFAULT.pages);
   const scaled = baseMin + windows * BOOK_EXPIRE_MIN_PER_WINDOW;
   return Math.max(baseMin, Math.min(BOOK_EXPIRE_MAX_MIN, scaled));
