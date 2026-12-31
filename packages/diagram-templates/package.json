@@ -19,7 +19,7 @@
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
-    "@dagrejs/dagre": "3.1.4"
+    "@dagrejs/dagre": "3.1.5"
   },
   "devDependencies": {
     "@types/jsdom": "^30.0.0",
