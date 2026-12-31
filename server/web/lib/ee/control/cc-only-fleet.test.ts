@@ -125,7 +125,7 @@ const REPO = join(WEB, '../..');
 
 /** The CC-only modules, by their path in the repo (no extension). */
 const CC_ONLY = [
-  /^server\/web\/lib\/ee\/control\/(fleet|run|key|key-lines|collect|tool-calls|invite-keys|service)$/,
+  /^server\/web\/lib\/ee\/control\/(alerts|fleet|run|key|key-lines|collect|tool-calls|invite-keys|service)$/,
   // The Switchboard's hub half (docs/switchboard.md); its box half loads on
   // every box with that switch.
   /^server\/web\/lib\/ee\/switchboard\/hub$/,
@@ -146,7 +146,7 @@ function target(file: string, spec: string): string | null {
 /** The files that are CC code themselves, or a script an operator runs by
  *  hand: they may import it at top level. */
 const CC_FILES = [
-  /^server\/web\/lib\/ee\/control\/(fleet|run|key|key-lines|collect|tool-calls|invite-keys|service)\.ts$/,
+  /^server\/web\/lib\/ee\/control\/(alerts|fleet|run|key|key-lines|collect|tool-calls|invite-keys|service)\.ts$/,
   /^server\/web\/lib\/ee\/switchboard\/hub\.ts$/,
   /^packages\/db\/src\/ee\/switchboard-hub\.ts$/,
   /^packages\/tools\/src\/ee\/(builtins-control(-tools)?|fleet-secwall|switchboard-control)\.ts$/,

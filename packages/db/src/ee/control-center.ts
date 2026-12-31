@@ -43,6 +43,7 @@ import {
   controlResults,
   controlService,
   CONTROL_MAX_WRITE_CHANGES,
+  type ControlAlerts,
   CONTROL_ENDPOINT,
   CONTROL_MODEL_ID,
   type ControlFacts,
@@ -272,6 +273,14 @@ export async function saveControlFacts(
         'facts' in read ? { facts: read.facts, factsReason: null } : { factsReason: read.reason },
       )
       .where(eq(controlBoxes.id, boxId)),
+  );
+}
+
+/** Records the alert rules of a box that are red now (the control service,
+ *  only when one turned red or cleared). */
+export async function saveControlAlerts(boxId: string, alerts: ControlAlerts): Promise<void> {
+  await controlWrite(() =>
+    db.update(controlBoxes).set({ alerts }).where(eq(controlBoxes.id, boxId)),
   );
 }
 
