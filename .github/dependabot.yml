@@ -39,6 +39,22 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  # The parser image's Python pins (server/parser/requirements.txt, a pip
+  # constraints file the Dockerfile and build-check read). The file says how
+  # a new version is proven: the image build and the bench are by hand.
+  - package-ecosystem: pip
+    directory: /server/parser
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    rebase-strategy: disabled
+    cooldown:
+      default-days: 3
+    groups:
+      # pdfplumber names one exact pdfminer.six and a floor for pypdfium2.
+      pdf-readers:
+        patterns: ['pdfplumber', 'pdfminer.six', 'pypdfium2']
   - package-ecosystem: docker
     directory: /
     schedule:

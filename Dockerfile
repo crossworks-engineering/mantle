@@ -231,13 +231,14 @@ FROM node:26-slim AS ezdxf-build
 ARG EZDXF_COMMIT
 ADD --checksum=sha256:e9d31431ca5c532494045114a720d768c612ac803fce743e0e1fb2a70021d735 \
   https://github.com/crossworks-engineering/ezdxf/archive/${EZDXF_COMMIT}.tar.gz /tmp/ezdxf-src.tar.gz
+COPY server/parser/requirements.txt /tmp/parser-requirements.txt
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-venv python3-dev build-essential \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir /tmp/ezdxf \
     && tar -xzf /tmp/ezdxf-src.tar.gz -C /tmp/ezdxf --strip-components=1 \
     && python3 -m venv /tmp/build \
-    && /tmp/build/bin/pip install --no-cache-dir "setuptools==84.0.0" "wheel==0.48.0" "cython==3.3.0" \
+    && /tmp/build/bin/pip install --no-cache-dir -c /tmp/parser-requirements.txt setuptools wheel cython \
     && /tmp/build/bin/pip wheel --no-cache-dir --no-deps --no-build-isolation --wheel-dir /wheels /tmp/ezdxf
 
 # ── 1a⅝. mpxj-build: the Project reader, MPXJ as a native program ─────────
@@ -324,9 +325,11 @@ RUN apt-get update \
 COPY --from=ezdwg-build /wheels /tmp/ezdwg-wheels
 COPY --from=ezdgn-build /wheels /tmp/ezdgn-wheels
 COPY --from=ezdxf-build /wheels /tmp/ezdxf-wheels
+# Every version below comes from server/parser/requirements.txt (pip -c).
+COPY server/parser/requirements.txt /opt/cad-requirements.txt
 RUN python3 -m venv /opt/cad \
-    && /opt/cad/bin/pip install --no-cache-dir --only-binary ezdwf "ezdwf==0.0.9" \
-       /tmp/ezdgn-wheels/ezdgn-*.whl /tmp/ezdwg-wheels/ezdwg-*.whl "matplotlib==3.11.2" /tmp/ezdxf-wheels/ezdxf-1.4.5-*.whl \
+    && /opt/cad/bin/pip install --no-cache-dir --only-binary ezdwf -c /opt/cad-requirements.txt ezdwf \
+       /tmp/ezdgn-wheels/ezdgn-*.whl /tmp/ezdwg-wheels/ezdwg-*.whl matplotlib /tmp/ezdxf-wheels/ezdxf-1.4.5-*.whl \
     && rm -rf /tmp/ezdwg-wheels /tmp/ezdgn-wheels /tmp/ezdxf-wheels /root/.cache \
     && /opt/cad/bin/python -c "from ezdxf.acc import USE_C_EXT; assert USE_C_EXT"
 # OpenCV (Apache-2.0; its wheel bundles FFmpeg, LGPL-2.1) for image
@@ -336,7 +339,7 @@ RUN python3 -m venv /opt/cad \
 # fails the build if that numpy does not meet OpenCV's need, and the import
 # fails it if the wheel's libraries do not load.
 RUN /opt/cad/bin/pip install --no-cache-dir --no-deps --only-binary :all: \
-       "opencv-python-headless==5.0.0.93" \
+       -c /opt/cad-requirements.txt opencv-python-headless \
     && /opt/cad/bin/pip check \
     && /opt/cad/bin/python -c "import cv2" \
     && rm -rf /root/.cache
@@ -357,8 +360,8 @@ RUN apt-get update \
     && qpdf --version \
     && tesseract --list-langs | grep -qx eng
 RUN /opt/cad/bin/pip install --no-cache-dir --no-deps --only-binary :all: \
-       "pdfplumber==0.11.7" "pdfminer.six==20250506" "pypdfium2==4.30.1" \
-       "charset-normalizer==3.5.2" "cryptography==50.0.2" "cffi==2.1.1" "pycparser==3.12" \
+       -c /opt/cad-requirements.txt \
+       pdfplumber pdfminer.six pypdfium2 charset-normalizer cryptography cffi pycparser \
     && /opt/cad/bin/pip check \
     && /opt/cad/bin/python -c "import pdfplumber, pypdfium2" \
     && rm -rf /root/.cache
