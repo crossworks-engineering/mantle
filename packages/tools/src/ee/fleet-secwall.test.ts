@@ -210,6 +210,16 @@ describe('matchSecwallNames', () => {
       east: 'e',
     });
   });
+  it('takes the first word of the host name for its own box alone', () => {
+    const boxes = [
+      box('self', 'https://hub-mantle.example.com'),
+      box('n', 'https://north-mantle.example.com'),
+    ];
+    expect(Object.fromEntries(matchSecwallNames(['hub', 'north'], boxes))).toEqual({ hub: 'self' });
+    // A linked box with that label keeps the name.
+    const other = [boxes[0]!, box('h', 'https://h.example.com', 'hub')];
+    expect(Object.fromEntries(matchSecwallNames(['hub'], other))).toEqual({ hub: 'h' });
+  });
   it('gives a name that fits two boxes to none, and a box to one name', () => {
     const two = [box('1', 'https://mantle.a.example'), box('2', 'https://mantle.b.example')];
     expect(matchSecwallNames(['mantle'], two).size).toBe(0);

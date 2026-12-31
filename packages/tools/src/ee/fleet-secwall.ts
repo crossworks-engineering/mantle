@@ -102,7 +102,9 @@ type CcBox = { id: string; url: string; label: string | null };
 /**
  * Which box of this Control Center each secwall name is (pure): by its label,
  * else its host name, else the first part of the host name, in any case and
- * with any mark between the words. A name that fits two boxes fits none.
+ * with any mark between the words. This Control Center's own box has no label
+ * to set, so the first word of its host name counts too (`hub` for
+ * hub-mantle.example.com). A name that fits two boxes fits none.
  */
 export function matchSecwallNames(
   names: readonly string[],
@@ -110,7 +112,13 @@ export function matchSecwallNames(
 ): Map<string, string> {
   const out = new Map<string, string>();
   const host = (b: CcBox) => new URL(b.url).hostname;
-  for (const called of [(b: CcBox) => b.label ?? '', host, (b: CcBox) => host(b).split('.')[0]!]) {
+  const ways = [
+    (b: CcBox) => b.label ?? '',
+    host,
+    (b: CcBox) => host(b).split('.')[0]!,
+    (b: CcBox) => (b.id === 'self' ? host(b).split(/[.-]/)[0]! : ''),
+  ];
+  for (const called of ways) {
     for (const name of names) {
       if (out.has(name) || slug(name) === '') continue;
       const fits = boxes.filter((b) => slug(called(b)) === slug(name));

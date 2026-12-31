@@ -583,8 +583,9 @@ one the screen says how to start, and nothing is read.
   it), `unreachable`, `reply` (not a register's answer).
 - **Which box is which.** A secwall name is matched to a box by its label, else
   its host name, else the first part of its host name (`north` for
-  `north.example.com`), in any case and with any mark between the words. A name
-  that fits two boxes fits none. A box secwall does not know is listed with
+  `north.example.com`), in any case and with any mark between the words. The CC's
+  own box has no label, so the first word of its host name counts too (`hub` for
+  `hub-mantle.example.com`). A name that fits two boxes fits none. A box secwall does not know is listed with
   `secwall: null`: it reports nothing. A box secwall knows and this CC does not
   is listed with `boxId: null`.
 - **The path** a caller asked for is a stranger's own text. A person sees it on
