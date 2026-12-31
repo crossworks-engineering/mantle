@@ -12,6 +12,18 @@ gone, then run `bun install` and check `bun why <package>`.
 | `@napi-rs/canvas` | Goes with `pdfjs-dist`.                                                                                                                                                                                                                |
 | `pg`              | drizzle-orm peers on `pg`. Two versions make two drizzle instances whose `SQL<>` types do not match: 273 type errors that look nothing like their cause. pg-boss 12 needs ^8.22.0.                                                     |
 
+`packages/files/package.json` names the same `pdfjs-dist` and `@napi-rs/canvas`
+versions as the override. Move all four lines in one commit. Dependabot ignores
+the two packages (`.github/dependabot.yml`): it cannot move an override, and its
+update job failed on them while the two files differed (2026-12-14 to
+2026-12-31).
+
+## An exact pin in a package
+
+| Pin                                           | Why                                                                                                                                                                                                                                                                          |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@dicebear/core` 10.7.0 (`packages/share-ui`) | 10.7.2 refuses a style definition without a `canvas` field. Some styles of `@dicebear/styles` 10.6.0, the last 10.x, have none: the client's backdrops (waves, identicon) throw. share-ui is a contract package, so its range reaches the client. It moves with DiceBear 11. |
+
 ## Security: a parent pins a version with a known hole
 
 `parent>package` limits the override to that parent. Drop it when the parent
@@ -22,7 +34,6 @@ updates.
 | `@esbuild-kit/core-utils>esbuild`                 | Pins ^0.18.20 (GHSA-67mh, dev server CORS). The parent is deprecated; drizzle-kit still pulls it.                          |
 | `@excalidraw/mermaid-to-excalidraw>nanoid`        | Pins 4.0.2. No patched 4.x exists.                                                                                         |
 | `exceljs>uuid`                                    | Pins ^8.3.0 (GHSA-w5hq). uuid 11 still ships CJS, and exceljs only uses v4.                                                |
-| `html-to-text>deepmerge-ts`                       | Pins ^7.1.5 (GHSA-ggr8). v8 still ships CJS.                                                                               |
 | `lodash-es@4.17.21`                               | chevrotain pins it exactly (GHSA-r5fr, `_.template` injection).                                                            |
 | `concurrently>shell-quote`                        | Pins 1.9.0 exactly (GHSA-pqg4, critical). Dev only.                                                                        |
 | `@tailwindcss/typography>postcss-selector-parser` | Pins 6.0.10 (GHSA-rj75). The one break of 7.0 is a safe insert during a walk; the generated CSS was checked byte for byte. |
@@ -34,7 +45,10 @@ delete the line.
 
 ## Patches
 
-`patchedDependencies` applies the files in `patches/`.
+`patchedDependencies` applies the files in `patches/`. A patch names one exact
+version. To move a patched package, make the patch again for the new version
+(`bun patch <name>@<version>`, the same changes, `bun patch --commit`), and
+remove the old file.
 
 ## Install scripts
 
@@ -46,6 +60,26 @@ Tailwind CLI, and our one compile never watches.
 
 ## Age of a release
 
-`bunfig.toml` refuses a version younger than one day. `katex@0.19.1` is exempt:
-the canvas runtime pinned it days after its release (Jason, 2026-10-24,
-`docs/proposals/canvas-files.md` section 13).
+`bunfig.toml` refuses a version younger than one day.
+
+## Library day: how the updates land
+
+Dependabot lists the updates; a person lands them, with the gate. Dependabot's
+own PR is red by design when it moves a pinned or patched package.
+
+1. `bun outdated -r` and `bun audit` say what is behind. `build-check` prints
+   the same `bun audit` in its job summary on each run.
+2. Move the minor and patch versions in each `package.json`, then `bun install`.
+   A major version is its own task. `three` counts as a major on each release
+   (its migration guide lists removals); it moves with its canvas guides.
+3. A package of the app or canvas runtime (`packages/app-build`) is pinned
+   exactly: its guide in `docs/canvas-libraries` names the new version
+   (`builtins-canvas-library.test.ts`), and
+   `bun run --cwd packages/diagram-templates build` makes the template canvases
+   again.
+4. A patched package gets its patch again (Patches, above).
+5. An advisory under a parent that the lock holds: add a floor above
+   (`package@<range>`). `bun.lock` came from pnpm's lock and names each
+   dependency of a package by its exact version, so `bun audit fix` can not
+   move it.
+6. `bun run licenses:notices`, then `bun run verify`.

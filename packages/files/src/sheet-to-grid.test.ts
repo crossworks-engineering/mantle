@@ -62,6 +62,19 @@ describe('parseTextToGrid', () => {
     expect(sheet!.columns.map((c) => c.type)).toEqual(['number', 'text']);
   });
 
+  // The CSV reader counts each write against its row limit (its default is
+  // 4 MiB): a whole text in one write failed above that.
+  it("reads text above the CSV reader's default row limit", async () => {
+    const [g] = await parseTextToGrid('tag,n\n' + 'abcdefgh,1\n'.repeat(600_000)); // 6.6 MB
+    expect(g!.rows).toHaveLength(600_000);
+    expect(g!.rows.at(-1)).toEqual(['abcdefgh', 1]);
+  });
+
+  it('a quote that never closes fails the read at the row limit, not at the end of the text', async () => {
+    const text = 'a,b\n1,"' + 'x'.repeat(40 * 1024 * 1024); // one open cell of 40 MB
+    await expect(parseTextToGrid(text)).rejects.toThrow(/maxBufferedBytes/);
+  });
+
   it('returns [] for non-tabular / empty text', async () => {
     expect(await parseTextToGrid('')).toEqual([]);
     expect(await parseTextToGrid('just a sentence with no structure')).toHaveLength(1); // single column, still a (degenerate) table

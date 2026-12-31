@@ -276,6 +276,7 @@ function readDelimited(
       headers: false,
       ignoreEmpty: true,
       discardUnmappedColumns: false,
+      maxBufferedBytes: DELIMITED_ROW_MAX_BYTES,
     })
       .on('data', (row: string[]) => {
         if (stopped || onRow(row) !== false) return;
@@ -288,15 +289,14 @@ function readDelimited(
         if (!stopped) reject(err);
       })
       .on('end', () => resolve());
-    if (typeof source === 'string') {
-      csv.end(source);
-      return;
-    }
     // Bytes go in slices, so the text is decoded a slice at a time (a file
     // of hundreds of MB is never one string). A slice is a view of the
-    // buffer, not a copy.
-    for (let at = 0; at < source.length; at += DELIMITED_SLICE_BYTES) {
-      csv.write(source.subarray(at, at + DELIMITED_SLICE_BYTES));
+    // buffer, not a copy. A string goes in as its bytes, by the same slices:
+    // the reader counts each write against its row limit, so a whole text in
+    // one write fails above that limit.
+    const bytes = typeof source === 'string' ? Buffer.from(source, 'utf-8') : source;
+    for (let at = 0; at < bytes.length; at += DELIMITED_SLICE_BYTES) {
+      csv.write(bytes.subarray(at, at + DELIMITED_SLICE_BYTES));
     }
     csv.end();
   });
@@ -304,6 +304,13 @@ function readDelimited(
 
 /** The bytes of delimited text given to the CSV reader at a time. */
 const DELIMITED_SLICE_BYTES = 4 * 1024 * 1024;
+
+/** The most text the CSV reader holds for a row that has not ended yet
+ *  (`maxBufferedBytes`, new in @fast-csv/parse 5.0.9; its default is 4 MiB).
+ *  The reader counts the new slice too, so this must stay above
+ *  DELIMITED_SLICE_BYTES. Past it the read fails: a quote that never closes
+ *  no longer holds the rest of the file as one row in memory. */
+const DELIMITED_ROW_MAX_BYTES = 32 * 1024 * 1024;
 
 /** The cut a {@link RowKeeper} says on the file (./read-cut.ts, docs/files.md
  *  "Read in part"): the rows kept of all the rows, and the limit that cut. */

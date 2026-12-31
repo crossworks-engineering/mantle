@@ -12,7 +12,7 @@
  * connection, so what the pool hands out next is the very connection that
  * died, then asks the pool for an answer:
  *
- *  - postgres.js itself (patches/postgres@3.4.9.patch): a release, and a
+ *  - postgres.js itself (patches/postgres@3.4.12.patch): a release, and a
  *    statement, on a reservation the server ended; a transaction (begin,
  *    drizzle's db.transaction) killed mid-statement, whose ROLLBACK went to
  *    the null socket the same way; a reservation's new connection closed
@@ -192,7 +192,7 @@ describe.skipIf(!URL)('a reserved connection that dies is never handed back', ()
     });
     try {
       // The close opens a second connection for the reservation, which
-      // stays queued until that one is ready (patches/postgres@3.4.9.patch;
+      // stays queued until that one is ready (patches/postgres@3.4.12.patch;
       // unpatched it left the queue, the second connection opened to no one
       // and the reservation never settled).
       const reservation = pool.reserve();

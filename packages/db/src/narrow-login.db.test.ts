@@ -442,7 +442,7 @@ describe.skipIf(!URL)('the narrow route logs in as the narrow role (plan v3.2 S7
     // One pool of ONE connection for every case: each case's connection is
     // the one the next statement gets, and a case whose connection ended
     // leaves the pool to open it again for the next (a reserve queued as a
-    // connection closes is answered: patches/postgres@3.4.9.patch).
+    // connection closes is answered: patches/postgres@3.4.12.patch).
     const pool = postgres(scratch.url, { max: 1, prepare: false, onnotice: () => {} });
     const alive = async (pid: number) =>
       (

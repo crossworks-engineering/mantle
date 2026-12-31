@@ -9,7 +9,7 @@
  * ends its own connection after a failed SET or RESET.
  *
  * Two layers, each with cells here:
- *  - patches/postgres@3.4.9.patch: the close keeps a queued reserve queued
+ *  - patches/postgres@3.4.12.patch: the close keeps a queued reserve queued
  *    while it opens for it (as reserve() itself does), a reserve whose
  *    connect failed leaves the queue, and a reserve that opens a connection
  *    with fetch_types off takes it;

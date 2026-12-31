@@ -1,8 +1,8 @@
 diff --git a/cf/src/connection.js b/cf/src/connection.js
-index 8e79170aeb13efe8c3c77ccede0cd3a115b5e1b5..14fd1a23da085a9799b5b7a04df6ad0399000bc4 100644
+index 140bc731a4010d073fdade669886af4a7c863abe..bcadbcdd67c21bd85601a8a48863d6475db337bf 100644
 --- a/cf/src/connection.js
 +++ b/cf/src/connection.js
-@@ -427,6 +427,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -430,6 +430,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
        error(Errors.connection('CONNECTION_DESTROYED', options))
  
      clearImmediate(nextWriteTimer)
@@ -13,7 +13,7 @@ index 8e79170aeb13efe8c3c77ccede0cd3a115b5e1b5..14fd1a23da085a9799b5b7a04df6ad03
      if (socket) {
        socket.removeListener('data', data)
        socket.removeListener('connect', connected)
-@@ -440,6 +444,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -443,6 +447,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
      remaining = 0
      incomings = null
      clearImmediate(nextWriteTimer)
@@ -24,7 +24,7 @@ index 8e79170aeb13efe8c3c77ccede0cd3a115b5e1b5..14fd1a23da085a9799b5b7a04df6ad03
      socket.removeListener('data', data)
      socket.removeListener('connect', connected)
      idleTimer.cancel()
-@@ -453,6 +461,12 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -456,6 +464,12 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
        return reconnect()
  
      !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
@@ -37,7 +37,7 @@ index 8e79170aeb13efe8c3c77ccede0cd3a115b5e1b5..14fd1a23da085a9799b5b7a04df6ad03
      closedTime = performance.now()
      hadError && options.shared.retries++
      delay = (typeof backoff === 'function' ? backoff(options.shared.retries) : backoff) * 1000
-@@ -563,13 +577,24 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -566,13 +580,24 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
  
        if (needsTypes) {
          initial.reserve && (initial = null)
@@ -65,7 +65,7 @@ index 8e79170aeb13efe8c3c77ccede0cd3a115b5e1b5..14fd1a23da085a9799b5b7a04df6ad03
      }
  
      while (sent.length && (query = sent.shift()) && (query.active = true, query.cancelled))
-@@ -780,6 +805,14 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -786,6 +811,14 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
      types.forEach(({ oid, typarray }) => addArrayType(oid, typarray))
    }
  
@@ -81,7 +81,7 @@ index 8e79170aeb13efe8c3c77ccede0cd3a115b5e1b5..14fd1a23da085a9799b5b7a04df6ad03
      if (!!options.parsers[typarray] && !!options.serializers[typarray]) return
      const parser = options.parsers[oid]
 diff --git a/cf/src/index.js b/cf/src/index.js
-index ffbe7aef075d6037c540cbd5e8f7e298d4345cc3..173592dbb2f84561d4aeee279886c6ca039d4e92 100644
+index c6ad64f7d96a71280d1b67fc038c1b898b7247f4..1439e9b88c48c8f25e5b22326770d30eba344990 100644
 --- a/cf/src/index.js
 +++ b/cf/src/index.js
 @@ -202,30 +202,52 @@ function Postgres(a, b) {
@@ -232,10 +232,10 @@ index c4ef97164f057db99dce1b9af3401dbb1af37e31..b38dadef4618c5582b8a40d7d0e4a431
        const out = xs[index++]
  
 diff --git a/cjs/src/connection.js b/cjs/src/connection.js
-index 07f6716702ac888215c86ad6e0071aaf55ae519c..3d4dcf3ef4e7b9bc4409ef9e5d40a537cb2c16b5 100644
+index dc45aa59dae41b51bb2cb2444ac124ce94fa83e1..1f0e54f759e8a6b198b3d6784477e3015913cd16 100644
 --- a/cjs/src/connection.js
 +++ b/cjs/src/connection.js
-@@ -425,6 +425,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -428,6 +428,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
        error(Errors.connection('CONNECTION_DESTROYED', options))
  
      clearImmediate(nextWriteTimer)
@@ -246,7 +246,7 @@ index 07f6716702ac888215c86ad6e0071aaf55ae519c..3d4dcf3ef4e7b9bc4409ef9e5d40a537
      if (socket) {
        socket.removeListener('data', data)
        socket.removeListener('connect', connected)
-@@ -438,6 +442,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -441,6 +445,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
      remaining = 0
      incomings = null
      clearImmediate(nextWriteTimer)
@@ -257,7 +257,7 @@ index 07f6716702ac888215c86ad6e0071aaf55ae519c..3d4dcf3ef4e7b9bc4409ef9e5d40a537
      socket.removeListener('data', data)
      socket.removeListener('connect', connected)
      idleTimer.cancel()
-@@ -451,6 +459,12 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -454,6 +462,12 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
        return reconnect()
  
      !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
@@ -270,7 +270,7 @@ index 07f6716702ac888215c86ad6e0071aaf55ae519c..3d4dcf3ef4e7b9bc4409ef9e5d40a537
      closedTime = performance.now()
      hadError && options.shared.retries++
      delay = (typeof backoff === 'function' ? backoff(options.shared.retries) : backoff) * 1000
-@@ -561,13 +575,24 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -564,13 +578,24 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
  
        if (needsTypes) {
          initial.reserve && (initial = null)
@@ -298,7 +298,7 @@ index 07f6716702ac888215c86ad6e0071aaf55ae519c..3d4dcf3ef4e7b9bc4409ef9e5d40a537
      }
  
      while (sent.length && (query = sent.shift()) && (query.active = true, query.cancelled))
-@@ -778,6 +803,14 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -784,6 +809,14 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
      types.forEach(({ oid, typarray }) => addArrayType(oid, typarray))
    }
  
@@ -314,7 +314,7 @@ index 07f6716702ac888215c86ad6e0071aaf55ae519c..3d4dcf3ef4e7b9bc4409ef9e5d40a537
      if (!!options.parsers[typarray] && !!options.serializers[typarray]) return
      const parser = options.parsers[oid]
 diff --git a/cjs/src/index.js b/cjs/src/index.js
-index f09c61c7e998f411560b95c9a8e1ed6a97972c11..164d61c919c0d02de0addb5107d4dd67cd93bb07 100644
+index d331a4b912de7aabeead89562bfc0a03019e4f78..7126038dbe80feb0add2969da5a71842bbbd2c8a 100644
 --- a/cjs/src/index.js
 +++ b/cjs/src/index.js
 @@ -201,30 +201,52 @@ function Postgres(a, b) {
@@ -465,10 +465,10 @@ index 8438f5da92cf7637d98a33491d75c75b1c817c25..ee7e012de71d0fa8d6df196e3fa3a87f
        const out = xs[index++]
  
 diff --git a/src/connection.js b/src/connection.js
-index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..8856ec84d60639dd7dd4da56d1eb3793e0ae65c3 100644
+index 1a08043fba2811761bdbb171ef8eb624a5ea2907..c984ef9a14a407deeebcbfc085b8742888fc77f2 100644
 --- a/src/connection.js
 +++ b/src/connection.js
-@@ -425,6 +425,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -428,6 +428,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
        error(Errors.connection('CONNECTION_DESTROYED', options))
  
      clearImmediate(nextWriteTimer)
@@ -479,7 +479,7 @@ index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..8856ec84d60639dd7dd4da56d1eb3793
      if (socket) {
        socket.removeListener('data', data)
        socket.removeListener('connect', connected)
-@@ -438,6 +442,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -441,6 +445,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
      remaining = 0
      incomings = null
      clearImmediate(nextWriteTimer)
@@ -490,7 +490,7 @@ index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..8856ec84d60639dd7dd4da56d1eb3793
      socket.removeListener('data', data)
      socket.removeListener('connect', connected)
      idleTimer.cancel()
-@@ -451,6 +459,12 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -454,6 +462,12 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
        return reconnect()
  
      !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
@@ -503,7 +503,7 @@ index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..8856ec84d60639dd7dd4da56d1eb3793
      closedTime = performance.now()
      hadError && options.shared.retries++
      delay = (typeof backoff === 'function' ? backoff(options.shared.retries) : backoff) * 1000
-@@ -561,13 +575,24 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -564,13 +578,24 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
  
        if (needsTypes) {
          initial.reserve && (initial = null)
@@ -531,7 +531,7 @@ index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..8856ec84d60639dd7dd4da56d1eb3793
      }
  
      while (sent.length && (query = sent.shift()) && (query.active = true, query.cancelled))
-@@ -778,6 +803,14 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+@@ -784,6 +809,14 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
      types.forEach(({ oid, typarray }) => addArrayType(oid, typarray))
    }
  
@@ -547,7 +547,7 @@ index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..8856ec84d60639dd7dd4da56d1eb3793
      if (!!options.parsers[typarray] && !!options.serializers[typarray]) return
      const parser = options.parsers[oid]
 diff --git a/src/index.js b/src/index.js
-index c7fba3dace20173f4cb13f3f138bb6d213b43683..e0ff771487a2eb862b379a0134535fb33744e052 100644
+index 734c595ad617f740d7684e9ef5cfc4be3a3af5e3..b4ea9b475b051f0ce9f2dfe1cb0e6a4c48652dcb 100644
 --- a/src/index.js
 +++ b/src/index.js
 @@ -201,30 +201,52 @@ function Postgres(a, b) {

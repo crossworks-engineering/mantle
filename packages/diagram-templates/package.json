@@ -19,13 +19,13 @@
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
-    "@dagrejs/dagre": "3.1.4"
+    "@dagrejs/dagre": "3.1.5"
   },
   "devDependencies": {
     "@types/jsdom": "^30.0.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "jsdom": "^30.1.3",
-    "puppeteer-core": "^25.16.0"
+    "puppeteer-core": "^25.19.0"
   }
 }

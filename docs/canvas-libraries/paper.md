@@ -1,6 +1,6 @@
 # Paper.js in a canvas
 
-Version: paper 0.17.0, as this memory core's canvas runtime pins it.
+Version: paper 0.17.1, as this memory core's canvas runtime pins it.
 Source: the Paper.js reference (paperjs.org), its type file and its
 changelog. Written for Mantle, not copied.
 

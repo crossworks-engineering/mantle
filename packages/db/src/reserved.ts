@@ -12,7 +12,7 @@
  * setImmediate, outside every promise: "Cannot read properties of null
  * (reading 'write')", an uncaught exception, in a server a crash.
  *
- * patches/postgres@3.4.9.patch is REQUIRED; this lease is the second
+ * patches/postgres@3.4.12.patch is REQUIRED; this lease is the second
  * layer. Only the patch rejects the statements queued on a reservation
  * when its connection closes (behind a statement with parameters, every
  * drizzle write: unpatched they never settle), refuses a statement on a
@@ -186,7 +186,7 @@ export interface ReserveWait {
  * (else the wait of `wait.pool`, RESERVE_WAIT_MS by default): every reserve
  * of this package, on every pool, goes through here. A connection that comes after the wait is handed
  * back at once (nothing was sent on it). Two layers against a reserve that
- * never settles: patches/postgres@3.4.9.patch keeps a reserve queued when a
+ * never settles: patches/postgres@3.4.12.patch keeps a reserve queued when a
  * connection of a full pool closes (postgres.js 3.4.9 dropped it), and this
  * wait turns any other into a busy error, so the caller, and closeDb behind
  * it, never hangs on one.

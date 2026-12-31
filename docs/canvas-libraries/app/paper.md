@@ -1,6 +1,6 @@
 # Paper.js in a mini app
 
-Version: paper 0.17.0, as this memory core's app runtime serves it.
+Version: paper 0.17.1, as this memory core's app runtime serves it.
 Source: the Paper.js reference (paperjs.org), its type file and its
 changelog. Written for Mantle, not copied.
 
