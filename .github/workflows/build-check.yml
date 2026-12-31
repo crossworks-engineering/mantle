@@ -172,7 +172,7 @@ jobs:
         run: |
           python3 -m venv /tmp/cad-venv
           EZDXF_COMMIT=$(sed -n 's/^ARG EZDXF_COMMIT=//p' Dockerfile)
-          /tmp/cad-venv/bin/pip install --quiet --only-binary ezdgn,ezdwg -c server/parser/requirements.txt "ezdxf @ https://github.com/crossworks-engineering/ezdxf/archive/${EZDXF_COMMIT}.tar.gz" matplotlib ezdgn ezdwg opencv-python-headless pdfplumber pypdfium2
+          /tmp/cad-venv/bin/pip install --quiet --only-binary ezdgn,ezdwg -c server/parser/requirements.txt "ezdxf @ https://github.com/crossworks-engineering/ezdxf/archive/${EZDXF_COMMIT}.tar.gz" matplotlib "ezdgn==0.3.2" "ezdwg==0.19.2" opencv-python-headless pdfplumber pypdfium2
           /tmp/cad-venv/bin/python -m unittest discover -s server/parser/cad/tests -v
 
       # Boot every server process the way the image does (each compose

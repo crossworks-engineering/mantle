@@ -6,12 +6,15 @@
 #   1. build-check, "Parser CAD tier tests" (each PR);
 #   2. an image build of the parser target (`pip check` and the imports run
 #      there, and only a tag builds the image in CI, so build it on a bench
-#      workstation before the merge);
+#      workstation before the merge: `docker build --target parser .`, with
+#      `--build-arg TARGETARCH=amd64` on a host that has no buildx);
 #   3. the bench drawings and PDFs, for any package that decides pixels or
 #      text: matplotlib, ezdwf, opencv-python-headless, pdfplumber,
 #      pdfminer.six, pypdfium2.
 # ezdxf, ezdwg and ezdgn in the image are our own builds (Dockerfile, the
-# three build stages) and are not named here.
+# three build stages). Never name one of them here: pip applies a constraint
+# to a wheel given by its path too, and refuses a build whose version is not
+# the one named. build-check names its own stand-ins for them in its step.
 
 # Build tools of the ezdxf wheel (Dockerfile, ezdxf-build).
 setuptools==84.0.0
@@ -33,7 +36,3 @@ charset-normalizer==3.5.2
 cryptography==50.0.2
 cffi==2.1.1
 pycparser==3.12
-
-# build-check only: the official releases, where the image holds our builds.
-ezdgn==0.3.2
-ezdwg==0.19.2
