@@ -83,3 +83,7 @@ own PR is red by design when it moves a pinned or patched package.
    dependency of a package by its exact version, so `bun audit fix` can not
    move it.
 6. `bun run licenses:notices`, then `bun run verify`.
+
+The parser image's Python packages are apart from this: their versions are in
+`server/parser/requirements.txt`, and that file says how a new version is
+proven (the CAD tier tests, an image build, the bench drawings and PDFs).

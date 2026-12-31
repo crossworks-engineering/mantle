@@ -1,0 +1,39 @@
+# The parser image's Python pins, in one place. Used as a pip constraints
+# file (`pip install -c`): the Dockerfile and build-check name the packages,
+# this file gives each one its version. Dependabot reads it (pip, weekly).
+#
+# A new version here is proven by three checks, in this order:
+#   1. build-check, "Parser CAD tier tests" (each PR);
+#   2. an image build of the parser target (`pip check` and the imports run
+#      there, and only a tag builds the image in CI, so build it on a bench
+#      workstation before the merge);
+#   3. the bench drawings and PDFs, for any package that decides pixels or
+#      text: matplotlib, ezdwf, opencv-python-headless, pdfplumber,
+#      pdfminer.six, pypdfium2.
+# ezdxf, ezdwg and ezdgn in the image are our own builds (Dockerfile, the
+# three build stages) and are not named here.
+
+# Build tools of the ezdxf wheel (Dockerfile, ezdxf-build).
+setuptools==84.0.0
+wheel==0.48.0
+cython==3.3.0
+
+# CAD tier.
+ezdwf==0.0.9
+matplotlib==3.11.2
+opencv-python-headless==5.0.0.93
+
+# PDF text and tables. These three move together: pdfplumber names one exact
+# pdfminer.six, and a floor for pypdfium2.
+pdfplumber==0.11.7
+pdfminer.six==20250506
+pypdfium2==4.30.1
+# What pdfminer.six brings (installed with --no-deps, so each is named).
+charset-normalizer==3.5.2
+cryptography==50.0.2
+cffi==2.1.1
+pycparser==3.12
+
+# build-check only: the official releases, where the image holds our builds.
+ezdgn==0.3.2
+ezdwg==0.19.2
