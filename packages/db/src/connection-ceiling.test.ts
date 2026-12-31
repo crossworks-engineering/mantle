@@ -119,10 +119,12 @@ const PG_BOSS_MAX = (() => {
 })();
 
 /** pg-boss opens a LISTEN client outside its pool only with useListenNotify,
- *  off unless a caller sets it (each site is checked below). */
+ *  off unless a caller sets it (each site is checked below). Since 12.43.0
+ *  the default is read with `=== undefined`, so a key set to undefined is
+ *  off too (before, with `in`, it stayed undefined: off all the same). */
 pinned(
   join(pgBossDir, 'dist/attorney.js'),
-  /config\.useListenNotify = \('useListenNotify' in config\) \? config\.useListenNotify : false/,
+  /config\.useListenNotify = config\.useListenNotify === undefined \? false : config\.useListenNotify;/,
   'pg-boss useListenNotify default',
 );
 
