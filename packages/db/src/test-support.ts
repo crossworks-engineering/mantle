@@ -668,7 +668,7 @@ export function quotedQueryStart(query: string): string {
  * a promise nobody held: an unhandled CONNECTION_CLOSED that failed the run
  * though every test passed (w7e-member-scope.db.test.ts on v0.300.48). This
  * wait cannot close that race (a connection still starting up runs nothing
- * yet), so patches/postgres@3.4.9.patch now holds the lookup's promise and
+ * yet), so patches/postgres@3.4.12.patch now holds the lookup's promise and
  * answers a connection error on it; reserved.db.test.ts pins it. The wait
  * still keeps the drop from cutting work short, and its warning names it.
  *

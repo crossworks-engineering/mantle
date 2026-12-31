@@ -426,7 +426,7 @@ DATABASE` form for each database), and the boot line names it; migrate
   only a reserve that never settles reaches, the write pool its own 15 s;
   then a busy error, 409 with a plain "The server is busy" text, never a
   hang; a reserve queued when a connection of a full pool closes is
-  answered, and an ending pool reserves nothing, `patches/postgres@3.4.9.patch`). One failure answer on
+  answered, and an ending pool reserves nothing, `patches/postgres@3.4.12.patch`). One failure answer on
   both pools: the statement's own result when it ran (a `SET` that failed
   beside it is no error of the caller's: the statement committed, with none
   of the settings, and met the database's checks as a statement with no

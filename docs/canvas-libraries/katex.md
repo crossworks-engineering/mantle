@@ -1,6 +1,6 @@
 # KaTeX in a canvas
 
-Version: katex 0.19.1, as this memory core's canvas runtime pins it.
+Version: katex 0.19.4, as this memory core's canvas runtime pins it.
 Source: the KaTeX docs (katex.org: API, options, supported functions) and
 its changelog. Written for Mantle, not copied.
 

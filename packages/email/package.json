@@ -26,10 +26,10 @@
     "@mantle/std": "workspace:*",
     "@mantle/storage": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "sanitize-html": "^2.18.1"
+    "sanitize-html": "^2.19.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/sanitize-html": "^2.16.2"
   }
 }
