@@ -1631,7 +1631,7 @@ FFmpeg (LGPL-2.1), OpenSSL 1.1.1 (OpenSSL and SSLeay licences), libvpx
 zlib), libwebp (BSD-3-Clause), OpenJPEG (BSD-2-Clause), FreeType (FreeType
 licence) and zlib; the full list is in its `LICENSE-3RD-PARTY.txt`. It
 installs with `--no-deps`, so installing it does not change the numpy that
-matplotlib renders with (the image does not pin that numpy itself). A
+matplotlib renders with (`server/parser/requirements.txt` pins that numpy). A
 private measure set the limits the reader keeps:
 
 - **A pixel limit on every picture step.** A 1.13 G pixel image needed more

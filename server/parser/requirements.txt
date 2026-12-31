@@ -9,8 +9,8 @@
 #      workstation before the merge: `docker build --target parser .`, with
 #      `--build-arg TARGETARCH=amd64` on a host that has no buildx);
 #   3. the bench drawings and PDFs, for any package that decides pixels or
-#      text: matplotlib, ezdwf, opencv-python-headless, pdfplumber,
-#      pdfminer.six, pypdfium2.
+#      text: matplotlib, numpy, pillow, ezdwf, opencv-python-headless,
+#      pdfplumber, pdfminer.six, pypdfium2.
 # ezdxf, ezdwg and ezdgn in the image are our own builds (Dockerfile, the
 # three build stages). Never name one of them here: pip applies a constraint
 # to a wheel given by its path too, and refuses a build whose version is not
@@ -25,6 +25,12 @@ cython==3.3.0
 ezdwf==0.0.9
 matplotlib==3.11.2
 opencv-python-headless==5.0.0.93
+# What matplotlib brings and renders with. No install line names these two:
+# a constraint holds a package that comes in with another one too. Before
+# this file each image build took the newest (v0.800.0 has numpy 2.5.5, the
+# image of 2026-12-31 has 2.6.0, with no commit between them that says so).
+numpy==2.6.0
+pillow==13.0.0
 
 # PDF text and tables. These three move together: pdfplumber names one exact
 # pdfminer.six, and a floor for pypdfium2.
