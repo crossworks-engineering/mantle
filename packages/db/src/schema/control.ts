@@ -301,6 +301,14 @@ export type ControlLogin = {
   links: { issuer: string; oid: string }[];
 };
 
+/** The alert rules the control service checks for each linked box (0426,
+ *  docs/control-center.md "Box alerts"). */
+export const CONTROL_ALERT_RULES = ['silent', 'disk', 'dead-letter', 'errors'] as const;
+export type ControlAlertRule = (typeof CONTROL_ALERT_RULES)[number];
+/** The rules of a box that are red now, each with the time it turned red
+ *  (control_boxes.alerts). A rule that is not red has no key. */
+export type ControlAlerts = Partial<Record<ControlAlertRule, string>>;
+
 export const controlBoxes = pgTable('control_boxes', {
   id: uuid('id')
     .primaryKey()
@@ -341,6 +349,10 @@ export const controlBoxes = pgTable('control_boxes', {
   /** The box's company sign-in as it last answered (0371): never in a box
    *  list (BOX_COLUMNS leaves it out). */
   ssoView: jsonb('sso_view').$type<ControlSsoView>(),
+  /** The alert rules that are red now (0426): the control service tells
+   *  the CC's Admin users once when a rule turns red and once when it
+   *  clears. */
+  alerts: jsonb('alerts').$type<ControlAlerts>(),
 });
 
 export const controlBans = pgTable('control_bans', {

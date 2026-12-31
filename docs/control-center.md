@@ -760,6 +760,48 @@ box).
   check yet". Each box shows when its check ran.
 - **Roll order.** Any. An older CC drops `host`, an older box sends none.
 
+## Box alerts
+
+Owner's choice, 2026-12-31: a person is told when a box needs a look. At the
+end of each run of a box (every 5 minutes) the control service checks four
+rules on what the run read. No new call to a box, no new service, no screen
+and no setting (`server/web/lib/ee/control/alerts.ts`).
+
+| Rule          | Red when                                       | Clear when                  |
+| ------------- | ---------------------------------------------- | --------------------------- |
+| `silent`      | no run of the box got an answer for 15 minutes | a run gets an answer        |
+| `disk`        | the disk is more than 85 percent full          | it is at 80 percent or less |
+| `dead-letter` | a read job is dead-lettered                    | none is                     |
+| `errors`      | more than 20 errors in 24 hours                | 10 or less                  |
+
+The last three read `status` in the box's `facts` answer (`host.disk`,
+`extraction.deadLettered`, `spend.errors24h`). The numbers are constants in
+the code.
+
+- **One notice when a rule turns red, one when it clears.** None while it
+  stays red, whatever the time. The gap between the two numbers of a rule
+  keeps a value near its limit from a notice at each run.
+- **Who.** Each Admin user of the CC, as a push sealed to their own paired
+  devices (`noticeToLogin`, the path of the "a key was made" notice). An
+  Admin user with no paired device gets none.
+- **The text.** The box's label (its host name when it has none), the rule
+  and its number, for example "Box Plant 7: the disk is 91 percent full."
+  Nothing a box sent as text: the facts are held to their shape first.
+- **Where the state is kept.** `control_boxes.alerts` (0426): the rules that
+  are red, each with the time it turned red. A restart of the control
+  service repeats no notice. `GET /api/fleet` and `control_box_list` show
+  it with each box.
+- **What a run could not read stays as it was.** A box that does not answer
+  keeps its number rules. A status without a number (a part the box could
+  not collect) changes nothing.
+- **Best effort.** The new state is saved before the push goes. A push that
+  fails is logged and not sent again. A run does not wait for its pushes.
+- **Limits.** The CC's own box is not checked: it is not a linked box. The
+  CC must run for a notice to go. No rule reads a backup. A second
+  dead-lettered job while the first still waits gives no second notice.
+- **Roll order.** The CC alone decides. A box of any release that answers
+  `facts` is checked.
+
 ## Broadcast
 
 A CC Admin sends one message to every person on the fleet, or on the boxes

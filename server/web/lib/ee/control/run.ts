@@ -19,7 +19,10 @@
  *      on each run while it is on, and once more to turn it off;
  *   8. facts (phase 3, the fleet matrix): numbers, settings and model ids,
  *      and the box's key lines (key status: a print of each key, never a
- *      key).
+ *      key);
+ *   9. the box alerts (./alerts.ts): four rules on what the run read, and a
+ *      notice to the CC's Admin users when one turns red or clears. No call
+ *      to the box.
  * 5 to 8 come after the ban part, and only to a box that answered it.
  * Submissions sent to IT have their own sweep and timer (collect.ts), so
  * they never hold back a run.
@@ -67,6 +70,7 @@ import {
 import { saveSwitchboardBox, switchboardOn, switchboardStateOf } from '@mantle/db/ee/switchboard';
 import { SWITCHBOARD_SWITCH, editionFeature, shapeHostCheck } from '@mantle/config';
 import { shapeBoxStatus } from '@mantle/tools/box-status';
+import { checkBoxAlerts } from './alerts';
 import { keyPart } from './key-lines';
 import { log } from '@mantle/tracing';
 import { NET_TIMEOUTS } from '@mantle/std';
@@ -306,8 +310,8 @@ const FactsReply = z
   .strip();
 
 /** The box's facts, read once (the matrix). Never throws: the facts, or
- *  the reason code, are saved. */
-export async function readFacts(key: KeyObject, box: ControlBoxRow): Promise<void> {
+ *  the reason code, are saved. Answers the facts it read, or null. */
+export async function readFacts(key: KeyObject, box: ControlBoxRow): Promise<ControlFacts | null> {
   let read: { facts: ControlFacts } | { reason: string };
   try {
     const r = FactsReply.safeParse(await callBox(key, box.url, 'facts'));
@@ -329,6 +333,7 @@ export async function readFacts(key: KeyObject, box: ControlBoxRow): Promise<voi
     read = { reason: code };
   }
   await saveControlFacts(box.id, read).catch((e) => log('control').error('saving facts:', e));
+  return 'facts' in read ? read.facts : null;
 }
 
 /** A box's answer to one fleet write: ok and what it had, or one reason.
@@ -530,7 +535,8 @@ export async function runBox(
     await sendWriteJob(key, box);
     await sendBroadcasts(key, box);
     await sendSwitchboard(key, box);
-    await readFacts(key, box);
+    const facts = await readFacts(key, box);
+    await checkBoxAlerts(box, { reason: null, status: facts?.status ?? null });
     if (plan.archive.length || plan.disable.length || plan.enable.length || plan.owners.length) {
       log('control').info(
         `box ${box.id}: archive ${plan.archive.length}, disable ${plan.disable.length}, enable ${plan.enable.length}, owner matched ${plan.owners.length}`,
@@ -551,6 +557,7 @@ export async function runBox(
     await sendWriteJob(key, box, code);
     await sendBroadcasts(key, box, code);
     await sendToolCalls(key, box, code);
+    await checkBoxAlerts(box, { reason: code, status: null });
   }
 }
 
