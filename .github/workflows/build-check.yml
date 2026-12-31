@@ -86,6 +86,24 @@ jobs:
       - name: Install
         run: bun install --frozen-lockfile
 
+      # The registry's advisories for bun.lock, in the job summary. A report,
+      # not a gate: a new advisory on an old package must not turn an
+      # unrelated push red. Read it on the library day
+      # (docs/dependency-overrides.md).
+      - name: Advisory report (bun audit)
+        env:
+          NO_COLOR: '1'
+        run: |
+          bun audit > "$RUNNER_TEMP/bun-audit.txt" 2>&1 || true
+          {
+            echo '### bun audit'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/bun-audit.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=bun audit::$(grep -E 'vulnerabilit' "$RUNNER_TEMP/bun-audit.txt" | tail -n 1)"
+
       - name: Typecheck
         run: bun run typecheck
 

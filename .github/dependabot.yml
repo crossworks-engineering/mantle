@@ -9,12 +9,23 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # A PR is not rebased each time main moves: a red PR ran its checks again
+    # on every release (11 red runs in 36 hours, 2026-12-30). The updates land
+    # by hand from the PR's list; `@dependabot rebase` on a PR still works.
+    rebase-strategy: disabled
     # Version updates wait 3 days after a release (security updates do not).
     cooldown:
       default-days: 3
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # The root `overrides` hold these two at one exact version
+      # (docs/dependency-overrides.md). Dependabot cannot move an override, so
+      # its update job failed on them each run. Move them by hand, with the
+      # override, in the same commit.
+      - dependency-name: pdfjs-dist
+      - dependency-name: '@napi-rs/canvas'
   # The workflows pin each action by commit hash with its tag in a comment
   # (`uses: owner/repo@<sha> # vX.Y.Z`); Dependabot moves both together.
   - package-ecosystem: github-actions
@@ -22,6 +33,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    rebase-strategy: disabled
     cooldown:
       default-days: 3
     groups:
@@ -32,6 +44,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    rebase-strategy: disabled
     ignore:
       # The mpxj-jars stage compiles for the JDK of the GraalVM stage after it
       # (javac --release 25 for native-image-community 25). Move Maven's JDK by
