@@ -1,0 +1,158 @@
+# Nightly full test: every database suite as a box runs it.
+#
+# A box runs the app's pools on the runtime role (docs/runtime-role.md).
+# build-check runs that lane (`bun run test:runtime-role`) on a short list of
+# path parts only, to keep a push fast. So a fault that only the runtime role
+# shows, in a suite that is not on that list, passed every check and was found
+# on a box. This workflow runs the WHOLE lane once a night on main.
+#
+# Triggers:
+#   - schedule: each night at 01:17 UTC, on main (GitHub runs a schedule from
+#     the default branch only).
+#   - workflow_dispatch: a person starts it from the Actions tab, on any branch.
+#   - pull_request that changes this file: the change proves itself before it
+#     merges. No notice is sent for such a run.
+#
+# It runs on GitHub's machines, never on the workstation runner: that runner
+# takes push runs of build-check only (infra/ci-runner/guard-job.sh), and a
+# night run there would hold the one slot that our pushes wait for.
+#
+# When a night run is not green, the `notice` job opens one issue (or adds a
+# line to the open one). The first green night after that closes it. The
+# notice job runs no code of this repository and is the only one that may
+# write issues.
+
+name: nightly-test
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+  pull_request:
+    branches: ['main']
+    paths: ['.github/workflows/nightly-test.yml']
+
+# One run for each ref at a time. A newer push to a pull request supersedes
+# its run; a night run is never cut off (a run a person starts waits for it).
+concurrency:
+  group: nightly-test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  runtime-role:
+    runs-on: ubuntu-24.04
+    # A green run takes well under an hour. A run that hangs must not hold a
+    # machine for GitHub's own limit of 6 hours.
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    services:
+      postgres:
+        # The same image as build-check's service and the compose stack.
+        image: pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      CI_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Node stays for the repo scripts that a test starts with `node`.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26 # package.json engines: node >=26
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      # qpdf, as in build-check: a suite that needs it runs here, it does not skip.
+      - name: qpdf
+        run: |
+          sudo -n apt-get update -qq
+          sudo -n apt-get install -y -qq --no-install-recommends qpdf
+
+      # Every migration from 0000 to the latest, as in build-check.
+      - name: Init + migrate the throwaway database
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+          # The checks' floor (0301) keeps this database's modes: the suites
+          # set them themselves (a box raises: the image says raise).
+          MANTLE_CHECK_FLOOR: keep
+          MANTLE_CHECK_FLOOR_REASON: CI, the suites set the modes
+        run: |
+          bun run --cwd packages/db init-scratch
+          bun run --cwd packages/db migrate
+
+      # The tests hold real time limits. The probe shows a machine that
+      # stalled (infra/ci-runner/host-pressure.mjs). It never fails the job.
+      - name: Host pressure probe (start)
+        run: nohup bun infra/ci-runner/host-pressure.mjs sample "$RUNNER_TEMP/host-pressure.log" >/dev/null 2>&1 &
+
+      # The whole lane: no path part, so each `*.db.test.ts` file runs with
+      # the app's pools on the runtime role (scripts/test-lanes.ts).
+      - name: Test (runtime role, the whole lane)
+        env:
+          MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+          RUNS_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+        run: bun run test:runtime-role
+
+      - name: Host pressure probe (report)
+        if: always()
+        run: bun infra/ci-runner/host-pressure.mjs report "$RUNNER_TEMP/host-pressure.log" || true
+
+  # One open issue while the night run is not green. No checkout and no code
+  # of this repository runs here: the job calls the GitHub API only.
+  notice:
+    needs: runtime-role
+    # Not for a pull request (a person reads that run). always(): this job
+    # must run when the test job failed.
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESULT: ${{ needs.runtime-role.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Nightly full test is not green
+    steps:
+      - name: Open, update or close the issue
+        run: |
+          # The open issue this workflow made before, if there is one. By its
+          # creator, so an issue a stranger gives the same title is not taken.
+          issue=$(gh api -X GET "repos/$GITHUB_REPOSITORY/issues" \
+            -f state=open -f creator='github-actions[bot]' -f per_page=100 \
+            --jq 'map(select(.pull_request == null and .title == env.TITLE))[0].number // empty')
+          sha=${GITHUB_SHA:0:9}
+          if [ "$RESULT" = success ]; then
+            if [ -n "$issue" ]; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$issue/comments" \
+                -f body="Green again on \`$sha\`: $RUN_URL" >/dev/null
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$issue" \
+                -f state=closed -f state_reason=completed >/dev/null
+              echo "closed issue #$issue"
+            fi
+            exit 0
+          fi
+          line="The whole runtime-role lane ended with \`$RESULT\` on \`$sha\`: $RUN_URL"
+          if [ -n "$issue" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$issue/comments" -f body="$line" >/dev/null
+            echo "added a line to issue #$issue"
+          else
+            body=$(printf '%s\n\n%s\n%s\n' "$line" \
+              'Open the run, then the step "Test (runtime role, the whole lane)". Read "Host pressure probe (report)" first: a stall of seconds there is the machine, not the code.' \
+              'Run it again from the Actions tab (nightly-test, Run workflow). The first green run on main closes this issue.')
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -f body="$body" --jq '"opened issue #\(.number)"'
+          fi

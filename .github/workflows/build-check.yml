@@ -252,9 +252,9 @@ jobs:
       # the catalog), the write gateway and the write-role cells, the grants,
       # and the workspace definer tests (the workspace libraries, their
       # ticks, the assistant attach, the landing app, and any ws-* definer
-      # suite). The whole set runs on the workstation (bun run
-      # test:runtime-role); this keeps the role's rights in step with the
-      # code on every push.
+      # suite). The whole set runs each night (nightly-test.yml) and by hand
+      # on the workstation (bun run test:runtime-role); this keeps the role's
+      # rights in step with the code on every push.
       - name: Test (runtime role)
         env:
           MANTLE_TEST_DATABASE_URL: ${{ env.CI_DATABASE_URL }}

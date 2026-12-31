@@ -1220,4 +1220,7 @@ ROLE mantle_system`), the workspaces switch denied, the allowlist pinned
   old owner still read past the row rules as `mantle_owner`. The narrow
   system role's attributes, membership and grants (above).
 - `bun run test:runtime-role`: the database suites with the app's pools on the
-  runtime role (`scripts/test-lanes.ts`).
+  runtime role (`scripts/test-lanes.ts`). build-check runs a short list of
+  its path parts on every push. The whole lane runs each night on main
+  (`.github/workflows/nightly-test.yml`); a night that is not green opens the
+  issue "Nightly full test is not green", and the first green night closes it.
