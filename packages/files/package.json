@@ -55,7 +55,7 @@
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
-    "@fast-csv/parse": "^5.0.8",
+    "@fast-csv/parse": "^6.2.3",
     "@firecrawl/anydoc": "0.2.5",
     "@kenjiuno/decompressrtf": "0.1.4",
     "@kenjiuno/msgreader": "1.29.0",
