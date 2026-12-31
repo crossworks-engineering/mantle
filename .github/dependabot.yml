@@ -26,6 +26,11 @@ updates:
       # override, in the same commit.
       - dependency-name: pdfjs-dist
       - dependency-name: '@napi-rs/canvas'
+      # Each release of three (0.187 to 0.188) removes parts: it is a major
+      # for us and its own task, with its canvas guides. PR #154 put 0.188.0
+      # in the weekly group.
+      - dependency-name: three
+        update-types: ['version-update:semver-minor']
   # The workflows pin each action by commit hash with its tag in a comment
   # (`uses: owner/repo@<sha> # vX.Y.Z`); Dependabot moves both together.
   - package-ecosystem: github-actions

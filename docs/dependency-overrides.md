@@ -71,7 +71,8 @@ own PR is red by design when it moves a pinned or patched package.
    the same `bun audit` in its job summary on each run.
 2. Move the minor and patch versions in each `package.json`, then `bun install`.
    A major version is its own task. `three` counts as a major on each release
-   (its migration guide lists removals); it moves with its canvas guides.
+   (its migration guide lists removals); it moves with its canvas guides, and
+   Dependabot leaves it out of the weekly group (`.github/dependabot.yml`).
 3. A package of the app or canvas runtime (`packages/app-build`) is pinned
    exactly: its guide in `docs/canvas-libraries` names the new version
    (`builtins-canvas-library.test.ts`), and
