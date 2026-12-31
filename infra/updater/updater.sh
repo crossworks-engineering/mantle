@@ -2270,6 +2270,8 @@ host_check() {
   # The disk that holds the data, which may not be the stack's own.
   hc_dir=$(env_val MANTLE_DATA_DIR)
   case "$hc_dir" in /*) ;; *) hc_dir="$STACK" ;; esac
+  # Named here too: the check has no right to enter a closed home folder.
+  hc_disk=$(df -P "$hc_dir" 2> /dev/null | awk 'NR == 2 { print $1 }')
   docker rm -f mantle_host_check > /dev/null 2>&1
   # shellcheck disable=SC2016  # expanded in the container, not here
   run_bounded 60 docker run --rm --init --name mantle_host_check \
@@ -2278,7 +2280,7 @@ host_check() {
     --security-opt no-new-privileges --memory 256m --cpu-shares 256 \
     -v /:/host:ro --tmpfs /host/tmp \
     -e HC_GUARD="$hc_guard" -e HC_LISTS="$hc_lists" \
-    -e HC_SITE="$hc_site" -e HC_DIR="$hc_dir" \
+    -e HC_SITE="$hc_site" -e HC_DIR="$hc_dir" -e HC_DISK="$hc_disk" \
     --entrypoint sh "$hc_img" -c 'exec chroot /host sh -s < /app/release/host-check.sh' \
     > "$SIG/host.json.tmp" 2> /dev/null
   docker rm -f mantle_host_check > /dev/null 2>&1

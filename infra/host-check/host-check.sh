@@ -13,7 +13,8 @@
 #
 # From the updater, all optional: HC_GUARD (off, watch, on: the edge guard of
 # the running front door), HC_LISTS (1: it takes its list from a server of the
-# owner), HC_SITE (the site's first host name), HC_DIR (the brain's data folder).
+# owner), HC_SITE (the site's first host name), HC_DIR (the brain's data folder),
+# HC_DISK (the device that folder is on, as the updater sees it).
 set -u
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 LC_ALL=C
@@ -205,7 +206,10 @@ fi
 
 # ── the disk under the brain, the clock, the certificate ─────────────────────
 disk=''
+# A data folder in a closed home folder is out of reach here; then the updater,
+# which has the folder, says which disk it is on.
 src=$(df --output=source "${HC_DIR:-/}" 2> /dev/null | sed -n 2p)
+[ -n "$src" ] || src=${HC_DISK:-}
 case "$src" in
   /dev/*)
     if types=$(lsblk -srno TYPE "$src" 2> /dev/null) && [ -n "$types" ]; then
@@ -213,6 +217,20 @@ case "$src" in
     fi ;;
 esac
 clock=$(timedatectl show -p NTPSynchronized --value 2> /dev/null)
+# timedatectl asks over the system bus, and AppArmor keeps a container off it.
+# Then the time service itself: timesyncd touches its file at every sync (34
+# minutes apart at most), chrony answers on the loopback.
+if [ -z "$clock" ]; then
+  if [ "$(unit systemd-timesyncd)" = yes ]; then
+    clock=no
+    [ -z "$(find /run/systemd/timesync/synchronized -mmin -1440 2> /dev/null)" ] || clock=yes
+  elif have chronyc && have timeout; then
+    case "$(timeout 5 chronyc -h 127.0.0.1 -n tracking 2> /dev/null)" in
+      *'Leap status'*'Not synchronised'*) clock=no ;;
+      *'Leap status'*) clock=yes ;;
+    esac
+  fi
+fi
 cert=''
 case "${HC_SITE:-}" in
   '' | *[!A-Za-z0-9.-]* | localhost) ;;

@@ -1469,6 +1469,8 @@ check "host check: the running image, the host read-only, all rights dropped" sh
   && grep -q -- '--entrypoint sh sha256:running' '$T/img/run' && ! grep -qE 'privileged|docker.sock|SYS_ADMIN' '$T/img/run'"
 check "host check: told the guard's live mode and the first site name, never the list's key" sh -c "
   grep -q 'HC_GUARD=watch -e HC_LISTS=1 -e HC_SITE=brain.example.com -e' '$T/img/run' && ! grep -q notthis '$T/img/run'"
+check "host check: told which disk the stack is on" sh -c "
+  grep -qF -- '-e HC_DISK=$(df -P "$T/stack" | awk 'NR == 2 { print $1 }') ' '$T/img/run'"
 hc_run 'sh: cannot open /app/release/host-check.sh'
 check "host check: a failed run keeps the last answer and leaves no temp file" sh -c "
   grep -q '\"schema\":1' '$T/sig/host.json' && test ! -e '$T/sig/host.json.tmp'"

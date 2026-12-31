@@ -42,8 +42,8 @@ screen says "Not known": the script never guesses.
 | `ssh` | whether SSH runs, whether it takes a password, and whether root may sign in (`no`, `keys`, `yes`), as `sshd` itself reads its settings. A `Match` block that opens either for some people counts as `yes` |
 | `updates` | whether security updates install by themselves, how many updates wait (security ones apart), when the list was last fetched, and whether a restart waits |
 | `ports` | TCP ports that listen on every address |
-| `diskEncrypted` | whether the disk under the data is encrypted by the system |
-| `clockSynced` | whether the clock follows a time server |
+| `diskEncrypted` | whether the disk under the data is encrypted by the system. The check may not enter a closed home folder, so the updater names the disk of a stack that lives in one |
+| `clockSynced` | whether the clock follows a time server. From `timedatectl`, or, where AppArmor keeps the check off the system bus (Ubuntu), from systemd-timesyncd or chrony itself |
 | `certEnds` | the last day of the certificate the front door shows |
 | `guard` | the [edge guard](../edge-guard/README.md) of the running front door: `off` (also when it did not load), `watch` or `on`, and whether it takes its list from your own [secwall](../secwall/README.md) |
 
