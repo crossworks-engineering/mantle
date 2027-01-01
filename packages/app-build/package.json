@@ -22,7 +22,7 @@
     "@mantle/share-ui": "workspace:*",
     "@tailwindcss/oxide": "^4.3.5",
     "@tanstack/react-table": "9.3.8",
-    "@tanstack/react-virtual": "3.15.4",
+    "@tanstack/react-virtual": "3.15.5",
     "alpinejs": "3.17.6",
     "d3": "7.9.2",
     "date-fns": "4.4.0",
