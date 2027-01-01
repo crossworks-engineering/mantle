@@ -225,7 +225,10 @@ if [ -z "$clock" ]; then
     clock=no
     [ -z "$(find /run/systemd/timesync/synchronized -mmin -1440 2> /dev/null)" ] || clock=yes
   elif have chronyc && have timeout; then
-    case "$(timeout 5 chronyc -h 127.0.0.1 -n tracking 2> /dev/null)" in
+    # A newer chronyc gives up root at its start, which this container may not
+    # do, and stops; `-u root` keeps it. An older one does not know the option.
+    case "$(timeout 5 chronyc -u root -h 127.0.0.1 -n tracking 2> /dev/null ||
+      timeout 5 chronyc -h 127.0.0.1 -n tracking 2> /dev/null)" in
       *'Leap status'*'Not synchronised'*) clock=no ;;
       *'Leap status'*) clock=yes ;;
     esac
