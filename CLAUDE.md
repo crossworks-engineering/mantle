@@ -188,6 +188,10 @@ A new approval, confirm, attest or publish step goes on it or on the test's stat
   route with no line, or a tool whose gate scope differs from its route with no
   stated reason, fails `route-mcp-ledger.test.ts`. A new person-only line also
   moves `PEOPLE_ONLY_ROWS` there, with the owner's word and a stated harm.
+- **A new tool or route moves record files: run `bun run pins:update`**, then
+  read each diff (`docs/scripts.md`). It only adds lines. It writes no
+  baseline again, no raised pin and no ledger line: those stay a person's
+  change. Never set a test's own `*_RECORD` switch to get green.
 - UI conventions: [server/web/CLAUDE.md](server/web/CLAUDE.md).
 - What a brain ships with (agents/skills/tool-groups/workers/persona): the system
   manifest is the single source of truth, see

@@ -774,6 +774,42 @@ That one setting enables both hooks in `scripts/git-hooks/`:
 They live under `scripts/` rather than `.git/hooks/` so they're versioned and
 survive fresh worktrees.
 
+### `bun run pins:update`
+
+A new tool or a new route moves 16 or more record files: the tools lists, the
+MCP calls, the route rows, the guard sweep and the others that
+`scripts/pins-update.ts` names. Each had its own step. This command runs them
+in order, in about 30 seconds:
+
+1. the route manifest (`bun run --cwd server/web route-manifest`);
+2. the record tests with `-u` (the list `RECORDS` in the script);
+3. `bun run arch:check`.
+
+Then it lists the records that differ from the last commit. Read each diff
+before you commit: the diff is the review. A new tool or route adds lines. A
+line that changed or went is a changed answer.
+
+It only adds. It writes no record that holds a decision:
+
+- A baseline recorded on main before a move (a test's own `*_RECORD` switch)
+  is never recorded again: that would drop the proof. The body sweep, the
+  rate sweep and the risk classes get the lines they do not hold yet, and
+  keep every line they hold (`MANTLE_PINS_UPDATE=1`, which the command sets).
+  The two sweeps put the new cells under one dated line: say there what
+  added them.
+- A record test that still fails holds a row to an older answer, or a row is
+  gone. Name that change in the test, as before.
+- `scripts/arch-scoreboard.pins.json` is not written. Lower a pin that went
+  down, and raise one with its reason in `_notes`, by hand.
+- `server/web/lib/auth/route-mcp-ledger.json` is written by hand: the tool of
+  each new route, or the reason it has none.
+
+`packages/db/src/access-snapshot.db.test.ts` needs a database. Without
+`MANTLE_TEST_DATABASE_URL` it skips, and the run says so.
+
+The command exits 1 when a record test or the scoreboard check failed. Then
+run `bun run verify`.
+
 ### CI
 
 | Workflow                            | Trigger                                    | What                                                                                                                                                                                                                                                 |

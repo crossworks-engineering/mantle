@@ -3,7 +3,9 @@
  * map's call tools are split by it (tool_read, tool_write, tool_delete,
  * tool_send), so a tool that changes class changes which call tool a client
  * must use: the snapshot makes that a reviewed change. A new tool fails
- * here until its class is added to the snapshot.
+ * here until its class is added to the snapshot: `bun run pins:update`
+ * (MANTLE_PINS_UPDATE=1) adds the tools the snapshot does not hold, and
+ * never writes a class it holds.
  *
  * Beside the pin, the signals the derivation can miss: a name that says it
  * removes, a write that reaches out, a confirm-gated tool. Each one is in
@@ -12,6 +14,7 @@
  * In @mantle/runtime: the heartbeat and agent UI tools are builtins too,
  * registered at boot. No database.
  */
+import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -24,7 +27,11 @@ import {
 } from '@mantle/tools';
 import { registerHeartbeatTools } from './heartbeats/tools';
 import { registerAgentUiTools } from './agent-ui/tools';
-import SNAPSHOT from './risk-class-snapshot.json' with { type: 'json' };
+
+const SNAPSHOT_FILE = new URL('./risk-class-snapshot.json', import.meta.url);
+const PINS_UPDATE = process.env.MANTLE_PINS_UPDATE === '1';
+const readSnapshot = () =>
+  JSON.parse(readFileSync(SNAPSHOT_FILE, 'utf8')) as Record<string, RiskClass>;
 
 registerHeartbeatTools();
 registerAgentUiTools();
@@ -53,7 +60,15 @@ describe('risk classes', () => {
         .map((t) => [t.slug, policyRiskClass(t.policy)] as const)
         .sort(([a], [b]) => (a < b ? -1 : 1)),
     );
-    expect(now).toEqual(SNAPSHOT);
+    let held = readSnapshot();
+    const added = Object.keys(now).filter((slug) => !(slug in held));
+    if (PINS_UPDATE && added.length > 0) {
+      held = Object.fromEntries(
+        Object.entries({ ...now, ...held }).sort(([a], [b]) => (a < b ? -1 : 1)),
+      );
+      writeFileSync(SNAPSHOT_FILE, `${JSON.stringify(held, null, 2)}\n`);
+    }
+    expect(now).toEqual(held);
   });
 
   it('a tool whose name says it removes is a delete', () => {
@@ -126,6 +141,6 @@ describe('risk classes', () => {
 
   it('the snapshot holds only the four classes', () => {
     const classes = new Set<RiskClass>(['read', 'write', 'delete', 'send']);
-    expect(Object.values(SNAPSHOT).filter((c) => !classes.has(c as RiskClass))).toEqual([]);
+    expect(Object.values(readSnapshot()).filter((c) => !classes.has(c))).toEqual([]);
   });
 });

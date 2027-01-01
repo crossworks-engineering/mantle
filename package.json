@@ -44,6 +44,7 @@
     "boot:smoke": "node scripts/boot-smoke.mjs",
     "arch:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/arch-scoreboard.ts --check",
     "arch:scoreboard": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/arch-scoreboard.ts",
+    "pins:update": "bun --no-env-file scripts/pins-update.ts",
     "status": "node scripts/status.mjs",
     "db:migrate": "bun run --cwd packages/db migrate",
     "db:studio": "bun run --cwd packages/db studio",

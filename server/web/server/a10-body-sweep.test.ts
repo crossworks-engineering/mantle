@@ -29,12 +29,18 @@
  * recorded, or be a named change: __snapshots__/a10-body-sweep-changes.txt
  * lists each changed cell with its kind, its answer on main and its answer
  * now, and the test fails on a change no kind names.
+ *
+ * A route added since has no cell on main. `bun run pins:update`
+ * (MANTLE_PINS_UPDATE=1) adds its cells at the end of the recorded file,
+ * under one dated line; it never writes one the file holds
+ * (../lib/test-support/baseline-add.ts).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { warmWorkspacesMock } from '../lib/test-support/workspaces-mock';
+import { addNewCells } from '../lib/test-support/baseline-add';
 
 const ANCHOR_ID = '33333333-3333-4333-8333-333333333333';
 const MEMBER_ID = '22222222-2222-4222-8222-222222222222';
@@ -251,6 +257,7 @@ if (!hasManifest && process.env.CI) {
   throw new Error('server/web/server/route-manifest.gen.ts is missing: the sweep cannot run');
 }
 const RECORD = process.env.A10_BODY_SWEEP_RECORD === '1';
+const PINS_UPDATE = process.env.MANTLE_PINS_UPDATE === '1';
 const BASELINE = join(here, '__snapshots__/a10-body-sweep.txt');
 const BODIES = join(here, '__snapshots__/a10-body-sweep.bodies.json');
 
@@ -831,6 +838,9 @@ describe.skipIf(!hasManifest)('A10 part 2 fold 1: every write route reads its bo
       return;
     }
     const before = readBaseline();
+    // `bun run pins:update`: a cell main never recorded goes to the end of the
+    // file. One it holds stays as recorded.
+    if (PINS_UPDATE) addNewCells(BASELINE, before, now);
     expect([...now.keys()].sort()).toEqual([...before.keys()].sort());
     const changed = [...now].filter(([cell, answer]) => before.get(cell) !== answer);
     const unnamed = changed

@@ -28,12 +28,18 @@
  * normal run only reads it). After the move every probe must answer as
  * recorded, or be a named change (changeKind below), listed probe by probe
  * in __snapshots__/a10-rate-sweep-changes.txt.
+ *
+ * A route added since has no probe on main. `bun run pins:update`
+ * (MANTLE_PINS_UPDATE=1) adds its probes at the end of the recorded file,
+ * under one dated line; it never writes one the file holds
+ * (../lib/test-support/baseline-add.ts).
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { warmWorkspacesMock } from '../lib/test-support/workspaces-mock';
+import { addNewCells } from '../lib/test-support/baseline-add';
 
 const ANCHOR_ID = '33333333-3333-4333-8333-333333333333';
 const ADMIN2_ID = '44444444-4444-4444-8444-444444444444';
@@ -926,6 +932,7 @@ if (!hasManifest && process.env.CI) {
   throw new Error('server/web/server/route-manifest.gen.ts is missing: the sweep cannot run');
 }
 const RECORD = process.env.A10_RATE_SWEEP_RECORD === '1';
+const PINS_UPDATE = process.env.MANTLE_PINS_UPDATE === '1';
 const BASELINE = join(here, '__snapshots__/a10-rate-sweep.txt');
 
 /**
@@ -1246,6 +1253,9 @@ describe.skipIf(!hasManifest)('A10 #8: every route limit answers as recorded on 
       return;
     }
     const before = readBaseline();
+    // `bun run pins:update`: a probe main never recorded goes to the end of the
+    // file. One it holds stays as recorded.
+    if (PINS_UPDATE) addNewCells(BASELINE, before, now);
     expect([...now.keys()].sort()).toEqual([...before.keys()].sort());
     const changed = [...now].filter(([p, a]) => before.get(p) !== a);
     const unnamed = changed
