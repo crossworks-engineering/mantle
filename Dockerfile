@@ -173,7 +173,7 @@ RUN mkdir /tmp/ezdwg \
   && tar -xzf /tmp/ezdwg-src.tar.gz -C /tmp/ezdwg --strip-components=1
 WORKDIR /tmp/ezdwg
 # The wheel is abi3 (pyo3 abi3-py310), so the interpreter only drives the
-# build; the parser stage's Python (Debian's) installs it as it is.
+# build; the parser stage's Python (cad-python's) installs it as it is.
 # --locked: the crates are the ones in upstream's Cargo.lock.
 RUN maturin build --release --locked --interpreter python3.15 --out /wheels
 
@@ -209,6 +209,45 @@ WORKDIR /tmp/ezdgn
 # --locked: the crates are the ones in upstream's Cargo.lock.
 RUN maturin build --release --locked --interpreter python3.15 --out /wheels
 
+# ── 1a⅞. cad-python: the CAD tier's Python ─────────────────────────────────
+# THE ONE PLACE OF THE CAD TIER'S PYTHON VERSION. Python 3.15.3, a build of
+# the python-build-standalone project (the builds that uv installs), release
+# 20261215: one archive per platform, each pinned by its checksum, like Bun
+# above. Debian 13's own python3 is 3.13. It is unpacked to /opt/python;
+# ezdxf-build compiles ezdxf's C extensions with it, and parser-base copies
+# the folder. The build holds its own OpenSSL, SQLite, libffi and libmpdec
+# and needs only glibc, so it does not depend on the base image's Debian
+# release. Why not the official `python` image: measured on 2027-01-01, its
+# interpreter ran plain Python about 30% slower than Debian's own python3
+# and than this build (loops, pdfplumber), and it has no compiled standard
+# library files, so on the read-only root each process compiled them again
+# (about 250 ms a start). The steps, in order:
+#   - Tcl/Tk with tkinter and IDLE, and the `_dbm` module, leave: no code
+#     here uses them, and `_dbm` holds Berkeley DB (Sleepycat license);
+#   - compileall writes the standard library's compiled files, for the
+#     read-only root;
+#   - the import line fails the build when a module of the build is missing.
+# A new Python moves the two ADD blocks (URL and checksum, from the
+# release's SHA256SUMS), each `python3.15` in this file, and the license
+# texts (scripts/license-texts/python*.txt, docs/parser.md). Dependabot does
+# not read these lines.
+FROM node:26-slim AS cad-python
+ARG TARGETARCH
+ADD --checksum=sha256:8b24d2ebd7326059c68fabc9101526523421fc54b3a56e89e77b113111677da5 \
+    https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz \
+    /tmp/python-amd64.tar.gz
+ADD --checksum=sha256:f3cc37a6c2bc9e6e7b1dbae6c4b831a9c40721e06030b8421d0dc1669057e46d \
+    https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.15.3%2B20261215-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz \
+    /tmp/python-arm64.tar.gz
+RUN mkdir /opt/python \
+    && tar -xzf "/tmp/python-${TARGETARCH}.tar.gz" -C /opt/python --strip-components=1 \
+    && cd /opt/python/lib \
+    && rm -rf libtcl* tcl* tk* itcl* thread* \
+       python3.15/tkinter python3.15/idlelib python3.15/turtledemo \
+       python3.15/lib-dynload/_tkinter.* python3.15/lib-dynload/_dbm.* \
+    && /opt/python/bin/python3.15 -m compileall -q /opt/python/lib/python3.15 \
+    && /opt/python/bin/python3.15 -c "import ssl, sqlite3, zlib, bz2, lzma, _ctypes, _decimal, venv, ensurepip"
+
 # ── 1a¾. ezdxf-build: ezdxf's wheel, from our fork ─────────────────────────
 # THE ONE PLACE OF EZDXF'S SOURCE. This is our fork of ezdxf (MIT), branch
 # mantle/1.4.5-reproducible-hatch, at this commit: the release 1.4.5 plus one
@@ -219,27 +258,28 @@ RUN maturin build --release --locked --interpreter python3.15 --out /wheels
 # still calls itself ezdxf 1.4.5; the commit (EZDXF_COMMIT, at the top of this
 # file) is on the parser image as the label `mantle.ezdxf.commit`. The archive
 # is pinned by the full commit id and its checksum. Built here because ezdxf's
-# C extensions are built for one Python: this stage has the base image of
-# parser-base, so Debian's python3 here is the one that installs the wheel.
-# Cython and setuptools are the ones the official 1.4.5 wheel was built with.
+# C extensions are built for one Python: this stage is the cad-python stage,
+# so its Python (with its headers) is the one that installs the wheel.
+# That Python names clang as its compiler; CC and CXX name Debian's gcc.
+# Cython and setuptools are the newest (server/parser/requirements.txt).
 # The extensions are optional in ezdxf's setup.py (a failed compile gives a
 # pure Python wheel with no error), so parser-base checks that they load. The
 # way back to an official release, once it holds the change: remove this
 # stage, its COPY in parser-base, EZDXF_COMMIT and the label, and pin it in
 # the /opt/cad pip install ("ezdxf==<version>"). No Python change.
-FROM node:26-slim AS ezdxf-build
+FROM cad-python AS ezdxf-build
 ARG EZDXF_COMMIT
 ADD --checksum=sha256:e9d31431ca5c532494045114a720d768c612ac803fce743e0e1fb2a70021d735 \
   https://github.com/crossworks-engineering/ezdxf/archive/${EZDXF_COMMIT}.tar.gz /tmp/ezdxf-src.tar.gz
 COPY server/parser/requirements.txt /tmp/parser-requirements.txt
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-venv python3-dev build-essential \
+    && apt-get install -y --no-install-recommends build-essential \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir /tmp/ezdxf \
     && tar -xzf /tmp/ezdxf-src.tar.gz -C /tmp/ezdxf --strip-components=1 \
-    && python3 -m venv /tmp/build \
+    && /opt/python/bin/python3.15 -m venv /tmp/build \
     && /tmp/build/bin/pip install --no-cache-dir -c /tmp/parser-requirements.txt setuptools wheel cython \
-    && /tmp/build/bin/pip wheel --no-cache-dir --no-deps --no-build-isolation --wheel-dir /wheels /tmp/ezdxf
+    && CC=gcc CXX=g++ /tmp/build/bin/pip wheel --no-cache-dir --no-deps --no-build-isolation --wheel-dir /wheels /tmp/ezdxf
 
 # ── 1a⅝. mpxj-build: the Project reader, MPXJ as a native program ─────────
 # THE ONE PLACE OF THE PROJECT READER. Microsoft Project's .mpp and .mpt are
@@ -300,13 +340,19 @@ RUN set -e; cd /work; /out/mpp-to-mspdi --version | grep -qx 'mpxj [0-9.]*'; \
 # are rebuilt when the lockfile or this block changes, not on every release.
 FROM modules AS parser-base
 ENV NODE_ENV=production
-# ffmpeg for the audio extract; Debian's python3 + venv for the CAD tier;
+# ffmpeg for the audio extract;
 # libtiff6 for the raster reader (cad/ee/drawing_raster.py), which reads a 1-bit
 # TIFF strip by strip through it, so a 1.4 gigapixel plot stays packed in
 # memory. Named here so the image promises it (ffmpeg brings it today).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg python3 python3-venv libtiff6 \
+    && apt-get install -y --no-install-recommends ffmpeg libtiff6 \
     && rm -rf /var/lib/apt/lists/*
+# The CAD tier's Python, from the cad-python stage: one folder, which holds
+# the interpreter, its standard library (with venv and the pip that the venv
+# starts with) and the libraries it needs. No Debian python3 in this image.
+# The import line fails the build when it does not load on this image.
+COPY --from=cad-python /opt/python /opt/python
+RUN /opt/python/bin/python3.15 -c "import ssl, sqlite3, zlib, bz2, lzma, _ctypes, _decimal, venv, ensurepip"
 # CAD tier: ezdwf (MIT, Rust wheel) renders Autodesk DWF plot-set sheets;
 # matplotlib is its raster backend. ezdxf parses and renders the document
 # (the one code path downstream of the readers). ezdwg (MIT, Rust core) reads
@@ -327,7 +373,7 @@ COPY --from=ezdgn-build /wheels /tmp/ezdgn-wheels
 COPY --from=ezdxf-build /wheels /tmp/ezdxf-wheels
 # Every version below comes from server/parser/requirements.txt (pip -c).
 COPY server/parser/requirements.txt /opt/cad-requirements.txt
-RUN python3 -m venv /opt/cad \
+RUN /opt/python/bin/python3.15 -m venv /opt/cad \
     && /opt/cad/bin/pip install --no-cache-dir --only-binary ezdwf -c /opt/cad-requirements.txt ezdwf \
        /tmp/ezdgn-wheels/ezdgn-*.whl /tmp/ezdwg-wheels/ezdwg-*.whl matplotlib /tmp/ezdxf-wheels/ezdxf-1.4.5-*.whl \
     && rm -rf /tmp/ezdwg-wheels /tmp/ezdgn-wheels /tmp/ezdxf-wheels /root/.cache \

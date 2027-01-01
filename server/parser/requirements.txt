@@ -11,19 +11,27 @@
 #   3. the bench drawings and PDFs, for any package that decides pixels or
 #      text: matplotlib, numpy, pillow, ezdwf, opencv-python-headless,
 #      pdfplumber, pdfminer.six, pypdfium2.
+# The image installs these on Python 3.15 (Dockerfile, cad-python);
+# build-check installs them on the runner's python3 (3.12 today). So a
+# version here needs a wheel for both.
 # ezdxf, ezdwg and ezdgn in the image are our own builds (Dockerfile, the
 # three build stages). Never name one of them here: pip applies a constraint
 # to a wheel given by its path too, and refuses a build whose version is not
 # the one named. build-check names its own stand-ins for them in its step.
 
 # Build tools of the ezdxf wheel (Dockerfile, ezdxf-build).
-setuptools==84.0.0
+setuptools==84.2.1
 wheel==0.48.0
-cython==3.3.0
+cython==3.3.2
 
 # CAD tier.
-ezdwf==0.0.9
+ezdwf==0.0.16
 matplotlib==3.11.2
+# OpenCV stays at 5.0: 5.1 draws the number labels 1 to 3 pixels wider, which
+# moves pieces between the packed pictures that the vision step reads
+# (cad/pdf_pieces.py; on 161 bench pages, 709 of 43,689 pieces moved and 4
+# pages needed one more picture). Move it together with a check of that
+# step. test_pdf_pieces.py holds the label sizes, so build-check goes red.
 opencv-python-headless==5.0.0.93
 # What matplotlib brings and renders with. No install line names these two:
 # a constraint holds a package that comes in with another one too. Before
@@ -34,11 +42,11 @@ pillow==13.0.0
 
 # PDF text and tables. These three move together: pdfplumber names one exact
 # pdfminer.six, and a floor for pypdfium2.
-pdfplumber==0.11.7
-pdfminer.six==20250506
-pypdfium2==4.30.1
+pdfplumber==0.11.11
+pdfminer.six==20260107
+pypdfium2==5.16.1
 # What pdfminer.six brings (installed with --no-deps, so each is named).
-charset-normalizer==3.5.2
-cryptography==50.0.2
+charset-normalizer==3.5.3
+cryptography==51.0.1
 cffi==2.1.1
 pycparser==3.12

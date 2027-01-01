@@ -77,6 +77,19 @@ const BUNDLED_ASSETS = [
     licenseFile: 'scripts/license-texts/Apache-2.0.txt',
   },
   {
+    name: 'CPython 3.15.3, the interpreter and standard library of the CAD tier (a python-build-standalone build, https://github.com/astral-sh/python-build-standalone, in the parser image)',
+    license: 'PSF-2.0',
+    path: 'the parser image (Dockerfile, cad-python), /opt/python',
+    licenseFile: 'scripts/license-texts/python.txt',
+  },
+  {
+    name: 'The libraries built into that CPython build: OpenSSL, SQLite, libffi, mpdecimal, bzip2, liblzma, Zstandard, zlib-ng, zlib, Expat, libuuid, libedit, ncurses',
+    license:
+      'Apache-2.0, blessing (public domain), MIT, BSD-2-Clause, bzip2-1.0.6, 0BSD, BSD-3-Clause, Zlib, X11',
+    path: 'the parser image (Dockerfile, cad-python), /opt/python',
+    licenseFile: 'scripts/license-texts/python-libs.txt',
+  },
+  {
     name: 'pdfplumber (Python, in the parser image)',
     license: 'MIT',
     path: 'the parser image (Dockerfile), the CAD venv',

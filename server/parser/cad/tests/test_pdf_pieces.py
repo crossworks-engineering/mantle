@@ -110,6 +110,13 @@ class PiecesTest(unittest.TestCase):
         r, _ = run(img)
         self.assertEqual(len(r["pieces"]), 2)
 
+    def test_a_label_has_the_size_that_the_packing_counts_with(self):
+        # OpenCV draws the number labels, and their size decides which
+        # picture a piece goes to. Another OpenCV can draw them wider (5.1
+        # does), and the vision step then reads other pictures. So a move of
+        # these numbers needs a check of that step first.
+        self.assertEqual([pdf_pieces._label_size(n) for n in (7, 42, 128)], [(16, 19), (25, 19), (34, 20)])
+
     def test_many_pieces_go_into_more_pictures_and_never_more_than_four(self):
         img = blank()
         n = 0
