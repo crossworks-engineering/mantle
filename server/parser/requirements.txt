@@ -17,7 +17,7 @@
 # the one named. build-check names its own stand-ins for them in its step.
 
 # Build tools of the ezdxf wheel (Dockerfile, ezdxf-build).
-setuptools==84.0.0
+setuptools==84.2.1
 wheel==0.48.0
 cython==3.3.0
 
