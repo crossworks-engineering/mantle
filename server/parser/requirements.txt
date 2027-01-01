@@ -34,9 +34,9 @@ pillow==13.0.0
 
 # PDF text and tables. These three move together: pdfplumber names one exact
 # pdfminer.six, and a floor for pypdfium2.
-pdfplumber==0.11.7
+pdfplumber==0.11.11
 pdfminer.six==20250506
-pypdfium2==4.30.1
+pypdfium2==5.16.1
 # What pdfminer.six brings (installed with --no-deps, so each is named).
 charset-normalizer==3.5.2
 cryptography==50.0.2
