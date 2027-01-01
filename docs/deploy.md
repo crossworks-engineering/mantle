@@ -97,7 +97,8 @@ of it, and fails when a new pool would pass that). Real use is much lower:
 - An idle connection holds a few MB of its own. The extra 250 slots cost
   nothing until a burst fills them; a full burst is about 1 to 2 GB more RAM.
 - On a box with little free RAM and no swap (a 4 GB box, or 8 GB with less
-  than 2 GB available), add 2 GB swap as insurance. If the host runs out of
+  than 2 GB available), add 2 GB swap as insurance. A 12 GB box that reads many
+  files gets 4 GB (the 6 CPU / 12 GB block below). If the host runs out of
   memory, Linux kills one process. When that is a Postgres backend, Postgres
   resets all its connections: a few seconds of errors, no data loss.
 
@@ -153,6 +154,53 @@ use is about 22 GB: `shared_buffers` 6 GB, api 6 GB, web 4 GB, parser 6 GB
 Postgres has no cap, on purpose. `work_mem` is per sort, not per connection:
 50 connections each at one full 32 MB sort is 1.6 GB, and 450 at once is a
 burst the box does not see. `effective_cache_size` allocates nothing.
+
+**6 CPU / 12 GB box** (the default for this size, 2027-01-01). Taken from a
+busy box of this size with about 55,000 documents and a 10 GB database:
+
+- With no file work it used about 7.3 GB and 9% of the CPU. This size is enough
+  for normal use.
+- In a week of heavy file reads it used up to 10.8 GB. It ran out of memory
+  once, with 5 extractions and 2 books at once and no swap: Linux killed
+  Postgres backends. So this block has lower numbers and a swap file. The lower
+  numbers are not yet measured under a large upload.
+
+```bash
+# Postgres
+PG_SHARED_BUFFERS=3GB         # a quarter of RAM
+PG_EFFECTIVE_CACHE_SIZE=8GB   # a planner hint; allocates nothing
+PG_MAINTENANCE_WORK_MEM=512MB
+PG_WORK_MEM=16MB
+PG_SHM_SIZE=1g                # above PG_MAINTENANCE_WORK_MEM (the rule above)
+# Extraction
+EXTRACT_CONCURRENCY=4
+EXTRACT_BOOK_CONCURRENCY=1    # one book can take a whole parser (3 GB)
+# Container caps
+API_MEM_LIMIT=4g
+WEB_MEM_LIMIT=3g
+PARSER_CPUS=2
+PARSER_MEM_LIMIT=3g
+PARSER_EXTRA_COPIES=1         # two parsers in all, each with the two limits above
+```
+
+A value saved in Settings > Embedding wins over the two `EXTRACT_` lines. On a
+box that has saved values, change them there or with `extraction_set`: 4
+extractions at once, 1 book at once. No restart is needed.
+
+Add a 4 GB swap file on the host, once:
+
+```bash
+sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+swapon --show                 # check: 4G
+```
+
+Memory budget: the sum at full use is about 16 GB (`shared_buffers` 3 GB, api
+4 GB, web 3 GB, two parsers 6 GB), more than the box has. It does not reach
+that in normal use. Swap is there for a short peak: the box gets slow, and
+Linux does not have to kill a process. Swap in use for hours means that the box
+is too small for its work: lower the extraction numbers, or take a larger box.
 
 Disk grows with: email/attachment volume (the object store + Postgres), the nightly
 backup rotation (~40 MB × keep-count at a ~700-node memory core), and, dominantly
