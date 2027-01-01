@@ -98,7 +98,7 @@
   ],
   "overrides": {
     "pdfjs-dist": "6.5.438",
-    "@napi-rs/canvas": "1.2.1",
+    "@napi-rs/canvas": "1.0.13",
     "pg": "8.22.0",
     "@esbuild-kit/core-utils>esbuild": "^0.25.0",
     "@excalidraw/mermaid-to-excalidraw>nanoid": "5.1.16",

@@ -15538,7 +15538,7 @@ SOFTWARE.
 
 </details>
 
-#### @napi-rs/canvas (1.2.1)
+#### @napi-rs/canvas (1.0.13)
 
 **License:** MIT · **Homepage:** https://github.com/Brooooooklyn/canvas
 
@@ -15604,7 +15604,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 </details>
 
-#### @napi-rs/canvas-linux-x64-gnu (1.2.1)
+#### @napi-rs/canvas-linux-x64-gnu (1.0.13)
 
 **License:** MIT · **Homepage:** https://github.com/Brooooooklyn/canvas
 

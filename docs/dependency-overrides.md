@@ -9,7 +9,7 @@ gone, then run `bun install` and check `bun why <package>`.
 | Override          | Why                                                                                                                                                                                                                                    |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pdfjs-dist`      | pdfjs compares the API and Worker version strings exactly and fails the load on any difference, and its worker config is process-wide. Two copies in one process break whichever loads second. `pdf-parse` declares its own (5.4.296). |
-| `@napi-rs/canvas` | Goes with `pdfjs-dist`.                                                                                                                                                                                                                |
+| `@napi-rs/canvas` | Goes with `pdfjs-dist`. Held at 1.0.13: from 1.1.0 it draws a scan page in another way on some page sizes, and the piece cutter then cuts other pieces (see below).                                                                    |
 | `pg`              | drizzle-orm peers on `pg`. Two versions make two drizzle instances whose `SQL<>` types do not match: 273 type errors that look nothing like their cause. pg-boss 12 needs ^8.22.0.                                                     |
 
 `packages/files/package.json` names the same `pdfjs-dist` and `@napi-rs/canvas`
@@ -17,6 +17,19 @@ versions as the override. Move all four lines in one commit. Dependabot ignores
 the two packages (`.github/dependabot.yml`): it cannot move an override, and its
 update job failed on them while the two files differed (2026-12-14 to
 2026-12-31).
+
+`@napi-rs/canvas` stays at 1.0.13, the last version that draws a scan as 1.0
+did. pdfjs draws a scan of 200 DPI at 300 DPI with smoothing off. From 1.1.0
+the library smooths that image on some page sizes (2201 x 1614 pixels, letter
+size at 200 DPI) and takes the neighbour pixel on others. `cad/pdf_pieces.py`
+cuts that picture, so the pieces of the same scan change: one scan page on dev went
+from 100 pieces to 87 with 1.2.1 (v0.901.42 to v0.901.48). `pdfjs-dist`
+6.5.438 with 1.0.13 gave the old picture on every test page, byte for byte.
+`packages/files/src/scan-draw.test.ts` holds the smoothing on one page size.
+A new version needs more than that test: draw and cut the bench scans with the
+old and the new version, and compare the pieces. konva (`packages/app-build`)
+names `^1.1.0` as an optional peer; it draws in the browser and does not load
+this library.
 
 ## An exact pin in a package
 
