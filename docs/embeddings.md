@@ -257,7 +257,9 @@ removed worker finishes the job it holds first. The time budget is live the same
 way. The panel also shows the queue: working now, waiting, retrying, done in the
 last 10 minutes, dead-lettered (`GET/PATCH /api/embedding/extraction`). A host
 that sends extraction to a hosted model (no local CPU embedder) can run 8 or
-more; a CPU-only box should stay at 1 or 2.
+more; a CPU-only box should stay at 1 or 2. The values per server size (6 CPU /
+12 GB: 4 and 1 book; 8 CPU / 24 GB: 6 and 2 books) are in
+[`deploy.md`](./deploy.md) §0a.
 
 **The lane settings over HTTP and MCP.** Three settings, each a nullable
 column of the one `embedding_config` row; null falls back to its env value,
