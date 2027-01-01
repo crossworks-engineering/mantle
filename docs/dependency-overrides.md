@@ -88,3 +88,6 @@ own PR is red by design when it moves a pinned or patched package.
 The parser image's Python packages are apart from this: their versions are in
 `server/parser/requirements.txt`, and that file says how a new version is
 proven (the CAD tier tests, an image build, the bench drawings and PDFs).
+Their Python is the `cad-python` stage of the Dockerfile (docs/parser.md,
+"The CAD tier's Python"): a pinned archive per platform, moved by hand like
+Bun. Dependabot does not read it.

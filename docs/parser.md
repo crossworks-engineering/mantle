@@ -1583,10 +1583,46 @@ before it used the answer's 64 MB), the resolution, each piece's box on the
 page and the picture it is in, and the pictures. The client checks that every
 piece names a picture of its own page before a model sees any of it.
 
+## The CAD tier's Python
+
+The CAD venv (`/opt/cad`) runs on Python 3.15.3, not on Debian's python3
+(3.13 on Debian 13). The Python is a build of the python-build-standalone
+project (the builds that uv installs): the Dockerfile's `cad-python` stage
+takes one archive per platform, each pinned by its checksum, and unpacks it
+to `/opt/python`. `ezdxf-build` compiles ezdxf's C extensions with it (with
+Debian's gcc), and `parser-base` copies the folder into the parser image.
+The build holds its own OpenSSL, SQLite, libffi and libmpdec and needs only
+glibc, so it does not depend on the Debian release of the base image.
+
+Why this build and not the official `python` image (measured 2027-01-01, on
+the bench PDFs and in small loops): the official image's interpreter ran
+plain Python about 30% slower than Debian's python3 and than this build,
+and pdfplumber took 38% longer over the bench PDF set. It also has no
+compiled standard library files, so on the image's read-only root each
+Python process compiled them again, about 250 ms a start. The stage runs
+`compileall` for that reason.
+
+The stage removes what no code here uses: Tcl/Tk with tkinter and IDLE, and
+the `_dbm` module (Berkeley DB, Sleepycat license). `dbm` and `shelve` still
+work, on SQLite. The licenses of what stays are in `THIRD-PARTY-NOTICES.md`
+(`scripts/license-texts/python.txt` and `python-libs.txt`).
+
+A new Python is a change by hand, like Bun: the two `ADD` blocks (URL and
+checksum, from the release's `SHA256SUMS`), each `python3.15` in the
+Dockerfile, and the license texts if the build's set of libraries moved.
+Dependabot does not read those lines. The package versions are in
+`server/parser/requirements.txt`. `build-check` runs the CAD tier tests on
+the runner's own python3 (3.12 today), so each pin there needs a wheel for
+that Python too; the image build is the proof of 3.15.
+
 ## OpenCV: the picture reader
 
 The CAD venv (`/opt/cad`) also holds `opencv-python-headless` 5.0.0.93
 (OpenCV 5.0.0, Apache-2.0), for image steps on scan drawings with no model.
+It stays at 5.0 for now: 5.1 draws the number labels of `pdf_pieces.py` 1 to
+3 pixels wider, which moves pieces between the packed pictures that the
+vision step reads (`server/parser/requirements.txt` has the numbers). A test
+holds the label sizes.
 Its callers are `server/parser/cad/pdf_eye.py`, run by every read of the page
 facts (the PDF packages' steps and `/pdf/drawing`) on a picture of a raster page (`pdfEye` in `server/parser/src/cad.ts`),
 and `server/parser/cad/pdf_pieces.py`, run by the `/pdf/pieces` job (above):
