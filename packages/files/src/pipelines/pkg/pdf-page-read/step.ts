@@ -44,6 +44,9 @@
  * be done the page stays unread, the same way: it is never read from a
  * picture without its scan.
  *
+ * A page put in sideways (`state.pageTurns`) is drawn upright, for the read
+ * and for the person who opens its picture.
+ *
  * Since 2026-12-12 nobody reads the cut PDF. A later change that takes the
  * cut out must NOT raise this pipeline's version: the hash of an ask holds
  * the version (askHashOf, @mantle/content pipeline-agent.ts), so a new
@@ -62,6 +65,7 @@ import {
   PIPELINE_PAGE_NUMBER_MAX,
   PIPELINE_PICTURES_MAX_BYTES,
   VISION_WORKER,
+  pageTurnOf,
   type PipelineAskField,
   type PipelineCall,
   type PipelineStep,
@@ -177,15 +181,17 @@ export const step: PipelineStep = async (req, job) => {
     return { status: 'ok', calls: [], ...(capWarning.length > 0 ? { warnings: capWarning } : {}) };
   }
 
-  const windowOf = (pageNumber: number) => ({
+  /** The picture of page `n` of the file, drawn from its place in a PDF. */
+  const windowOf = (n: number, pageNumber: number) => ({
     pageNumber,
+    turn: pageTurnOf(req.state, n),
     scale: PAGE_DPI / 72,
     maxSide: MAX_SIDE,
     maxBytes: PICTURE_MAX_BYTES,
     largeImages: true,
   });
   const drawn = await job.pdfPictures(
-    here.map((n) => windowOf(n - from + 1)),
+    here.map((n) => windowOf(n, n - from + 1)),
     job.deadline,
   );
   const lost = here.findIndex((_, i) => !drawn[i]);
@@ -208,7 +214,11 @@ export const step: PipelineStep = async (req, job) => {
       cuts.set(n, null);
       continue;
     }
-    const cut = await job.pdfPageCut(n - from + 1, `${PAGE_ASK_KEY_PREFIX}${n}.pdf`, windowOf(1));
+    const cut = await job.pdfPageCut(
+      n - from + 1,
+      `${PAGE_ASK_KEY_PREFIX}${n}.pdf`,
+      windowOf(n, 1),
+    );
     if (cut?.picture) drawn[i] = cut.picture;
     cuts.set(n, cut?.bytes ?? null);
   }

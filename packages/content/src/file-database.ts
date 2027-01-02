@@ -109,6 +109,7 @@ import {
 import {
   bookScanEvidenceOf,
   bookScanPagesOf,
+  bookPageTurnsOf,
   bookVisionPagesOf,
   drawingLanePagesOf,
   drawingScanPagesOf,
@@ -1486,6 +1487,7 @@ export async function agentInputOf(
     scanPages?: number[];
     drawingPages?: number[];
     formPages?: number[];
+    pageTurns?: Record<string, 90 | 270>;
   };
 }> {
   const kind = pipelines.routerFor(ext) ? (await storedPdfOf(sqlite))?.kind : undefined;
@@ -1519,6 +1521,7 @@ export async function agentInputOf(
   const formPages = forms ? await formLanePagesOf(sqlite, formMax) : undefined;
   const drawingPages =
     kind !== undefined && !office && !forms ? await drawingLanePagesOf(sqlite) : null;
+  const pageTurns = office || forms ? bookPageTurnsOf(sqlite) : {};
   return {
     ...(kind !== undefined ? { kind } : {}),
     state: {
@@ -1527,6 +1530,7 @@ export async function agentInputOf(
       ...(scanPages.length > 0 ? { scanPages } : {}),
       ...(drawingPages ? { drawingPages } : {}),
       ...(formPages ? { formPages } : {}),
+      ...(Object.keys(pageTurns).length > 0 ? { pageTurns } : {}),
     },
   };
 }
@@ -1879,7 +1883,14 @@ async function runAgentWindowed(args: {
   const pagePictures = marked ? args.pagePictures : undefined;
   const toRead =
     marked && pagePictures
-      ? pagesToRead(marked, await pagePictures.done(), stored, args.corrected)
+      ? pagesToRead(
+          marked,
+          // A page turned upright is asked again: its row may be of the
+          // sideways picture. One of this picture is taken by hash, free.
+          new Set([...(await pagePictures.done())].filter((n) => !input.state.pageTurns?.[n])),
+          stored,
+          args.corrected,
+        )
       : marked;
   const reading = new Set(toRead ?? []);
   const donePages = marked ? marked.filter((n) => !reading.has(n)) : [];

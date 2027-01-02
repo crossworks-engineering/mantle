@@ -248,6 +248,10 @@ export type PageWindow = {
   /** The window in the shown page's frame (origin top left, fractions of
    *  the width and height): x0, y0, x1, y1. The whole page when left out. */
   box?: [number, number, number, number];
+  /** Degrees clockwise to turn the shown page before it is drawn (a scan
+   *  put in sideways: the tab Pages' Turn, ./pipelines/contract.ts pageTurnOf).
+   *  `box` is in the turned page. Left out: as shown. */
+  turn?: 90 | 270;
   /** Pixels a point (1/72 inch) wanted: 2 is 144 DPI, 300 / 72 is 300 DPI. */
   scale: number;
   /** The longest side of the picture in pixels, at most: the scale is
@@ -371,7 +375,8 @@ export async function renderPdfWindows(
           letGo();
           page = await doc.getPage(w.pageNumber);
         }
-        const base = page.getViewport({ scale: 1 });
+        const rotation = (page.rotate + (w.turn ?? 0)) % 360;
+        const base = page.getViewport({ scale: 1, rotation });
         const [x0, y0, x1, y1] = w.box ?? [0, 0, 1, 1];
         const wPt = (Math.min(1, x1) - Math.max(0, x0)) * base.width;
         const hPt = (Math.min(1, y1) - Math.max(0, y0)) * base.height;
@@ -388,6 +393,7 @@ export async function renderPdfWindows(
         const heightPx = Math.floor(hPt * scale);
         const viewport = page.getViewport({
           scale,
+          rotation,
           offsetX: -Math.max(0, x0) * base.width * scale,
           offsetY: -Math.max(0, y0) * base.height * scale,
         });

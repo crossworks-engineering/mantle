@@ -561,8 +561,10 @@ export const BUILTIN_PIPELINES = [
     // may say `decider` (M4, live), and Kind is then the answer's kind.
     // 1.3.4 (2026-11-27): the File tab's Rules version 6. 1.4.0
     // (2026-12-30): a scan with an old hidden OCR layer is a scanned page,
-    // no typed page.
-    version: '1.4.0',
+    // no typed page. 1.5.0 (2027-01-02): the Lines of a page whose text
+    // runs down the paper are counted along its text, and its Turn says how
+    // the Agents draw it upright.
+    version: '1.5.0',
     match: { ext: ['pdf'], kind: ['book'] },
     produces: { text: true, table: false, pages: true },
     // The lane: a PDF of BOOK_HEAVY_MIN_BYTES or more is heavy

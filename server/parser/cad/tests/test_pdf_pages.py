@@ -325,14 +325,47 @@ class PageBands(unittest.TestCase):
         return arr
 
     def test_band_lines_counts_the_lines_of_a_picture(self):
-        self.assertEqual(pdf_pages.band_lines(self.page(44), 150), 44)
+        self.assertEqual(pdf_pages.band_lines(self.page(44), 150), (44, False))
         # Drawn at 300 dots: counted at 150, the same lines.
-        self.assertEqual(pdf_pages.band_lines(self.page(30, dpi=300), 300), 30)
+        self.assertEqual(pdf_pages.band_lines(self.page(30, dpi=300), 300), (30, False))
         # A skew of a few pixels across the page keeps its rows.
-        self.assertEqual(pdf_pages.band_lines(self.page(40, skew=12), 150), 40)
+        self.assertEqual(pdf_pages.band_lines(self.page(40, skew=12), 150), (40, False))
+
+    def test_band_lines_counts_a_page_whose_text_runs_down_the_paper(self):
+        import numpy as np
+
+        page = self.page(44)
+        self.assertEqual(pdf_pages.band_lines(np.rot90(page), 150), (44, True))
+        self.assertEqual(pdf_pages.band_lines(np.rot90(page, 3), 150), (44, True))
+        # A table: the digits of a cell stand closer than its rows.
+        table = np.full((1240, 1754), 255, np.uint8)
+        for row in range(30):
+            for col in range(12):
+                for digit in range(4):
+                    y, x = 84 + row * 36, 90 + col * 130 + digit * 13
+                    table[y : y + 15, x : x + 8] = 0
+        table[80:1160:36, 80:1660] = 0
+        table[80:1160, 80:1660:130] = 0
+        self.assertEqual(pdf_pages.band_lines(table, 150), (30, False))
+        self.assertEqual(pdf_pages.band_lines(np.rot90(table), 150), (30, True))
+
+    @unittest.skipUnless(shutil.which("tesseract"), "Tesseract is missing")
+    def test_turn_of_says_which_turn_makes_a_page_upright(self):
+        import numpy as np
+        from PIL import Image, ImageDraw, ImageFont
+
+        im = Image.new("L", (1240, 1754), 255)
+        draw = ImageDraw.Draw(im)
+        for i in range(20):
+            draw.text((90, 100 + i * 50), "Measured wall thickness of pipe %d is good" % i, fill=0, font=ImageFont.load_default(28))
+        page = np.asarray(im)
+        self.assertEqual(pdf_pages.turn_of(np.rot90(page)), 90)
+        self.assertEqual(pdf_pages.turn_of(np.rot90(page, 3)), 270)
+        # Nothing to read: no turn.
+        self.assertIsNone(pdf_pages.turn_of(np.rot90(self.page(44))))
 
     def test_a_white_page_has_no_line(self):
-        self.assertEqual(pdf_pages.band_lines(self.page(0), 150), 0)
+        self.assertEqual(pdf_pages.band_lines(self.page(0), 150), (0, False))
 
 
 @unittest.skipUnless(HAVE, "pdfplumber, pypdfium2 or OpenCV is missing")
@@ -357,7 +390,7 @@ class Scans(unittest.TestCase):
 
     def test_the_pages_columns(self):
         cols = [c["name"] for c in self.tabs["Pages"]["columns"]]
-        self.assertEqual(cols, ["Page", "Paper", "Method", "Why", "Chars", "Lines", "Text"])
+        self.assertEqual(cols, ["Page", "Paper", "Method", "Why", "Chars", "Lines", "Text", "Turn"])
 
     def test_methods_and_why(self):
         got = {r["Page"]: (r["Method"], r["Why"]) for r in self.rows()}
@@ -436,11 +469,30 @@ class Scans(unittest.TestCase):
         self.assertEqual((c["text"], c["scan"], c["vision"], c["blank"], c["tables"]), (0, 8, 8, 1, 0))
         self.assertIn("8 scanned (the Scan reader), 0 for vision", self.input["description"])
 
-    def test_no_tesseract_is_run(self):
-        # The book reader runs no local OCR (owner decision 2026-11-19).
+    def test_tesseract_gives_no_text(self):
+        # The book reader keeps no local OCR (owner decision 2026-11-19): it
+        # only votes which way a sideways page is up, and its one call gives
+        # a count.
         src = open(pdf_pages.__file__).read()
-        self.assertNotIn("tesseract", src.lower())
-        self.assertNotIn("subprocess", src)
+        self.assertEqual(src.count("subprocess.run("), 1)
+        self.assertTrue(all(r["Text"] in (None, "") for r in self.rows()))
+
+    def test_an_upright_scan_has_no_turn(self):
+        self.assertEqual([r["Turn"] for r in self.rows()], [None] * 9)
+
+    @unittest.skipUnless(shutil.which("tesseract"), "Tesseract is missing")
+    def test_a_sideways_scan_says_its_turn(self):
+        from PIL import Image, ImageDraw, ImageFont
+
+        im = Image.new("L", (1754, 1240), 255)
+        draw = ImageDraw.Draw(im)
+        for i in range(20):
+            draw.text((90, 80 + i * 50), "Measured wall thickness of pipe %d is good" % i, fill=0, font=ImageFont.load_default(28))
+        pdf = os.path.join(self.dir, "sideways.pdf")
+        # Put in the scanner a quarter turn counter clockwise, and clockwise.
+        im.rotate(90, expand=True).save(pdf, save_all=True, append_images=[im.rotate(270, expand=True)], resolution=150)
+        tabs, _ = tabs_of(run(pdf)[0])
+        self.assertEqual([(r[5], r[7]) for r in tabs["Pages"]["rows"]], [(20, 90), (20, 270)])
 
 
 if __name__ == "__main__":

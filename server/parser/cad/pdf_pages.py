@@ -18,7 +18,9 @@ scans or typed text), one window of pages a job, page by page:
           vision, in the core) or `failed` (pdfium could not draw it:
           vision). Lines is the page's text lines by the ink bands of its
           picture (band_lines), the free evidence of the Scan reader's
-          check. The
+          check. Turn is the degrees clockwise (90 or 270) that make a page
+          whose text runs down the paper upright (turn_of); the Agents draw
+          the page turned, as a model reads a sideways table badly. The
           Agent draws the page itself and saves its picture with the text it
           read (G1): this Reader writes no page picture.
   blank   no text layer and no ink, or a speck with no line of text: nothing
@@ -45,17 +47,20 @@ Tables.
 The parser starts this file with the job's folder as its one argument
 (pythonStep, server/parser/src/pipeline-job.ts): request.json and in.bin in,
 result.json out. Libraries (MIT, Apache-2.0 or BSD only): pdfplumber and
-pdfminer.six (MIT), pypdfium2 (Apache-2.0 or BSD-3), numpy and Pillow. Never
+pdfminer.six (MIT), pypdfium2 (Apache-2.0 or BSD-3), numpy, OpenCV and
+Pillow; the program Tesseract (Apache-2.0). Never
 PyMuPDF, Camelot (Ghostscript) or Tabula.
 """
 
 from __future__ import annotations
 
 import difflib
+import io
 import json
 import math
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -98,6 +103,24 @@ FORM_DEPTH = 5
 BANDS_DPI = 150
 # A band of ink rows this tall or more is a line of text.
 BAND_MIN_ROWS = 4
+# A page whose text runs down the paper (a wide table on a tall sheet): the
+# next letter is above or below. Glyphs of these sides, in pixels at
+# BANDS_DPI, tell it; with fewer than the minimum the page counts as upright.
+GLYPH_SIDES = (7, 45)
+GLYPHS_MIN = 20
+GLYPHS_ASKED = 1000
+# Which of the two turns makes such a page upright: Tesseract reads it both
+# ways and the way with more sure words wins. Its words are only counted and
+# thrown away: no text of a page comes from it. Too few words or no clear
+# winner (handwriting, a faint copy): the page is not turned.
+TURN_WORD_CONF = 60
+TURN_WORDS_MIN = 5
+TURN_WORDS_RATIO = 2
+TURN_TIMEOUT_S = 20
+# The time a window spends on it, of its 240 seconds; the pages after it
+# are not turned, with a warning.
+TURNS_MAX_S = 150
+TURNS_CUT = "Some sideways pages were not turned upright: the time of this window for it ended."
 # The Why of a scanned page: the Scan reader reads it
 # (packages/content/src/book-pages.ts SCAN_WHY).
 SCAN_WHY = "scan"
@@ -473,11 +496,71 @@ def typed_short(pl):
         return False
 
 
+def runs_down(ink):
+    """Whether the text of a page runs down the paper: of its letters, more
+    have their next letter above or below than beside them. The letters of a
+    word stand closer than its lines, and the digits of a number closer than
+    the rows of a table, so this holds for a table and a form too."""
+    import cv2
+
+    _, _, stats, centres = cv2.connectedComponentsWithStats(ink.astype(np.uint8), connectivity=8)
+    w, h = stats[1:, 2], stats[1:, 3]
+    long, short = np.maximum(w, h), np.minimum(w, h)
+    at = centres[1:][(long >= GLYPH_SIDES[0]) & (long <= GLYPH_SIDES[1]) & (short >= 3)].astype(np.float32)
+    if len(at) < GLYPHS_MIN:
+        return False
+    beside = below = 0
+    asked = np.unique(np.linspace(0, len(at) - 1, min(len(at), GLYPHS_ASKED)).astype(int))
+    for part in np.array_split(asked, max(1, len(asked) // 200)):
+        apart = np.abs(at[part][:, None, :] - at[None, :, :])
+        far = apart.sum(axis=2)
+        far[np.arange(len(part)), part] = np.inf
+        dx, dy = apart[np.arange(len(part)), far.argmin(axis=1)].T
+        beside += int((dx > 2 * dy).sum())
+        below += int((dy > 2 * dx).sum())
+    return below > beside
+
+
+def sure_words(arr):
+    """How many words of 3 or more letters or digits Tesseract is sure of."""
+    png = io.BytesIO()
+    Image.fromarray(arr, "L").save(png, "PNG")
+    try:
+        done = subprocess.run(
+            ["tesseract", "stdin", "stdout", "--psm", "11", "--dpi", str(BANDS_DPI), "tsv"],
+            input=png.getvalue(),
+            capture_output=True,
+            timeout=TURN_TIMEOUT_S,
+            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+        )
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    cells = (ln.split("\t") for ln in done.stdout.decode("utf-8", "replace").splitlines()[1:])
+    return sum(
+        1
+        for c in cells
+        if len(c) == 12 and float(c[10]) >= TURN_WORD_CONF and sum(map(str.isalnum, c[11])) >= 3
+    )
+
+
+def turn_of(arr):
+    """The turn, in degrees clockwise, that makes a page whose text runs down
+    the paper upright: 90, 270, or None when neither way reads better."""
+    words = {90: sure_words(np.rot90(arr, 3)), 270: sure_words(np.rot90(arr))}
+    best, other = sorted(words, key=words.get, reverse=True)
+    if words[best] < max(TURN_WORDS_MIN, TURN_WORDS_RATIO * words[other]):
+        return None
+    return best
+
+
 def band_lines(arr, drawn_dpi):
     """The text lines of a scanned page with no OCR: the ink bands in ten
     vertical strips (a skew of a degree or two keeps its rows), counted on a
     picture of BANDS_DPI after a 3 px median (specks out), a run of
-    BAND_MIN_ROWS rows or more a line, the most of any strip. On a page too
+    BAND_MIN_ROWS rows or more a line, the most of any strip. A page whose
+    text runs down the paper is turned first (runs_down): its letters would
+    count as lines, two to three times too many. Returns (lines, whether the
+    text runs down the paper). On a page too
     faint or noisy it finds too few, never too many (the scan bench,
     2026-11-19): a low count only weakens the check it feeds."""
     from PIL import ImageFilter
@@ -488,6 +571,9 @@ def band_lines(arr, drawn_dpi):
         im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.BILINEAR)
     g = np.asarray(im.filter(ImageFilter.MedianFilter(3)))
     ink = g < 150
+    down = runs_down(ink)
+    if down:
+        ink = ink.T
     h, w = ink.shape
     best = 0
     for s in range(10):
@@ -504,7 +590,7 @@ def band_lines(arr, drawn_dpi):
                 n += 1
             run = 0
         best = max(best, n)
-    return best
+    return best, down
 
 
 def render(pdf, index, dpi):
@@ -766,6 +852,7 @@ def read_pages(path, job, opts, request):
     pages = {}
     warnings = []
     tables_by_page = {}
+    turns_s = 0.0
 
     pdf = pdfium.PdfDocument(path)
     try:
@@ -824,7 +911,7 @@ def read_pages(path, job, opts, request):
                     note(RENDER_FAILED)
                     continue
                 ink = float((arr < INK_LEVEL).mean())
-                lines = band_lines(arr, drawn) if ink > 0.0 else 0
+                lines, down = band_lines(arr, drawn) if ink > 0.0 else (0, False)
                 if ink == 0.0 or (ink < BLANK_INK_SHARE and lines == 0):
                     # No ink, or a speck with no line of text: no paid read.
                     pages[n] = {"paper": paper, "method": "blank", "text": ""}
@@ -832,6 +919,12 @@ def read_pages(path, job, opts, request):
                     # The Scan reader reads it (the Agent); a page its engine
                     # finds mostly a figure goes on to vision (the core).
                     pages[n] = {"paper": paper, "method": "vision", "why": SCAN_WHY, "lines": lines, "text": ""}
+                    if down and turns_s < TURNS_MAX_S:
+                        began = time.time()
+                        pages[n]["turn"] = turn_of(arr)
+                        turns_s += time.time() - began
+                    elif down:
+                        note(TURNS_CUT)
         finally:
             if doc is not None:
                 doc.close()
@@ -883,6 +976,7 @@ def build(read, state):
             nonspace(p["text"]),
             p.get("lines"),
             p["text"],
+            p.get("turn"),
         ]
         for n, p in sorted(pages.items())
     ]
@@ -897,6 +991,7 @@ def build(read, state):
                 num_col("Chars"),
                 num_col("Lines"),
                 text_col("Text"),
+                num_col("Turn"),
             ],
             "rows": page_rows,
         }

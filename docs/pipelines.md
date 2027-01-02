@@ -3544,8 +3544,14 @@ window of 50 pages or 50 MB a job). For each page:
   see its shape (`page_bands`: the ink bands of ten vertical strips, after a
   3 px median), and marked `vision` for the Agent with the column `Why`
   `scan` and its `Lines` (its text lines by those bands, the free evidence
-  of the Scan reader's check). A page pdfium cannot draw is `vision`, Why
-  `failed`;
+  of the Scan reader's check). A page whose text runs down the paper (1.5.0,
+  `runs_down`: the next letter of most letters is above or below) is counted
+  along its text, and gets a `Turn`, the degrees clockwise (90 or 270) that
+  make it upright: Tesseract reads it both ways, its sure words are counted
+  and thrown away, and the way with twice the words or more wins (`turn_of`).
+  With no clear winner the page stays as it lies. The Agents `pdf-page-read`
+  and `pdf-form-read` draw it turned. A page pdfium cannot draw is `vision`,
+  Why `failed`;
 - `blank`: no text layer and no ink, or under 0.1% ink and no line of text
   (a speck, a stamp): no paid ask for a white page.
 
@@ -3619,7 +3625,7 @@ picturesStampOf).
 A window whose text layer pdfminer cannot parse is drawn page by page, and
 its pages are marked for the Scan reader. The tab `Pages` holds one row a
 page: `Page` (of the original file), `Paper`, `Method`, `Why`, `Chars`,
-`Lines`, `Text`. The text is the pages with a `## Page N` line before each
+`Lines`, `Text`, `Turn`. The text is the pages with a `## Page N` line before each
 (a scanned page has no text of its own: the Agent's stands for it). The tab
 `File` holds the kind `book`, the rules version and the page count, written
 by the first window read (a lost window 1 does not lose the kind).

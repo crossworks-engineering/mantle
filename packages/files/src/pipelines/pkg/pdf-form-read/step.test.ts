@@ -119,6 +119,14 @@ describe('the step of pdf-form-read', () => {
     expect(checkStepResult(JSON.parse(JSON.stringify(result))).ok).toBe(true);
   });
 
+  it('a form put in sideways is drawn upright', async () => {
+    const { job, dir, drawn } = jobOf(formPdf(2));
+    await step(request('book', { formPages: [1, 2], pageTurns: { '2': 270 } }), job);
+    expect(drawn[0]!.map((w) => w.turn)).toEqual([undefined, 270]);
+    const png = readFileSync(path.join(dir, 'page-2.png'));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1584, 1224]);
+  });
+
   it('not mine: no named page, another kind, another type', async () => {
     const bytes = formPdf(1);
     for (const req of [

@@ -702,7 +702,12 @@ reader's too (below). Photos, screenshots and drawings keep vision.
 
 **The wiring.** The book reader `pdf-pages` (1.3.0) runs no OCR: a scanned
 page is drawn at 150 dpi to count its text lines from its ink (`band_lines`)
-and marked `vision`, Why `scan`, with its `Lines`. The Agent `pdf-page-read`
+and marked `vision`, Why `scan`, with its `Lines`. A page whose text runs down
+the paper (1.5.0) is counted along its text and gets a `Turn`, the degrees
+clockwise that make it upright; the Agents `pdf-page-read` and `pdf-form-read`
+draw it turned, as the models read a sideways table badly (rows slip, rows are
+left out). A page with a `Turn` is asked again on a run, also when it was done:
+the turned picture is a new ask one time, and free by its hash after that. The Agent `pdf-page-read`
 asks for each such page with its picture (and still cuts the page as a
 one-page PDF beside it, which marks the ask as a scanned page; the cut is no
 longer sent). The core's paid ask (`pipelineAskOf`,

@@ -31,6 +31,7 @@ import {
   PIPELINE_PAGE_NUMBER_MAX,
   PIPELINE_PICTURES_MAX_BYTES,
   VISION_WORKER,
+  pageTurnOf,
   type PipelineCall,
   type PipelineStep,
 } from '../../contract';
@@ -114,6 +115,8 @@ export const step: PipelineStep = async (req, job) => {
   const drawn = await job.pdfPictures(
     pages.map((pageNumber) => ({
       pageNumber,
+      // A form put in sideways is drawn upright.
+      turn: pageTurnOf(req.state, pageNumber),
       scale: PAGE_DPI / 72,
       maxSide: MAX_SIDE,
       // Past its share of the budget: a colour JPEG (quality 90).

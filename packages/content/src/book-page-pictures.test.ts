@@ -145,7 +145,10 @@ const pipelines = {
 } as unknown as BoxPipelines;
 
 /** A book of 40 pages whose reader marked `marked` for vision. */
-function book(marked: number[]): { fileId: string; bytes: Buffer; sha256: string } {
+function book(
+  marked: number[],
+  turns: Record<number, 90 | 270> = {},
+): { fileId: string; bytes: Buffer; sha256: string } {
   const fileId = randomUUID();
   const bytes = Buffer.from(`made-up book ${fileId}`);
   const sha256 = createHash('sha256').update(bytes).digest('hex');
@@ -165,8 +168,14 @@ function book(marked: number[]): { fileId: string; bytes: Buffer; sha256: string
             { name: 'Page', type: 'number' },
             { name: 'Method', type: 'text' },
             { name: 'Text', type: 'text' },
+            { name: 'Turn', type: 'number' },
           ],
-          rows: pages.map((n) => [n, marked.includes(n) ? 'vision' : 'text', `page ${n}`]),
+          rows: pages.map((n) => [
+            n,
+            marked.includes(n) ? 'vision' : 'text',
+            `page ${n}`,
+            turns[n] ?? null,
+          ]),
         },
       ]),
     }),
@@ -330,6 +339,22 @@ describe("a book's page pictures: render, read and save in the Agent's run", () 
     // done ones, which it neither draws nor asks.
     expect(h.states).toEqual([{ readerOptions: {}, visionPages: [2, 30], donePages: [30] }]);
     expect(s.saved.map((p) => [p.page, p.text])).toEqual([[2, 'the text of page-2']]);
+  });
+
+  it('a done page that lies sideways is drawn upright and asked again, the others are not', async () => {
+    const b = book([2, 30], { 30: 90 });
+    h.row = { sha256: b.sha256 };
+    await run(b, sink(new Set([2])).pictures);
+    h.events.length = 0;
+    h.states.length = 0;
+    // Both pages have a picture and a row now. Page 30 is drawn again (the
+    // step turns it); the same picture is the same ask, so nothing is paid.
+    const out = await run(b, sink(new Set([2, 30])).pictures);
+    expect(h.states).toEqual([
+      { readerOptions: {}, visionPages: [2, 30], pageTurns: { '30': 90 }, donePages: [2] },
+    ]);
+    expect(of('ask:')).toEqual([]);
+    expect(out).toMatchObject({ status: 'asked', made: 0, reused: 1 });
   });
 
   it('a corrected answer replaces the text of a page that is done, with no paid call; the other pages stay', async () => {

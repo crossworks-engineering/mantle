@@ -595,6 +595,17 @@ describe('renderPdfWindows', () => {
     expect(empty).toBeNull();
   });
 
+  it('turns a page clockwise before it is drawn; a box is in the turned page', async () => {
+    const [turned, part, back] = await renderPdfWindows(pdf([scanPage()]), [
+      { pageNumber: 1, scale: 1, turn: 90 },
+      { pageNumber: 1, scale: 1, turn: 270, box: [0, 0, 1, 0.5] },
+      { pageNumber: 1, scale: 1 },
+    ]);
+    expect(turned).toMatchObject({ widthPx: A4[1], heightPx: A4[0] });
+    expect(part).toMatchObject({ widthPx: A4[1], heightPx: Math.floor(A4[0] / 2) });
+    expect(back).toMatchObject({ widthPx: A4[0], heightPx: A4[1] });
+  });
+
   it('a window not started by the deadline is null, and the others are untouched', async () => {
     const out = await renderPdfWindows(
       pdf([scanPage()]),

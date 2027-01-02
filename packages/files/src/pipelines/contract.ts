@@ -127,6 +127,16 @@ export const PIPELINE_ASK_PAGE_MAX = 10_000;
  *  of a longer book is asked like any. */
 export const PIPELINE_PAGE_NUMBER_MAX = 10_000_000;
 
+/** The turn an Agent's step draws page `page` with (`state.pageTurns`, from
+ *  the book reader's tab Pages, Turn): degrees clockwise that make a scan put
+ *  in sideways upright, as a model reads a sideways table badly (rows slip,
+ *  rows are left out). Undefined: the page as it is shown. */
+export function pageTurnOf(state: unknown, page: number): 90 | 270 | undefined {
+  const turns = (state as { pageTurns?: Record<string, unknown> } | null | undefined)?.pageTurns;
+  const turn = turns?.[String(page)];
+  return turn === 90 || turn === 270 ? turn : undefined;
+}
+
 /** One field an ask wants: its name (the column of the Agent's tab) and a
  *  short hint for the model. */
 export type PipelineAskField = { name: string; hint?: string };

@@ -374,6 +374,26 @@ export async function bookScanPagesOf(sqlite: string, formMax: number): Promise<
   }
 }
 
+/**
+ * The pages of a book that lie sideways, with the turn in degrees clockwise
+ * that makes each upright (the tab Pages' Turn, pdf_pages.py turn_of): the
+ * Agents draw them turned. Empty when the tab has no Turn (a book read by
+ * pdf-pages before 1.5.0) or cannot be read.
+ */
+export function bookPageTurnsOf(sqlite: string): Record<string, 90 | 270> {
+  const out: Record<string, 90 | 270> = {};
+  try {
+    const [rows] = readTabColumns(sqlite, [{ tab: PAGES_TAB, columns: [PAGE_COLUMN, 'Turn'] }]);
+    for (const r of rows ?? []) {
+      const turn = Number(r.Turn);
+      if (turn === 90 || turn === 270) out[String(r[PAGE_COLUMN])] = turn;
+    }
+  } catch {
+    return {};
+  }
+  return out;
+}
+
 /** The most pages one evidence read takes: an Agent window's (15) and more. */
 export const SCAN_EVIDENCE_PAGES_MAX = 100;
 

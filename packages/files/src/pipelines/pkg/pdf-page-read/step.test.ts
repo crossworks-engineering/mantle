@@ -447,6 +447,23 @@ describe('the step of pdf-page-read', () => {
     ]);
   });
 
+  it('a page put in sideways is drawn upright, the others as they are', async () => {
+    const turns: unknown[] = [];
+    const { job } = jobOf(typedPdf(3), {
+      pdfPictures: async (windows) => {
+        turns.push(...windows.map((w) => [w.pageNumber, w.turn]));
+        return windows.map(() => null);
+      },
+    });
+    const state = { visionPages: [1, 2, 3], pageTurns: { '1': 90, '2': 270, '3': 45 } };
+    await step(request({ kind: KIND, state }), job);
+    expect(turns).toEqual([
+      [1, 90],
+      [2, 270],
+      [3, undefined],
+    ]);
+  });
+
   it('a page done is not drawn or asked; the option still counts it, so a run again reaches no further', async () => {
     const { job, drawn } = jobOf(typedPdf(4));
     const r = await step(
