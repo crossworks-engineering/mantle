@@ -7,8 +7,11 @@
 # on a box. This workflow runs the WHOLE lane once a night on main.
 #
 # Triggers:
-#   - schedule: each night at 01:17 UTC, on main (GitHub runs a schedule from
-#     the default branch only).
+#   - schedule: each day at 18:17 UTC, on main (GitHub runs a schedule from
+#     the default branch only). GitHub can start a scheduled run hours late:
+#     the first two runs, set for 01:17 UTC, started at 08:26 and 07:46 UTC.
+#     With 18:17 a run that is 7 hours late still ends before 02:00 UTC, so
+#     the result is there in the morning.
 #   - workflow_dispatch: a person starts it from the Actions tab, on any branch.
 #   - pull_request that changes this file: the change proves itself before it
 #     merges. No notice is sent for such a run.
@@ -26,7 +29,7 @@ name: nightly-test
 
 on:
   schedule:
-    - cron: '17 1 * * *'
+    - cron: '17 18 * * *'
   workflow_dispatch:
   pull_request:
     branches: ['main']
