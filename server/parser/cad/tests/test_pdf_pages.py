@@ -470,7 +470,7 @@ class Scans(unittest.TestCase):
         self.assertIn("8 scanned (the Scan reader), 0 for vision", self.input["description"])
 
     def test_tesseract_gives_no_text(self):
-        # The book reader keeps no local OCR (owner decision 2026-11-19): it
+        # The book reader keeps no local OCR text (owner decision 2026-11-19): it
         # only votes which way a sideways page is up, and its one call gives
         # a count.
         src = open(pdf_pages.__file__).read()

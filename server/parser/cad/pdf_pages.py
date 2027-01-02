@@ -109,7 +109,8 @@ BAND_MIN_ROWS = 4
 GLYPH_SIDES = (7, 45)
 GLYPHS_MIN = 20
 GLYPHS_ASKED = 1000
-# Which of the two turns makes such a page upright: Tesseract reads it both
+# Which of the two turns makes such a page upright (the one use of local OCR
+# here, owner decision 2027-01-02): Tesseract reads it both
 # ways and the way with more sure words wins. Its words are only counted and
 # thrown away: no text of a page comes from it. Too few words or no clear
 # winner (handwriting, a faint copy): the page is not turned.

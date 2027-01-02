@@ -3549,6 +3549,7 @@ window of 50 pages or 50 MB a job). For each page:
   along its text, and gets a `Turn`, the degrees clockwise (90 or 270) that
   make it upright: Tesseract reads it both ways, its sure words are counted
   and thrown away, and the way with twice the words or more wins (`turn_of`).
+  Owner decision 2027-01-02: local OCR only to find which way is up.
   With no clear winner the page stays as it lies. The Agents `pdf-page-read`
   and `pdf-form-read` draw it turned. A page pdfium cannot draw is `vision`,
   Why `failed`;
