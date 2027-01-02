@@ -24,6 +24,7 @@ import {
   askHashOf,
   checkAsks,
   formPagesNotWhole,
+  formRowOff,
   formRowsOf,
   formTextOf,
   type AgentAsk,
@@ -183,6 +184,38 @@ describe('the form question and its answer', () => {
   });
 });
 
+describe('formRowOff: the page text checks a form row', () => {
+  // The first row has no name: it is on the page before.
+  const text = [
+    'Point | Minimum | Measured',
+    ' | 0.250 | .41',
+    'P-1 | 0.250 | 0.432',
+    '| P-2 | 0.250 | .398 |',
+    'P-3 | 0.250 | ',
+    'Notes | none | none',
+    'P-9 0.5',
+  ].join('\n');
+
+  it('is off when the line of its label holds other numbers', () => {
+    expect(formRowOff('P-1', '0.41', text)).toBe(true);
+    expect(formRowOff('P-2', '0.432"', text)).toBe(true);
+  });
+
+  it('is not off when its number is there, written another way too', () => {
+    expect(formRowOff('P-1', '.4320 in', text)).toBe(false);
+    expect(formRowOff('p 2', '0.398', text)).toBe(false);
+  });
+
+  it('says nothing with no number, no table line of the label or no number in it', () => {
+    expect(formRowOff('P-1', 'good', text)).toBe(false);
+    expect(formRowOff('P-7', '0.41', text)).toBe(false);
+    expect(formRowOff('P-9', '0.41', text)).toBe(false);
+    expect(formRowOff('Notes', '7', text)).toBe(false);
+    expect(formRowOff('', '0.41', text)).toBe(false);
+    expect(formRowOff('P-1', '0.41', '')).toBe(false);
+  });
+});
+
 describe('agentFormRows: the tab Form fields is the store of paid answers', () => {
   const asksOf = (...files: string[]): AgentAsk[] =>
     checkAsks(
@@ -245,6 +278,25 @@ describe('agentFormRows: the tab Form fields is the store of paid answers', () =
     expect(again.calls).toEqual([]);
     expect(second.sheet!.rows).toEqual(out.sheet!.rows);
     expect([second.made, second.reused]).toEqual([0, 2]);
+  });
+
+  it('a row the page text contradicts is kept and not sure, a stored row too, with no call', async () => {
+    const asks = asksOf('a.png');
+    const { ask } = counting({ 'page-1': ok([field('P-1', '0.41'), field('P-2', '0.398')]) });
+    const first = await agentFormRows('Form fields', asks, [], ask);
+    const sure = (out: typeof first) => out.sheet!.rows.map((r) => [r[2], r[3], r[5]]);
+    expect(sure(first)).toEqual([
+      ['P-1', '0.41', 'yes'],
+      ['P-2', '0.398', 'yes'],
+    ]);
+    const texts = new Map([[1, ' | .41\nP-1 | .432\nP-2 | .398']]);
+    const stored = storedOf(first.sheet!.rows);
+    const again = await agentFormRows('Form fields', asks, stored, undefined, undefined, texts);
+    expect(sure(again)).toEqual([
+      ['P-1', '0.41', 'no'],
+      ['P-2', '0.398', 'yes'],
+    ]);
+    expect([again.made, again.reused]).toEqual([0, 1]);
   });
 
   it('a desktop agent gives a form page: its rows with no call, also after a stop', async () => {

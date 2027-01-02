@@ -1050,6 +1050,36 @@ export function formPagesNotWhole(
   };
 }
 
+/** The numbers of a text, as numbers: "0.432", ".432" and "0.4320" are one. */
+const numbersOf = (s: string): number[] => (s.match(/\d*\.?\d+/g) ?? []).map(Number);
+
+/** A label or a cell to compare: letters and digits only, in lower case. */
+const plainOf = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/**
+ * Whether the page's text says another value for a form row: the text has a
+ * table line (cells split by `|`) that starts with the row's label and holds
+ * a number, and no such line holds a number of the row's value. The form
+ * read moves the readings of a table one name down when the first row has no
+ * name (it is on the page before); the Scan reader's text keeps each line
+ * whole (measured 2027-01-02: the text had 162 of 164 readings right). A
+ * value with no number, or a label that starts no such line, says nothing.
+ */
+export function formRowOff(label: string, value: string, pageText: string): boolean {
+  const name = plainOf(label);
+  const wanted = numbersOf(value);
+  if (name === '' || wanted.length === 0) return false;
+  let seen = false;
+  for (const line of pageText.split('\n')) {
+    const [first, ...cells] = line.replace(/^\s*\|/, '').split('|');
+    if (cells.length === 0 || plainOf(first!) !== name) continue;
+    const there = numbersOf(cells.join(' '));
+    if (there.some((n) => wanted.includes(n))) return false;
+    seen ||= there.length > 0;
+  }
+  return seen;
+}
+
 /**
  * Answer the form asks, in order, and give the form Agent's one tab: the
  * money rule of agentRows, one row a field. An ask whose hash is in
@@ -1058,7 +1088,8 @@ export function formPagesNotWhole(
  * call. A page with no field keeps one row with its page, model and hash
  * alone, so a run again pays nothing for it. The first answer that is not
  * ok stops the calls: that ask and each one after it keeps the stored rows
- * of its page. With no `ask` no call is made.
+ * of its page. With no `ask` no call is made. A row that the text of its
+ * page contradicts (`pageTexts`, formRowOff) is kept, and is not sure.
  */
 export async function agentFormRows(
   tab: string,
@@ -1066,6 +1097,7 @@ export async function agentFormRows(
   stored: StoredRows,
   ask?: AgentAskFn,
   given?: AgentGivenFn,
+  pageTexts?: ReadonlyMap<number, string>,
 ): Promise<AgentRows> {
   type Row = (string | number | null)[];
   if (asks.length === 0) return { sheet: null, listSheet: null, made: 0, reused: 0 };
@@ -1088,8 +1120,18 @@ export async function agentFormRows(
     if (page !== null) byPage.set(page, [...(byPage.get(page) ?? []), row]);
   }
   const rows: Row[] = [];
-  const asPage = (page: number | null, from: readonly Row[]) =>
-    from.map((r) => [page, ...r.slice(1)]);
+  const [LABEL, VALUE, SURE] = (['Label', 'Value', 'Sure'] as const).map((c) =>
+    AGENT_FORM_COLUMNS.indexOf(c),
+  ) as [number, number, number];
+  /** The rows as rows of this page, each checked against the page's text. */
+  const asPage = (page: number | null, from: readonly Row[]): Row[] => {
+    const text = (page === null ? undefined : pageTexts?.get(page)) ?? '';
+    return from.map((r) => {
+      const row = [page, ...r.slice(1)];
+      if (formRowOff(String(r[LABEL] ?? ''), String(r[VALUE] ?? ''), text)) row[SURE] = 'no';
+      return row;
+    });
+  };
   let made = 0;
   let gave = 0;
   let reused = 0;
@@ -1109,7 +1151,9 @@ export async function agentFormRows(
       model,
       a.hash,
     ]);
-    return got.length > 0 ? got : [[a.page, null, null, null, null, null, model, a.hash]];
+    return got.length > 0
+      ? asPage(a.page, got)
+      : [[a.page, null, null, null, null, null, model, a.hash]];
   };
   /** The rows of an answer new in this run. */
   const take = (a: AgentAsk, out: PipelineAskOutput) => {

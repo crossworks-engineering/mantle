@@ -124,7 +124,7 @@ export async function filePagesOf(
  *  database at `sqlite`. Its rows are paid answers, kept by a stopped run
  *  too (the stamp entry says only whether every ask was answered). A tab
  *  that is not there (the Agent has not run) gives none. */
-function agentPagesAt(sqlite: string, pipelines: BoxPipelines): Map<number, string> {
+export function agentPagesAt(sqlite: string, pipelines: BoxPipelines): Map<number, string> {
   const out = new Map<number, string>();
   for (const agent of pipelines.agents) {
     const tab = agent.produces.tabs?.[0];

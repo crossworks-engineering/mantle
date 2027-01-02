@@ -1879,6 +1879,14 @@ writes its fields as rows.
   `check` or `choice`, with a label): the empty fields of a blank table are
   noise. 400 rows an ask at most (`PIPELINE_ASK_FORM_ROWS_MAX`); a section
   or label is cut at 200 characters, a value at a cell.
+- **The page's text as a check** (`formRowOff`, 2027-01-02). The form read
+  moves the readings of a table one name down when the first row has no name
+  (it is on the page before). The Scan reader's text of the page keeps each
+  line whole. So when that text has a table line that starts with the row's
+  label, and the line holds numbers but none of the row's value, the row is
+  kept and its Sure is `no`. No model call. A page with no page text yet has
+  no check; the next run of the Agent makes it, free for the kept answers. A
+  better question did not help: two were tried on 12 pages.
 - **The tab `Form fields`.** One tab, one row a field, for all the form
   pages of the file: `Page`, `Section`, `Label`, `Value`, `Kind`, `Sure`,
   `Model`, `Input hash`. SQL finds "every form whose uptime rating is 27"

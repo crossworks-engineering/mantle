@@ -115,6 +115,7 @@ import {
   drawingScanPagesOf,
   formLanePagesOf,
 } from './book-pages';
+import { agentPagesAt } from './page-passages';
 import { pagesToRead, windowPagePictures, type BookPagePictures } from './book-page-pictures';
 import {
   AGENT_HASH_COLUMN,
@@ -1733,7 +1734,14 @@ export async function runAgentOnFile(args: {
   // tab (plan page fd3aac43).
   const form = pipeline.produces.form === true;
   const out = form
-    ? await agentFormRows(tab, asks, storedOf(tab), args.ask, args.given)
+    ? await agentFormRows(
+        tab,
+        asks,
+        storedOf(tab),
+        args.ask,
+        args.given,
+        agentPagesAt(names.sqlite, pipelines),
+      )
     : await agentRows(
         tab,
         asks,
