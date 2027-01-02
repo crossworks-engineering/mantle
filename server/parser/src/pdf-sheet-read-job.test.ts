@@ -7,6 +7,7 @@
  *  - the job sends the bytes of each picture the asks name, PNGs of the
  *    asked size;
  *  - the longest side and the JPEG past a size reach the child;
+ *  - a part of the asks gives the same picture as the whole run;
  *  - a kind that is not the Agent's draws nothing.
  * No model. No client file.
  */
@@ -14,6 +15,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { AskPart } from '@mantle/files';
 import { PIPELINE_API, type PipelineStepRequest } from '@mantle/files/pipelines/contract';
 import { PIPELINE_PACKAGES, stepLoaderOf } from '@mantle/files/pipelines/pkg';
 import { jobPaths } from './jobs';
@@ -52,22 +54,22 @@ function drawing(pages: number): Buffer {
 const root = mkdtempSync(path.join(os.tmpdir(), 'parser-sheet-read-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const request = (kind: string): PipelineStepRequest => ({
+const request = (kind: string, askPart?: AskPart): PipelineStepRequest => ({
   api: PIPELINE_API,
   step: 1,
   file: { name: 'file.pdf', ext: 'pdf', size: 1, sha256: '0'.repeat(64) },
   options: {},
   asks: true,
   kind,
-  state: { readerOptions: {} },
+  state: { readerOptions: {}, ...(askPart ? { askPart } : {}) },
 });
 
-async function run(kind: string, pages: number) {
+async function run(kind: string, pages: number, askPart?: AskPart) {
   const p = jobPaths(mkdtempSync(path.join(root, 'job-')));
   writeFileSync(p.input, drawing(pages));
   const job = jobHandle(p, Date.now() + PICTURES_RESERVE_MS + 120_000);
   const { step } = await stepLoaderOf(PIPELINE_PACKAGES, 'pdf-sheet-read')!();
-  return { result: await step(request(kind), job), dir: p.dir, job };
+  return { result: await step(request(kind, askPart), job), dir: p.dir, job };
 }
 
 describe('pdf-sheet-read in a parser job', () => {
@@ -92,6 +94,16 @@ describe('pdf-sheet-read in a parser job', () => {
     expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
     // 420 mm at 200 DPI.
     expect(png.readUInt32BE(16)).toBe(Math.floor((1190.55 * 200) / 72));
+  }, 120_000);
+
+  it('a part of the asks: its picture is the one of the whole run, byte for byte', async () => {
+    const whole = await run('isometric', 2);
+    const all = await picturesOf(whole.dir, whole.result.calls ?? []);
+    const part = await run('isometric', 2, { after: 'page-2', max: 1, ms: 60_000 });
+    expect(part.result.state).toEqual({ askPart: { next: 'page-1-half-1' } });
+    const sent = await picturesOf(part.dir, part.result.calls ?? []);
+    expect(sent).toEqual(all.filter((p) => p.file === 'page-1-half-1.png'));
+    expect(sent).toHaveLength(1);
   }, 120_000);
 
   it('the longest side and the JPEG past a size reach the child', async () => {

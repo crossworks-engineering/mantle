@@ -38,6 +38,7 @@ import {
   fileDbPaths,
   fileDbRowsPath,
   removeFileDbRows,
+  askPartDoneOf,
   isFileSha256,
   isParserError,
   isParserUnavailable,
@@ -65,6 +66,8 @@ import {
   pdfFrameKindOf,
   withPageKinds,
   writeFileDbNone,
+  type AskPart,
+  type AskPartDone,
   type FileDbNoneWord,
   type FileTabsWriteInput,
   type PdfPageKind,
@@ -1578,8 +1581,9 @@ export type FileAgentRun =
       pictures?: number;
     }
   /** A look (`look`): the asks were given to the caller. Nothing was asked
-   *  and nothing was written. */
-  | { status: 'looked'; warnings: string[] }
+   *  and nothing was written. `next`: the look ended before the last ask of
+   *  the file, and goes on after this key (`lookPart`). */
+  | { status: 'looked'; warnings: string[]; next?: string }
   | {
       status: 'skipped';
       reason: 'no-sha' | 'no-database' | 'no-match' | 'not-agent' | RowSkip['reason'];
@@ -1587,11 +1591,63 @@ export type FileAgentRun =
 
 /** The caller's look at the asks of a run (`look`): the asks of the file,
  *  or of one page window of it, as a real run would make them, with the
- *  hashes of the rows the Agent's tab holds. `enough`: cut no more windows. */
+ *  hashes of the rows the Agent's tab holds. `enough`: cut no more windows.
+ *  `part`: these are only the asks after `lookPart.after`, not all asks. */
 export type AgentLookFn = (
   asks: readonly AgentAsk[],
   storedHashes: ReadonlySet<string>,
+  part?: boolean,
 ) => 'more' | 'enough';
+
+/** The time a look may draw pictures, over its parts. The client of a desktop
+ *  agent ends a call at 60 seconds; the job may wait for a parser slot
+ *  before it starts, and the pictures still have to travel. */
+export const LOOK_MS = 35_000;
+/** With less than this left, a look starts no other part. */
+const LOOK_PART_MIN_MS = 10_000;
+
+/**
+ * A look, part by part: one parser job for each part, until the caller has
+ * enough, the file has no more asks, or LOOK_MS is over (`next`: where to go
+ * on). Each part takes two times the asks of the one before it, so a file
+ * whose first asks are answered is passed in few jobs. A step that knows no
+ * parts gives every ask at the first job, as a run gets them.
+ */
+async function lookInParts(
+  look: AgentLookFn,
+  first: { after?: string; max: number } | undefined,
+  storedHashes: () => ReadonlySet<string>,
+  stepOf: (
+    part: AskPart | undefined,
+  ) => Promise<{ asks: AgentAsk[]; warnings: string[]; done: AskPartDone | null } | null>,
+): Promise<FileAgentRun> {
+  const end = Date.now() + LOOK_MS;
+  const warnings: string[] = [];
+  let after = first?.after;
+  for (let max = first?.max ?? 0; ; max *= 2) {
+    const ms = end - Date.now();
+    let step;
+    try {
+      step = await stepOf(first && { ...(after !== undefined ? { after } : {}), max, ms });
+    } catch (err) {
+      // The parts before this one stand; the next call meets the failure.
+      if (after === undefined || after === first?.after) throw err;
+      return { status: 'looked', warnings, next: after };
+    }
+    if (!step) return { status: 'skipped', reason: 'no-match' };
+    warnings.push(...step.warnings);
+    if (!step.done || step.done.unknown) {
+      look(step.asks, storedHashes());
+      return { status: 'looked', warnings };
+    }
+    const enough = look(step.asks, storedHashes(), true) === 'enough';
+    if (step.done.next === null) return { status: 'looked', warnings };
+    after = step.done.next;
+    if (enough || end - Date.now() < LOOK_PART_MIN_MS) {
+      return { status: 'looked', warnings, next: after };
+    }
+  }
+}
 
 /**
  * Run an Agent on one file (docs/pipelines.md, "Agents"): the one way its
@@ -1639,6 +1695,11 @@ export async function runAgentOnFile(args: {
   /** A look: the asks go to this function, as a real run would make them,
    *  and the run ends there. Nothing is asked and nothing is written. */
   look?: AgentLookFn;
+  /** A look takes the asks in parts: first the `max` asks after the ask
+   *  `after`. A step that draws only the part it is asked for
+   *  (@mantle/files pipelines/ask-part.ts) makes a slow file answer in the
+   *  time of a call. */
+  lookPart?: { after?: string; max: number };
   /** Where a book's page pictures are saved (G1): an Agent of page text
    *  that reads the pages a book reader marked (pdf-page-read) saves each
    *  page's picture with the text it read (./book-page-pictures.ts). */
@@ -1716,19 +1777,33 @@ export async function runAgentOnFile(args: {
     args.pageLive === true,
     formMax,
   );
-  const step = await agentStep(pipeline, bytes, stepFileOf(bytes, ext), state.options, input);
-  if (step.status === 'not_mine') return { status: 'skipped', reason: 'no-match' };
-  const asks = checkAsks(pipeline, step.asks, step.pictures);
   const storedOf = (name: string) => {
     const t = textTabAt(names.sqlite, name);
     return (t?.rows ?? []).map((r) =>
       Object.fromEntries(t!.columns.map((c, i) => [c.name, r[i] ?? null])),
     );
   };
+  const stepOf = (from: unknown) =>
+    agentStep(pipeline, bytes, stepFileOf(bytes, ext), state.options, { ...input, state: from });
   if (args.look) {
-    args.look(asks, hashesOf(storedOf(tab)));
-    return { status: 'looked', warnings: [...step.warnings] };
+    return lookInParts(
+      args.look,
+      args.lookPart,
+      () => hashesOf(storedOf(tab)),
+      async (askPart) => {
+        const step = await stepOf(askPart ? { ...input.state, askPart } : input.state);
+        if (step.status === 'not_mine') return null;
+        return {
+          asks: checkAsks(pipeline, step.asks, step.pictures),
+          warnings: step.warnings,
+          done: askPart ? askPartDoneOf(step.state) : null,
+        };
+      },
+    );
   }
+  const step = await stepOf(input.state);
+  if (step.status === 'not_mine') return { status: 'skipped', reason: 'no-match' };
+  const asks = checkAsks(pipeline, step.asks, step.pictures);
   // A form Agent (`produces.form`): one row a field of each page, in its one
   // tab (plan page fd3aac43).
   const form = pipeline.produces.form === true;

@@ -21,8 +21,10 @@ Kept simple on purpose:
     "Large image not read", as before;
   - no new picture is started after `seconds`: those done are written.
 
-Usage: pdf_shrink.py <in.pdf> <out.pdf> <max_pixels> <seconds>. Prints one
-JSON line: {"found": n, "shrunk": m}. out.pdf is written only when m > 0.
+Usage: pdf_shrink.py <in.pdf> <out.pdf> <max_pixels> <seconds> [pages].
+`pages` (1,2,7): only the pictures on these pages; left out, all of them.
+Prints one JSON line: {"found": n, "shrunk": m}. out.pdf is written only when
+m > 0.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -83,6 +86,56 @@ def large_images(objects: dict, max_pixels: int) -> list[tuple[str, dict, int, i
     return out
 
 
+def on_pages(objects: dict, pages: set[int]) -> set[str]:
+    """The names of the objects the pages `pages` (from 1) use: all that a page
+    names, but its parent and another page."""
+
+    def value(name: str):
+        obj = objects.get(name) or {}
+        return obj["value"] if "value" in obj else (obj.get("stream") or {}).get("dict")
+
+    def refs(v) -> list[str]:
+        if isinstance(v, str):
+            return ["obj:" + v] if re.fullmatch(r"\d+ \d+ R", v) else []
+        if isinstance(v, dict):
+            return [r for k, x in v.items() if k != "/Parent" for r in refs(x)]
+        return [r for x in v for r in refs(x)] if isinstance(v, list) else []
+
+    def walk(start: list[str], is_page) -> set[str]:
+        seen: set[str] = set()
+        todo = list(start)
+        while todo:
+            name = todo.pop()
+            if name not in seen and not is_page(name):
+                seen.add(name)
+                todo += refs(value(name))
+        return seen
+
+    # The pages in order: the leaves of the page tree, each with its
+    # resources: its own, or those nearest above it.
+    leaves: list[tuple[str, list[str]]] = []
+    root = value("obj:" + objects["trailer"]["value"]["/Root"]) or {}
+    todo = [(r, []) for r in refs(root.get("/Pages"))]
+    seen: set[str] = set()
+    while todo:
+        name, above = todo.pop()
+        node = value(name)
+        if name in seen or not isinstance(node, dict):
+            continue
+        seen.add(name)
+        if "/Resources" in node:
+            above = refs(node["/Resources"])
+        kids = node.get("/Kids")
+        if kids is None:
+            leaves.append((name, above))
+            continue
+        kids = value("obj:" + kids) if isinstance(kids, str) else kids
+        todo += [(r, above) for r in reversed(refs(kids))]
+    names = {name for name, _ in leaves}
+    start = [r for n, (name, above) in enumerate(leaves, 1) if n in pages for r in above + refs(value(name))]
+    return walk(start, names.__contains__)
+
+
 def is_gray(d: dict) -> bool:
     return d.get("/ImageMask") is True or d.get("/ColorSpace") in ("/DeviceGray", "/CalGray")
 
@@ -124,10 +177,13 @@ def draw(page, d: dict, scale: float, at: str) -> dict:
     }
 
 
-def shrink(src: str, out: str, max_pixels: int, seconds: float) -> dict:
+def shrink(src: str, out: str, max_pixels: int, seconds: float, pages: set[int] | None = None) -> dict:
     end = time.monotonic() + seconds
     head, objects = json.loads(qpdf("--json=2", "--json-key=qpdf", src))["qpdf"]
     found = large_images(objects, max_pixels)
+    if found and pages is not None:
+        used = on_pages(objects, pages)
+        found = [f for f in found if f[0] in used]
     todo = [f for f in found if not too_much_memory(*f[1:])]
     if not todo:
         return {"found": len(found), "shrunk": 0}
@@ -188,10 +244,11 @@ def shrink(src: str, out: str, max_pixels: int, seconds: float) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 5:
-        print("usage: pdf_shrink.py <in.pdf> <out.pdf> <max_pixels> <seconds>", file=sys.stderr)
+    if len(argv) not in (5, 6):
+        print("usage: pdf_shrink.py <in.pdf> <out.pdf> <max_pixels> <seconds> [pages]", file=sys.stderr)
         return 2
-    print(json.dumps(shrink(argv[1], argv[2], int(argv[3]), float(argv[4]))))
+    pages = {int(n) for n in argv[5].split(",")} if len(argv) == 6 else None
+    print(json.dumps(shrink(argv[1], argv[2], int(argv[3]), float(argv[4]), pages)))
     return 0
 
 

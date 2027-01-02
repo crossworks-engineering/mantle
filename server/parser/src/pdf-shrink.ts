@@ -32,13 +32,15 @@ const SHRINK_WRITE_MS = 30_000;
  * Make each picture of the PDF at `input` that declares more than `maxPixels`
  * smaller, in the file itself. Never throws: a file that could not be
  * changed (no qpdf or Python, a damaged file, no time) stays as it is, and
- * its read says "Large image not read", as before.
+ * its read says "Large image not read", as before. `pages` (from 1): only
+ * the pictures on these pages.
  */
 export async function shrinkLargeImages(
   input: string,
   dir: string,
   end: number,
   maxPixels: number = PDF_MAX_IMAGE_PIXELS,
+  pages?: readonly number[],
 ): Promise<void> {
   const out = path.join(dir, 'shrunk.pdf');
   try {
@@ -49,7 +51,14 @@ export async function shrinkLargeImages(
     if (drawMs <= 0) return;
     const ended = await runChild(
       pythonOf(),
-      [path.join(CAD_DIR, 'pdf_shrink.py'), input, out, String(maxPixels), String(drawMs / 1000)],
+      [
+        path.join(CAD_DIR, 'pdf_shrink.py'),
+        input,
+        out,
+        String(maxPixels),
+        String(drawMs / 1000),
+        ...(pages ? [pages.join(',')] : []),
+      ],
       {
         timeoutMs: drawMs + SHRINK_WRITE_MS,
         cwd: dir,

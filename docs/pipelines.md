@@ -1432,6 +1432,33 @@ and its picture, as a picture of the reply. One call gives at most 8 asks and ab
 goes on. An ask with a kept answer that its run has not written yet is
 counted in `waiting` and not given again.
 
+**One call draws only its own pictures.** The client of a desktop agent ends
+a call at 60 seconds. Before 2027-01-02 each call of the sheet read or the
+form read drew every picture of the file (up to 31, or 40) and gave one or
+two: a file of large scans took 60 to 240 seconds a call, so nobody could
+read it, with any `limit`. Now a look names the part it wants in the step's
+state (`state.askPart`: the asks after `after`, `max` at most, `ms` of time;
+`packages/files/src/pipelines/ask-part.ts`). The step draws those pictures,
+makes smaller only the images on their pages (`pdfShrinkImages` with
+`pages`), and says where to go on (`next`). Rules:
+
+- A picture of a part is the picture of a run, byte for byte, so the hash of
+  the ask is the same. The versions of the pipelines did not move.
+- A run names no part: it draws every picture in its own job, as before.
+- `limit` is the size of the first part. When its asks are all answered or
+  blank, the look takes the asks after them, two times as many each time, for
+  `LOOK_MS` (35 s) in all. So `asks` can be empty while `next` is set: call
+  again with `after: next`.
+- A picture that is not ready in the time ends the part before it. When not
+  one is ready, the call fails. A picture that cannot be drawn fails the
+  call, as it fails a run.
+- A step that knows no parts (an Agent of this box) gives every ask at once,
+  as before. An Agent in page windows (`pdf-page-read`) goes window by
+  window, as before.
+- One small difference: a part has the picture budget of a whole run (64
+  MB). On a file whose pictures pass it, a look can give an ask that the run
+  leaves out; its answer is then kept and not written.
+
 **`pipeline_answer`** (a write, an edit of the file as `pipeline_run` is)
 takes `{ hash, answer }` for each ask the agent read, and `model`, the name
 of the model that read them. It keeps the answers for the file in the
@@ -1615,7 +1642,9 @@ a dense page is the ask most likely to fail. The step counts the pages of
 the file and reads the size of each on paper (pdfjs, in the job, nothing
 drawn), so it draws only pages that are there. It draws all the pictures in
 one call of the child, page by page (each page whole, page 1's corner, then
-the page's halves), so the images of a page are decoded one time.
+the page's halves), so the images of a page are decoded one time. For a
+desktop agent it draws only the pictures of its call ("One call draws only
+its own pictures", above).
 
 **The halves.** A half is 55 percent of the page across its long side
 (`HALF`): left and right of a wide page, top and bottom of a tall one. The
@@ -2222,7 +2251,7 @@ checks its result, and writes `{ ok: true, result, pictures }`. The code is
 **The job handle.** `bytes()`, `dir` (the job's folder, the only place a
 step may write), `deadline`, `tabRows(tab)` for a Transformer, and the
 native helpers of the parser: `pdfEye`, `pdfPictures`, `pdfPagePieces`,
-`pdfShrinkImages` (called before `bytes()`: docs/parser.md, "A picture past
+`pdfShrinkImages` (called before the draw: docs/parser.md, "A picture past
 the pixel cap"),
 `pdfPage` (and `pdfPageCut`, the book's), `cadRender`, `dwfRender`. A step that does not need a helper does not touch
 it. A picture a write call names is a file in `dir`; the job sends its bytes,

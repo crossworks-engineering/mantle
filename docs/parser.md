@@ -1449,7 +1449,9 @@ its stored row still answers. The page read of a book has its own way
 (`pdfPageCut`, above).
 
 Only a file that declares such an image pays: 1 to 2 seconds and up to about
-600 MB for a sheet, in a child process, for at most 60 seconds a job. An
+600 MB for a sheet, in a child process, for at most 60 seconds a job. The
+sheet read and the form read name the pages they draw, so only the images on
+those pages are made smaller, not each one of a long file of scans. An
 image not done in that time, a JPEG 2000 that could take more than 1.5 GB to
 decode, or a file qpdf cannot rewrite stays as it is, and the File tab says
 `Large image not read`, as before. The versions of the pipelines did not

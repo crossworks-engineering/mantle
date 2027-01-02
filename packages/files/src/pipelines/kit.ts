@@ -41,6 +41,9 @@ export const PIPELINE_KIT_FILES: readonly string[] = [
   // The shapes, and the contract.
   'pipelines/shapes.ts',
   'pipelines/contract.ts',
+  // The part of its asks a PDF Agent draws for a desktop agent: the sheet
+  // read and the form read draw with it, the core names the part.
+  'pipelines/ask-part.ts',
   // The plan check, and the CAD sniffs.
   'mspdi-sniff.ts',
   'cad-sniff.ts',

@@ -54,6 +54,11 @@ def pdf_of(path, images, content, page=(400, 200)):
     for d, data in images:
         head = f"<< /Type /XObject /Subtype /Image {d} /Length {len(data)} >>\nstream\n"
         objs.append(head.encode() + data + b"\nendstream")
+    write_pdf(path, objs)
+
+
+def write_pdf(path, objs):
+    """A PDF of these objects, 1, 2, ...; the first is its catalog."""
     buf = bytearray(b"%PDF-1.4\n")
     offsets = []
     for i, o in enumerate(objs, 1):
@@ -189,6 +194,65 @@ class ShrinkLargeImages(unittest.TestCase):
         pdf_of(self.src, [(big, flate(HALF))], FULL)
         self.assertEqual(self.shrink(seconds=0), {"found": 1, "shrunk": 0})
         self.assertFalse(os.path.exists(self.out))
+
+    def test_pages_named_only_their_pictures_are_made_smaller(self):
+        gray = SIDES + "/ColorSpace /DeviceGray /BitsPerComponent 8"
+        data = flate(HALF)
+
+        def image(more=""):
+            head = f"<< /Type /XObject /Subtype /Image {gray} {more} /Length {len(data)} >>"
+            return head.encode() + b"\nstream\n" + data + b"\nendstream"
+
+        # Page 1 names its picture and a link to page 3; page 2 takes its
+        # picture from the resources above it; page 3 draws a form that holds
+        # one, with a mask; the pages are in two branches, out of order.
+        page = "<< /Type /Page /MediaBox [0 0 400 200] /Parent "
+        form = "<< /Type /XObject /Subtype /Form /BBox [0 0 1 1]"
+        write_pdf(
+            self.src,
+            [
+                b"<< /Type /Catalog /Pages 2 0 R >>",
+                b"<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 3 >>",
+                b"<< /Type /Pages /Parent 2 0 R /Kids [5 0 R 4 0 R] /Count 2 "
+                b"/Resources << /XObject << /Im0 7 0 R >> >> >>",
+                f"{page} 3 0 R /Contents 12 0 R >>".encode(),
+                f"{page} 3 0 R /Resources << /XObject << /Im0 8 0 R >> >> "
+                "/Annots [<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] "
+                "/Dest [6 0 R /Fit] >>] >>".encode(),
+                f"{page} 2 0 R /Resources << /XObject << /Fm0 9 0 R >> >> >>".encode(),
+                image(),
+                image(),
+                f"{form} /Resources << /XObject << /Im0 10 0 R >> >> /Length 0 >>\n"
+                "stream\n\nendstream".encode(),
+                image("/SMask 11 0 R"),
+                image(),
+                f"<< /Length {len(FULL)} >>\nstream\n{FULL}\nendstream".encode(),
+            ],
+        )
+        _, objects = json.loads(pdf_shrink.qpdf("--json=2", "--json-key=qpdf", self.src))["qpdf"]
+        images = {name for name, *_ in pdf_shrink.large_images(objects, CAP)}
+        self.assertEqual(len(images), 4)
+
+        def of(*pages):
+            used = pdf_shrink.on_pages(objects, set(pages))
+            return sorted(int(name.split(":")[1].split()[0]) for name in images & used)
+
+        self.assertEqual(of(1), [8])
+        self.assertEqual(of(2), [7])
+        self.assertEqual(of(3), [10, 11])
+        self.assertEqual(of(1, 2, 3), [7, 8, 10, 11])
+        self.assertEqual(of(9), [])
+        done = pdf_shrink.shrink(self.src, self.out, CAP, 60, {2})
+        self.assertEqual(done, {"found": 1, "shrunk": 1})
+        # The picture is the same as when all of them are made smaller.
+        every = os.path.join(self.dir, "every.pdf")
+        pdf_shrink.shrink(self.src, every, CAP, 60)
+
+        def data_of(path):
+            return pdf_shrink.qpdf("--show-object=7", "--raw-stream-data", path)
+
+        self.assertEqual(data_of(self.out), data_of(every))
+        self.assertNotEqual(data_of(self.out), data_of(self.src))
 
     def test_a_large_jpeg_2000_that_would_not_fit_in_memory_is_left(self):
         jpx = {"/Filter": "/JPXDecode"}

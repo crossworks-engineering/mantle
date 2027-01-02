@@ -25,13 +25,16 @@
  * `not_mine`. The title block corner is of the first page read.
  *
  * The step writes nothing but its pictures, keeps no state and has no
- * second step: the core makes the paid calls and writes the rows.
+ * second step: the core makes the paid calls and writes the rows. For a
+ * desktop agent it draws only the part of its asks the core names
+ * (../../../ask-part.ts).
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { PDF_WINDOW_MAX_IMAGE_PIXELS, withPdf } from '../../../../pdf-open';
+import { withPdf } from '../../../../pdf-open';
 import { titleBlockOf } from '../../../../pdf-rows';
 import type { RenderFn } from '../../../../pdf-drawing';
+import { askPartOf, drawAsks } from '../../../ask-part';
 import {
   PIPELINE_ASK_FIELDS_MAX,
   PIPELINE_PAGE_NUMBER_MAX,
@@ -170,6 +173,7 @@ export function drawingPagesOf(state: unknown): number[] | null {
 }
 
 export const step: PipelineStep = async (req, job) => {
+  const startedAt = Date.now();
   const ext = (req.file?.ext ?? '').toLowerCase();
   if (ext !== 'pdf' || req.kind === undefined || !KINDS.includes(req.kind)) {
     return { status: 'not_mine' };
@@ -177,8 +181,6 @@ export const step: PipelineStep = async (req, job) => {
   const named = drawingPagesOf(req.state);
   if (req.kind === 'book' && !named?.length) return { status: 'not_mine' };
   const fields = fieldsOf(req.options);
-  // A sheet scanned as one picture past the cap of the draw is drawn too.
-  await job.pdfShrinkImages(PDF_WINDOW_MAX_IMAGE_PIXELS);
   // The pages there are, up to the cap, and the shape of each on paper
   // (page 1's size places the corner; each page's halves follow its shape):
   // a page that is there and gives no picture is told apart from one past
@@ -226,31 +228,58 @@ export const step: PipelineStep = async (req, job) => {
 
   // One draw, page by page (the pictures of a page one after the other, so
   // its images are decoded one time): each page whole, page 1's corner,
-  // then the page's two halves.
-  type Ask = { key: string; page: number; list: boolean; order: number };
+  // then the page's two halves. A part of the asks is drawn in the order
+  // they are asked.
+  type Ask = {
+    key: string;
+    page: number;
+    list: boolean;
+    order: number;
+    window: ReturnType<typeof picture>;
+  };
   const first = shapes[0]!;
-  const asks: Ask[] = [];
-  const windows: ReturnType<typeof picture>[] = [];
+  const inPages: Ask[] = [];
   for (const shape of shapes) {
     const n = shape.n;
-    asks.push({ key: `page-${n}`, page: n, list: true, order: 1 });
-    windows.push(picture(n, PAGE_DPI / 72));
+    const whole = picture(n, PAGE_DPI / 72);
+    inPages.push({ key: `page-${n}`, page: n, list: true, order: 1, window: whole });
     if (shape === first) {
-      asks.push({ key: `page-${n}-title-block`, page: n, list: false, order: 0 });
-      windows.push(picture(n, CORNER_DPI / 72, cornerOf(first.widthMm, first.heightMm, box)));
+      const corner = cornerOf(first.widthMm, first.heightMm, box);
+      inPages.push({
+        key: `page-${n}-title-block`,
+        page: n,
+        list: false,
+        order: 0,
+        window: picture(n, CORNER_DPI / 72, corner),
+      });
     }
     for (const [h, half] of halvesOf(shape.wide).entries()) {
-      asks.push({ key: `page-${n}-half-${h + 1}`, page: n, list: true, order: 2 });
-      windows.push(picture(n, PAGE_DPI / 72, half));
+      inPages.push({
+        key: `page-${n}-half-${h + 1}`,
+        page: n,
+        list: true,
+        order: 2,
+        window: picture(n, PAGE_DPI / 72, half),
+      });
     }
   }
-  const drawn = await job.pdfPictures(windows, job.deadline);
-  const lost = asks.findIndex((_, i) => !drawn[i]);
-  if (lost >= 0) {
+  // The asks: the title block first, then each page whole, then the
+  // halves. A dense page's list may fail its ask, and a failed ask stops
+  // the asks after it; the picture budget is spent in the same order.
+  const inOrder = (a: Ask, b: Ask) => a.order - b.order || a.page - b.page;
+  const part = askPartOf(req.state);
+  const out = await drawAsks(
+    job,
+    part ? [...inPages].sort(inOrder) : inPages,
+    (a) => a.window,
+    part,
+    startedAt,
+  );
+  if ('lost' in out) {
     return failed(
-      asks[lost]!.order === 0
+      out.lost.order === 0
         ? `The title block of page ${first.n} could not be drawn.`
-        : `Page ${asks[lost]!.page} could not be drawn.`,
+        : `Page ${out.lost.page} could not be drawn.`,
     );
   }
 
@@ -280,10 +309,13 @@ export const step: PipelineStep = async (req, job) => {
       input: { picture: file, fields, page: ask.page, ...(ask.list ? { list: true } : {}) },
     });
   };
-  // The asks: the title block first, then each page whole, then the
-  // halves. A dense page's list may fail its ask, and a failed ask stops
-  // the asks after it; the picture budget is spent in the same order.
-  const order = asks.map((_, i) => i).sort((a, b) => asks[a]!.order - asks[b]!.order || a - b);
-  for (const i of order) await add(asks[i]!, drawn[i]!);
-  return { status: 'ok', calls, ...(warnings.length > 0 ? { warnings } : {}) };
+  const drawn = out.asks.map((ask, i) => ({ ask, picture: out.drawn[i]! }));
+  drawn.sort((a, b) => inOrder(a.ask, b.ask));
+  for (const d of drawn) await add(d.ask, d.picture);
+  return {
+    status: 'ok',
+    calls,
+    ...(out.part ? { state: { askPart: out.part } } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
+  };
 };

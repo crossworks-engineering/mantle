@@ -347,6 +347,84 @@ describe('the step of pdf-sheet-read', () => {
     };
   }
 
+  describe('a part of the asks, for a desktop agent (state.askPart)', () => {
+    const part = (p: Record<string, unknown>) => ({ askPart: { max: 2, ms: 60_000, ...p } });
+    const keys = (r: { calls?: readonly unknown[] }) => inputs(r.calls).map((c) => c.key);
+
+    it('draws only its asks and shrinks only their pages; every part together is the run, byte for byte', async () => {
+      const pdf = drawingPdf(3, A3, [2]);
+      const whole = jobOf(pdf);
+      const run = await step(request('scan'), whole.job);
+      expect(run.state).toBeUndefined();
+      const got: string[] = [];
+      const warnings: string[] = [];
+      let after: string | undefined;
+      const windows: number[] = [];
+      const shrunk: unknown[] = [];
+      for (;;) {
+        const { job, dir, drawn } = jobOf(pdf);
+        const out = await step(request('scan', {}, part(after ? { after } : {})), {
+          ...job,
+          pdfShrinkImages: async (_max, pages) => void shrunk.push(pages),
+        });
+        expect(checkStepResult(JSON.parse(JSON.stringify(out))).ok).toBe(true);
+        for (const key of keys(out)) {
+          const at = `${key}.png`;
+          expect(
+            readFileSync(path.join(dir, at)).equals(readFileSync(path.join(whole.dir, at))),
+          ).toBe(true);
+        }
+        got.push(...keys(out));
+        warnings.push(...(out.warnings ?? []));
+        windows.push(drawn[0]!.length);
+        const { next } = (out.state as { askPart: { next: string | null } }).askPart;
+        if (next === null) break;
+        after = next;
+      }
+      expect(got).toEqual(keys(run));
+      expect(warnings.sort()).toEqual([...run.warnings!].sort());
+      expect(windows).toEqual([2, 2, 2, 2, 2]);
+      expect(shrunk).toEqual([[1], [2, 3], [1], [2], [3]]);
+    });
+
+    it('an unknown `after` draws nothing and says so; the last ask has nothing after it', async () => {
+      const { job, drawn } = jobOf(drawingPdf(1));
+      const ask = (after: string) => step(request('scan', {}, part({ after })), job);
+      expect(await ask('page-9')).toEqual({
+        status: 'ok',
+        calls: [],
+        state: { askPart: { unknown: true, next: null } },
+      });
+      expect(await ask('page-1-half-2')).toEqual({
+        status: 'ok',
+        calls: [],
+        state: { askPart: { next: null } },
+      });
+      expect(drawn).toEqual([]);
+    });
+
+    it('late: the pictures that are ready are the part; not one ready, or one that cannot be drawn, fails', async () => {
+      const three = drawingPdf(3);
+      const halves = (w: PageWindow) => w.pageNumber === 1 && w.box?.[0] === 0;
+      const late = await step(
+        request('scan', {}, part({ max: 8, ms: 1_000 })),
+        lossyJob(three, halves),
+      );
+      expect(keys(late)).toEqual(['page-1-title-block', 'page-1', 'page-2', 'page-3']);
+      expect(late.state).toEqual({ askPart: { next: 'page-3' } });
+      expect(
+        await step(
+          request('scan', {}, part({ ms: 1_000 })),
+          lossyJob(three, () => true),
+        ),
+      ).toMatchObject({ status: 'failed' });
+      expect(await step(request('scan', {}, part({ max: 8 })), lossyJob(three, halves))).toEqual({
+        status: 'failed',
+        warnings: ['Page 1 could not be drawn.'],
+      });
+    });
+  });
+
   it('a page that is there and gives no picture fails the run: nothing is asked or written', async () => {
     // The time ran out, the child was stopped, or pdfjs cannot draw it: a
     // run that wrote fewer asks would replace the paid rows of the others.

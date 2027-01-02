@@ -44,6 +44,10 @@ const h = vi.hoisted(() => ({
   pictures: new Map<string, Buffer>(),
   /** The calls the step returns. */
   calls: [] as unknown[],
+  /** A step that draws its asks in parts (`state.askPart`). */
+  inParts: false,
+  /** The parser job that throws, by its number in a test (from 1). */
+  failAt: 0,
   /** The requests the step got, in order. */
   requests: [] as Record<string, unknown>[],
   row: {
@@ -68,6 +72,17 @@ vi.mock('@mantle/files', async (orig) => ({
     async (_body: unknown, _p: unknown, request: Record<string, unknown>) => {
       h.events.push('step');
       h.requests.push(request);
+      if (h.failAt === h.requests.length) throw new Error('a made-up failure of the job');
+      const part = (request.state as { askPart?: { after?: string; max: number } }).askPart;
+      if (h.inParts && part) {
+        const keys = (h.calls as { key: string }[]).map((c) => c.key);
+        const from = part.after === undefined ? 0 : keys.indexOf(part.after) + 1;
+        const unknown = part.after !== undefined && from === 0;
+        const calls = unknown ? [] : h.calls.slice(from, from + part.max);
+        const next = !unknown && from + part.max < keys.length ? keys[from + part.max - 1]! : null;
+        const askPart = { next, ...(unknown ? { unknown: true } : {}) };
+        return { result: { status: 'ok', calls, state: { askPart } }, pictures: h.pictures };
+      }
       return { result: { status: 'ok', calls: h.calls }, pictures: h.pictures };
     },
   ),
@@ -237,6 +252,9 @@ describe('an Agent run on a file database', () => {
     h.notifyThrows = false;
     h.offIn = [];
     h.options = {};
+    h.inParts = false;
+    h.failAt = 0;
+    h.requests.length = 0;
     expect(await read([['Format', 'made-up']])).toMatchObject({ status: 'built' });
     h.notified.length = 0;
   });
@@ -315,6 +333,89 @@ describe('an Agent run on a file database', () => {
       expect(rowsOf('Drawing')).toEqual([['Format', 'made-up, new']]);
       expect(rowsOf('Title block')).toEqual([]);
       expect(h.notified).toEqual([]);
+    });
+  });
+
+  describe('a look (a desktop agent): the asks in parts', () => {
+    /** Look from `after` on for `want` asks: what the caller was given. */
+    const look = async (want: number, lookPart?: { after?: string; max: number }) => {
+      const given: string[] = [];
+      const parts: boolean[] = [];
+      const out = await fd.runAgentOnFile({
+        fileId,
+        ownerId,
+        sha256,
+        bytes,
+        filename: 'sheet.csv',
+        pipeline: { ...AGENT, needs: { weight: 'light', workers: { vision: 9 } } },
+        pipelines: {
+          ...pipelines,
+          agents: [{ ...AGENT, needs: { weight: 'light', workers: { vision: 9 } } }],
+        } as BoxPipelines,
+        ask: paid,
+        look: (asks, stored, part) => {
+          parts.push(part === true);
+          given.push(...asks.filter((a) => !stored.has(a.hash)).map((a) => a.key));
+          return given.length >= want ? 'enough' : 'more';
+        },
+        ...(lookPart ? { lookPart } : {}),
+      });
+      return { out, given, parts };
+    };
+    const partsAsked = () =>
+      h.requests.map((r) => (r.state as { askPart?: { after?: string; max: number } }).askPart);
+
+    it('one part when it gives enough; `next` says where to go on, and nothing is written', async () => {
+      h.inParts = true;
+      const a = await look(1, { max: 1 });
+      expect(a).toMatchObject({ out: { status: 'looked', next: 'sheet' }, given: ['sheet'] });
+      const b = await look(1, { max: 1, after: 'sheet' });
+      expect(b.given).toEqual(['right-side']);
+      expect(b.out).toEqual({ status: 'looked', warnings: [] });
+      expect(partsAsked()).toEqual([
+        { max: 1, ms: expect.any(Number) },
+        { max: 1, after: 'sheet', ms: expect.any(Number) },
+      ]);
+      expect(asksMade()).toEqual([]);
+      expect(rowsOf('Title block')).toEqual([]);
+    });
+
+    it('answered asks: it goes on by itself, each part two times as large', async () => {
+      await run();
+      h.requests.length = 0;
+      h.inParts = true;
+      h.calls = [...h.calls, ask('c', 'c.png'), ask('d', 'd.png')];
+      h.pictures = new Map([...h.pictures, ['c.png', PNG('ccc')], ['d.png', PNG('dddd')]]);
+      const a = await look(2, { max: 1 });
+      expect(a).toMatchObject({ given: ['c', 'd'], parts: [true, true, true] });
+      expect(a.out).toEqual({ status: 'looked', warnings: [] });
+      expect(partsAsked().map((p) => p?.max)).toEqual([1, 2, 4]);
+    });
+
+    it('a job that fails after a part: the part stands; the first one fails the look', async () => {
+      h.inParts = true;
+      h.failAt = 2;
+      expect(await look(2, { max: 1 })).toMatchObject({
+        out: { status: 'looked', next: 'sheet' },
+        given: ['sheet'],
+      });
+      h.failAt = 3;
+      await expect(look(2, { max: 1, after: 'sheet' })).rejects.toThrow('a made-up failure');
+    });
+
+    it('a step that knows no parts, and a look with none, give every ask at once', async () => {
+      expect(await look(1, { max: 1 })).toMatchObject({
+        out: { status: 'looked' },
+        given: ['sheet', 'right-side'],
+        parts: [false],
+      });
+      expect((await look(1)).parts).toEqual([false]);
+      expect(partsAsked()[1]).toBeUndefined();
+      h.inParts = true;
+      expect(await look(1, { max: 1, after: 'none' })).toMatchObject({
+        given: [],
+        parts: [false],
+      });
     });
   });
 

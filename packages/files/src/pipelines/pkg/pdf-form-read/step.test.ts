@@ -199,6 +199,19 @@ describe('the step of pdf-form-read', () => {
     );
   });
 
+  it('a part of the asks, for a desktop agent: only its pages are drawn', async () => {
+    const { job, drawn } = jobOf(formPdf(4));
+    const ask = (askPart: Record<string, unknown>) =>
+      step(request('scan', { formPages: [1, 2, 4], askPart: { ms: 60_000, ...askPart } }), job);
+    const one = await ask({ max: 2 });
+    expect(asks(one.calls).map((a) => a.key)).toEqual(['page-1', 'page-2']);
+    expect(one.state).toEqual({ askPart: { next: 'page-2' } });
+    const two = await ask({ max: 2, after: 'page-2' });
+    expect(asks(two.calls).map((a) => a.key)).toEqual(['page-4']);
+    expect(two.state).toEqual({ askPart: { next: null } });
+    expect(drawn.map((w) => w.map((x) => x.pageNumber))).toEqual([[1, 2], [4]]);
+  });
+
   it('a file pdfjs cannot open fails, and nothing is asked', async () => {
     const { job } = jobOf(Buffer.from('%PDF-1.4 not a pdf'));
     expect(await step(request('book', { formPages: [1] }), job)).toEqual({

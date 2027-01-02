@@ -318,6 +318,7 @@ export {
   type StepJob,
 } from './pipelines/contract';
 export { checkStepResult } from './pipelines/step-check';
+export { askPartDoneOf, type AskPart, type AskPartDone } from './pipelines/ask-part';
 export { bodyCutLine, tabHeadLine, tabRowLine, tabRowsOf } from './pipelines/tabs-body';
 export {
   extractorRefusesFile,

@@ -20,11 +20,13 @@
  * with its own fixed question (ASK_FORM_QUESTION, pipeline-agent.ts), and
  * checks the answer as data. The step writes nothing but its pictures,
  * keeps no state and has no second step: the core makes the paid calls and
- * writes the rows.
+ * writes the rows. For a desktop agent it draws only the part of its asks
+ * the core names (../../ask-part.ts).
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { PDF_WINDOW_MAX_IMAGE_PIXELS, withPdf } from '../../../pdf-open';
+import { withPdf } from '../../../pdf-open';
+import { askPartOf, drawAsks } from '../../ask-part';
 import {
   PAGE_ASK_KEY_PREFIX,
   PIPELINE_FORM_PAGES_MAX,
@@ -95,14 +97,13 @@ export function formPagesOf(state: unknown): number[] {
 }
 
 export const step: PipelineStep = async (req, job) => {
+  const startedAt = Date.now();
   const ext = (req.file?.ext ?? '').toLowerCase();
   if (ext !== 'pdf' || req.kind === undefined || !KINDS.includes(req.kind)) {
     return { status: 'not_mine' };
   }
   const named = formPagesOf(req.state);
   if (named.length === 0) return { status: 'not_mine' };
-  // A form scanned as one picture past the cap of the draw is drawn too.
-  await job.pdfShrinkImages(PDF_WINDOW_MAX_IMAGE_PIXELS);
   // The named pages that are there, up to the cap. No page is drawn here.
   const pages = await withPdf(await job.bytes(), {}, async ({ doc }) =>
     named.filter((n) => n <= doc.numPages).slice(0, pagesOf(req.options)),
@@ -112,30 +113,31 @@ export const step: PipelineStep = async (req, job) => {
   const failed = (why: string) => ({ status: 'failed' as const, warnings: [why] });
   if (!pages) return failed('The file could not be opened.');
   if (pages.length === 0) return { status: 'not_mine' };
-  const drawn = await job.pdfPictures(
-    pages.map((pageNumber) => ({
-      pageNumber,
+  const out = await drawAsks(
+    job,
+    pages.map((page) => ({ key: `${PAGE_ASK_KEY_PREFIX}${page}`, page })),
+    ({ page }) => ({
+      pageNumber: page,
       // A form put in sideways is drawn upright.
-      turn: pageTurnOf(req.state, pageNumber),
+      turn: pageTurnOf(req.state, page),
       scale: PAGE_DPI / 72,
       maxSide: MAX_SIDE,
       // Past its share of the budget: a colour JPEG (quality 90).
       maxBytes: PAGE_SHARE_BYTES,
       // A scanned form is one large image: it is drawn, not white.
       largeImages: true,
-    })),
-    job.deadline,
+    }),
+    askPartOf(req.state),
+    startedAt,
   );
-  const lost = pages.findIndex((_, i) => !drawn[i]);
-  if (lost >= 0) return failed(`Page ${pages[lost]} could not be drawn.`);
+  if ('lost' in out) return failed(`Page ${out.lost.page} could not be drawn.`);
 
   const calls: PipelineCall[] = [];
   const warnings: string[] = [];
   /** The bytes of pictures the run may still send (the parser's budget). */
   let left = PIPELINE_PICTURES_MAX_BYTES;
-  for (const [i, n] of pages.entries()) {
-    const p = drawn[i]!;
-    const key = `${PAGE_ASK_KEY_PREFIX}${n}`;
+  for (const [i, { key, page: n }] of out.asks.entries()) {
+    const p = out.drawn[i]!;
     // A picture with nothing drawn on it is never read: the model would
     // answer for a white page.
     if (p.blank) {
@@ -160,5 +162,10 @@ export const step: PipelineStep = async (req, job) => {
       input: { picture: file, fields: [], page: n },
     });
   }
-  return { status: 'ok', calls, ...(warnings.length > 0 ? { warnings } : {}) };
+  return {
+    status: 'ok',
+    calls,
+    ...(out.part ? { state: { askPart: out.part } } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
+  };
 };
