@@ -477,8 +477,8 @@ describe('the PDF router', () => {
     // 1.1.3: rules 5; 1.1.4: the page types in Pages (M3); 1.1.5: Kind
     // from `decider` (M4); 1.1.6: the File tab's scan pages not read; 1.1.7:
     // rules 6; 1.1.8: three more written forms of a tag and a line number;
-    // 1.1.9: words and codes that are no equipment.
-    expect(reader.version).toBe('1.1.9');
+    // 1.1.10: words, grades and codes that are no tag.
+    expect(reader.version).toBe('1.1.10');
   });
 
   it('the lookup: the reader that claims the kind; no kind, the ranked list; no claim, nothing', () => {

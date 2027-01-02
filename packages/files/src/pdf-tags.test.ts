@@ -15,6 +15,7 @@ import {
   tokenKind,
   tokensOf,
   type SiteProfile,
+  itemKind,
 } from './pdf-tags';
 
 /** The equipment tags one token names, by the one order of trial. */
@@ -222,6 +223,14 @@ describe('parseEquipmentTag', () => {
     for (const t of ['SECC-4', 'NOTA-3', 'TAPA-1', 'VIII-1', 'SA-2', 'UNC-2B', 'RAL-9006']) {
       expect(tokenKind(t), t).toBeNull();
     }
+    // Steel grades, filler metals and clauses of ASME: most of them read as
+    // ISA codes too.
+    for (const t of ['SA-516', 'SA-105N', 'SB-127', 'UG-45', 'UW-11', 'UCS-66', 'QW-451']) {
+      expect(tokenKind(t), t).toBeNull();
+    }
+    // A site that has such an instrument names it.
+    const site = { equipmentTypes: [], instrumentCodes: ['SA'], notTags: [], lineServices: [] };
+    expect(itemKind('SA-101', site)).toBe('instrument');
     // IPE and HEA read as ISA codes too.
     for (const t of ['UPN-140', 'IPE-200', 'HEA-160', 'HEB-160']) {
       expect(tokenKind(t), t).toBeNull();

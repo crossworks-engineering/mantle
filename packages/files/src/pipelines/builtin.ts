@@ -241,7 +241,9 @@ export const BUILTIN_PIPELINES = [
     // 1.1.9 (2026-12-30): a word, a material, a steel profile, a document
     // number or a line number with no size is no equipment; `100E-007-A` and
     // `100/200E-001` are read (../pdf-tags.ts).
-    version: '1.1.9',
+    // 1.1.10 (2027-01-02): the steel grades and the clauses of ASME (`SA-516`,
+    // `UG-45`) are no instrument and no equipment.
+    version: '1.1.10',
     // Every kind the router names but `document` and `book`: a document gets
     // no database, and a book is the book reader's (`pdf-pages`). An unsure
     // PDF gets one, as before the router. A new claim changes the pin and
@@ -413,7 +415,8 @@ export const BUILTIN_PIPELINES = [
     // 1.1.0 (2026-12-29): the three written forms of drawing-pdf 1.1.8, and
     // the tags of the tab Sheet list, which the sheet read makes of a scan.
     // 1.1.1 (2026-12-30): the equipment tags of drawing-pdf 1.1.9.
-    version: '1.1.1',
+    // 1.1.2 (2027-01-02): the tags of drawing-pdf 1.1.10.
+    version: '1.1.2',
     match: { ext: [...CAD_EXTS, 'pdf'], after: 'texts-v1' },
     produces: { tabs: ['Site tags'] },
     // The time of the light parser jobs (text, grid). One run on the
@@ -468,7 +471,8 @@ export const BUILTIN_PIPELINES = [
     // 1.1.0 (2026-12-09): a DocLang file's pages too (the Reader doclang).
     // 1.1.1 (2026-12-29): the three written forms of drawing-pdf 1.1.8.
     // 1.1.2 (2026-12-30): the equipment tags of drawing-pdf 1.1.9.
-    version: '1.1.2',
+    // 1.1.3 (2027-01-02): the tags of drawing-pdf 1.1.10.
+    version: '1.1.3',
     match: { ext: ['pdf', 'dclg'], after: 'pages-v1' },
     produces: { tabs: ['Links', 'Link nodes'] },
     // The time of the light parser jobs. A book of 1,000 pages and 2,436

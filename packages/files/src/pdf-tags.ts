@@ -114,6 +114,12 @@ const NOT_CODES = new Set([
   ],
   // Steel profiles: some read as an ISA code too (`IPE-200`).
   ...['UPN', 'UNP', 'IPN', 'IPE', 'HEA', 'HEB', 'HEM'],
+  // ASME: steel and filler metal grades (`SA-516`, `SFA-5.1`) and clauses of
+  // the vessel and weld codes (`UG-45`, `UCS-66`, `QW-451`), on every vessel
+  // drawing.
+  // They read as ISA codes too; a site that has such an instrument names it
+  // in its `instrument_codes`.
+  ...['SA', 'SFA', 'UG', 'UW', 'UCS', 'QW'],
 ]);
 /** Valve and device codes in wide use that the letter table does not make. */
 const DEVICE_CODES = new Set(['SDV', 'BDV', 'ESDV', 'ESV', 'MOV', 'ROV', 'RO', 'NRV', 'PVRV']);
@@ -192,8 +198,10 @@ export type IsaCode = {
 export function parseIsaCode(letters: string, profile?: SiteProfile): IsaCode | null {
   const code = letters.toUpperCase();
   const site = setsOf(profile);
-  if (!/^[A-Z]{2,6}$/.test(code) || NOT_CODES.has(code) || site?.notTags.has(code)) return null;
-  if (DEVICE_CODES.has(code) || site?.instrumentCodes.has(code)) {
+  if (!/^[A-Z]{2,6}$/.test(code) || site?.notTags.has(code)) return null;
+  const named = site?.instrumentCodes.has(code) === true;
+  if (NOT_CODES.has(code) && !named) return null;
+  if (DEVICE_CODES.has(code) || named) {
     return { code, variable: '', modifier: '', functions: code, level: '', role: 'final_element' };
   }
   const variable = code[0]!;
@@ -396,7 +404,8 @@ export function tagKey(tag: string): string {
  * Words that take the place of the type letters and are no tag: standards
  * bodies, the words of a drawing's own frame and notes (English and
  * Spanish), pipe terms, materials, threads and colours. `REV-2`, `NOTE-3`,
- * `ISO-9001`, `DN-100`, `SECC-4`, `VIII-1` (ASME), `SA-516`, `UNC-2B`.
+ * `ISO-9001`, `DN-100`, `SECC-4`, `VIII-1` (ASME), `SB-127` (a nickel alloy),
+ * `UNC-2B`.
  * Generic ones only: a site's own words are for its site profile.
  */
 const NOT_TAG_WORDS = new Set([
@@ -405,7 +414,7 @@ const NOT_TAG_WORDS = new Set([
   ...['NOTE', 'FIG', 'DWG', 'DRG', 'SHT', 'SH', 'REF', 'DET', 'SEC', 'NO', 'TYP', 'PAGE', 'PG'],
   ...['NOTA', 'HOJA', 'SECC', 'TIPO', 'TAPA', 'IN', 'OUT', 'UNIT', 'NTS'],
   ...['DN', 'PN', 'NPS', 'SCH', 'SCHD', 'CL', 'PO', 'WO', 'ID', 'OD'],
-  ...['VIII', 'SA', 'UNC', 'UNF', 'RAL'],
+  ...['VIII', 'SB', 'UNC', 'UNF', 'RAL'],
 ]);
 
 /**

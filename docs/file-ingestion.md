@@ -466,8 +466,9 @@ What a reader must know:
   (`100C-009`) is an equipment tag when its number has three digits or more,
   also with a dash before its suffix letter (`100E-007-A`), and
   `100/200E-001` is one tag for each unit.
-  Not an equipment tag (`drawing-pdf` 1.1.9): a general word, a material, a
-  thread or a steel profile (`SECC-4`, `SA-516`, `UNC-2B`, `UPN-140`), and a
+  Not a tag (`drawing-pdf` 1.1.10): a general word, a material, a clause of
+  ASME, a thread or a steel profile (`SECC-4`, `SA-516`, `UG-45`, `UNC-2B`,
+  `UPN-140`), and a
   code of a long number and one more part with no unit before it: a line
   number with no size (`P-1001-A1A`), a material (`A-193-B7`), a document
   number (`PR-01234-F-101`). A site's own words are for the option `not_tags`
